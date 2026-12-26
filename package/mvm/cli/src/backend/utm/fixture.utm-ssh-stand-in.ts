@@ -1,0 +1,377 @@
+/**
+ Stand-in for `ssh` and for the Mac's programs used by the UTM backend tests: a
+ kept connection named by `ControlPath`, `sh -c` scripts run against a throwaway
+ home with stand-in `utmctl`, `open`, `plutil`, `hdiutil` and `launchctl` on
+ `PATH`. Nothing here is a capture of OpenSSH or of UTM; no claim about real
+ behaviour rests on it.
+
+ @module
+ */
+
+import { spawn, } from 'node:child_process';
+import {
+  appendFile,
+  mkdir,
+  readFile,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
+/**
+ State directory the stand-in reads its world from.
+ */
+const state = process.env
+  .MVM_FAKE_SSH_DIR
+  ?? '';
+
+/**
+ Milliseconds a silent host never answers.
+ */
+const SILENT_HOLD_MS = 86_400_000;
+
+/**
+ Options taking the following word.
+ */
+const OPTIONS_WITH_VALUE = new Set([
+  '-E',
+  '-F',
+  '-i',
+  '-l',
+  '-o',
+  '-O',
+  '-p',
+  '-W',
+],);
+
+/**
+ Writes one client message.
+ */
+async function writeMessage({
+  message,
+  messagesFile,
+}: {
+  readonly message: string;
+  readonly messagesFile: string;
+},): Promise<void> {
+  if (messagesFile !== '')
+    await appendFile(
+      messagesFile,
+      `${message}\n`,
+    );
+}
+
+/**
+ Whether a path stands there.
+ */
+async function pathStands(path: string,): Promise<boolean> {
+  try {
+    await readFile(path,);
+    return true;
+  }
+  catch {
+    return false;
+  }
+}
+
+//region Stand-in programs
+
+/**
+ Writes the fake Mac programs into a folder.
+ */
+async function ensureStandInBin(): Promise<string> {
+  /**
+   Folder holding stand-in programs.
+   */
+  const bin = join(
+    state,
+    'bin',
+  );
+  await mkdir(bin, { recursive: true, },);
+  /**
+   The utmctl stand-in: reads state/utm.json, logs calls, honours silent mode.
+   */
+  const utmctl = `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const state = process.env.MVM_FAKE_SSH_STATE
+const args = process.argv.slice(2)
+fs.appendFileSync(path.join(state, 'utmctl-calls.jsonl'), JSON.stringify({ alias: process.env.MVM_FAKE_HOST_ALIAS, args }) + '\\n')
+const file = path.join(state, 'utm.json')
+const world = JSON.parse(fs.readFileSync(file, 'utf8'))
+if (world.silent) { setTimeout(() => {}, 300000); return }
+const rows = world.rows ?? []
+const cmd = args[0]
+if (cmd === 'list') {
+  process.stdout.write('UUID                                 Status   Name\\n')
+  for (const row of rows) process.stdout.write(row.uuid + ' ' + row.status + ' ' + row.name + '\\n')
+  process.exit(0)
+}
+if (cmd === 'stop') {
+  const row = rows.find((r) => r.uuid === args[1])
+  if (!row) { process.stderr.write('no such machine\\n'); process.exit(1) }
+  row.status = 'stopped'
+  fs.writeFileSync(file, JSON.stringify(world))
+  process.exit(0)
+}
+if (cmd === 'delete') {
+  const at = rows.findIndex((r) => r.uuid === args[1])
+  if (at === -1) { process.stderr.write('no such machine\\n'); process.exit(1) }
+  rows.splice(at, 1)
+  fs.writeFileSync(file, JSON.stringify(world))
+  process.exit(0)
+}
+if (cmd === 'ip-address') {
+  process.stdout.write('started, 192.0.2.10\\n')
+  process.exit(0)
+}
+process.exit(0)
+`;
+  await writeFile(
+    join(bin, 'utmctl',),
+    utmctl,
+  );
+  await writeFile(
+    join(bin, 'open',),
+    '#!/bin/sh\nexit 0\n',
+  );
+  await writeFile(
+    join(bin, 'plutil',),
+    '#!/bin/sh\nexit 0\n',
+  );
+  await writeFile(
+    join(bin, 'hdiutil',),
+    '#!/bin/sh\nexit 0\n',
+  );
+  // launchctl logs each invocation and exits 0.
+  await writeFile(
+    join(bin, 'launchctl',),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'launchctl-calls.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n')
+`,
+  );
+  // ps prints nothing, so a recorded maker process reads as gone.
+  await writeFile(
+    join(bin, 'ps',),
+    '#!/bin/sh\nexit 0\n',
+  );
+  return bin;
+}
+
+//endregion Stand-in programs
+
+//region One invocation
+
+/**
+ Runs one ssh invocation.
+
+ @returns exit status
+ */
+async function main(): Promise<number> {
+  const argv = process.argv.slice(2,);
+  /**
+   Collected arguments.
+   */
+  const collected = {
+    controlMaster: '',
+    controlPath: '',
+    messagesFile: '',
+    operation: '',
+    remoteWords: [] as string[],
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    /**
+     Current word.
+     */
+    const word = argv[index] ?? '';
+    if (word === '-O') {
+      index += 1;
+      collected.operation = argv[index] ?? '';
+      continue;
+    }
+    if (word === '-E') {
+      index += 1;
+      collected.messagesFile = argv[index] ?? '';
+      continue;
+    }
+    if (OPTIONS_WITH_VALUE.has(word,)) {
+      index += 1;
+      if (word === '-o') {
+        /**
+         Option value.
+         */
+        const option = argv[index] ?? '';
+        if (option.startsWith('ControlMaster=',))
+          collected.controlMaster = option.slice('ControlMaster='.length,);
+        if (option.startsWith('ControlPath=',))
+          collected.controlPath = option.slice('ControlPath='.length,);
+      }
+      continue;
+    }
+    if (word.startsWith('-',)) {
+      // Options such as -T and -J take no handled value here.
+      if (word === '-J')
+        index += 1;
+      continue;
+    }
+    collected.remoteWords =
+      argv.slice(index,);
+    break;
+  }
+  /**
+   Destination alias.
+   */
+  const alias = collected.remoteWords[0] ?? '';
+  if (collected.operation !== '') {
+    if (collected.operation === 'check') {
+      if ((collected.controlPath !== '') && await pathStands(collected.controlPath,))
+        return 0;
+      await writeMessage({
+        message: `Control socket connect(${collected.controlPath}): No such file or directory`,
+        messagesFile: collected.messagesFile,
+      },);
+      return 255;
+    }
+    if ((collected.operation === 'exit') || (collected.operation === 'stop')) {
+      if ((collected.controlPath !== '') && await pathStands(collected.controlPath,)) {
+        try {
+          await unlink(collected.controlPath,);
+        }
+        catch {
+          // The socket was already gone.
+        }
+      }
+      return 0;
+    }
+    return 255;
+  }
+  /**
+   Whether this call travels a kept connection that must already stand.
+   */
+  const keptOnly = (collected.controlPath !== '') && (collected.controlPath !== 'none')
+    && (collected.controlMaster === 'no');
+  if (keptOnly && (!await pathStands(collected.controlPath,))) {
+    await writeMessage({
+      message: `Control socket connect(${collected.controlPath}): No such file or directory`,
+      messagesFile: collected.messagesFile,
+    },);
+    return 255;
+  }
+  if ((collected.controlPath !== '') && (collected.controlPath !== 'none')
+    && (collected.controlMaster === 'auto') && (!await pathStands(collected.controlPath,))) {
+    await writeFile(
+      collected.controlPath,
+      alias,
+    );
+  }
+  await appendFile(
+    join(state, 'calls.jsonl',),
+    `${JSON.stringify({
+      alias,
+      remoteWords: collected.remoteWords.slice(1,),
+    },)}\n`,
+  );
+  /**
+   Alias world's mode.
+   */
+  const world = await (async function readWorld(): Promise<{ mode?: string; }> {
+    try {
+      const parsed: unknown = JSON.parse(await readFile(
+        join(
+          state,
+          `${alias}.json`,
+        ),
+        'utf8',
+      ),);
+      return ((typeof parsed) === 'object') && (parsed !== null) ? parsed as { mode?: string; } : {};
+    }
+    catch {
+      return {};
+    }
+  })();
+  if (world.mode === 'silent') {
+    await delay(SILENT_HOLD_MS,);
+    return 0;
+  }
+  /**
+   Alias's throwaway home.
+   */
+  const home = join(
+    state,
+    alias,
+    'home',
+  );
+  await mkdir(home, { recursive: true, },);
+  /**
+   Join of the remote words after the alias.
+   */
+  const remote = collected.remoteWords.slice(1,);
+  if ((remote[0] === 'sh') && (remote[1] === '-c')) {
+    /**
+     Joined script words.
+     */
+    const joined = remote.slice(2,)
+      .join(' ',);
+    /**
+     Unquoted script.
+     */
+    const script = (joined.startsWith("'") && joined.endsWith("'"))
+      ? joined.slice(1, -1,)
+        .replaceAll(
+          String.raw`'\''`,
+          "'",
+        )
+      : joined;
+    /**
+     Stand-in programs folder.
+     */
+    const bin = await ensureStandInBin();
+    const child = spawn(
+      '/bin/sh',
+      [
+        '-c',
+        script,
+      ],
+      {
+        env: {
+          HOME: home,
+          MVM_FAKE_HOST_ALIAS: alias,
+          MVM_FAKE_SSH_STATE: state,
+          PATH: `${bin}:/usr/bin:/bin`,
+        },
+        stdio: [
+          'ignore',
+          'pipe',
+          'pipe',
+        ],
+      },
+    );
+    /**
+     Output pieces.
+     */
+    const out: Buffer[] = [];
+    /**
+     Error pieces.
+     */
+    const err: Buffer[] = [];
+    child.stdout.on('data', (piece: Buffer,) => out.push(piece,),);
+    child.stderr.on('data', (piece: Buffer,) => err.push(piece,),);
+    /**
+     Process completion.
+     */
+    const ended = Promise.withResolvers<number>();
+    child.once('close', (code: unknown,) => ended.resolve((typeof code) === 'number' ? code : 1,),);
+    const status = await ended.promise;
+    process.stdout.write(Buffer.concat(out,),);
+    process.stderr.write(Buffer.concat(err,),);
+    return status;
+  }
+  return 0;
+}
+
+process.exitCode = await main();
+
+//endregion One invocation

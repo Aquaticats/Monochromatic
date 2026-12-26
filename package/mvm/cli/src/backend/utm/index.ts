@@ -1,0 +1,768 @@
+/**
+ The UTM host backend: Linux machines on a Mac, made as copies of one base on
+ the external drive, put into UTM's list with `open -g -a`, run and ended
+ through `utmctl`, reached by SSH through the Mac.
+
+ @module
+ */
+
+import { randomUUID, } from 'node:crypto';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { repositoryRootFrom, } from '../../repository-root.ts';
+import type {
+  Backend,
+  CreatedMachine,
+  DestroyTarget,
+  Leftover,
+  SizesAnswer,
+  SizesRequest,
+} from '../types.ts';
+import type { VmInfo, } from '../../list.ts';
+import type { ExecResult, } from '../../exec.ts';
+import {
+  beginHostMachine,
+  hostLeftoversOnHost,
+  hostsForBackend,
+  listHostFolder,
+  listMachinesOnHost,
+  readHostNotes,
+  removeHostNote,
+  runOnHost,
+  type HostNote,
+  type HostNoteMaking,
+} from '../hosts/index.ts';
+import {
+  utmBaseFolder,
+} from './config.ts';
+import {
+  bundleName,
+  macAddressFor,
+  newUtmUuid,
+  utmConfigPlist,
+  utmDisplayName,
+} from './utm-bundle.ts';
+import { ensureUtmBase, } from './utm-base.ts';
+import { endUtmMachine, } from './utm-end.ts';
+import { askUtmMachineStates, } from './utm-states.ts';
+import { findNotedMachine, } from './utm-target.ts';
+import {
+  posixQuote,
+  runUtmctl,
+} from './utmctl.ts';
+
+import {
+  ensureKeypair,
+  machineKeyDir,
+  utmPullFile,
+  utmPushFile,
+  utmGuestExec,
+  UTM_GUEST_USER,
+  waitForGuestSsh,
+} from './utm-ssh.ts';
+import { scheduleUtmDeleteAfter, } from './utm-delete-after.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+//region Helpers
+
+/**
+ Name of the file a note names the machine's key in, inside its key folder,
+ and the account the guest's cloud-init creates.
+ */
+const GUEST_KEY_FILE = 'id_ed25519';
+
+/**
+ Resolves the one Mac host a call names, or the only one offering `utm`.
+
+ @param host - host alias the call named, or absent
+
+ @returns the host's alias
+ */
+async function utmAliasOf({ host, }: { readonly host?: string; },): Promise<string> {
+  /**
+   Hosts offering `utm`.
+   */
+  const hosts = await hostsForBackend({
+    ...(host === undefined ? {} : { host, }),
+    backend: 'utm',
+  },);
+  /**
+   The one host this call asks.
+   */
+  const [entry,] = hosts;
+  if (entry === undefined)
+    throw new Error('no host offers the utm backend',);
+  return entry.alias;
+}
+
+/**
+ Finds the note a name refers to among notes on one Mac.
+
+ @param alias - SSH alias of the Mac
+
+ @param name - machine name without mvm's prefix
+
+ @returns the note
+
+ @throws Error when no note names it
+ */
+async function notedMachine({
+  alias,
+  name,
+}: {
+  readonly alias: string;
+  readonly name: string;
+},): Promise<HostNote> {
+  /**
+   Notes on the Mac.
+   */
+  const notes = await readHostNotes({
+    alias,
+    os: 'macos',
+  },);
+  return findNotedMachine({
+    by: 'name',
+    notes,
+    word: name,
+  },);
+}
+
+/**
+ Runs the maker script on the Mac, which records its own process first, copies
+ the base into the attempt folder, rewrites the identity, makes the machine's
+ seed with its own key, registers the bundle with UTM, starts it without a
+ window and waits until SSH answers.
+
+ @param args - machine identity and folder
+
+ @returns what the maker answered
+ */
+async function makeUtmMachine({
+  alias,
+  baseBundle,
+  baseSeedIso,
+  bundle,
+  cpus,
+  folder,
+  key,
+  macAddress,
+  memoryMiB,
+  name,
+  network,
+  uuid,
+}: {
+  readonly alias: string;
+  readonly baseBundle: string;
+  readonly baseSeedIso: string;
+  readonly bundle: string;
+  readonly cpus: number;
+  readonly folder: string;
+  readonly key: { readonly privateKeyPath: string; readonly publicKey: string; };
+  readonly macAddress: string;
+  readonly memoryMiB: number;
+  readonly name: string;
+  readonly network: 'none' | 'shared';
+  readonly uuid: string;
+},): Promise<void> {
+  /**
+   Cloud-init user-data carrying this machine's own key.
+   */
+  const userData = `#cloud-config
+users:
+  - name: ${UTM_GUEST_USER}
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - ${key.publicKey}
+ssh_pwauth: false
+`;
+  /**
+   Config plist of this machine, identity already rewritten.
+   */
+  const plist = utmConfigPlist({
+    cpus,
+    diskPath: 'disk.raw',
+    efiVariableStorePath: 'efi-vars.fd',
+    macAddress,
+    memoryMiB,
+    name: utmDisplayName(name,),
+    network,
+    seedIsoPath: 'seed.iso',
+    uuid,
+  },);
+  /**
+   Base64 plists and user-data so no quoting crosses the host shell.
+   */
+  const encodedPlist = Buffer.from(
+    plist,
+    'utf8',
+  )
+    .toString('base64',);
+  /**
+   Encoded user-data.
+   */
+  const encodedUserData = Buffer.from(
+    userData,
+    'utf8',
+  )
+    .toString('base64',);
+  /**
+   The maker script: its first act writes its own process number and start time
+   into the attempt folder.
+   */
+  const script = `set -e
+folder=${posixQuote(folder,)}
+mkdir -p "$folder"
+printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > "$folder/maker-process"
+cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
+cp ${posixQuote(baseSeedIso,)} ${posixQuote(`${bundle}/Data/seed.iso`,)}
+printf %s ${posixQuote(encodedPlist,)} | base64 -d > ${posixQuote(`${bundle}/config.plist`,)}
+printf %s ${posixQuote(encodedUserData,)} | base64 -d > "$folder/user-data"
+printf 'instance-id: ${utmDisplayName(name,)}\nlocal-hostname: ${utmDisplayName(name,)}\n' > "$folder/meta-data"
+hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${posixQuote(`${bundle}/Data/seed.iso`,)} "$folder"
+open -g -a /Applications/UTM.app ${posixQuote(bundle,)}
+`;
+  await runOnHost({
+    alias,
+    deadlineMs: 120_000,
+    words: [
+      'sh',
+      '-c',
+      posixQuote(script,),
+    ],
+  },);
+  /**
+   Start answer from UTM.
+   */
+  const started = await runUtmctl({
+    alias,
+    args: [
+      'start',
+      uuid,
+    ],
+  },);
+  if (started.status !== 0) {
+    throw new Error(`utmctl start ${uuid} failed: ${(started.stderr.trim() || started.stdout.trim() || 'no output')}`,);
+  }
+  if (network === 'none')
+    return;
+  /**
+   Address UTM answers, polled within the call's bound.
+   */
+  let address = '';
+  /**
+   When the address wait started.
+   */
+  const addressStarted = Date.now();
+  while ((address === '') && ((Date.now() - addressStarted) < 90_000)) {
+    // oxlint-disable-next-line no-await-in-loop -- one address question at a time until it answers
+    address = await utmIpAddress({
+      alias,
+      uuid,
+    },);
+    if (address === '') {
+      // oxlint-disable-next-line no-await-in-loop -- wait between questions
+      await new Promise(function pause(resolve,) {
+        setTimeout(
+          resolve,
+          1_000,
+        );
+      },);
+    }
+  }
+  if (address === '')
+    throw new Error(`machine ${name} (UTM ${uuid}) on host ${alias} never answered with an address`,);
+  await waitForGuestSsh({
+    address,
+    alias,
+    deadlineMs: 90_000,
+    keyPath: key.privateKeyPath,
+  },);
+}
+
+//endregion Helpers
+
+//region Backend
+
+/**
+ The UTM backend: Linux machines on a Mac.
+ */
+export const utmBackend: Backend = {
+  async create(args,): Promise<CreatedMachine> {
+    /**
+     Alias of the Mac this create works on.
+     */
+    const alias = await utmAliasOf({
+      ...(args.host === undefined ? {} : { host: args.host, }),
+    },);
+    if (args.network === 'none') {
+      // The trial never ran a machine with its network removed; refuse clearly.
+      throw new Error('the utm backend cannot make a machine with --network none: removing the only network device removes UTM\'s own command channel and SSH, and no serial agent exists yet',);
+    }
+    /**
+     Identifier known before anything starts.
+     */
+    const uuid = newUtmUuid();
+    /**
+     Hardware address of this machine.
+     */
+    const macAddress = macAddressFor(uuid,);
+    /**
+     Base the copy comes from.
+     */
+    const base = await ensureUtmBase({ alias, },);
+    /**
+     Root folder mvm keeps its files in on the Mac.
+     */
+    const root = utmBaseFolder();
+    /**
+     Folder chosen for this attempt, part of the note before anything runs.
+     */
+    const folder = `${root}/${args.name}-${randomUUID()}`;
+    /**
+     Bundle path inside the attempt folder.
+     */
+    const bundle = `${folder}/${bundleName(args.name,)}`;
+    /**
+     Keypair this machine has of its own, kept on this computer.
+     */
+    const key = await ensureKeypair({ dir: machineKeyDir({ uuid, },), },);
+    /**
+     CPUs and memory this machine gets.
+     */
+    const cpus = args.vcpus ?? 2;
+    /**
+     Memory in mebibytes.
+     */
+    const memoryGiB = args.memoryGiB ?? 2;
+    /**
+     Memory in MiB for UTM's plist.
+     */
+    const memoryMiB = memoryGiB * 1_024;
+    /**
+     Checkout mark, so `destroy --all` ends only this checkout's machines.
+     */
+    const checkout = await repositoryRootFrom(process.cwd(),);
+    /**
+     A note written before anything starts: `machineId` is already the UUID.
+     */
+    const made = await beginHostMachine({
+      backend: 'utm',
+      endMachine: endUtmMachine,
+      folder,
+      ...(args.host === undefined ? {} : { host: args.host, }),
+      machineId: uuid,
+      memoryGiB,
+      name: args.name,
+      maker: async function maker(place: {
+        readonly note: HostNoteMaking;
+      },) {
+        await makeUtmMachine({
+          alias,
+          baseBundle: base.bundle,
+          baseSeedIso: `${base.folder}/seed.iso`,
+          bundle,
+          cpus,
+          folder,
+          key,
+          macAddress,
+          memoryMiB,
+          name: args.name,
+          network: 'shared',
+          uuid,
+        },);
+        return {
+          created: {
+            machineKind: 'virtual-machine',
+            osFamily: 'linux',
+            provider: 'utm',
+            providerName: utmDisplayName(args.name,),
+            sizeLine: `${String(cpus,)} processors, ${String(memoryGiB,)} GiB, a copy of the Ubuntu base on the Mac's external drive`,
+          },
+          machineId: uuid,
+        };
+      },
+    },);
+    if (args.deleteAfter !== undefined) {
+      await scheduleUtmDeleteAfter({
+        alias,
+        deleteAfter: args.deleteAfter,
+        uuid,
+      },);
+      /**
+       Logger scoped to this create.
+       */
+      const rl = tagged({
+        tag: utmBackend.create.name,
+        l,
+      },);
+      rl.info(`scheduled a launch agent of the signed-in user to stop ${uuid} and another to delete it after ${args.deleteAfter}`,);
+    }
+    return made.created;
+  },
+  async destroy(args: DestroyTarget,): Promise<void> {
+    if (args.by === 'id') {
+      // Resolve by identifier across the Mac's notes.
+      /**
+       Alias of the Mac.
+       */
+      const alias = await utmAliasOf({},);
+      /**
+       Notes on the Mac.
+       */
+      const notes = await readHostNotes({
+        alias,
+        os: 'macos',
+      },);
+      /**
+       Note whose identifier matches.
+       */
+      const note = findNotedMachine({
+        by: 'id',
+        notes,
+        word: args.word,
+      },);
+      /**
+       Outcome of ending it.
+       */
+      const outcome = await endUtmMachine({
+        alias,
+        note,
+        os: 'macos',
+      },);
+      if (!outcome.gone) {
+        throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
+      }
+      await removeHostNote({
+        alias,
+        attempt: note.attempt,
+        name: note.name,
+        notes,
+        os: 'macos',
+      },);
+      return;
+    }
+    /**
+     Alias of the Mac.
+     */
+    const alias = await utmAliasOf({},);
+    /**
+     Notes on the Mac.
+     */
+    const notes = await readHostNotes({
+      alias,
+      os: 'macos',
+    },);
+    /**
+     Note the name names.
+     */
+    const note = findNotedMachine({
+      by: 'name',
+      notes,
+      word: args.word,
+    },);
+    /**
+     Outcome of ending it.
+     */
+    const outcome = await endUtmMachine({
+      alias,
+      note,
+      os: 'macos',
+    },);
+    if (!outcome.gone) {
+      throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
+    }
+    await removeHostNote({
+      alias,
+      attempt: note.attempt,
+      name: note.name,
+      notes,
+      os: 'macos',
+    },);
+  },
+  async destroyAll(): Promise<void> {
+    /**
+     Alias of the Mac.
+     */
+    const alias = await utmAliasOf({},);
+    /**
+     Checkout mark of this checkout.
+     */
+    const checkout = await repositoryRootFrom(process.cwd(),);
+    /**
+     Notes on the Mac.
+     */
+    const notes = await readHostNotes({
+      alias,
+      os: 'macos',
+    },);
+    for (const note of notes) {
+      if (note.checkout !== checkout) {
+        // oxlint-disable-next-line no-continue -- another checkout's machine stays untouched
+        continue;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- one machine ended at a time
+      const outcome = await endUtmMachine({
+        alias,
+        note,
+        os: 'macos',
+      },);
+      if (!outcome.gone) {
+        throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
+      }
+      // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
+      await removeHostNote({
+        alias,
+        attempt: note.attempt,
+        name: note.name,
+        os: 'macos',
+      },);
+    }
+  },
+  async exec(args,): Promise<ExecResult> {
+    /**
+     Alias of the Mac.
+     */
+    const alias = await utmAliasOf({},);
+    /**
+     Note the name names.
+     */
+    const note = await notedMachine({
+      alias,
+      name: args.name,
+    },);
+    if (note.machineId === undefined)
+      throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is run in it`,);
+    /**
+     Address UTM answers for the machine.
+     */
+    const address = await utmIpAddress({
+      alias,
+      uuid: note.machineId,
+    },);
+    if (address === '')
+      throw new Error(`UTM reports no address for machine ${args.name} (UTM ${note.machineId}) on host ${alias}`,);
+    return await utmGuestExec({
+      address,
+      alias,
+      keyPath: join(
+        machineKeyDir({ uuid: note.machineId, },),
+        GUEST_KEY_FILE,
+      ),
+      ...(args.standardInput === undefined ? {} : { standardInput: args.standardInput, }),
+      words: args.words,
+    },);
+  },
+  async leftovers(args,): Promise<readonly Leftover[]> {
+    /**
+     Alias of the Mac.
+     */
+    const alias = await utmAliasOf({
+      ...(args?.host === undefined ? {} : { host: args.host, }),
+    },);
+    /**
+     Leftovers the shared host scan names.
+     */
+    const shared = await hostLeftoversOnHost({
+      backend: 'utm',
+      entry: {
+        alias,
+        backends: ['utm',],
+      },
+    },);
+    /**
+     Folder name mvm's base lives under, which is not a machine.
+     */
+    const baseFolderName = 'base';
+    if (!shared.some(function isBase(entry,) {
+      return entry.name === baseFolderName;
+    },))
+      return shared;
+    /**
+     Raw entries of mvm's folder, so the base folder is not reported as a leftover.
+     */
+    const entries: readonly string[] = await listHostFolder({
+      alias,
+      os: 'macos',
+      path: utmBaseFolder(),
+    },);
+    /**
+     Notes standing on the Mac.
+     */
+    const notes = await readHostNotes({
+      alias,
+      os: 'macos',
+    },);
+    /**
+     Names notes account for.
+     */
+    const noted = new Set(notes.map(function name(note,) {
+      return note.name;
+    },),);
+    /**
+     Bookkeeping files, not machines.
+     */
+    const bookkeeping = new Set([
+      'notes.json',
+      'hold.json',
+      baseFolderName,
+    ],);
+    return entries.filter(function unaccounted(name,) {
+      return (!bookkeeping.has(name,)) && (!noted.has(name,));
+    },)
+      .map(function leftover(name,): Leftover {
+        return {
+          backend: 'utm',
+          display: `${name} in mvm's folder on host ${alias} (${utmBaseFolder()})`,
+          host: alias,
+          kind: 'host-leftover',
+          name,
+        };
+      },);
+  },
+  async list(args,): Promise<readonly VmInfo[]> {
+    /**
+     Alias of the Mac.
+     */
+    const alias = await utmAliasOf({
+      ...(args?.host === undefined ? {} : { host: args.host, }),
+    },);
+    return await listMachinesOnHost({
+      askStates: askUtmMachineStates,
+      backend: 'utm',
+      entry: {
+        alias,
+        backends: ['utm',],
+      },
+    },);
+  },
+  async pullFile(args,): Promise<Buffer> {
+    /**
+     Alias of the Mac.
+     */
+    const alias = await utmAliasOf({},);
+    /**
+     Note the name names.
+     */
+    const note = await notedMachine({
+      alias,
+      name: args.name,
+    },);
+    if (note.machineId === undefined)
+      throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is read from it`,);
+    /**
+     Address UTM answers.
+     */
+    const address = await utmIpAddress({
+      alias,
+      uuid: note.machineId,
+    },);
+    if (address === '')
+      throw new Error(`UTM reports no address for machine ${args.name} (UTM ${note.machineId}) on host ${alias}`,);
+    return await utmPullFile({
+      address,
+      alias,
+      guestPath: args.guestPath,
+      keyPath: join(
+        machineKeyDir({ uuid: note.machineId, },),
+        GUEST_KEY_FILE,
+      ),
+    },);
+  },
+  async pushFile(args,): Promise<string> {
+    /**
+     Alias of the Mac.
+     */
+    const alias = await utmAliasOf({},);
+    /**
+     Note the name names.
+     */
+    const note = await notedMachine({
+      alias,
+      name: args.name,
+    },);
+    if (note.machineId === undefined)
+      throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is written into it`,);
+    /**
+     Address UTM answers.
+     */
+    const address = await utmIpAddress({
+      alias,
+      uuid: note.machineId,
+    },);
+    if (address === '')
+      throw new Error(`UTM reports no address for machine ${args.name} (UTM ${note.machineId}) on host ${alias}`,);
+    /**
+     Local bytes to push.
+     */
+    const content = await readFile(args.hostPath,);
+    return await utmPushFile({
+      address,
+      alias,
+      content,
+      guestPath: args.guestPath,
+      keyPath: join(
+        machineKeyDir({ uuid: note.machineId, },),
+        GUEST_KEY_FILE,
+      ),
+    },);
+  },
+  async sizes(_args: SizesRequest,): Promise<SizesAnswer> {
+    return {
+      lines: ['the utm backend makes one size: 2 processors and 2 GiB, a copy of the Ubuntu base on the Mac\'s external drive',],
+    };
+  },
+  async update(): Promise<void> {
+    throw new Error('the utm backend updates nothing: its base is one Ubuntu 24.04 arm64 cloud image on the Mac\'s external drive',);
+  },
+};
+
+//endregion Backend
+
+export {
+  posixQuote as utmPosixQuote,
+};
+export {
+  macAddressFor,
+  newUtmUuid,
+  utmConfigPlist,
+  utmDisplayName,
+} from './utm-bundle.ts';
+export {
+  utmBaseFolder,
+  utmDataDir,
+  utmctlCommand,
+  utmctlTimeoutMs,
+} from './config.ts';
+export {
+  deleteAgentLabel,
+  scheduleUtmDeleteAfter,
+  stopAgentLabel,
+  utmAgentPlist,
+} from './utm-delete-after.ts';
+export { endUtmMachine, } from './utm-end.ts';
+export {
+  parseUtmList,
+  utmIpAddress,
+  utmList,
+  type UtmListRow,
+} from './utm-list.ts';
+export {
+  stateOfUtmStatus,
+} from './utm-states.ts';
+export { findNotedMachine, } from './utm-target.ts';
+export {
+  runUtmctl,
+  UtmCommandFailedError,
+  UtmNoAnswerError,
+  utmctlOrThrow,
+  type UtmctlAnswer,
+} from './utmctl.ts';

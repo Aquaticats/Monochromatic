@@ -61,6 +61,11 @@ export type HostNoteBase = {
    Computer the note was written on, so its maker can be told from another's.
    */
   readonly computer: string;
+  /**
+   Checkout that wrote the note, so `destroy --all` ends only this checkout's
+   machines and not another worktree's on the same computer.
+   */
+  readonly checkout?: string;
 };
 
 /**
@@ -68,7 +73,12 @@ export type HostNoteBase = {
  */
 export type HostNoteMaking = HostNoteBase & {
   readonly state: 'making';
-  readonly machineId?: never;
+  /**
+   Identifier the backend knows before the machine starts, when it has one
+   (UTM's UUID is chosen before the bundle is made). Absent on backends that
+   learn their identifier only once the machine stands.
+   */
+  readonly machineId?: string;
 };
 
 /**
@@ -114,6 +124,9 @@ function isHostNote(value: unknown,): value is HostNote {
     return false;
   if ((!('computer' in value)) || ((typeof value.computer) !== 'string'))
     return false;
+  if (('checkout' in value) && (value.checkout !== undefined)
+    && ((typeof value.checkout) !== 'string'))
+    return false;
   if (!('state' in value))
     return false;
   if (value.state === 'ready') {
@@ -121,7 +134,8 @@ function isHostNote(value: unknown,): value is HostNote {
       && (value.machineId !== '');
   }
   if (value.state === 'making')
-    return (!('machineId' in value)) || (value.machineId === undefined);
+    return (!('machineId' in value)) || (value.machineId === undefined)
+      || (((typeof value.machineId) === 'string') && (value.machineId !== ''));
   return false;
 }
 
@@ -279,14 +293,18 @@ export async function writeHostNoteBeforeMachine({
   alias,
   os,
   backend,
+  checkout,
   folder,
+  machineId,
   name,
   notes,
 }: {
   readonly alias: string;
   readonly os: HostOs;
   readonly backend: string;
+  readonly checkout?: string;
   readonly folder: string;
+  readonly machineId?: string;
   readonly name: string;
   readonly notes?: readonly HostNote[];
 },): Promise<HostNoteMaking> {
@@ -303,10 +321,12 @@ export async function writeHostNoteBeforeMachine({
   const note: HostNoteMaking = {
     attempt: randomUUID(),
     backend,
+    ...(checkout === undefined ? {} : { checkout, }),
     computer: await computerMark(),
     createdAt: new Date()
       .toISOString(),
     folder,
+    ...(machineId === undefined ? {} : { machineId, }),
     name,
     pid: process.pid,
     state: 'making',

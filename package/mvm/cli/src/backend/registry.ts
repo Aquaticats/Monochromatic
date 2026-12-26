@@ -176,7 +176,7 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
       platforms: 'all',
     },
     load: async function loadUtm(): Promise<Backend> {
-      return (await import('./hosts/index.ts')).utmBackend;
+      return (await import('./utm/index.ts')).utmBackend;
     },
   },
   'windows-sandbox': {

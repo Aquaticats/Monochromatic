@@ -167,6 +167,7 @@ export async function hostLeftoversOnHost({
     hostNotesPath(os,)
       .slice(root.length + 1,),
     'hold.json',
+    'base',
   ],);
   return entries
     .filter(function unaccounted(entryName,) {
