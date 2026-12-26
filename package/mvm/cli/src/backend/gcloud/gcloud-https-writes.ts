@@ -21,6 +21,8 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import {
   createGcloudAccessTokenProvider,
   createLocalGcloudAccessTokenProvider,
@@ -59,6 +61,16 @@ export type GcloudHttpsWriteOutcome =
 //region Entry
 
 /**
+ Leading gcloud words named in a write's line.
+ */
+const WRITE_WORDS = 3;
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
  Answers a compute write over the Compute Engine HTTPS API, or says why
  `gcloud` must run it.
 
@@ -81,11 +93,13 @@ export async function writeGcloudOverHttps({
   args,
   deadlineMs,
   projectIdOf,
+  requestId,
   signal,
 }: {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly projectIdOf: () => Promise<string>;
+  readonly requestId?: string;
   readonly signal?: AbortSignal;
 },): Promise<GcloudHttpsWriteOutcome> {
   if (!isGcloudHttpsWriteCandidate(args,))
@@ -160,13 +174,24 @@ export async function writeGcloudOverHttps({
         : createGcloudAccessTokenProvider(),
       ...((signal === undefined) ? {} : { callerSignal: signal, }),
     };
+    /**
+     What the write came to.
+     */
+    const answer = await sendStep({
+      context,
+      label: translated.label,
+      project,
+      ...((requestId === undefined) ? {} : { requestId, }),
+      write: translated.write,
+    },);
+    l.info(`the Google Cloud write ${args
+      .slice(
+        0,
+        WRITE_WORDS,
+      )
+      .join(' ')} went over HTTPS`,);
     return {
-      answer: await sendStep({
-        context,
-        label: translated.label,
-        project,
-        write: translated.write,
-      },),
+      answer,
       kind: 'answer',
     };
   }

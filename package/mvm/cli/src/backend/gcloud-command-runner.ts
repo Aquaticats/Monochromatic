@@ -258,8 +258,7 @@ export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
       },
       ...((run.signal === undefined) ? {} : { signal: run.signal, }),
     },);
-    if (outcome.kind === 'answer')
-      return outcome.answer;
+    if (outcome.kind === 'answer') return outcome.answer;
     if (outcome.kind === 'fallback') {
       l.warn(`the Google Cloud read ${run.args
         .slice(
@@ -283,6 +282,7 @@ export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
       projectIdOf: async function configuredProject() {
         return (await resolveGcloudProject()).id;
       },
+      ...((run.requestId === undefined) ? {} : { requestId: run.requestId, }),
       ...((run.signal === undefined) ? {} : { signal: run.signal, }),
     },);
     if (outcome.kind === 'answer')
@@ -327,6 +327,7 @@ type GcloudRun = {
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
   readonly input?: string;
+  readonly requestId?: string;
   readonly signal?: AbortSignal;
 };
 

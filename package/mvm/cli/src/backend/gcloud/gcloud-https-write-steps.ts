@@ -42,12 +42,14 @@ async function sendDeleteOrPatch({
   context,
   label,
   project,
+  requestId,
   resourcePath,
   write,
 }: {
   readonly context: ReadContext;
   readonly label: string;
   readonly project: string;
+  readonly requestId?: string;
   readonly resourcePath: string;
   readonly write: GcloudHttpsComputeWrite;
 },): Promise<GcloudAnswer> {
@@ -90,6 +92,7 @@ async function sendDeleteOrPatch({
       label,
       method: 'DELETE',
       path: resourcePath,
+      ...((requestId === undefined) ? {} : { requestId, }),
     },);
     if ('answer' in sent)
       return sent.answer;
@@ -165,6 +168,7 @@ async function sendDeleteOrPatch({
       label,
       method: 'PATCH',
       path: resourcePath,
+      ...((requestId === undefined) ? {} : { requestId, }),
     },);
     if ('answer' in sent)
       return sent.answer;
@@ -203,6 +207,7 @@ async function sendDeleteOrPatch({
     label,
     method: 'DELETE',
     path: resourcePath,
+    ...((requestId === undefined) ? {} : { requestId, }),
   },);
   if ('answer' in sent)
     return sent.answer;
@@ -249,11 +254,13 @@ export async function sendStep({
   context,
   label,
   project,
+  requestId,
   write,
 }: {
   readonly context: ReadContext;
   readonly label: string;
   readonly project: string;
+  readonly requestId?: string;
   readonly write: GcloudHttpsComputeWrite;
 },): Promise<GcloudAnswer> {
   /**
@@ -274,6 +281,7 @@ export async function sendStep({
       context,
       label,
       project,
+      ...((requestId === undefined) ? {} : { requestId, }),
       resourcePath,
       write,
     },);
@@ -287,6 +295,7 @@ export async function sendStep({
     label,
     method: 'POST',
     path: collectionPath,
+    ...((requestId === undefined) ? {} : { requestId, }),
   },);
   if ('answer' in sent)
     return sent.answer;

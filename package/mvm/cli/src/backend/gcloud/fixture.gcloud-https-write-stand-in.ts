@@ -70,6 +70,276 @@ const COLLECTION_SEGMENTS = 6;
  */
 const RESOURCE_SEGMENTS = 7;
 
+/**
+ Fields a disk insert body may carry.
+ */
+const DISK_INSERT_FIELDS: ReadonlySet<string> = new Set([
+  'labels',
+  'name',
+  'sizeGb',
+  'sourceImage',
+  'type',
+],);
+
+/**
+ Fields an instance insert body may carry.
+ */
+const INSTANCE_INSERT_FIELDS: ReadonlySet<string> = new Set([
+  'disks',
+  'labels',
+  'machineType',
+  'metadata',
+  'name',
+  'networkInterfaces',
+  'scheduling',
+  'serviceAccounts',
+  'tags',
+],);
+
+/**
+ Fields of one attached or initialized disk in an instance body.
+ */
+const DISK_FIELDS: ReadonlySet<string> = new Set([
+  'autoDelete',
+  'boot',
+  'deviceName',
+  'initializeParams',
+  'source',
+],);
+
+/**
+ Fields of disk initialize parameters in an instance body.
+ */
+const INITIALIZE_PARAMS_FIELDS: ReadonlySet<string> = new Set([
+  'diskSizeGb',
+  'diskType',
+  'sourceImage',
+  'sourceSnapshot',
+],);
+
+/**
+ Fields of the metadata object in an instance body.
+ */
+const METADATA_FIELDS: ReadonlySet<string> = new Set(['items',],);
+
+/**
+ Fields of one network interface in an instance body.
+ */
+const NETWORK_INTERFACE_FIELDS: ReadonlySet<string> = new Set([
+  'accessConfigs',
+  'network',
+  'subnetwork',
+],);
+
+/**
+ Fields of one access configuration in an instance body.
+ */
+const ACCESS_CONFIG_FIELDS: ReadonlySet<string> = new Set([
+  'name',
+  'type',
+],);
+
+/**
+ Fields of the scheduling object in an instance body.
+ */
+const SCHEDULING_FIELDS: ReadonlySet<string> = new Set([
+  'automaticRestart',
+  'instanceTerminationAction',
+  'maxRunDuration',
+  'onHostMaintenance',
+  'provisioningModel',
+],);
+
+/**
+ Fields of the tags object in an instance body.
+ */
+const TAGS_FIELDS: ReadonlySet<string> = new Set(['items',],);
+
+/**
+ Fields a disk patch body may carry.
+ */
+const DISK_PATCH_FIELDS: ReadonlySet<string> = new Set(['labels',],);
+
+/**
+ UUID shape Compute Engine accepts for a request id: eight, four, four, four,
+ twelve hexadecimal digits.
+ */
+const UUID_PATTERN = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+
+/**
+ The zero UUID Compute Engine refuses as a request id.
+ */
+const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
+
+/**
+ Whether the text is a valid non-zero UUID.
+
+ @param text - candidate request id
+
+ @returns whether Compute Engine would accept it
+
+ @example
+ ```ts
+ isValidRequestId('3f2a4b1c-1a2b-4c3d-9e8f-123456789abc');
+ ```
+ */
+function isValidRequestId(text: string,): boolean {
+  if (text === ZERO_UUID)
+    return false;
+  // Fixed length and character classes, matched once against one query value.
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- a UUID is a fixed-shape 36-character token matched once
+  return new RegExp(
+    UUID_PATTERN,
+    'u',
+  ).test(text,);
+}
+
+/**
+ Checks the fields of an object against an allowed set.
+
+ @param value - object to check
+
+ @param allowed - fields the API accepts
+
+ @returns the first unknown field, or empty text
+
+ @example
+ ```ts
+ unknownFieldOf({ name: 'a' }, DISK_INSERT_FIELDS);
+ ```
+ */
+function unknownFieldOf({
+  allowed,
+  value,
+}: {
+  readonly allowed: ReadonlySet<string>;
+  readonly value: Readonly<Record<string, unknown>>;
+},): string {
+  for (const key of Object.keys(value,)) {
+    if (!allowed.has(key,))
+      return key;
+  }
+  return '';
+}
+
+/**
+ Checks the nested fields of a write body the API refuses when unknown.
+
+ @param body - request body
+
+ @param kind - resource kind the body belongs to
+
+ @returns the first unknown field, or empty text
+
+ @example
+ ```ts
+ unknownNestedFieldOf({ body, kind: 'disks' });
+ ```
+ */
+function unknownNestedFieldOf({
+  body,
+  kind,
+}: {
+  readonly body: Readonly<Record<string, unknown>>;
+  readonly kind: string;
+},): string {
+  if (kind === 'disks') {
+    if (!isRecordLike(body.labels,))
+      return '';
+    return '';
+  }
+  if (Array.isArray(body.disks,)) {
+    for (const entry of body.disks) {
+      if (!isRecordLike(entry,))
+        continue;
+      /**
+       Unknown field found, or empty text.
+       */
+      const diskUnknown = unknownFieldOf({
+        allowed: DISK_FIELDS,
+        value: entry,
+      },);
+      if (diskUnknown !== '')
+        return diskUnknown;
+      if (isRecordLike(entry.initializeParams,)) {
+        /**
+         Unknown field found, or empty text.
+         */
+        const paramsUnknown = unknownFieldOf({
+          allowed: INITIALIZE_PARAMS_FIELDS,
+          value: entry.initializeParams,
+        },);
+        if (paramsUnknown !== '')
+          return paramsUnknown;
+      }
+    }
+  }
+  if (isRecordLike(body.metadata,)) {
+    /**
+     Unknown field found, or empty text.
+     */
+    const metadataUnknown = unknownFieldOf({
+      allowed: METADATA_FIELDS,
+      value: body.metadata,
+    },);
+    if (metadataUnknown !== '')
+      return metadataUnknown;
+  }
+  if (Array.isArray(body.networkInterfaces,)) {
+    for (const entry of body.networkInterfaces) {
+      if (!isRecordLike(entry,))
+        continue;
+      /**
+       Unknown field found, or empty text.
+       */
+      const interfaceUnknown = unknownFieldOf({
+        allowed: NETWORK_INTERFACE_FIELDS,
+        value: entry,
+      },);
+      if (interfaceUnknown !== '')
+        return interfaceUnknown;
+      if (!Array.isArray(entry.accessConfigs,))
+        continue;
+      for (const access of entry.accessConfigs) {
+        if (!isRecordLike(access,))
+          continue;
+        /**
+         Unknown field found, or empty text.
+         */
+        const accessUnknown = unknownFieldOf({
+          allowed: ACCESS_CONFIG_FIELDS,
+          value: access,
+        },);
+        if (accessUnknown !== '')
+          return accessUnknown;
+      }
+    }
+  }
+  if (isRecordLike(body.scheduling,)) {
+    /**
+     Unknown field found, or empty text.
+     */
+    const schedulingUnknown = unknownFieldOf({
+      allowed: SCHEDULING_FIELDS,
+      value: body.scheduling,
+    },);
+    if (schedulingUnknown !== '')
+      return schedulingUnknown;
+  }
+  if (isRecordLike(body.tags,)) {
+    /**
+     Unknown field found, or empty text.
+     */
+    const tagsUnknown = unknownFieldOf({
+      allowed: TAGS_FIELDS,
+      value: body.tags,
+    },);
+    if (tagsUnknown !== '')
+      return tagsUnknown;
+  }
+  return '';
+}
+
 //endregion Constants
 
 //region Types
@@ -671,11 +941,106 @@ export function createGcloudHttpsWriteStandIn({
       return;
     }
     /**
+     Query parameter names the request carried.
+     */
+    const queryNames = [...url.searchParams
+      .keys()];
+    /**
+     Whether this request is the operations wait call.
+     */
+    const isWait = (method === 'POST') && path.endsWith('/wait',);
+    /**
+     Whether this request may carry a request id.
+     */
+    const takesRequestId = ((method === 'POST') || (method === 'DELETE')
+      || (method === 'PATCH'))
+      && (!isWait)
+      && (!path.includes('/operations/',));
+    /**
+     Unknown query parameter, or empty text.
+     */
+    const unknownQuery = queryNames.find(function notAllowed(key,) {
+      return (key !== 'requestId') || (!takesRequestId);
+    },) ?? '';
+    /**
      Request id query value.
      */
-    const requestId = url.searchParams
+    const requestIdValue = url.searchParams
       .get('requestId',)
       ?? '';
+    /**
+     Why the request is malformed, or empty text.
+     */
+    const malformed = malformedReason();
+    /**
+     Why this request is malformed, or empty text.
+     
+     @returns the reason, or empty text
+     */
+    function malformedReason(): string {
+      if (unknownQuery !== '')
+        return `Unknown query parameter: ${unknownQuery}`;
+      if ((requestIdValue !== '') && (!isValidRequestId(requestIdValue,)))
+        return 'The requestId must be a valid non-zero UUID.';
+      if ((body !== undefined) && ((method === 'GET') || (method === 'DELETE')
+        || isWait))
+        return 'The request carries a body where none may be.';
+      if ((method === 'POST') && (!isWait)
+        && isRecordLike(body,)) {
+        /**
+         Fields this collection accepts.
+         */
+        const allowed = (path.includes('/disks',)) ? DISK_INSERT_FIELDS : INSTANCE_INSERT_FIELDS;
+        /**
+         Unknown top-level field, or empty text.
+         */
+        const unknown = unknownFieldOf({
+          allowed,
+          value: body,
+        },);
+        /**
+         Unknown nested field, or empty text.
+         */
+        const nestedUnknown = (unknown === '')
+          ? unknownNestedFieldOf({
+            body,
+            kind: path.includes('/disks',) ? 'disks' : 'instances',
+          },)
+          : unknown;
+        return (nestedUnknown === '') ? '' : `Unknown field of the request body: ${nestedUnknown}`;
+      }
+      if ((method === 'PATCH') && isRecordLike(body,)) {
+        /**
+         Unknown field of the patch body, or empty text.
+         */
+        const unknown = unknownFieldOf({
+          allowed: DISK_PATCH_FIELDS,
+          value: body,
+        },);
+        return (unknown === '') ? '' : `Unknown field of the request body: ${unknown}`;
+      }
+      return '';
+    }
+    if (malformed !== '') {
+      answerJson({
+        body: { error: {
+          code: BAD_REQUEST_STATUS,
+          errors: [{
+            code: 'invalid',
+            message: malformed,
+            reason: 'invalid',
+          },],
+          message: malformed,
+        }, },
+        response,
+        status: BAD_REQUEST_STATUS,
+      },);
+      return;
+    }
+    /**
+     Request id query value.
+     */
+    const requestId = requestIdValue;
     /**
      Mutating request key for the lost-answer option.
      */

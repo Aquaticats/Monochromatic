@@ -4,13 +4,13 @@
 
  Every request carries a `requestId` query parameter (Compute Engine API
  request IDs, https://cloud.google.com/compute/docs/api/how-tos/api-requests-responses#request_ids),
- derived from the method, path and body, so a repeat after a lost answer sends
- the same id and makes nothing twice.
+ made as a random UUID once per wish, so a retry of the same wish sends the
+ same id and makes nothing twice while the next wish takes a new one.
 
  @module
  */
 
-import { createHash, } from 'node:crypto';
+import { randomUUID, } from 'node:crypto';
 
 import { requestUrl, } from './gcloud-https-request-url.ts';
 import { refusalAnswer, } from './gcloud-https-refusal.ts';
@@ -23,11 +23,6 @@ import type { GcloudAnswer, } from './runner.ts';
 /**
  Goal status of an operation Google Cloud finished.
  */
-
-/**
- Length in characters of the request id derived from a request.
- */
-const REQUEST_ID_LENGTH = 32;
 
 /**
  HTTP status a failed operation's error names when it carries no numeric code.
@@ -44,38 +39,20 @@ const INTERNAL_ERROR_STATUS = 500;
 //region Request id
 
 /**
- The request id one write sends, derived from the method, path and body so a
- repeated request carries the same id and makes nothing twice.
+ A fresh request id for one wish to make, delete or label something. Compute
+ Engine requires a non-zero UUID and answers one id with the first operation it
+ saw, so each new wish takes a new uuid and only a retry of the same wish reuses
+ it.
 
- @param method - HTTP method
-
- @param path - request path below the API root
-
- @param body - JSON request body, absent for none
-
- @returns request id
+ @returns a random UUID
 
  @example
  ```ts
- requestIdFor({ method: 'DELETE', path: '/projects/p/zones/z/disks/d' });
+ newWriteRequestId();
  ```
  */
-export function requestIdFor({
-  body,
-  method,
-  path,
-}: {
-  readonly body?: string;
-  readonly method: string;
-  readonly path: string;
-},): string {
-  return createHash('sha256',)
-    .update(`${method} ${path} ${body ?? ''}`,)
-    .digest('hex',)
-    .slice(
-    0,
-    REQUEST_ID_LENGTH,
-    );
+export function newWriteRequestId(): string {
+  return randomUUID();
 }
 
 //endregion Request id
@@ -186,6 +163,8 @@ export function unusableAnswer({
 
  @param path - request path below the API root
 
+ @param requestId - request id of the wish, absent to make a new one
+
  @returns parsed JSON, or the ending answer
 
  @example
@@ -199,26 +178,20 @@ export async function sendWrite({
   label,
   method,
   path,
+  requestId = newWriteRequestId(),
 }: {
   readonly body?: string;
   readonly context: ReadContext;
   readonly label: string;
   readonly method: string;
   readonly path: string;
+  readonly requestId?: string;
 },): Promise<{
   readonly answer: GcloudAnswer
 } | {
   readonly kind: 'json';
   readonly value: unknown
 }> {
-  /**
-   Request id the request and any repeat of it carry.
-   */
-  const requestId = requestIdFor({
-    ...((body === undefined) ? {} : { body, }),
-    method,
-    path,
-  },);
   /**
    What the request answered.
    */

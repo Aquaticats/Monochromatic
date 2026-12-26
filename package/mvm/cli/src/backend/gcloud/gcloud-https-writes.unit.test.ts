@@ -135,7 +135,8 @@ await describe({
             },);
             expect(mutations.length,).toBe(2,);
             expect(mutations.every(function carriesRequestId(request,) {
-              return new URLSearchParams(request.query,).get('requestId',) !== null;
+              const id = new URLSearchParams(request.query,).get('requestId',) ?? '';
+              return (id.length === 36) && (id !== '00000000-0000-0000-0000-000000000000');
             },),).toBe(true,);
           },
         },);
@@ -319,15 +320,16 @@ await describe({
         const standIn = createGcloudHttpsWriteStandIn({ waitPolls: 1, },);
         await using server = await startGcloudHttpsServer(standIn.handler,);
         const args = instanceCreateArgs('mvm-wt-lost', 'mvm-wt-disk',);
+        const requestId = '11111111-2222-4333-8444-555555555555';
         standIn.state.dropAnswerOnce.add(`POST /projects/${PROJECT}/zones/${ZONE}/instances`,);
         await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,
           fixture,
           work: async () => {
-            const first = await runGcloud({ args, },);
+            const first = await runGcloud({ args, requestId, },);
             expect(first.apiUnanswered,).toBe(true,);
             expect(standIn.state.instances.size,).toBe(1,);
-            const second = await runGcloud({ args, },);
+            const second = await runGcloud({ args, requestId, },);
             expect(second.status,).toBe(0,);
             expect(standIn.state.instances.size,).toBe(1,);
             const creates = standIn.state.requests.filter(function isCreate(request,) {
@@ -461,6 +463,97 @@ await describe({
           'compute disks create mvm-wt-a --zone=us-central1-a --size=50GB --type=pd-balanced --unknown-flag=yes --format=json',
         ],);
         expect(standIn.state.requests,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'refuses at the stand-in what Google refuses: non-UUID id, unknown query, unexpected body, unknown field',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
+        const standIn = createGcloudHttpsWriteStandIn();
+        await using server = await startGcloudHttpsServer(standIn.handler,);
+        const base = `${server.apiUrl}/projects/${PROJECT}/zones/${ZONE}/disks`;
+        async function post({ body, path, }: {
+          readonly body: unknown;
+          readonly path: string;
+        },): Promise<Response> {
+          return await fetch(path, {
+            body: JSON.stringify(body,),
+            headers: { 'content-type': 'application/json', },
+            method: 'POST',
+          },);
+        }
+        const badId = await post({ body: { name: 'd', sizeGb: '10', type: 't', }, path: `${base}?requestId=not-a-uuid`, },);
+        expect(badId.status,).toBe(400,);
+        const zeroId = await post({ body: { name: 'd', sizeGb: '10', type: 't', }, path: `${base}?requestId=00000000-0000-0000-0000-000000000000`, },);
+        expect(zeroId.status,).toBe(400,);
+        const unknownQuery = await post({ body: { name: 'd', sizeGb: '10', type: 't', }, path: `${base}?maxPollSeconds=5`, },);
+        expect(unknownQuery.status,).toBe(400,);
+        const unknownField = await post({ body: { name: 'd', sizeGb: '10', type: 't', zzz: 1, }, path: `${base}?requestId=11111111-2222-4333-8444-555555555555`, },);
+        expect(unknownField.status,).toBe(400,);
+        const bodyOnWait = await fetch(`${server.apiUrl}/projects/${PROJECT}/zones/${ZONE}/operations/operation-1/wait?requestId=11111111-2222-4333-8444-555555555555`, {
+          body: '{}',
+          method: 'POST',
+        },);
+        expect(bodyOnWait.status,).toBe(400,);
+      },
+    },),
+    it({
+      name: 'answers a repeated request id with the first operation, so a second create makes no second disk',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
+        const standIn = createGcloudHttpsWriteStandIn();
+        await using server = await startGcloudHttpsServer(standIn.handler,);
+        const requestId = '21111111-2222-4333-8444-555555555555';
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            const first = await runGcloud({
+              args: diskCreateArgs('mvm-wt-a',),
+              requestId,
+            },);
+            expect(first.status,).toBe(0,);
+            const second = await runGcloud({
+              args: diskCreateArgs('mvm-wt-a',),
+              requestId,
+            },);
+            expect(second.status,).toBe(0,);
+            expect(standIn.state.disks.size,).toBe(1,);
+            const creates = standIn.state.requests.filter(function isCreate(request,) {
+              return (request.method === 'POST') && request.path.endsWith('/disks',);
+            },);
+            expect(creates.length,).toBe(2,);
+            expect(creates[0]?.query,).toBe(creates[1]?.query,);
+          },
+        },);
+        expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'makes, deletes and makes the same disk name again with a new id and a new disk',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
+        const standIn = createGcloudHttpsWriteStandIn();
+        await using server = await startGcloudHttpsServer(standIn.handler,);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            expect((await runGcloud({ args: diskCreateArgs('mvm-wt-a',), },)).status,).toBe(0,);
+            const deleted = await runGcloud({
+              args: ['compute', 'disks', 'delete', 'mvm-wt-a', `--zone=${ZONE}`, '--quiet',],
+            },);
+            expect(deleted.status,).toBe(0,);
+            expect((await runGcloud({ args: diskCreateArgs('mvm-wt-a',), },)).status,).toBe(0,);
+            expect(standIn.state.disks.size,).toBe(1,);
+            const creates = standIn.state.requests.filter(function isCreate(request,) {
+              return (request.method === 'POST') && request.path.endsWith('/disks',);
+            },);
+            expect(creates.length,).toBe(2,);
+            expect(creates[0]?.query,).not.toBe(creates[1]?.query,);
+          },
+        },);
+        expect(await fixture.calls(),).toEqual([],);
       },
     },),
   ],
