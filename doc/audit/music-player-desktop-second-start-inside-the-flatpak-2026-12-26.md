@@ -95,9 +95,18 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
   another in a futex wait);
   the document portal's FUSE threads were idle.
   A later one-`Open`-with-20 from round 1 also failed only in that already-stalled holder.
-  Cause not named and no mend or unit test yet.
+  The run with `TIMEOUT waiting for queue applied names=2` used `file:///home/ubuntu/Documents/...` paths,
+  which the sandbox may not read,
+  because the portal mount had failed;
+  that is not the same hang.
+  Round 3 tried the portal alone outside and inside the sandbox with 20 documents per round:
+  0 hangs in 200 rounds at zero delay in each of four runs (pre-created documents and fresh `AddFull` per file).
+  The portal read itself is still unexplained and the player ends the wait separately;
+  see [`doc/troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md`](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
   The machine and a core dump were collected;
-  reproducing scripts are `repro-gio-20.sh` and `cases2-inner.sh`.
+  reproducing scripts are `repro-gio-20.sh`,
+  `cases2-inner.sh`,
+  `portal_reader.c` and `stream_test.py`.
 - **`Gio.DesktopAppInfo.launch_uris` from a short Python process** returned `True` but sent no D-Bus call.
   The script had no GLib main loop for the async D-Bus activation,
   so this is likely a harness artifact,
@@ -112,7 +121,8 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
 
 ## Where
 
-- Machines `mp-second-flatpak-1` and `mp-second-flatpak-2` (Google Cloud,
+- Machines `mp-second-flatpak-1`,
+  `mp-second-flatpak-2` and `mp-portal-fuse-1` (Google Cloud,
   spot) were rented and destroyed after each run.
 - Scripts and logs:
   `/home/user/temp/agent/music-player-desktop-a-second-start-inside-the-flatpak-scratch/keep/`
@@ -120,6 +130,10 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
   `results2.log`,
   `core-bt.log`,
   `threads-gio.log`,
+  `round3-logs.tar.gz`,
+  `portal_reader.c`,
+  `stream_test.py`,
+  `make_docs.py`,
   `player-second-none.log`,
   `mpris-player.log`,
   `open-calls.log`,

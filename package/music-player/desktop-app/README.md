@@ -725,10 +725,14 @@ two starts at the same moment or while the first is still starting leave one pla
 a start right after `SIGKILL` takes over;
 and MPRIS play,
 pause and next work inside the sandbox.
-One `Open` with up to 200 songs from the desktop entry Exec line applied its queue and played the first named song.
+One `Open` with up to 200 songs from the desktop entry Exec line works:
+20 songs in 86 ms and 200 songs in 225 ms,
+with the first named song playing.
 `gio open` with many files sends one single-URI `Open` per file;
-rapid calls can leave the holder not applying later opens,
-and the cause is not yet named.
+rapid calls stalled one holder because a read-ahead thread waited for the document portal's FUSE filesystem to answer the first piece of a lent song
+([the portal trial](../../../doc/troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md)).
+The player ends that wait separately;
+a standalone reader did not hang the portal in 200 rounds each outside and inside the sandbox.
 **Written by Claude**:
 the session says `gio open` with many files stays as it is,
 since that is how that command works.
