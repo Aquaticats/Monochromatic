@@ -179,7 +179,7 @@ export async function selectTestedPackages({
     return {
       all: true,
       packages: [],
-      reason: `${sharedInputsChangedOf(sharedChanged)}, so it ${everyPackageAction}`,
+      reason: `a change to what every package's type checks and tests read selects every package`,
     };
   }
   if (rootBuild?.all === true) {

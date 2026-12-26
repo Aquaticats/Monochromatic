@@ -256,7 +256,7 @@ export function selectClosurePackages({
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
-      reason: `${sharedInputsChangedOf(sharedChanged)}, so it checks every Rust package`,
+      reason: 'a shared input changed, so it checks every Rust package',
     };
   }
   if ((toolLockChange !== undefined) && toolLockChangeMovesRows(toolLockChange,)) {
