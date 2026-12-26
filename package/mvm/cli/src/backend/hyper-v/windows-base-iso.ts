@@ -18,7 +18,6 @@ import { downloadWindowsIsoScript, } from './windows-base-scripts.ts';
 
  @param spec - registry entry of the Windows evaluation image, its URL and digest
 
- @returns nothing; throws when the host could not keep a matching ISO
 
  @example
  ```ts
