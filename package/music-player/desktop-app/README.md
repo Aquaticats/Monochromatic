@@ -3017,8 +3017,7 @@ A paused player stays paused.
   ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)):
   a service restart while playing and while paused and a default change while playing and while paused
   kept the music going with no message;
-  quitting while the audio service is stopped ends the program within a fraction of a second,
-  also when the service comes back during the quit.
+  quitting while the audio service is stopped ends the program within a fraction of a second.
 
 A program that plays into a filter of its own,
 such as EasyEffects,
