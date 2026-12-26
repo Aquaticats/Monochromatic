@@ -2183,7 +2183,7 @@ async function runPowerShellScript({
         /**
          Matching machine, when one stands.
          */
-        const vm = matches[0];
+        const [vm,] = matches;
         stdout += (vm === undefined)
           ? `STATE ${attempt} ended\n`
           : `STATE ${attempt} ${vm.state}\n`;
