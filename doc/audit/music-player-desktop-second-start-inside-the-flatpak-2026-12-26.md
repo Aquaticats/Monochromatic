@@ -70,23 +70,34 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
 
 ## What failed or stayed unfinished
 
-- **Twenty files in one `Open` through the exported desktop entry's Exec line**
-  (`flatpak run --file-forwarding dev.monochromatic.musicplayer @@ ... @@`) sent one call with twenty
-  `file:///run/user/1000/doc/<id>/song-NN.flac` URIs.
-  The holder logged `took songs from a later start ... files=20` 85 ms after the wrapper started,
-  but **never logged `queue applied ... names=20`**,
-  a now-playing change or `"folder":"Opened songs"` in the 28s before the player was stopped.
-  One-file opens applied in 40 to 60 ms,
-  so a twenty-file single Open is a clear fault:
-  the visit waits in the named-path look and never reaches the queue.
-  This needs a unit test around the folder thread (`look_at_named_paths` on twenty paths).
-- **Twenty files with `gio open`.**
-  GLib sends twenty separate single-URI `Open` calls over 255 ms;
-  the player accepted each as `files=1` and replaced the queue with a one-song queue each time,
-  logging twenty `queue applied ... names=1` lines.
-  Only the last named song is left in the queue.
-  Whether rapid successive one-file opens should merge is a design question;
-  no test covers it yet.
+- **Round 2 correction:
+  twenty files in one `Open` works.**
+  On a clean session through the exported desktop entry Exec line,
+  one `Open` with 2,
+  5,
+  20 and 200 songs applied its queue in 74,
+  77,
+  86 and 225 ms,
+  played the first named song and showed `"folder":"Opened songs"`;
+  one `Open` with 1 song applied in 70 ms.
+  The round 1 failure was not caused by a twenty-file `Open`.
+  `gio open` with twenty files sends twenty separate single-URI `Open` calls (255 ms in round 1),
+  which is how that command works,
+  and that stays as it is.
+  Those rapid calls can stall the holder:
+  in two runs,
+  after 14 and 4 of 20 calls had applied (`took` 20,
+  `queue` 14 or 4),
+  later opens logged `took songs from a later start ... files=1` in the delivery thread
+  but no `queue applied` appeared.
+  The engine thread then waited on a futex while a `read-ahead` thread of a lent song stood
+  in `pread64` (one run in `folio_wait_bit_common` on FUSE,
+  another in a futex wait);
+  the document portal's FUSE threads were idle.
+  A later one-`Open`-with-20 from round 1 also failed only in that already-stalled holder.
+  Cause not named and no mend or unit test yet.
+  The machine and a core dump were collected;
+  reproducing scripts are `repro-gio-20.sh` and `cases2-inner.sh`.
 - **`Gio.DesktopAppInfo.launch_uris` from a short Python process** returned `True` but sent no D-Bus call.
   The script had no GLib main loop for the async D-Bus activation,
   so this is likely a harness artifact,
@@ -101,11 +112,14 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
 
 ## Where
 
-- Machine `mp-second-flatpak-1` (Google Cloud,
-  spot) was rented for the morning and destroyed after the run.
+- Machines `mp-second-flatpak-1` and `mp-second-flatpak-2` (Google Cloud,
+  spot) were rented and destroyed after each run.
 - Scripts and logs:
   `/home/user/temp/agent/music-player-desktop-a-second-start-inside-the-flatpak-scratch/keep/`
   (`results.log`,
+  `results2.log`,
+  `core-bt.log`,
+  `threads-gio.log`,
   `player-second-none.log`,
   `mpris-player.log`,
   `open-calls.log`,

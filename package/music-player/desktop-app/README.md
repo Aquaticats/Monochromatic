@@ -725,10 +725,13 @@ two starts at the same moment or while the first is still starting leave one pla
 a start right after `SIGKILL` takes over;
 and MPRIS play,
 pause and next work inside the sandbox.
-Two paths failed:
-twenty files in one `Open` from the desktop entry Exec line reached the holder as `files=20`
-but never became a queue,
-and `gio open` with twenty files sends twenty one-file `Open` calls that leave only the last song queued.
+One `Open` with up to 200 songs from the desktop entry Exec line applied its queue and played the first named song.
+`gio open` with many files sends one single-URI `Open` per file;
+rapid calls can leave the holder not applying later opens,
+and the cause is not yet named.
+**Written by Claude**:
+the session says `gio open` with many files stays as it is,
+since that is how that command works.
 The native player beside the Flatpak one was not measured.
 
 ## Alpine Linux
