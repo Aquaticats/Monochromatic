@@ -264,6 +264,11 @@ pub fn changes_from_pool_records(
                 Some(stripped) => stripped.to_vec(),
                 None => later_facts.path.clone(),
             };
+            if path.is_empty() {
+                // The dataset root itself changes when a child enters or leaves it;
+                // a repository path is below the root and the child's own record names that change.
+                continue;
+            }
             let kind_and_from: (ChangeKind, Option<Vec<u8>>) = match earlier.as_ref() {
                 None => (ChangeKind::Created, None),
                 Some(earlier_facts) => {
@@ -332,6 +337,9 @@ pub fn changes_from_pool_records(
                 Some(stripped) => stripped.to_vec(),
                 None => earlier_facts.path.clone(),
             };
+            if path.is_empty() {
+                continue;
+            }
             changes.push(ChangedPath::with_mode(
                 path,
                 ChangeKind::Removed,
