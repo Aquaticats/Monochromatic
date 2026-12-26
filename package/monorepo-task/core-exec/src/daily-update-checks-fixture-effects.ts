@@ -187,7 +187,8 @@ export function updateEffects({
       return Promise.resolve();
     },
     log: function log(line,): void {
-      world.logs.push(line,);
+      world.logs
+        .push(line,);
     },
   };
 }

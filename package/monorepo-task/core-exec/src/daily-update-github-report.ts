@@ -16,7 +16,6 @@ import type {
 } from './daily-update-check-state.ts';
 import {
   GITHUB_CHECK_IDS,
-  listPushRuns,
   type PushCheckRun,
   PUSH_CHECKS_WORKFLOW,
   readRunRecords,
@@ -37,7 +36,8 @@ import {
   type OpenReportsRead,
   publishIssues,
 } from './daily-update-issue-publish.ts';
-import { reportMarkerOf, } from './daily-update-issue-text.ts';
+import { pushRunsForNight, } from './daily-update-github-night-runs.ts';
+import { reportMarkerOf, } from './daily-update-report-marker.ts';
 import type {
   CheckEffects,
   CheckReport,
@@ -242,48 +242,6 @@ async function publishOrKeep({
 }
 
 /**
- Reads the push runs when a waiting entry or an open report needs them, keeping what was waiting when the list fails.
-
- @param checkEffects - the outside world of the report
-
- @param needed - whether a waiting entry or an open report needs the runs
-
- @param problems - where a listing failure is told to the owner
-
- @returns the runs and whether the listing was read
-
- @example
- ```ts
- const { runs, listed, } = await pushRunsForNight({ checkEffects, needed: false, problems: [], },);
- ```
- */
-async function pushRunsForNight({
-  checkEffects,
-  needed,
-  problems,
-}: {
-  readonly checkEffects: CheckEffects;
-  readonly needed: boolean;
-  readonly problems: string[];
-},): Promise<{
-  readonly runs: readonly PushCheckRun[];
-  readonly listed: boolean
-}> {
-  if (!needed)
-    return { runs: [], listed: true, };
-  try {
-    return {
-      runs: await listPushRuns({ checkEffects, },),
-      listed: true,
-    };
-  }
-  catch (error) {
-    problems.push(`GitHub's push runs could not be listed, so their results are read by the next run: ${String(error,)}`,);
-    return { runs: [], listed: false, };
-  }
-}
-
-/**
  Reads GitHub's results of the update's earlier commits and publishes an issue for each package that turned red on them,
  then records this run's commits for a later one.
 
@@ -352,7 +310,10 @@ export async function reportGithubChecks({
   /**
    The push runs, newest first, empty when no waiting entry or report needs them.
    */
-  const { runs, listed, } = await pushRunsForNight({
+  const {
+    runs,
+    listed,
+  } = await pushRunsForNight({
     checkEffects,
     needed: (waiting.length > 0) || hasReportsToClose,
     problems,

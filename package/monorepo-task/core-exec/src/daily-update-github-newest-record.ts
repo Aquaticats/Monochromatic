@@ -55,10 +55,14 @@ export function passesPackage({
   if (newest.kind !== 'record')
     return false;
   /**
+   The record the newest answer carries.
+   */
+  const { record } = newest;
+  /**
    The red packages the newest record names.
    */
-  const red = newest.record.red;
-  return red.includes(packageDirectory,);
+  const { red } = record;
+  return !red.includes(packageDirectory,);
 }
 
 /**

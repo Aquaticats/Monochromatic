@@ -371,10 +371,10 @@ async function judgeOverRuns({
       for (const one of foundRed) {
         if (
           (newest.kind === 'record')
-          && passesPackage({
-            newest,
-            package: one.package,
-          },)
+            && passesPackage({
+              newest,
+              package: one.package,
+            },)
         ) {
           passedLater.push({
             check,

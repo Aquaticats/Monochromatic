@@ -27,7 +27,7 @@ import {
 import {
   type ReportMarker,
   reportMarkerOf,
-} from './daily-update-issue-text.ts';
+} from './daily-update-report-marker.ts';
 import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
 
 /**
@@ -152,10 +152,10 @@ async function passingReports({
       continue;
     if (
       (record.kind === 'record')
-      && passesPackage({
-        newest: record,
-        package: marker.package,
-      },)
+        && passesPackage({
+          newest: record,
+          package: marker.package,
+        },)
     ) {
       passing.push({
         number: report.number,
