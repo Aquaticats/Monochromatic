@@ -22,6 +22,7 @@ import {
 import {
   HYPERV_WINDOWS_BASE_FILE_PREFIX,
   windowsBaseNeedsRenewal,
+  windowsBaseRanOut,
 } from './windows-base-facts.ts';
 import {
   baseFolderOf,
@@ -32,7 +33,7 @@ import {
   isWholeBase,
   listBaseCandidates,
 } from './base-image-host.ts';
-import { removeOldBases, } from './base-image-making.ts';
+import { clearHalfMade, removeOldBases, } from './base-image-making.ts';
 import {
   makeWindowsBase,
 } from './windows-base-making.ts';
@@ -187,6 +188,37 @@ async function whileHoldingHost<T>({
   return await work();
 }
 
+/**
+ Refuses a whole base whose 180-day evaluation clock has run out.
+
+ @param now - moment judged at
+
+ @param record - base's record
+
+ @param alias - SSH alias, for the refusal sentence
+
+ @throws Error when the base has run out
+ */
+function refuseRanOutBase({
+  alias,
+  now,
+  record,
+}: {
+  readonly alias: string;
+  readonly now: number;
+  readonly record: HyperVBaseRecord;
+},): void {
+  /**
+   Refusal sentence, empty when the base is still good.
+   */
+  const ranOut = windowsBaseRanOut({
+    madeAt: Date.parse(record.madeAt,),
+    now,
+  },);
+  if (ranOut !== '')
+    throw new Error(`${ranOut} (host ${alias})`,);
+}
+
 //endregion Helpers
 
 //region Answering the base path
@@ -250,6 +282,11 @@ export async function windowsBaseOf({
    */
   const newest = whole.at(0,);
   if (newest?.record !== undefined) {
+    refuseRanOutBase({
+      alias,
+      now,
+      record: newest.record,
+    },);
     if (!windowsBaseNeedsRenewal({
       madeAt: Date.parse(newest.record.madeAt,),
       now,
@@ -264,9 +301,11 @@ export async function windowsBaseOf({
        Whole Windows bases still standing once the hold is held, after any
        half-made state is cleared.
        */
-      const remaining = await listWindowsBaseCandidates({
+      const remaining = await clearHalfMade({
         alias,
+        filePrefix: HYPERV_WINDOWS_BASE_FILE_PREFIX,
         folder,
+        onLine,
       },);
       /**
        Newest whole Windows base after clearing.
@@ -274,6 +313,11 @@ export async function windowsBaseOf({
       const fresh = newestWholeFirst(remaining,)
         .at(0,);
       if (fresh?.record !== undefined) {
+        refuseRanOutBase({
+          alias,
+          now,
+          record: fresh.record,
+        },);
         if (!windowsBaseNeedsRenewal({
           madeAt: Date.parse(fresh.record.madeAt,),
           now,

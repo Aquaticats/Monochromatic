@@ -319,6 +319,7 @@ export function storeWindowsBaseCredentialsScript({ path, }: { readonly path: st
     '$mvmJson = @{ password = $mvmPw } | ConvertTo-Json -Compress',
     '[System.IO.File]::WriteAllText($mvmPath, $mvmJson)',
     '$mvmMe = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name',
+    '& icacls.exe $mvmPath /inheritance:r /grant:r ($mvmMe + ":F") /grant:r "SYSTEM:F" | Out-Null',
     'Write-Output \'CREDENTIALS_STORED\'',
     '',
   ]
