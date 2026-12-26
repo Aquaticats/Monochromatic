@@ -5,7 +5,6 @@
  */
 
 import {
-  chmod,
   mkdtempDisposable,
   type DisposableTempDir,
   readdir,
