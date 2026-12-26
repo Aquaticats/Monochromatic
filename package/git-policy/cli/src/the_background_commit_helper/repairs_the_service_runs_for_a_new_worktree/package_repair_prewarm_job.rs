@@ -65,7 +65,6 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
     Fill,
     Filled,
-    fill_one,
     fill_one_with_stats,
 };
 /// Import what one refusal of a worktree's registration settles this item as.
@@ -267,9 +266,12 @@ pub(crate) async fn prewarm_awaiting_with(
         copy: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive,
     };
     let work_began: std::time::Instant = std::time::Instant::now();
-    let waited_ms: u128 = instant_of_iso(item.created.as_str())
-        .and_then(|created| std::time::SystemTime::now().duration_since(created).ok())
-        .map_or(0, |waited| waited.as_millis());
+    let waited_ms: u128 = match instant_of_iso(item.created.as_str()).and_then(|created| {
+        return std::time::SystemTime::now().duration_since(created).ok();
+    }) {
+        Some(waited) => waited.as_millis(),
+        None => 0,
+    };
     let mut published: usize = 0;
     let mut kept: usize = 0;
     let mut failures: Vec<String> = Vec::new();
@@ -355,9 +357,13 @@ fn source_build_stale(entry: &PrewarmEntry) -> bool {
         return false;
     };
     let mtime = |path: &Path| -> Option<std::time::SystemTime> {
-        std::fs::metadata(path)
-            .ok()
-            .and_then(|meta| meta.modified().ok())
+        return match std::fs::metadata(path) {
+            Ok(meta) => match meta.modified() {
+                Ok(time) => Some(time),
+                Err(_) => None,
+            },
+            Err(_) => None,
+        };
     };
     let mut last_build: Option<std::time::SystemTime> = None;
     let mut profile_times: Vec<std::time::SystemTime> = Vec::new();
@@ -378,17 +384,19 @@ fn source_build_stale(entry: &PrewarmEntry) -> bool {
             profile_times.push(time);
         }
     }
-    let Some(last_build) = last_build else {
+    let Some(newest) = last_build else {
         return false;
     };
     for path in [entry.root.join("Cargo.lock"), entry.root.join("Cargo.toml")] {
         if let Some(time) = mtime(path.as_path())
-            && time > last_build
+            && time > newest
         {
             return true;
         }
     }
-    return profile_times.into_iter().any(|time| time > last_build);
+    return profile_times.into_iter().any(|time| {
+        return time > newest;
+    });
 }
 
 /// What:
@@ -407,7 +415,7 @@ pub(crate) fn fill_one_in_a_control(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<Filled, String> {
-    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(fill_one(fill, entry)) {
+    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::fill_one(fill, entry)) {
         Ok(filled) => filled,
         Err(refusal) => Err(format!("the filling could not run ({refusal})")),
     };

@@ -652,11 +652,12 @@ static WORKTREE_TURNS: std::sync::OnceLock<
 pub(crate) async fn hold_the_worktrees_turn(repository: &Path) -> tokio::sync::OwnedMutexGuard<()> {
     let turn: Arc<tokio::sync::Mutex<()>> = {
         let turns = WORKTREE_TURNS.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
-        let mut map = turns.lock().unwrap_or_else(|poison| poison.into_inner());
-        Arc::clone(
-            map.entry(repository.to_path_buf())
-                .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))),
-        )
+        let mut map = turns.lock().unwrap_or_else(|poison| {
+            return poison.into_inner();
+        });
+        Arc::clone(map.entry(repository.to_path_buf()).or_insert_with(|| {
+            return Arc::new(tokio::sync::Mutex::new(()));
+        }))
     };
     return turn.lock_owned().await;
 }
