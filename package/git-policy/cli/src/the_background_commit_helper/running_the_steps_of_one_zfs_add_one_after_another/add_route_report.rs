@@ -10,6 +10,11 @@
 //! const answer = reportZfsAttempt(common, quiet, run);
 //! ```
 
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_run_record::verify_the_slot_identity;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_slot_and_registration::step_git;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::Answered;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
@@ -199,4 +204,60 @@ pub(super) fn the_refusal_of_a_slot_left_settling(
         destination.display(),
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes())
     );
+}
+
+/// Continue or refuse the phase a resumed add meets after its proof settle.
+/// Why:
+///  The phase checks and the filled and settling refusals are the record's own reading,
+///  and moving them here keeps the runner under the file-size limit.
+pub(crate) fn continue_the_phase(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+) -> Result<(), StepRefusal> {
+    let route = steps.route;
+    if record.phase == Phase::Filled {
+        let slot = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at(
+            route.common_dir.as_path(),
+            route.slot.as_str(),
+            route.destination.as_path(),
+        );
+        let mut message: String = format!(
+            "the worktree {} is already a whole ZFS clone, and Git refuses a second worktree at a slot that holds one. Nothing was added; the slot's state follows.",
+            route.destination.display()
+        );
+        for line in slot.lines() {
+            message.push('\n');
+            message.push_str(line.as_str());
+        }
+        return Err(StepRefusal::refused(message));
+    }
+    if record.phase == Phase::Settling {
+        return Err(StepRefusal::refused(the_refusal_of_a_slot_left_settling(
+            route.destination.as_path(),
+            route.slot.as_str(),
+            record,
+        )));
+    }
+    let phase_before: Phase = record.phase;
+    match phase_before {
+        Phase::Claimed | Phase::Slot => {}
+        Phase::Cloned => {
+            let mounted: Option<
+                crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity,
+            > = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at(
+                route.destination.as_path(),
+                record.clone_dataset.as_str(),
+            )
+            .map_err(StepRefusal::refused)?;
+            if mounted.is_none() {
+                verify_the_slot_identity(steps, record)?;
+            }
+        }
+        Phase::Registered | Phase::Snapshotted => verify_the_slot_identity(steps, record)?,
+        _mounted => {}
+    }
+    if phase_before == Phase::Claimed || phase_before == Phase::Slot {
+        end_step_with(begin_step("zfsRegistration"), step_git(steps, record))?;
+    }
+    return Ok(());
 }

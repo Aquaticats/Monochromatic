@@ -17,18 +17,17 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     ChangeKind,
     ChangedPath,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     KeptLeftOut,
     KeptList,
     ObjectIdentity,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 use std::collections::{
     BTreeMap,
     HashSet,
 };
-
-pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
 
 pub struct ListedChild {
     /// Its name,
@@ -124,11 +123,6 @@ pub(crate) struct Reconciler<'a> {
     pub(crate) left_out: BTreeMap<Vec<u8>, (LeftOutFolder, ObjectIdentity)>,
     /// What was read.
     pub(crate) work: LeaveOutWork,
-}
-
-/// Whether the iterator's byte is the path separator.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// The name of one listed child.
@@ -282,11 +276,19 @@ impl Reconciler<'_> {
         return Ok(());
     }
 
-    /// List one changed kept folder and check only whether it became another checkout.
+    /// List one changed kept folder and check only whether it became another checkout,
+    /// or a folder its name rule leaves out.
     pub(crate) fn scan_changed_folder(
         &mut self,
         relative: &[u8],
     ) -> Result<(), String> {
+        if !relative.is_empty()
+            && !self.tracked.contains(relative)
+            && self.prune.skips_path(relative)
+        {
+            self.drop_at_or_below(relative);
+            return self.add_left_out(relative, false);
+        }
         let children: Vec<ListedChild> = self.tree.children_of(relative)?;
         self.work.folders_listed += 1;
         self.work.entries_listed += children.len();

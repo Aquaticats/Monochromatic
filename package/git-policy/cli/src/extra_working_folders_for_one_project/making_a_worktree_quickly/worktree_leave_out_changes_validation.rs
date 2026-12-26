@@ -19,11 +19,13 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     the_walk_never_reads,
     valid_relative,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     LEAVE_OUT_RULES_VERSION,
     KeptLeftOut,
     KeptList,
     ObjectIdentity,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
     SnapshotIdentity,
 };
 
@@ -90,12 +92,21 @@ pub(crate) fn check_list_and_relevant_changes<'a>(
         if change.kind == ChangeKind::Renamed && renamed_from.is_none() {
             return Err(String::from("a rename names no old path"));
         }
-        if the_walk_never_reads(change.relative.as_slice()) && change.kind != ChangeKind::Renamed {
-            continue;
-        }
-        if let Some(old) = renamed_from
-            && the_walk_never_reads(old.as_slice())
-        {
+        // What:     `new_path_is_read` and `old_path_is_read` say whether the walk reads each path the change names.
+        // Why:      A rename out of `.git` or the trash still has a visible new path to walk;
+        // only a change whose every named path the walk never reads is dropped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const newRead = !walkNeverReads(change.relative);
+        // const oldRead = renamedFrom !== undefined && !walkNeverReads(renamedFrom);
+        // if (!newRead && !oldRead) continue;
+        // ```
+        let new_path_is_read: bool = !the_walk_never_reads(change.relative.as_slice());
+        let old_path_is_read: bool = renamed_from
+            .as_deref()
+            .is_some_and(|old| return !the_walk_never_reads(old.as_slice()));
+        if !new_path_is_read && !old_path_is_read {
             continue;
         }
         relevant.push(change);

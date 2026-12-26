@@ -70,6 +70,9 @@
 //!   the serving loop's held commit state,
 //!   what it looks at,
 //!   and how long it waits between looks.
+//! - `service_server_leaving_with_one_line.rs`:
+//!   the one line that says why the serving loop ends,
+//!   and none of the exits waits for a landing's sync.
 //! - `service_server.rs`:
 //!   the commit service's loop,
 //!   and the parts it is made of re-exported so every caller keeps naming them through it.
@@ -109,6 +112,9 @@ pub mod service_server_after_commit_work_start;
 /// One group of a batch,
 /// landed and answered.
 pub mod service_server_landing_one_group;
+
+/// The one line that says why the serving loop ends.
+pub mod service_server_leaving_with_one_line;
 
 /// The commit service's loop.
 pub mod service_server;

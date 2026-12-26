@@ -16,10 +16,16 @@
 
 use super::*;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::ChangeKind;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::ObjectIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::ObjectIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_change_records::{
+    changes_from_pool_records,
+    changes_from_pool_records_until,
+    objects_in_ranges,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     DDR_FREE,
     DDR_INUSE,
+    PoolDifference,
 };
 use std::collections::HashMap;
 

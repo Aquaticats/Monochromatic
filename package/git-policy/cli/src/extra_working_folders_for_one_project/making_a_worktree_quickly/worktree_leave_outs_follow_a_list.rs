@@ -23,19 +23,27 @@
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::DifferenceWork;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+    tracked_dirs_digest,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     KeptList,
     LEAVE_OUT_RULES_VERSION,
-    SnapshotIdentity,
     read_kept_list,
-    tracked_dirs_digest,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    SnapshotIdentity,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::AskingClock;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
+    asking_budget_ms,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     DifferenceRefusal,
     DiffRecord,
     ObjectsOfTwoSnapshots,
     PoolDifference,
-    asking_budget_ms,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_change_records::{
     changes_from_pool_records_until,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_candidates::{
@@ -43,9 +51,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     candidate_lists,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
+    leave_outs_from_kept_list_and_changes,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
     LeaveOutAnswer,
     TreeOfTheSnapshot,
-    leave_outs_from_kept_list_and_changes,
 };
 use std::collections::HashSet;
 use std::path::Path;
@@ -305,6 +315,44 @@ pub(crate) fn follow_an_earlier_list(
                     prune,
                     tree,
                 );
+                if matches!(answer, LeaveOutAnswer::FromList(_)) {
+                    // The pool answered the difference and the tree reads may have asked it too,
+                    // so ask again whether the earlier snapshot still stands before trusting the list.
+                    // A snapshot destroyed meanwhile then ends in the walk instead of a list built from stale answers.
+                    match pool.snapshot_that_stands(candidate.slot.as_str(), list.snapshot) {
+                        Ok(Some(_still_there)) => {}
+                        Ok(None) => {
+                            return Followed {
+                                answer: LeaveOutAnswer::Walk(format!(
+                                    "the snapshot {} at transaction group {} of the kept list in {} no longer stands after asking the pool",
+                                    list.snapshot.guid,
+                                    list.snapshot.creation_txg,
+                                    candidate.path.display()
+                                )),
+                                way: "walk",
+                                list_slot: Some(candidate.slot),
+                                list_age_ms: Some(age_ms),
+                                pool_work,
+                                asking_ms,
+                                note: None,
+                            };
+                        }
+                        Err(reason) => {
+                            return Followed {
+                                answer: LeaveOutAnswer::Walk(format!(
+                                    "the snapshot of the kept list in {} cannot be checked again after asking the pool ({reason})",
+                                    candidate.path.display()
+                                )),
+                                way: "walk",
+                                list_slot: Some(candidate.slot),
+                                list_age_ms: Some(age_ms),
+                                pool_work,
+                                asking_ms,
+                                note: None,
+                            };
+                        }
+                    }
+                }
                 let way: &'static str = match answer {
                     LeaveOutAnswer::FromList(_) => "list",
                     LeaveOutAnswer::Walk(_) => "walk",

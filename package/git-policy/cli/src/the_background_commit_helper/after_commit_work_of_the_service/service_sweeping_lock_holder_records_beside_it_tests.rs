@@ -222,3 +222,44 @@ fn the_finished_records_task_sweeps_a_linked_worktrees_own_git_folder() {
     }
     remove(root.as_path());
 }
+
+/// What:
+///  A finished or failed records sweep that meets no entry says nothing in the journal.
+/// Why:
+///   A quiet service wrote one zero-count sweep line per sweep and folder,
+///  which filled the journal without saying anything happened.
+#[test]
+fn a_sweep_that_found_nothing_says_nothing() {
+    use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+    let root: PathBuf = fixture("sweep-found-nothing");
+    let common: PathBuf = root.join("git");
+    let done: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+        work_directory(common.as_path()).as_path(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE,
+    );
+    let failed: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+        work_directory(common.as_path()).as_path(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED,
+    );
+    std::fs::create_dir_all(done.as_path()).expect("the empty done folder");
+    std::fs::create_dir_all(failed.as_path()).expect("the empty failed folder");
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime of one thread");
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        runtime.block_on(async {
+            super::sweep_finished_once(common.as_path(), SHORT).await;
+            super::sweep_failed_once(common.as_path(), SHORT).await;
+        });
+    });
+    assert!(
+        entries.is_empty(),
+        "a sweep of empty folders wrote: {:?}",
+        entries
+            .iter()
+            .map(|entry| return entry.message.as_str())
+            .collect::<Vec<_>>()
+    );
+    remove(root.as_path());
+}

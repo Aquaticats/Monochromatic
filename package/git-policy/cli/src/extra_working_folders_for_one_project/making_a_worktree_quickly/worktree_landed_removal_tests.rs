@@ -6148,12 +6148,20 @@ fn a_landed_branch_with_no_branch_built_on_it_loses_its_worktree() {
         before.as_str(),
         &registered_before,
     );
+    // A folder that is proven clean from its times alone goes at once, and any other is handed to the service: which of
+    //  the two it is depends on how fast this machine wrote the files, and both end the worktree.
+    let mut gone: Vec<PathBuf> = Vec::new();
+    for removed in &sweep.removed {
+        gone.push(removed.worktree.clone());
+    }
+    for handed in &sweep.handed_over {
+        gone.push(handed.worktree.clone());
+    }
     assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "the gate landed on the older branch and is handed over: {sweep:?}"
+        gone,
+        vec![gate],
+        "the gate landed on the older branch and is removed or handed over: {sweep:?}"
     );
-    assert_eq!(sweep.handed_over[0].worktree, gate);
     assert!(sweep.kept.is_empty(), "nothing keeps it: {sweep:?}");
     remove(root.as_path());
 }

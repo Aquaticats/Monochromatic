@@ -11,7 +11,8 @@
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore",
 //!  step 5).
-//!  A resumed add finds the trash its own earlier run made and reuses it instead of leaving a second one.
+//!  A resumed add finds the trash its own earlier run made and reuses it instead of leaving a second one,
+//!  and keeps the kept list its earlier run wrote before the first move instead of following or replacing it.
 //!  `add_fill.rs` runs the fill in order and would go over the file-size limit carrying these,
 //!  and the trash's own words are the wrapper's trash module's,
 //!  so this file is the leave-out and its record.
@@ -28,12 +29,17 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::remove_snapshot_placeholders;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::{
-    Pruned,
     prune_snapshot_beside_destination,
     prune_snapshot_for_a_zfs_add,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
+    Pruned,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    SnapshotIdentity,
+    leave_out_list_file_name,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::SinceAskingBegan;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::ZfsLeaveOutRoute;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_live_pool::LiveEarlierListPool;
@@ -47,11 +53,74 @@ use std::path::{
     PathBuf,
 };
 
+/// Whether this add follows an earlier kept list or writes a new one.
+/// Why:
+///  A resumed add whose own list already stands finds its clone already pruned,
+///  so what it would walk there is shorter than the list written before the first move;
+///  it takes the no-list branch and keeps that complete list.
+///  A resumed add killed before its list was written still follows or writes one.
+pub(crate) fn list_route_is_used(
+    resumed_with_its_own_list: bool,
+    has_origin_identity: bool,
+) -> bool {
+    return !resumed_with_its_own_list && has_origin_identity;
+}
+
 /// The trash the leave-out makes for the clone,
 /// written so a kill after it leaves a record of what it set aside.
-pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashManifest>, String> {
-    let pruned: Pruned = match (input.origin_snapshot_guid, input.origin_snapshot_createtxg) {
+/// A resumed add takes the no-list branch,
+/// because the clone is already pruned
+/// and the list written before its first move is the complete one to keep.
+pub(super) fn leave_out_the_clone(
+    input: &FillInput<'_>,
+    resumed: bool,
+) -> Result<Option<TrashManifest>, String> {
+    // What:     `route_values` is the snapshot identity only while this is not a resumed add.
+    // Why:      A resumed add walks its own already-pruned clone and must neither follow nor overwrite the earlier list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const routeValues = listRouteIsUsed(resumed, hasOriginIdentity)
+    //   ? [input.originSnapshotGuid, input.originSnapshotCreatetxg]
+    //   : undefined;
+    // ```
+    let has_origin_identity: bool =
+        input.origin_snapshot_guid.is_some() && input.origin_snapshot_createtxg.is_some();
+    // What:     `own_list_stands` says whether this slot's list for this snapshot is already on disk.
+    // Why:      A kill before that list was written leaves no complete list to keep,
+    // so the resumed add still follows an earlier list or walks and writes its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownListStands = ids && exists(join(home, listFileName(slot, identity)));
+    // ```
+    let own_list_stands: bool = match (input.origin_snapshot_guid, input.origin_snapshot_createtxg)
+    {
         (Some(guid), Some(creation_txg)) => {
+            let own_identity: SnapshotIdentity = SnapshotIdentity {
+                guid: guid.value(),
+                creation_txg,
+            };
+            input
+                .home
+                .join(leave_out_list_file_name(input.slot, own_identity))
+                .is_file()
+        }
+        _ => false,
+    };
+    let route_values: Option<(
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+        u64,
+    )> = if list_route_is_used(resumed && own_list_stands, has_origin_identity) {
+        match (input.origin_snapshot_guid, input.origin_snapshot_createtxg) {
+            (Some(guid), Some(creation_txg)) => Some((guid, creation_txg)),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    let pruned: Pruned = match route_values {
+        Some((guid, creation_txg)) => {
             let origin_identity: SnapshotIdentity = SnapshotIdentity {
                 guid: guid.value(),
                 creation_txg,
@@ -75,11 +144,13 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
                 &mut route,
             )?
         }
-        _ => {
-            debug(
-                "worktreeLeaveOutsFollowAList",
-                "the record names no origin snapshot GUID and transaction group, so the leave-out list is not written",
-            );
+        None => {
+            if !resumed {
+                debug(
+                    "worktreeLeaveOutsFollowAList",
+                    "the record names no origin snapshot GUID and transaction group, so the leave-out list is not written",
+                );
+            }
             prune_snapshot_beside_destination(
                 input.clone_root,
                 input.source,

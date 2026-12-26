@@ -27,18 +27,20 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     is_below,
     parent_of,
     present_list_entries,
+    the_walk_never_reads,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_validation::{
     apply_identity_checks,
     check_list_and_relevant_changes,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     LEAVE_OUT_RULES_VERSION,
     KeptLeftOut,
     KeptList,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
     SnapshotIdentity,
 };
-use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use std::collections::{
     BTreeMap,
     HashSet,
@@ -49,12 +51,9 @@ fn any_at_or_below(
     path: &[u8],
     ancestors: &[Vec<u8>],
 ) -> bool {
-    for ancestor in ancestors {
-        if is_at_or_below(path, ancestor.as_slice()) {
-            return true;
-        }
-    }
-    return false;
+    return ancestors
+        .iter()
+        .any(|ancestor| return is_at_or_below(path, ancestor.as_slice()));
 }
 
 /// Whether `path` lies strictly below one of `ancestors`.
@@ -96,12 +95,11 @@ fn shorter_path_first(
     };
 }
 
-pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
     LeaveOutAnswer,
     LeaveOutWork,
     LeftOutFolder,
     ListFromChanges,
-    ListedChild,
     TreeOfTheSnapshot,
 };
 
@@ -225,7 +223,7 @@ pub fn leave_outs_from_kept_list_and_changes(
     new_roots.sort_by(shorter_path_first);
     new_roots.dedup();
     for directory in &directories {
-        if directory.as_slice() == b".git" || directory.as_slice() == TRASH_PARENT.as_bytes() {
+        if the_walk_never_reads(directory.as_slice()) {
             continue;
         }
         if any_at_or_below(directory.as_slice(), dropped_subtrees.as_slice()) {
@@ -245,7 +243,7 @@ pub fn leave_outs_from_kept_list_and_changes(
     }
     let mut scanned_roots: Vec<Vec<u8>> = Vec::new();
     for root in new_roots {
-        if root.as_slice() == b".git" || root.as_slice() == TRASH_PARENT.as_bytes() {
+        if the_walk_never_reads(root.as_slice()) {
             continue;
         }
         if any_below(root.as_slice(), dropped_subtrees.as_slice()) {
