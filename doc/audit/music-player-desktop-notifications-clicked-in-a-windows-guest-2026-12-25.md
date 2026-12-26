@@ -143,3 +143,35 @@ The notice therefore could not be pressed in any window state.
 Windows 11 rather than Server 2025,
 a release build rather than this debug GNU build,
 and a physical computer's own taskbar and notification center.
+
+## A later round: body clicks through a protocol scheme (2026-12-26)
+
+The COM activator of commits `145d256d4a5` and `e3cd16cb125` was reverted (**Written by Claude**):
+Windows did not call it while the player ran.
+Every toast body now carries `activationType="protocol"` and the constant launch address `monochromatic-music-player:bring-to-front`.
+Microsoft says of `ActivationType`:
+"Specifies what activation type will be used when the user clicks the body of this Toast."
+and of `Protocol`:
+"Launch a different app using protocol activation."
+Its Registering an Application to a URI Scheme page says "add a new key,
+along with the appropriate subkeys and values,
+to HKEY_CLASSES_ROOT"
+and "the URL Protocol string value indicates that this key declares a custom pluggable protocol handler.
+Without this key,
+the handler application will not launch.
+The value should be an empty string."
+It warns that URI handlers "can receive data from untrusted sources" and must validate it.
+
+The scheme is under `HKCU\Software\Classes\monochromatic-music-player` with `URL Protocol` and `shell\open\command` quoting the player alone,
+without `%1`,
+written at runtime and by the installer.
+Extra words after the scheme open no songs.
+In release guest `mp-notif-win-r4`,
+the registry held both values;
+a direct scheme start and a body click in the notification center both logged `files=0` and `the running player was asked to come forward`.
+Covered and minimized clicks,
+close cross and Clear all,
+notifications switched off while one stands,
+a click after quit,
+the progress Pause button,
+and the final Windows runner checks were unfinished when the hour ended.
