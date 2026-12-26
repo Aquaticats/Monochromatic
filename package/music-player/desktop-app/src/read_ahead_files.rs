@@ -58,11 +58,45 @@ impl ReadAhead {
         &mut self,
         path: &Path,
     ) -> HeldFile {
+        return self
+            .play_checked(path, None)
+            .expect("a play without a waiting command cannot be ended");
+    }
+
+    /// The held file of the track that is about to be heard,
+    /// with a command wait that can end the freshness question to the drive.
+    pub(crate) fn play_checked(
+        &mut self,
+        path: &Path,
+        waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
+    ) -> Option<HeldFile> {
         let room = room_bytes();
+        // Check an already held copy before changing any slot, so an ended wait leaves the slots as they were.
+        let mut playing_fresh = false;
+        if let Some(kept) = self.playing.as_ref()
+            && kept.path == path
+        {
+            match fresh_for(&kept.file, path, waiter) {
+                Freshness::Fresh => playing_fresh = true,
+                Freshness::Changed => {}
+                Freshness::WaitEnded => return None,
+            }
+        }
+        let mut next_fresh = false;
+        if !playing_fresh
+            && let Some(kept) = self.next.as_ref()
+            && kept.path == path
+        {
+            match fresh_for(&kept.file, path, waiter) {
+                Freshness::Fresh => next_fresh = true,
+                Freshness::Changed => {}
+                Freshness::WaitEnded => return None,
+            }
+        }
         // `take()` moves the value out and leaves `None`.
         let mut known = None;
         if let Some(kept) = self.playing.take() {
-            if kept.path == path && fresh(&kept.file, path) {
+            if kept.path == path && playing_fresh {
                 known = Some(kept.file);
             } else {
                 kept.file.allow(room, false);
@@ -71,7 +105,7 @@ impl ReadAhead {
         if known.is_none()
             && let Some(kept) = self.next.take()
         {
-            if kept.path == path && fresh(&kept.file, path) {
+            if kept.path == path && next_fresh {
                 known = Some(kept.file);
             } else {
                 kept.file.allow(room, false);
@@ -88,7 +122,7 @@ impl ReadAhead {
             path: path.to_path_buf(),
             file: file.clone(),
         });
-        return file;
+        return Some(file);
     }
 
     /// The held file of the track that follows,
@@ -97,19 +131,51 @@ impl ReadAhead {
         &mut self,
         path: &Path,
     ) -> HeldFile {
+        return self
+            .keep_next_checked(path, None)
+            .expect("a keep_next without a waiting command cannot be ended");
+    }
+
+    /// The held file of the track that follows,
+    /// checking a ready held file against the drive through `waiter`.
+    pub(crate) fn keep_next_checked(
+        &mut self,
+        path: &Path,
+        waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
+    ) -> Option<HeldFile> {
         // On repeat the track that follows is the one that plays: it is held once.
         // A second copy would read the drive again, take memory beside the first and be listed in its place.
         // What is held next stays: it is the track that a press on Next reaches while this one repeats.
         if let Some(playing) = self.playing.as_ref()
             && playing.path == path
-            && fresh(&playing.file, path)
+            && !playing.file.is_spent()
         {
-            return playing.file.clone();
+            if playing.file.readiness(2 * PIECE_BYTES)
+                != monochromatic_file_read_ahead::Readiness::Ready
+            {
+                return Some(playing.file.clone());
+            }
+            match fresh_for(&playing.file, path, waiter) {
+                Freshness::Fresh => return Some(playing.file.clone()),
+                Freshness::Changed => {}
+                Freshness::WaitEnded => return None,
+            }
         }
         // `match` with `if` takes the branch only when the extra test holds too.
-        match self.next.as_ref() {
-            Some(kept) if kept.path == path && fresh(&kept.file, path) => return kept.file.clone(),
-            _ => {}
+        if let Some(kept) = self.next.as_ref()
+            && kept.path == path
+            && !kept.file.is_spent()
+        {
+            if kept.file.readiness(2 * PIECE_BYTES)
+                != monochromatic_file_read_ahead::Readiness::Ready
+            {
+                return Some(kept.file.clone());
+            }
+            match fresh_for(&kept.file, path, waiter) {
+                Freshness::Fresh => return Some(kept.file.clone()),
+                Freshness::Changed => {}
+                Freshness::WaitEnded => return None,
+            }
         }
         let taken = match self.playing.as_ref() {
             Some(kept) => kept.file.held_bytes(),
@@ -125,7 +191,51 @@ impl ReadAhead {
             path: path.to_path_buf(),
             file: file.clone(),
         });
-        return file;
+        return Some(file);
+    }
+
+    /// Forgets a slot whose held file was given up,
+    /// so it is read anew next time.
+    pub(crate) fn forget_if_spent(
+        &mut self,
+        path: &Path,
+    ) {
+        for slot in [&mut self.playing, &mut self.next] {
+            if let Some(kept) = slot.as_ref()
+                && kept.path == path
+                && kept.file.is_spent()
+            {
+                *slot = None;
+            }
+        }
+    }
+
+    /// The stamp of a held file of `path`,
+    /// without asking the drive.
+    pub(crate) fn stamp_of(
+        &self,
+        path: &Path,
+    ) -> Option<Stamp> {
+        for kept in [&self.playing, &self.next].into_iter().flatten() {
+            if kept.path == path {
+                return kept.file.stamp();
+            }
+        }
+        return None;
+    }
+
+    /// The held file of `path`,
+    /// without asking the drive.
+    pub(crate) fn held_file_of(
+        &self,
+        path: &Path,
+    ) -> Option<HeldFile> {
+        for kept in [&self.playing, &self.next].into_iter().flatten() {
+            if kept.path == path {
+                return Some(kept.file.clone());
+            }
+        }
+        return None;
     }
 
     /// Fetches `path`,

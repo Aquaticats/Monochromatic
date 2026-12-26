@@ -6,6 +6,12 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+FDL:
+`find` deletions:
+list matches with `-print`,
+then delete exactly those paths in a separate command;
+never combine `-delete` with `-prune`.
+
 RLW:
 Deletions as issued (`rm`,
 `rmdir`,
@@ -1000,11 +1006,3 @@ Never set `GIT_AUTHOR_DATE`,
 `GIT_COMMITTER_DATE` or `--date`;
 a label naming a commit's time names one already made,
 never the commit that writes the label.
-
-CLG:
-Never bypass `git-policy-cli` guards preemptively.
-Stage only explicit,
-task-scoped paths,
-never in bulk,
-and never commit without paths.
-Use `--no-enforce-*` only when no scoped pathspec fits.

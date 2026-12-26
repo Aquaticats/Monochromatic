@@ -51,6 +51,8 @@ use std::path::{
 /// `Parser` and `Subcommand`,
 /// written above a type,
 /// make commands and options out of its parts.
+/// `CommandFactory` gives the description of all of them,
+/// and `ValueEnum` makes words to choose from.
 /// Why:
 /// A mistyped command gets an answer that says what to type.
 ///
@@ -59,20 +61,25 @@ use std::path::{
 /// import { command, constant, object } from '@optique/core';
 /// ```
 use clap::{
+    CommandFactory,
     Parser,
     Subcommand,
+    ValueEnum,
 };
 
 /// What:
-/// Writes a line beside the answer.
+/// Write a line of the answer and one beside it.
 /// Why:
 /// A reader that has gone away must not end the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
 /// ```
-use crate::telling_the_person::lines_for_a_person::remark;
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
 
 /// What:
 /// The service.
@@ -128,6 +135,10 @@ use crate::doing_what_is_asked::{
         change_an_app_password,
         get,
     },
+    settling_into_a_terminal::{
+        script_for_fish,
+        settle_into_fish,
+    },
     starting_a_shell::start_a_shell,
 };
 
@@ -180,6 +191,22 @@ struct CommandLine {
     /// The command.
     #[command(subcommand)]
     command: Typed,
+}
+
+/// What:
+/// The shells that `secret init` knows.
+/// Why:
+/// Each needs a script in its own language.
+/// Any other shell can use `secret shell`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Shell = 'fish';
+/// ```
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum Shell {
+    /// <https://fishshell.com>
+    Fish,
 }
 
 /// What:
@@ -248,6 +275,15 @@ enum Typed {
         /// Remove it instead
         #[arg(long)]
         remove: bool,
+    },
+    /// Give every new terminal stand-ins,
+    /// with one line in the settings of your shell
+    Init {
+        /// The shell that reads what this prints
+        shell: Shell,
+        /// The number of the shell that is already running
+        #[arg(long = "for", hide = true)]
+        process: Option<u32>,
     },
     /// Install the command and the service for yourself
     Install,
@@ -389,6 +425,17 @@ fn do_it(
             continue_as_the_administrator(Path::new(COMMAND), arguments)?;
             change_an_app_password(&name, remove)
         }
+        Typed::Init {
+            shell: Shell::Fish,
+            process: None,
+        } => {
+            say(&script_for_fish(&CommandLine::command()));
+            Ok(0)
+        }
+        Typed::Init {
+            shell: Shell::Fish,
+            process: Some(process),
+        } => settle_into_fish(process),
         Typed::Install => {
             continue_as_the_administrator(&this_program()?, arguments)?;
             install(&this_program()?)

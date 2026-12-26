@@ -31,6 +31,14 @@ const state = process.env
   ?? '';
 
 /**
+ Stand-in for the built macOS guest helper, run by the swiftc stand-in's output.
+ */
+const HELPER_STAND_IN = join(
+  import.meta.dirname,
+  'fixture.macos-helper-stand-in.ts',
+);
+
+/**
  Milliseconds a silent host never answers.
  */
 const SILENT_HOLD_MS = 86_400_000;
@@ -381,6 +389,39 @@ try {
   const starttime = fields[19]
   if (args.includes('lstart=')) process.stdout.write('start-' + starttime + '\\n')
 } catch {}
+`,
+    { mode: 0o755, },
+  );
+  // swiftc writes an executable stand-in helper that runs the helper fixture.
+  await writeFile(
+    join(
+      bin,
+      'swiftc',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+const out = args[args.indexOf('-o') + 1]
+fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'), JSON.stringify(args) + '\\n')
+const newline = String.fromCharCode(10)
+const script = ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
+fs.writeFileSync(out, script, { mode: 0o755 })
+`,
+    { mode: 0o755, },
+  );
+  // codesign logs its call and checks the virtualization entitlement was named.
+  await writeFile(
+    join(
+      bin,
+      'codesign',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'codesign-calls.jsonl'), JSON.stringify(args) + '\\n')
+if (!args.includes('--entitlements')) { process.stderr.write('no entitlements named\\n'); process.exitCode = 1 }
 `,
     { mode: 0o755, },
   );

@@ -23,6 +23,12 @@ import {
   utmPushFile,
 } from './utm-ssh-files.ts';
 import { machineKeyDir, } from './utm-ssh-keys.ts';
+import { isMacosNote, } from './utm-macos-machine.ts';
+import {
+  execMacosNote,
+  pullMacosNote,
+  pushMacosNote,
+} from './utm-macos-use.ts';
 
 //region Guest commands
 
@@ -52,6 +58,14 @@ export async function exec(args: Parameters<Backend['exec']>[0],): Promise<ExecR
     alias,
     name: args.name,
   },);
+  if (isMacosNote(note,)) {
+    return await execMacosNote({
+      alias,
+      note,
+      ...(args.standardInput === undefined ? {} : { standardInput: args.standardInput, }),
+      words: args.words,
+    },);
+  }
   if (note.machineId === undefined)
     throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is run in it`,);
   /**
@@ -101,6 +115,13 @@ export async function pullFile(args: Parameters<Backend['pullFile']>[0],): Promi
     alias,
     name: args.name,
   },);
+  if (isMacosNote(note,)) {
+    return await pullMacosNote({
+      alias,
+      guestPath: args.guestPath,
+      note,
+    },);
+  }
   if (note.machineId === undefined)
     throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is read from it`,);
   /**
@@ -149,6 +170,14 @@ export async function pushFile(args: Parameters<Backend['pushFile']>[0],): Promi
     alias,
     name: args.name,
   },);
+  if (isMacosNote(note,)) {
+    return await pushMacosNote({
+      alias,
+      guestPath: args.guestPath,
+      hostPath: args.hostPath,
+      note,
+    },);
+  }
   if (note.machineId === undefined)
     throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is written into it`,);
   /**

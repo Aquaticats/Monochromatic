@@ -12,6 +12,7 @@
 //! - `becoming_the_administrator.rs`
 //! - `asking_the_service.rs`
 //! - `starting_a_shell.rs`
+//! - `settling_into_a_terminal.rs`
 //! - `running_a_program.rs`
 //! - `looking_at_the_store.rs`
 //! - `whether_another_secret_comes_first.rs`
@@ -31,6 +32,7 @@
 //! export * from './becoming_the_administrator';
 //! export * from './asking_the_service';
 //! export * from './starting_a_shell';
+//! export * from './settling_into_a_terminal';
 //! export * from './running_a_program';
 //! export * from './looking_at_the_store';
 //! export * from './whether_another_secret_comes_first';
@@ -59,6 +61,9 @@ pub mod asking_the_service;
 
 /// `secret shell`.
 pub mod starting_a_shell;
+
+/// `secret init`.
+pub mod settling_into_a_terminal;
 
 /// `secret run`.
 pub mod running_a_program;

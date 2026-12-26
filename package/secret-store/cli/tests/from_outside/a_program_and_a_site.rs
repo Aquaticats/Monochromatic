@@ -148,6 +148,7 @@ use secret_store::{
     passing_requests_on::{
         how_busy_it_is::Work,
         http3_connections,
+        terminals_that_are_open::OpenTerminals,
         the_go_between::answer_connection,
         the_outside::Outside,
         what_the_service_holds::Held,
@@ -284,6 +285,7 @@ impl Trial {
                 .expect("can be read"),
             outside: Outside::trusting(trusting(&theirs)).expect("can be used"),
             work: Arc::new(Work::default()),
+            terminals: Arc::new(OpenTerminals::default()),
         });
         let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.expect("can listen");
         let go_between: SocketAddr = listener.local_addr().expect("has an address");
