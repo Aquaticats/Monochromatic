@@ -51,7 +51,10 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
     intent_of,
     landed_below,
 };
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
+    Clearing,
+    locks_now,
+};
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::readiness;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_what_the_move_owes::{
     finish,
@@ -309,6 +312,14 @@ fn one_for(
             //  nothing was staged meanwhile because the lock is still held.
             Ok(false) => {}
             Err(said) => {
+                let locks: Vec<PathBuf> = locks_now(held);
+                if !locks.is_empty() {
+                    return Settled::WaitsForLocks(locks);
+                }
+                if value_now(git, held).as_deref() != Some(current.as_str()) {
+                    // The compare-and-swap lost a race with another writer of the branch: read it and decide again.
+                    continue;
+                }
                 return Settled::Cannot {
                     commit,
                     because: format!(
