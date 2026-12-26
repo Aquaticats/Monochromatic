@@ -12,12 +12,18 @@
  @module
  */
 
-import { join, } from 'node:path';
+import {
+  availableParallelism,
+  totalmem,
+} from 'node:os';
 
 import {
+  PART_LIMIT_MILLISECONDS,
   runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
+import { cratesAtOnceOf, } from './ci-push-checks-rust-lint-crates-at-once.ts';
+import { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 import {
   findingsOfOutput,
   problemOfRun,
@@ -59,13 +65,21 @@ import * as rustTimes from './ci-push-checks-rust-lint-times.data.ts';
  */
 const REPEATED_FINDING_LIMIT = 3;
 
+/**
+ How many lines name the crates still running within one task's limit, as the unit test runner names its files.
+ */
+const STILL_RUNNING_LINES_PER_LIMIT = 10;
 
+/**
+ How often a line names the crates still running: ten lines within one task's 1,200 s limit, so a crate that hangs
+ is named long before its task is stopped.
+ */
+const CRATE_PROGRESS_INTERVAL_MILLISECONDS = PART_LIMIT_MILLISECONDS / STILL_RUNNING_LINES_PER_LIMIT;
 
 /**
  How many milliseconds one second holds.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
-
 
 //endregion Constants
 
@@ -115,6 +129,7 @@ export type CrateLintOutcome = {
 export type CrateFetcher = (request: {
   readonly folder: string;
   readonly cwd: string;
+  readonly write?: (text: string,) => void;
 },) => Promise<number>;
 
 /**
@@ -124,6 +139,7 @@ export type CrateTaskRunner = (request: {
   readonly task: string;
   readonly cwd: string;
   readonly limitMilliseconds?: number;
+  readonly write?: (text: string,) => void;
 },) => Promise<PackageTestRun>;
 
 /**
@@ -146,6 +162,8 @@ export type CrateBuildReader = (request: {
 
  @param cwd - the checkout root
 
+ @param write - where Cargo's output goes
+
  @returns Cargo's exit status
 
  @example
@@ -156,17 +174,47 @@ export type CrateBuildReader = (request: {
 async function fetchCrate({
   folder,
   cwd,
+  write,
 }: {
   readonly folder: string;
   readonly cwd: string;
+  readonly write?: (text: string,) => void;
 },): Promise<number> {
   /**
-   What Cargo left, printed as it arrived.
+   What Cargo left, kept for this crate's group rather than printed among another crate's lines.
    */
   const { status, } = await fetchLockedPackage({
     folder,
     cwd,
-    run: runProgram,
+    run: async function runFetch(request,): Promise<{
+      readonly status: number;
+      readonly stdout: string;
+      readonly stderr: string;
+    }> {
+      /**
+       What Cargo printed, captured so it goes where every line of this crate goes.
+       */
+      const result = await runProgram({
+        ...request,
+        captureStdout: true,
+        captureStderr: true,
+      },);
+      if (write === undefined) {
+        process.stdout
+          .write(result.stdout,);
+        process.stderr
+          .write(result.stderr,);
+      }
+      else {
+        write(result.stdout,);
+        write(result.stderr,);
+      }
+      return {
+        status: result.status,
+        stdout: result.stdout,
+        stderr: result.stderr,
+      };
+    },
   },);
   return status;
 }
@@ -347,6 +395,10 @@ async function outcomeOf({
 
  @param cwd - the checkout root
 
+ @param limitMilliseconds - how long the task may run
+
+ @param write - where the task's output goes
+
  @returns the task's status and output
 
  @example
@@ -358,29 +410,60 @@ async function runPantsTask({
   task,
   cwd,
   limitMilliseconds,
+  write,
 }: {
   readonly task: string;
   readonly cwd: string;
   readonly limitMilliseconds?: number;
+  readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task, },),
     cwd,
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
+    ...(write === undefined ? {} : { write, }),
   },);
 }
 
 /**
- Lints each crate of one shard, one after another.
+ The complete lines a crate's buffered output holds, without a trailing empty line.
 
- @param folders - the shard's crate folders, in the order they run
+ @param text - the crate's buffered output
+
+ @returns the lines to print in its group
+
+ @example
+ ```ts
+ linesOfOutput({ text: 'a\nb\n' }); // ['a', 'b']
+ ```
+ */
+function linesOfOutput({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The lines between the output's line breaks.
+   */
+  const lines = text.split('\n',);
+  if (lines.at(-1,) === '') lines.pop();
+  return lines;
+}
+
+/**
+ Lints each crate of one shard, up to the machine's share of crates at once. Each crate's own targets still run in
+ order, and its output is buffered until it is done so each group holds one crate's lines and no other's.
+
+ @param folders - the shard's crate folders, in the order they start
 
  @param cwd - the checkout root
 
  @param deadline - the moment after which no further crate starts, in milliseconds since the epoch
 
  @param now - reads the moment
+
+ @param processors - whole processors the machine has, read from the machine at run time
+
+ @param totalMemoryBytes - the machine's memory in bytes, read from the machine at run time
+
+ @param progressIntervalMilliseconds - how often a line names the crates still running
 
  @param buildTextOf - reads a crate's `BUILD` file
 
@@ -398,7 +481,7 @@ async function runPantsTask({
 
  @param printError - where the step's error lines go
 
- @returns what became of each crate
+ @returns what became of each crate, in the order of `folders`
 
  @example
  ```ts
@@ -410,6 +493,9 @@ export async function lintCrates({
   cwd,
   deadline = Number.POSITIVE_INFINITY,
   now = Date.now,
+  processors = availableParallelism(),
+  totalMemoryBytes = totalmem(),
+  progressIntervalMilliseconds = CRATE_PROGRESS_INTERVAL_MILLISECONDS,
   buildTextOf = crateBuildText,
   fetch = fetchCrate,
   runTask = runPantsTask,
@@ -423,6 +509,9 @@ export async function lintCrates({
   readonly cwd: string;
   readonly deadline?: number;
   readonly now?: () => number;
+  readonly processors?: number;
+  readonly totalMemoryBytes?: number;
+  readonly progressIntervalMilliseconds?: number;
   readonly buildTextOf?: CrateBuildReader;
   readonly fetch?: CrateFetcher;
   readonly runTask?: CrateTaskRunner;
@@ -446,65 +535,150 @@ export async function lintCrates({
     print,
   };
   /**
-   What became of each crate.
+   How many crates run at once on this machine.
    */
-  const outcomes: CrateLintOutcome[] = [];
-  /* oxlint-disable eslint/no-await-in-loop -- the crates share the runner's Cargo home and Pants, so they are linted one after another. */
-  for (const [at, folder,] of folders.entries()) {
-    if (now() >= deadline) {
-      /**
-       Why a crate the leg had no time left for is red.
-       */
-      const reason = 'was not looked at: the shard\'s time ran out before it started';
-      printError(`::error::${folder} ${reason}`,);
-      outcomes.push({
-        folder,
-        verdict: 'not-looked-at',
-        problems: [reason,],
-        failedTasks: [],
-        failedCommands: [],
-        findingCount: 0,
-        findings: [],
-        milliseconds: 0,
-      },);
-      continue;
-    }
+  const atOnce = cratesAtOnceOf({
+    processors,
+    totalMemoryBytes,
+  },);
+  /**
+   The crates running now, with when each started, so a progress line can name them.
+   */
+  const running = new Map<string, { readonly startedAt: number; }>();
+  /**
+   What names the running crates while the pool works.
+   */
+  const progress = setInterval(function nameRunningCrates(): void {
+    if (running.size === 0) return;
+    print(`crates still running: ${[...running,].map(function named([folder, { startedAt, },],): string {
+      return `${folder} (${String(Math.round((now() - startedAt) / MILLISECONDS_PER_SECOND,),)} s)`;
+    },)
+      .join(', ',)}`,);
+  }, progressIntervalMilliseconds,);
+  /**
+   The outcome of one crate that has not started because the deadline passed.
+   */
+  function notLookedAt({ folder, }: { readonly folder: string; },): CrateLintOutcome {
     /**
-     When this crate started.
+     Why a crate the leg had no time left for is red.
      */
-    const startedAt = now();
-    print(`::group::${folder}: Clippy and rustfmt (${String(at + 1,)} of ${String(folders.length,)})`,);
-    /**
-     What became of the crate.
-     */
-    const outcome = await outcomeOf({
+    const reason = 'was not looked at: the shard\'s time ran out before it started';
+    printError(`::error::${folder} ${reason}`,);
+    return {
       folder,
-      tools,
-    },);
-    print('::endgroup::',);
-    /**
-     How long it took.
-     */
-    const milliseconds = now() - startedAt;
-    measuredTime.reportMeasuredTime({
-      list: measuredTime.MEASURED_TIME_LISTS
-        .rustLint,
-      item: folder,
-      milliseconds,
-      listedMilliseconds: rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS,
-      passed: outcome.verdict === 'passed',
-    },);
-    outcomes.push({
-      ...outcome,
-      milliseconds,
-    },);
-    if (outcome.verdict !== 'passed') {
-      printError(`::error::${folder} failed the Rust lint: ${outcome.problems
-        .join('; ',)}${outcome.findingCount === 0 ? '' : ` (${String(outcome.findingCount,)} finding(s))`}`,);
-    }
+      verdict: 'not-looked-at',
+      problems: [reason,],
+      failedTasks: [],
+      failedCommands: [],
+      findingCount: 0,
+      findings: [],
+      milliseconds: 0,
+    };
   }
-  /* oxlint-enable eslint/no-await-in-loop */
-  return outcomes;
+  try {
+    return await runInBoundedPool({
+      items: folders,
+      atOnce,
+      run: async function lintOneCrate(folder: string, at: number,): Promise<CrateLintOutcome> {
+        if (now() >= deadline) return notLookedAt({ folder, },);
+        /**
+         When this crate started.
+         */
+        const startedAt = now();
+        /**
+         This crate's buffered output, kept apart from every other crate's.
+         */
+        const buffered: string[] = [];
+        /**
+         Appends to this crate's output.
+         */
+        function append(text: string,): void {
+          buffered.push(text,);
+        }
+        /**
+         This crate's tools: the shard's, with every line and stream going into this crate's buffer.
+         */
+        const crateTools: ShardTools = {
+          ...tools,
+          print: function bufferLine(line: string,): void {
+            append(`${line}\n`,);
+          },
+          fetch: async function fetched(request,) {
+            return await tools.fetch({
+              ...request,
+              write: append,
+            },);
+          },
+          runTask: async function ranTask(request,) {
+            return await tools.runTask({
+              ...request,
+              write: append,
+            },);
+          },
+          runCargo: async function ranCargo(request,) {
+            return await tools.runCargo({
+              ...request,
+              write: append,
+            },);
+          },
+        };
+        /**
+         Prints this crate's one group, after its run ended whether it passed or failed.
+         */
+        function flushGroup(): void {
+          print(`::group::${folder}: Clippy and rustfmt (${String(at + 1,)} of ${String(folders.length,)})`,);
+          for (const line of linesOfOutput({ text: buffered.join('',), },)) print(line,);
+          print('::endgroup::',);
+        }
+        running.set(
+          folder,
+          { startedAt, },
+        );
+        /**
+         What became of the crate, with its output flushed and it no longer named as running.
+         */
+        async function runBuffered(): Promise<Omit<CrateLintOutcome, 'milliseconds'>> {
+          try {
+            return await outcomeOf({
+              folder,
+              tools: crateTools,
+            },);
+          }
+          finally {
+            running.delete(folder,);
+            flushGroup();
+          }
+        }
+        /**
+         What became of the crate.
+         */
+        const outcome = await runBuffered();
+        /**
+         How long it took, while the crates beside it ran too.
+         */
+        const milliseconds = now() - startedAt;
+        measuredTime.reportMeasuredTime({
+          list: measuredTime.MEASURED_TIME_LISTS
+            .rustLint,
+          item: folder,
+          milliseconds,
+          listedMilliseconds: rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS,
+          passed: outcome.verdict === 'passed',
+        },);
+        if (outcome.verdict !== 'passed') {
+          printError(`::error::${folder} failed the Rust lint: ${outcome.problems
+            .join('; ',)}${outcome.findingCount === 0 ? '' : ` (${String(outcome.findingCount,)} finding(s))`}`,);
+        }
+        return {
+          ...outcome,
+          milliseconds,
+        };
+      },
+    },);
+  }
+  finally {
+    clearInterval(progress,);
+  }
 }
 
 /**

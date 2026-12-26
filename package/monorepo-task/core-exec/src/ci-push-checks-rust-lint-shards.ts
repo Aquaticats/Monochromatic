@@ -5,6 +5,11 @@
  */
 
 import {
+  availableParallelism,
+  totalmem,
+} from 'node:os';
+
+import {
   listedFoldersOf,
   longestFirstShardFoldersOf,
   shardCountOfWork,
@@ -12,6 +17,7 @@ import {
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
 import { orderedCrateFoldersOf, } from './ci-push-checks-rust-crates.ts';
+import { cratesAtOnceOf, } from './ci-push-checks-rust-lint-crates-at-once.ts';
 import {
   DEFAULT_RUST_LINT_MILLISECONDS,
   RUST_LINT_MILLISECONDS,
@@ -69,7 +75,15 @@ function millisecondsOfFolder(folder: string,): number {
 /**
  How many shards one run's selected crates need.
 
+ Each crate's measured time is wall time while up to the machine's share of crates ran beside it, so the sum of the
+ times is divided by that share before it is compared with one leg's crate-work budget. A single crate longer than a
+ leg's budget still bounds its leg's wall time, which no extra shard can shorten.
+
  @param packages - the plan's crate list, or empty when nothing is selected
+
+ @param processors - whole processors the planning machine has, read from the machine at run time
+
+ @param totalMemoryBytes - the planning machine's memory in bytes, read from the machine at run time
 
  @returns at least one shard, and never more shards than crates
 
@@ -78,15 +92,23 @@ function millisecondsOfFolder(folder: string,): number {
  rustLintShardCountOf({ packages: 'package/a/core' }); // 1
  ```
  */
-export function rustLintShardCountOf({ packages, }: { readonly packages: string; },): number {
+export function rustLintShardCountOf({
+  packages,
+  processors = availableParallelism(),
+  totalMemoryBytes = totalmem(),
+}: {
+  readonly packages: string;
+  readonly processors?: number;
+  readonly totalMemoryBytes?: number;
+},): number {
   /**
    The selected folders, each once.
    */
   const folders = orderedCrateFoldersOf(listedFoldersOf({ packages, },),);
   /**
-   What they are estimated to take.
+   What they are estimated to take, summed across the crates.
    */
-  const estimated = folders.reduce(
+  const estimatedSum = folders.reduce(
     function addFolder(
       total: number,
       folder: string,
@@ -95,10 +117,17 @@ export function rustLintShardCountOf({ packages, }: { readonly packages: string;
     },
     0,
   );
+  /**
+   How many crates a leg runs at once on the planning machine.
+   */
+  const atOnce = cratesAtOnceOf({
+    processors,
+    totalMemoryBytes,
+  },);
   // More shards than crates would leave a shard with nothing to lint, which the step refuses.
   return Math.min(
     shardCountOfWork({
-      estimatedMilliseconds: estimated,
+      estimatedMilliseconds: estimatedSum / atOnce,
       targetMilliseconds: RUST_LINT_SHARD_TARGET_MILLISECONDS,
       setupMilliseconds: RUST_LINT_SETUP_MILLISECONDS,
     },),

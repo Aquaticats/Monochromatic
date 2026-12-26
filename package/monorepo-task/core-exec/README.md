@@ -3368,6 +3368,7 @@ which the Playwright configurations leave out.
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-24,
+revised by Claude on 2026-12-26,
 no review by another vendor has read it.
 
 `rust-lint` runs the rustfmt check and the Clippy targets of every Rust crate a push can have changed,
@@ -3379,11 +3380,52 @@ Each matrix leg is one shard;
 (`ci-push-checks-rust-lint-times.data.ts`,
 which loads `ci-push-checks-rust-lint-times.data.json`) and gives each
 shard its crates longest first.
-`ci-push-checks-rust-lint-job-run.ts` runs one crate after another:
+`ci-push-checks-rust-lint-job-run.ts` runs up to the machine's share of crates at once,
+read from the machine's processors and memory by `ci-push-checks-rust-lint-crates-at-once.ts`.
+Each crate reserves two processors and 4 GiB,
+beside 2 GiB for the runner,
+Node and Pants:
+a hosted GitHub machine of 4 processors and 16 GiB runs two crates at once,
+and a Namespace machine of 16 processors and 32 GiB runs seven.
+Cargo's build jobs for one crate are the processors divided by the crates running at once,
+which the job's toolchain step writes into Cargo's configuration,
+so several cold crates do not multiply Cargo's compiler processes.
+Each crate's own targets still run in order,
+because they share its build folder,
+and the crates run in the bounded pool of `run-in-a-bounded-pool.ts`.
+
+Each crate's output is buffered while it runs and printed as one `::group::` when it is done,
+so two crates' lines never mix.
+While crates run,
+a line names the crates still running every tenth of one task's limit,
+with the seconds each has run,
+so a hanging crate is visible before its task is stopped.
 `cargo fetch --locked`,
-then each target through Pants,
-then Clippy again for each other system the crate has code for
-(see "Code Linux does not compile").
+each target through Pants,
+and the Clippy runs for other systems
+(see "Code Linux does not compile") all write into that one group.
+The error annotation,
+the red list,
+the state token,
+the summary lines,
+the start limit,
+the task limits and the prerequisites a crate waits for are unchanged.
+The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
+
+#### What the measured times mean for the shards
+
+A crate's measured time is now wall time while up to the machine's share of crates ran beside it,
+so it includes the time it waited for processors while its neighbours compiled.
+The nightly renewal adjusts the list to those parallel runs,
+and the warning for a crate far longer than its listed time compares runs of the same shape.
+The sum of the times is no longer how long one leg takes:
+`ci-push-checks-rust-lint-shards.ts` divides that sum by the machine's crates-at-once before sizing the shards,
+and still gives each shard its crates longest first,
+which balances the work each leg's slots carry.
+A single crate longer than a leg's target still bounds that leg's wall time,
+and no extra shard shortens it.
+The plan reads the share from the machine that plans it,
+which is the same kind of runner the legs use.
 
 #### Why it is a job of its own
 
@@ -3563,7 +3605,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name.
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
-  which Pants passes on.
+  which Pants passes on,
+  and Cargo's `jobs` set to the machine's processors divided by the crates running at once.
 - For `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from

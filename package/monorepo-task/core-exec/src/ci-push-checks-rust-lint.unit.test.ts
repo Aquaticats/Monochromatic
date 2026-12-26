@@ -23,12 +23,15 @@ import {
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
+  cargoJobsPerCrateOf,
   crateLintTargetsOf,
+  cratesAtOnceOf,
   decideRustLintCheck,
   findingsOfOutput,
   isRustLintCrateFolder,
   lintCrates,
   problemOfRun,
+  runInBoundedPool,
   RUST_LINT_CHECK_ID,
   RUST_LINT_LEFT_OUT_CRATES,
   rustLintCratesOf,
@@ -39,9 +42,35 @@ import {
   type OtherSystemLint,
   type RustJobPrerequisite,
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
+import { runStreamed, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { ANDROID_APP_TASKS, } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
 //region Fixtures
+
+/**
+ Bytes in one GiB, as the machines' memory is counted in these cases.
+ */
+const BYTES_PER_GIBIBYTE = 1024 ** 3;
+
+/**
+ Whole processors a hosted GitHub machine has.
+ */
+const HOSTED_RUNNER_PROCESSORS = 4;
+
+/**
+ Memory bytes a hosted GitHub machine has.
+ */
+const HOSTED_RUNNER_MEMORY_BYTES = 16 * BYTES_PER_GIBIBYTE;
+
+/**
+ Whole processors a Namespace machine of the trial has.
+ */
+const NAMESPACE_RUNNER_PROCESSORS = 16;
+
+/**
+ Memory bytes a Namespace machine of the trial has.
+ */
+const NAMESPACE_RUNNER_MEMORY_BYTES = 32 * BYTES_PER_GIBIBYTE;
 
 /**
  The commit a record names.
@@ -294,6 +323,10 @@ const CAPTURED_CLIPPY_FAILURE = [
 
  @param prerequisites - what crates need before their targets
 
+ @param processors - whole processors the stand-in machine has
+
+ @param totalMemoryBytes - memory bytes the stand-in machine has
+
  @returns the outcomes, the tasks run in order and the error lines
 
  @example
@@ -310,6 +343,8 @@ async function standInRun({
   prerequisites = {},
   otherSystems = new Map(),
   cargoAnswers = new Map(),
+  processors = HOSTED_RUNNER_PROCESSORS,
+  totalMemoryBytes = HOSTED_RUNNER_MEMORY_BYTES,
 }: {
   readonly folders: readonly string[];
   readonly buildTexts: ReadonlyMap<string, string>;
@@ -319,6 +354,8 @@ async function standInRun({
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
   readonly otherSystems?: ReadonlyMap<string, readonly OtherSystemLint[]>;
   readonly cargoAnswers?: ReadonlyMap<string, { readonly status: number; readonly output: string; }>;
+  readonly processors?: number;
+  readonly totalMemoryBytes?: number;
 },) {
   /**
    The tasks run, in order.
@@ -347,6 +384,8 @@ async function standInRun({
     folders,
     cwd: '/checkout',
     deadline,
+    processors,
+    totalMemoryBytes,
     now: function moment(): number {
       return 1;
     },
@@ -403,6 +442,36 @@ async function standInRun({
     printed,
   };
 }
+
+/**
+ The crate folder a Pants task address names.
+
+ @param task - the task address
+
+ @returns the crate folder
+
+ @example
+ ```ts
+ crateOfTask('//package/a/core:lint:clippy'); // 'package/a/core'
+ ```
+ */
+function crateOfTask(task: string,): string {
+  return task.slice(
+    '//'.length,
+    task.indexOf(':', '//'.length,),
+  );
+}
+
+/**
+ A crate with a Clippy target and no format check.
+ */
+const CLIPPY_ONLY_CRATE = targetOf({
+  name: 'lint.clippy',
+  args: [
+    'clippy',
+    '--all-targets',
+  ],
+},);
 
 /**
  A crate with a format check and a Clippy target.
@@ -848,6 +917,421 @@ await describe({
       ],
     },),
     describe({
+      name: 'running several crates at once',
+      children: [
+        it({
+          name: 'divides the machine\'s processors and memory into shares for the crates and for Cargo\'s jobs',
+          fn: async () => {
+            expect(cratesAtOnceOf({
+              processors: HOSTED_RUNNER_PROCESSORS,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+            },),).toBe(2,);
+            expect(cratesAtOnceOf({
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+            },),).toBe(7,);
+            expect(cratesAtOnceOf({
+              processors: 1,
+              totalMemoryBytes: 4 * BYTES_PER_GIBIBYTE,
+            },),).toBe(1,);
+            expect(cargoJobsPerCrateOf({
+              processors: HOSTED_RUNNER_PROCESSORS,
+              cratesAtOnce: 2,
+            },),).toBe(2,);
+            expect(cargoJobsPerCrateOf({
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              cratesAtOnce: 7,
+            },),).toBe(2,);
+            expect(cargoJobsPerCrateOf({
+              processors: 1,
+              cratesAtOnce: 1,
+            },),).toBe(1,);
+          },
+        },),
+        it({
+          name: runsInBoundedPool.name + ' runs items together, keeps their order and stops after a failure',
+          fn: async () => {
+            let active = 0;
+            let mostActive = 0;
+            const ordered = await runInBoundedPool({
+              items: ['first', 'second',],
+              atOnce: 2,
+              run: async function runItem(item: string,): Promise<string> {
+                active += 1;
+                mostActive = Math.max(mostActive, active,);
+                await new Promise<void>(function wait(resolve) {
+                  setTimeout(resolve, item === 'first' ? 30 : 0,);
+                },);
+                active -= 1;
+                return item;
+              },
+            },);
+            expect(mostActive,).toBe(2,);
+            expect(ordered,).toStrictEqual(['first', 'second',],);
+            const ran: string[] = [];
+            let caught: unknown;
+            try {
+              await runInBoundedPool({
+                items: ['a', 'b', 'c',],
+                atOnce: 1,
+                run: async function failAtA(item: string,): Promise<string> {
+                  ran.push(item,);
+                  if (item === 'a') throw new Error('planted failure',);
+                  return item;
+                },
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect((caught as Error).message,).toBe('planted failure',);
+            expect(ran,).toStrictEqual(['a',],);
+            let badPool: unknown;
+            try {
+              await runInBoundedPool({
+                items: ['a',],
+                atOnce: 0,
+                run: async function never(item: string,): Promise<string> {
+                  return item;
+                },
+              },);
+            }
+            catch (error) {
+              badPool = error;
+            }
+            expect(badPool,).toBeInstanceOf(Error,);
+          },
+        },),
+        it({
+          name: 'lints two crates at once on a hosted runner and keeps each crate\'s targets in order',
+          fn: async () => {
+            let active = 0;
+            let mostActive = 0;
+            const bothStarted = Promise.withResolvers<void>();
+            const sequences = new Map<string, string[]>();
+            const outcomes = await lintCrates({
+              folders: [LIBRARY, PROGRAM,],
+              cwd: '/checkout',
+              processors: HOSTED_RUNNER_PROCESSORS,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+              now: function moment(): number {
+                return 1;
+              },
+              buildTextOf: async function buildTextOf(): Promise<string> {
+                return FORMATTED_CRATE;
+              },
+              fetch: async function fetch(): Promise<number> {
+                return 0;
+              },
+              otherSystemLints: async function otherSystemLints() {
+                return [];
+              },
+              runCargo: async function runCargo() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTask: async function runTask({ task, }: { readonly task: string; },) {
+                const folder = crateOfTask(task,);
+                const sequence = sequences.get(folder,) ?? [];
+                sequence.push(task,);
+                sequences.set(folder, sequence,);
+                active += 1;
+                mostActive = Math.max(mostActive, active,);
+                if (active === 2) bothStarted.resolve();
+                await Promise.race([
+                  bothStarted.promise,
+                  new Promise<void>(function afterWait(resolve) {
+                    setTimeout(resolve, 250,);
+                  },),
+                ],);
+                active -= 1;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore(): void {},
+              printError: function ignore(): void {},
+            },);
+            expect(mostActive,).toBe(2,);
+            expect(outcomes.map(function verdictOf(outcome: { readonly verdict: string; },): string {
+              return outcome.verdict;
+            },),).toStrictEqual(['passed', 'passed',],);
+            expect(sequences.get(LIBRARY,),).toStrictEqual([
+              '//package/a/core:format:rust:check',
+              '//package/a/core:lint:clippy',
+            ],);
+            expect(sequences.get(PROGRAM,),).toStrictEqual([
+              '//package/b/cli:format:rust:check',
+              '//package/b/cli:lint:clippy',
+            ],);
+          },
+        },),
+        it({
+          name: 'prints one crate\'s group when it is done, keeps two crates\' output apart and names the running ones while they work',
+          fn: async () => {
+            const printed: string[] = [];
+            const releaseLibrary = Promise.withResolvers<void>();
+            let programGroupStarted = false;
+            let progressLine = '';
+            let progressAt = 0;
+            const startedAt = performance.now();
+            const progressIntervalMilliseconds = 40;
+            const progressSeen = Promise.withResolvers<void>();
+            await lintCrates({
+              folders: [LIBRARY, PROGRAM,],
+              cwd: '/checkout',
+              processors: HOSTED_RUNNER_PROCESSORS,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+              now: function moment(): number {
+                return Date.now();
+              },
+              progressIntervalMilliseconds,
+              buildTextOf: async function buildTextOf(): Promise<string> {
+                return FORMATTED_CRATE;
+              },
+              fetch: async function fetch(): Promise<number> {
+                return 0;
+              },
+              otherSystemLints: async function otherSystemLints() {
+                return [];
+              },
+              runCargo: async function runCargo() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTask: async function runTask({
+                task,
+                write,
+              }: {
+                readonly task: string;
+                readonly write?: (text: string,) => void;
+              },) {
+                const folder = crateOfTask(task,);
+                write?.(`${folder} child output 1\n`,);
+                if ((folder === LIBRARY) && (task === '//package/a/core:format:rust:check')) {
+                  let fallback: NodeJS.Timeout | undefined;
+                  try {
+                    await Promise.race([
+                      releaseLibrary.promise,
+                      new Promise<void>(function deadlineOfWait(resolve) {
+                        fallback = setTimeout(resolve, 1_000,);
+                      },),
+                    ],);
+                  }
+                  finally {
+                    if (fallback !== undefined) clearTimeout(fallback,);
+                  }
+                }
+                else {
+                  let fallback: NodeJS.Timeout | undefined;
+                  try {
+                    await Promise.race([
+                      progressSeen.promise,
+                      new Promise<void>(function deadlineOfWait(resolve) {
+                        fallback = setTimeout(resolve, 500,);
+                      },),
+                    ],);
+                  }
+                  finally {
+                    if (fallback !== undefined) clearTimeout(fallback,);
+                  }
+                }
+                write?.(`${folder} child output 2\n`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function collect(line: string,): void {
+                printed.push(line,);
+                if ((line.startsWith('crates still running:',)) && (progressLine === '')) {
+                  progressLine = line;
+                  progressAt = performance.now();
+                  progressSeen.resolve();
+                }
+                if (line.startsWith(`::group::${PROGRAM}:`,)) programGroupStarted = true;
+                if ((line === '::endgroup::') && programGroupStarted) {
+                  programGroupStarted = false;
+                  releaseLibrary.resolve();
+                }
+              },
+              printError: function ignore(): void {},
+            },);
+            expect(progressLine,).toContain(LIBRARY,);
+            expect(progressLine,).toContain(PROGRAM,);
+            expect(progressAt - startedAt,).toBeGreaterThanOrEqual(progressIntervalMilliseconds * 0.75,);
+            expect(progressAt - startedAt,).toBeLessThan(500,);
+            const programHeaderAt = printed.findIndex(function isProgramGroup(line: string,): boolean {
+              return line.startsWith(`::group::${PROGRAM}:`,);
+            },);
+            const libraryHeaderAt = printed.findIndex(function isLibraryGroup(line: string,): boolean {
+              return line.startsWith(`::group::${LIBRARY}:`,);
+            },);
+            expect(programHeaderAt,).toBeGreaterThanOrEqual(0,);
+            expect(libraryHeaderAt,).toBeGreaterThan(programHeaderAt,);
+            const programEndAt = printed.indexOf('::endgroup::', programHeaderAt,);
+            const libraryEndAt = printed.indexOf('::endgroup::', libraryHeaderAt,);
+            const programGroup = printed.slice(programHeaderAt + 1, programEndAt,);
+            const libraryGroup = printed.slice(libraryHeaderAt + 1, libraryEndAt,);
+            expect(programGroup.filter(function isProgramLine(line: string,): boolean {
+              return line.startsWith(`${PROGRAM} child output`,);
+            },),).toHaveLength(2,);
+            expect(programGroup.some(function isLibraryLine(line: string,): boolean {
+              return line.includes(LIBRARY,);
+            },),).toBe(false,);
+            expect(libraryGroup.filter(function isLibraryLine(line: string,): boolean {
+              return line.startsWith(`${LIBRARY} child output`,);
+            },),).toHaveLength(2,);
+            expect(libraryGroup.some(function isProgramLine(line: string,): boolean {
+              return line.includes(PROGRAM,);
+            },),).toBe(false,);
+            let inside: string | undefined;
+            for (const line of printed) {
+              if (line.startsWith('::group::',)) {
+                inside = line.includes(LIBRARY,) ? LIBRARY : PROGRAM;
+                continue;
+              }
+              if (line === '::endgroup::') {
+                inside = undefined;
+                continue;
+              }
+              if (line.includes('child output',)) {
+                expect(inside,).toBe(line.startsWith(LIBRARY,) ? LIBRARY : PROGRAM,);
+              }
+            }
+          },
+        },),
+        it({
+          name: 'stops a crate that hangs until its task limit and still lints the crate beside it',
+          fn: async () => {
+            const hangLimitMilliseconds = 100;
+            const errors: string[] = [];
+            const outcomes = await lintCrates({
+              folders: [LIBRARY, PROGRAM,],
+              cwd: '/checkout',
+              processors: HOSTED_RUNNER_PROCESSORS,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+              now: function moment(): number {
+                return 1;
+              },
+              buildTextOf: async function buildTextOf({ folder, }: { readonly folder: string; },): Promise<string> {
+                return folder === LIBRARY ? CLIPPY_ONLY_CRATE : FORMATTED_CRATE;
+              },
+              fetch: async function fetch(): Promise<number> {
+                return 0;
+              },
+              otherSystemLints: async function otherSystemLints() {
+                return [];
+              },
+              prerequisites: {
+                [LIBRARY]: {
+                  tasks: [],
+                  limitMilliseconds: hangLimitMilliseconds,
+                },
+              },
+              runCargo: async function runCargo() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTask: async function runTask({
+                task,
+                limitMilliseconds,
+                write,
+              }: {
+                readonly task: string;
+                readonly limitMilliseconds?: number;
+                readonly write?: (text: string,) => void;
+              },) {
+                if (crateOfTask(task,) === LIBRARY) {
+                  return await runStreamed({
+                    file: process.execPath,
+                    args: ['--eval', 'setInterval(() => {}, 1000)'],
+                    cwd: '/checkout',
+                    limitMilliseconds: limitMilliseconds ?? hangLimitMilliseconds,
+                    ...(write === undefined ? {} : { write, }),
+                  },);
+                }
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore(): void {},
+              printError: function collect(line: string,): void {
+                errors.push(line,);
+              },
+            },);
+            expect(outcomes.map(function verdictOf(outcome: { readonly verdict: string; },): string {
+              return outcome.verdict;
+            },),).toStrictEqual(['failed', 'passed',],);
+            expect(outcomes[0]?.problems[0],).toContain(`was stopped after ${String(hangLimitMilliseconds / 1_000,)} seconds`,);
+            expect(errors.join('\n',),).toContain('::error::package/a/core failed the Rust lint:',);
+          },
+        },),
+        it({
+          name: 'starts no crate after the deadline and carries the one that did not start as red with the same words',
+          fn: async () => {
+            const run: string[] = [];
+            const errors: string[] = [];
+            const startedAt = Date.now();
+            const deadline = startedAt + 250;
+            const outcomes = await lintCrates({
+              folders: [LIBRARY, PROGRAM,],
+              cwd: '/checkout',
+              processors: 2,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+              deadline,
+              now: function moment(): number {
+                return Date.now();
+              },
+              buildTextOf: async function buildTextOf(): Promise<string> {
+                return CLIPPY_ONLY_CRATE;
+              },
+              fetch: async function fetch(): Promise<number> {
+                return 0;
+              },
+              otherSystemLints: async function otherSystemLints() {
+                return [];
+              },
+              runCargo: async function runCargo() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTask: async function runTask({ task, }: { readonly task: string; },) {
+                run.push(task,);
+                await new Promise<void>(function waitPastDeadline(resolve) {
+                  setTimeout(resolve, 350,);
+                },);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore(): void {},
+              printError: function collect(line: string,): void {
+                errors.push(line,);
+              },
+            },);
+            expect(run,).toStrictEqual(['//package/a/core:lint:clippy',],);
+            expect(outcomes.map(function verdictOf(outcome: { readonly verdict: string; },): string {
+              return outcome.verdict;
+            },),).toStrictEqual(['passed', 'not-looked-at',],);
+            expect(outcomes[1]?.problems,).toStrictEqual(['was not looked at: the shard\'s time ran out before it started',],);
+            expect(errors,).toStrictEqual([`::error::${PROGRAM} was not looked at: the shard\'s time ran out before it started`,],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'the shards',
       children: [
         it({
@@ -863,7 +1347,11 @@ await describe({
               SIDECAR,
               'package/git-policy/cli',
             ].join(' ',);
-            const total = rustLintShardCountOf({ packages, },);
+            const total = rustLintShardCountOf({
+              packages,
+              processors: HOSTED_RUNNER_PROCESSORS,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+            },);
             expect(total,).toBeGreaterThan(1,);
             const placed = Array.from(
               { length: total, },
@@ -880,7 +1368,11 @@ await describe({
               .flat();
             expect(placed.toSorted(),).toStrictEqual(packages.split(' ',)
               .toSorted(),);
-            expect(rustLintShardCountOf({ packages: LIBRARY, },),).toBe(1,);
+            expect(rustLintShardCountOf({
+              packages: LIBRARY,
+              processors: HOSTED_RUNNER_PROCESSORS,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+            },),).toBe(1,);
           },
         },),
       ],

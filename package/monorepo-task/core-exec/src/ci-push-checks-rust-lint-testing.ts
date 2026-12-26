@@ -60,6 +60,11 @@ export {
   summaryLinesOfLint,
   type CrateLintOutcome,
 } from './ci-push-checks-rust-lint-job-run.ts';
+export {
+  cargoJobsPerCrateOf,
+  cratesAtOnceOf,
+} from './ci-push-checks-rust-lint-crates-at-once.ts';
+export { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 export { rustLintSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {
   RUST_LINT_SETUP_MILLISECONDS,
