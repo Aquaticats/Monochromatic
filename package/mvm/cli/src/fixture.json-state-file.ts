@@ -12,6 +12,8 @@
 
 import { randomUUID, } from 'node:crypto';
 import {
+  link,
+  lstat,
   readFile,
   rename,
   rm,
@@ -67,6 +69,10 @@ function processStands(pid: number,): boolean {
 async function removeStaleLock(lockPath: string,): Promise<void> {
   try {
     /**
+     The lock file read, whose identity the removal checks again.
+     */
+    const before = await lstat(lockPath,);
+    /**
      Contents of the lock file.
      */
     const text = await readFile(
@@ -74,16 +80,17 @@ async function removeStaleLock(lockPath: string,): Promise<void> {
       'utf8',
     );
     /**
-     Process number the lock names.
+     Process number the lock names, or not a whole positive number when the
+     file was cut off.
      */
-    const pid = Math.trunc(
-      Number(text.trim(),),
-    );
-    if (!Number.isSafeInteger(pid,))
+    const pid = Number(text.trim(),);
+    if (Number.isSafeInteger(pid,) && (pid > 0) && processStands(pid,))
       return;
-    if (pid <= 0)
-      return;
-    if (processStands(pid,))
+    /**
+     The lock file as it stands just before its removal.
+     */
+    const after = await lstat(lockPath,);
+    if ((after.ino !== before.ino) || (after.dev !== before.dev))
       return;
     await rm(
       lockPath,
@@ -127,37 +134,53 @@ async function acquireStateFileLock({
    */
   const lockPath = lockPathOf(path,);
   /**
-   When waiting for the lock gives up.
+   Complete owner file linked into place, so a holder killed while it is made
+   leaves either no lock or a lock that names it.
    */
-  const deadline = Date.now() + giveUpMs;
-  for (;;) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one try of the lock per turn
-      await writeFile(
-        lockPath,
-        String(process.pid,),
-        {
-          flag: 'wx',
-          mode: 0o600,
-        },
-      );
-      return {
-        async [Symbol.asyncDispose](): Promise<void> {
-          await rm(lockPath,);
-        },
-      };
+  const claimPath = `${lockPath}.${randomUUID()}.claim`;
+  await writeFile(
+    claimPath,
+    String(process.pid,),
+    {
+      mode: 0o600,
+    },
+  );
+  try {
+    /**
+     When waiting for the lock gives up.
+     */
+    const deadline = Date.now() + giveUpMs;
+    for (;;) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one try of the lock per turn
+        await link(
+          claimPath,
+          lockPath,
+        );
+        return {
+          async [Symbol.asyncDispose](): Promise<void> {
+            await rm(lockPath,);
+          },
+        };
+      }
+      catch (error: unknown) {
+        if (!(Error.isError(error,) && ('code' in error)
+          && (error.code === 'EEXIST')))
+          throw error;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- a lock whose holder is gone is cleared before the next try
+      await removeStaleLock(lockPath,);
+      if (Date.now() >= deadline)
+        throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
+      // oxlint-disable-next-line no-await-in-loop -- the pause between tries
+      await delay(LOCK_RETRY_MS,);
     }
-    catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error)
-        && (error.code === 'EEXIST')))
-        throw error;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- a lock whose holder is gone is cleared before the next try
-    await removeStaleLock(lockPath,);
-    if (Date.now() >= deadline)
-      throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
-    // oxlint-disable-next-line no-await-in-loop -- the pause between tries
-    await delay(LOCK_RETRY_MS,);
+  }
+  finally {
+    await rm(
+      claimPath,
+      { force: true, },
+    );
   }
 }
 
