@@ -230,11 +230,8 @@ class FeedbackHostState(
      */
     suspend fun expireAt(expiryMs: Long) {
         /** Milliseconds left until the expiry clock value, which is zero or less once the time has passed. */
-        var remainingMs: Long = expiryMs - clockMs()
-        while (remainingMs > 0L) {
-            delay(remainingMs)
-            remainingMs = expiryMs - clockMs()
-        }
+        val remainingMs: Long = expiryMs - clockMs()
+        delay(maxOf(0L, remainingMs))
         queue = queue.expire(clockMs())
     }
 }

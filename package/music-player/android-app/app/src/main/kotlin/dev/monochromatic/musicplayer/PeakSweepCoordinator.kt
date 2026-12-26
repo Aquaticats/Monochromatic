@@ -252,7 +252,6 @@ suspend fun <T> sweepTracksInParallel(
                         if (pauseGate?.paused?.value == true) {
                             onFlush()
                         }
-                        pauseGate?.awaitResumed()
                         /** This worker's freshly claimed index, or past-the-end when drained. */
                         val index: Int = if (givesUp()) limit else cursor.getAndIncrement()
                         if (index >= limit) {

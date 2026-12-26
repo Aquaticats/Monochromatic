@@ -2718,6 +2718,7 @@ class PlayerController(private val engine: AudioEngine) {
         // Scope the choice to the page whose displayed name labels the segment.
         queue.setPageScope(pageIndices(uiState.selectedPage))
         queue.setPlaybackMode(mode)
+        engine.seekTo(0.0)
         refresh()
     }
 
