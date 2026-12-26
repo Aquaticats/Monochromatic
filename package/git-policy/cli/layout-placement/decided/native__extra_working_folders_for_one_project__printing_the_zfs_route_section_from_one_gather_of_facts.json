@@ -16,5 +16,11 @@
     "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
     "file": "the_lines_of_the_route_section",
     "why": "Both forms of the route section doctor prints are built from these lines, and neither form may use the other."
+  },
+  "native/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_machine_route_facts_checks.rs": {
+    "crate": "cli",
+    "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
+    "file": "the_machine_route_facts_checks",
+    "why": "It reads whether the clone inventory is complete and empty and names the check one report belongs to for the sort and dedup."
   }
 }

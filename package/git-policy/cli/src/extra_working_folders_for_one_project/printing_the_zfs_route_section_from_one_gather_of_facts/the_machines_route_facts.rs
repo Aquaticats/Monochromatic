@@ -130,9 +130,9 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     CheckReport,
 };
 /// One clone's request and the receipt that answers it.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests::RequestFacts;
+
 /// One dataset's role and what its read answered.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
+
 /// The checkout record the route's boot gate reads,
 /// as one read of its own path answered it.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::CheckoutRecordFacts;
@@ -141,13 +141,9 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The settling clones and the pool reads their room is asked through.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_gathering::gather_settling_clones;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_live_reads::LiveCloneFactsReads;
-use super::the_managed_worktrees_read::{
-    NeedingNobody,
-    WorktreesRead,
-    the_worktrees_read,
-};
+use super::the_managed_worktrees_read::{NeedingNobody, the_worktrees_read};
 /// The inputs of the report's route checks.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::RouteFacts;
 /// One live staging bind.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingBind;
 /// The staging binds the caller's rows hold,
@@ -190,41 +186,11 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 /// The checkout's path,
 /// which the entry is read at.
 use std::path::Path;
-
-/// What:
-///  Distinguish a complete empty inventory from lists that stayed empty after a failed read.
-/// Why:
-///  A clone can lack a binding and an unfinished add can lack a readable request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return complete && !bindings.length && !requests.length && !datasets.some(isClone);
-/// ```
-fn empty_clone_inventory(
-    datasets: &[DatasetFacts],
-    worktrees: &WorktreesRead,
-    requests: &[RequestFacts],
-    unread: &[CheckReport],
-) -> bool {
-    // Stop on the first reason a receipt could be needed.
-    if worktrees.incomplete || !worktrees.clones.is_empty() || !requests.is_empty() {
-        return false;
-    }
-    for dataset in datasets.iter() {
-        if dataset.check() == Check::CloneProperties {
-            return false;
-        }
-    }
-    for report in unread.iter() {
-        if matches!(
-            report.check,
-            Check::CloneProperties | Check::UnresolvedRequests
-        ) {
-            return false;
-        }
-    }
-    return true;
-}
+use super::the_machine_route_facts_checks::{
+    check_of_report,
+    check_of_report_mut,
+    empty_clone_inventory,
+};
 
 /// What:
 ///  This machine's route facts,
@@ -610,33 +576,6 @@ pub fn gather_the_machine_route_facts(
         readiness: &readiness,
         receipts: &receipts,
     });
-}
-
-/// What:
-///  The check one report belongs to.
-/// Why:
-///  `sort_by_key` and `dedup_by_key` ask a named function rather than a closure this crate cannot keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkOfReport(report: CheckReport): Check { return report.check; }
-/// ```
-fn check_of_report(report: &CheckReport) -> Check {
-    return report.check;
-}
-
-/// What:
-///  The check one report belongs to,
-///  read through a mutable borrow.
-/// Why:
-///  `dedup_by_key` hands its key function a mutable report and the sort hand function takes a shared one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkOfReportMut(report: CheckReport): Check { return report.check; }
-/// ```
-fn check_of_report_mut(report: &mut CheckReport) -> Check {
-    return report.check;
 }
 
 /// Controls stay out of the release executable.
