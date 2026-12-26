@@ -887,7 +887,7 @@ fn a_descriptor_the_scan_could_not_identify_keeps_the_lock() {
 /// `opened_file_of_our_own`).
 #[test]
 fn this_processes_descriptors_are_read_through_the_reader_that_walks_no_path() {
-    let source: &str = include_str!("service_index_unheld_removal.rs");
+    let source: &str = include_str!("own_descriptors_that_write_the_lock.rs");
     assert!(
         !source.contains("fs::metadata("),
         "no descriptor of this process is read with `metadata`"
