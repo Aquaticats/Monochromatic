@@ -16,6 +16,7 @@ import {
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
   describe,
@@ -666,6 +667,113 @@ await describe({
           })();
           expect(String(refused,),).toContain('the macOS base is not on the Mac',);
           expect(chain.gcloud.created,).toHaveLength(0,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'bounds only the question, so a host create longer than the bound makes the machine there once and records it',
+      fn: async () => {
+        /**
+         Disposable folder for records.
+         */
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const hosts = hostSeamOf({
+          create: async function slowCreate(place,) {
+            await delay(80,);
+            return {
+              provider: place.backend,
+              providerName: 'mvm-slow-1',
+              sizeLine: 'utm size',
+            };
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          places: [{ alias: 'mac-host', backend: 'utm', },],
+        },);
+        const { backend, records, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: {
+            ...hosts.seam,
+            questionBoundMs: 20,
+          },
+        },);
+        const made = await backend.create({
+          image: 'macos',
+          memoryGiB: 2,
+          name: 'slow-1',
+          needs: ['own-kernel',],
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('utm',);
+        expect(hosts.creates,).toHaveLength(1,);
+        expect(chain.gcloud.created,).toHaveLength(0,);
+        const record = await records.read('slow-1',);
+        expect(typeof record === 'symbol' ? undefined : {
+          host: record.host,
+          provider: record.provider,
+          state: record.state,
+        },).toEqual({
+          host: 'mac-host',
+          provider: 'utm',
+          state: 'ready',
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'destroying a cloud-recorded machine never asks a host whose listing never answers',
+      fn: async () => {
+        /**
+         Disposable folder for records.
+         */
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        /**
+         How often the never-answering host was asked.
+         */
+        const asked = { host: 0, };
+        chain['hyper-v'].backend = {
+          ...chain['hyper-v'].backend,
+          list: function neverAnswersList() {
+            asked.host += 1;
+            return new Promise<readonly VmInfo[]>(function never() {});
+          },
+          destroyAll: function neverAnswersDestroy() {
+            asked.host += 1;
+            return new Promise<void>(function never() {});
+          },
+        };
+        const hosts = hostSeamOf({
+          create: async function never() {
+            throw new Error('no host should be created on',);
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          places: [{ alias: 'win-host', backend: 'hyper-v', },],
+        },);
+        const { backend, records, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        chain.gcloud.machines.set('cloud-1', { name: 'cloud-1', provider: 'gcloud', region: 'stand-in', state: 'running', },);
+        await records.writeCreating({
+          attempt: 'attempt-cloud',
+          createdAt: new Date().toISOString(),
+          name: 'cloud-1',
+          pid: process.pid,
+          processStart: '',
+          provider: 'gcloud',
+          state: 'ready',
+          version: 1,
+        },);
+        await backend.destroy({ word: 'cloud-1', },);
+        expect(asked.host,).toBe(0,);
+        expect(chain.gcloud.machines.has('cloud-1',),).toBe(false,);
+        const record = await records.read('cloud-1',);
+        expect(typeof record,).toBe('symbol',);
       },
       timeout: 60_000,
     },),

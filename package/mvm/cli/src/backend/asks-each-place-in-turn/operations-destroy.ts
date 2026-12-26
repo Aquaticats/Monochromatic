@@ -105,9 +105,34 @@ export async function destroyOverChain({
   const record = await ctx.records
     .read(name,);
   /**
-   Listings before any destroy.
+   Whether a host place is asked for this destroy: only when no record stands
+   for the name, or when the record itself names a host place.
    */
-  const before = await listAllProviders({ providers: ctx.providers, },);
+  const asksHosts = (record === NO_PROVIDER_RECORD) || isHostProviderName(record.provider,);
+  /**
+   Records a host place is asked only when this name's record names it.
+   */
+  const hostPlaceOfRecord = (record === NO_PROVIDER_RECORD) ? undefined : record.provider;
+  /**
+   Host alias the record pins its listing to, when it names one.
+   */
+  const hostAliasOfRecord = (record === NO_PROVIDER_RECORD) ? undefined : record.host;
+  /**
+   Listings before any destroy: a cloud meaning of a host never asked, nor a
+   host other than the one the record names.
+   */
+  const before = await listAllProviders({
+    ...(hostAliasOfRecord === undefined ? {} : { hostAlias: hostAliasOfRecord, }),
+    includeHosts: asksHosts,
+    ...((hostPlaceOfRecord === undefined) || (!isHostProviderName(hostPlaceOfRecord,))
+      ? {}
+      : {
+        includePlace: function namesThatHost(place: ChainPlaceName,) {
+          return (!isHostProviderName(place,)) || (place === hostPlaceOfRecord);
+        },
+      }),
+    providers: ctx.providers,
+  },);
   /**
    Sentences naming every failure, collected so every provider is tried.
    */
@@ -177,9 +202,21 @@ export async function destroyOverChain({
     );
   }
   /**
-   Listings after the destroys, which confirm every provider agrees.
+   Listings after the destroys, which confirm every provider agrees, with the
+   same host places asked as before.
    */
-  const after = await listAllProviders({ providers: ctx.providers, },);
+  const after = await listAllProviders({
+    ...(hostAliasOfRecord === undefined ? {} : { hostAlias: hostAliasOfRecord, }),
+    includeHosts: asksHosts,
+    ...((hostPlaceOfRecord === undefined) || (!isHostProviderName(hostPlaceOfRecord,))
+      ? {}
+      : {
+        includePlace: function namesThatHost(place: ChainPlaceName,) {
+          return (!isHostProviderName(place,)) || (place === hostPlaceOfRecord);
+        },
+      }),
+    providers: ctx.providers,
+  },);
   for (const listing of after) {
     if (listing.failure !== '') {
       unread.push({
@@ -266,9 +303,22 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
     l,
   },);
   /**
-   Places to sweep, hosts included when the context holds them.
+   Records standing before the sweep, which say which hosts to ask.
    */
-  const askedPlaces = chainPlaces({ providers: ctx.providers, },);
+  const before = await ctx.records
+    .list();
+  /**
+   Places to sweep: cloud and local places, and only the host places whose
+   machines have a record here.
+   */
+  const askedPlaces = chainPlaces({ providers: ctx.providers, },)
+    .filter(function hasRecordHere(place,) {
+      if (!isHostProviderName(place,))
+        return true;
+      return before.some(function atThisHost(record,) {
+        return (record.provider === place) && ((record.host ?? '') !== '');
+      },);
+    },);
   /**
    Every provider's sweep answer, kept apart.
    */
@@ -308,14 +358,20 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
     }
   },);
   /**
-   Records that stood before the listing after the sweeps, the only ones it can prove to be leftovers.
+   Host places this sweep asked, so the listing after asks only them too.
    */
-  const before = await ctx.records
-    .list();
+  const askedHosts = new Set<ChainPlaceName>(askedPlaces.filter(function isAHost(place,) {
+    return isHostProviderName(place,);
+  },),);
   /**
    Listings after the sweeps, to remove stale records and catch leftovers.
    */
-  const listings = await listAllProviders({ providers: ctx.providers, },);
+  const listings = await listAllProviders({
+    includePlace: function onlyAskedHosts(place,) {
+      return (!isHostProviderName(place,)) || askedHosts.has(place,);
+    },
+    providers: ctx.providers,
+  },);
   /**
    Joined listing failures.
    */

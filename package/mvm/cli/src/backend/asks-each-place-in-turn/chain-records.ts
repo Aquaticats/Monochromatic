@@ -131,6 +131,8 @@ export function isoWithOffset(date: Date,): string {
 
  @param provider - provider the attempt chooses
 
+ @param host - SSH alias of the host computer the attempt makes the machine on, when a host backend
+
  @param state - record state to write
 
  @param zone - Compute Engine zone, when known
@@ -150,6 +152,7 @@ export function isoWithOffset(date: Date,): string {
  */
 export async function newRecord({
   ctx,
+  host,
   name,
   note,
   owner,
@@ -162,6 +165,7 @@ export async function newRecord({
   readonly ctx: VirtualContext;
   readonly name: string;
   readonly provider: ChainPlaceName;
+  readonly host?: string;
   readonly state: ProviderRecord['state'];
   readonly zone?: string;
   readonly project?: string;
@@ -184,6 +188,7 @@ export async function newRecord({
     provider,
     state,
     version: 1,
+    ...(host === undefined ? {} : { host, }),
     ...(zone === undefined ? {} : { zone, }),
     ...(project === undefined ? {} : { project, }),
     ...(providerName === undefined ? {} : { providerName, }),

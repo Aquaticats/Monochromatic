@@ -19,6 +19,17 @@ import {
   describeGiB,
   hostAvailableMemoryBytes,
 } from '../hosts/host-memory.ts';
+import {
+  backendAt,
+  markReady,
+  newRecord,
+  providerLabel,
+} from './chain.ts';
+import {
+  listProvider,
+  listsName,
+  provesAbsence,
+} from './chain-listings.ts';
 import type {
   HostProviderName,
   ProviderRecord,
@@ -26,7 +37,12 @@ import type {
 import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
-import { machineNameOfHost, } from './host-places-facts.ts';
+import {
+  AUTO_HOST_BOUND_MS,
+  machineNameOfHost,
+} from './host-places-facts.ts';
+
+export { AUTO_HOST_BOUND_MS, } from './host-places-facts.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -34,11 +50,6 @@ import { machineNameOfHost, } from './host-places-facts.ts';
 const l = tagged({ tag: 'mvm', },);
 
 //region Constants
-
-/**
- Milliseconds a host may take during an `auto` create before it is passed over.
- */
-export const AUTO_HOST_BOUND_MS = 5_000;
 
 /**
  Bytes in one gibibyte.
@@ -97,6 +108,12 @@ export type HostPlaces = {
     place: HostPlace,
     args: VirtualCreateRequest,
   ) => Promise<CreatedMachine>;
+  /**
+   Milliseconds a host may take to answer the question before a create, or
+   the default {@link AUTO_HOST_BOUND_MS} when absent. Tests hand in a short
+   bound.
+   */
+  readonly questionBoundMs?: number;
 };
 
 //endregion Types
@@ -172,6 +189,7 @@ async function defaultPlaces(): Promise<readonly HostPlace[]> {
  */
 export const defaultHostPlaces: HostPlaces = {
   places: defaultPlaces,
+  questionBoundMs: AUTO_HOST_BOUND_MS,
   availableMemory: async function availableMemory(place,) {
     return await hostAvailableMemoryBytes({
       alias: place.alias,
@@ -255,56 +273,68 @@ async function bounded<T, TMarker>({
 //region Record
 
 /**
- Writes a ready provider record naming the host place, so every follow-up call
- reaches it.
+ Clears the creating record of a failed host create once a listing confirms the
+ host left no machine, ending one that still stands first.
 
  @param ctx - virtual context
 
- @param args - create request
+ @param place - host place the create asked
 
- @param backend - host backend that made the machine
+ @param name - machine name without mvm's prefix
 
- @param alias - SSH alias of the host
-
- @param providerName - provider's own name for the machine
-
- @returns the record written
+ @returns empty text when the record may go, or why it stays
  */
-async function writeHostRecord({
-  alias,
-  args,
-  backend,
+async function clearFailedHostRecord({
   ctx,
-  providerName,
+  name,
+  place,
 }: {
-  readonly args: VirtualCreateRequest;
   readonly ctx: VirtualContext;
-  readonly backend: HostProviderName;
-  readonly alias: string;
-  readonly providerName?: string;
-},): Promise<ProviderRecord> {
+  readonly name: string;
+  readonly place: HostPlace;
+},): Promise<string> {
   /**
-   This process's identity.
+   Backend of the host place.
    */
-  const identity = await ctx.records.identity();
-  /**
-   Record routing follow-ups to this host place.
-   */
-  const record: ProviderRecord = {
-    attempt: ctx.newAttemptId(),
-    ...((identity.computer === undefined) ? {} : { computer: identity.computer, }),
-    createdAt: new Date(ctx.now(),).toISOString(),
-    host: alias,
-    name: args.name,
-    pid: identity.pid,
-    processStart: identity.processStart,
-    provider: backend,
-    state: 'ready',
-    version: 1,
-    ...((providerName === undefined) ? {} : { providerName, }),
-  };
-  await ctx.records.writeReplacing(record,);
-  return record;
+  const backend = backendAt({
+    place: place.backend,
+    providers: ctx.providers,
+  },);
+  try {
+    /**
+     The host's listing after the failed create.
+     */
+    const listing = await listProvider({
+      backend,
+      host: place.alias,
+      provider: place.backend,
+    },);
+    if (listsName({
+      listing,
+      name,
+    },)) {
+      await backend.destroy({
+        host: place.alias,
+        word: name,
+      },);
+    }
+    /**
+     Listing after ending what still stood.
+     */
+    const after = await listProvider({
+      backend,
+      host: place.alias,
+      provider: place.backend,
+    },);
+    if (!provesAbsence({ listing: after, },)) {
+      return `the record stays because ${providerLabel(place.backend,)} could not confirm ${name} gone: ${after.failure}`;
+    }
+    await ctx.records.remove(name,);
+    return '';
+  }
+  catch (error: unknown) {
+    return `the record stays because ${providerLabel(place.backend,)} could not be asked: ${caughtValueText(error,)}`;
+  }
 }
 
 //endregion Record
@@ -351,12 +381,17 @@ export async function tryHostPlaces({
    */
   const seam = ctx.hostPlaces;
   /**
+   Bound on the question alone whether a host is there and has room; a create
+   runs to the backend's own end.
+   */
+  const questionBoundMs = seam.questionBoundMs ?? AUTO_HOST_BOUND_MS;
+  /**
    Host places the hosts file names, narrowed to the host that offers a special
    job: only the Mac offers macOS and Arm machines.
    */
   const places = (await bounded({
     marker: [] as readonly HostPlace[],
-    ms: AUTO_HOST_BOUND_MS,
+    ms: questionBoundMs,
     work: seam.places,
   },)).filter(function acceptsReason(place,) {
     return ((reason !== 'macOS') && (reason !== 'Arm')) || (place.backend === 'utm');
@@ -371,16 +406,15 @@ export async function tryHostPlaces({
   const passedOver: string[] = [];
   for (const place of places) {
     /**
-     Why this place refused, or empty text when it made the machine.
+     Question answer: room, no room, timed out, or the line naming why.
      */
-     let reasonLine = '';
-    /**
-     What this place answered.
-     */
-    const made = await bounded({
+    const question = await bounded({
       marker: 'timed-out' as const,
-      ms: AUTO_HOST_BOUND_MS,
-      work: async function askPlace(): Promise<CreatedMachine | 'refused'> {
+      ms: questionBoundMs,
+      work: async function askRoom(): Promise<
+        | { readonly room: true; }
+        | { readonly room: false; readonly line: string; }
+      > {
         /**
          Memory programs could have on the host.
          */
@@ -390,38 +424,87 @@ export async function tryHostPlaces({
          */
         const requestedBytes = memoryGiB * BYTES_PER_GIB;
         if (requestedBytes > (availableBytes / 2)) {
-          reasonLine = `host ${place.alias} was passed over for ${args.name}: it has ${describeGiB(availableBytes,)} of memory programs could have, and a machine asking for ${describeGiB(requestedBytes,)} would take more than half of it`;
-          rl.info(reasonLine,);
-          return 'refused';
+          return {
+            line: `host ${place.alias} was passed over for ${args.name}: it has ${describeGiB(availableBytes,)} of memory programs could have, and a machine asking for ${describeGiB(requestedBytes,)} would take more than half of it`,
+            room: false,
+          };
         }
-        try {
-          return await seam.create(place, args,);
-        }
-        catch (error: unknown) {
-          reasonLine = `host ${place.alias} refused ${args.name}: ${caughtValueText(error,)}`;
-          rl.info(reasonLine,);
-          return 'refused';
-        }
+        return { room: true, };
       },
     },);
-    if ((made === 'timed-out') || (made === 'refused')) {
-      if (made === 'timed-out') {
-        reasonLine = `host ${place.alias} did not answer within ${String(AUTO_HOST_BOUND_MS,)} ms, so it was passed over for ${args.name}`;
-        rl.info(reasonLine,);
-      }
+    if ((question === 'timed-out') || (!question.room)) {
+      /**
+       Line saying why this host was passed over.
+       */
+      const line = (question === 'timed-out')
+        ? `host ${place.alias} did not answer within ${String(questionBoundMs,)} ms, so it was passed over for ${args.name}`
+        : question.line;
+      rl.info(line,);
       // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
-      refusals.push(reasonLine,);
-      passedOver.push(reasonLine,);
+      refusals.push(line,);
+      passedOver.push(line,);
       continue;
     }
     /**
-     The record that routes every follow-up call to this host place.
+     Creating record written before the host creates, so a process killed
+     during the create still leaves a record that finds the machine.
      */
-    const record = await writeHostRecord({
-      alias: place.alias,
-      args,
-      backend: place.backend,
+    const creating = await newRecord({
       ctx,
+      host: place.alias,
+      name: args.name,
+      ...((args.forOneCommand === true) ? { owner: 'run' as const, } : {}),
+      provider: place.backend,
+      state: 'creating',
+    },);
+    await ctx.records.writeCreating(creating,);
+    /**
+     What the host create answered, or its failure.
+     */
+    const outcome = await (async function createOnPlace(): Promise<
+      | { readonly made: CreatedMachine; }
+      | { readonly error: unknown; }
+    > {
+      try {
+        return { made: await seam.create(place, args,), };
+      }
+      catch (error: unknown) {
+        return { error, };
+      }
+    })();
+    if ('error' in outcome) {
+      /**
+       Why the host refused.
+       */
+      const refused = `host ${place.alias} refused ${args.name}: ${caughtValueText(outcome.error,)}`;
+      /**
+       What the follow-up listing proved about the creating record.
+       */
+      const recordState = await clearFailedHostRecord({
+        ctx,
+        name: args.name,
+        place,
+      },);
+      /**
+       Line saying why this host was passed over.
+       */
+      const line = (recordState === '') ? refused : `${refused}; ${recordState}`;
+      rl.info(line,);
+      // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
+      refusals.push(line,);
+      passedOver.push(line,);
+      continue;
+    }
+    /**
+     What the host made.
+     */
+    const { made, } = outcome;
+    /**
+     The record marked ready, keeping its host alias and attempt.
+     */
+    const record = await markReady({
+      ctx,
+      creating,
       ...(made.providerName === undefined ? {} : { providerName: made.providerName, }),
     },);
     /**

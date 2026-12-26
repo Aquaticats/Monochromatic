@@ -26,6 +26,7 @@ import {
   type MachineMatch,
   type ProviderListing,
 } from './chain-types.ts';
+import { AUTO_HOST_BOUND_MS, } from './host-places-facts.ts';
 
 //region Listings
 
@@ -135,15 +136,17 @@ export function blockingFailuresSentence(listings: readonly ProviderListing[],):
  */
 export async function listProvider({
   backend,
+  host,
   provider,
 }: {
   readonly backend: Backend;
+  readonly host?: string;
   readonly provider: ChainPlaceName;
 },): Promise<ProviderListing> {
   try {
     return {
       failure: '',
-      machines: await backend.list(),
+      machines: await backend.list(host === undefined ? {} : { host, },),
       provider,
     };
   }
@@ -199,27 +202,78 @@ export async function listProvider({
  ```
  */
 export async function listAllProviders(
-  { includeHosts = true, providers, }: {
+  {
+    hostAlias,
+    hostBoundMs = AUTO_HOST_BOUND_MS,
+    includeHosts = true,
+    includePlace,
+    providers,
+  }: {
     readonly providers: ChainProviders;
     readonly includeHosts?: boolean;
+    readonly includePlace?: (place: ChainPlaceName,) => boolean;
+    readonly hostAlias?: string;
+    readonly hostBoundMs?: number;
   },
 ): Promise<readonly ProviderListing[]> {
   return await Promise.all(chainPlaces({
     includeHosts,
     providers,
-  },).map(function oneProvider(provider,) {
-    /**
-     Backend of this place.
-     */
-    const backend = backendAt({
-      place: provider,
-      providers,
-    },);
-    return listProvider({
-      backend,
-      provider,
-    },);
-  },),);
+  },)
+    .filter(function chosen(place,) {
+      return (includePlace === undefined) || includePlace(place,);
+    },)
+    .map(async function oneProvider(provider,): Promise<ProviderListing> {
+      /**
+       Backend of this place.
+       */
+      const backend = backendAt({
+        place: provider,
+        providers,
+      },);
+      /**
+       Host alias to ask, when one host was named.
+       */
+      const host = (isHostProviderName(provider,) && (hostAlias !== undefined)) ? hostAlias : undefined;
+      /**
+       The listing call.
+       */
+      const answer = listProvider({
+        backend,
+        ...(host === undefined ? {} : { host, }),
+        provider,
+      },);
+      if (!isHostProviderName(provider,))
+        return await answer;
+      /**
+       Timers started for this host's bound.
+       */
+      const timers: ReturnType<typeof setTimeout>[] = [];
+      /**
+       Clears the host bound when the listing answers first.
+       */
+      using _clear = {
+        [Symbol.dispose](): void {
+          for (const timer of timers)
+            clearTimeout(timer,);
+        },
+      };
+      return await Promise.race([
+        answer,
+        new Promise<ProviderListing>(function waitOut(resolve,) {
+          timers.push(setTimeout(
+            function timesUp() {
+              resolve({
+                failure: `${providerLabel(provider,)} did not answer within ${String(hostBoundMs,)} ms`,
+                machines: [],
+                provider,
+              },);
+            },
+            hostBoundMs,
+          ),);
+        },),
+      ],);
+    },),);
 }
 
 /**

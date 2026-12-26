@@ -366,14 +366,51 @@ export async function beginHostMachine({
         os,
       },);
       /**
-       What the maker answered.
+       What the maker answered, with what a failed maker left ended and its
+       note gone before the error goes on.
        */
-      const made = await maker({
-        alias: entry.alias,
-        backend,
-        note,
-        os,
-      },);
+      const made = await (async function runMaker(): Promise<HostMadeMachine> {
+        try {
+          return await maker({
+            alias: entry.alias,
+            backend,
+            note,
+            os,
+          },);
+        }
+        catch (error: unknown) {
+          /**
+           What the backend proved about what the failed maker left.
+           */
+          let cleanupOutcome: HostEndOutcome;
+          try {
+            cleanupOutcome = await endMachine({
+              alias: entry.alias,
+              note,
+              os,
+            },);
+          }
+          catch (cleanupError: unknown) {
+            throw new Error(
+              `making ${name} on host ${entry.alias} failed: ${caughtValueText(error,)}; ending what it left also failed: ${caughtValueText(cleanupError,)}; the note stays`,
+              { cause: error, },
+            );
+          }
+          if (!cleanupOutcome.gone) {
+            throw new Error(
+              `making ${name} on host ${entry.alias} failed: ${caughtValueText(error,)}; ending what it left proved incomplete: ${cleanupOutcome.left}; the note stays`,
+              { cause: error, },
+            );
+          }
+          await removeHostNote({
+            alias: entry.alias,
+            attempt: note.attempt,
+            name,
+            os,
+          },);
+          throw error;
+        }
+      })();
       await markHostNoteReady({
         alias: entry.alias,
         machineId: made.machineId,

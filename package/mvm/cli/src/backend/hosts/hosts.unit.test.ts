@@ -858,16 +858,16 @@ process.kill(process.pid, 'SIGKILL');`,
         }
         expect(String(failed,),).toContain('connection broke in the middle',);
         /**
-         Note left on the host after the failure.
+         Notes left on the host after the failure: the maker failure ended what
+         it left and removed its note.
          */
         const left = await readHostNotes({
           alias: 'mac-host',
           os: 'macos',
         },);
-        expect(left,).toHaveLength(1,);
-        expect(left[0]?.name,).toBe('mac-1',);
+        expect(left,).toHaveLength(0,);
         /**
-         Second create clears the old note first.
+         Second create makes the machine again.
          */
         let attempts = 0;
         await beginHostMachine({
@@ -888,7 +888,7 @@ process.kill(process.pid, 'SIGKILL');`,
               os: 'macos',
             },);
             expect(notes,).toHaveLength(1,);
-            expect(notes[0]?.attempt,).not.toBe(left[0]?.attempt,);
+            expect(notes[0]?.attempt,).toBeTruthy();
             return {
               created: { sizeLine: 'made', },
               machineId: 'vm-1',

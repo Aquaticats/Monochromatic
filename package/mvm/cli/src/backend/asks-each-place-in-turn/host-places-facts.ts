@@ -1,10 +1,21 @@
 /**
- Names and labels of the host places `auto` asks.
+ Names, labels and bounds of the host places `auto` asks.
 
  @module
  */
 
 import type { HostBackendKind, } from '../hosts/config.ts';
+
+//region Constants
+
+/**
+ Milliseconds a host may take to answer whether it is there and has room,
+ before `auto` passes it over. A create is not bounded by this: making a
+ machine takes longer than this bound.
+ */
+export const AUTO_HOST_BOUND_MS = 5_000;
+
+//endregion Constants
 
 //region Names
 
