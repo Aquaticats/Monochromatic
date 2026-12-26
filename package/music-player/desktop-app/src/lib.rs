@@ -1468,6 +1468,20 @@ mod test_scratch;
 mod folder_rights_and_links_for_tests;
 
 /// What:
+/// `mod pump_sound_for_tests;` feeds the sound loop in a test and waits for the thread that reads the songs
+/// (`src/pump_sound_for_tests.rs`).
+/// Why:
+/// three test files drive the same loop,
+/// and each has to wait in the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pumpSoundForTests from "./pump_sound_for_tests";
+/// ```
+#[cfg(test)]
+mod pump_sound_for_tests;
+
+/// What:
 /// `mod wine_for_tests;` asks whether the test process runs under Wine (`src/wine_for_tests.rs`).
 /// Why:
 /// a few tests need a Windows answer Wine's Z:

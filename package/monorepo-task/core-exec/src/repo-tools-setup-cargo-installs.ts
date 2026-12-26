@@ -3,7 +3,7 @@
  names no archive is installed through the release archive of the locked `cargo-binstall`, at the version the lock
  records.
 
- `cargo nextest` and `cargo-fuzz` are such tools: their rows' route is `cargo-binstall`, so the lock holds their versions and no archives
+ `cargo nextest`, `cargo-fuzz` and `cargo-about` are such tools: their rows' route is `cargo-binstall`, so the lock holds their versions and no archives
  (`chromapm.lock.json`, `.tools."cargo:cargo-nextest"`). The installer's own row does name an archive, with a URL and a
  SHA-256, and that archive is what this module downloads and checks; it then runs the installer with the locked version,
  so no version is typed anywhere but the lock. `.github/workflows/music-player-release.yml` is the other place in this
@@ -52,6 +52,10 @@ export const CARGO_INSTALL_TOOLS: ReadonlyMap<string, string> = new Map([
   [
     'cargo-fuzz',
     'cargo-fuzz',
+  ],
+  [
+    'cargo-about',
+    'cargo-about',
   ],
   [
     'cargo-dylint',

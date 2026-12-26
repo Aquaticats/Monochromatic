@@ -53,6 +53,7 @@ on:
           - test-harness/core-diagnostic
           - test-harness/core-expect
           - test-harness/core-sandbox
+          - third-party-notices/core
           - throws/core
           - toml-edit/core
           - type-guard/core

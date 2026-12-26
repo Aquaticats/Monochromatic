@@ -53,7 +53,10 @@ use std::path::Path;
 /// ```ts
 /// import { say } from '../telling_the_person/lines_for_a_person.ts';
 /// ```
-use crate::telling_the_person::lines_for_a_person::say;
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
 
 /// What:
 /// Starting other programs.
@@ -186,7 +189,12 @@ fn remove_what_all_share() -> Result<(), String> {
     remove_if_empty(Path::new(FILES_FOR_THE_SERVICE))?;
     remove(Path::new(STATE))?;
     if tell("getent", &["group", GROUP]).is_ok() {
-        tell("groupdel", &[GROUP])?;
+        // An empty group does no harm, and everything else is gone already.
+        if let Err(problem) = tell("groupdel", &[GROUP]) {
+            remark(&format!(
+                "secret: the group {GROUP} is left over: {problem}"
+            ));
+        }
     }
     return Ok(());
 }
