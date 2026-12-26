@@ -75,7 +75,7 @@ export function makerIdentityPath(folder: string,): string {
  parseMakerIdentity('{"pid":42,"startTime":"2026-12-25T21:00:00.0000000Z"}');
  ```
  */
-export function parseMakerIdentity(text: string,): MakerIdentity | undefined {
+export function parseMakerIdentity(text: string,): MakerIdentity | false {
   /**
    Parsed file value, or undefined when it is not JSON.
    */
@@ -89,19 +89,23 @@ export function parseMakerIdentity(text: string,): MakerIdentity | undefined {
         l,
       },)
         .warn(`the maker identity file is damaged: ${caughtValueText(error,)}`,);
-      return undefined;
+      return false;
     }
   })();
   if (((typeof parsed) !== 'object') || (parsed === null)) {
-    return undefined;
+    return false;
   }
-  if ((!('pid' in parsed)) || ((typeof parsed.pid) !== 'number')
-    || (!Number.isInteger(parsed.pid,)) || (parsed.pid <= 0)) {
-    return undefined;
+  if ((!('pid' in parsed)) || ((typeof parsed.pid) !== 'number')) {
+    return false;
   }
-  if ((!('startTime' in parsed)) || ((typeof parsed.startTime) !== 'string')
-    || (parsed.startTime === '')) {
-    return undefined;
+  if ((!Number.isInteger(parsed.pid,)) || (parsed.pid <= 0)) {
+    return false;
+  }
+  if ((!('startTime' in parsed)) || ((typeof parsed.startTime) !== 'string')) {
+    return false;
+  }
+  if (parsed.startTime === '') {
+    return false;
   }
   return {
     pid: parsed.pid,

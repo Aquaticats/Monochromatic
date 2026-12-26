@@ -68,11 +68,11 @@ await describe({
           pid: 42,
           startTime: '2026-12-25T21:00:00.0000000Z',
         },);
-        expect(parseMakerIdentity('{"startTime":"t"}',),).toBeUndefined();
-        expect(parseMakerIdentity('{"pid":0,"startTime":"t"}',),).toBeUndefined();
-        expect(parseMakerIdentity('{"pid":1.5,"startTime":"t"}',),).toBeUndefined();
-        expect(parseMakerIdentity('{"pid":4,"startTime":""}',),).toBeUndefined();
-        expect(parseMakerIdentity('not json',),).toBeUndefined();
+        expect(parseMakerIdentity('{"startTime":"t"}',),).toBe(false,);
+        expect(parseMakerIdentity('{"pid":0,"startTime":"t"}',),).toBe(false,);
+        expect(parseMakerIdentity('{"pid":1.5,"startTime":"t"}',),).toBe(false,);
+        expect(parseMakerIdentity('{"pid":4,"startTime":""}',),).toBe(false,);
+        expect(parseMakerIdentity('not json',),).toBe(false,);
       },
     },),
     it({
@@ -164,9 +164,14 @@ await describe({
           dontStopIfGoingOnBatteries: true,
           startWhenAvailable: true,
         },);
-        expect(function absentDisallow() {
-          return parseDeadlineTaskSettings('StopIfGoingOnBatteries : False\nStartWhenAvailable : True\n',);
-        },).toThrow(/DisallowStartIfOnBatteries/,);
+        let refused: unknown;
+        try {
+          parseDeadlineTaskSettings('StopIfGoingOnBatteries : False\nStartWhenAvailable : True\n',);
+        }
+        catch (error: unknown) {
+          refused = error;
+        }
+        expect(String(refused,),).toContain('DisallowStartIfOnBatteries',);
       },
     },),
     it({

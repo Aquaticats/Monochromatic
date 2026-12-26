@@ -14,7 +14,6 @@
 
 export * from './agent-command.ts';
 export * from './backend/hosts/index.ts';
-export * from './backend/hyper-v/index.ts';
 /**
  Hetzner API paging and action reads, exposed for built-artifact verification.
 
@@ -65,6 +64,7 @@ export {
 
  @internal
  */
+export * from './backend/hyper-v/index.ts';
 export { resolveHetznerImage, } from './backend/hetzner/images.ts';
 /**
  Hetzner creation with location fallback, exposed for built-artifact verification.

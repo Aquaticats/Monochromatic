@@ -28,6 +28,13 @@ import { removeDeadlineTaskScript, } from './scheduled-task.ts';
 export const DEFAULT_MAKER_WAIT_MILLISECONDS = 30_000;
 
 /**
+ How many settle gaps the whole loop may take: two quiet looks plus one round
+ that found a machine, twice over, so a machine that appears late is still
+ caught.
+ */
+const SETTLE_GAP_ALLOWANCE = 4;
+
+/**
  Default milliseconds between two quiet looks for a machine the host was still
  making after the maker process ended.
  */
@@ -115,7 +122,7 @@ export function cutOffCreateCleanUpScript({
       waitMilliseconds,
     },),
     '$mvmQuiet = $false',
-    `$mvmDeadline = (Get-Date).AddMilliseconds(${String(waitMilliseconds + (settleMilliseconds * 4),)})`,
+    `$mvmDeadline = (Get-Date).AddMilliseconds(${String(waitMilliseconds + (settleMilliseconds * SETTLE_GAP_ALLOWANCE),)})`,
     'while ((Get-Date) -lt $mvmDeadline) {',
     '  $mvmRound = @()',
     ...findMachines,
@@ -203,7 +210,9 @@ export function parseCutOffCreateOutcome(stdout: string,): CutOffCreateOutcome {
  ```
  */
 export function cutOffCreateCleared(outcome: CutOffCreateOutcome,): boolean {
-  return outcome.makerGone && (outcome.machines.length === 0);
+  if (!outcome.makerGone)
+    return false;
+  return outcome.machines.length === 0;
 }
 
 //endregion Deciding

@@ -140,3 +140,4 @@ export const utmBackend: Backend = hostBackend({ backend: 'utm', },);
  */
 export const windowsSandboxBackend: Backend = hostBackend({ backend: 'windows-sandbox', },);
 export { parser, } from '../../index-parsers.ts';
+export * from '../hyper-v/index.ts';
