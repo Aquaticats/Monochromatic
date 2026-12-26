@@ -246,7 +246,6 @@ pub(crate) use self::engine_command::Command;
 #[path = "engine_quit.rs"]
 mod engine_quit;
 
-
 /// What:
 ///      `pub struct Engine { ... }`.
 ///  The main-thread handle to the engine,
@@ -417,7 +416,7 @@ impl Engine {
     /// static spawnWithOutput(output: AudioOutput): Engine { /* throws on OS thread-spawn failure */ }
     /// ```
     pub(crate) fn spawn_with_output<O: AudioOutput + Send + 'static>(
-        output: O,
+        output: O
     ) -> Result<Engine, std::io::Error> {
         // What:     `let control = Arc::new(Control::new());`. Inner first: `Control::new()`
         //           builds a fresh control value; `Arc::new(...)` is the WRAPPER
@@ -579,7 +578,8 @@ impl Engine {
         // this.playIntent = play;
         // ```
         // Noted here, while the file is certainly open, for the day its card leaves.
-        self.source_path = crate::files_on_a_leaving_volume::target_of(std::os::fd::AsRawFd::as_raw_fd(&file));
+        self.source_path =
+            crate::files_on_a_leaving_volume::target_of(std::os::fd::AsRawFd::as_raw_fd(&file));
         self.play_intent = play;
         // What:     `.fetch_add(1, Ordering::Release)` adds one to the shared counter as one step.
         //           `.store(play, Ordering::Release)` then writes whether to play.
@@ -656,10 +656,9 @@ impl Engine {
         if self.read_ahead.playing_is_whole() {
             return false;
         }
-        return self
-            .source_path
-            .as_deref()
-            .is_some_and(|path| return crate::files_on_a_leaving_volume::is_on_volume(path, folder));
+        return self.source_path.as_deref().is_some_and(|path| {
+            return crate::files_on_a_leaving_volume::is_on_volume(path, folder);
+        });
     }
 
     /// Takes the file of the track that can come next,
@@ -699,7 +698,9 @@ impl Engine {
         self.play_intent = play;
         self.control.loads_requested.fetch_add(1, Ordering::Release);
         self.control.playing.store(play, Ordering::Release);
-        let source = self.read_ahead.play_drive_with_identity(token, drive, length, identity);
+        let source = self
+            .read_ahead
+            .play_drive_with_identity(token, drive, length, identity);
         self.tx
             .send(Command::Load(Box::new(source), starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
@@ -761,7 +762,11 @@ impl Engine {
         self.play_intent = play;
         self.control.loads_requested.fetch_add(1, Ordering::Release);
         self.control.playing.store(play, Ordering::Release);
-        if self.tx.send(Command::Load(Box::new(source), starting_gain)).is_err() {
+        if self
+            .tx
+            .send(Command::Load(Box::new(source), starting_gain))
+            .is_err()
+        {
             return NextLoad::WorkerGone;
         }
         return NextLoad::Loaded;
@@ -805,9 +810,7 @@ impl Engine {
     /// each with its token,
     /// for tests.
     #[cfg(test)]
-    pub(crate) fn held(
-        &self,
-    ) -> [Option<(u64, monochromatic_file_read_ahead::HeldFile)>; 2] {
+    pub(crate) fn held(&self) -> [Option<(u64, monochromatic_file_read_ahead::HeldFile)>; 2] {
         return self.read_ahead.held();
     }
 

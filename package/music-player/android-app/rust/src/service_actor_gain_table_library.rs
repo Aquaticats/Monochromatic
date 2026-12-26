@@ -17,8 +17,8 @@
 /// track key types and table key helper.
 use truepeak_core::{
     PreloadOutcome,
-    PrivacyCacheListed,
     PrivacyCacheLibrary,
+    PrivacyCacheListed,
     TrackGainKey,
     cache_flow::Track,
     track_gain_key,
@@ -98,7 +98,9 @@ impl ActorState {
         for (index, (uri, listed)) in rows.iter().enumerate() {
             let key = track_gain_key(uri);
             if self.gain_table_reader.gain(key).is_some()
-                && !self.gain_ranking.entry_from_music_folder(&self.gain_table, key)
+                && !self
+                    .gain_ranking
+                    .entry_from_music_folder(&self.gain_table, key)
             {
                 continue;
             }
@@ -179,15 +181,15 @@ impl ActorState {
                     false,
                 ),
                 Some(None) => {
-                    if self.gain_ranking.keeps_missing_decision(&self.gain_table, key) {
-                        if let Some((gain, kind)) = self.gain_ranking.music_folder_level(&self.gain_table, key) {
-                            self.gain_ranking.record(
-                                &mut self.gain_table,
-                                key,
-                                gain,
-                                kind,
-                                true,
-                            );
+                    if self
+                        .gain_ranking
+                        .keeps_missing_decision(&self.gain_table, key)
+                    {
+                        if let Some((gain, kind)) =
+                            self.gain_ranking.music_folder_level(&self.gain_table, key)
+                        {
+                            self.gain_ranking
+                                .record(&mut self.gain_table, key, gain, kind, true);
                         }
                     } else {
                         removals.push(key);
@@ -229,7 +231,9 @@ impl ActorState {
         // for (const [uri] of rows) this.fill.visitedPriority.add(trackGainKey(uri));
         // ```
         for (uri, _listed) in rows {
-            self.gain_table_fill.visited_priority.insert(track_gain_key(uri));
+            self.gain_table_fill
+                .visited_priority
+                .insert(track_gain_key(uri));
         }
     }
 
@@ -266,7 +270,8 @@ impl ActorState {
         {
             self.preload_calls += 1;
         }
-        let result: Option<std::io::Result<PreloadOutcome>> = self.library.as_mut().map(preload_library);
+        let result: Option<std::io::Result<PreloadOutcome>> =
+            self.library.as_mut().map(preload_library);
         // What:     Handle each preload outcome: more slices, locked cache, I/O error, or finished pass.
         // Why:      Only MoreLeft keeps preload due; a locked cache empties the table, and an I/O error keeps gains.
         //
@@ -377,7 +382,8 @@ impl ActorState {
             || self.page_pending(&self.gain_table_fill.playing)
             || self.page_pending(&self.gain_table_fill.open)
             || self.gain_table_fill.visible_page_cursor < self.gain_table_fill.visible_page.len()
-            || self.gain_table_fill.visible_search_cursor < self.gain_table_fill.visible_search.len()
+            || self.gain_table_fill.visible_search_cursor
+                < self.gain_table_fill.visible_search.len()
             || self.gain_table_fill.preload_due
         {
             return;

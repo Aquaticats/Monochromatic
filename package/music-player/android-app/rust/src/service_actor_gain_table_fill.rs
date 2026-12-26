@@ -230,9 +230,12 @@ impl ActorState {
             // const end = Math.min(cursor.rowCursor + remaining, rows.length);
             // ```
             let end: usize = (cursor.row_cursor + remaining).min(rows.len());
-            let mut collected: Vec<(String, PrivacyCacheListed)> = Vec::with_capacity(end - cursor.row_cursor);
+            let mut collected: Vec<(String, PrivacyCacheListed)> =
+                Vec::with_capacity(end - cursor.row_cursor);
             for position in &rows[cursor.row_cursor..end] {
-                if let (Some(uri), Some(listed)) = (view.uris.get(*position), view.listed.get(*position)) {
+                if let (Some(uri), Some(listed)) =
+                    (view.uris.get(*position), view.listed.get(*position))
+                {
                     collected.push((uri.clone(), listed.clone()));
                 }
                 remaining -= 1;
@@ -420,9 +423,12 @@ impl ActorState {
         // ```
         let rows: Vec<(String, PrivacyCacheListed)> = match self.views.get(&unit) {
             Some(view) => {
-                let mut collected: Vec<(String, PrivacyCacheListed)> = Vec::with_capacity(end - start);
+                let mut collected: Vec<(String, PrivacyCacheListed)> =
+                    Vec::with_capacity(end - start);
                 for index in start..end {
-                    if let (Some(uri), Some(listed)) = (view.uris.get(index), view.listed.get(index)) {
+                    if let (Some(uri), Some(listed)) =
+                        (view.uris.get(index), view.listed.get(index))
+                    {
                         collected.push((uri.clone(), listed.clone()));
                     }
                 }

@@ -4,10 +4,14 @@ Status:
 the one-time yank finished at 2026-11-05T00:07:16Z;
 every one of our crates on crates.io now has exactly one unyanked version,
 its newest.
-The automatic step in `package/crate-release/cli` is not built.
-The owner wants it,
+The automatic step is built,
 for every crate but the two exceptions
-([answered on 2026-12-25](../decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md#older-crates-are-yanked-after-each-release)).
+([answered on 2026-12-25](../decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md#older-crates-are-yanked-after-each-release)):
+`package/crate-release/cli/README.md`,
+section "Older versions are yanked",
+says what it does.
+It has run against stand-ins only;
+its first real yanks come with the next release that goes to crates.io.
 Yanking keeps every version stored on crates.io,
 so it does nothing for the owner's question "Can we avoid polluting crates.io too much?",
 which `doc/planning/crates-io-footprint.md` answers.
@@ -57,6 +61,8 @@ crates.io shows it from each crate's next release.
   exchange and revoke controllers
   (`src/controllers/krate/publish.rs`,
   `src/controllers/trustpub/tokens/`).
+  Read again on 2026-12-25 at `3965bae7ee`:
+  the yank endpoint still authenticates by a signed-in browser or an API token only (`src/auth.rs`).
 - So the yank runs on this machine,
   with the owner's `cargo login` token (yank scope),
   which `cargo yank` reads from Cargo's own credentials file;
@@ -124,24 +130,45 @@ A read of all 16 of our crates on crates.io at about 2026-11-05T00:10Z
 (`~/temp/agent/issue-6261/crates-io-footprint.ts`) found one unyanked version each,
 the newest.
 
-## The automatic step (to build)
+## The automatic step
 
-In `crate-release`'s wait command,
-after the new version is confirmed on crates.io:
-list the crate's versions,
-yank every unyanked one older than the new version,
-one at a time,
-for every crate except `forbidden-strings` and `forbidden-regex`;
-report each yank;
-a failure (no login,
-missing scope,
-rate limit) is reported with the remedy and fails the command.
-Proposed order,
-open to veto:
-the step runs immediately after the publish,
-as asked,
-and the wait command then names the lock update as the next step,
-because a lock still naming the yanked version cannot be installed fresh.
+**Written by Claude** on 2026-12-25;
+nobody has reviewed it yet.
+
+It is the last step of both wait commands of `package/crate-release/cli`,
+after every check of the publish passed.
+How it works stands in that package's README.
+Why it is as it is:
+
+- "Older" goes by version number and not by the time of the publish,
+  so a mend of an old line does not take the newer line away.
+- The versions come from the crates.io index,
+  one request for all of them,
+  with the yanked ones marked.
+  Nothing is yanked before the index offers the new version,
+  so a crate never stands without a version to take.
+- The `PUBLISHED` line comes after the yanks,
+  because a program that waits for that line stops reading at it.
+- The lock update that an earlier draft of this page wanted named as the next step is left out:
+  `chromapm.lock.json` installs our tools from the archives of their GitHub releases,
+  which a yank does not touch.
+
+Two effects that the owner's question of 2026-12-25 did not name,
+to be told to the owner:
+
+- An exact pin on a yanked version.
+  Read in the index on 2026-12-25:
+  the newest `monochromatic-git-policy-cli`,
+  `monochromatic-lint`,
+  `monochromatic-file-enforcer` and `monochromatic-catalog-specifier` ask for `monochromatic-jsonc-edit` `=0.1.3`.
+  The next release of `monochromatic-jsonc-edit` that goes to crates.io yanks that version,
+  and then the four can be taken only with a lock file until each is released again.
+  The command names them when it happens.
+- A release candidate yanks the stable version before it,
+  so `cargo install <crate>` finds nothing until the next stable version unless the version is named.
+  Tried on 2026-12-25 with a made-up crate in a local registry that offered only `0.2.0-rc.1`:
+  "could not find `made-up-tool` in registry `crates-io` with version `*`",
+  while `--version 0.2.0-rc.1` installed it and `cargo add` took it without being told.
 
 ## Rate limits met on 2026-11-04
 

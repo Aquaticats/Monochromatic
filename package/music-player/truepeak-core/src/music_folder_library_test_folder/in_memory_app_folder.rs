@@ -188,7 +188,13 @@ impl InMemoryApp {
         // ```ts
         // this.state.faults.push(fault);
         // ```
-        self.state.lock().expect("app state").faults.lock().expect("faults").push(fault);
+        self.state
+            .lock()
+            .expect("app state")
+            .faults
+            .lock()
+            .expect("faults")
+            .push(fault);
     }
 
     /// What:
@@ -275,7 +281,13 @@ impl InMemoryApp {
         // ```ts
         // return this.state.notes.get(key);
         // ```
-        return self.state.lock().expect("app state").notes.get(key).cloned();
+        return self
+            .state
+            .lock()
+            .expect("app state")
+            .notes
+            .get(key)
+            .cloned();
     }
 }
 
@@ -311,7 +323,11 @@ impl AppFolder for InMemoryApp {
         // const guard = this.state; guard.faults.maybe("noteRead");
         // ```
         let guard = self.state.lock().expect("app state");
-        guard.faults.lock().expect("faults").maybe(Fault::NoteRead)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::NoteRead)?;
         // What:     Clone the note's bytes out of the map, in a present `Some` or an absent `None`. Tail expression.
         // Why:      the caller gets the bytes after the lock is released.
         //
@@ -423,7 +439,11 @@ impl AppFolder for InMemoryApp {
         // const guard = this.state; guard.faults.maybe("noteDelete");
         // ```
         let mut guard = self.state.lock().expect("app state");
-        guard.faults.lock().expect("faults").maybe(Fault::NoteDelete)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::NoteDelete)?;
         // What:     Remove the note under the key, ignoring whether it was present.
         // Why:      deleting a note that is already gone still succeeds.
         //
@@ -482,7 +502,11 @@ impl AppFolder for InMemoryApp {
         // const guard = this.state; guard.faults.maybe("takeNewNumber");
         // ```
         let mut guard = self.state.lock().expect("app state");
-        guard.faults.lock().expect("faults").maybe(Fault::TakeNewNumber)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::TakeNewNumber)?;
         // What:     Read the next number to hand out.
         // Why:      the first call answers one above the starting number.
         //

@@ -17,15 +17,15 @@
 //! interface ResultView { path(pos: number): string; folder(slot: number): FolderRecord | undefined; /* ... */ }
 //! ```
 
-/// Imports the folder record that result lookups return.
-use crate::search_index_records::FolderRecord;
-/// Imports the ranked candidate and the cached one-character answer that the whole index keeps.
-use crate::search_index_rank::Ranked;
 /// Imports the whole index type and the listed-folder iterator that implements both views.
 use crate::search_index::{
     ListedFolders,
     SearchIndex,
 };
+/// Imports the ranked candidate and the cached one-character answer that the whole index keeps.
+use crate::search_index_rank::Ranked;
+/// Imports the folder record that result lookups return.
+use crate::search_index_records::FolderRecord;
 /// Imports the single-character answer the whole index caches.
 use crate::search_index_top::single_character_tracks;
 

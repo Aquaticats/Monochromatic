@@ -741,7 +741,7 @@ impl Controller {
         &self,
         reporter: &mut MeterReporter,
     ) {
-        let Some(output) = self.output.as_ref() else {
+        let Some(output) = self.keeper.output() else {
             return;
         };
         let now = std::time::Instant::now();

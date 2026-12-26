@@ -20,11 +20,6 @@ use crate::cache_flow::{
     Listed,
     Track,
 };
-/// Import canonical decision types.
-use crate::decision::{
-    Decision,
-    DecisionKind,
-};
 /// Import the preload outcome type returned by `Library::preload`.
 /// What:
 ///     `PreloadOutcome` tells whether all working-generation records are held,
@@ -39,6 +34,11 @@ use crate::decision::{
 /// import { PreloadOutcome } from './cache_store.ts';
 /// ```
 use crate::cache_store::PreloadOutcome;
+/// Import canonical decision types.
+use crate::decision::{
+    Decision,
+    DecisionKind,
+};
 /// Import the standard I/O result type.
 use std::io;
 
@@ -280,7 +280,8 @@ impl Library {
         // ```ts
         // return this.lookupWithFit(view, clusters)[0];
         // ```
-        let (found, _whole_page): (Vec<Option<Track>>, bool) = self.lookup_with_fit(view, clusters)?;
+        let (found, _whole_page): (Vec<Option<Track>>, bool) =
+            self.lookup_with_fit(view, clusters)?;
         return Ok(found);
     }
 
@@ -302,7 +303,8 @@ impl Library {
         clusters: &[u64],
     ) -> io::Result<(Vec<Option<Track>>, bool)> {
         let w = self.working_index();
-        let (mut found, whole_page): (Vec<Option<Track>>, bool) = self.gens[w].1.lookup_with_fit(view, clusters)?;
+        let (mut found, whole_page): (Vec<Option<Track>>, bool) =
+            self.gens[w].1.lookup_with_fit(view, clusters)?;
         if self.gens.len() < 2 {
             return Ok((found, whole_page));
         }

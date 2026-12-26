@@ -240,8 +240,7 @@ fn load_parts_index(
                     "the merged part at {position} holds exact-size buffers"
                 );
                 let merged_heap: usize = merged_part.storage.heap_bytes();
-                let new_containers: usize =
-                    snapshot_containers_heap_with_answers(&after);
+                let new_containers: usize = snapshot_containers_heap_with_answers(&after);
                 let coexist: usize = old_heap + merged_heap + new_containers;
                 if coexist > max_merge_coexist_bytes {
                     max_merge_coexist_bytes = coexist;
@@ -740,7 +739,8 @@ fn parts_tail_merging_measurement_at_each_set_size() {
     let mut load_order_toggle: bool = false;
     let mut search_order_toggle: bool = false;
     for (scale_label, tracks, artists, tracks_per_artist) in MEASUREMENT_LIBRARIES {
-        let names: Vec<String> = scale_library_tests::build_library(artists, tracks_per_artist).names;
+        let names: Vec<String> =
+            scale_library_tests::build_library(artists, tracks_per_artist).names;
         assert_eq!(
             names.len(),
             tracks,
@@ -750,12 +750,20 @@ fn parts_tail_merging_measurement_at_each_set_size() {
             // Load the whole index twice, alternating their labels, and keep one for the query pairs.
             load_order_toggle = !load_order_toggle;
             let whole_control_first: bool = load_order_toggle;
-            let whole_order: &str = if whole_control_first { "control-first" } else { "arm-first" };
+            let whole_order: &str = if whole_control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (first_whole, first_whole_report) = load_whole_index(&names, append_size);
             print_whole_load_report(
                 tracks,
                 append_size,
-                if whole_control_first { "control" } else { "arm" },
+                if whole_control_first {
+                    "control"
+                } else {
+                    "arm"
+                },
                 &first_whole_report,
                 whole_order,
             );
@@ -769,7 +777,11 @@ fn parts_tail_merging_measurement_at_each_set_size() {
             print_whole_load_report(
                 tracks,
                 append_size,
-                if whole_control_first { "arm" } else { "control" },
+                if whole_control_first {
+                    "arm"
+                } else {
+                    "control"
+                },
                 &second_whole_report,
                 whole_order,
             );
@@ -786,15 +798,22 @@ fn parts_tail_merging_measurement_at_each_set_size() {
                 // Load the never-merge control twice, alternating their labels, and keep one for the query pairs.
                 load_order_toggle = !load_order_toggle;
                 let never_control_first: bool = load_order_toggle;
-                let never_order: &str = if never_control_first { "control-first" } else { "arm-first" };
-                let (first_never, first_never_report) =
-                    load_parts_index(&names, append_size, None);
+                let never_order: &str = if never_control_first {
+                    "control-first"
+                } else {
+                    "arm-first"
+                };
+                let (first_never, first_never_report) = load_parts_index(&names, append_size, None);
                 print_load_report(
                     "never",
                     None,
                     tracks,
                     append_size,
-                    if never_control_first { "control" } else { "arm" },
+                    if never_control_first {
+                        "control"
+                    } else {
+                        "arm"
+                    },
                     &first_never_report,
                     never_order,
                 );
@@ -816,7 +835,11 @@ fn parts_tail_merging_measurement_at_each_set_size() {
                     None,
                     tracks,
                     append_size,
-                    if never_control_first { "arm" } else { "control" },
+                    if never_control_first {
+                        "arm"
+                    } else {
+                        "control"
+                    },
                     &second_never_report,
                     never_order,
                 );
@@ -830,7 +853,11 @@ fn parts_tail_merging_measurement_at_each_set_size() {
                 // Load the rule arm twice at this set size, alternating their labels, and keep one for the query pairs.
                 load_order_toggle = !load_order_toggle;
                 let rule_control_first: bool = load_order_toggle;
-                let rule_order: &str = if rule_control_first { "control-first" } else { "arm-first" };
+                let rule_order: &str = if rule_control_first {
+                    "control-first"
+                } else {
+                    "arm-first"
+                };
                 let (first_rule, first_rule_report) =
                     load_parts_index(&names, append_size, Some(set_size));
                 print_load_report(

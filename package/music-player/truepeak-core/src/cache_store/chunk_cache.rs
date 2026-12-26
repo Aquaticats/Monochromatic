@@ -1,5 +1,14 @@
 //! Bounded chunk cache preload and eviction for a segment store (behind `service`).
 
+/// Import the positioned read helper.
+use super::read_exact_at;
+/// Import segment helpers for chunk lengths and crypto.
+use super::segment_format::{
+    chunk_nonce,
+    chunk_plain_len,
+    decrypt_chunk_in_place,
+    records_per_chunk,
+};
 /// Import the store type and cache constants this module extends.
 /// What:
 ///     `ChunkKey` names a cached chunk;
@@ -22,15 +31,6 @@ use super::{
     SLOT_OVERHEAD,
     Store,
 };
-/// Import segment helpers for chunk lengths and crypto.
-use super::segment_format::{
-    chunk_nonce,
-    chunk_plain_len,
-    decrypt_chunk_in_place,
-    records_per_chunk,
-};
-/// Import the positioned read helper.
-use super::read_exact_at;
 
 /// Import the standard I/O result type.
 use std::io;
@@ -439,9 +439,8 @@ impl Store {
                             // ```ts
                             // const candidateSpan = (next - chunkIdx) * step + nextPlain + 16;
                             // ```
-                            let candidate_span: usize = (next - chunk_idx) as usize * step
-                                + next_plain_len
-                                + 16;
+                            let candidate_span: usize =
+                                (next - chunk_idx) as usize * step + next_plain_len + 16;
                             // What:     Stop extending when the larger span would exceed the read-size bound.
                             // Why:      A later iteration will read more on the next call with the same bound.
                             //
@@ -471,9 +470,8 @@ impl Store {
                         // const lastPlain = chunkPlainLen(count, recLen, last); const spanLen = (last - chunkIdx) * step + lastPlain + 16;
                         // ```
                         let last_plain_len: usize = chunk_plain_len(count, rec_len, last);
-                        let span_len: usize = (last - chunk_idx) as usize * step
-                            + last_plain_len
-                            + 16;
+                        let span_len: usize =
+                            (last - chunk_idx) as usize * step + last_plain_len + 16;
                         // What:     Compute the file offset of the first chunk in the span.
                         // Why:      `read_exact_at` reads at this positioned offset without changing a cursor.
                         //
@@ -538,7 +536,9 @@ impl Store {
                         // const end = offset + spanLen; this.stats.lastEnd.set([segId, arrIdx, lvlIdx], end);
                         // ```
                         let end: u64 = offset + span_len as u64;
-                        self.stats.last_end.insert((seg_id, arr_idx as u8, lvl_idx as u8), end);
+                        self.stats
+                            .last_end
+                            .insert((seg_id, arr_idx as u8, lvl_idx as u8), end);
                         // What:     Add this span's bytes to the call's read total.
                         // Why:      The remaining read-size slice shrinks as the call reads more spans.
                         //
@@ -562,7 +562,8 @@ impl Store {
                             // ```ts
                             // const decodeKey = [segId, arrIdx, lvlIdx, decodeIdx];
                             // ```
-                            let decode_key: ChunkKey = (seg_id, arr_idx as u8, lvl_idx as u8, decode_idx);
+                            let decode_key: ChunkKey =
+                                (seg_id, arr_idx as u8, lvl_idx as u8, decode_idx);
                             // What:     Compute this chunk's plaintext length.
                             // Why:      The ciphertext slice includes the 16-byte tag after the plaintext.
                             //
@@ -570,7 +571,8 @@ impl Store {
                             // ```ts
                             // const decodePlainLen = chunkPlainLen(count, recLen, decodeIdx);
                             // ```
-                            let decode_plain_len: usize = chunk_plain_len(count, rec_len, decode_idx);
+                            let decode_plain_len: usize =
+                                chunk_plain_len(count, rec_len, decode_idx);
                             // What:     Compute where this chunk starts inside the span buffer.
                             // Why:      Each chunk begins a fixed ciphertext step apart from the span's first chunk.
                             //
@@ -586,8 +588,8 @@ impl Store {
                             // ```ts
                             // const chunkBuf = spanBuf.slice(start, start + decodePlainLen + 16);
                             // ```
-                            let mut chunk_buf: Vec<u8> = span_buf[start..start + decode_plain_len + 16]
-                                .to_vec();
+                            let mut chunk_buf: Vec<u8> =
+                                span_buf[start..start + decode_plain_len + 16].to_vec();
                             // What:     Decrypt the chunk with its segment cipher and nonce.
                             // Why:      `?` returns an authentication failure instead of caching corrupt bytes.
                             //

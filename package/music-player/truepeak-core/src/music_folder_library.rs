@@ -13,18 +13,18 @@
 //! and what is kept when a folder cannot be written,
 //! while each app only implements the folder operations its platform offers.
 
-/// Public data shapes of the music-folder library.
-pub mod types;
-/// The two small interfaces the shared logic reaches the outside through.
-pub mod traits;
-/// Position notes,
-/// their verdict,
-/// and last-record reads.
-pub mod state;
 /// Opening the own two files of one installation.
 pub mod opening;
 /// The slot of one own numbered file.
 mod own_file_slot;
+/// Position notes,
+/// their verdict,
+/// and last-record reads.
+pub mod state;
+/// The two small interfaces the shared logic reaches the outside through.
+pub mod traits;
+/// Public data shapes of the music-folder library.
+pub mod types;
 
 /// What:
 ///     `mod both_own_files;` declares the sibling file that reads this installation's two files at once.
@@ -37,12 +37,16 @@ mod own_file_slot;
 /// import * as bothOwnFiles from "./music_folder_library/both_own_files";
 /// ```
 mod both_own_files;
+/// Counting the bytes one write adds.
+pub mod bytes_of_a_write;
 /// Whether an own file still is this copy's own.
 pub mod ownership;
-/// Writing one own file with notes,
-/// rewrites,
-/// and failures.
-pub mod writing;
+/// Read-only queries over the library facts and listening state.
+pub mod queries;
+/// Choosing the next file number and deleting older files.
+pub mod rewrite_files;
+/// Taking over other devices' changed facts files.
+pub mod takeover;
 /// What:
 ///     The rule that says when the next write is due,
 ///     and the write it leads to.
@@ -57,14 +61,10 @@ pub mod when_a_write_is_due;
 /// The write made while measuring runs,
 /// and the pace it keeps.
 mod write_while_measuring;
-/// Counting the bytes one write adds.
-pub mod bytes_of_a_write;
-/// Choosing the next file number and deleting older files.
-pub mod rewrite_files;
-/// Read-only queries over the library facts and listening state.
-pub mod queries;
-/// Taking over other devices' changed facts files.
-pub mod takeover;
+/// Writing one own file with notes,
+/// rewrites,
+/// and failures.
+pub mod writing;
 
 /// Re-exports the public data shapes.
 /// What:
@@ -102,12 +102,21 @@ pub use self::traits::{
     CacheFolder,
 };
 
+/// Import the slot state and opening functions.
+use self::opening::OwnFileSlot;
+/// Import the write plan and performer.
+use self::writing::{
+    WritePlan,
+    perform_write,
+};
 /// Import the appended-record types the library reads and writes.
 use crate::appended_records::{
     ListeningState,
     Record,
     TrackFact,
 };
+/// Import the measurement decision and the cache identity.
+use crate::decision::Decision;
 /// Import the in-memory facts and their public shapes.
 use crate::facts_of_a_library::{
     FolderLook,
@@ -115,20 +124,9 @@ use crate::facts_of_a_library::{
     LookReport,
     ObservedFile,
 };
-/// Import the measurement decision and the cache identity.
-use crate::decision::Decision;
 /// What:
 /// imports `crate::policy::CacheIdentity` so music folder library can reach the shared types and helpers it names.
 use crate::policy::CacheIdentity;
-/// Import the slot state and opening functions.
-use self::opening::{
-    OwnFileSlot,
-};
-/// Import the write plan and performer.
-use self::writing::{
-    WritePlan,
-    perform_write,
-};
 /// The library cache controller over one cache folder and one app folder.
 /// What:
 ///     `MusicFolderLibrary` holds the facts in memory,
@@ -291,12 +289,9 @@ impl MusicFolderLibrary {
         decision: Decision,
         content_id: Option<u128>,
     ) -> Option<TrackFact> {
-        let record: Option<TrackFact> = self.facts.record_measurement(
-            file,
-            decision,
-            self.identity,
-            content_id,
-        );
+        let record: Option<TrackFact> =
+            self.facts
+                .record_measurement(file, decision, self.identity, content_id);
         if let Some(new_record) = &record {
             self.pending_facts.push(new_record.clone());
         }
@@ -341,7 +336,11 @@ impl MusicFolderLibrary {
         let all: Box<dyn FnOnce() -> Vec<Record> + '_> = Box::new(move || {
             #[cfg(test)]
             built.set(built.get() + 1);
-            return facts.records_to_write().into_iter().map(Record::Fact).collect();
+            return facts
+                .records_to_write()
+                .into_iter()
+                .map(Record::Fact)
+                .collect();
         });
         let old_number: u64 = self.facts_slot.file_number;
         let old_exists: bool = self.facts_slot.exists;
@@ -489,8 +488,7 @@ impl MusicFolderLibrary {
             None => Vec::new(),
         };
         let total_after: u64 = self.listening_total + self.pending_listening.len() as u64;
-        let obsolete_after: u64 = self.listening_obsolete
-            + self.pending_listening.len() as u64;
+        let obsolete_after: u64 = self.listening_obsolete + self.pending_listening.len() as u64;
         let rewrite_due: bool =
             crate::appended_records::rewrite_is_due_for_counts(total_after, obsolete_after);
         let old_number: u64 = self.listening_slot.file_number;

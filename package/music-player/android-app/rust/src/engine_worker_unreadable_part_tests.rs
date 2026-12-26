@@ -2,6 +2,18 @@
 //! through the held file the app plays from,
 //! with a drive that fails from one place on.
 
+/// Import the stand-in for the sound output.
+/// What:
+///     `FakeSpeaker` keeps what the worker hands to the output.
+/// Why:
+///     A load opens an output,
+/// and the test has no device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeSpeaker } from "./engine_worker_test_output";
+/// ```
+use super::test_output::FakeSpeaker;
 /// Import the worker whose seek is tried.
 /// What:
 ///     `super` is the module this test module sits in,
@@ -15,18 +27,6 @@
 /// import * as worker from "./engine_worker";
 /// ```
 use super::*;
-/// Import the stand-in for the sound output.
-/// What:
-///     `FakeSpeaker` keeps what the worker hands to the output.
-/// Why:
-///     A load opens an output,
-/// and the test has no device.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FakeSpeaker } from "./engine_worker_test_output";
-/// ```
-use super::test_output::FakeSpeaker;
 /// Import the trait of a thing that is read like a drive.
 /// What:
 ///     `Drive` is what the read-ahead library reads from,
@@ -210,7 +210,10 @@ impl Drive for Failing {
     /// and a time that never changes.
     fn stamp(&mut self) -> std::io::Result<Stamp> {
         // `Ok(...)` is the "it worked" variant of the result.
-        return Ok(Stamp { size: self.bytes.len() as u64, modified_nanos: 0 });
+        return Ok(Stamp {
+            size: self.bytes.len() as u64,
+            modified_nanos: 0,
+        });
     }
 
     /// Bytes of the file,
@@ -222,7 +225,12 @@ impl Drive for Failing {
     ) -> std::io::Result<usize> {
         // `try_update` changes the shared number only when the function gives a new one;
         // `checked_sub` gives none at zero, so this answers `is_ok` while failures are left to hand out.
-        let once = self.once.try_update(Ordering::AcqRel, Ordering::Acquire, |left| return left.checked_sub(1)).is_ok();
+        let once = self
+            .once
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |left| {
+                return left.checked_sub(1);
+            })
+            .is_ok();
         if once {
             // A read that fails takes a moment, so whoever needs the piece is already waiting for it.
             std::thread::sleep(Duration::from_millis(300));
@@ -262,29 +270,53 @@ fn playing() -> Playing {
     let from = Arc::new(AtomicU64::new(u64::MAX));
     let once = Arc::new(AtomicUsize::new(0));
     // `.clone()` copies the pointer, so the drive and the test see one number.
-    let drive = Failing { bytes, from: from.clone(), once: once.clone() };
+    let drive = Failing {
+        bytes,
+        from: from.clone(),
+        once: once.clone(),
+    };
     // `(_held, source)` takes the pair apart; `Box::new` puts the drive behind an owning pointer.
-    let (_held, source) = crate::read_ahead::hold_drive(Box::new(drive), Some(length), PIECE_BYTES * FEWEST_PIECES);
+    let (_held, source) =
+        crate::read_ahead::hold_drive(Box::new(drive), Some(length), PIECE_BYTES * FEWEST_PIECES);
     let speaker = FakeSpeaker::default();
     let mut state = WorkerState::new(speaker.clone());
     let control = Arc::new(Control::new());
     control.playing.store(true, Ordering::Release);
     // `&mut state` lends the worker to be changed.
     handle_load(&mut state, &control, source, 1.0);
-    assert_eq!(control.rate.load(Ordering::Acquire), RATE, "the test track opens");
+    assert_eq!(
+        control.rate.load(Ordering::Acquire),
+        RATE,
+        "the test track opens"
+    );
     while pump(&mut state, &control) {}
-    return Playing { state, control, speaker, from, once };
+    return Playing {
+        state,
+        control,
+        speaker,
+        from,
+        once,
+    };
 }
 
 // The provider stops giving the second half of the file, and the person seeks into it.
 #[test]
 fn a_seek_into_a_part_that_cannot_be_read_ends_within_about_a_second() {
     let mut playing = playing();
-    playing.from.store(flac_track().len() as u64 / 2, Ordering::Release);
+    playing
+        .from
+        .store(flac_track().len() as u64 / 2, Ordering::Release);
     let asked = Instant::now();
-    handle_seek(&mut playing.state, &playing.control, (SECONDS * 4 / 5) as f64);
+    handle_seek(
+        &mut playing.state,
+        &playing.control,
+        (SECONDS * 4 / 5) as f64,
+    );
     let took = asked.elapsed();
-    assert!(took < Duration::from_millis(1500), "the seek stood for {took:?}");
+    assert!(
+        took < Duration::from_millis(1500),
+        "the seek stood for {took:?}"
+    );
 }
 
 // A card's hiccup while the track plays: one read fails, the next try works. The track goes on.
@@ -296,11 +328,20 @@ fn one_failed_read_while_the_track_plays_does_not_stop_it() {
     let wanted = PIECE_BYTES as u64 * (FEWEST_PIECES as u64 + 3) / 2;
     let mut block_of_sound = 0_u64;
     while block_of_sound < wanted && playing.control.playing.load(Ordering::Acquire) {
-        let _ = playing.speaker.pull(FRAME_SAMPLES).expect("an output is open");
+        let _ = playing
+            .speaker
+            .pull(FRAME_SAMPLES)
+            .expect("an output is open");
         block_of_sound += FRAME_SAMPLES as u64;
         while pump(&mut playing.state, &playing.control) {}
     }
     assert_eq!(playing.once.load(Ordering::Acquire), 0, "the read did fail");
-    assert!(!playing.control.read_failed.load(Ordering::Acquire), "one failed read is told as a failure");
-    assert!(playing.control.playing.load(Ordering::Acquire), "one failed read stopped the track");
+    assert!(
+        !playing.control.read_failed.load(Ordering::Acquire),
+        "one failed read is told as a failure"
+    );
+    assert!(
+        playing.control.playing.load(Ordering::Acquire),
+        "one failed read stopped the track"
+    );
 }

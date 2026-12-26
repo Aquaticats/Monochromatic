@@ -24,6 +24,18 @@
 /// // Built in: a file descriptor is a `number`
 /// ```
 use std::os::fd::RawFd;
+/// Import a value that is set once and read many times.
+/// What:
+///     `OnceLock` runs its initialiser the first time only,
+/// also with two threads asking at once.
+/// Why:
+///     The handler is put in place once per process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Closest: `cached ??= start()`
+/// ```
+use std::sync::OnceLock;
 /// Import a whole number that several threads and a signal handler may read and write.
 /// What:
 ///     `AtomicI32` and `AtomicUsize` are numbers read and written in one step,
@@ -41,18 +53,6 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-/// Import a value that is set once and read many times.
-/// What:
-///     `OnceLock` runs its initialiser the first time only,
-/// also with two threads asking at once.
-/// Why:
-///     The handler is put in place once per process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Closest: `cached ??= start()`
-/// ```
-use std::sync::OnceLock;
 
 /// The end of the pipe the handler writes into;
 /// -1 until there is one.
@@ -95,7 +95,8 @@ pub(crate) fn wait_for_interrupt() -> bool {
             return true;
         }
         // A read cut off by another signal is asked again; anything else would only fail again.
-        if answer == 0 || std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted {
+        if answer == 0 || std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted
+        {
             tracing::warn!("the pipe of the interrupt broke");
             return false;
         }
@@ -128,7 +129,8 @@ fn install() -> Option<RawFd> {
     BEFORE.store(before.sa_sigaction, Ordering::SeqCst);
     // SAFETY: as above.
     let mut action: libc::sigaction = unsafe { std::mem::zeroed() };
-    action.sa_sigaction = note_interrupt as extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void)
+    action.sa_sigaction = note_interrupt
+        as extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void)
         as libc::sighandler_t;
     // `SA_RESTART` lets a read or write that the signal fell into go on instead of failing.
     action.sa_flags = libc::SA_SIGINFO | libc::SA_RESTART;
@@ -176,7 +178,10 @@ extern "C" fn note_interrupt(
     if BEFORE_FLAGS.load(Ordering::SeqCst) & libc::SA_SIGINFO != 0 {
         // SAFETY: the system recorded this address as a handler of the three-argument kind.
         let handler = unsafe {
-            std::mem::transmute::<usize, extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void)>(before)
+            std::mem::transmute::<
+                usize,
+                extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void),
+            >(before)
         };
         handler(signal, info, context);
     } else {

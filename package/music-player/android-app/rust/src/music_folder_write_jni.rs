@@ -7,6 +7,20 @@
 //! Why:
 //! measuring and playback must never wait for the folder.
 
+/// The JNI body trait and panic-safe runner.
+use crate::jni_call::{
+    JniBody,
+    run_with_env,
+};
+/// The wire byte of a level's kind.
+use crate::music_folder_jni_event_result::kind_from_code;
+/// The shapes of the two writes.
+use crate::music_folder_library_requests::{
+    Measured,
+    Place,
+};
+/// The lookup of an owner by its number.
+use crate::music_folder_owners_by_handle::owner;
 /// The JNI environment and value types.
 use jni::{
     Env,
@@ -22,20 +36,6 @@ use jni::{
         jlong,
     },
 };
-/// The JNI body trait and panic-safe runner.
-use crate::jni_call::{
-    JniBody,
-    run_with_env,
-};
-/// The wire byte of a level's kind.
-use crate::music_folder_jni_event_result::kind_from_code;
-/// The shapes of the two writes.
-use crate::music_folder_library_requests::{
-    Measured,
-    Place,
-};
-/// The lookup of an owner by its number.
-use crate::music_folder_owners_by_handle::owner;
 /// The measured gain shape.
 use truepeak_core::Decision;
 

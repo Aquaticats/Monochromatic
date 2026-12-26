@@ -1876,8 +1876,11 @@ fn a_request_that_arrives_while_the_claim_is_held_is_read_after_the_release() {
         CLONE,
         None,
     );
+    // What: `starts_with("user-cache")` admits the step `user-cache` and the step `user-cache-pin`.
+    // Why: Which of the two stops the unmount depends on the cache folder of the account the control runs as,
+    // and the control asks only that the second turn went for the unmount.
     assert!(
-        matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "user-cache"),
+        matches!(outcome, CloneOutcome::Refused { ref step, .. } if step.starts_with("user-cache")),
         "the second turn answers the request that arrived: {outcome:?}"
     );
     assert_eq!(

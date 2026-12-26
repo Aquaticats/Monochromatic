@@ -20,8 +20,15 @@ use std::collections::HashMap;
 /// Imports the shared pointer that lets a path-swapped part keep the old part's titles and buckets.
 use std::sync::Arc;
 
+/// Imports the listed-folder iterator and builder that part folder tables expose.
+use crate::search_index::{
+    ListedFolders,
+    listed_folders_of,
+};
 /// Imports the prepared batch whose tracks a part holds.
 use crate::search_index_batch::PreparedBatch;
+/// Imports the ranked candidate type of a one-character answer.
+use crate::search_index_rank::Ranked;
 /// Imports the folder record,
 /// its builder and its heap estimate for a part's table.
 use crate::search_index_records::{
@@ -31,20 +38,13 @@ use crate::search_index_records::{
 };
 /// Imports the text arena that stores paths and normalized titles.
 use crate::search_index_text::TextArena;
-/// Imports the ranked candidate type of a one-character answer.
-use crate::search_index_rank::Ranked;
-/// Imports the listed-folder iterator and builder that part folder tables expose.
-use crate::search_index::{
-    ListedFolders,
-    listed_folders_of,
-};
+/// Imports the uncached one-character ranking that a part uses.
+use crate::search_index_top::single_character_matches_uncached;
 /// Imports the track and result fields that matching and ranking read from a part.
 use crate::search_index_view::{
     ResultView,
     TrackView,
 };
-/// Imports the uncached one-character ranking that a part uses.
-use crate::search_index_top::single_character_matches_uncached;
 
 /// What:
 /// `pub(crate) struct AppendTarget<'a>` borrows the mutable fields an append changes.
@@ -210,8 +210,8 @@ impl SharedPartStorage {
     /// a snapshot's heap figure and a swap measurement must count these unchanged bytes once.
     pub(crate) fn heap_bytes(&self) -> usize {
         // Count the title arena and its length vector.
-        let mut total: usize = self.norm.heap_bytes()
-            + self.nlen.capacity() * std::mem::size_of::<u32>();
+        let mut total: usize =
+            self.norm.heap_bytes() + self.nlen.capacity() * std::mem::size_of::<u32>();
         // Count every first-character bucket and its map table.
         for list in self.by_first.values() {
             total += list.capacity() * std::mem::size_of::<u32>();
@@ -381,7 +381,11 @@ impl TrackView for PartStorage {
         &self,
         character: char,
     ) -> &[u32] {
-        return self.shared.by_first.get(&character).map_or(&[], Vec::as_slice);
+        return self
+            .shared
+            .by_first
+            .get(&character)
+            .map_or(&[], Vec::as_slice);
     }
 
     /// The part's two-character bucket for one character pair.

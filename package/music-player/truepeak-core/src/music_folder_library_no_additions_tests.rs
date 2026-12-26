@@ -2,12 +2,12 @@
 //! as on an rclone mount with its defaults:
 //! the facts file is written anew beside the old one.
 
-use super::*;
 use super::test_folder::{
     Fault,
     InMemoryApp,
     InMemoryCache,
 };
+use super::*;
 use crate::appended_records::parse_file_name;
 use crate::decision::{
     Decision,
@@ -30,7 +30,10 @@ fn observed(number: u64) -> ObservedFile {
     };
 }
 
-fn measure(library: &mut MusicFolderLibrary, number: u64) {
+fn measure(
+    library: &mut MusicFolderLibrary,
+    number: u64,
+) {
     library.record_measurement(
         &observed(number),
         Decision {
@@ -43,10 +46,14 @@ fn measure(library: &mut MusicFolderLibrary, number: u64) {
     );
 }
 
-fn open(cache: &InMemoryCache, app: &InMemoryApp) -> MusicFolderLibrary {
-    let mut library = MusicFolderLibrary::open(Box::new(cache.clone()), Box::new(app.clone()), identity())
-        .expect("library opens")
-        .0;
+fn open(
+    cache: &InMemoryCache,
+    app: &InMemoryApp,
+) -> MusicFolderLibrary {
+    let mut library =
+        MusicFolderLibrary::open(Box::new(cache.clone()), Box::new(app.clone()), identity())
+            .expect("library opens")
+            .0;
     library.apply_look(
         &FolderLook {
             opened_folder: Vec::new(),
@@ -79,7 +86,11 @@ fn a_folder_that_takes_no_additions_gets_the_file_written_anew() {
         cache.take_no_additions();
         measure(&mut library, 1);
         let first = library.flush_facts();
-        assert!(first.failure.is_none(), "file there {file_is_there}: {:?}", first.failure.map(|failed| return failed.error));
+        assert!(
+            first.failure.is_none(),
+            "file there {file_is_there}: {:?}",
+            first.failure.map(|failed| return failed.error)
+        );
         assert_eq!(facts_files(&cache).len(), 1, "the older file went");
         assert_eq!(open(&cache, &app).levels().len(), 1);
         // Adding is not tried again: an armed addition fault stays unused.
