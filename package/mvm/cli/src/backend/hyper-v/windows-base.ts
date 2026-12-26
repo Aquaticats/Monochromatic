@@ -79,7 +79,7 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Computer name the base's guest carries.
  */
-export const WINDOWS_BASE_COMPUTER_NAME = 'mvm-win-base';
+export const WINDOWS_BASE_COMPUTER_NAME: string = 'mvm-win-base';
 
 /**
  Millisecond bound of one PowerShell Direct look.
@@ -97,7 +97,7 @@ const WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS = 1_800_000;
  How long PowerShell Direct may take, up to a fresh boot, before a create
  refuses. The trial's clone answered after 33.1 seconds.
  */
-export const HYPERV_WINDOWS_DIRECT_MILLISECONDS = 180_000;
+export const HYPERV_WINDOWS_DIRECT_MILLISECONDS: number = 180_000;
 
 /**
  Memory of the base installation machine, in gibibytes, the size the trial's
@@ -691,17 +691,17 @@ export async function windowsBaseOf({
    Newest whole Windows base, when one stands.
    */
   const newest = whole.at(0,);
-  if ((newest?.record !== undefined)
-    && (!windowsBaseNeedsRenewal({
-      madeAt: Date.parse(newest.record.madeAt,),
-      now,
-    },))) {
+  if (newest?.record !== undefined) {
     refuseRanOutBase({
       alias,
       now,
       record: newest.record,
     },);
-    return newest.path;
+    if (!windowsBaseNeedsRenewal({
+      madeAt: Date.parse(newest.record.madeAt,),
+      now,
+    },))
+      return newest.path;
   }
   return await whileHoldingHost({
     alias,
@@ -722,17 +722,17 @@ export async function windowsBaseOf({
        */
       const fresh = newestWholeFirst(remaining,)
         .at(0,);
-      if ((fresh?.record !== undefined)
-        && (!windowsBaseNeedsRenewal({
-          madeAt: Date.parse(fresh.record.madeAt,),
-          now,
-        },))) {
+      if (fresh?.record !== undefined) {
         refuseRanOutBase({
           alias,
           now,
           record: fresh.record,
         },);
-        return fresh.path;
+        if (!windowsBaseNeedsRenewal({
+          madeAt: Date.parse(fresh.record.madeAt,),
+          now,
+        },))
+          return fresh.path;
       }
       /**
        Path of the base this call made.

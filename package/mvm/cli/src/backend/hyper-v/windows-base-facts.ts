@@ -15,47 +15,47 @@ import { HYPERV_BASE_MAX_AGE_DAYS, } from './base-image-facts.ts';
 /**
  File name prefix of the Windows Server 2025 Standard Evaluation base disk.
  */
-export const HYPERV_WINDOWS_BASE_FILE_PREFIX = 'windows-server-2025-eval';
+export const HYPERV_WINDOWS_BASE_FILE_PREFIX: string = 'windows-server-2025-eval';
 
 /**
  File name of the evaluation ISO kept on the host as the base's source, so a
  renewal downloads nothing again.
  */
-export const HYPERV_WINDOWS_ISO_FILE_NAME = 'windows-server-2025-eval.iso';
+export const HYPERV_WINDOWS_ISO_FILE_NAME: string = 'windows-server-2025-eval.iso';
 
 /**
  Fixed name of the temporary machine that installs the Windows base, always
  inside the base folder and removed once the base stands.
  */
-export const HYPERV_WINDOWS_INSTALL_MACHINE_NAME = 'mvm-windows-base-install';
+export const HYPERV_WINDOWS_INSTALL_MACHINE_NAME: string = 'mvm-windows-base-install';
 
 /**
  Name of the file inside the base folder that keeps the base's own password,
  readable by the account that runs mvm alone.
  */
-export const HYPERV_WINDOWS_CREDENTIALS_FILE_NAME = 'windows-credentials.json';
+export const HYPERV_WINDOWS_CREDENTIALS_FILE_NAME: string = 'windows-credentials.json';
 
 /**
  Local user the base answers PowerShell Direct as.
  */
-export const HYPERV_WINDOWS_GUEST_USER = 'Administrator';
+export const HYPERV_WINDOWS_GUEST_USER: string = 'Administrator';
 
 /**
  Days Microsoft's evaluation edition works before it shuts itself down every
  hour, quoted from the evidence page: a copy inherits the clock.
  */
-export const HYPERV_WINDOWS_EVALUATION_DAYS = 180;
+export const HYPERV_WINDOWS_EVALUATION_DAYS: number = 180;
 
 /**
  Days a Windows base may stand before a create renews it, the design's decision
  in `doc/planning/mvm-on-the-windows-computer-and-the-mac.md`.
  */
-export const HYPERV_WINDOWS_BASE_MAX_AGE_DAYS = HYPERV_BASE_MAX_AGE_DAYS;
+export const HYPERV_WINDOWS_BASE_MAX_AGE_DAYS: number = HYPERV_BASE_MAX_AGE_DAYS;
 
 /**
  Milliseconds in one day.
  */
-export const MS_PER_DAY = 86_400_000;
+export const MS_PER_DAY: number = 86_400_000;
 
 /**
  Characters a made password draws from: letters, digits, hyphen and underscore.
