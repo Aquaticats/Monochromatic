@@ -299,7 +299,7 @@ fn the_service_settles_it(
         "the worktree {} was left by a cut-off `git worktree add`, and the commit service (process {}) holds its claim \
          to settle it, so this command did not run there. Meanwhile, wait for the commit service to settle it, type the \
          same `git worktree add` again from {}, or remove the slot with `{removal}`; either command makes the try let go \
-         at its next folder or group of objects, and takes the slot",
+         at its next level of folders or group of objects, and takes the slot",
         slot_path.display(),
         owner.pid,
         checkout.display()

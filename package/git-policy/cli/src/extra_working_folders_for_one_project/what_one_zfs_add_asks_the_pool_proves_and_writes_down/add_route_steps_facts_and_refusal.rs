@@ -48,7 +48,9 @@ use super::add_zfs_own_destroy::TheWaitAnAddLends;
 /// import { TheWaitForAHolderToLeave } from './waitingForAHolderToLeave';
 /// ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use std::ffi::OsString;
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 
 /// What:
@@ -214,6 +216,47 @@ pub(crate) fn say_falling_back_to_the_older_way(
 ///  so the moment between a destroy and the record's next write is read as that.
 pub(crate) fn the_pool_says_the_object_is_not_there(reason: &str) -> bool {
     return reason.contains("ENOENT") || reason.contains("No such file or directory");
+}
+
+/// What:
+///  What a person does with a worktree that is whole,
+///  whose add was killed before it wrote so into its record.
+/// Why:
+///  Its files stand in the clone that hangs on the snapshot,
+///  so whoever removes the snapshot destroys them,
+///  and a Git command run inside the worktree finishes the record and keeps every file.
+///  After a restart of the computer the clone is not mounted,
+///  and a Git command would find an empty folder,
+///  so the mount is named first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWayToFinishAWholeWorktree(steps: Steps, record: BindingRecord, mounted: boolean): string;
+/// ```
+pub(super) fn the_way_to_finish_a_whole_worktree(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    mounted: bool,
+) -> String {
+    let slot: &Path = steps.route.destination.as_path();
+    let quoted_slot: String = shell_quote(slot.as_os_str().as_bytes());
+    let inside: String = format!(
+        "run a Git command inside it, as in `git -C {quoted_slot} status`, which finishes the record and keeps every file"
+    );
+    let ways: String = if mounted {
+        inside
+    } else {
+        let quoted_clone: String = shell_quote(record.clone_dataset.as_bytes());
+        format!(
+            "its files stand in `{}`, which is not mounted: mount it as root with `mount --types zfs --options nosuid,nodev -- {quoted_clone} {quoted_slot}`, then {inside}",
+            record.clone_dataset
+        )
+    };
+    return format!(
+        "the worktree {} is already whole and only its record is unfinished, so this add changed nothing. Do not remove the snapshot {}: the worktree's files hang on it. Ways forward: {ways}",
+        slot.display(),
+        record.origin_snapshot
+    );
 }
 
 /// What:

@@ -1217,7 +1217,7 @@ run the real Git unchanged.
   A removal a person types does not wait behind a try,
   and neither does an add typed again:
   the add or the removal asks the try to let go,
-  the try stops within one folder of a walk or one group of objects it asks the pool about,
+  the try stops within one level of folders of a walk or one group of objects it asks the pool about,
   and the add or the removal takes the slot when it has.
   Before the try gives the slot back after unmounting its clone it writes `cloned` in the record,
   so the add resumes from the phase the record names.

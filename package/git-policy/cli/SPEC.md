@@ -7138,7 +7138,7 @@ from the record folder alone,
 and the command that removes it.
 The service also tries again when the path `<slot>.kept-tree` names no longer differs.
 An add typed again or a removal that meets the claim of a running try writes `<slot>.give-way`;
-the try asks for that word between two folders of a walk or two groups of objects it asks the pool about,
+the try asks for that word between two levels of folders of a walk or two groups of objects it asks the pool about,
 before it unmounts and before it destroys,
 lets go,
 and the add or the removal takes the claim.

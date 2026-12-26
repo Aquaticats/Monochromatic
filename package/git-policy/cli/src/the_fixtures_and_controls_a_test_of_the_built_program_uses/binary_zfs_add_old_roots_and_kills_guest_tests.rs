@@ -651,8 +651,8 @@ fn a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file() {
         "the resumed add refuses instead of destroying the exchanged clone: {said}"
     );
     assert!(
-        said.contains("frozen capture that proves it is gone") && said.contains("Ways forward:"),
-        "the refusal names the missing capture and what to do: {said}"
+        said.contains("already whole") && said.contains("mount --types zfs"),
+        "the refusal says that the worktree is whole and how to reach it again: {said}"
     );
     assert_eq!(
         std::fs::read(written.as_path()).expect("the work file stays"),
