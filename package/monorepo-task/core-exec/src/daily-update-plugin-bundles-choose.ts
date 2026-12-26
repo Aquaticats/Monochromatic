@@ -235,13 +235,16 @@ function namedPathsOf(paths: readonly string[],): string {
 }
 
 /**
- Splits the choices into those that may be written and those whose plugin moved since the update's commit.
+ Splits the choices into those that may be written and those whose plugin holds uncommitted work or moved since the
+ update's commit.
 
  @param choices - artifact files with their plugins
 
  @param changedPaths - paths changed since the update's commit
 
  @param commit - the update's commit
+
+ @param uncommittedPaths - paths with changes nobody committed yet, none when this step wrote files itself
 
  @returns the kept choices and the problem lines for skipped plugins
 
@@ -254,10 +257,12 @@ export function splitChoicesByNewerState({
   choices,
   changedPaths,
   commit,
+  uncommittedPaths = [],
 }: {
   readonly choices: readonly BundleChoice[];
   readonly changedPaths: readonly string[];
   readonly commit: string;
+  readonly uncommittedPaths?: readonly string[];
 },): {
   readonly kept: readonly BundleChoice[];
   readonly problems: readonly string[];
@@ -288,13 +293,21 @@ export function splitChoicesByNewerState({
       return path.startsWith(`${choice.plugin}/`,);
     },);
     /**
+     Uncommitted paths inside this choice's plugin folder.
+     */
+    const ownWork = uncommittedPaths.filter(function isOwnFile(path: string,): boolean {
+      return path.startsWith(`${choice.plugin}/`,);
+    },);
+    /**
      Why this plugin is left alone, empty when it may be written.
      */
-    const reason = ownChanges.length > 0
-      ? `its own files changed since the update's commit ${commit}: ${namedPathsOf(ownChanges,)}`
-      : lockChanges.length > 0
-        ? `a lock file changed since the update's commit ${commit}: ${namedPathsOf(lockChanges,)}`
-        : '';
+    const reason = ownWork.length > 0
+      ? `it holds uncommitted changes: ${namedPathsOf(ownWork,)}`
+      : ownChanges.length > 0
+        ? `its own files changed since the update's commit ${commit}: ${namedPathsOf(ownChanges,)}`
+        : lockChanges.length > 0
+          ? `a lock file changed since the update's commit ${commit}: ${namedPathsOf(lockChanges,)}`
+          : '';
     if (reason !== '') {
       if (!skipped.has(choice.plugin,)) {
         skipped.add(choice.plugin,);

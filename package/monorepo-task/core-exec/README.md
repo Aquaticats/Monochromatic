@@ -966,6 +966,8 @@ and named in the journal and the notice,
 when its own files or a lock file changed since
 the update commit,
 so a newer state on `main` is never overwritten.
+A plugin that holds uncommitted changes is left as it is too,
+and a commit that is refused puts the files back as they were.
 The remaining files are written and committed together with their explicit paths as
 `chore(*): daily update of the plugin bundle files GitHub built`.
 No bundle is built on this computer.

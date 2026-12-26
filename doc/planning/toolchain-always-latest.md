@@ -872,7 +872,8 @@ and removes the branch.
 That costs one workflow run of the plan and quick jobs,
 building every bundle because a manual run reads the whole tree.
 A plugin whose own files or a lock file changed since the update commit is left alone and named in the night's report,
-so a newer state on `main` is never overwritten.
+so a newer state on `main` is never overwritten,
+and so is one that holds uncommitted changes.
 A missing run,
 missing artifact,
 failed bundle build,

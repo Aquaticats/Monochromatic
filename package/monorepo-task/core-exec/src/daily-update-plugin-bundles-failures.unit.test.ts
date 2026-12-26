@@ -24,14 +24,18 @@ import {
   apiMethodOf,
   apiPathOf,
   BUNDLE_A,
+  BUNDLE_B,
   downloadWriter,
+  GUARDRAIL,
   jobsAnswer,
   NEW_A,
+  NEW_B,
   OLD_A,
   ok,
   runEntry,
   runPluginNight,
   runsAnswer,
+  SOURCE_A,
   UPDATE_COMMIT,
 } from './daily-update-plugin-bundles-fixture.ts';
 
@@ -158,6 +162,32 @@ await describe({
         expect(world.commits.filter(commit => commit.message.startsWith(BUNDLE_SUBJECT,),),).toEqual([],);
         expect(world.notifications[0]?.body,).toContain('the plugin bundle files could not be committed',);
         expect(world.notifications[0]?.body,).toContain('pre-commit hook refused the commit',);
+        // A file left written would be somebody else's uncommitted change the next morning.
+        expect(world.files.get(`/repo/${BUNDLE_A}`,),).toBe(OLD_A,);
+      },
+    },),
+    it({
+      name: 'leaves a plugin with uncommitted changes as it was, says so, and takes the others',
+      fn: async () => {
+        await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-uncommitted-',),);
+        const { world, } = await runPluginNight({
+          temporaryRoot: temp.path,
+          api: redApiWithLog('::error::plugin guardrail differs\n',),
+          gh: downloadWriter({ files: { [BUNDLE_A]: NEW_A, [BUNDLE_B]: NEW_B, }, },),
+          wrapEffects(effects,) {
+            return {
+              ...effects,
+              dirtyPaths: async function withSomebodysWork() {
+                return [...await effects.dirtyPaths(), SOURCE_A,];
+              },
+            };
+          },
+        },);
+        expect(world.files.get(`/repo/${BUNDLE_A}`,),).toBe(OLD_A,);
+        expect(world.files.get(`/repo/${BUNDLE_B}`,),).toBe(NEW_B,);
+        const made = world.commits.filter(commit => commit.message.startsWith(BUNDLE_SUBJECT,),);
+        expect(made.map(commit => commit.paths,),).toEqual([[BUNDLE_B,],],);
+        expect(world.notifications[0]?.body,).toContain(`left ${GUARDRAIL} as it was, because it holds uncommitted changes: ${SOURCE_A}`,);
       },
     },),
     it({

@@ -107,12 +107,13 @@ export async function takePluginBundlesArtifact({
         to: headBefore,
       },),
     commit,
+    uncommittedPaths: await effects.dirtyPaths(),
   },);
   for (const line of first.problems) tell(line,);
   if (first.kept
     .length
     === 0) {
-    effects.log('plugin bundles: no bundle file was written; every plugin is at a newer state than the update commit.',);
+    effects.log('plugin bundles: no bundle file was written; every plugin was left as it was.',);
     return { commit: '', };
   }
   await requireBundleFolders({
@@ -226,7 +227,7 @@ export async function takePluginBundlesArtifact({
    */
   const finalChoices = await settleMovedBranch();
   if (finalChoices.length === 0) {
-    effects.log('plugin bundles: no bundle file was written; every plugin is at a newer state than the update commit.',);
+    effects.log('plugin bundles: no bundle file was written; every plugin was left as it was.',);
     return { commit: '', };
   }
   /**
@@ -246,6 +247,8 @@ export async function takePluginBundlesArtifact({
     },);
   }
   catch (error) {
+    // Files left written here would stand in the checkout as somebody's uncommitted change.
+    await Promise.all(finalChoices.map(restoreOne,),);
     throw new Error(
       `the plugin bundle files could not be committed: ${String(error,)}`,
       { cause: error, },
