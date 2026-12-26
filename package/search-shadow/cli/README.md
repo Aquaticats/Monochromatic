@@ -1153,7 +1153,9 @@ A summarized `du` total (`-s` or `--summarize`) is answered from the file system
   and no operand is repeated;
 - an operand is the mount point of a whole file system whose type counts its own tree,
   or holds such a root below it and `-x` was not asked for;
-- no mount below a root operand is of a type or bind form whose used bytes are not already counted by that root.
+- one such operand is enough,
+  and other plain operands are walked by the shadow as before;
+- a non-counting whole mount as the operand itself leaves the whole command to the real `du`.
 
 Standard output gets the same line `du --summarize` prints:
 the size of the operand,
@@ -1162,10 +1164,14 @@ and the operand's path.
 Standard error gets one sentence saying what the shadow did instead:
 it names each file system and its size,
 says they came from the file system (`statvfs`) and not from a walk of the files,
-and gives the remaining walked part when the operand also had entries on its own file system.
+and gives the remaining walked part when the operand also had entries walked on its own or a foreign mount.
 
 A folder that is the mount point of a counting whole file system is answered from that file system's used bytes,
-plus the used bytes of any counting whole file system mounted below it.
+plus the used bytes of any counting whole file system mounted below it,
+and plus the walked entries of each foreign mount below it (an overlay or FUSE mount whose storage is not described by
+those used counts).
+Under `-x` nothing below the operand on another device counts,
+so no nested mount is added or walked and a foreign mount below never stops the answer.
 A folder that holds such a root below it is walked only on its own file system,
 skipping each nested counting root,
 and each nested counting root contributes its file system's used bytes instead.
@@ -1186,20 +1192,18 @@ and [`doc/du-total-from-the-filesystem.md`](doc/du-total-from-the-filesystem.md)
 each rests on.
 A type not on that list (`overlay`,
 `fuse` and its `fuse.*` mounts,
-`btrfs`,
 `bcachefs`,
 an unknown type) is walked.
+A Btrfs top-level mount (mount root field `/`) counts its whole tree,
+while a Btrfs subvolume mount (root field `/subvol`,
+same source) is skipped when that whole file system is already
+counted.
 A folder that is no mount point of its own,
 such as a Btrfs subvolume whose device differs from its parent's,
 stays as it is and is walked.
 A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own:
 a folder holding one walks its entries,
-and a root of a file system that holds one below it is left to the real `du` when the bind mount's file system is not already one of the file systems counted at or below that root.
-A root that holds an uncounted mount below it,
-such as an overlay,
-is left to the real `du` as a whole,
-because the root's own used count and a walk of the overlaid tree cannot be combined without counting shared blocks
-twice.
+and a root of a file system that holds one from outside its counted file systems walks that part's entries too.
 
 Every other `du` command runs as it does today with the same output:
 one that is not summarized,

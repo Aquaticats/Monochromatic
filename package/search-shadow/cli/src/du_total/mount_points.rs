@@ -368,6 +368,72 @@ fn counted_devices_below(
 }
 
 /// What:
+/// `pub(crate) fn covered_mount_points(place, mounts) -> io::Result<HashSet<PathBuf>>` answers the canonical paths of
+/// Btrfs mounts below the place whose mount source is already counted by a whole Btrfs mount at or below the place.
+/// Why:
+/// A Btrfs top mount's `statvfs` count covers the whole Btrfs file system,
+/// and a subvolume mounted once more below has the same source and reports that same whole-file-system count;
+/// skipping its path keeps that storage from being counted again by a walk or another `statvfs` addition.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function coveredMountPoints(place: Place, mounts: MountEntry[]): Set<string> {
+///   const sources = new Set<string>();
+///   const countedPaths = new Set<string>();
+///   for (const entry of mounts) {
+///     if (entry.wholeFilesystem && entry.filesystemType === 'btrfs' && underOrAt(place, entry.path)) {
+///       sources.add(entry.source); countedPaths.add(realpathSync(entry.path));
+///     }
+///   }
+///   return new Set(mounts.filter((e) => e.filesystemType === 'btrfs' && sources.has(e.source) && !countedPaths.has(realpathSync(e.path))).map(realpathSync));
+/// }
+/// ```
+pub(crate) fn covered_mount_points(
+    place: &Place,
+    mounts: &[MountEntry],
+) -> io::Result<HashSet<PathBuf>> {
+    let mut counted_sources: HashSet<String> = HashSet::new();
+    let mut counted_paths: HashSet<PathBuf> = HashSet::new();
+    for entry in mounts {
+        if !entry.whole_filesystem
+            || entry.filesystem_type != "btrfs"
+            || !filesystem_counts_its_own_tree(entry.filesystem_type.as_str())
+        {
+            continue;
+        }
+        let canonical: PathBuf = match fs::canonicalize(&entry.path) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if canonical == place.canonical || canonical.starts_with(&place.canonical) {
+            counted_sources.insert(entry.source.clone());
+            counted_paths.insert(canonical);
+        }
+    }
+    let mut covered: HashSet<PathBuf> = HashSet::new();
+    if counted_sources.is_empty() {
+        return Ok(covered);
+    }
+    for entry in mounts {
+        if entry.filesystem_type != "btrfs" || !counted_sources.contains(&entry.source) {
+            continue;
+        }
+        let canonical: PathBuf = match fs::canonicalize(&entry.path) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if canonical == place.canonical || !canonical.starts_with(&place.canonical) {
+            continue;
+        }
+        if counted_paths.contains(&canonical) {
+            continue;
+        }
+        covered.insert(canonical);
+    }
+    return Ok(covered);
+}
+
+/// What:
 /// `pub(crate) fn foreign_mount_points(place, mounts, one_file_system) -> io::Result<Vec<PathBuf>>` answers the top-level
 /// mounts strictly below the place whose device is not already counted there.
 /// Why:
@@ -394,6 +460,7 @@ pub(crate) fn foreign_mount_points(
         return Ok(Vec::new());
     }
     let counted_devices: HashSet<u64> = counted_devices_below(place, mounts)?;
+    let covered: HashSet<PathBuf> = covered_mount_points(place, mounts)?;
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut candidate: Vec<PathBuf> = Vec::new();
     for entry in mounts {
@@ -402,6 +469,9 @@ pub(crate) fn foreign_mount_points(
             Err(_) => continue,
         };
         if canonical_mount == place.canonical || !canonical_mount.starts_with(&place.canonical) {
+            continue;
+        }
+        if covered.contains(&canonical_mount) {
             continue;
         }
         let metadata: fs::Metadata = match fs::metadata(&canonical_mount) {

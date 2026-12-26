@@ -28,6 +28,7 @@ use std::path::{
 /// Imports the functions under test.
 use super::{
     countable_whole_mount_paths,
+    covered_mount_points,
     foreign_mount_points,
     has_uncounted_mount_below,
     is_filesystem_root,
@@ -98,6 +99,7 @@ fn a_plain_folder_holds_no_nested_mount_point() {
         path: root,
         whole_filesystem: true,
         filesystem_type: "zfs".to_string(),
+        source: "zpool/root".to_string(),
     }];
     let nested: Vec<PathBuf> = nested_mount_points(&place, &mounts).expect("read the mount list");
     assert!(nested.is_empty());
@@ -139,6 +141,7 @@ fn a_partial_mount_is_recognized() {
         path: bound.clone(),
         whole_filesystem: false,
         filesystem_type: "ext4".to_string(),
+        source: "/dev/sda1".to_string(),
     }];
 
     assert!(is_partial_mount(&bound_place, &partial_entries).expect("ask whether partial"));
@@ -151,6 +154,7 @@ fn a_partial_mount_is_recognized() {
         path: bound,
         whole_filesystem: true,
         filesystem_type: "ext4".to_string(),
+        source: "/dev/sda1".to_string(),
     }];
     assert!(!is_partial_mount(&bound_place, &whole_entries).expect("ask whether partial"));
 }
@@ -164,6 +168,7 @@ fn a_partial_mount_is_ignored_when_its_file_system_is_already_counted() {
         path: PathBuf::from("/proc/sys"),
         whole_filesystem: false,
         filesystem_type: "proc".to_string(),
+        source: "proc".to_string(),
     }];
     assert!(
         has_uncounted_mount_below(&root_place, &partial_entries)
@@ -174,11 +179,13 @@ fn a_partial_mount_is_ignored_when_its_file_system_is_already_counted() {
             path: PathBuf::from("/proc"),
             whole_filesystem: true,
             filesystem_type: "proc".to_string(),
+            source: "proc".to_string(),
         },
         MountEntry {
             path: PathBuf::from("/proc/sys"),
             whole_filesystem: false,
             filesystem_type: "proc".to_string(),
+            source: "proc".to_string(),
         },
     ];
     assert!(
@@ -224,14 +231,13 @@ fn only_the_verified_types_count_their_own_tree() {
             "{zero_type} has no blocks of its own and answers 0"
         );
     }
-    for counted_type in ["tmpfs", "ext4", "xfs", "zfs"] {
+    for counted_type in ["tmpfs", "ext4", "xfs", "zfs", "btrfs"] {
         assert!(filesystem_counts_its_own_tree(counted_type));
     }
     for shared_type in [
         "overlay",
         "fuse",
         "fuse.fuse-overlayfs",
-        "btrfs",
         "bcachefs",
         "unknown-future-fs",
     ] {
@@ -285,9 +291,8 @@ fn an_unknown_file_system_type_is_not_a_counting_root() {
 }
 
 /// A root holding an overlay below it does not list that overlay as countable,
-/// and the uncounted-mount check
-/// refuses the root answer;
-/// a tmpfs below it is counted and needs no walk.
+/// the uncounted-mount check names it as a foreign mount,
+/// and a tmpfs below it is counted and needs no walk.
 #[test]
 fn a_nested_overlay_is_uncounted_while_a_nested_tmpfs_is_counted() {
     let root_place = place_of(Path::new("/")).expect("read /");
@@ -334,4 +339,37 @@ fn foreign_mount_points_drops_every_nested_mount_under_x() {
     let skipped: Vec<PathBuf> =
         foreign_mount_points(&root_place, &mounts, true).expect("read the foreign mounts under -x");
     assert!(skipped.is_empty());
+}
+
+/// A Btrfs top mount (root field `/`) counts its whole tree,
+/// while a Btrfs subvolume mount (root field `/subvol`,
+/// same source) is not a root and is covered so it is not counted
+/// or walked again.
+#[test]
+fn a_btrfs_top_mount_counts_its_tree_and_its_subvolume_mount_does_not_count_twice() {
+    let top_place = place_of(Path::new("/dev/shm")).expect("read /dev/shm");
+    let top_mounts: Vec<MountEntry> = parse_mount_points(concat!(
+        "36 1 0:32 / / rw - zfs zpool/root rw\n",
+        "38 36 0:43 / /dev/shm rw - btrfs /dev/loop3 rw\n"
+    ));
+    assert!(is_filesystem_root(&top_place, &top_mounts));
+
+    let root_place = place_of(Path::new("/")).expect("read /");
+    let mounts: Vec<MountEntry> = parse_mount_points(concat!(
+        "36 1 0:32 / / rw - zfs zpool/root rw\n",
+        "38 36 0:43 / /dev/shm rw - btrfs /dev/loop3 rw\n",
+        "39 38 0:43 /subvol /proc rw - btrfs /dev/loop3 rw\n"
+    ));
+    let subvolume_place = place_of(Path::new("/proc")).expect("read /proc");
+    assert!(!is_filesystem_root(&subvolume_place, &mounts));
+    let nested: Vec<PathBuf> =
+        nested_mount_points(&root_place, &mounts).expect("read the mount list");
+    assert_eq!(nested, vec![PathBuf::from("/dev/shm")]);
+    let covered: std::collections::HashSet<PathBuf> =
+        covered_mount_points(&root_place, &mounts).expect("read covered mounts");
+    assert!(covered.contains(&PathBuf::from("/proc")));
+    assert!(!covered.contains(&PathBuf::from("/dev/shm")));
+    let foreign: Vec<PathBuf> =
+        foreign_mount_points(&root_place, &mounts, false).expect("read the foreign mounts");
+    assert!(!foreign.contains(&PathBuf::from("/proc")));
 }

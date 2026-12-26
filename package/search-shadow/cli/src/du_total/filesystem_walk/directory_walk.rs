@@ -65,6 +65,8 @@ struct WalkState<'a> {
     one_file_system: bool,
     /// Canonical mount points that are roots of whole file systems.
     whole_mounts: &'a HashSet<PathBuf>,
+    /// Canonical Btrfs subvolume mount points already covered by a counted top mount's `statvfs` answer.
+    covered_mounts: &'a HashSet<PathBuf>,
     /// Devices of nested file systems already added,
     /// so a second mount of the same file system is not double counted.
     counted_devices: HashSet<u64>,
@@ -142,6 +144,16 @@ fn walk_directory(
                 // if (state.wholeMounts.has(canonicalChild)) { addUsedAndSkip(); } else { walkDirectory(child, child.dev); }
                 // ```
                 let canonical_child: PathBuf = fs::canonicalize(&child)?;
+                // What:     A subvolume mount of an already counted Btrfs file system is skipped completely.
+                // Why:      Its `statvfs` reports the whole file system again and walking it would count its tree twice.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (state.coveredMounts.has(canonicalChild)) continue;
+                // ```
+                if state.covered_mounts.contains(&canonical_child) {
+                    continue;
+                }
                 if state.whole_mounts.contains(&canonical_child) {
                     if state.counted_devices.insert(child_metadata.dev()) {
                         let used: u64 = used_bytes(&child)?;
@@ -189,12 +201,14 @@ pub(crate) fn walk_operand(
     one_file_system: bool,
     seen: &mut SeenObjects,
     whole_mounts: &HashSet<PathBuf>,
+    covered_mounts: &HashSet<PathBuf>,
 ) -> io::Result<Total> {
     let mut counted_devices: HashSet<u64> = HashSet::new();
     counted_devices.insert(place.device);
     let mut state: WalkState<'_> = WalkState {
         one_file_system,
         whole_mounts,
+        covered_mounts,
         counted_devices,
         seen,
         walked_bytes: 0,
@@ -224,16 +238,18 @@ pub(crate) fn walk_operand(
 /// ```ts
 /// export function walkForeignMounts(mounts: string[], oneFileSystem: boolean, seen: SeenObjects, wholeMounts: Set<string>, countedDevices: Set<number>): Total { ... }
 /// ```
-pub(super) fn walk_foreign_mounts(
+pub(crate) fn walk_foreign_mounts(
     mounts: &[PathBuf],
     one_file_system: bool,
     seen: &mut SeenObjects,
     whole_mounts: &HashSet<PathBuf>,
+    covered_mounts: &HashSet<PathBuf>,
     counted_devices: HashSet<u64>,
 ) -> io::Result<Total> {
     let mut state: WalkState<'_> = WalkState {
         one_file_system,
         whole_mounts,
+        covered_mounts,
         counted_devices,
         seen,
         walked_bytes: 0,

@@ -184,6 +184,7 @@ pub(crate) fn answer_for_filesystem_root(
     one_file_system: bool,
     seen: &mut SeenObjects,
     whole_mounts: &HashSet<PathBuf>,
+    covered_mounts: &HashSet<PathBuf>,
 ) -> io::Result<Total> {
     let root_used: u64 = used_bytes(&place.canonical)?;
     let mut total_bytes: u64 = root_used;
@@ -218,6 +219,7 @@ pub(crate) fn answer_for_filesystem_root(
                 one_file_system,
                 seen,
                 whole_mounts,
+                covered_mounts,
                 counted_devices,
             )?;
             total_bytes = add_bytes(total_bytes, foreign_total.total_bytes)?;

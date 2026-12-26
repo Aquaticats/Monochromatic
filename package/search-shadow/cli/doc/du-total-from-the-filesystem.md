@@ -34,19 +34,20 @@ The shortcut answers `du` only when all of these hold:
   and no operand is repeated;
 - at least one operand is the mount point of a whole file system whose type counts its own tree,
   or holds such a root below it unless `-x` was asked for;
-- no mount below a file-system root operand (a whole mount or a bind mount of a subfolder) lies on a file system that is
-  not itself a counting whole file system at or below that operand.
+- a non-counting whole mount as the operand itself leaves the whole command to the real `du`.
 
+One operand that is or holds a root is enough;
+other plain operands are walked by the shadow and printed alongside it.
 A folder whose device differs from its parent's but that is no mount point in `/proc/self/mountinfo` is no file-system
 root;
 a Btrfs subvolume is such a folder.
 A mount whose own root field is not `/` is a bind mount of a subfolder and is no file-system root either.
-A root operand that holds an uncounted mount below it is left to the real `du` as a whole;
-it is not walked for that part alone,
-because the root's `statvfs` used count already includes any blocks of the overlaid tree stored on the root's own
-file system and adding a walk of the overlaid tree would count those blocks twice.
+A root operand counts its own and its counting nested file systems from `statvfs`,
+and walks only the foreign mounts below it whose storage those counts do not describe.
+Under `-x` nothing below the operand on another device counts,
+so no nested mount is added or walked and a foreign mount below does not stop the answer.
 A folder that is no root but holds a counting whole mount below it walks its own entries and the entries of any
-uncounted nested mount,
+foreign nested mount,
 and adds only the used bytes of counting nested mounts.
 
 Anything else returns to the real `du` unchanged.
@@ -59,9 +60,10 @@ The list in `src/du_total/mount_list.rs` holds only types verified from kernel s
 every other type,
 including `overlay`,
 `fuse` and `fuse.*`,
-`btrfs`,
 `bcachefs` and an unknown type,
 is walked.
+A `btrfs` mount counts only when its mount root field is `/` (its top-level subvolume);
+a Btrfs subvolume mount has a non-`/` root field and is not counted.
 No decision record asks the code to avoid file-system type names;
 the earlier README sentence saying none is written was replaced by this list and its evidence.
 
@@ -107,6 +109,28 @@ Counting their own blocks:
   `fs/erofs/super.c` `erofs_statfs` (line 923) reports the image's `total_blocks` and zero free.
 - `udf`:
   `fs/udf/super.c` `udf_statfs` (line 2398) reports the partition length and its free blocks.
+- `btrfs`:
+  `fs/btrfs/super.c` `btrfs_statfs` (lines 1716-1820) sets `f_blocks` from `btrfs_super_total_bytes` and its used
+  bytes from all of the file system's space info,
+  so it reports the whole Btrfs file system's used blocks.
+  A top-level mount (`subvolid=5`,
+  mount root field `/`) shows every subvolume in its tree,
+  so that whole-file-system count is that tree's;
+  a subvolume mount has mount root field `/subvol` and shows only its own subvolume,
+  yet still reports the whole file system's count,
+  so it is refused and its same-source mount below a counted top mount is skipped.
+  Measured on 2026-12-26 on a rented machine on a throwaway 1 GiB Btrfs image:
+  top mount (`258 252 0:43 / /mnt ... - btrfs /dev/loop3 ... subvolid=5,subvol=/)` had `statvfs` used 6062080,
+  real `du -s -B1` 3022848 (a 1 MB top file and a 2 MB file in subvolume `subvol`) and `du -sx -B1` 1019904;
+  after mounting `subvol` at `/mnt/submnt` (`root` field `/subvol`,
+  same source `/dev/loop3`,
+  `dev` 45 against top's 44,
+  and a different `f_fsid` because the kernel XORs the subvolume root id),
+  both mounts' `statvfs` used stayed 6062080,
+  the subvolume's real `du` was 2002944,
+  and the top's real `du` without `-x` rose to 5025792 by crossing the mounted subvolume a second time.
+  The shortcut therefore allows the top mount and skips the same-source subvolume mount so it counts the file system
+  once.
 
 Virtual file systems with no blocks of their own (their entries have zero allocated blocks,
 so the answer is 0):
@@ -139,6 +163,27 @@ so the answer is 0):
   each reported 0 blocks and 0 free;
   `fs/autofs/inode.c` line 109 and `fs/binfmt_misc.c` line 962 set `.statfs = simple_statfs`.
 
+### Foreign mounts below a root
+
+Measured on 2026-12-26 on a rented machine in a user and mount namespace:
+a tmpfs held a 40 MB file and the lower,
+upper,
+work and merged folders of an overlay mounted at the tmpfs root,
+with one 1 MB file in lower only in one case and in upper only in the other.
+The real `du -s -B1` of the tmpfs root without `-x` was compared with the sum of the tmpfs `statvfs` used bytes and the
+real `du -s -B1` walk of the overlay's merged tree:
+
+- file in lower only:
+  real `du` 42008576,
+  `statvfs` 41005056 plus merged walk 1003520 = 42008576;
+- file in upper only:
+  real `du` 42008576,
+  `statvfs` 41005056 plus merged walk 1003520 = 42008576.
+
+The two agree to the byte in both cases,
+so a root answer counts its own file systems from `statvfs` and walks only its foreign mounts;
+the earlier refusal of the whole root question was unnecessary.
+
 The kernel source lines above are from Linus Torvalds's `linux` tree at tag `v6.12` unless named otherwise.
 
 Not counting their own tree:
@@ -160,14 +205,6 @@ Not counting their own tree:
   a source file system's figure,
   not the merged folder's.
   Unknown `fuse.*` names never match the list.
-- `btrfs`:
-  `fs/btrfs/super.c` `btrfs_statfs` (lines 1716-1800) takes `f_blocks` from `btrfs_super_total_bytes` and
-  its used bytes from all of the file system's space info,
-  so every subvolume reports the whole file system's blocks.
-  A folder inside a Btrfs subvolume is not a mount point in `/proc/self/mountinfo` even when its device differs from
-  its parent's,
-  so the mount-point test alone excludes it;
-  a mounted subvolume is excluded because `btrfs` is not on the list.
 - `bcachefs`:
   `fs/bcachefs/fs.c` `bch2_statfs` (lines 1916-1941) takes `f_blocks` and `f_bfree` from the whole `bch_fs` usage,
   shared by its subvolumes,
@@ -222,7 +259,7 @@ used bytes:
 ```text
 $ PATH=/shadow-bin:/fakebin:/usr/bin:/bin du -s -B1 /small-parent
 1049600	/small-parent
-search-shadow: answered `du` from the file system instead of walking it: the size of the file system mounted at /small-parent/inside (1048576) came from the file system (statvfs), not from a walk of its files, and the remaining 1024 of /small-parent was walked on its own file system.
+search-shadow: answered `du` from the file system instead of walking it: the size of the file system mounted at /small-parent/inside (1048576) came from the file system (statvfs), not from a walk of its files, and the remaining 1024 of /small-parent was walked.
 $ /usr/bin/du -sx -B1 /small-parent
 1024	/small-parent
 ```

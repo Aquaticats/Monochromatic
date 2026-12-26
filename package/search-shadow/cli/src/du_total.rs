@@ -85,6 +85,7 @@ use filesystem_walk::{
 use mount_points::{
     Place,
     countable_whole_mount_paths,
+    covered_mount_points,
     foreign_mount_points,
     is_filesystem_root,
     is_partial_mount,
@@ -156,6 +157,8 @@ struct OperandPlan {
     nested: Vec<PathBuf>,
     /// The foreign mounts below it that its root answer walks.
     foreign: Vec<PathBuf>,
+    /// Btrfs subvolume mounts below it already covered by a counted top mount's used bytes.
+    covered: HashSet<PathBuf>,
 }
 
 /// What:
@@ -310,12 +313,14 @@ pub fn answer_du_total(
         if shape.eligible {
             any_eligible = true;
         }
+        let covered: HashSet<PathBuf> = covered_mount_points(&place, &mounts).ok()?;
         plans.push(OperandPlan {
             operand: operand.clone(),
             place,
             is_root: shape.is_root,
             nested: shape.nested,
             foreign: shape.foreign,
+            covered,
         });
     }
     if !any_eligible {
@@ -334,6 +339,7 @@ pub fn answer_du_total(
                 options.one_file_system,
                 &mut seen,
                 &whole_mounts,
+                &plan.covered,
             )
             .ok()?
         } else {
@@ -342,6 +348,7 @@ pub fn answer_du_total(
                 options.one_file_system,
                 &mut seen,
                 &whole_mounts,
+                &plan.covered,
             )
             .ok()?
         };

@@ -42,16 +42,17 @@ use std::path::PathBuf;
 /// the mount point's path,
 /// whether that mount is the root of a file system of its own
 /// (its root field is `/`),
-/// as opposed to a bind mount of a subfolder,
-/// and the kernel's file-system type name from the line's `-` separator.
+/// as opposed to a bind mount or Btrfs subvolume mount with a non-`/` root field,
+/// the kernel's file-system type name from the line's `-` separator,
+/// and the mount source field after it.
 /// Why:
 /// Only a whole file system whose type counts its own tree may replace a walk;
-/// a bind mount of a subfolder or a type that shares storage with another tree stays in the walk
-/// or makes the shortcut decline.
+/// a bind mount or Btrfs subvolume mount stays in the walk or is skipped when its source is already counted;
+/// the source identifies a Btrfs subvolume mount of the same file system as its top mount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MountEntry = { path: string; wholeFilesystem: boolean; filesystemType: string };
+/// type MountEntry = { path: string; wholeFilesystem: boolean; filesystemType: string; source: string };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MountEntry {
@@ -64,6 +65,10 @@ pub(crate) struct MountEntry {
     /// `zfs`,
     /// `overlay`, ...).
     pub filesystem_type: String,
+    /// The mount source field after the type (`/dev/loop3`,
+    /// `tmpfs`,
+    /// a dataset name, ...).
+    pub source: String,
 }
 
 /// What:
@@ -81,7 +86,7 @@ pub(crate) struct MountEntry {
 /// ```
 const TYPES_COUNTING_OWN_BLOCKS: &[&str] = &[
     "ext2", "ext3", "ext4", "xfs", "zfs", "tmpfs", "f2fs", "vfat", "exfat", "ntfs3", "squashfs",
-    "erofs", "udf",
+    "erofs", "udf", "btrfs",
 ];
 
 /// What:
@@ -261,10 +266,16 @@ pub(crate) fn parse_mount_points(text: &str) -> Vec<MountEntry> {
         if separator_index + 1 >= fields.len() {
             continue;
         }
+        let source: String = if separator_index + 2 < fields.len() {
+            fields[separator_index + 2].to_string()
+        } else {
+            String::new()
+        };
         let entry: MountEntry = MountEntry {
             path: decode_mount_path(fields[4]),
             whole_filesystem: fields[3] == "/",
             filesystem_type: fields[separator_index + 1].to_string(),
+            source,
         };
         // What:     A later line at the same mount point is the mount stacked on top of an earlier one.
         // Why:      The visible file system at that path is the top mount, so keeping the last entry names the type
