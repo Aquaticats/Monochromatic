@@ -83,12 +83,13 @@ pub(crate) fn earlier_commit_line(earlier_seconds: u64) -> String {
 
 /// What the ceiling's line says becomes of the commit that waited for a held lock,
 /// which is withdrawn rather than run into Git's refusal the way a merge is.
-pub(crate) const COMMIT_NOT_MADE: &str = "this commit was not made";
+pub(crate) const COMMIT_NOT_MADE: &str =
+    "this commit is kept and lands by itself once the lock is gone";
 
 /// What the notice of a wait for a held lock says becomes of the commit when the wait reaches its ceiling,
 /// where the commit is withdrawn rather than run into Git's refusal the way a merge is:
 /// the ceiling's own line (`ceiling_line`) gives the full account.
-pub const COMMIT_WITHDRAWN: &str = "this commit is withdrawn and its change stays uncommitted";
+pub const COMMIT_WITHDRAWN: &str = "this commit is kept and lands by itself once the lock is gone";
 
 /// What one look at a held lock proved.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -79,6 +79,28 @@ pub(crate) fn readiness(
     held: &Held,
     clearing: Clearing,
 ) -> Result<(), Vec<PathBuf>> {
+    let index_lock: PathBuf = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(
+        held.index.as_path(),
+    );
+    if index_lock.symlink_metadata().is_ok() {
+        if matches!(clearing, Clearing::Proved) {
+            let outcome = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unowned(
+                &crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM,
+                held.index.as_path(),
+                &crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan,
+            );
+            if matches!(
+                outcome,
+                crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::Unheld::Removed(_)
+            ) {
+                // The lock is set aside, so the branch may move.
+            } else if index_lock.symlink_metadata().is_ok() {
+                return Err(vec![index_lock]);
+            }
+        } else {
+            return Err(vec![index_lock]);
+        }
+    }
     let candidates: Vec<crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::Candidate> =
         crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::locks_that_can_refuse_a_write(
             lock_roots(held).as_slice(),

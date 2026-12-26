@@ -64,7 +64,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::refresh_age;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
     Unheld,
-    remove_if_unheld_recording_the_walk,
+    remove_if_unowned_recording_the_walk,
     told_words,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
@@ -198,7 +198,7 @@ pub(crate) fn wait_and_place(
                         // A lock that nothing holds and no Git lock PID file stands behind is removed (owner, 2026-11-07, "Service removes it"):
                         //  the check is made at the first look and at each repeat of the notice, as the evidence is, not at every wake.
                         if first || last_notice.elapsed() >= notice_every() {
-                            match remove_if_unheld_recording_the_walk(
+                            match remove_if_unowned_recording_the_walk(
                                 platform,
                                 index,
                                 &holders_walked,

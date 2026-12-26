@@ -198,6 +198,7 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
     assert_eq!(
         proof,
         Proof {
+            set_aside: proof.set_aside.clone(),
             lock: lock.clone(),
             disuse: Disuse::NoPidFile,
             gone_pid: None,
@@ -208,6 +209,8 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
         }
     );
     assert!(!lock.exists());
+    assert_eq!(proof.set_aside.len(), 1, "the lock was set aside");
+    assert!(proof.set_aside[0].exists());
     remove(root.as_path());
 }
 
@@ -547,7 +550,7 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
         (
             "one process refused",
             &refused as &dyn Fn(&Path, u64, u64) -> HolderEvidence,
-            true,
+            false,
         ),
     ] {
         let (root, index) = index_in(format!("unheld-scan-{}", name.replace(' ', "-")).as_str());
@@ -645,6 +648,7 @@ fn the_journal_and_the_person_are_given_the_proof_and_its_limit() {
         inode: 9183,
         size: 0,
         unreadable: 3,
+        set_aside: vec![PathBuf::from("/repo/.git/index.lock-set-aside-1")],
     };
     let journal: String = journal_words(&proof);
     for part in [
@@ -1040,6 +1044,125 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
     assert!(
         told.contains(format!("{pid}").as_str()),
         "the process is named: {told}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The state of issue 7289 exactly:
+///  an empty index lock,
+///  no living process holding it,
+///  and an older `index~pid.lock` of a process that no longer exists.
+/// Why:
+///  An older PID file belongs to an earlier holder and is not a sign of this lock's maker;
+///  the lock is set aside,
+///  and the leftover PID file goes with it.
+#[test]
+fn an_empty_lock_beside_an_older_dead_pid_file_is_set_aside_with_it() {
+    let (root, index) = index_in("unowned-older-pid-file");
+    let lock: PathBuf = lock_path_of(&index);
+    let pid_path: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
+    std::fs::write(pid_path.as_path(), format!("pid {}\n", dead_pid())).expect("an old PID file");
+    std::thread::sleep(Duration::from_millis(30));
+    std::fs::write(&lock, "").expect("the empty lock");
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    let Unheld::Removed(proof) = outcome else {
+        panic!("the dead lock with an older dead PID file must be set aside: {outcome:?}")
+    };
+    assert_eq!(proof.disuse, Disuse::Unowned);
+    assert!(!lock.exists());
+    assert!(!pid_path.exists(), "the dead leftover PID file goes too");
+    assert_eq!(proof.set_aside.len(), 2);
+    assert!(proof.set_aside.iter().all(|p| p.exists()));
+    let told: String = told_words(&proof);
+    assert!(told.contains("set aside at"), "{told}");
+    remove(root.as_path());
+}
+
+/// A lock a stopped process holds open is never touched.
+#[test]
+#[cfg(unix)]
+fn a_stopped_process_holding_the_lock_open_keeps_it() {
+    let (root, index) = index_in("unowned-stopped-holder");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let mut holder: std::process::Child = holder_of(&lock);
+    // SAFETY: the signal goes to the child this control started, named by the number spawn returned.
+    let _stopped = unsafe { libc::kill(holder.id() as i32, libc::SIGSTOP) };
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    // SAFETY: the same child, resumed before it is killed and reaped.
+    let _continued = unsafe { libc::kill(holder.id() as i32, libc::SIGCONT) };
+    release(holder);
+    assert_eq!(outcome, Unheld::Kept);
+    assert!(lock.exists());
+    remove(root.as_path());
+}
+
+/// A PID file whose number another process has now does not prove the lock's owner alive.
+#[test]
+fn a_pid_file_naming_a_number_reused_after_the_lock_does_not_keep_the_lock() {
+    let (root, index) = index_in("unowned-reused-number");
+    let lock: PathBuf = lock_path_of(&index);
+    let pid_path: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    std::thread::sleep(Duration::from_millis(30));
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+        &mut std::process::Command::new("sleep").arg("120"),
+    )
+    .expect("a later process");
+    std::fs::write(pid_path.as_path(), format!("pid {}\n", child.id())).expect("a PID file");
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    child.kill().expect("ends");
+    let _ = wait_within(child, A_CHILD_ENDS_WITHIN);
+    assert!(matches!(outcome, Unheld::Removed(_)), "{outcome:?}");
+    assert!(!lock.exists());
+    remove(root.as_path());
+}
+
+/// Two commands that find the same dead lock at once cannot both remove it.
+#[test]
+fn two_removals_of_one_dead_lock_at_once_set_aside_one_file_once() {
+    let (root, index) = index_in("unowned-two-at-once");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let first: PathBuf = index.clone();
+    let second: PathBuf = index.clone();
+    let one = std::thread::spawn(move || remove_if_unowned(&SYSTEM, &first, &complete_and_empty));
+    let two = std::thread::spawn(move || remove_if_unowned(&SYSTEM, &second, &complete_and_empty));
+    let a: Unheld = one.join().expect("thread one");
+    let b: Unheld = two.join().expect("thread two");
+    let removed: usize = [&a, &b]
+        .iter()
+        .filter(|o| matches!(o, Unheld::Removed(_)))
+        .count();
+    assert_eq!(removed, 1, "one removal: {a:?} and {b:?}");
+    assert!(!lock.exists());
+    remove(root.as_path());
+}
+
+/// A kill between judging the lock and setting it aside never moves a replacement lock.
+#[test]
+fn a_lock_replaced_between_judging_and_renaming_is_never_moved() {
+    let (root, index) = index_in("unowned-kill-before-rename");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let hook_lock: PathBuf = lock.clone();
+    let hook_root: PathBuf = root.clone();
+    hooks::set(
+        "unheld-judged",
+        std::rc::Rc::new(move || {
+            std::fs::remove_file(&hook_lock).expect("the judged lock goes");
+            std::fs::write(hook_root.join("replacement"), "a live holder's index")
+                .expect("replacement");
+            std::fs::rename(hook_root.join("replacement"), &hook_lock).expect("placed");
+        }),
+    );
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    hooks::clear();
+    assert_eq!(outcome, Unheld::Kept, "a changed file is not moved");
+    assert_eq!(
+        std::fs::read_to_string(&lock).expect("replacement stands"),
+        "a live holder's index"
     );
     remove(root.as_path());
 }

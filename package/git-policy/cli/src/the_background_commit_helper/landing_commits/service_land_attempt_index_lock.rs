@@ -23,8 +23,10 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_values::TheAttempt;
 use crate::the_background_commit_helper::landing_commits::service_land_hold_a_batch::{
+    ARefusedBatch,
     DropTheBatch,
     drop_the_batch,
+    hold_the_batch,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::the_background_commit_helper::landing_commits::service_land_requests_whose_client_is_gone::{
@@ -86,7 +88,8 @@ pub(crate) fn hold_the_index_lock(
     //  for the branch move and the index build only, and a foreign holder is waited for while the work above is done,
     //  not before it. A lock that is not given up here (a refusal, a failure) is removed when it goes out of scope, and
     //  the index stays as it was.
-    let held: IndexLock = take_index_lock(
+    let lock_waited_from: Instant = Instant::now();
+    let held: IndexLock = match take_index_lock(
         &the.git,
         the.context.journal.as_path(),
         the.context.lock_ceiling,
@@ -96,7 +99,40 @@ pub(crate) fn hold_the_index_lock(
         &mut *the.timing,
         built.new.as_str(),
         the.scratch.as_str(),
-    )?;
+    ) {
+        Ok(taken) => taken,
+        // The owner's rule is that commits never fail: an index lock nothing proves gone keeps the commit,
+        //  which lands by itself once the lock is gone, rather than withdrawing it.
+        Err(failure) if failure.code == FailureCode::IndexInUse => {
+            let lock: std::path::PathBuf =
+                crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(
+                    the.first.index.as_path(),
+                );
+            let words: String = format!(
+                "the index lock {} stands in the way of the branch move, and nothing proves its owner alive or gone",
+                lock.display()
+            );
+            let refused: ARefusedBatch<'_> = ARefusedBatch {
+                git: &the.git,
+                context: the.context,
+                repository: the.repository,
+                first: the.first,
+                seq: the.seq,
+                intent: &built.intent,
+                scratch: the.scratch.as_str(),
+                new: built.new.as_str(),
+                reflog: &built.reflog,
+                locks: vec![lock],
+                words,
+                announce: the.announce,
+                timing: &mut *the.timing,
+                held_at: lock_waited_from,
+                requests: the.requests.len(),
+            };
+            return Ok(TheIndexLock::Finish(hold_the_batch(refused)));
+        }
+        Err(failure) => return Err(failure),
+    };
     let hold_began: Instant = Instant::now();
     // The worktree may have switched while the lock was awaited: the checked-out branch is read again with the lock held and
     //  before the ref moves, and a landing that no longer belongs to this worktree's head stops with nothing changed.

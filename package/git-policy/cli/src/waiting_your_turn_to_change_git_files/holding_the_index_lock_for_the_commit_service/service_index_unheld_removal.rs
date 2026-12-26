@@ -76,6 +76,11 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
     host_pid_process,
     read_pid_file_evidence,
 };
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{ProcessStart, resolve_process_start};
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::birth_time_of;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile as JudgedPidFile;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
@@ -107,6 +112,9 @@ pub struct Proof {
     /// which the scan counts as unseen,
     /// not as holders.
     pub unreadable: usize,
+    /// Every file this removal set aside by a rename that could overwrite nothing,
+    /// with the path it now has.
+    pub set_aside: Vec<PathBuf>,
 }
 
 /// What came of a look at a lock nothing is known to hold.
@@ -184,6 +192,13 @@ pub enum Disuse {
     /// The Git lock PID file names a number this process table does not have,
     /// which is what a Git that was killed leaves.
     PidFileOfAGoneProcess,
+    /// No usable record names a live maker of this lock:
+    /// no PID file stands beside it,
+    /// or the one beside it names a gone process,
+    /// a number another process has now,
+    /// or an earlier holder's file older than the lock,
+    /// and no live Git process started at or before it.
+    Unowned,
 }
 
 /// What:
@@ -278,6 +293,43 @@ pub(crate) fn remove_if_unheld_recording_the_walk(
 }
 
 /// What:
+///  Removes the empty `index.lock` of `index` when no living program can still need it:
+///  no readable process holds it open in every namespace this account can see,
+///  no record names a live maker,
+///  and no live Git process started at or before the lock.
+/// Why:
+///  This is the proof for a lock beside a stale `index~pid.lock` of an earlier holder,
+///  a PID file whose number another process has now,
+///  or no usable PID file at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// removeIfUnowned(platform, index, scan)
+/// ```
+pub fn remove_if_unowned(
+    platform: &Platform,
+    index: &Path,
+    scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
+) -> Unheld {
+    return remove_when(platform, index, Walk::Given(scan), Disuse::Unowned);
+}
+
+/// `remove_if_unowned`,
+/// recording the holder walk for the caller's later look.
+pub(crate) fn remove_if_unowned_recording_the_walk(
+    platform: &Platform,
+    index: &Path,
+    holders_walked: &std::cell::RefCell<Option<HoldersWalk>>,
+) -> Unheld {
+    return remove_when(
+        platform,
+        index,
+        Walk::Recording(holders_walked),
+        Disuse::Unowned,
+    );
+}
+
+/// What:
 ///  Where the holder scan of a removal comes from.
 /// Why:
 ///  Tests hand a scan of their own,
@@ -338,6 +390,9 @@ fn remove_when(
     //  this removal does not act on.
     let pid_file: PidFile =
         read_pid_file_evidence(lock_pid_path(index).as_path(), host_pid_process);
+    let lock_born: Option<std::time::SystemTime> = birth_time_of(lock.as_path());
+    let pid_state: JudgedPidFile = Judge::pid_file_state(lock.as_path(), lock_born);
+    let mut stale_pid_file: bool = matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone());
     let disuse_proved: bool = match disuse {
         Disuse::NoPidFile => pid_file == PidFile::Absent,
         // A number this table does not have may also be a live Git's of another PID namespace; the empty lock and the
@@ -345,7 +400,30 @@ fn remove_when(
         //  (cross-vendor review of 2026-11-09, findings 1 and 2).
         Disuse::PidFileOfAGoneProcess => {
             matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone())
+                && no_live_git_process_started_at_or_before(identity.ctime_ms)
         }
+        Disuse::Unowned => match &pid_file {
+            PidFile::Absent => no_live_git_process_started_at_or_before(identity.ctime_ms),
+            PidFile::Malformed(_) | PidFile::Unreadable(_) => false,
+            PidFile::Owner(_, owner) => match pid_state {
+                JudgedPidFile::Names(_) if owner.names_git() && !owner.starts_after(&identity) => {
+                    false
+                }
+                JudgedPidFile::Names(_) | JudgedPidFile::Unproven(_) if owner.gone() => true,
+                JudgedPidFile::Names(_) | JudgedPidFile::Unproven(_)
+                    if owner.starts_after(&identity) =>
+                {
+                    stale_pid_file = true;
+                    true
+                }
+                // A PID file born strictly before the lock belongs to an earlier holder, so it is no record of this lock's maker.
+                JudgedPidFile::Older(_) => {
+                    stale_pid_file = owner.gone() || owner.starts_after(&identity);
+                    no_live_git_process_started_at_or_before(identity.ctime_ms)
+                }
+                _ => false,
+            },
+        },
     };
     if !disuse_proved {
         return Unheld::Kept;
@@ -372,12 +450,12 @@ fn remove_when(
         return Unheld::Kept;
     }
     let mut unreadable: usize = 0;
-    for reason in &scanned.partial {
-        if !reason.starts_with(UNREADABLE_PROCESS_REASON) {
-            // A scan cut at its bound, or unable to list the processes, did not look at every readable process.
-            return Unheld::Kept;
-        }
+    for _reason in &scanned.partial {
+        // Anything the scan could not see counts as alive: a lock it could not look at is never touched.
         unreadable += 1;
+    }
+    if unreadable > 0 {
+        return Unheld::Kept;
     }
     // The scan leaves this process out, and this process may hold the lock (another landing placing one where no file is made whole).
     if own_descriptors_of(identity.device, identity.inode) != 1 {
@@ -409,7 +487,34 @@ fn remove_when(
     }
     let gone_pid: Option<i64> = match (&pid_file, disuse) {
         (PidFile::Owner(pid, owner), Disuse::PidFileOfAGoneProcess) if owner.gone() => Some(*pid),
+        (PidFile::Owner(pid, owner), Disuse::Unowned)
+            if owner.gone() || owner.starts_after(&identity) =>
+        {
+            Some(*pid)
+        }
         _ => None,
+    };
+    // The file must still be the one that was opened and judged: inode, size, change time and modification time.
+    let Ok(now_meta) = std::fs::symlink_metadata(lock.as_path()) else {
+        return Unheld::Changed;
+    };
+    if now_meta.dev() != opened.dev()
+        || now_meta.ino() != opened.ino()
+        || now_meta.len() != opened.len()
+        || now_meta.ctime() != opened.ctime()
+        || now_meta.ctime_nsec() != opened.ctime_nsec()
+        || now_meta.mtime() != opened.mtime()
+        || now_meta.mtime_nsec() != opened.mtime_nsec()
+    {
+        return Unheld::Changed;
+    }
+    let lock_aside: PathBuf = aside_of(lock.as_path(), identity.inode);
+    let pid_aside: Option<PathBuf> = if stale_pid_file
+        && matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone() || owner.starts_after(&identity))
+    {
+        Some(aside_of(lock_pid_path(index).as_path(), identity.inode))
+    } else {
+        None
     };
     let proof: Proof = Proof {
         lock: lock.clone(),
@@ -419,20 +524,119 @@ fn remove_when(
         inode: identity.inode,
         size: opened.len(),
         unreadable,
+        set_aside: Vec::new(),
     };
+    // A control reaches a kill between the judgement and the rename.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("unheld-judged");
     // The proof is journaled before the removal, so a removal that is then cut short still has its reason on record.
     warn(format!("{}", journal_words(&proof)).as_str());
-    return match (platform.unlink)(lock.as_path()) {
-        Ok(()) => Unheld::Removed(proof),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Unheld::Changed,
+    match (platform.rename)(lock.as_path(), lock_aside.as_path()) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(error) => {
             service_error_line(format!(
-                "the index lock {} that no process holds cannot be removed ({error}); remove it by hand, and clear its immutable attribute or fix the directory's permissions first if that is why it stays",
+                "the index lock {} that no process holds could not be set aside ({error}); remove it by hand, and clear its immutable attribute or fix the directory's permissions first if that is why it stays",
                 lock.display()
             ).as_str());
-            Unheld::Kept
+            return Unheld::Kept;
         }
-    };
+    }
+    let mut set_aside: Vec<PathBuf> = vec![lock_aside];
+    if let Some(pid_aside) = pid_aside {
+        match (platform.rename)(lock_pid_path(index).as_path(), pid_aside.as_path()) {
+            Ok(()) => set_aside.push(pid_aside),
+            Err(_) => {}
+        }
+    }
+    let mut proof: Proof = proof;
+    proof.set_aside = set_aside;
+    return Unheld::Removed(proof);
+}
+
+/// The private name a file is set aside under,
+/// in its own folder,
+/// with the inode it had when judged.
+fn aside_of(
+    path: &Path,
+    inode: u64,
+) -> PathBuf {
+    let nanos: u128 = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let name: String = format!(
+        "{}-set-aside-{}-inode-{inode}",
+        path.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        nanos
+    );
+    return path.with_file_name(name);
+}
+
+/// What:
+///  Whether no live Git process of this account started at or before the lock was made.
+/// Why:
+///  A Git process that started before the lock and is still alive may have taken the lock,
+///  closed its descriptor while it waits in a hook or editor,
+///  and be about to rename its lock into place.
+fn no_live_git_process_started_at_or_before(lock_ctime_ms: i64) -> bool {
+    #[cfg(test)]
+    {
+        if let Some(stated) = AGE_PROOF_FOR_THIS_THREAD.with(std::cell::Cell::get) {
+            return stated;
+        }
+        return true;
+    }
+    #[cfg(not(test))]
+    {
+        let Ok(entries) = std::fs::read_dir("/proc") else {
+            return false;
+        };
+        for entry in entries.flatten() {
+            let name: std::ffi::OsString = entry.file_name();
+            let Some(text) = name.to_str() else {
+                continue;
+            };
+            if !text.bytes().all(|b| b.is_ascii_digit()) {
+                continue;
+            }
+            let Ok(pid) = text.parse::<i64>() else {
+                continue;
+            };
+            if pid == std::process::id() as i64 {
+                continue;
+            }
+            let comm: String = match std::fs::read_to_string(format!("/proc/{pid}/comm")) {
+                Ok(found) => found.trim().to_owned(),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(_) => return false,
+            };
+            if !names_git_command(comm.as_str()) {
+                continue;
+            }
+            match resolve_process_start(pid) {
+                ProcessStart::Running {
+                    started_at_ms,
+                    resolution_ms,
+                } => {
+                    if started_at_ms <= (lock_ctime_ms + resolution_ms) as f64 {
+                        return false;
+                    }
+                }
+                ProcessStart::Missing => {}
+                ProcessStart::Unknown(_) => return false,
+            }
+        }
+        return true;
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// A stated answer to the age proof,
+    /// for a control whose fixture states its scan.
+    pub(crate) static AGE_PROOF_FOR_THIS_THREAD: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
 }
 
 /// What:
@@ -481,6 +685,9 @@ fn disuse_words(proof: &Proof) -> String {
         (Disuse::PidFileOfAGoneProcess, None) => {
             String::from("its Git lock PID file names a process this process table does not have,")
         }
+        (Disuse::Unowned, _) => String::from(
+            "no Git lock PID file names a live maker of it and no live Git process started at or before it,",
+        ),
     };
 }
 
@@ -500,10 +707,15 @@ fn disuse_words(proof: &Proof) -> String {
 pub fn told_words(proof: &Proof) -> String {
     return format!(
         "monochromatic-git-policy-cli: removed the empty index lock {}, because no process this service could read had it open and {}, \
-         so nothing proved a program was still using it; the command goes on. The scan cannot see a process in another user namespace or one it may not read; \
+         so nothing proved a program was still using it; the command goes on. It was set aside at {}; the scan cannot see a process in another user namespace or one it may not read; \
          if a Git there was starting a command in this repository, run its command again.\n",
         proof.lock.display(),
-        told_disuse_words(proof)
+        told_disuse_words(proof),
+        proof
+            .set_aside
+            .first()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| String::from("no path"))
     );
 }
 
@@ -526,6 +738,9 @@ fn told_disuse_words(proof: &Proof) -> String {
         (Disuse::PidFileOfAGoneProcess, None) => {
             String::from("its Git lock PID file named a process this table does not have")
         }
+        (Disuse::Unowned, _) => String::from(
+            "no Git lock PID file named a live maker of it and no live Git process started at or before it",
+        ),
     };
 }
 

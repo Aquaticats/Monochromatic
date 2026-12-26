@@ -74,7 +74,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// ```ts
 /// import { removeIfUnheld } from './service_index_unheld_removal';
 /// ```
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unheld;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unowned;
 /// Import the words that tell the person about a removal.
 /// What:
 ///     `told_words` turns the proof into one line.
@@ -238,7 +238,7 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     // const outcome = removeIfUnheld(SYSTEM, realIndex, theBoundedHolderScan);
     // if (outcome.kind === 'removed') { out.write(toldWords(outcome.proof)); }
     // ```
-    if let Unheld::Removed(proof) = remove_if_unheld(&SYSTEM, real_index, &the_bounded_holder_scan)
+    if let Unheld::Removed(proof) = remove_if_unowned(&SYSTEM, real_index, &the_bounded_holder_scan)
     {
         // What:     `let _noted =` keeps and drops the `Result` of the write; `.as_bytes()` views the text as bytes.
         // Why:      A closed standard error must not fail a command whose lock is already gone.
