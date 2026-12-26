@@ -294,31 +294,31 @@ impl TreeOfTheSnapshot for MountedTree {
             self.root.join(OsStr::from_bytes(relative))
         };
         let listing = std::fs::read_dir(directory.as_path()).map_err(|error| {
-            format!(
+            return format!(
                 "the folder `{}` cannot be listed ({error})",
                 String::from_utf8_lossy(relative)
-            )
+            );
         })?;
         let mut children: Vec<ListedChild> = Vec::new();
         for item in listing {
             let entry: std::fs::DirEntry = item.map_err(|error| {
-                format!(
+                return format!(
                     "an entry of `{}` cannot be read ({error})",
                     String::from_utf8_lossy(relative)
-                )
+                );
             })?;
             let name: Vec<u8> = entry.file_name().as_bytes().to_vec();
             let kind: std::fs::FileType = entry.file_type().map_err(|error| {
-                format!(
+                return format!(
                     "the type of `{}` cannot be read ({error})",
                     String::from_utf8_lossy(name.as_slice())
-                )
+                );
             })?;
             let metadata: std::fs::Metadata = entry.metadata().map_err(|error| {
-                format!(
+                return format!(
                     "the facts of `{}` cannot be read ({error})",
                     String::from_utf8_lossy(name.as_slice())
-                )
+                );
             })?;
             children.push(ListedChild {
                 name,
@@ -334,10 +334,10 @@ impl TreeOfTheSnapshot for MountedTree {
         relative: &[u8],
     ) -> Result<ObjectIdentity, String> {
         return self.identities.get(relative).copied().ok_or_else(|| {
-            format!(
+            return format!(
                 "the pool gave no identity for `{}`",
                 String::from_utf8_lossy(relative)
-            )
+            );
         });
     }
 }
