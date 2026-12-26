@@ -19,8 +19,24 @@
 /// import { spawnSync } from 'node:child_process';
 /// ```
 use std::process::{
+    Child,
     Command,
     Output,
+    Stdio,
+};
+
+/// What:
+/// Writing into a pipe and its failures.
+/// Why:
+/// Some programs get a key as their input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `spawnSync(program, args, { input })`.
+/// ```
+use std::io::{
+    self,
+    Write,
 };
 
 /// What:
@@ -42,6 +58,66 @@ pub fn tell(
         Ok(output) => output,
         Err(problem) => return Err(format!("{program} cannot be started: {problem}")),
     };
+    return answer_of(program, arguments, &output);
+}
+
+/// What:
+/// The same,
+/// and hands the program `input`.
+/// Why:
+/// Everyone can see the arguments of a program,
+/// and nobody else sees its input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tellWithInput(program: string, args: string[], input: Uint8Array): string
+/// ```
+pub fn tell_with_input(
+    program: &str,
+    arguments: &[&str],
+    input: &[u8],
+) -> Result<String, String> {
+    let started: io::Result<Child> = Command::new(program)
+        .args(arguments)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn();
+    let mut running: Child = match started {
+        Ok(running) => running,
+        Err(problem) => return Err(format!("{program} cannot be started: {problem}")),
+    };
+    let mut written: io::Result<()> = Ok(());
+    // The pipe is closed at the end of this block, which tells the program that this was all.
+    if let Some(mut pipe) = running.stdin.take() {
+        written = pipe.write_all(input);
+    }
+    let output: Output = match running.wait_with_output() {
+        Ok(output) => output,
+        Err(problem) => return Err(format!("{program} did not end well: {problem}")),
+    };
+    let answer: String = answer_of(program, arguments, &output)?;
+    return match written {
+        Ok(()) => Ok(answer),
+        Err(problem) => Err(format!("{program} did not read everything: {problem}")),
+    };
+}
+
+/// What:
+/// What a program printed,
+/// or what went wrong in its own words.
+/// Why:
+/// Both ways to start one need this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerOf(program: string, args: string[], output: SpawnSyncReturns<string>): string
+/// ```
+fn answer_of(
+    program: &str,
+    arguments: &[&str],
+    output: &Output,
+) -> Result<String, String> {
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
