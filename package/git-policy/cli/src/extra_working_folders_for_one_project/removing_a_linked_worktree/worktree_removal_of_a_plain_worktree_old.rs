@@ -64,6 +64,3 @@ pub(crate) fn old_half_removed_plain_worktree(
         "the removal that left it has no record this release can read",
     ));
 }
-
-/// Controls of the plain worktree's recorded removal stay out of the release executable.
-#[cfg(test)]

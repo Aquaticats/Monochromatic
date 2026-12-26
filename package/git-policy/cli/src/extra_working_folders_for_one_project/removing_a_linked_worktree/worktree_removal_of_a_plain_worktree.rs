@@ -377,3 +377,8 @@ pub(super) fn forget_plain_record(
     let _removed = std::fs::remove_file(path.as_path());
     let _kept = std::fs::remove_dir(common_dir.join(PLAIN_REMOVALS_FOLDER));
 }
+
+/// Controls of the plain worktree's recorded removal stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_removal_of_a_plain_worktree_tests.rs"]
+mod tests;
