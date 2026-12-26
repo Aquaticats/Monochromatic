@@ -85,17 +85,17 @@ and 4 lost their mend in a later change.
   3759,
   5178,
   5175 and 5222 (**Written by Claude**).
-- Being worked on,
-  each on its own branch:
-  the analysis scripts of the peak measuring (5397 and 3844),
-  and two ways to shorten the Android app's unit tests,
+- Being worked on:
+  shorter unit tests of the Android app,
   which take 12 to 14 minutes at GitHub
-  ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
-  four test processes with a smaller heap,
-  which stays off `main` until a memory test that failed once is explained,
-  and the Rust parts of the build kept from one run to the next.
-  The CI session adds the cache entry when it is told the task names,
-  the outputs and the size.
+  ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
+  Gradle can keep the Rust parts of the build since 2026-12-26,
+  and the CI session adds the cache entry to the push checks on its branch
+  `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run`.
+  Four test processes with a smaller heap wait on
+  `perf/music-player-android-app-four-test-processes-on-four-processors`:
+  the memory test that failed once there is explained and mended,
+  and the branch lands when its whole check is green on 4 and on 8 processors.
 - A desktop change waits for others and then runs on Windows and the Mac together with them:
   a minute on a Mac costs ten units of the month's 250,000 on Namespace.
 - Left open and not started:
