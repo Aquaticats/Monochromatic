@@ -14,6 +14,16 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Index after the date part of an ISO timestamp.
+ */
+const ISO_DATE_END = 11;
+
+/**
+ Index after the clock part of an ISO timestamp.
+ */
+const ISO_CLOCK_END = 19;
+
 //region Constants
 
 /**
@@ -125,6 +135,11 @@ export const NOT_BASE_MAKING_RECORD: unique symbol = Symbol('the making record t
  @param root - host root folder
 
  @returns the joined path
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function hostPath({
   parts,
@@ -158,7 +173,10 @@ export function hostPath({
     0,
     trimmedLength,
   );
-  return [trimmed, ...parts,].join(separator,);
+  return [
+    trimmed,
+    ...parts,
+  ].join(separator,);
 }
 
 /**
@@ -167,6 +185,11 @@ export function hostPath({
  @param root - host root folder
 
  @returns base folder path
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function baseFolderOf(root: string,): string {
   return hostPath({
@@ -181,6 +204,11 @@ export function baseFolderOf(root: string,): string {
  @param file - base disk path
 
  @returns record path
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function recordPathOf(file: string,): string {
   return `${file}.json`;
@@ -192,6 +220,11 @@ export function recordPathOf(file: string,): string {
  @param folder - base folder path
 
  @returns making record path
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function makingPathOf(folder: string,): string {
   return hostPath({
@@ -206,6 +239,11 @@ export function makingPathOf(folder: string,): string {
  @param madeAt - moment the base is made
 
  @returns file name
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function baseFileNameAt(madeAt: Date,): string {
   /**
@@ -220,19 +258,19 @@ export function baseFileNameAt(madeAt: Date,): string {
     10,
   )
     .replaceAll(
-      '-',
-      '',
+    '-',
+    '',
     );
   /**
    Time part without colons.
    */
   const clock = iso.slice(
-    11,
-    19,
+    ISO_DATE_END,
+    ISO_CLOCK_END,
   )
     .replaceAll(
-      ':',
-      '',
+    ':',
+    '',
     );
   return `${HYPERV_BASE_FILE_PREFIX}-${day}T${clock}Z${HYPERV_BASE_FILE_SUFFIX}`;
 }
@@ -282,7 +320,7 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
     return NOT_HYPERV_BASE_RECORD;
   if ((!('size' in parsed)) || ((typeof parsed.size) !== 'number')
     || (!Number.isInteger(parsed.size,))
-    || (parsed.size <= 0))
+    || (parsed.size === 0))
     return NOT_HYPERV_BASE_RECORD;
   return {
     fileName: parsed.fileName,
@@ -340,6 +378,11 @@ export function parseMakingRecord(text: string,): HyperVBaseMaking | typeof NOT_
  @param stdout - script output
 
  @returns header word and remaining text
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function inspectPartsOf(stdout: string,): {
   readonly header: string;

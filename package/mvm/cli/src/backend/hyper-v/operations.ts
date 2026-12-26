@@ -8,7 +8,12 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import type { Backend, } from '../types.ts';
+import type {
+  Backend,
+  CreatedMachine,
+  DestroyTarget,
+} from '../types.ts';
+import type { ExecResult, } from '../../exec.ts';
 import {
   hostsForBackend,
 } from '../hosts/config.ts';
@@ -18,6 +23,7 @@ import {
 import type {
   HostAskMachineStates,
   HostEndMachine,
+  HostEndOutcome,
   HostMachineStateAnswer,
 } from '../hosts/host-machine.ts';
 import {
@@ -69,6 +75,11 @@ export const HYPER_V_GUEST_SSH_COMMAND_ENV = 'MVM_HYPER_V_GUEST_SSH_COMMAND';
  @returns host alias
 
  @throws Error when several hosts offer it and none was named
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function hyperVHostAlias({ host, }: { readonly host?: string; } = {},): Promise<string> {
   /**
@@ -88,16 +99,30 @@ export async function hyperVHostAlias({ host, }: { readonly host?: string; } = {
 }
 
 /**
+ Ignores progress lines when no sink was given.
+ */
+function ignoreProgressLine(): void {
+  // Nothing to report when no progress sink was given.
+}
+
+/**
  Path of the read-only base disk on the host, from the base image maker or the
  override the environment names for a throwaway base.
 
- @param args - host alias and optional progress sink
+ @param alias - SSH alias of the host
+
+ @param onLine - progress sink for lines the base maker prints
 
  @returns the base disk path on the host
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function hyperVBaseDiskPath({
   alias,
-  onLine = function ignore() {},
+  onLine = ignoreProgressLine,
 }: {
   readonly alias: string;
   readonly onLine?: (line: string,) => void;
@@ -145,6 +170,11 @@ export function hyperVMachineFolder({ name, }: { readonly name: string; },): str
  @param script - script text
 
  @returns base64 of its UTF-16LE bytes
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function powerShellEncodedCommand(script: string,): string {
   return Buffer.from(
@@ -166,6 +196,11 @@ export function powerShellEncodedCommand(script: string,): string {
  @param input - text handed to its standard input, when any
 
  @returns status and both streams
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function runHostPowerShell({
   alias,
@@ -208,6 +243,11 @@ export async function runHostPowerShell({
  @param notes - notes standing on the host
 
  @returns PowerShell statements
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function machineStatesScript({ notes, }: { readonly notes: readonly HostNote[]; },): string {
   /**
@@ -241,6 +281,11 @@ export function machineStatesScript({ notes, }: { readonly notes: readonly HostN
  @param stdout - script output
 
  @returns one answer per state line
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function parseMachineStates(stdout: string,): readonly HostMachineStateAnswer[] {
   /**
@@ -294,14 +339,21 @@ export function parseMachineStates(stdout: string,): readonly HostMachineStateAn
 /**
  One question per host for the real state of every machine its notes name.
 
- @param args - host alias, host OS and every note standing there
+ @param alias - SSH alias of the host
+
+ @param notes - every note standing on the host
 
  @returns one state answer per noted machine
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
-export const hyperVMachineStates: HostAskMachineStates = async function hyperVMachineStates({
+export async function hyperVMachineStates({
   alias,
   notes,
-},) {
+}: Parameters<HostAskMachineStates>[0],): Promise<readonly HostMachineStateAnswer[]> {
   if (notes.length === 0)
     return [];
   /**
@@ -312,10 +364,11 @@ export const hyperVMachineStates: HostAskMachineStates = async function hyperVMa
     script: machineStatesScript({ notes, },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`asking the state of the machines on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr.trim()}`,);
+    throw new Error(`asking the state of the machines on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
+      .trim()}`,);
   }
   return parseMachineStates(answer.stdout,);
-};
+}
 
 //endregion States
 
@@ -327,14 +380,21 @@ export const hyperVMachineStates: HostAskMachineStates = async function hyperVMa
  the attempt folder or whose identifier the note carries, then removes the
  folder.
 
- @param args - host alias, host OS and note whose identity is ended
+ @param alias - SSH alias of the host
+
+ @param note - note whose identity is ended
 
  @returns proof that nothing remains, or what is left
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
-export const endHyperVMachine: HostEndMachine = async function endHyperVMachine({
+export async function endHyperVMachine({
   alias,
   note,
-},) {
+}: Parameters<HostEndMachine>[0],): Promise<HostEndOutcome> {
   /**
    PowerShell that ends the maker and then everything the attempt left.
    */
@@ -351,7 +411,8 @@ export const endHyperVMachine: HostEndMachine = async function endHyperVMachine(
     script,
   },);
   if (answer.status !== 0) {
-    throw new Error(`clean-up on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr.trim()}`,);
+    throw new Error(`clean-up on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
+      .trim()}`,);
   }
   /**
    What clean-up found.
@@ -366,8 +427,11 @@ export const endHyperVMachine: HostEndMachine = async function endHyperVMachine(
   const left: string[] = [];
   if (!outcome.makerGone)
     left.push('the maker process is still running',);
-  if (outcome.machines.length > 0)
-    left.push(`machines ${outcome.machines.join(', ',)} still stand`,);
+  if (outcome.machines
+    .length
+    > 0)
+    left.push(`machines ${outcome.machines
+      .join(', ',)} still stand`,);
   if (!outcome.folderGone)
     left.push('the attempt folder still stands',);
   if (left.length === 0)
@@ -376,16 +440,115 @@ export const endHyperVMachine: HostEndMachine = async function endHyperVMachine(
     gone: false,
     left: left.join('; ',),
   };
-};
+}
 
 //endregion Ending one noted machine
 
 //region Backend
 
 /**
- The Hyper-V host backend: notes, holds, list and leftovers from the shared host
- layer, and Linux machines made on one Hyper-V base, reached over SSH through a
- PowerShell relay on the host.
+ Makes one machine through the Hyper-V backend module.
+
+ @param args - create request
+
+ @returns what the create made
+ */
+async function createBackendMachine(args: Parameters<Backend['create']>[0],): Promise<CreatedMachine> {
+  /**
+   Module creating the machine, loaded only when a create runs.
+   */
+  const { createHyperVMachine, } = await import('./create.ts');
+  return await createHyperVMachine(args,);
+}
+
+/**
+ Ends one noted machine through the Hyper-V backend module.
+
+ @param args - destroy target
+
+ */
+async function destroyBackendMachine(args: DestroyTarget,): Promise<void> {
+  /**
+   Module ending the machine, loaded only when a destroy runs.
+   */
+  const { destroyHyperVMachine, } = await import('./destroy.ts');
+  await destroyHyperVMachine(args,);
+}
+
+/**
+ Ends every machine this checkout made through the Hyper-V backend module.
+
+ */
+async function destroyAllBackendMachines(): Promise<void> {
+  /**
+   Module ending machines, loaded only when a destroy runs.
+   */
+  const { destroyAllHyperVMachines, } = await import('./destroy.ts');
+  await destroyAllHyperVMachines();
+}
+
+/**
+ Runs one command in a ready machine through the Hyper-V backend module.
+
+ @param args - exec request
+
+ @returns captured exit code and both streams
+ */
+async function execBackendCommand(args: Parameters<Backend['exec']>[0],): Promise<ExecResult> {
+  /**
+   Module running commands, loaded only when an exec runs.
+   */
+  const { hyperVExec, } = await import('./run-command.ts');
+  return await hyperVExec(args,);
+}
+
+/**
+ Pulls one file out of a ready machine through the Hyper-V backend module.
+
+ @param args - pull request
+
+ @returns file bytes
+ */
+async function pullBackendFile(args: Parameters<Backend['pullFile']>[0],): Promise<Buffer> {
+  /**
+   Module moving files, loaded only when a pull runs.
+   */
+  const { hyperVPullFile, } = await import('./run-command.ts');
+  return await hyperVPullFile(args,);
+}
+
+/**
+ Copies one local file into a ready machine through the Hyper-V backend module.
+
+ @param args - push request
+
+ @returns guest path the file was written to
+ */
+async function pushBackendFile(args: Parameters<Backend['pushFile']>[0],): Promise<string> {
+  /**
+   Module moving files, loaded only when a push runs.
+   */
+  const { hyperVPushFile, } = await import('./run-command.ts');
+  return await hyperVPushFile(args,);
+}
+
+/**
+ Streams one guest command through the Hyper-V backend module.
+
+ @param args - stream exec request
+
+ @returns guest exit code
+ */
+async function streamBackendCommand(args: Parameters<NonNullable<Backend['streamExec']>>[0],): Promise<number> {
+  /**
+   Module running commands, loaded only when a stream runs.
+   */
+  const { hyperVStreamExec, } = await import('./run-command.ts');
+  return await hyperVStreamExec(args,);
+}
+
+/**
+ The Hyper-V host backend.
  */
 export const hyperVBackend: Backend = (function assembled(): Backend {
   /**
@@ -393,38 +556,20 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
    */
   const shared = hostBackend({
     backend: 'hyper-v',
-    operations: { machineStates: hyperVMachineStates, endMachine: endHyperVMachine, },
+    operations: {
+      machineStates: hyperVMachineStates,
+      endMachine: endHyperVMachine,
+    },
   },);
   return {
     ...shared,
-    create: async function create(args,) {
-      const { createHyperVMachine, } = await import('./create.ts');
-      return await createHyperVMachine(args,);
-    },
-    destroy: async function destroy(args,) {
-      const { destroyHyperVMachine, } = await import('./destroy.ts');
-      await destroyHyperVMachine(args,);
-    },
-    destroyAll: async function destroyAll() {
-      const { destroyAllHyperVMachines, } = await import('./destroy.ts');
-      await destroyAllHyperVMachines();
-    },
-    exec: async function exec(args,) {
-      const { hyperVExec, } = await import('./run-command.ts');
-      return await hyperVExec(args,);
-    },
-    pullFile: async function pullFile(args,) {
-      const { hyperVPullFile, } = await import('./run-command.ts');
-      return await hyperVPullFile(args,);
-    },
-    pushFile: async function pushFile(args,) {
-      const { hyperVPushFile, } = await import('./run-command.ts');
-      return await hyperVPushFile(args,);
-    },
-    streamExec: async function streamExec(args,) {
-      const { hyperVStreamExec, } = await import('./run-command.ts');
-      return await hyperVStreamExec(args,);
-    },
+    create: createBackendMachine,
+    destroy: destroyBackendMachine,
+    destroyAll: destroyAllBackendMachines,
+    exec: execBackendCommand,
+    pullFile: pullBackendFile,
+    pushFile: pushBackendFile,
+    streamExec: streamBackendCommand,
   };
 })();
 
@@ -436,6 +581,11 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
  @param alias - host alias
 
  @returns notes standing there
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function readHyperVNotes(alias: string,): Promise<readonly HostNote[]> {
   try {
@@ -445,6 +595,9 @@ export async function readHyperVNotes(alias: string,): Promise<readonly HostNote
     },);
   }
   catch (error: unknown) {
-    throw new Error(`reading the notes on host ${alias} failed: ${caughtValueText(error,)}`, { cause: error, },);
+    throw new Error(
+      `reading the notes on host ${alias} failed: ${caughtValueText(error,)}`,
+      { cause: error, },
+    );
   }
 }

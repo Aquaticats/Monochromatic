@@ -70,14 +70,11 @@ export {
 export {
   HYPER_V_DESTROY_SCRIPT_FILE,
   HYPER_V_DISK_FILE,
-  HYPER_V_GUEST_USER,
   HYPER_V_SEED_FILE,
   createHyperVMachine,
   createMachineScript,
   deadlineDestroyScript,
   ensureMachineKeypair,
-  hyperVDataDir,
-  hyperVMachineKeyDir,
   parseCreatedMachineId,
   parseStartedMachineMac,
   seedIsoBytes,
@@ -86,6 +83,7 @@ export {
 export {
   HYPER_V_SSH_READY_MILLISECONDS,
   HyperVRelayEndedError,
+  NO_RELAY_LISTENING,
   RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,
   findGuestAddress,
   guestAddressLookupScript,
@@ -109,8 +107,15 @@ export {
   type GuestAddressLookup,
   type GuestSshRunAnswer,
   type HyperVRelay,
+  type RelayListening,
 } from './run-command.ts';
+export { HYPER_V_GUEST_USER, } from './guest-user.ts';
 export {
+  hyperVDataDir,
+  hyperVMachineKeyDir,
+} from './local-paths.ts';
+export {
+  NO_DESTROY_LEFTOVER,
   destroyAllHyperVMachines,
   destroyHyperVMachine,
   destroyMachineScript,

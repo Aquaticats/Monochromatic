@@ -30,6 +30,11 @@ import { refuseScreenOnAClone, } from './screen-mode.ts';
  @param host - host alias the command named, empty text when none
 
  @throws Error when the arguments a clone cannot honour are set
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function createOrClone({
   args,

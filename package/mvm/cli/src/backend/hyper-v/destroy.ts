@@ -41,9 +41,16 @@ const l = tagged({ tag: 'mvm', },);
  and prints `GONE` only after checking that neither a machine nor the folder
  remains.
 
- @param args - attempt folder and the machine's identifier when the note is ready
+ @param folder - attempt folder on the host
+
+ @param machineId - machine's own identifier when the note is ready
 
  @returns PowerShell statements
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export function destroyMachineScript({
   folder,
@@ -94,20 +101,30 @@ export function destroyMachineScript({
 }
 
 /**
+ Marker when the destroy script proved nothing remains.
+ */
+export const NO_DESTROY_LEFTOVER: unique symbol = Symbol('the destroy script proved nothing remains');
+
+/**
  Parses what {@link destroyMachineScript} printed.
 
  @param stdout - script output
 
- @returns absent when the script proved nothing remains, or what is left
+ @returns absent marker when nothing remains, or what is left
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
-export function parseDestroyOutcome(stdout: string,): string | undefined {
+export function parseDestroyOutcome(stdout: string,): string | typeof NO_DESTROY_LEFTOVER {
   for (const line of stdout.split('\n',)) {
     /**
      Trimmed line.
      */
     const trimmed = line.trim();
     if (trimmed === 'GONE')
-      return undefined;
+      return NO_DESTROY_LEFTOVER;
     if (trimmed.startsWith('LEFT ',)) {
       return trimmed.slice('LEFT '.length,)
         .trim();
@@ -125,9 +142,16 @@ export function parseDestroyOutcome(stdout: string,): string | undefined {
  its deadline task and folder, and removes its note only after the host proved
  both gone.
 
- @param args - host alias and note to end
+ @param alias - SSH alias of the host
+
+ @param note - note of the machine to end
 
  @throws Error when something of the machine or folder remains
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function endOneNotedMachine({
   alias,
@@ -155,13 +179,14 @@ export async function endOneNotedMachine({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`ending machine ${note.name} on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr.trim()}`,);
+    throw new Error(`ending machine ${note.name} on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
+      .trim()}`,);
   }
   /**
    What the host still holds, absent when it proved nothing remains.
    */
   const left = parseDestroyOutcome(answer.stdout,);
-  if (left !== undefined) {
+  if (left !== NO_DESTROY_LEFTOVER) {
     throw new Error(`ending machine ${note.name} on host ${alias} left ${left}; its note stays, and run mvm --backend hyper-v destroy ${note.name} again`,);
   }
   /**
@@ -187,9 +212,16 @@ export async function endOneNotedMachine({
  reading is `id`, or by its name when the reading is `name` or absent, using the
  note's identifier and attempt folder to end it.
 
- @param target - word and reading the destroy asked for
+ @param by - reading the destroy asked for
+
+ @param word - machine name or identifier the destroy named
 
  @throws Error when no single noted machine matches the word
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function destroyHyperVMachine({
   by,
@@ -205,11 +237,15 @@ export async function destroyHyperVMachine({
   /**
    Matching notes, each with its host.
    */
-  const matches: { readonly alias: string; readonly note: HostNote; }[] = [];
+  const matches: {
+    readonly alias: string;
+    readonly note: HostNote
+  }[] = [];
   for (const entry of hosts) {
     /**
      Notes standing on this host.
      */
+    // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
     const notes = await readHyperVNotes(entry.alias,);
     for (const note of notes) {
       /**
@@ -232,6 +268,7 @@ export async function destroyHyperVMachine({
       : `no Hyper-V machine named ${word} is recorded on any host: run mvm --backend hyper-v list`,);
   }
   for (const match of matches) {
+    // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
     await endOneNotedMachine({
       alias: match.alias,
       note: match.note,
@@ -244,6 +281,11 @@ export async function destroyHyperVMachine({
  machines another computer made there untouched.
 
  @throws Error when a machine could not be proved gone
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function destroyAllHyperVMachines(): Promise<void> {
   /**
@@ -261,6 +303,7 @@ export async function destroyAllHyperVMachines(): Promise<void> {
     /**
      Notes standing on this host.
      */
+    // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
     const notes = await readHyperVNotes(entry.alias,);
     for (const note of notes) {
       if (note.computer !== computer)

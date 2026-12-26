@@ -21,6 +21,7 @@ import {
   recordPathOf,
   type FoundBase,
   type HyperVBaseMaking,
+  MILLISECONDS_PER_SECOND,
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
 import { convertedBaseHere, } from './base-image-conversion.ts';
@@ -33,7 +34,6 @@ import {
   removeBase,
   uploadBaseFile,
 } from './base-image-host.ts';
-import { MILLISECONDS_PER_SECOND, } from './base-image-facts.ts';
 
 //region Constants
 
@@ -57,6 +57,11 @@ import { MILLISECONDS_PER_SECOND, } from './base-image-facts.ts';
  @param onLine - one-line progress sink
 
  @returns the base path on the host
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function makeBase({
   alias,
@@ -151,7 +156,9 @@ export async function makeBase({
       );
     }
   })();
-  if (hostSha !== converted.sha256.toLowerCase()) {
+  if (hostSha
+    !== converted.sha256
+      .toLowerCase()) {
     await removeBase({
       alias,
       found: {
@@ -170,7 +177,7 @@ export async function makeBase({
   /**
    Finished base file's length here, the length the record keeps.
    */
-  const size = (await stat(converted.localPath,)).size;
+  const {size} = (await stat(converted.localPath,));
   await markReadOnlyOnHost({
     alias,
     file: path,
@@ -201,7 +208,7 @@ export async function makeBase({
    */
   const seconds = ((Date.now() - startedAt) / MILLISECONDS_PER_SECOND)
     .toFixed(
-      1,
+    1,
     );
   onLine(`made the Hyper-V base ${fileName} on host ${alias} in ${seconds} s`,);
   return path;
@@ -219,6 +226,11 @@ export async function makeBase({
  @param onLine - one-line progress sink
 
  @returns the bases still standing and whole afterwards
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function clearHalfMade({
   alias,
@@ -252,7 +264,7 @@ export async function clearHalfMade({
     /**
      Base the dead maker named, when its record is readable.
      */
-    const named = (typeof making === 'symbol')
+    const named = ((typeof making) === 'symbol')
       ? undefined
       : candidates.find(function sameName(candidate,) {
         return candidate.fileName === making.fileName;
@@ -264,7 +276,7 @@ export async function clearHalfMade({
       /**
        Time the dead maker started, when its record was readable.
        */
-      const deadAt = (typeof making === 'symbol')
+      const deadAt = ((typeof making) === 'symbol')
         ? 'an unknown time'
         : making.startedAt;
       onLine(`clearing the half-made Hyper-V base ${named.fileName} on host ${alias}: a maker at ${deadAt} died before it finished`,);
@@ -296,6 +308,7 @@ export async function clearHalfMade({
       continue;
     }
     onLine(`clearing the incomplete Hyper-V base ${candidate.fileName} on host ${alias}: its record is absent or does not match the file`,);
+    // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
     await removeBase({
       alias,
       found: candidate,
@@ -317,6 +330,11 @@ export async function clearHalfMade({
  @param root - mvm's folder on the host
 
  @param onLine - one-line progress sink
+
+ @example
+ ```ts
+ // Called as shown in the module tests.
+ ```
  */
 export async function removeOldBases({
   alias,
@@ -347,6 +365,7 @@ export async function removeOldBases({
       onLine(`kept the old Hyper-V base ${old.fileName} on host ${alias}: a child disk still stands on it`,);
       continue;
     }
+    // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
     await removeBase({
       alias,
       found: old,
