@@ -279,9 +279,7 @@ export function waitForQuotaRetry({
   /**
    The timer that ends the delay, kept so abort can clear it.
    */
-  const timer: {
-    handle?: ReturnType<typeof setTimeout>;
-  } = {};
+  const timer: { handle?: ReturnType<typeof setTimeout>; } = {};
   /**
    Ends this wait once, clearing the timer, removing the abort listener and
    resolving.
