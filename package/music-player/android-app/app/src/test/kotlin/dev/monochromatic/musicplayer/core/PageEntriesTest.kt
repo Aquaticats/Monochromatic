@@ -186,7 +186,10 @@ class PageEntriesTest {
             }
             assertEquals(today, packed.toList())
             val paths: List<String> = List(packed.size) { packed.pathAt(it) }
-            assertEquals(paginate(today.map { it.displayPath }), paginate(paths))
+            assertEquals(
+                paginate(today.map { it.displayPath }).map { page -> page.label to page.entries.toList() },
+                paginate(paths).map { page -> page.label to page.entries.toList() },
+            )
         }
     }
 }
