@@ -216,6 +216,11 @@ pub(crate) struct AddWords<'a> {
     /// when the add names one,
     /// the commit-ish.
     pub(crate) operands: Vec<&'a OsString>,
+    /// The position,
+    /// in the words after `add`,
+    /// of each operand the person wrote,
+    /// so a written command can replace a path that was relative to where it was typed.
+    pub(crate) operand_positions: Vec<usize>,
     /// Whether the last of `-q`,
     /// `--quiet` and `--no-quiet` asks for quiet.
     pub(crate) quiet: bool,
@@ -355,6 +360,7 @@ fn record_option<'a>(
 pub(crate) fn read_add_request(region: &[OsString]) -> Option<AddRequest<'_>> {
     let mut words: AddWords<'_> = AddWords {
         operands: Vec::new(),
+        operand_positions: Vec::new(),
         quiet: false,
         new_branch: None,
         detach: false,
@@ -375,9 +381,11 @@ pub(crate) fn read_add_request(region: &[OsString]) -> Option<AddRequest<'_>> {
         let bytes: &[u8] = token.as_encoded_bytes();
         if !bytes.starts_with(b"-") || bytes == b"-" {
             words.operands.push(token);
+            words.operand_positions.push(at);
         } else if bytes == b"--" || bytes == b"--end-of-options" {
-            for (_, rest) in tokens.by_ref() {
+            for (rest_at, rest) in tokens.by_ref() {
                 words.operands.push(rest);
+                words.operand_positions.push(rest_at);
             }
         } else if bytes == b"--help" || bytes == b"--help-all" {
             return Some(AddRequest::Help);

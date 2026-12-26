@@ -33,6 +33,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::clear_swept_mark;
 #[cfg(target_os = "linux")]
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     binding_record::BindingRecord,
@@ -96,7 +97,21 @@ pub fn record(
         registration_of(common_dir, worktree).map_err(RegistrationRefusal::into_words)?;
     let mut bytes: Vec<u8> = worktree.as_os_str().as_bytes().to_vec();
     bytes.push(b'\n');
-    return write_creation(&admin, &bytes);
+    write_creation(&admin, &bytes)?;
+    clear_the_slots_swept_mark(common_dir, worktree);
+    return Ok(());
+}
+
+/// Clears the old swept mark after the worktree's record is written,
+/// logging a mark that cannot be removed without failing the record.
+pub(crate) fn clear_the_slots_swept_mark(
+    common_dir: &Path,
+    worktree: &Path,
+) {
+    let Err(reason) = clear_swept_mark(common_dir, worktree) else {
+        return;
+    };
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, reason.as_str());
 }
 
 /// Write either format at the same name so an ordinary add can never shadow the clone marker.
@@ -236,7 +251,9 @@ pub(crate) fn record_clone(
             "the completed add, registration and managed lock do not agree",
         ));
     }
-    return write_creation(&admin, &clone_marker(binding));
+    write_creation(&admin, &clone_marker(binding))?;
+    clear_the_slots_swept_mark(common, slot);
+    return Ok(());
 }
 
 /// What:

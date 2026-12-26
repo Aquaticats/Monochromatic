@@ -48,7 +48,12 @@ use super::add_zfs_own_destroy::TheWaitAnAddLends;
 /// import { TheWaitForAHolderToLeave } from './waitingForAHolderToLeave';
 /// ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::{
+    operand_under_a_dot_slash,
+    shell_quote,
+};
 use std::ffi::OsString;
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 
 /// What:
@@ -163,6 +168,88 @@ impl StepRefusal {
             proof: false,
         };
     }
+}
+
+/// What:
+///  Say once per add,
+///  in one short line ending with a line break,
+///  that the worktree is made anyway the older way,
+///  and put the details in the journal and the timing record.
+/// Why:
+///  A person reads one short line about what was tried and that the worktree is made anyway;
+///  the full refusal words and the snapshot's name are for the record and a verbose journal,
+///  and a later fallback in the same add must not print a second line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayFallingBackToTheOlderWay(steps: Steps, reason: string, detail: string): void;
+/// ```
+pub(crate) fn say_falling_back_to_the_older_way(
+    steps: &Steps<'_>,
+    reason: &str,
+    detail: &str,
+) {
+    let mut already_said: bool = false;
+    for line in steps.out.borrow().iter() {
+        if line.contains("the older way:") {
+            already_said = true;
+            break;
+        }
+    }
+    if !already_said {
+        steps.out.borrow_mut().push(format!(
+            "monochromatic-git-policy-cli: {reason}; the worktree is made anyway, the older way: the capture is taken before the snapshot\n"
+        ));
+    }
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        "originSnapshotMount",
+        detail,
+    );
+    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
+        "zfsOriginSnapshotFallback",
+        detail,
+    );
+}
+
+/// What:
+///  What a person does with a worktree that is whole,
+///  whose add was killed before it wrote so into its record.
+/// Why:
+///  Its files stand in the clone that hangs on the snapshot,
+///  so whoever removes the snapshot destroys them,
+///  and a Git command run inside the worktree finishes the record and keeps every file.
+///  After a restart of the computer the clone is not mounted,
+///  and a Git command would find an empty folder,
+///  so the mount is named first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWayToFinishAWholeWorktree(steps: Steps, record: BindingRecord, mounted: boolean): string;
+/// ```
+pub(super) fn the_way_to_finish_a_whole_worktree(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    mounted: bool,
+) -> String {
+    let slot: &Path = steps.route.destination.as_path();
+    let quoted_slot: String = operand_under_a_dot_slash(slot.as_os_str().as_bytes());
+    let inside: String = format!(
+        "run a Git command inside it, as in `git -C {quoted_slot} status`, which finishes the record and keeps every file"
+    );
+    let ways: String = if mounted {
+        inside
+    } else {
+        let quoted_clone: String = shell_quote(record.clone_dataset.as_bytes());
+        format!(
+            "its files stand in `{}`, which is not mounted: mount it as root with `mount --types zfs --options nosuid,nodev -- {quoted_clone} {quoted_slot}`, then {inside}",
+            record.clone_dataset
+        )
+    };
+    return format!(
+        "the worktree {} is already whole and only its record is unfinished, so this add changed nothing. Do not remove the snapshot {}: the worktree's files hang on it. Ways forward: {ways}",
+        slot.display(),
+        record.origin_snapshot
+    );
 }
 
 /// What:

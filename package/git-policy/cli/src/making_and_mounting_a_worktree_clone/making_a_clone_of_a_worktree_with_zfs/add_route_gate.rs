@@ -33,6 +33,10 @@
 //! ```
 
 use super::add_slot_name_for_a_new_clone::slot_of_a_new_clone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::the_worktrees_folder_under_the_checkout::{
+    WORKTREES_FOLDER,
+    WRAPPER_FOLDER_BELOW_THE_CHECKOUT,
+};
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
@@ -47,15 +51,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The folder,
-/// below the checkout,
-/// that holds every worktree the route makes.
-pub const WORKTREES_FOLDER: &str = "worktrees";
-
-/// The wrapper's own folder below the checkout,
-/// which holds the worktrees folder.
-pub const WRAPPER_FOLDER_BELOW_THE_CHECKOUT: &str = ".claude";
 
 /// What:
 ///  What a checkout's mount says about the design's dataset.

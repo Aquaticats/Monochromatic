@@ -34,6 +34,7 @@ fn phases_are_named_in_transaction_order() {
             "merge-saved-record-written",
             "merge-saved-made-again-made",
             "merge-recovery-planned",
+            "merge-recovery-lock-seen",
             "merge-recovery-installed",
             "push-record-written",
             "merge-push-owed",
@@ -52,6 +53,8 @@ fn phases_are_named_in_transaction_order() {
             "service-sent-back",
             "kept-references-listed",
             "zfs-slot-record-before-end",
+            "origin-snapshot-before-claim",
+            "origin-snapshot-before-act",
         ]
     );
     for retired in [

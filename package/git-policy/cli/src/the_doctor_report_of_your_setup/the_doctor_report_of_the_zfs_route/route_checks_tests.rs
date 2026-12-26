@@ -15,10 +15,8 @@
 //! expect(reports.filter((entry) => entry.check === 'device')).toHaveLength(1);
 //! ```
 
-use super::{
-    RouteFacts,
-    route_checks,
-};
+use super::route_checks;
+use super::super::route_checks_facts::RouteFacts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
@@ -98,6 +96,7 @@ fn every_check_appears_exactly_once() {
             "container-snapdir",
             "delegation",
             "device",
+            "diff-permission",
             "handler-configuration",
             "handler-folders",
             "handler-installation",
@@ -105,6 +104,7 @@ fn every_check_appears_exactly_once() {
             "key",
             "managed-lock",
             "nested-reachability",
+            "origin-snapshot-mount",
             "parent-identity",
             "pool",
             "readiness",

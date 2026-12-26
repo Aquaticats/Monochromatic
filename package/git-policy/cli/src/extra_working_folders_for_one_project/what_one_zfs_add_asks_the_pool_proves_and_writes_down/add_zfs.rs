@@ -27,9 +27,11 @@
 //! ```
 
 use super::add_zfs_pool_answers::{
+    ObjectIdentityReading,
     an_earlier_run_of_this_add_took_it,
     guid_of,
     read_identity,
+    read_identity_reading,
     read_the_clone,
     refuse_any_element,
 };
@@ -64,6 +66,10 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::CloneMade;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::{
+    ORIGIN_SNAPSHOT_MOUNT_PROPERTY,
+    request_text,
+};
 
 /// What:
 ///  The device the route makes its requests through,
@@ -181,6 +187,21 @@ impl OpenedDevice {
         name: &str,
     ) -> Result<ObjectIdentity, String> {
         return read_identity(&self.device, name);
+    }
+
+    /// What:
+    ///  Read one object's identity,
+    ///  answering presence,
+    ///  `ENOENT` absence by the kernel's error number,
+    ///  or another refusal.
+    /// Why:
+    ///  A caller below the phase that proves an object treats absence as "not made yet",
+    ///  and the object's name in a refusal message must never make that decision.
+    pub(crate) fn identity_reading(
+        &self,
+        name: &str,
+    ) -> ObjectIdentityReading {
+        return read_identity_reading(&self.device, name);
     }
 
     /// Take the origin snapshot of the checkout and read its identity back,
@@ -357,6 +378,25 @@ impl OpenedDevice {
             Ok(grants) => Ok(grants),
             Err(reason) => Err(format!(
                 "the delegations of {dataset} are not a shape this reader represents ({reason})"
+            )),
+        };
+    }
+
+    /// Write one add's origin snapshot mount or unmount request on its clone.
+    ///
+    /// # Errors
+    /// The kernel refused the property write.
+    pub(crate) fn request_the_origin_snapshot_mount(
+        &self,
+        clone: &str,
+        request: &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::OriginSnapshotMountRequest,
+    ) -> Result<(), String> {
+        let mut properties: NvList = NvList::new();
+        properties.add_str(ORIGIN_SNAPSHOT_MOUNT_PROPERTY, request_text(request));
+        return match self.device.set_prop(clone, &properties) {
+            Ok(_reply) => Ok(()),
+            Err(error) => Err(format!(
+                "the origin snapshot mount request on {clone} was refused ({error})"
             )),
         };
     }

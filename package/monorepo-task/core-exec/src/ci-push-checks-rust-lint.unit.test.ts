@@ -745,6 +745,7 @@ await describe({
                 '//package/a/core:lint:clippy:windows',
               ],
               formatTask: '//package/a/core:format:rust:check',
+              extraLintTasks: [],
               compilerTargets: ['x86_64-pc-windows-gnu',],
               clippyCommands: [
                 [
@@ -758,6 +759,37 @@ await describe({
                 ],
               ],
             },);
+          },
+        },),
+        it({
+          name: 'chooses the crate\'s extra lint tasks by what their targets run',
+          fn: async () => {
+            const targets = crateLintTargetsOf({
+              folder: LIBRARY,
+              buildText: FORMATTED_CRATE + targetOf({
+                name: 'lint.fuzzing',
+                args: ['check', '--features', 'fuzzing',],
+              },) + targetOf({
+                name: 'lint.slint',
+                runnable: 'slint-viewer',
+                args: ['--check', 'ui/app.slint',],
+              },),
+            },);
+            expect(targets.extraLintTasks,).toStrictEqual([
+              '//package/a/core:lint:fuzzing',
+              '//package/a/core:lint:slint',
+            ],);
+            const allFeatures = crateLintTargetsOf({
+              folder: LIBRARY,
+              buildText: FORMATTED_CRATE + targetOf({
+                name: 'lint.clippy',
+                args: ['clippy', '--all-targets', '--all-features',],
+              },) + targetOf({
+                name: 'lint.fuzzing',
+                args: ['check', '--features', 'fuzzing',],
+              },),
+            },);
+            expect(allFeatures.extraLintTasks,).toStrictEqual([],);
           },
         },),
         it({

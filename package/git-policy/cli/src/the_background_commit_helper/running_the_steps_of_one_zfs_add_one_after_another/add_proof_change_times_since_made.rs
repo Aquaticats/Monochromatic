@@ -20,7 +20,7 @@
 /// ```ts
 /// import { whenTheCopyWasMade } from './add_proof_clone_written_record';
 /// ```
-use super::add_proof_clone_written_record::when_the_copy_was_made;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::when_the_copy_was_made;
 /// Import the place of one proof.
 /// What:
 ///  `TheProofPlace` gathers the record folder,
@@ -45,7 +45,7 @@ use super::add_proof_objects::TheProofPlace;
 /// ```ts
 /// import { readWhenNow, whyChangeTimesCannotSay } from './add_proof_when_a_clone_was_made';
 /// ```
-use super::add_proof_when_a_clone_was_made::{
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_when_a_clone_was_made::{
     read_when_now,
     why_change_times_cannot_say,
 };

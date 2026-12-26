@@ -9,10 +9,8 @@
 //!  the living claim,
 //!  a kill half-way and two services at once without opening a pool.
 
-use super::{
-    PoolLook,
-    sweep_cut_off_adds_with_nothing_left,
-};
+use super::sweep_cut_off_adds_with_nothing_left;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::sweeping_the_cut_off_adds_with_nothing_left_pool::PoolLook;
 use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     take_claim,
@@ -23,7 +21,13 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     publish_under,
     record_naming,
 };
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    LEAVE_OUT_LIST_TEMP_PREFIX,
+    SnapshotIdentity,
+    leave_out_list_file_name,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    SWEPT_CUT_OFF_ADD_SUFFIX,
     claim_prefix,
     home_folder,
 };
@@ -113,6 +117,11 @@ fn each_real_record_form_whose_five_proofs_hold_goes_with_one_line() {
                 "{suffix} went"
             );
         }
+        assert!(
+            home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+                .exists(),
+            "the sweep left its mark in place of the records"
+        );
         remove(root.as_path());
     }
 }
@@ -249,6 +258,15 @@ fn a_living_claim_keeps_the_record_untouched() {
     let home: PathBuf = home_folder(common.as_path());
     let slot: &str = "living-add";
     plant_record(home.as_path(), slot, ".capture");
+    let slot_path: PathBuf = root.join(".claude").join("worktrees").join(slot);
+    let registration: PathBuf = common.join("worktrees").join(slot);
+    let record = record_naming(
+        Phase::Claimed,
+        slot_path.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/living-add\n".to_vec()),
+    );
+    publish_under(common.as_path(), &record, slot);
     let prefix = claim_prefix(slot);
     let _claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the claim") {
         ClaimOutcome::Held(claim) => claim,
@@ -259,6 +277,16 @@ fn a_living_claim_keeps_the_record_untouched() {
     assert!(
         home.join(format!("{slot}.capture")).exists(),
         "the record stays"
+    );
+    assert!(
+        home.join(format!("{slot}.binding")).exists(),
+        "the binding of an add that just took the claim stays"
+    );
+    assert!(
+        !home
+            .join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "no swept mark stands for a living add"
     );
     assert!(
         !home.join(format!("{slot}.attempt")).exists(),
@@ -284,6 +312,51 @@ fn a_kill_half_way_through_the_removal_is_finished_by_the_next_sweep() {
     assert!(!home.join(format!("{slot}.fill-tree")).exists());
     let again: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert!(again.is_empty(), "no second line: {again:?}");
+    remove(root.as_path());
+}
+
+/// A temporary kept-list file left by a killed writer goes with the sweep,
+/// while a live slot claim keeps it,
+/// and a swept slot carries its kept list too.
+#[test]
+fn temporary_kept_lists_go_with_the_sweep_and_stay_while_a_writer_claims_its_slot() {
+    let root: PathBuf = fixture("sweep-cut-off-list-temp");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let temp: PathBuf = home.join(format!(
+        "{LEAVE_OUT_LIST_TEMP_PREFIX}0123456789abcdef0123456789abcdef"
+    ));
+    std::fs::write(temp.as_path(), b"half a list").expect("a temporary list");
+    let slot: &str = "living-writer";
+    let prefix = claim_prefix(slot);
+    let mut claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the claim") {
+        ClaimOutcome::Held(claim) => claim,
+        ClaimOutcome::Busy(_) => panic!("the slot started free"),
+    };
+    let kept: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert!(kept.is_empty(), "{kept:?}");
+    assert!(temp.exists(), "a live claim keeps the temporary list");
+    claim.release().expect("the claim releases");
+    let swept: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert!(swept.is_empty(), "{swept:?}");
+    assert!(
+        !temp.exists(),
+        "the next sweep removes the dead writer's file"
+    );
+    let slot_record: &str = "swept-with-list";
+    plant_record(home.as_path(), slot_record, ".capture");
+    let list: PathBuf = home.join(leave_out_list_file_name(
+        slot_record,
+        SnapshotIdentity {
+            guid: 11,
+            creation_txg: 22,
+        },
+    ));
+    std::fs::write(list.as_path(), b"kept list").expect("a kept list");
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(!list.exists(), "the slot's kept list goes with its records");
     remove(root.as_path());
 }
 
