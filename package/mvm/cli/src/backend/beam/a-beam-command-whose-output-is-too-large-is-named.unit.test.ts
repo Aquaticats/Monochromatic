@@ -51,6 +51,14 @@ const REAL_OUTPUT_TOO_LARGE_REFUSAL =
   'Error: rpc error: code = ResourceExhausted desc = grpc: received message larger than max (100000007 vs. 16777216)\n';
 
 /**
+ The same refusal wrapped over two lines, captured on 2026-12-26 from the
+ streaming `beam vm exec` client when one answer was 20 MiB. Recorded in
+ `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+ */
+const REAL_WRAPPED_OUTPUT_TOO_LARGE_REFUSAL =
+  '✗ rpc error: code = ResourceExhausted desc = grpc: received message larger than \nmax (20971527 vs. 16777216)\n';
+
+/**
  Long filler that no message may quote whole.
  */
 const LONG_FILLER = 'a'.repeat(QUOTED_END_CHARACTERS * 10,);
@@ -171,6 +179,49 @@ await describe({
     describe({
       name: 'mvm --backend beam exec',
       children: [
+        it({
+          name: 'names the command and how to get its output when the refusal is wrapped over two lines',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory holding one machine whose answer is the wrapped refusal.
+             */
+            const state = await prepareBeamWorld({
+              machines: {
+                'mvm-dev': standInMachine({
+                  memoryGiB: 8,
+                  name: 'mvm-dev',
+                  tier: 'spot',
+                  vcpus: 4,
+                },),
+              },
+              sandbox,
+              scenario: {
+                execRefusal: REAL_WRAPPED_OUTPUT_TOO_LARGE_REFUSAL,
+              },
+            },);
+            /**
+             What the command printed.
+             */
+            const result = await runCli({
+              args: [
+                'exec',
+                'dev',
+                'yes A | head -c 100000000',
+              ],
+              backendWords: [
+                '--backend',
+                'beam',
+              ],
+              env: beamEnv({ state, },),
+              sandbox,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('larger than Beam passes on',);
+            expect(result.stderr,).toContain('mvm pull',);
+            expect(result.stderr,).toContain('--pull',);
+          },
+        },),
         it({
           name: 'names the command and how to get its output when Beam refuses an answer too large, keeping what arrived',
           fn: async () => {

@@ -213,7 +213,7 @@ await describe({
           },
         },),).toBe(1,);
         expect(errors,).toStrictEqual([
-          `::error::${HANGING_PACKAGE} was stopped in lint:oxlint after 300 s, because its linter had not ended`,
+          `::error::${HANGING_PACKAGE} was stopped in Oxlint after 300 s, because its linter had not ended`,
         ],);
         expect(printed.join('\n',),).toContain(`Passed ${ENDING_PACKAGE}: 0 warnings and 0 errors`,);
         expect(red,).toStrictEqual([HANGING_PACKAGE,],);

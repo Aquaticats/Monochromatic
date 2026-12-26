@@ -29,7 +29,7 @@ import {
   leftOutAddressesOf,
   packageTasksOf,
 } from './ci-push-checks-package-tests-targets.ts';
-import { declaresOxlintTask, } from './ci-push-checks-oxlint-program.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
@@ -255,20 +255,14 @@ export function tasksJobsRun({
       },);
   },);
   /**
-   What the Oxlint job lints: each package folder whose `BUILD` file declares its Oxlint task.
+   What the Oxlint job runs: every Oxlint task each package's `BUILD` file declares, chosen by what its targets run.
    */
-  const oxlintTasks = [...packageBuildTexts,].filter(function isOxlintPackage([_folder, text,]: readonly [
-    string,
-    string,
-  ],): boolean {
-    return declaresOxlintTask(text,);
-  },)
-    .map(function addressOfOxlint([folder,]: readonly [
-      string,
-      string,
-    ],): string {
-      return `//${folder}:lint.oxlint`;
-    },);
+  const oxlintTasks = [...packageBuildTexts.keys(),].flatMap(function oxlintTasksOfPackage(folder: string,): readonly string[] {
+    return oxlintTaskNamesOf({ targets: targetsOf(folder,), },)
+      .map(function addressOfOxlint(name: string,): string {
+        return `//${folder}:${name}`;
+      },);
+  },);
   /**
    What the Rust lint job runs: each crate's Clippy targets, Windows Clippy target included, and its format check.
    */

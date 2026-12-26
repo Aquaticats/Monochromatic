@@ -1,5 +1,5 @@
 //! What:
-//!  `analysis/final.mjs` derives its benchmark target from the corpus it reads
+//!  `analysis/final.ts` derives its benchmark target from the corpus it reads
 //!  and its policy numbers match `truepeak_core::default_policy`.
 //! Why:
 //!  a hardcoded target from one corpus and hand-copied policy constants let the
@@ -54,12 +54,12 @@ fn scratch(name: &str) -> PathBuf {
     return directory;
 }
 
-/// Copy `final.mjs` and its corpus helper into `scratch/analysis`.
+/// Copy `final.ts` and its helpers into `scratch/analysis`.
 fn copy_analysis(directory: &Path) {
     let analysis = directory.join("analysis");
     fs::create_dir_all(&analysis).expect("make the analysis folder");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("analysis");
-    for name in ["corpus.mjs", "final.mjs"] {
+    for name in ["corpus.ts", "probe.ts", "final.ts"] {
         let text = fs::read_to_string(source.join(name))
             .unwrap_or_else(|error| panic!("read {name}: {error}"));
         fs::write(analysis.join(name), text).unwrap_or_else(|error| {
@@ -68,7 +68,7 @@ fn copy_analysis(directory: &Path) {
     }
 }
 
-/// Write the synthetic corpus and empty metadata `final.mjs` reads.
+/// Write the synthetic corpus and empty metadata `final.ts` reads.
 fn write_corpus(directory: &Path) {
     let out = directory.join("out");
     fs::create_dir_all(&out).expect("make the out folder");
@@ -89,24 +89,24 @@ fn write_corpus(directory: &Path) {
     fs::write(out.join("metadata.jsonl"), "").expect("write empty metadata");
 }
 
-/// Run `node analysis/final.mjs` inside `directory` and return its stdout.
+/// Run `node analysis/final.ts` inside `directory` and return its stdout.
 fn run_final(directory: &Path) -> String {
     let output = Command::new("node")
         .current_dir(directory)
-        .arg(directory.join("analysis").join("final.mjs"))
+        .arg(directory.join("analysis").join("final.ts"))
         .output()
-        .expect("run final.mjs");
+        .expect("run final.ts");
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(
         output.status.success(),
-        "final.mjs failed: {stdout}\n{stderr}"
+        "final.ts failed: {stdout}\n{stderr}"
     );
     return stdout;
 }
 
 /// What:
-///  `final.mjs` computes its budget as the corpus's total decodable seconds / 4,
+///  `final.ts` computes its budget as the corpus's total decodable seconds / 4,
 ///  so a corpus other than the recorded one gets its own total coverage.
 /// Why:
 ///  a hardcoded budget made every other corpus report a coverage from the recorded
@@ -127,7 +127,7 @@ fn final_derives_its_budget_from_the_corpus() {
 }
 
 /// What:
-///  `final.mjs`'s policy constants equal the shipped policy's fields.
+///  `final.ts`'s policy constants equal the shipped policy's fields.
 /// Why:
 ///  hand-copied constants let the offline comparison diverge silently after a
 ///  policy change.
@@ -136,9 +136,9 @@ fn final_policy_constants_equal_the_shipped_policy() {
     let source = fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("analysis")
-            .join("final.mjs"),
+            .join("final.ts"),
     )
-    .expect("read final.mjs");
+    .expect("read final.ts");
     let policy = default_policy();
     let expected = [
         ("SHORT_MAX", policy.short_scan_max_secs),
@@ -151,7 +151,7 @@ fn final_policy_constants_equal_the_shipped_policy() {
         let line = source
             .lines()
             .find(|line| return line.trim_start().starts_with(&prefix))
-            .unwrap_or_else(|| panic!("final.mjs has no {name} constant"));
+            .unwrap_or_else(|| panic!("final.ts has no {name} constant"));
         let (_, raw) = line.split_once('=').expect("a constant has an assignment");
         let value: f64 = raw
             .trim()
@@ -161,7 +161,7 @@ fn final_policy_constants_equal_the_shipped_policy() {
             .unwrap_or_else(|error| panic!("parse {name}: {error}"));
         assert_eq!(
             value, wanted,
-            "{name} in final.mjs must equal the shipped policy's field"
+            "{name} in final.ts must equal the shipped policy's field"
         );
     }
 }

@@ -77,6 +77,14 @@ const PACKAGE_TEST_RUN_WAYS: readonly {
     },
   },
   {
+    way: 'other-lint-task',
+    has: function hasOtherLintTask(target: PackageTestTarget,): boolean {
+      return target.lintTasks
+        .length
+        > 0;
+    },
+  },
+  {
     way: 'no-unit-test',
     has: function hasNoUnitTest(target: PackageTestTarget,): boolean {
       return target.unitTestTask === '';

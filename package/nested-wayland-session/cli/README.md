@@ -1635,6 +1635,8 @@ With `--screen-reader`,
 it takes focus after its first buffer commit only once its named toplevel appears on the
 private accessibility bus,
 or after the one-second `WINDOW_READINESS_BOUND` fallback when the app never registers,
+continuing to watch up to ten seconds after that fallback and clearing and re-giving focus
+once a late named toplevel appears,
 once per window,
 so the toolkit has exposed its accessibility object
 before the active-state event reaches the screen reader.

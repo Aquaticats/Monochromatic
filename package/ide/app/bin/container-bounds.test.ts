@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+  ciRunnerBound,
+  ciRunnerMemoryReserveGiB,
   ContainerBoundError,
   containerBounds,
   cpuPeriod,
@@ -90,6 +92,18 @@ void test('a CI runner that runs nothing else gets the whole host, four CPUs and
   assert.deepEqual(bounds.imageBuildArguments, buildLimits('16g', 4));
   assert.equal(containerBounds({ environment: { CI: 'true' }, host, controlGroupRoot }).cpus, '4');
   assert.equal(containerBounds({ environment: {}, host, controlGroupRoot }).cpus, '3');
+});
+
+void test('a CI runner bound gives every processor and leaves room for Podman and the runner', () => {
+  assert.deepEqual(
+    ciRunnerBound(hostOf({ cpus: 4, memoryGiB: 16 })),
+    { cpus: 4, memoryGiB: 16 - ciRunnerMemoryReserveGiB },
+  );
+  assert.deepEqual(
+    ciRunnerBound(hostOf({ cpus: 16, memoryGiB: 32 })),
+    { cpus: 16, memoryGiB: 32 - ciRunnerMemoryReserveGiB },
+  );
+  assert.equal(ciRunnerBound(hostOf({ cpus: 1, memoryGiB: minimumMemoryGiB })).memoryGiB, minimumMemoryGiB);
 });
 
 void test('the share is rounded down, never up', () => {

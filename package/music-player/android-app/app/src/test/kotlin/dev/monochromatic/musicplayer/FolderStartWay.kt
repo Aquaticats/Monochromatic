@@ -164,8 +164,9 @@ internal fun measureTheFirst(
 
 /** The library's live bytes at each state of a start, over what was live before it. */
 internal class States(private val way: String, private val songs: Int) {
-    private val empty: Long = liveHeapBytes()
-    private val emptyClasses: Map<String, Long> = liveHeapClasses()
+    private val emptySnapshot: Pair<Long, Map<String, Long>> = liveHeapSnapshot()
+    private val empty: Long = emptySnapshot.first
+    private val emptyClasses: Map<String, Long> = emptySnapshot.second
 
     /** Most bytes a song seen at any state or in between. */
     var peak: Long = 0L
@@ -173,8 +174,9 @@ internal class States(private val way: String, private val songs: Int) {
 
     /** Bytes a song of the last [settled] or [between]. */
     private fun now(name: String): Long {
-        val held: Long = (liveHeapBytes() - empty) / songs
-        val classes: String = liveHeapClasses()
+        val snapshot: Pair<Long, Map<String, Long>> = liveHeapSnapshot()
+        val held: Long = (snapshot.first - empty) / songs
+        val classes: String = snapshot.second
             .map { (type, bytes) -> type to (bytes - (emptyClasses[type] ?: 0L)) / songs }
             .filter { (_, bytes) -> bytes > 0L }
             .sortedByDescending { (_, bytes) -> bytes }

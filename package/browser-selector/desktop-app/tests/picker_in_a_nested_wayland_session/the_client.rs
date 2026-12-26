@@ -374,10 +374,10 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     );
     let process: i32 = lines[3].parse().expect("a process number");
     desk.end_the_servers();
-    assert!(
-        parent_of_a_running_process(server).is_none(),
-        "the server still runs"
-    );
+    // An ending process gives up its program's name first and is a running one for a moment longer.
+    wait_without_a_session("end of the server's process", || {
+        return parent_of_a_running_process(server).is_none();
+    });
     let parent = parent_of_a_running_process(process).expect("the browser still runs");
     assert_ne!(parent, server);
     assert!(!record(&browser, "ended").exists(), "the browser was ended");

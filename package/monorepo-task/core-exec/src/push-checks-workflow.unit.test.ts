@@ -1104,10 +1104,6 @@ await describe({
               },);
               expect(record,).toBeDefined();
             }
-            // The whole-tree Oxlint sweep and the dprint formatting check are gone from the workflow and the catalogue.
-            for (const gone of ['//:lint.dprint', '//:lint.oxlint',]) {
-              expect(LINES.join('\n',),).not.toContain(gone,);
-            }
           },
         },),
         it({

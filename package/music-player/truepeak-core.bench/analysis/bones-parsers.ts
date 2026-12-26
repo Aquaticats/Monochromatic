@@ -2,7 +2,7 @@
 // ISO-BMFF sample tables, MP3 frame headers) and bucket compressed audio payload bytes
 // into 0.1 s slots keyed by each packet's start time. Never decodes a single sample;
 // the byte-rate curve is a free side channel for locating loud/busy transients.
-// Driven by bones-extract.mjs; validated against the decoded corpus by bones-validate.mjs.
+// Driven by bones-extract.ts.
 
 /** Slot width in seconds shared by every profile (matches corpus bin_seconds). */
 export const SLOT_SECS = 0.1;

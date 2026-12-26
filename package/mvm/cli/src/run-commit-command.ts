@@ -27,23 +27,27 @@ type RunCommitArgs = Extract<MvmArgs, { cmd: 'runCommit'; }>;
 
  @param backend - selected backend, which must implement `runCommit`
 
+ @param host - host alias the command named, when any
+
  @throws Error when the selected backend does not implement `runCommit`
 
  @example
  ```ts
- await runCommitInAMachine({ args: { cmd: 'runCommit', words: ['true'] }, backend });
+ await runCommitInAMachine({ args: { cmd: 'runCommit', words: ['true'] }, backend, host: 'x13-win' });
  ```
  */
 export async function runCommitInAMachine({
   args,
   backend,
+  host,
 }: {
   readonly args: RunCommitArgs;
   readonly backend: Backend;
+  readonly host?: string;
 },): Promise<void> {
   if (backend.runCommit === undefined) {
     throw new Error(
-      'mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them',
+      'mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them',
     );
   }
   /**
@@ -51,6 +55,7 @@ export async function runCommitInAMachine({
    */
   const outcome = await backend.runCommit({
     ...(args.name === undefined ? {} : { name: args.name, }),
+    ...((host === undefined) || (host === '') ? {} : { host, }),
     ...(args.location === undefined ? {} : { location: args.location, }),
     ...(args.needs === undefined ? {} : { needs: args.needs, }),
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),

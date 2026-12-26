@@ -9,7 +9,7 @@ import {
   loadTracks,
   quantile,
   sampledMaxEven
-} from './corpus.mjs';
+} from './corpus.ts';
 
 const POLICY = {
   shortScanMaxSecs: 90,
