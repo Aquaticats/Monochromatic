@@ -149,7 +149,7 @@ impl<'a> HeldTasks<'a> {
                 // The lock file may stand while the Git that holds it ends, and that changes no file to watch:
                 //  the growing pause bounds how long a held commit waits for a look at its state again,
                 //  watch or no watch.
-                self.service.grow();
+                self.service.grow(self.wait.watch.is_some());
                 self.service.pause_due();
                 self.wait.fallback_pause = self.service.fallback;
                 Received::Item(Job::Activity)

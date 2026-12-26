@@ -36,8 +36,26 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
-use std::path::PathBuf;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::{
+    PidFile,
+    host_pid_process,
+    read_pid_file_evidence,
+    the_bounded_holder_scan,
+};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::live_git_writer_in_repository;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::pid_file_beside;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::branch_value_now;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{
+    ProcessStart,
+    resolve_process_start,
+};
+use std::os::unix::fs::MetadataExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::time::Instant;
 
 /// Whether a settlement may remove a reference lock that the judgement proves stale.
@@ -118,6 +136,170 @@ pub(crate) fn locks_now(held: &Held) -> Vec<PathBuf> {
 /// ```ts
 /// const locks = standingLocks(candidates); if (locks.length === 0) return { ready: true }; ... { ready: false, locks }
 /// ```
+/// One file's identity at a look.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct FileIdentity {
+    /// The path that was looked at.
+    pub(crate) path: PathBuf,
+    /// The device the file sits on.
+    pub(crate) device: u64,
+    /// The inode of the file.
+    pub(crate) inode: u64,
+    /// The change time in seconds.
+    pub(crate) ctime_s: i64,
+    /// The change time's nanoseconds.
+    pub(crate) ctime_ns: i64,
+}
+
+/// The process a lock's evidence named,
+/// with the start that tells it from a reused number.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct HolderIdentity {
+    /// The process number.
+    pub(crate) pid: i64,
+    /// The bit pattern of the start time in milliseconds.
+    pub(crate) started_bits: u64,
+    /// The clock resolution of that start time.
+    pub(crate) resolution_ms: i64,
+}
+
+/// What a look at a waiting held commit sees without running a settlement.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct WaitingState {
+    /// The branch value read from the ref files.
+    pub(crate) branch: Option<String>,
+    /// The locks and their pid files,
+    /// with the identity of each file that exists.
+    pub(crate) files: Vec<(PathBuf, Option<FileIdentity>)>,
+    /// The live Git the pid files name,
+    /// when one does.
+    pub(crate) pid_holder: Option<HolderIdentity>,
+}
+
+fn file_identity(path: &Path) -> Option<FileIdentity> {
+    let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).ok()?;
+    return Some(FileIdentity {
+        path: path.to_path_buf(),
+        device: metadata.dev(),
+        inode: metadata.ino(),
+        ctime_s: metadata.ctime(),
+        ctime_ns: metadata.ctime_nsec(),
+    });
+}
+
+fn holder_of_start(
+    pid: i64,
+    start: &ProcessStart,
+) -> Option<HolderIdentity> {
+    return match start {
+        ProcessStart::Running {
+            started_at_ms,
+            resolution_ms,
+        } => Some(HolderIdentity {
+            pid,
+            started_bits: started_at_ms.to_bits(),
+            resolution_ms: *resolution_ms,
+        }),
+        ProcessStart::Missing | ProcessStart::Unknown(_) => None,
+    };
+}
+
+/// Whether `holder` still names the same running process.
+pub(crate) fn holder_alive(holder: &HolderIdentity) -> bool {
+    return match resolve_process_start(holder.pid) {
+        ProcessStart::Running {
+            started_at_ms,
+            resolution_ms,
+        } => {
+            started_at_ms.to_bits() == holder.started_bits && resolution_ms == holder.resolution_ms
+        }
+        ProcessStart::Missing | ProcessStart::Unknown(_) => false,
+    };
+}
+
+/// The lock and pid-file paths of `held` that a waiting look compares.
+fn watched_paths_of(held: &Held) -> Vec<PathBuf> {
+    let index_lock: PathBuf = lock_path_of(held.index.as_path());
+    let mut locks: Vec<PathBuf> = locks_now(held);
+    if index_lock.symlink_metadata().is_ok() && !locks.contains(&index_lock) {
+        locks.push(index_lock);
+    }
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for lock in &locks {
+        if !paths.contains(lock) {
+            paths.push(lock.clone());
+        }
+    }
+    let mut pid_paths: Vec<PathBuf> = vec![lock_pid_path(held.index.as_path())];
+    for lock in &locks {
+        let pid_path: PathBuf = pid_file_beside(lock.as_path());
+        if !pid_paths.contains(&pid_path) {
+            pid_paths.push(pid_path);
+        }
+    }
+    for pid_path in pid_paths {
+        if !paths.contains(&pid_path) {
+            paths.push(pid_path);
+        }
+    }
+    return paths;
+}
+
+/// The live Git the pid files beside the locks name,
+/// when one does.
+pub(crate) fn pid_holder_of(held: &Held) -> Option<HolderIdentity> {
+    let pid_paths: Vec<PathBuf> = {
+        let mut paths: Vec<PathBuf> = vec![lock_pid_path(held.index.as_path())];
+        for lock in locks_now(held) {
+            let pid_path: PathBuf = pid_file_beside(lock.as_path());
+            if !paths.contains(&pid_path) {
+                paths.push(pid_path);
+            }
+        }
+        paths
+    };
+    for pid_path in pid_paths {
+        if let PidFile::Owner(pid, process) =
+            read_pid_file_evidence(pid_path.as_path(), host_pid_process)
+            && process.names_git()
+        {
+            return holder_of_start(pid, &process.start);
+        }
+    }
+    return None;
+}
+
+/// The live Git writer of the index lock that started at or before it,
+/// when there is one.
+pub(crate) fn live_git_holder(held: &Held) -> Option<HolderIdentity> {
+    let index_lock: PathBuf = lock_path_of(held.index.as_path());
+    let metadata: std::fs::Metadata = std::fs::symlink_metadata(index_lock.as_path()).ok()?;
+    let ctime_ms: i64 = metadata.ctime() * 1000 + metadata.ctime_nsec() / 1_000_000;
+    let pid: i64 = live_git_writer_in_repository(held.index.as_path(), ctime_ms)?;
+    return holder_of_start(pid, &resolve_process_start(pid));
+}
+
+/// The cheap state of a waiting held commit:
+/// its refs,
+/// its locks and their PID files.
+pub(crate) fn waiting_state_now(
+    context: &LandContext,
+    held: &Held,
+) -> WaitingState {
+    let files: Vec<(PathBuf, Option<FileIdentity>)> = watched_paths_of(held)
+        .into_iter()
+        .map(|path| {
+            let identity: Option<FileIdentity> = file_identity(path.as_path());
+            return (path, identity);
+        })
+        .collect();
+    return WaitingState {
+        branch: branch_value_now(&context.git, held),
+        files,
+        pid_holder: pid_holder_of(held),
+    };
+}
+
 pub(crate) fn readiness(
     held: &Held,
     clearing: Clearing,

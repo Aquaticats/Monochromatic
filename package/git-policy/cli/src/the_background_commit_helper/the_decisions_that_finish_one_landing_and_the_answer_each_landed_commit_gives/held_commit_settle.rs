@@ -188,6 +188,29 @@ pub(crate) fn branch_value_now(
     git: &GitContext,
     held: &Held,
 ) -> Option<String> {
+    if let Some(name) = held.reference.text()
+        && name.starts_with("refs/")
+    {
+        let hex_length: usize = if held.old.len() == 64 || held.new.len() == 64 {
+            64
+        } else {
+            40
+        };
+        let refs = crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs::new(
+            held.common_dir.as_path(),
+            hex_length,
+        );
+        match refs.lookup(name) {
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(
+                crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::RefValue::Direct(value),
+            ) => return Some(value),
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Missing => {
+                return Some(String::new());
+            }
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(_)
+            | crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Unsure => {}
+        }
+    }
     let acting: GitContext = context_of(git, held);
     return value_now(&acting, held);
 }

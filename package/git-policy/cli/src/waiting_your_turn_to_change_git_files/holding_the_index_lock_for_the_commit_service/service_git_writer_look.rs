@@ -332,9 +332,27 @@ pub(crate) fn no_live_git_writer_in_repository(
     index: &Path,
     lock_ctime_ms: i64,
 ) -> bool {
+    return live_git_writer_in_repository(index, lock_ctime_ms).is_none();
+}
+
+/// What:
+///  The one live Git process using this index that started at or before the lock,
+///  when there is one.
+/// Why:
+///  The service waits for that process instead of asking the whole process table again;
+///  a `None` is the same proof `no_live_git_writer_in_repository` answers `true` for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// liveGitWriterInRepository(index, lockCtimeMs) // pid | undefined
+/// ```
+pub(crate) fn live_git_writer_in_repository(
+    index: &Path,
+    lock_ctime_ms: i64,
+) -> Option<i64> {
     let git_dir: PathBuf = canonical_or_self(index.parent().unwrap_or(Path::new(".")));
     let Ok(entries) = std::fs::read_dir("/proc") else {
-        return true;
+        return None;
     };
     for entry in entries.flatten() {
         let name: std::ffi::OsString = entry.file_name();
@@ -366,10 +384,10 @@ pub(crate) fn no_live_git_writer_in_repository(
             continue;
         }
         if git_uses_this_index_and_started_before(pid, git_dir.as_path(), lock_ctime_ms) {
-            return false;
+            return Some(pid);
         }
     }
-    return true;
+    return None;
 }
 
 /// Controls of this look stay out of the release executable.

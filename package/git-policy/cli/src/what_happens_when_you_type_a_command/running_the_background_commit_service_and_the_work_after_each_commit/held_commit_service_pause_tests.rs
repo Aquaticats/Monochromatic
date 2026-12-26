@@ -2,7 +2,6 @@
 use super::*;
 use super::support_tests::*;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_tasks::HeldTasks;
-
 #[test]
 fn a_conflict_alone_does_not_count_busy_or_wake_by_the_pause() {
     let (root, repo, context) = world("held-service-conflict-idle");
