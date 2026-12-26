@@ -104,7 +104,7 @@ pub(crate) fn listed_calls() -> usize {
 ///   return openWhileLooking ? statSync(path, { throwIfNoEntry: false }) : undefined;
 /// }
 /// ```
-pub(crate) fn metadata_while_the_drive_stays(path: &Path) -> Option<std::fs::Metadata> {
+pub fn metadata_while_the_drive_stays(path: &Path) -> Option<std::fs::Metadata> {
     let metadata = {
         // What:     `match ... { Ok(guard) => guard, Err(_) => return None }` unwraps the guard from its `Result`.
         //           `Ok` holds the open-count guard; `Err` means the drive is leaving and there is no look.
