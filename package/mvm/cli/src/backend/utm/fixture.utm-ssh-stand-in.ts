@@ -633,7 +633,15 @@ async function main(): Promise<number> {
     /**
      Stand-in programs folder.
      */
-    if ((world.mode === 'odd-word') && (hostScript.includes('printf YES') || hostScript.includes('printf ALIVE'))) {
+    /**
+     Whether this is the odd-word control script.
+     */
+    const oddWord = world.mode === 'odd-word';
+    /**
+     Whether the script asks a two-word question.
+     */
+    const twoWords = hostScript.includes('printf YES') || hostScript.includes('printf ALIVE');
+    if (oddWord && twoWords) {
       process.stdout.write('MAYBE');
       return 0;
     }

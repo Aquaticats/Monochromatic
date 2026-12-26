@@ -23,7 +23,8 @@ export function windowsGuestFirmwareCopyScript(): string {
   /**
    Firmware file path given for tests, when any.
    */
-  const overridePath = process.env.MVM_UTM_QEMU_FIRMWARE_PATH;
+  const overridePath = process.env
+    .MVM_UTM_QEMU_FIRMWARE_PATH;
   /**
    Firmware file path to copy.
    */
@@ -35,7 +36,10 @@ export function windowsGuestFirmwareCopyScript(): string {
   /**
    Firmware path single-quoted for shell.
    */
-  const quoted = firmware.replaceAll("'", "'\\''");
+  const quoted = firmware.replaceAll(
+    '\'',
+    String.raw`'\''`,
+  );
   return `if ${guard}; then
   firmware='${quoted}'
   if [ ! -f "$folder/edk2-aarch64-code.fd" ]; then

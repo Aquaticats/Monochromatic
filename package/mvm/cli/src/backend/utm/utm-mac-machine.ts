@@ -58,10 +58,7 @@ import { readMacClockSeconds, } from './utm-delete-after.ts';
 import { endMacMachine, } from './utm-mac-end.ts';
 import {
   macGuestAttemptFolder,
-  macosAttemptFolder,
 } from './mac-guest-note-kind.ts';
-
-export { macosAttemptFolder, };
 import { posixQuote, } from './utmctl.ts';
 import { windowsGuestFirmwareCopyScript, } from './mac-guest-firmware-copy.ts';
 import {

@@ -32,12 +32,35 @@ const PROCESS_END_GRACE_MS = 30_000;
 function answerWord(args: {
   readonly alias: string;
   readonly allowed: readonly string[];
-  readonly answer: { readonly status: number; readonly stderr: string; readonly stdout: string };
+  readonly answer: {
+    readonly status: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  };
   readonly question: string;
 },): string {
+  /**
+   Trimmed answer word.
+   */
   const word = args.answer.stdout.trim();
-  if ((args.answer.status !== 0) || (!args.allowed.includes(word,))) {
-    throw new Error(`host ${args.alias} answered ${args.question} with status ${String(args.answer.status,)} and word ${JSON.stringify(word,)}; expected ${args.allowed.join(' or ',)} (stderr: ${args.answer.stderr.trim() || 'none'})`,);
+  /**
+   Whether the answer failed by status.
+   */
+  const failed = args.answer.status !== 0;
+  /**
+   Whether the word is not one of the allowed words.
+   */
+  const unknown = !args.allowed.includes(word,);
+  if (failed || unknown) {
+    /**
+     Expected words joined for the error.
+     */
+    const expected = args.allowed.join(' or ',);
+    /**
+     Trimmed stderr or none.
+     */
+    const stderr = args.answer.stderr.trim() || 'none';
+    throw new Error(`host ${args.alias} answered ${args.question} with status ${String(args.answer.status,)} and word ${JSON.stringify(word,)}; expected ${expected} (stderr: ${stderr})`,);
   }
   return word;
 }
@@ -86,7 +109,10 @@ if kill -0 ${String(pid,)} 2>/dev/null && [ "$current" = ${posixQuote(startedAt,
   },);
   return answerWord({
     alias,
-    allowed: ['ALIVE', 'GONE',],
+    allowed: [
+      'ALIVE',
+      'GONE',
+    ],
     answer,
     question: `whether process ${String(pid,)} is alive`,
   },) === 'ALIVE';
@@ -185,7 +211,10 @@ export async function folderStands({
   },);
   return answerWord({
     alias,
-    allowed: ['YES', 'NO',],
+    allowed: [
+      'YES',
+      'NO',
+    ],
     answer,
     question: `whether folder ${folder} stands`,
   },) === 'YES';

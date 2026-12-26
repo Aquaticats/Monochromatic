@@ -16,6 +16,11 @@ import { createMacMachine, } from './utm-mac-machine.ts';
  @param args - create arguments
 
  @returns what the machine was made with
+
+ @example
+ ```ts
+ await createMacosMachine({ name: 'mac-1' });
+ ```
  */
 export async function createMacosMachine(args: {
   readonly deleteAfter?: string;
@@ -37,6 +42,11 @@ export async function createMacosMachine(args: {
  @param args - create arguments
 
  @returns what the machine was made with
+
+ @example
+ ```ts
+ await createWindowsMachine({ name: 'win-1' });
+ ```
  */
 export async function createWindowsMachine(args: {
   readonly deleteAfter?: string;

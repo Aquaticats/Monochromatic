@@ -62,6 +62,10 @@ await appendFile(
 
 /**
  Reads a small state file when it stands.
+
+ @param name - state file name
+
+ @returns state file text, or empty when absent
  */
 async function stateText(name: string,): Promise<string> {
   try {

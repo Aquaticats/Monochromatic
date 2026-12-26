@@ -46,6 +46,11 @@ export function macGuestAttemptFolder({
  @param name - machine name
 
  @returns attempt folder path
+
+ @example
+ ```ts
+ macosAttemptFolder({ name: 'mac-1' });
+ ```
  */
 export function macosAttemptFolder({ name, }: { readonly name: string; },): string {
   return macGuestAttemptFolder({
@@ -87,6 +92,11 @@ export function macGuestKindOfNote(note: { readonly folder: string; },): MacGues
  @param note - host note
 
  @returns whether it is a macOS machine's note
+
+ @example
+ ```ts
+ isMacosNote({ folder: '/Volumes/MacData/mvm/macos-mac-1-abc' }); // true
+ ```
  */
 export function isMacosNote(note: { readonly folder: string; },): boolean {
   return macGuestKindOfNote(note,) === 'macos';

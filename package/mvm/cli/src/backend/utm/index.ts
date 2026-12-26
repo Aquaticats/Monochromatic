@@ -131,10 +131,7 @@ export {
   readMacStarterProcess,
   readMacosHelperProcess,
 } from './mac-starter-process.ts';
-export {
-  createMacMachine,
-  macosAttemptFolder,
-} from './utm-mac-machine.ts';
+export { createMacMachine, } from './utm-mac-machine.ts';
 export {
   createMacosMachine,
   createWindowsMachine,
@@ -151,6 +148,7 @@ export {
   isWindowsNote,
   macGuestAttemptFolder,
   macGuestKindOfNote,
+  macosAttemptFolder,
 } from './mac-guest-note-kind.ts';
 export {
   askUtmAndMacMachineStates,

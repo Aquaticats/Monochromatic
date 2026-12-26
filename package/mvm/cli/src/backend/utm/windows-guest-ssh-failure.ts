@@ -20,28 +20,67 @@ import type { ExecResult, } from '../../exec.ts';
  @returns one verdict phrase
  */
 function windowsGuestSshVerdict(lower: string,): string {
-  if (
-    (lower.includes('permission denied (',) && lower.includes('publickey',))
-    || lower.includes('no more authentication methods',)
-    || lower.includes('too many authentication failures',)
-  )
+  /**
+   Whether the guest denied the key.
+   */
+  const permissionDenied = lower.includes('permission denied (',);
+  /**
+   Whether the guest named publickey authentication.
+   */
+  const publickey = lower.includes('publickey',);
+  /**
+   Whether the guest refused every method.
+   */
+  const noMethods = lower.includes('no more authentication methods',);
+  /**
+   Whether the guest counted too many failures.
+   */
+  const tooMany = lower.includes('too many authentication failures',);
+  if ((permissionDenied && publickey) || noMethods || tooMany)
     return 'the key is not taken by the guest';
-  if (
-    (lower.includes('channel 0: open failed',)
-      || lower.includes('connect failed: connection refused',)
-      || lower.includes('connection refused',))
-    && (!lower.includes('banner exchange',))
-  )
+  /**
+   Whether the forwarded port refused the connection.
+   */
+  const channelOpen = lower.includes('channel 0: open failed',);
+  /**
+   Whether the connection refused.
+   */
+  const connectRefused = lower.includes('connect failed: connection refused',);
+  /**
+   Whether the text says connection refused.
+   */
+  const refused = lower.includes('connection refused',);
+  /**
+   Whether the text says banner exchange.
+   */
+  const banner = lower.includes('banner exchange',);
+  if ((channelOpen || connectRefused || refused) && (!banner))
     return 'nothing listens on the forwarded port';
-  if (
-    lower.includes('banner exchange',)
-    || lower.includes('connection closed',)
-    || lower.includes('connection reset',)
-    || lower.includes('kex_exchange_identification',)
-    || lower.includes('connection timed out',)
-    || lower.includes('operation timed out',)
-    || lower.includes('broken pipe',)
-  )
+  /**
+   Whether the text says the connection closed or reset.
+   */
+  const closed = lower.includes('connection closed',);
+  /**
+   Whether the text says the connection reset.
+   */
+  const reset = lower.includes('connection reset',);
+  /**
+   Whether the text says key exchange failed.
+   */
+  const kex = lower.includes('kex_exchange_identification',);
+  /**
+   Whether the text says the connection timed out.
+   */
+  const timedOut = lower.includes('connection timed out',);
+  /**
+   Whether the text says the operation timed out.
+   */
+  const operationTimedOut = lower.includes('operation timed out',);
+  /**
+   Whether the text says broken pipe.
+   */
+  const broken = lower.includes('broken pipe',);
+  if (banner || closed || reset || kex || timedOut || operationTimedOut || broken)
     return 'the connection was refused before SSH answered';
   return 'the SSH attempt got no answer';
 }

@@ -60,12 +60,21 @@ export function macGuestSshArgs({
    Guest account of this kind.
    */
   const user = (target.kind === 'macos') ? MACOS_GUEST_USER : WINDOWS_GUEST_USER;
+  /**
+   Port words when a port is given.
+   */
+  const portWords = (target.port === undefined)
+    ? []
+    : [
+      '-p',
+      String(target.port,),
+    ];
   return [
     '-i',
     target.keyPath,
     '-J',
     target.alias,
-    ...((target.port === undefined) ? [] : ['-p', String(target.port,),]),
+    ...portWords,
     '-o',
     'BatchMode=yes',
     '-o',

@@ -69,6 +69,11 @@ export async function readMacStarterProcess({
  @param folder - attempt folder
 
  @returns record path
+
+ @example
+ ```ts
+ macosHelperProcessPath('/Volumes/MacData/mvm/macos-mac-1-abc');
+ ```
  */
 export function macosHelperProcessPath(folder: string,): string {
   return macStarterProcessPath(folder,);
@@ -82,6 +87,11 @@ export function macosHelperProcessPath(folder: string,): string {
  @param folder - attempt folder
 
  @returns recorded process, or {@link NO_MAKER_PROCESS} when none was written
+
+ @example
+ ```ts
+ await readMacosHelperProcess({ alias: 'm1', folder: '/Volumes/MacData/mvm/macos-mac-1-abc' });
+ ```
  */
 export async function readMacosHelperProcess({
   alias,
