@@ -29,6 +29,7 @@ import {
 import {
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
+  hostNotesPath,
   readHostNotes,
   windowsSandboxBackend,
 } from '../../../dist/final/node/index.mjs';
@@ -448,7 +449,7 @@ await describe({
           await mkdir(foreignFolder, { recursive: true, },);
           await writeFile(join(foreignFolder, 'marker.txt',), 'kept',);
           await writeFile(
-            join(root, 'notes.json',),
+            hostNotesPath('windows',),
             JSON.stringify([
               ownNote,
               {
