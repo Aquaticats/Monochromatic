@@ -58,6 +58,26 @@ pub(crate) fn still_the_judged_file(
 }
 
 /// What:
+/// What:
+///  The birth time of a file in nanoseconds since the Unix epoch,
+///  where the filesystem reports one.
+/// Why:
+///  A freed inode number can be handed to the next file created at that path at once;
+///  the birth time is the file's own and tells the two apart even when size and times match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const birthNs = (meta: Metadata) => { try { return BigInt(meta.createdMs) * 1000000n } catch { return undefined } };
+/// ```
+fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
+    let born: std::time::SystemTime = on_disk.created().ok()?;
+    return match born.duration_since(std::time::UNIX_EPOCH) {
+        Ok(elapsed) => Some(elapsed.as_nanos()),
+        Err(_) => None,
+    };
+}
+
+/// What:
 ///  Whether metadata `now` names the same file as metadata `opened`.
 /// Why:
 ///  The removal reads the name's metadata once and compares it with the descriptor's own metadata,
@@ -65,7 +85,7 @@ pub(crate) fn still_the_judged_file(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// sameFileMetadata(now, opened) // same device, inode, size, ctime and mtime
+/// sameFileMetadata(now, opened) // same device, inode, size, birth time, ctime and mtime
 /// ```
 pub(crate) fn still_the_judged_file_on(
     now: &std::fs::Metadata,
@@ -74,6 +94,7 @@ pub(crate) fn still_the_judged_file_on(
     return now.dev() == opened.dev()
         && now.ino() == opened.ino()
         && now.len() == opened.len()
+        && birth_ns_of(now) == birth_ns_of(opened)
         && now.ctime() == opened.ctime()
         && now.ctime_nsec() == opened.ctime_nsec()
         && now.mtime() == opened.mtime()
@@ -87,11 +108,12 @@ pub(crate) fn still_the_judged_file_on(
 ///  so the comparison after the rename checks the fields a rename keeps:
 ///  device,
 ///  inode,
-///  size and modification time.
+///  size,
+///  birth time and modification time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// sameMovedFile(now, opened) // same device, inode, size and mtime
+/// sameMovedFile(now, opened) // same device, inode, size, birth time and mtime
 /// ```
 pub(crate) fn still_the_judged_file_after_a_rename_on(
     now: &std::fs::Metadata,
@@ -100,6 +122,7 @@ pub(crate) fn still_the_judged_file_after_a_rename_on(
     return now.dev() == opened.dev()
         && now.ino() == opened.ino()
         && now.len() == opened.len()
+        && birth_ns_of(now) == birth_ns_of(opened)
         && now.mtime() == opened.mtime()
         && now.mtime_nsec() == opened.mtime_nsec();
 }

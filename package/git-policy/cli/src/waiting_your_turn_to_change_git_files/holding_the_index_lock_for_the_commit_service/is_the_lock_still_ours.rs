@@ -48,8 +48,9 @@ pub enum Ownership {
 ///  Whether the lock at `lock` is still the file `held` names,
 /// holding exactly `marker`.
 /// Why:
-///   The same inode with the same content is the holder's own lock;
-/// a different inode,
+///   The same device,
+/// inode and birth time with the same content is the holder's own lock;
+/// a different one,
 /// or none,
 /// is another taker's,
 /// and the inode cannot be a reused number while `held` pins it.
@@ -72,7 +73,10 @@ pub fn inspect_ownership(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ownership::Replaced,
         Err(error) => return Ownership::Unreadable(error),
     };
-    if on_path.dev() != ours.dev() || on_path.ino() != ours.ino() {
+    if on_path.dev() != ours.dev()
+        || on_path.ino() != ours.ino()
+        || on_path.created().ok() != ours.created().ok()
+    {
         return Ownership::Replaced;
     }
     // One byte more than the marker, so a longer text is told from it.

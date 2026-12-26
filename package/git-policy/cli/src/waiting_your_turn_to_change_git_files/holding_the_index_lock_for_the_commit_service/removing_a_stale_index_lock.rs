@@ -322,7 +322,8 @@ pub(crate) fn open_to_judge(lock: &Path) -> std::io::Result<std::fs::File> {
 }
 
 /// Whether the name `lock` refers to the very file `file` has open:
-/// the same device and the same inode,
+/// the same device,
+/// inode and birth time,
 /// so a replaced file whose inode number was reused cannot pass while `file` keeps the old one alive.
 pub(crate) fn same_file(
     lock: &Path,
@@ -330,7 +331,9 @@ pub(crate) fn same_file(
 ) -> std::io::Result<bool> {
     let named = std::fs::symlink_metadata(lock)?;
     let open = file.metadata()?;
-    return Ok(named.dev() == open.dev() && named.ino() == open.ino());
+    return Ok(named.dev() == open.dev()
+        && named.ino() == open.ino()
+        && named.created().ok() == open.created().ok());
 }
 
 /// What:
