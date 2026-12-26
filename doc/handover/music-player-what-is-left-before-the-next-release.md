@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 15:53 (UTC-05:00).
+State of 2026-12-26 18:02 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -20,10 +20,7 @@ The download page leads to it.
 The Flatpak installs from our own repository and starts;
 [the record](../runbook/release-the-music-player.md) says what was checked.
 
-Left of it:
-
-- The released file on the owner's phone,
-  once it is plugged in again.
+The published file is on the owner's phone since 2026-12-26 17:58 and plays there.
 
 ## Two alphas are out
 
@@ -77,9 +74,6 @@ and 4 lost their mend in a later change.
   a log line when the desktop's message bus is missing (2970),
   the Android app's questions for the position (3073) and its songs with a blank name (5112).
   All four are in 0.2.1-alpha.2.
-- Open until release 0.2.0 is on the owner's phone:
-  the mended ones of the Android app from before
-  (each has a comment of 2026-12-16 that says what was mended).
 - Left as they are,
   because nobody meets them and the mend would be more code than it saves:
   3759,
@@ -108,7 +102,7 @@ and 4 lost their mend in a later change.
 ## On the owner's phone
 
 The owner allows trials at any time.
-The state of main of 2026-12-26 02:15 is installed and plays without a dropout.
+Release 0.2.0 is installed.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder
