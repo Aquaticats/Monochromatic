@@ -204,19 +204,22 @@ export async function lintCrates({
   const progress = setInterval(
     function nameRunningCrates(): void {
       if (running.size === 0) return;
-      const names = Array.from(
-        running,
-        function named(
-          folder: string,
-          state: { readonly startedAt: number; },
-        ): string {
-          return `${folder} (${String(Math.round((now() - state.startedAt) / MILLISECONDS_PER_SECOND,),)} s)`;
-        },
-      );
+      /**
+       Each running crate with the seconds it has run.
+       */
+      const names = [...running,].map(function named(
+        entry: readonly [string, { readonly startedAt: number; }],
+      ): string {
+        const [folder, state,] = entry;
+        return `${folder} (${String(Math.round((now() - state.startedAt) / MILLISECONDS_PER_SECOND,),)} s)`;
+      },);
       print(`crates still running: ${names.join(', ',)}`,);
     },
     progressIntervalMilliseconds,
   );
+  /**
+   Stops the progress timer when this run ends.
+   */
   using _progressCleanup = {
     [Symbol.dispose](): void {
       clearInterval(progress,);
@@ -330,6 +333,9 @@ export async function lintCrates({
        ```
        */
       async function runBuffered(): Promise<Omit<CrateLintOutcome, 'milliseconds'>> {
+        /**
+         Removes this crate from the running set and prints its group when its run ends.
+         */
         using _finished = {
           [Symbol.dispose](): void {
             running.delete(folder,);

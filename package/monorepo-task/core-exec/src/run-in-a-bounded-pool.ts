@@ -10,11 +10,6 @@
 //region The pool
 
 /**
- What names a pool that has not failed yet.
- */
-const NO_FAILURE: unique symbol = Symbol('bounded-pool/no-failure',);
-
-/**
  Runs each item with at most `atOnce` calls to `run` in flight, and returns what each answered in the items' order.
 
  A failing item stops the pool taking further items; the items already running finish, and the first failure is thrown.
@@ -62,15 +57,15 @@ export async function runInBoundedPool<Item, Result>({
    */
   const next = { index: 0, };
   /**
-   The first error an item threw, or {@link NO_FAILURE} while none has.
+   The first error an item threw, when one has.
    */
-  let failure: { readonly error: unknown; } | typeof NO_FAILURE = NO_FAILURE;
+  const state: { failure?: { readonly error: unknown; }; } = {};
   /**
    Claims and runs items until none are left or one fails.
    */
   async function worker(): Promise<void> {
     /* oxlint-disable eslint/no-await-in-loop -- one worker awaits its item before it claims the next, while other workers run theirs. */
-    while (failure === NO_FAILURE) {
+    while (state.failure === undefined) {
       /**
        The index this worker claims.
        */
@@ -89,7 +84,7 @@ export async function runInBoundedPool<Item, Result>({
         );
       }
       catch (error) {
-        failure = { error, };
+        state.failure = { error, };
         throw error;
       }
     }
@@ -104,7 +99,7 @@ export async function runInBoundedPool<Item, Result>({
       return worker();
     },
   ),);
-  if (failure !== NO_FAILURE) throw failure.error;
+  if (state.failure !== undefined) throw state.failure.error;
   return results;
 }
 

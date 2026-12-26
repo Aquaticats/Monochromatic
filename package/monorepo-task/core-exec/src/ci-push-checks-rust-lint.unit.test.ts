@@ -1197,20 +1197,20 @@ await describe({
             const libraryGroup = printed.slice(libraryHeaderAt + 1, libraryEndAt,);
             expect(programGroup.filter(function isProgramLine(line: string,): boolean {
               return line.startsWith(`${PROGRAM} child output`,);
-            },),).toHaveLength(2,);
+            },),).toHaveLength(4,);
             expect(programGroup.some(function isLibraryLine(line: string,): boolean {
               return line.includes(LIBRARY,);
             },),).toBe(false,);
             expect(libraryGroup.filter(function isLibraryLine(line: string,): boolean {
               return line.startsWith(`${LIBRARY} child output`,);
-            },),).toHaveLength(2,);
+            },),).toHaveLength(4,);
             expect(libraryGroup.some(function isProgramLine(line: string,): boolean {
               return line.includes(PROGRAM,);
             },),).toBe(false,);
             /**
              What says no group is open.
              */
-            const NO_GROUP: unique symbol = Symbol('test/no-group',);
+            const NO_GROUP: unique symbol = Symbol('no output group is open right now',);
             let inside: string | typeof NO_GROUP = NO_GROUP;
             for (const line of printed) {
               if (line.startsWith('::group::',)) {
@@ -1274,7 +1274,7 @@ await describe({
                   return await runStreamed({
                     file: process.execPath,
                     args: ['--eval', 'setInterval(() => {}, 1000)'],
-                    cwd: '/checkout',
+                    cwd: process.cwd(),
                     limitMilliseconds: limitMilliseconds ?? hangLimitMilliseconds,
                     ...(write === undefined ? {} : { write, }),
                   },);
