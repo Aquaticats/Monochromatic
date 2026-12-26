@@ -21,6 +21,7 @@ import {
   press,
   tabTo,
 } from './press.ts';
+import { moveToSettingsRow, } from './settings-row.ts';
 import type { Session, } from './session.ts';
 import { SESSION_READY_MS, } from './timing.ts';
 import type { UiState, } from './ui-state.ts';
