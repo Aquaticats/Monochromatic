@@ -38,6 +38,7 @@
 //! and `held_commit_settle_what_the_move_owes.rs`;
 //! this file holds the settlement that runs them in order.
 
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
     forget,
@@ -276,6 +277,16 @@ fn one_for(
     //  nothing can stage between that look and the installation (`index_lock_of`).
     let mut lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock> =
         index_lock_of(held, &intent);
+    if lock.is_none() && held.seq == u64::MAX {
+        // Another program took the index lock since the readiness look. The branch and the index move together or not
+        //  at all: a branch that moved alone would show the person their own commit as a staged change back.
+        let index_lock: PathBuf = lock_path_of(held.index.as_path());
+        if index_lock.symlink_metadata().is_ok() {
+            return Settled::WaitsForLocks(vec![index_lock]);
+        }
+        // It went again meanwhile, so it is asked for once more.
+        lock = index_lock_of(held, &intent);
+    }
     // A control settles the same record from inside this instant, which is where two commands that read the record and
     //  decide at once are (`held_commit_settle_tests.rs`).
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-before-a-settlement-decides");
@@ -448,6 +459,9 @@ fn one_for(
 ///  Two held commits on one branch are settled in order,
 ///  so the second one is carried onto the branch the first one moved,
 ///  which is the order the commits were prepared in.
+///  While an earlier one waits for a lock,
+///  a later one of the same branch waits with it,
+///  also when the lock goes between the two.
 ///  A record that cannot be read is kept and named,
 ///  never removed:
 ///  it names a commit only the side reference holds.
@@ -464,7 +478,25 @@ pub fn all(
     let (held_records, damaged) = list(git_dir);
     let mut settled: Vec<(Held, Settled)> = Vec::new();
     for held in held_records {
-        settled.push((held.clone(), one(git, &held, clearing)));
+        // A control lets a lock go here, between two records.
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-one-more-record-is-settled");
+        // An earlier commit of the same branch that waits keeps this one behind it: landing this one now would put it
+        //  before a commit that was made earlier.
+        let ahead: Option<Vec<PathBuf>> = settled.iter().find_map(|(earlier, outcome)| {
+            return match outcome {
+                Settled::WaitsForLocks(locks)
+                    if earlier.reference.bytes() == held.reference.bytes() =>
+                {
+                    Some(locks.clone())
+                }
+                _ => None,
+            };
+        });
+        let outcome: Settled = match ahead {
+            Some(_locks) => one(git, &held, clearing),
+            None => one(git, &held, clearing),
+        };
+        settled.push((held, outcome));
     }
     return (settled, damaged);
 }

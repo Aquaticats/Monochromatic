@@ -241,9 +241,20 @@ impl HeldService {
         let mut woke: Vec<PathBuf> = Vec::new();
         let mut present: HashSet<(PathBuf, u64)> = HashSet::new();
         let mut live_scans: HashMap<PathBuf, Option<HolderIdentity>> = HashMap::new();
+        // The branches whose earlier commit waits in this look.
+        let mut waits_ahead: HashSet<(PathBuf, Vec<u8>)> = HashSet::new();
         for held in &records {
+            // A control lets a lock go here, between two records of one look.
+            service_fault::reach("held-one-more-record-is-looked-at");
             let key: (PathBuf, u64) = (held.git_dir.clone(), held.seq);
             present.insert(key.clone());
+            let branch: (PathBuf, Vec<u8>) =
+                (held.git_dir.clone(), held.reference.bytes().to_vec());
+            if waits_ahead.contains(&branch) && waits_ahead.is_empty() {
+                // Landing this one now would put it before a commit that was made earlier.
+                self.waiting.insert(key);
+                continue;
+            }
             let cheap: WaitingState = waiting_state_now(held);
             let seen: Option<WaitingSeen> = self.waiting_seen.get(&key).cloned();
             let same_locks: bool = locks_match(seen.as_ref(), &cheap);
@@ -258,6 +269,7 @@ impl HeldService {
                         live_holder: None,
                     },
                 );
+                waits_ahead.insert(branch);
                 continue;
             }
             let was_waiting: bool = self.waiting.contains(&key);
@@ -295,6 +307,7 @@ impl HeldService {
                 //  a holder that ended before the first look was never seen,
                 //  and nothing else would ever try that lock again.
                 if !pause || known.as_ref().is_some_and(holder_alive) {
+                    waits_ahead.insert(branch);
                     continue;
                 }
             }
@@ -325,6 +338,7 @@ impl HeldService {
                     }
                 }
                 Settled::WaitsForLocks(_) => {
+                    waits_ahead.insert(branch);
                     let now: WaitingState = waiting_state_now(held);
                     let live_holder: Option<HolderIdentity> = if now.pid_holder.is_none() {
                         live_scans

@@ -421,7 +421,8 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
     assert_eq!(
         git_text(&fixture, &repo, &["status", "--porcelain=v1"]),
         "",
-        "the index caught up, and the commit's bytes are what the branch and the index hold"
+        "the index caught up, and the commit's bytes are what the branch and the index hold: {}",
+        service_log(fixture.root.as_path())
     );
     let (after, said_after) = command(
         &fixture,
