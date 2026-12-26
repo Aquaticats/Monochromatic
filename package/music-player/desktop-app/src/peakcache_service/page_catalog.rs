@@ -262,7 +262,9 @@ impl PageCatalog {
                 // const existing = this.rowOfPath.get(row.path);
                 // if (existing) { this.pages[existing[0]].rows[existing[1]].listed = row.listed; continue; }
                 // ```
-                if let Some((existing_page, existing_row)) = self.row_of_path.get(&row.path).copied() {
+                if let Some((existing_page, existing_row)) =
+                    self.row_of_path.get(&row.path).copied()
+                {
                     let old = &self.pages[existing_page].rows[existing_row].listed;
                     let changed: bool = old.size != row.listed.size
                         || old.mtime_ns != row.listed.mtime_ns

@@ -320,8 +320,12 @@ fn a_chosen_folder_named_with_two_letters_opens_as_the_disk_stores_it() {
             continue;
         }
         assert_eq!(
-            advice(ChooserOutcome::Chosen { folder: asked }),
-            ChooserAdvice::Open { folder: stored }
+            advice(ChooserOutcome::Chosen {
+                folder: asked
+            }),
+            ChooserAdvice::Open {
+                folder: stored
+            }
         );
     }
 }
@@ -339,8 +343,12 @@ fn a_chosen_folder_named_in_another_case_opens_as_the_disk_stores_it() {
             continue;
         }
         assert_eq!(
-            advice(ChooserOutcome::Chosen { folder: asked }),
-            ChooserAdvice::Open { folder: stored }
+            advice(ChooserOutcome::Chosen {
+                folder: asked
+            }),
+            ChooserAdvice::Open {
+                folder: stored
+            }
         );
     }
 }
@@ -381,8 +389,14 @@ fn a_long_line_from_the_chooser_is_cut_and_both_ways_forward_stay() {
         cause: "zenity exited with status 1".to_string(),
         standard_error: line.clone(),
     });
-    assert!(message.contains("It said: start") && message.contains("end."), "got {message:?}");
-    assert!(message.contains('\u{2026}') && !message.contains(&line), "got {message:?}");
+    assert!(
+        message.contains("It said: start") && message.contains("end."),
+        "got {message:?}"
+    );
+    assert!(
+        message.contains('\u{2026}') && !message.contains(&line),
+        "got {message:?}"
+    );
     assert!(
         message.ends_with(crate::dialog_backend::NO_DIALOG_REMEDY),
         "got {message:?}"

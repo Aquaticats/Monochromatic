@@ -501,6 +501,9 @@ The second text has a reproduction of its own,
 
 #### Numbers
 
+**Posted on 2026-12-25** as [martinohmann/hcl-rs#602](https://github.com/martinohmann/hcl-rs/issues/602),
+word for word.
+
 ~~~md
 Title: [bug]: evaluating `5 % 0` panics, and large integers wrap around
 
@@ -544,6 +547,9 @@ Written by an agent (Claude Code, claude-opus-5-6).
 ~~~
 
 #### Order of the keys
+
+**Posted on 2026-12-25** as [martinohmann/hcl-rs#603](https://github.com/martinohmann/hcl-rs/issues/603),
+word for word.
 
 ~~~md
 Title: [bug]: `for` over an object does not visit the keys in sorted order

@@ -169,6 +169,10 @@ use sound_output_recovery::{
     RingHome,
 };
 
+/// Imports the error type that the output returns on failure.
+use crate::error::PlayerError;
+/// How a stream stands.
+use monochromatic_sound_engine::Flow;
 /// What:
 ///      `use crate::error::PlayerError;`.
 ///  Our one app-wide error type.
@@ -180,10 +184,6 @@ use sound_output_recovery::{
 /// import { PlayerError } from "./error";
 /// ```
 use monochromatic_sound_engine::MeterSnapshot;
-/// Imports the error type that the output returns on failure.
-use crate::error::PlayerError;
-/// How a stream stands.
-use monochromatic_sound_engine::Flow;
 
 /// What:
 ///      `pub const FILL_FRAMES_FLOOR: usize = 2_048;`.
@@ -224,7 +224,10 @@ pub const FILL_FRAMES_FLOOR: usize = 2_048;
 /// const endsStream = (kind: ErrorKind): boolean => !["xrun", "realtimeDenied", "deviceChanged"].includes(kind);
 /// ```
 fn ends_stream(kind: ErrorKind) -> bool {
-    return !matches!(kind, ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged);
+    return !matches!(
+        kind,
+        ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged
+    );
 }
 
 /// What an error that may mean a pull-out leaves for the engine's thread to look into.
@@ -317,7 +320,13 @@ fn pulled_out(
 /// function defaultOutputName(): string | undefined
 /// ```
 fn default_output_name() -> Option<String> {
-    return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
+    return Some(
+        cpal::default_host()
+            .default_output_device()?
+            .id()
+            .ok()?
+            .to_string(),
+    );
 }
 
 /// What:
@@ -540,7 +549,9 @@ impl Output {
 
         // The stream just closed has sent the read end home; each stream gets a fresh lost flag.
         let Some(mut lent) = LentRing::borrow(ring) else {
-            return Err(PlayerError::Audio("the last output has not given the sample ring back".to_string()));
+            return Err(PlayerError::Audio(
+                "the last output has not given the sample ring back".to_string(),
+            ));
         };
         self.lost = Arc::new(AtomicBool::new(false));
         let lost = Arc::clone(&self.lost);
@@ -648,7 +659,8 @@ impl Output {
                     // ```ts
                     // const isPlaying = Atomics.load(playingFlag, 0) !== 0;
                     // ```
-                    let is_playing = playing.load(Ordering::Relaxed) && silenced.load(Ordering::Acquire) == NOTHING;
+                    let is_playing = playing.load(Ordering::Relaxed)
+                        && silenced.load(Ordering::Acquire) == NOTHING;
 
                     // What:     `let got = if is_playing { consumer.pop_slice(data) } else { 0 };`.
                     //           When playing, `pop_slice(data)` pops up to `data.len()`
@@ -853,9 +865,18 @@ impl Output {
         // ```
         let present: Vec<String> = cpal::default_host()
             .output_devices()
-            .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect())
+            .map(|devices| {
+                return devices
+                    .filter_map(|device| return Some(device.id().ok()?.to_string()))
+                    .collect();
+            })
             .unwrap_or_default();
-        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), &present);
+        let pulled = pulled_out(
+            note,
+            cfg!(target_os = "linux"),
+            self.opened_on.as_deref(),
+            &present,
+        );
         if pulled {
             self.playing.store(false, Ordering::Release);
         } else {

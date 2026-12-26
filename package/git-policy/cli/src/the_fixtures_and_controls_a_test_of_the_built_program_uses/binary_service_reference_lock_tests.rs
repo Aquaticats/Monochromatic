@@ -131,7 +131,7 @@ fn scene(name: &str) -> (Fixture, PathBuf, FixtureService) {
 
 /// Wait for a condition,
 /// at most `PATIENCE`.
-fn wait_for(
+pub(super) fn wait_for(
     what: &str,
     condition: impl Fn() -> bool,
 ) {
@@ -225,7 +225,7 @@ fn commit_paths(
 /// Why:
 ///  The record is what a settlement reads and what names the side reference,
 ///  so a control that asks about a held commit keeps the question to the state the wrapper left.
-fn held_record_of(repo: &Path) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
+pub(super) fn held_record_of(repo: &Path) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
     let (records, damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(damaged, Vec::<PathBuf>::new(), "every held record reads");

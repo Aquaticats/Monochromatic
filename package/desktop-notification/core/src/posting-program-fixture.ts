@@ -11,6 +11,7 @@ import { once, } from 'node:events';
 import {
   access,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   isMainThread,
@@ -22,111 +23,17 @@ import {
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import type { PostNotificationOptions, } from '../dist/final/node/index.mjs';
-
-/**
- One notification of a job. A long body is given by its length, because it does not fit on a command line.
- */
-export type JobNotification = PostNotificationOptions & {
-  readonly bodyLength?: number;
-  /**
-   Gives the body a value no request can be written with, as plain JavaScript can.
-   */
-  readonly unwritableBody?: boolean;
-};
-
-/**
- Posts notifications one after another.
- */
-type PostJob = {
-  readonly step: 'post';
-  readonly notifications: readonly JobNotification[];
-  /**
-   Processor name the program claims, so that the package's own library file is one that was never built.
-   */
-  readonly pretendArchitecture?: string;
-};
-
-/**
- Posts withdrawable notifications: the first is held by a block that ends at once, the last is withdrawn twice,
- and those between stay up.
- */
-type WithdrawJob = {
-  readonly step: 'post-and-withdraw';
-  readonly notifications: readonly JobNotification[];
-  /**
-   File that has to be gone before the last is withdrawn, so that a test can take the bus away first.
-   */
-  readonly withdrawOnceGone?: string;
-};
-
-/**
- Ends the process while a post waits.
- */
-type ExitJob = {
-  readonly step: 'exit-while-posting';
-  readonly notification: JobNotification;
-};
-
-/**
- Ends a worker while its post waits.
- */
-type EndWorkerJob = {
-  readonly step: 'end-a-worker-while-posting';
-  readonly notification: JobNotification;
-  readonly waitMilliseconds: number;
-};
-
-/**
- Times posts through the library beside starts of a program that posts.
- */
-type TakeTurnsJob = {
-  readonly step: 'take-turns-with-a-program';
-  readonly program: string;
-  readonly rounds: number;
-};
-
-/**
- Watches the event loop during one post.
- */
-type WatchTimersJob = {
-  readonly step: 'post-while-timers-run';
-  readonly notification: JobNotification;
-};
-
-/**
- What the program is asked to do.
- */
-export type PostingJob = PostJob | WithdrawJob | ExitJob | EndWorkerJob | TakeTurnsJob | WatchTimersJob;
-
-/**
- What became of one notification.
- */
-export type PostOutcome = {
-  readonly shown: boolean;
-  readonly isPackageError: boolean;
-  readonly reason: string;
-  readonly message: string;
-  readonly milliseconds: number;
-};
-
-/**
- What the program prints: each step fills the fields it is about.
- */
-export type PostingReport = {
-  readonly outcomes?: readonly PostOutcome[];
-  /**
-   For each withdrawal the last notification was asked for: nothing, or the message of what was thrown.
-   */
-  readonly withdrawals?: readonly string[];
-  readonly libraryMappedAfterImport?: boolean;
-  readonly libraryMappedAfterPosting?: boolean;
-  readonly libraryTimes?: readonly number[];
-  readonly programTimes?: readonly number[];
-  readonly longestHoldUpMilliseconds?: number;
-  readonly postMilliseconds?: number;
-  readonly aliveAfterwards?: boolean;
-};
+import type {
+  EndWorkerJob,
+  JobNotification,
+  PostingJob,
+  PostingReport,
+  PostJob,
+  PostOutcome,
+  TakeTurnsJob,
+  WatchTimersJob,
+  WithdrawJob,
+} from './what-the-posting-program-is-asked-and-prints-fixture.ts';
 
 /**
  What a worker tells the thread that started it: the post has been handed to the library.
@@ -370,6 +277,11 @@ async function postAndWithdraw(asked: WithdrawJob,): Promise<void> {
     const { withdraw, } = await postWithdrawableNotification(notification,);
     withdraws.push(withdraw,);
   }
+  if (asked.tellOnceAnswered !== undefined)
+    await writeFile(
+      asked.tellOnceAnswered,
+      '',
+    );
   await untilGone(asked.withdrawOnceGone,);
   /**
    Withdraws the last.

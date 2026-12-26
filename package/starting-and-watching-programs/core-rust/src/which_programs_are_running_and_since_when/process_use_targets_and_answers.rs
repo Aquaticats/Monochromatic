@@ -35,6 +35,36 @@ pub const PROC_ROOT: &str = "/proc";
 pub const PROCESS_SCAN_CEILING: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// What:
+///  What counts as holding a file open for the question a scan is asked.
+/// Why:
+///   For a Git lock only a descriptor opened for writing is a holder:
+///  whoever makes the lock holds it open for writing,
+///  while a judge opens it read-only and must not count as a holder.
+///   For everything else (a person's file,
+///  a copy aside,
+///  a worktree,
+///  a build folder,
+///  a dataset)
+///  every open descriptor counts,
+///  read or write.
+///   There is no default,
+///  so every caller decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhoCountsAsHolder = 'anyone-with-it-open' | 'only-a-writer-of-a-lock';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WhoCountsAsHolder {
+    /// Every open descriptor holds the file,
+    /// read or write.
+    AnyoneWithItOpen,
+    /// Only a descriptor opened for writing holds the file:
+    /// a Git lock.
+    OnlyAWriterOfALock,
+}
+
+/// What:
 ///  What a scan looks for.
 /// Why:
 ///   A directory is matched by path because a record inside it may be opened under any name;
@@ -42,7 +72,7 @@ pub const PROCESS_SCAN_CEILING: std::time::Duration = std::time::Duration::from_
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UseTarget = { inside: string } | { file: { device: bigint; inode: bigint } };
+/// type UseTarget = { inside: string } | { file: { device: bigint; inode: bigint; who: WhoCountsAsHolder } };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UseTarget<'a> {
@@ -55,6 +85,8 @@ pub enum UseTarget<'a> {
         device: u64,
         /// Inode number of the file on that device.
         inode: u64,
+        /// Whether any open descriptor counts or only one opened for writing.
+        who: WhoCountsAsHolder,
     },
     /// An open descriptor on a file reached through this mount,
     /// named as `/proc/<pid>/fdinfo` names it.

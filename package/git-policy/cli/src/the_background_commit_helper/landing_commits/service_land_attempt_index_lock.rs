@@ -23,8 +23,10 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_values::TheAttempt;
 use crate::the_background_commit_helper::landing_commits::service_land_hold_a_batch::{
+    ARefusedBatch,
     DropTheBatch,
     drop_the_batch,
+    hold_the_batch,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::the_background_commit_helper::landing_commits::service_land_requests_whose_client_is_gone::{
@@ -33,6 +35,14 @@ use crate::the_background_commit_helper::landing_commits::service_land_requests_
 };
 use crate::the_background_commit_helper::landing_commits::service_land_take_index_lock::take_index_lock;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
+    OPEN_EXTENSION,
+    batch_path,
+};
+use crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes;
+use crate::the_background_commit_helper::landing_commits::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names;
+use std::path::PathBuf;
 use std::time::Instant;
 
 /// The index lock of one attempt,
@@ -86,7 +96,8 @@ pub(crate) fn hold_the_index_lock(
     //  for the branch move and the index build only, and a foreign holder is waited for while the work above is done,
     //  not before it. A lock that is not given up here (a refusal, a failure) is removed when it goes out of scope, and
     //  the index stays as it was.
-    let held: IndexLock = take_index_lock(
+    let lock_waited_from: Instant = Instant::now();
+    let held: IndexLock = match take_index_lock(
         &the.git,
         the.context.journal.as_path(),
         the.context.lock_ceiling,
@@ -96,7 +107,58 @@ pub(crate) fn hold_the_index_lock(
         &mut *the.timing,
         built.new.as_str(),
         the.scratch.as_str(),
-    )?;
+    ) {
+        Ok(taken) => taken,
+        // The owner's rule is that commits never fail: an index lock nothing proves gone keeps the commit,
+        //  which lands by itself once the lock is gone, rather than withdrawing it.
+        Err(failure) if failure == FailureCode::IndexInUse => {
+            let left: Wanted = take(
+                &mut the.outcomes,
+                &mut the.gone,
+                &the.landing,
+                the.announce,
+                the.requests.len(),
+            );
+            if left != Wanted::All {
+                drop_the_batch(&DropTheBatch {
+                    git: &the.git,
+                    context: the.context,
+                    repository: the.repository,
+                    seq: the.seq,
+                    intent: &built.intent,
+                    scratch: the.scratch.as_str(),
+                });
+                return match left {
+                    Wanted::None => Ok(TheIndexLock::Finish(Ok(std::mem::take(&mut the.outcomes)))),
+                    Wanted::Some | Wanted::All => Ok(TheIndexLock::Again),
+                };
+            }
+            let lock: PathBuf = lock_path_of(the.first.index.as_path());
+            let words: String = format!(
+                "the index lock {} stands in the way of the branch move, and nothing proves its owner alive or gone",
+                lock.display()
+            );
+            let refused: ARefusedBatch<'_> = ARefusedBatch {
+                git: &the.git,
+                context: the.context,
+                repository: the.repository,
+                first: the.first,
+                seq: the.seq,
+                intent: &built.intent,
+                scratch: the.scratch.as_str(),
+                new: built.new.as_str(),
+                reflog: &built.reflog,
+                locks: vec![lock],
+                words,
+                announce: the.announce,
+                timing: &mut *the.timing,
+                held_at: lock_waited_from,
+                requests: the.requests.len(),
+            };
+            return Ok(TheIndexLock::Finish(hold_the_batch(refused)));
+        }
+        Err(failure) => return Err(failure),
+    };
     let hold_began: Instant = Instant::now();
     // The worktree may have switched while the lock was awaited: the checked-out branch is read again with the lock held and
     //  before the ref moves, and a landing that no longer belongs to this worktree's head stops with nothing changed.
@@ -108,22 +170,18 @@ pub(crate) fn hold_the_index_lock(
         &the.first.reference,
     );
     if !matches!(still, Ok(true)) {
-        let _intent_removed =
-            std::fs::remove_file(crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
-                the.context.journal.as_path(),
-                the.seq,
-                crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION,
-            ));
-        crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes(
-            &built.intent,
+        let _intent_removed = std::fs::remove_file(batch_path(
+            the.context.journal.as_path(),
+            the.seq,
+            OPEN_EXTENSION,
+        ));
+        forget_what_a_batch_owes(&built.intent);
+        let _let_go = let_go_of_a_reference_only_while_it_names(
+            &the.git,
+            the.repository,
+            the.scratch.as_str(),
+            built.new.as_str(),
         );
-        let _let_go =
-            crate::the_background_commit_helper::landing_commits::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(
-                &the.git,
-                the.repository,
-                the.scratch.as_str(),
-                built.new.as_str(),
-            );
         return Ok(TheIndexLock::Finish(match still {
             Ok(_) => Ok(vec![Outcome::BranchMoved; the.requests.len()]),
             Err(code) => Err(code),

@@ -34,9 +34,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_i
 /// the words it answered with,
 /// and the one look that reads Git's evidence about the holder.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::{
-    COMMIT_NOT_MADE,
     Looked,
     Proved,
+    THE_WAIT_ENDS,
     earlier_commit_line,
     look_at_holder,
 };
@@ -63,8 +63,10 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::refresh_age;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
+    remove_if_unowned_recording_the_walk,
+};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::{
     Unheld,
-    remove_if_unheld_recording_the_walk,
     told_words,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
@@ -145,7 +147,7 @@ pub(crate) fn wait_and_place(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // removeIfUnheldRecordingTheWalk(platform, index, holdersWalked);
+        // removeIfUnownedRecordingTheWalk(platform, index, holdersWalked);
         // ```
         // What the reclaim of this round found: a stale lock another reclaimer holds (looked at again at the poll pace, because
         //  the end of a hold leaves no event in the directory), and a stale lock that is not removed here (told to the person).
@@ -198,7 +200,7 @@ pub(crate) fn wait_and_place(
                         // A lock that nothing holds and no Git lock PID file stands behind is removed (owner, 2026-11-07, "Service removes it"):
                         //  the check is made at the first look and at each repeat of the notice, as the evidence is, not at every wake.
                         if first || last_notice.elapsed() >= notice_every() {
-                            match remove_if_unheld_recording_the_walk(
+                            match remove_if_unowned_recording_the_walk(
                                 platform,
                                 index,
                                 &holders_walked,
@@ -291,7 +293,7 @@ pub(crate) fn wait_and_place(
                 lock,
                 looked.blocker.as_str(),
                 held_against_commits.as_secs(),
-                COMMIT_NOT_MADE,
+                THE_WAIT_ENDS,
             )));
             if let Some(earlier_wait) = already_waited {
                 announce.announce(Announce::Waiting(earlier_commit_line(

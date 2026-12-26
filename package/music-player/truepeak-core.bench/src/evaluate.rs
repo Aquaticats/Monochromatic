@@ -137,22 +137,66 @@ pub fn sampled_windows(
     let bins = &track.bin_peaks;
     let rate = f64::from(track.rate);
     // Each window covers the bins overlapping its frame span; take the loudest bin.
-    return placement
-        .starts
-        .iter()
-        .map(|&start| {
-            let begin_secs = start as f64 / rate;
-            let end_secs = (start + placement.window_frames) as f64 / rate;
-            let lo = (begin_secs / track.bin_seconds).floor() as usize;
-            let hi = ((end_secs / track.bin_seconds).ceil() as usize).min(bins.len());
-            let window_peak = bins
-                .get(lo..hi)
-                .unwrap_or(&[])
-                .iter()
-                .fold(0.0_f32, |peak, &bin| return peak.max(bin));
-            return f64::from(window_peak);
-        })
-        .collect();
+    // What:     `Vec::with_capacity(placement.starts.len())` reserves one float per
+    //           placed window; `f64` matches the returned peak vector.
+    // Why:      The loop below fills one sampled peak per window start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const peaks: number[] = [];
+    // ```
+    let mut peaks: Vec<f64> = Vec::with_capacity(placement.starts.len());
+    // What:     `for &start in &placement.starts` copies each window start frame.
+    // Why:      Convert each frame start to its bin slice and loudest bin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const start of placement.starts) {
+    // ```
+    for &start in &placement.starts {
+        let begin_secs = start as f64 / rate;
+        let end_secs = (start + placement.window_frames) as f64 / rate;
+        let lo = (begin_secs / track.bin_seconds).floor() as usize;
+        let hi = ((end_secs / track.bin_seconds).ceil() as usize).min(bins.len());
+        // What:     `let mut window_peak = 0.0_f32` starts the loudest-bin scan;
+        //           `f32` matches the stored bin peaks.
+        // Why:      Take the max over the window's bin slice without a fold closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let windowPeak = 0;
+        // ```
+        let mut window_peak = 0.0_f32;
+        // What:     `if let Some(slice) = bins.get(lo..hi)` borrows the optional slice
+        //           for bins `lo..hi`; an out-of-range range yields `None`.
+        // Why:      Bin slicing can miss the array near the track end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slice = bins.slice(lo, hi);
+        // ```
+        if let Some(slice) = bins.get(lo..hi) {
+            // What:     `for &bin in slice` copies each stored bin peak.
+            // Why:      Find the loudest bin inside the window.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const bin of slice) windowPeak = Math.max(windowPeak, bin);
+            // ```
+            for &bin in slice {
+                window_peak = window_peak.max(bin);
+            }
+        }
+        peaks.push(f64::from(window_peak));
+    }
+    // What:     `return peaks` hands the per-window peaks to the caller.
+    // Why:      Scoring and the feature dump both read this vector.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return peaks;
+    // ```
+    return peaks;
 }
 
 /// The largest sampled window peak (linear) of one long track.
@@ -165,9 +209,33 @@ fn sampled_max_peak(
     track: &Track,
     candidate: &Candidate,
 ) -> f64 {
-    return sampled_windows(track, *candidate)
-        .iter()
-        .fold(0.0_f64, |peak, &window| return peak.max(window));
+    let windows = sampled_windows(track, *candidate);
+    // What:     `let mut peak = 0.0_f64` starts the running maximum of window peaks.
+    // Why:      A loop replaces the fold closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let peak = 0;
+    // ```
+    let mut peak = 0.0_f64;
+    // What:     `for &window in &windows` copies each sampled window peak.
+    // Why:      The loudest window drives the probe gain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const window of windows) peak = Math.max(peak, window);
+    // ```
+    for &window in &windows {
+        peak = peak.max(window);
+    }
+    // What:     `return peak` hands the loudest window back.
+    // Why:      The caller computes the probe gain from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return peak;
+    // ```
+    return peak;
 }
 
 /// Score one candidate over every track in the corpus.

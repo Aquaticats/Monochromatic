@@ -309,10 +309,11 @@ run the real Git unchanged.
   and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
   entry about locks that cannot be proven stale):
   a commit,
-  a merge or a `git add` in the computer's first process and user namespaces that finds no process holding it removes it
-  and goes on,
-  and one it may not remove is waited for by a commit until the lock ceiling,
-   which then says which file it is and the command that removes it (`SPEC.md`,
+  a merge or a `git add` in the computer's first process and user namespaces that finds no living record naming it and
+  no live Git using this index holding it removes it and goes on,
+  and one it may not remove is waited for until the lock ceiling,
+  where a commit is held and not withdrawn,
+  and the words name the file and the command that removes it (`SPEC.md`,
   "Placement and its refusals").
   A killed service's lock with its whole marker is removed by the next landing only where a claim file can be placed;
   on such a file system the notice names the file to remove.
@@ -334,19 +335,36 @@ run the real Git unchanged.
   with one exception the owner chose (2026-11-07,
   "Service removes it"):
   an empty `index.lock` with no marker,
-  no Git lock PID file beside it and no process that a complete scan of every readable process finds with it open
+  no Git lock PID file naming a living process
+  (one that names nobody does not keep the lock),
+  no process that a complete scan of every readable process finds with it open,
+  and no live Git that uses this very index
   is removed,
   and what met it goes on:
   the service that waits for it lands the commit,
   and a forwarded command that writes the index (`git merge`,
   `git add` and the rest) asks the same proof once,
   before it waits or starts Git.
+  Only a live Git that uses this very index keeps the lock:
+  one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
+  or that holds the lock or a file directly in this Git directory open;
+  a Git of a linked worktree does not,
+  and neither does the commit service itself.
+  A descriptor keeps a lock only when it was opened for writing:
+  whoever makes a lock has it open for writing,
+  a reader of the lock is no holder,
+  and a descriptor record that cannot be read keeps nothing.
   A command that is already waiting does not ask again,
   because the proof reads every process's open files.
   The scan runs on Linux only,
   and its bound is `HOLDER_SCAN_TIME_BUDGET`;
   a scan that did not finish removes nothing.
-  The removal is journaled with the lock's device,
+  What cannot be read keeps nothing:
+  a process whose descriptors the scan may not read is counted as unreadable in the proof and does not keep the lock,
+  while a descriptor whose record names the lock and which the scan cannot identify still keeps it.
+  The removed lock and any PID file that named nobody are set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`,
+  and the removal is journaled with the lock's device,
   inode and size,
   and the person is told in the waiting notices,
   or by a forwarded command on its standard error.
@@ -362,7 +380,7 @@ run the real Git unchanged.
   and where it cannot read which namespaces it runs in,
   it leaves the lock.
   The service's removal for a commit does not ask this,
-  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file.
+  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
@@ -7698,10 +7716,14 @@ No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
 so the merge clears it on the commit service's proof of disuse
 (an empty lock with no marker,
-no Git lock PID file naming a process this table has,
-and no process a complete scan finds holding it) and goes on;
+no Git lock PID file naming a living process,
+no process a complete scan finds holding it,
+no live Git using this very index,
+and an unreadable process keeps nothing) and goes on;
 a lock that proof does not cover stays where it is,
 and so does one whose content is not empty.
+The removed lock and any PID file that named nobody are set aside in the common Git directory's
+`monochromatic-git-policy-cli/discarded/<stamp>` folder.
 A lock whose holder the wrapper's own record proves gone is cleared before the merge looks at it,
 by the pass the next section describes,
 so a merge does not wait for a process that a kill ended.
@@ -7852,7 +7874,7 @@ because that lock cannot release itself and nothing here may remove it.
 
 The pass runs before every wrapped command that may take a lock reaches Git,
 and again in the commit service before its landing waits for the index,
-so a commit is not withdrawn over a lock the wrapper can prove dead.
+so a commit is not held behind a lock the wrapper can prove dead.
 It reads the Git directories by their own entries,
 starts no Git and leaves the object store,
 logs,
@@ -8423,8 +8445,14 @@ hold until lock goes (Recommended)":
 the commit is written and kept on a side ref,
 the command exits `0`,
 says the branch has not moved yet and names the lock,
-and the next command that finds the lock gone moves the branch.
+and the branch moves once the lock is gone:
+while the worktree's service runs it settles the held record by itself,
+watching the lock and the branch,
+and a command in that worktree settles it otherwise.
 This is the answer to "Commits should never fail."
+The service makes no watch and looks at no lock while no held record stands,
+keeps itself alive while one stands,
+and retries a conflict or a state it cannot move only when the branch or a lock changed.
 No reference lock is removed,
 by this or by anything else,
 because no proof ties one to a Git that has ended.
@@ -8581,12 +8609,10 @@ because a command that resumes a commit cannot do what a command that makes one 
   which would have to be signed again by a program that may ask for a key,
   and no command starts a wait like that on its own.
 
-Nothing released such a commit's push:
-the command that made it had already ended,
-so no post-commit gate ran,
-and the line says so.
-The next commit or push from that branch carries the commit,
-and the held push notice says which commit waits for that.
+The service's settlement promotes the push record the landed commit owes and wakes the service's after-commit work,
+so the push goes out as after any landing.
+The command that made the commit had already ended when it was held,
+so no post-commit gate ran for it.
 
 One state still ends such a commit with `1`:
 the record of the hold cannot be written,
@@ -8754,11 +8780,10 @@ none is waited out or retried on the moved head yet:
   (a killed Git leaves one,
   and so does a live Git in another PID namespace,
   so the commit waits and the line says which number was read).
-  The commit is withdrawn,
-   kept on a side ref named in the message (`refs/cli-git/kept/<batch>`),
+  The commit is held and not withdrawn,
+  kept on a side ref named in the message,
   your staged changes stay staged,
-  and nothing lands later by itself;
-   run the commit again.
+  and the command names the lock and what it waits for.
 - The record of a held commit cannot be written,
   so a commit whose branch write a reference lock refuses cannot be made durable
   (see "A commit held behind a reference lock").
@@ -9649,13 +9674,14 @@ with `git log -1`,
 `git status` and the write named;
 the commit lands when the write returns.
 A lock holder is waited for until `LANDING_LOCK_CEILING` (1 minute),
+where a commit that meets a used lock is held and not withdrawn,
 the commit service's answer until `ANSWER_CEILING` (20 minutes),
 a start until `START_CEILING` (60 seconds),
 the service's hold for a forwarded `git add` until `SERVICE_HOLD_CEILING`
 (10 minutes),
 and a push whose connection is open and silent until `CONNECTED_PUSH_QUIET_WINDOW` (150 seconds,
 then the service's retry plan keeps it).
-At a bound on the commit path the request is withdrawn,
+At the other bounds on the commit path the request is withdrawn,
 the commit is kept on a side ref,
 and the command exits non-zero naming the blocker.
 A service that goes silent for five seconds is asked again.

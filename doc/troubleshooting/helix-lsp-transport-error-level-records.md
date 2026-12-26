@@ -468,6 +468,9 @@ whether to post is the owner's decision.
 
 #### Text to post
 
+**Posted on 2026-12-25** as [helix-editor/helix#16591](https://github.com/helix-editor/helix/issues/16591),
+word for word.
+
 ~~~md
 Title: Stopping a language server is logged as an error: `err: <- StreamClosed`
 

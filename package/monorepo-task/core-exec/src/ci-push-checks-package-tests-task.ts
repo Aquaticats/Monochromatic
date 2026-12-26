@@ -77,10 +77,14 @@ const FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
 //region The bounds of one task
 
 /**
- The longest one task of a package may run before it is stopped, so a test that never ends costs its own package and not
- the rest of the leg. The longest package of runs 51682254846 and 51688631828 took 825 s (`package/mvm/cli`).
+ The longest one part may run before it is stopped, so a test that never ends costs its own part and not the rest of the
+ leg. A part is one task of a package or one part of a package's unit test files, whose target is 8 minutes
+ (`PACKAGE_PART_TARGET_MILLISECONDS`). The slowest unit test file measured on GitHub's four-processor runners took 324 s,
+ and on a rented four-processor machine 376 s (`run-one-test-file-under-a-limit.ts` documents both). A part stopped at
+ 1,200 s ends well before the job's 75-minute limit and the leg's 30-minute start limit, and leaves a hung file inside a
+ part to the file limit the discovery program applies.
  */
-const TASK_LIMIT_MILLISECONDS = 1_200_000;
+export const PART_LIMIT_MILLISECONDS = 1_200_000;
 
 /**
  How many characters of one line are printed to the job log. The longest line of the legs that ran to their end in runs
@@ -173,7 +177,7 @@ export async function runStreamed({
   file,
   args,
   cwd,
-  limitMilliseconds = TASK_LIMIT_MILLISECONDS,
+  limitMilliseconds = PART_LIMIT_MILLISECONDS,
   heldOutputMilliseconds = HELD_OUTPUT_MILLISECONDS,
   environment = {},
 }: {
@@ -403,6 +407,26 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
   if (run.status !== 0) return `its test task ended with exit status ${String(run.status,)}`;
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'its test task ran no target';
+  return '';
+}
+
+/**
+ Why one part of a package's unit test files is red, or an empty string when it passed.
+
+ @param run - the part's status and output
+
+ @returns the reason, or an empty string
+
+ @example
+ ```ts
+ partRedReasonOf({ run: { status: 1, output: '' } }); // 'its part ended with exit status 1'
+ ```
+ */
+export function partRedReasonOf({ run, }: { readonly run: PackageTestRun; },): string {
+  if (run.stoppedAfterMilliseconds !== undefined) {
+    return `its part was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
+  }
+  if (run.status !== 0) return `its part ended with exit status ${String(run.status,)}`;
   return '';
 }
 

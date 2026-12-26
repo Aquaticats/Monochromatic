@@ -11,6 +11,15 @@
 //! refresh,
 //! and cluster construction live in `actor_page_listing.rs`.
 
+/// Import the page lookup result and flag.
+use super::PageLookup;
+/// Import the actor state these operations extend.
+use super::actor::ActorState;
+/// Import the read-ahead step type and screen span helper the screen lookup plans with.
+use super::read_ahead::{
+    ReadAheadStep,
+    screen_bounds,
+};
 /// Import the borrowed path type used by single-path lookups.
 use std::path::Path;
 /// Import the owned path type used by page lookups.
@@ -22,15 +31,6 @@ use truepeak_core::{
     Decision,
     PrivacyCacheListed,
 };
-/// Import the actor state these operations extend.
-use super::actor::ActorState;
-/// Import the read-ahead step type and screen span helper the screen lookup plans with.
-use super::read_ahead::{
-    ReadAheadStep,
-    screen_bounds,
-};
-/// Import the page lookup result and flag.
-use super::PageLookup;
 
 /// What:
 ///     `fn first_slot_of_pair(pair: (usize, usize)) -> usize` returns the page slot from a catalog page-and-row pair.
@@ -392,11 +392,14 @@ impl ActorState {
                         }
                     }
                     if screen && let Some(page_slot) = group_keys[group_index] {
-                        let mut page_rows: Vec<Option<(usize, usize)>> = Vec::with_capacity(members.len());
+                        let mut page_rows: Vec<Option<(usize, usize)>> =
+                            Vec::with_capacity(members.len());
                         for &position in members {
                             page_rows.push(pending[position].page_row);
                         }
-                        if let Some((screen_start, screen_end)) = screen_bounds(&page_rows, page_slot) {
+                        if let Some((screen_start, screen_end)) =
+                            screen_bounds(&page_rows, page_slot)
+                        {
                             let page_len: usize = self.pages.page(page_slot).rows.len();
                             planned_steps.extend(self.read_ahead.plan_visible(
                                 page_slot,
