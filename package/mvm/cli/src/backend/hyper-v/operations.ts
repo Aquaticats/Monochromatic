@@ -30,6 +30,7 @@ import {
 import {
   hostBackend,
 } from '../hosts/host-backend.ts';
+import { hyperVBaseOf, } from './base-image.ts';
 import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
@@ -87,21 +88,33 @@ export async function hyperVHostAlias({ host, }: { readonly host?: string; } = {
 }
 
 /**
- Path of the read-only base disk on the host, from this one place so the
- shared base lookup drops in here as one line.
+ Path of the read-only base disk on the host, from the base image maker or the
+ override the environment names for a throwaway base.
 
- @param args - host alias
+ @param args - host alias and optional progress sink
 
  @returns the base disk path on the host
  */
-export async function hyperVBaseDiskPath({ alias: _alias, }: { readonly alias: string; },): Promise<string> {
+export async function hyperVBaseDiskPath({
+  alias,
+  onLine = function ignore() {},
+}: {
+  readonly alias: string;
+  readonly onLine?: (line: string,) => void;
+},): Promise<string> {
   /**
    Override the environment names, empty text when unset.
    */
   const override = (process.env[HYPER_V_BASE_DISK_ENV] ?? '').trim();
   if (override !== '')
     return override;
-  return `${hostRootFolder('windows',)}\\bases\\ubuntu-24.04.vhdx`;
+  return await hyperVBaseOf({
+    host: {
+      alias,
+      backends: ['hyper-v',],
+    },
+    onLine,
+  },);
 }
 
 /**

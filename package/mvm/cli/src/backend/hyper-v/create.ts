@@ -12,7 +12,10 @@ import {
   access,
   chmod,
   mkdir,
+  mkdtemp,
   readFile,
+  rm,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -49,6 +52,7 @@ import {
   makerIdentityFirstActScript,
   powerShellSingleQuoted,
 } from './maker-identity.ts';
+import { uploadBaseFile, } from './base-image-host.ts';
 import {
   endHyperVMachine,
   HYPER_V_DATA_DIR_ENV,
@@ -382,71 +386,63 @@ async function writeHostBinary({
   readonly bytes: Uint8Array;
 },): Promise<void> {
   /**
-   Base64 text of the file.
+   Folder on the host receiving the file.
    */
-  const base64 = Buffer.from(bytes,)
-    .toString('base64',);
+  const folder = path.slice(
+    0,
+    Math.max(
+      path.lastIndexOf('\\',),
+      path.lastIndexOf('/',),
+    ),
+  );
   /**
-   Temporary base64 file beside the target.
+   Local scratch folder holding the bytes for one scp copy.
    */
-  const temp = `${path}.b64`;
-  /**
-   Chunk size keeping each standard input write small.
-   */
-  const chunkSize = 12_000;
-  for (let offset = 0; offset < base64.length; offset += chunkSize) {
-    /**
-     Chunk sent this turn.
-     */
-    const chunk = base64.slice(
-      offset,
-      offset + chunkSize,
+  await mkdir(
+    hyperVDataDir(),
+    {
+      mode: 0o700,
+      recursive: true,
+    },
+  );
+  const localFolder = await mkdtemp(join(
+    hyperVDataDir(),
+    'upload-',
+  ),);
+  try {
+    const localPath = join(
+      localFolder,
+      'file.bin',
+    );
+    await writeFile(
+      localPath,
+      bytes,
     );
     /**
-     Whether this chunk starts the temporary file.
+     What making the remote folder answered.
      */
-    const first = offset === 0;
-    /**
-     PowerShell appending this chunk.
-     */
-    const script = [
-      `$mvmPath = ${powerShellSingleQuoted(path,)}`,
-      '$mvmDir = Split-Path -Parent $mvmPath',
-      'New-Item -ItemType Directory -Force -Path $mvmDir | Out-Null',
-      `$mvmChunk = [Console]::In.ReadToEnd()`,
-      `$mvmTemp = ${powerShellSingleQuoted(temp,)}`,
-      first
-        ? '[System.IO.File]::WriteAllText($mvmTemp, $mvmChunk, [System.Text.Encoding]::ASCII)'
-        : '[System.IO.File]::AppendAllText($mvmTemp, $mvmChunk, [System.Text.Encoding]::ASCII)',
-    ]
-      .join('\n',);
-    // oxlint-disable-next-line no-await-in-loop -- chunks go in order
-    const part = await runHostPowerShell({
+    const made = await runHostPowerShell({
       alias,
-      input: chunk,
-      script,
+      deadlineMs: 60_000,
+      script: `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(folder,)} | Out-Null`,
     },);
-    if (part.status !== 0) {
-      throw new Error(`uploading ${path} on host ${alias} failed with status ${String(part.status,)}: ${part.stderr.trim()}`,);
+    if (made.status !== 0) {
+      throw new Error(`making ${folder} on host ${alias} failed with status ${String(made.status,)}: ${made.stderr.trim()}`,);
     }
+    await uploadBaseFile({
+      alias,
+      localPath,
+      remotePath: path.replaceAll('\\', '/',),
+    },);
   }
-  /**
-   PowerShell decoding the temporary file into the target.
-   */
-  const finish = await runHostPowerShell({
-    alias,
-    deadlineMs: 120_000,
-    script: [
-      `$mvmTemp = ${powerShellSingleQuoted(temp,)}`,
-      `$mvmPath = ${powerShellSingleQuoted(path,)}`,
-      '$mvmB64 = [System.IO.File]::ReadAllText($mvmTemp, [System.Text.Encoding]::ASCII)',
-      '[System.IO.File]::WriteAllBytes($mvmPath, [Convert]::FromBase64String($mvmB64))',
-      'Remove-Item -LiteralPath $mvmTemp -Force -ErrorAction SilentlyContinue',
-    ]
-      .join('\n',),
-  },);
-  if (finish.status !== 0) {
-    throw new Error(`decoding ${path} on host ${alias} failed with status ${String(finish.status,)}: ${finish.stderr.trim()}`,);
+  finally {
+    await rm(
+      localFolder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
   }
 }
 
@@ -471,7 +467,6 @@ export function createMachineScript({
   folder,
   machineName,
   memoryGiB,
-  pipeName,
   seedPath,
   vcpus,
 }: {
@@ -480,7 +475,6 @@ export function createMachineScript({
   readonly folder: string;
   readonly machineName: string;
   readonly memoryGiB: number;
-  readonly pipeName: string;
   readonly seedPath: string;
   readonly vcpus: number;
 },): string {
@@ -503,76 +497,9 @@ export function createMachineScript({
     'Set-VMFirmware -VMName $mvmVm.Name -BootOrder (Get-VMHardDiskDrive -VMName $mvmVm.Name)',
     'Set-VM -VMName $mvmVm.Name -AutomaticCheckpointsEnabled $false',
     `Set-VMMemory -VMName $mvmVm.Name -DynamicMemoryEnabled $false -StartupBytes ${memory}`,
-    `Set-VMComPort -VMName $mvmVm.Name -Number 1 -Path ${powerShellSingleQuoted(`\\\\.\\pipe\\${pipeName}`,)}`,
     'Write-Output ("MACHINE_ID " + $mvmVm.Id.ToString())',
   ]
     .join('\n',);
-}
-
-/**
- PowerShell that opens the serial pipe server, starts the machine, reads the
- line cloud-init writes with the guest's IPv4 address, writes that address into
- the attempt folder and prints `GUEST_IP <address>`.
-
- @param args - machine identifier, pipe name and attempt folder
-
- @returns PowerShell statements
- */
-export function startAndFindAddressScript({
-  folder,
-  machineId,
-  pipeName,
-}: {
-  readonly folder: string;
-  readonly machineId: string;
-  readonly pipeName: string;
-},): string {
-  return [
-    `$mvmPipe = New-Object System.IO.Pipes.NamedPipeServerStream(${powerShellSingleQuoted(pipeName,)}, [System.IO.Pipes.PipeDirection]::In)`,
-    '$mvmWait = $mvmPipe.BeginWaitForConnection($null, $null)',
-    `Start-VM -VM (Get-VM -Id ${powerShellSingleQuoted(machineId,)})`,
-    'if (-not $mvmWait.AsyncWaitHandle.WaitOne(60000)) { Write-Output \'NO_SERIAL\'; exit 1 }',
-    '$mvmPipe.EndWaitForConnection($mvmWait)',
-    '$mvmReader = New-Object System.IO.StreamReader($mvmPipe)',
-    '$mvmDeadline = (Get-Date).AddSeconds(150)',
-    '$mvmIp = \'\'',
-    'while ((Get-Date) -lt $mvmDeadline) {',
-    '  $mvmTask = $mvmReader.ReadLineAsync()',
-    '  while (-not $mvmTask.Wait(1000)) { if ((Get-Date) -ge $mvmDeadline) { break } }',
-    '  if (-not $mvmTask.IsCompleted) { break }',
-    '  $mvmLine = $mvmTask.Result',
-    '  if ($null -eq $mvmLine) { break }',
-    '  if ($mvmLine -match \'^MVM_IP (\\S+)\') { $mvmIp = $Matches[1]; break }',
-    '}',
-    'if ($mvmIp -eq \'\') { Write-Output \'NO_IP\'; exit 1 }',
-    `$mvmDir = ${powerShellSingleQuoted(folder,)}`,
-    '[System.IO.File]::WriteAllText(("$mvmDir\\guest-ip.txt"), $mvmIp)',
-    'Write-Output ("GUEST_IP " + $mvmIp)',
-  ]
-    .join('\n',);
-}
-
-/**
- Reads the guest address a start script printed.
-
- @param stdout - script output
-
- @returns guest IPv4 address
-
- @throws Error when the output names no address
- */
-export function parseGuestAddress(stdout: string,): string {
-  for (const line of stdout.split('\n',)) {
-    /**
-     Trimmed line.
-     */
-    const trimmed = line.trim();
-    if (trimmed.startsWith('GUEST_IP ',)) {
-      return trimmed.slice('GUEST_IP '.length,)
-        .trim();
-    }
-  }
-  throw new Error(`starting the machine printed no guest address: ${stdout.trim()}`,);
 }
 
 /**
@@ -692,9 +619,14 @@ export async function createHyperVMachine({
    */
   const folder = hyperVMachineFolder({ name, },);
   /**
-   Read-only base disk path on the host, from the one place.
+   Read-only base disk path on the host, from the base image maker.
    */
-  const baseDiskPath = await hyperVBaseDiskPath({ alias, },);
+  const baseDiskPath = await hyperVBaseDiskPath({
+    alias,
+    onLine: function say(line,) {
+      rl.info(line,);
+    },
+  },);
   /**
    Disk path inside the folder.
    */
@@ -707,10 +639,6 @@ export async function createHyperVMachine({
    Machine name Hyper-V shows.
    */
   const machineName = `mvm-${name}`;
-  /**
-   Serial pipe name on the host.
-   */
-  const pipeName = `${machineName}-serial`;
   /**
    Host's Default Switch gateway and prefix.
    */
@@ -765,7 +693,6 @@ export async function createHyperVMachine({
           folder,
           machineName,
           memoryGiB,
-          pipeName,
           seedPath,
           vcpus,
         },),

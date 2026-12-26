@@ -84,6 +84,7 @@ export {
 export {
   HYPER_V_SSH_READY_MILLISECONDS,
   HyperVRelayEndedError,
+  RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,
   guestAddressOf,
   guestCommandLine,
   guestSshCommand,
@@ -93,6 +94,7 @@ export {
   hyperVPushFile,
   hyperVStreamExec,
   machinePrivateKeyPath,
+  parseRelayListening,
   readyNoteOf,
   relayScript,
   runGuestSsh,

@@ -32,7 +32,6 @@ import type { HostNoteReady, } from '../hosts/host-note.ts';
 import {
   HYPER_V_GUEST_SSH_COMMAND_ENV,
   hyperVHostAlias,
-  powerShellEncodedCommand,
   readHyperVNotes,
   runHostPowerShell,
 } from './operations.ts';
@@ -62,20 +61,26 @@ const SSH_READY_POLL_MILLISECONDS = 1_000;
 const DEFAULT_EXEC_DEADLINE_MILLISECONDS = 3_600_000;
 
 /**
- Port range the relay listens on in the host's loopback, tried in order until one
- binds.
+ Milliseconds a relay bounds its own connection attempt to the guest: the guest
+ may still be booting, and the client waiting on the relay must not hang.
  */
-const RELAY_PORT_START = 40_000;
+export const RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS = 1_500;
 
 /**
- How many ports the relay tries before giving up.
+ Milliseconds a relay with no connection stays alive before ending itself, so a
+ relay left by a died caller does not stand forever.
  */
-const RELAY_PORT_COUNT = 50;
+const RELAY_IDLE_EXIT_MILLISECONDS = 30_000;
 
 /**
  Milliseconds a relay starts within before it is taken as unready.
  */
 const RELAY_START_MILLISECONDS = 20_000;
+
+/**
+ How many times a relay start is tried before giving up.
+ */
+const RELAY_START_ATTEMPTS = 3;
 
 //endregion Constants
 
@@ -158,8 +163,7 @@ export async function guestAddressOf({
   readonly name: string;
 },): Promise<string> {
   /**
-   Address the create's start script wrote into the attempt folder from the
-   guest's own serial line.
+   Address the create wrote into the attempt folder from the seed it made.
    */
   const text = await readHostText({
     alias,
@@ -181,39 +185,169 @@ export async function guestAddressOf({
 //region Relay
 
 /**
- PowerShell that listens on one loopback port and pipes every connection to the
- guest's SSH port until it is ended.
+ The relay PowerShell program: a listener on an operating-system-chosen loopback
+ port that serves every client on its own task, bounds each guest connect to
+ {@link RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS}, and drops a connection when
+ either side goes away.
 
- @param args - guest address and port the relay listens on
+ @param args - guest address, guest port, connect limit and idle limit
 
  @returns PowerShell text
  */
 export function relayScript({
+  connectTimeoutMilliseconds = RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,
   guestAddress,
   guestPort = 22,
-  relayPort,
+  idleExitMilliseconds = RELAY_IDLE_EXIT_MILLISECONDS,
 }: {
+  readonly connectTimeoutMilliseconds?: number;
   readonly guestAddress: string;
   readonly guestPort?: number;
-  readonly relayPort: number;
+  readonly idleExitMilliseconds?: number;
 },): string {
+  /**
+   C# relay class compiled into the PowerShell host once per relay.
+   */
+  const csharp = `public static class MvmRelay
+{
+    private static int activeConnections = 0;
+    private static long lastActivityTicks = System.DateTime.UtcNow.Ticks;
+    private static readonly int ConnectTimeoutMilliseconds = ${String(connectTimeoutMilliseconds,)};
+    private static readonly long IdleExitTicks = System.TimeSpan.FromMilliseconds(${String(idleExitMilliseconds,)}).Ticks;
+
+    public static int Run(string guestAddress, int guestPort)
+    {
+        System.Net.Sockets.TcpListener listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
+        System.Console.WriteLine("RELAY_LISTENING " + port + " " + pid);
+        System.Console.Out.Flush();
+        System.Threading.Interlocked.Exchange(ref lastActivityTicks, System.DateTime.UtcNow.Ticks);
+        while (true)
+        {
+            if (listener.Pending())
+            {
+                System.Net.Sockets.TcpClient client = listener.AcceptTcpClient();
+                System.Threading.Interlocked.Increment(ref activeConnections);
+                System.Threading.Interlocked.Exchange(ref lastActivityTicks, System.DateTime.UtcNow.Ticks);
+                System.Threading.Tasks.Task.Run(() => HandleAsync(client, guestAddress, guestPort));
+            }
+            else
+            {
+                long idleTicks = System.DateTime.UtcNow.Ticks - System.Threading.Interlocked.Read(ref lastActivityTicks);
+                if (System.Threading.Volatile.Read(ref activeConnections) <= 0 && idleTicks > IdleExitTicks)
+                {
+                    break;
+                }
+                System.Threading.Thread.Sleep(20);
+            }
+        }
+        listener.Stop();
+        return 0;
+    }
+
+    private static async System.Threading.Tasks.Task HandleAsync(System.Net.Sockets.TcpClient client, string guestAddress, int guestPort)
+    {
+        System.Net.Sockets.TcpClient guest = null;
+        try
+        {
+            guest = new System.Net.Sockets.TcpClient();
+            System.Threading.Tasks.Task connectTask = guest.ConnectAsync(guestAddress, guestPort);
+            System.Diagnostics.Stopwatch waited = System.Diagnostics.Stopwatch.StartNew();
+            while (!connectTask.IsCompleted)
+            {
+                if (waited.ElapsedMilliseconds >= ConnectTimeoutMilliseconds)
+                {
+                    try { guest.Close(); } catch { }
+                    return;
+                }
+                try
+                {
+                    if (client.Client.Poll(0, System.Net.Sockets.SelectMode.SelectRead) && client.Client.Available == 0)
+                    {
+                        try { guest.Close(); } catch { }
+                        return;
+                    }
+                }
+                catch
+                {
+                    try { guest.Close(); } catch { }
+                    return;
+                }
+                await System.Threading.Tasks.Task.Delay(25).ConfigureAwait(false);
+            }
+            if (connectTask.IsFaulted || connectTask.IsCanceled || !guest.Connected)
+            {
+                return;
+            }
+            System.Net.Sockets.NetworkStream clientStream = client.GetStream();
+            System.Net.Sockets.NetworkStream guestStream = guest.GetStream();
+            System.Threading.Tasks.Task toGuest = CopyAsync(clientStream, guestStream);
+            System.Threading.Tasks.Task toClient = CopyAsync(guestStream, clientStream);
+            await System.Threading.Tasks.Task.WhenAny(toGuest, toClient).ConfigureAwait(false);
+        }
+        catch { }
+        finally
+        {
+            try { client.Close(); } catch { }
+            if (guest != null) { try { guest.Close(); } catch { } }
+            System.Threading.Interlocked.Decrement(ref activeConnections);
+            System.Threading.Interlocked.Exchange(ref lastActivityTicks, System.DateTime.UtcNow.Ticks);
+        }
+    }
+
+    private static async System.Threading.Tasks.Task CopyAsync(System.Net.Sockets.NetworkStream from, System.Net.Sockets.NetworkStream to)
+    {
+        byte[] buffer = new byte[16384];
+        while (true)
+        {
+            int read;
+            try { read = await from.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false); }
+            catch { return; }
+            if (read <= 0) { return; }
+            try { await to.WriteAsync(buffer, 0, read).ConfigureAwait(false); }
+            catch { return; }
+        }
+    }
+}`;
+  /**
+   C# source as base64, so the PowerShell program carries no here-string and
+   stays short enough to pass through the remote command.
+   */
+  const sourceBase64 = Buffer.from(
+    csharp,
+    'utf8',
+  )
+    .toString('base64',);
   return [
-    `$mvmListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, ${String(relayPort,)})`,
-    '$mvmListener.Start()',
-    'Write-Output ("RELAY_LISTENING " + ' + String(relayPort,) + ')',
-    'while ($true) {',
-    '  $mvmClient = $mvmListener.AcceptTcpClient()',
-    '  try {',
-    `    $mvmGuest = [System.Net.Sockets.TcpClient]::new(${powerShellSingleQuoted(guestAddress,)}, ${String(guestPort,)})`,
-    '    $mvmClientStream = $mvmClient.GetStream()',
-    '    $mvmGuestStream = $mvmGuest.GetStream()',
-    '    $mvmToGuest = $mvmClientStream.CopyToAsync($mvmGuestStream)',
-    '    $mvmToClient = $mvmGuestStream.CopyToAsync($mvmClientStream)',
-    '    [System.Threading.Tasks.Task]::WaitAny(@($mvmToGuest, $mvmToClient)) | Out-Null',
-    '  } catch { } finally { try { $mvmClient.Close() } catch { } try { if ($mvmGuest) { $mvmGuest.Close() } } catch { } }',
-    '}',
+    "$ErrorActionPreference = 'Stop'",
+    `$mvmSource = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${sourceBase64}'))`,
+    'Add-Type -TypeDefinition $mvmSource',
+    `[void][MvmRelay]::Run(${powerShellSingleQuoted(guestAddress,)}, ${String(guestPort,)})`,
   ]
     .join('\n',);
+}
+
+/**
+ What one relay's first line names: its loopback port and its host process
+ number.
+
+ @param stdout - relay standard output so far
+
+ @returns port and process number, or absent when the line has not arrived
+ */
+export function parseRelayListening(stdout: string,): { readonly port: number; readonly pid: number; } | undefined {
+  /**
+   Match of the relay listening line.
+   */
+  const match = /^RELAY_LISTENING (\d+) (\d+)\s*$/mu.exec(stdout,);
+  if (match === null)
+    return undefined;
+  return {
+    pid: Number(match[2],),
+    port: Number(match[1],),
+  };
 }
 
 /**
@@ -235,10 +369,39 @@ export type HyperVRelay = AsyncDisposable & {
    */
   readonly port: number;
   /**
+   Process number of the relay on the host.
+   */
+  readonly pid: number;
+  /**
    Host alias.
    */
   readonly alias: string;
 };
+
+/**
+ Ends one relay process on the host that this call started, by the process
+ number its own first line named.
+
+ @param args - host alias and relay process number
+ */
+async function stopRemoteRelay({
+  alias,
+  pid,
+}: {
+  readonly alias: string;
+  readonly pid: number;
+},): Promise<void> {
+  try {
+    await runHostPowerShell({
+      alias,
+      deadlineMs: 10_000,
+      script: `$mvmRelay = Get-Process -Id ${String(pid,)} -ErrorAction SilentlyContinue; if ($null -ne $mvmRelay) { Stop-Process -Id ${String(pid,)} -Force -ErrorAction SilentlyContinue }`,
+    },);
+  }
+  catch (error: unknown) {
+    l.debug(`stopping relay process ${String(pid,)} on host ${alias} failed: ${error instanceof Error ? error.message : String(error,)}`,);
+  }
+}
 
 /**
  Starts one relay session on the host and waits until it reports listening.
@@ -259,21 +422,14 @@ export async function startRelay({
    */
   const [program, ...leading] = hostSshCommand();
   /**
-   Last error a port try answered.
+   Last error an attempt answered.
    */
   let lastError: Error | undefined;
-  for (let offset = 0; offset < RELAY_PORT_COUNT; offset += 1) {
+  for (let attempt = 1; attempt <= RELAY_START_ATTEMPTS; attempt += 1) {
     /**
-     Port this try asks for.
+     Script this attempt runs.
      */
-    const port = RELAY_PORT_START + offset;
-    /**
-     Script this try runs.
-     */
-    const script = relayScript({
-      guestAddress,
-      relayPort: port,
-    },);
+    const script = relayScript({ guestAddress, },);
     /**
      Child holding the relay session.
      */
@@ -290,17 +446,22 @@ export async function startRelay({
         'powershell',
         '-NoProfile',
         '-NonInteractive',
-        '-EncodedCommand',
-        powerShellEncodedCommand(script,),
+        '-Command',
+        '-',
       ],
       {
         stdio: [
-          'ignore',
+          'pipe',
           'pipe',
           'pipe',
         ],
       },
     );
+    child.stdin.on(
+      'error',
+      function ignored() {},
+    );
+    child.stdin.end(script,);
     /**
      Whether this child still lives.
      */
@@ -334,24 +495,27 @@ export async function startRelay({
       },
       );
     /**
-     When this try's wait ends.
+     When this attempt's wait ends.
      */
     const startedAt = Date.now();
     /**
-     Whether this port reported listening.
+     Port and pid once the relay reported listening.
      */
-    let listening = false;
+    let listening: { readonly port: number; readonly pid: number; } | undefined;
     while ((Date.now() - startedAt) < RELAY_START_MILLISECONDS) {
-      if (stdout.includes('RELAY_LISTENING',)) {
-        listening = true;
+      listening = parseRelayListening(stdout,);
+      if (listening !== undefined)
         break;
-      }
       if (!running)
         break;
       // oxlint-disable-next-line no-await-in-loop -- bounded wait for the relay's own line
       await wait(50,);
     }
-    if (listening) {
+    if (listening !== undefined) {
+      /**
+       The relay process this call started.
+       */
+      const relayPid = listening.pid;
       return {
         alias,
         async [Symbol.asyncDispose](): Promise<void> {
@@ -363,20 +527,25 @@ export async function startRelay({
             child.kill('SIGKILL',);
             await wait(200,);
           }
+          await stopRemoteRelay({
+            alias,
+            pid: relayPid,
+          },);
         },
         alive: function alive() {
           return running;
         },
-        port,
+        pid: relayPid,
+        port: listening.port,
       };
     }
     if (running) {
       child.kill('SIGKILL',);
       await wait(100,);
     }
-    lastError = new Error(`relay on port ${String(port,)} did not listen: ${stderr.trim()}${stdout.trim()}`,);
+    lastError = new Error(`relay did not listen: ${stderr.trim()}${stdout.trim()}`,);
   }
-  throw new Error(`could not start a relay to the guest on host ${alias}: ${lastError?.message ?? 'no port answered'}`,);
+  throw new Error(`could not start a relay to the guest on host ${alias}: ${lastError?.message ?? 'no answer'}`,);
 }
 
 //endregion Relay
@@ -609,6 +778,7 @@ export function sshConnectionFailedText(stderr: string,): boolean {
     'Connection closed by remote host',
     'Connection reset by',
     'Broken pipe',
+    'Connection timed out during banner exchange',
     'stdio forwarding failed',
     'channel 0: open failed',
     'client_loop: send disconnect',
@@ -726,42 +896,54 @@ export async function waitForHyperVSshReady({
    Local private key of the machine.
    */
   const keyPath = machinePrivateKeyPath(name,);
-  while ((Date.now() - startedAt) < HYPER_V_SSH_READY_MILLISECONDS) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
-      const guestAddress = await guestAddressOf({
-        alias,
-        folder,
-        name,
-      },);
-      // oxlint-disable-next-line no-await-in-loop -- one relay per probe
-      await using relay = await startRelay({
-        alias,
-        guestAddress,
-      },);
-      // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
-      const probe = await runGuestSsh({
-        alias,
-        guestTarget: `${HYPER_V_GUEST_USER}@${guestAddress}`,
-        keyPath,
-        relay,
-        remoteCommand: 'true',
-      },);
-      if (probe.exitCode === 0) {
-        rl.debug(`machine ${name} answered SSH after ${String(Date.now() - startedAt,)} ms`,);
-        return;
+  /**
+   One relay reused for every probe of this wait, started once an address stands.
+   */
+  let relay: HyperVRelay | undefined;
+  try {
+    while ((Date.now() - startedAt) < HYPER_V_SSH_READY_MILLISECONDS) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
+        const guestAddress = await guestAddressOf({
+          alias,
+          folder,
+          name,
+        },);
+        if (relay === undefined) {
+          // oxlint-disable-next-line no-await-in-loop -- one relay per wait
+          relay = await startRelay({
+            alias,
+            guestAddress,
+          },);
+        }
+        // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
+        const probe = await runGuestSsh({
+          alias,
+          guestTarget: `${HYPER_V_GUEST_USER}@${guestAddress}`,
+          keyPath,
+          relay,
+          remoteCommand: 'true',
+        },);
+        if (probe.exitCode === 0) {
+          rl.debug(`machine ${name} answered SSH after ${String(Date.now() - startedAt,)} ms`,);
+          return;
+        }
+        lastReason = probe.stderr.toString('utf8',)
+          .trim()
+          || `ssh exited with status ${String(probe.exitCode,)}`;
       }
-      lastReason = probe.stderr.toString('utf8',)
-        .trim()
-        || `ssh exited with status ${String(probe.exitCode,)}`;
+      catch (error: unknown) {
+        lastReason = (error instanceof Error) ? error.message : String(error,);
+      }
+      // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
+      await wait(SSH_READY_POLL_MILLISECONDS,);
     }
-    catch (error: unknown) {
-      lastReason = (error instanceof Error) ? error.message : String(error,);
-    }
-    // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
-    await wait(SSH_READY_POLL_MILLISECONDS,);
+    throw new Error(`machine ${name} on host ${alias} did not answer SSH within ${String(HYPER_V_SSH_READY_MILLISECONDS,)} ms: ${lastReason}`,);
   }
-  throw new Error(`machine ${name} on host ${alias} did not answer SSH within ${String(HYPER_V_SSH_READY_MILLISECONDS,)} ms: ${lastReason}`,);
+  finally {
+    if (relay !== undefined)
+      await relay[Symbol.asyncDispose]();
+  }
 }
 
 //endregion Readiness
