@@ -281,6 +281,8 @@ and `--pull` brings a file back byte for byte from the guest:
 the guest script runs as root through `sudo` because the shared checkout and metrics live below `/root`,
 and the login account is the Ubuntu cloud image's `ubuntu` without a password.
 `--vcpus` and `--memory` reach `create` as they do for any Hyper-V machine,
+a Linux machine's child disk is made with the shared default Linux disk size (`DEFAULT_LINUX_DISK_GIB`,
+50 GiB) so its root filesystem grows past the 3.5 GB base on first boot,
 and a machine that would take more than half the memory programs could have on the host is refused with `create`'s own numbers.
 Every machine `run-commit` makes carries the scheduled deadline task that ends it on the Windows computer,
 with the same one-day end as the rented providers,

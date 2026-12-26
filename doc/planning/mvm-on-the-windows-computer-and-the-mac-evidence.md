@@ -2919,3 +2919,107 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   destroyed the machine at 28.3 s and ended with status 130.
   No machine,
   note or deadline task of that name remained.
+
+### Fixed disk size and real runs of 2026-12-26 20:11 to 20:28
+
+**Written by Claude**,
+unapproved and non-final.
+Measured from this worktree on 2026-12-26 against `x13-win`,
+with `MVM_HOSTS_FILE` naming a copy of the owner's hosts file,
+`MVM_HYPER_V_DATA_DIR` pointing into the run's own scratch for the machine keys,
+and `XDG_RUNTIME_DIR` a short path of the run's own.
+
+- First machine made with the new child disk size (New-VHD with -Differencing,
+  -ParentPath and -SizeBytes from the shared DEFAULT_LINUX_DISK_GIB):
+  `create hyper-v-run-commit-df --vcpus 2 --memory 2` answered SSH in 18.7 s;
+  `exec hyper-v-run-commit-df -- df -h /` printed
+  `/dev/sda1 48G 1.6G 46G 4% /`, so cloud-init grew the root filesystem by
+  itself and the seed needs no growpart setting;
+  `destroy` ended it in 3 s.
+- `run-commit --prefix hyper-v-run-commit -- 'uname -a; git log -1 --format=%h; ls package | head'`:
+  run start 20:12:31.255,
+  create call 20:12:33.382 (2.1 s of local preflight),
+  deadline task 20:12:43.095,
+  SSH ready 20:12:53.864 (22.6 s after the start,
+  20.5 s after the create call),
+  command finished 20:15:07.209 (133.3 s after SSH was ready),
+  destroy began there and the machine was gone 20:15:10.120 (2.9 s),
+  exit 0;
+  stdout printed the Linux uname,
+  commit `f4dd1ea4`,
+  and `ls package`.
+- `run-commit --prefix hyper-v-run-commit --pull /root/run-commit-pull-check.txt -- ...`:
+  run start 20:21:59.351,
+  create call 20:22:03.403,
+  deadline task 20:22:13.164,
+  SSH ready 20:22:23.446 (24.1 s after the start,
+  20.0 s after the create call),
+  command started 20:24:24 and printed `wall=1798316665.859`,
+  the run report said setup 144.66 s,
+  command 0.00 s,
+  longest setup part:
+  checkout 120.57 s,
+  destroy began 20:24:30.359 and the machine was gone 20:24:33.369;
+  `run-commit-pull-check.txt` came back with the 11 bytes `pull-check\n`,
+  equal byte for byte to what the guest wrote.
+  The earlier run of the same pull failed before this fix:
+  `reading /root/run-commit-pull-check.txt ... failed with status 1:
+  bash: line 1: /root/run-commit-pull-check.txt: Permission denied`,
+  because the guest's login shell applied the input redirect before `sudo`;
+  the pull now names the file to `sudo --non-interactive -- cat -- <path>`.
+- `run-commit --prefix hyper-v-run-commit -- 'sleep 300'` with `SIGINT`
+  in the middle of the command:
+  run start 20:25:27.175,
+  create call 20:25:29.394,
+  deadline task 20:25:39.493,
+  SSH ready 20:25:50.007 (22.8 s after the start,
+  20.6 s after the create call),
+  SIGINT arrived 20:28:08.482 (after the checkout and inside the command),
+  destroy began at once and the machine was gone 20:28:12.216 (3.7 s),
+  exit 130;
+  no machine,
+  note or deadline task of it remained.
+- Linter,
+  type check and the Hyper-V tests (including the new
+  `-SizeBytes` test and all 5 `run-commit` port cases) ran green on one rented
+  Beam machine kept for the loop:
+  `Found 0 warnings and 0 errors`;
+  `[PASS] hyper-v.unit.test.ts: 9 tests` and
+  `[PASS] run-commit.unit.test.ts: 5 tests`.
+  With `-SizeBytes` and `cat --` reverted on that machine,
+  the new disk test and
+  the pull test failed:
+  `expected '# mvm-hyper-v-create\nNew-Item -ItemT…' to include '-SizeBytes 50GB'`
+  and `AssertionError: expected false to equal true`.
+- Why the fetch and checkout took about 120 s:
+  on a machine of the same base,
+  a plain
+  `git clone --depth 1 --branch feat/mvm-cli-run-commit-on-the-windows-computer`
+  took 2 min 2.7 s:
+  it received 59407 objects,
+  a 272.15 MiB pack,
+  at about 2.5 to 3 MiB/s,
+  then resolved 8267 deltas and updated 58138 files.
+  The wait is the download over the Windows computer's Default Switch
+  (about 3 MiB/s),
+  not unpacking;
+  the unpack and checkout follow in seconds.
+- After the real runs,
+  the whole mvm suite ran once on the same rented Beam machine
+  (`//package/mvm/cli:test.unit`,
+  369 s):
+  483 test files passed and 4 failed.
+  One was ours,
+  `src/run-commit.unit.test.ts`'s refusal sentence,
+  which still expected the old list without `hyper-v`;
+  that expectation was changed to name `hyper-v` in commit `ac4fc4f6a83`
+  (not re-run after it).
+  The other three fail on that rented machine without this branch's changes:
+  `gcloud-cachyos-plain` (`bash: line 14: zstd: command not found`),
+  `destroy-says-which-step-stopped` (`ENOENT` in its fixture) and
+  `move-images-into-the-cache-folder` (`expected [] to have a length of 1`).
+- After all runs the host showed only the owner's machine,
+  no `mvm-*` scheduled task and the root folders `base`,
+  `notes` and `winapp`;
+  `mvm --backend hyper-v list` answered `no VMs found`,
+  and the rented Beam machine `hyper-v-run-commit` was destroyed.

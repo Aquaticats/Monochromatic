@@ -5,9 +5,6 @@ package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.Track
 
-/** Separator between the segments of a display path. */
-private const val SEPARATOR: Char = '/'
-
 /**
  * What:     the layout of one page. `IntArray` is `Int32Array`; `Array<String>?` may be null. [rowTracks] is the
  *           load-order index of each track row in the order the list shows them, and [headingPositions] the place of
@@ -120,13 +117,13 @@ internal class PageLayout(
 /** The heading a track of a folder page stands under: the folders between the top one and the file, or empty. */
 private fun headingOf(path: String): String {
     /** Separator after the top folder. */
-    val first: Int = path.indexOf(SEPARATOR)
+    val first: Int = path.indexOf(PATH_SEPARATOR_CHAR)
     /** Separator before the file name. */
-    val last: Int = path.lastIndexOf(SEPARATOR)
+    val last: Int = path.lastIndexOf(PATH_SEPARATOR_CHAR)
     if (first == last) {
         return ""
     }
-    return path.substring(first + 1, last).split(SEPARATOR).fold("") { prefix, segment ->
+    return path.substring(first + 1, last).split(PATH_SEPARATOR).fold("") { prefix, segment ->
         joinDisplayPath(prefix, segment)
     }
 }
@@ -151,7 +148,7 @@ private fun isPlainPath(path: String): Boolean {
     /** Where the segment being read begins. */
     var start = 0
     for (end in 0..path.length) {
-        if (end == path.length || path[end] == SEPARATOR) {
+        if (end == path.length || path[end] == PATH_SEPARATOR_CHAR) {
             /** Characters in the segment. */
             val length: Int = end - start
             if (length == 0 || (length <= 2 && path[start] == '.' && path[end - 1] == '.')) {
@@ -189,16 +186,16 @@ internal fun pageLayoutOf(indices: IntArray, names: List<String>): PageLayout {
             return layoutByFolderIndex(indices, names)
         }
         if (place == 0) {
-            loose = path.indexOf(SEPARATOR) < 0
+            loose = path.indexOf(PATH_SEPARATOR_CHAR) < 0
         }
         if (loose) {
             continue
         }
         /** Characters up to and with the last separator. */
-        val folderEnd: Int = path.lastIndexOf(SEPARATOR) + 1
+        val folderEnd: Int = path.lastIndexOf(PATH_SEPARATOR_CHAR) + 1
         // Neighbours mostly share their folder, which then needs no new text.
         /** Whether this track sits in the folder of the one before. */
-        val sameFolder: Boolean = previousPath.lastIndexOf(SEPARATOR) + 1 == folderEnd &&
+        val sameFolder: Boolean = previousPath.lastIndexOf(PATH_SEPARATOR_CHAR) + 1 == folderEnd &&
             path.regionMatches(0, previousPath, 0, folderEnd)
         if (!sameFolder) {
             /** Heading text of this folder. */

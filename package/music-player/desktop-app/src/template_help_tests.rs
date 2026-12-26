@@ -95,7 +95,7 @@ fn help_follows_the_caret_into_the_innermost_call() {
 fn help_description_of_a_duration_is_the_seconds_sentence() {
     let found = help_at("$tf(", 4, &track_template_fields());
     let expected = template_function("tf")
-        .map(|definition| return definition.parameters[0].description.clone());
+        .map(|definition| return definition.parameters[0].description.to_string());
     assert_eq!(found.map(|help| return help.description), expected);
 }
 

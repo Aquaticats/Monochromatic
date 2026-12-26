@@ -466,7 +466,7 @@ await describe({
               return JSON.parse(line,) as { readonly remoteCommand: string; };
             },);
           expect(calls.some(function rootCat(call) {
-            return call.remoteCommand.includes('sudo --non-interactive -- cat',);
+            return call.remoteCommand.includes(`sudo --non-interactive -- cat -- '/root/result.bin'`,);
           },),).toBe(true,);
           await port.destroyMachine({
             name: 'pull',

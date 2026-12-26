@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 14:32 (UTC-05:00).
+State of 2026-12-26 15:53 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -25,17 +25,20 @@ Left of it:
 - The released file on the owner's phone,
   once it is plugged in again.
 
-## The first alpha is out
+## Two alphas are out
 
-[0.2.1-alpha.1](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.1),
-published on 2026-12-26 at 10:24;
-[the record](../runbook/release-the-music-player.md) says what was checked.
-It carries two fixes since 0.2.0,
-which also belong into the changelog of the next plain version:
+[0.2.1-alpha.2](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.2),
+published on 2026-12-26 at 15:49,
+follows the first of 10:24;
+[the records](../runbook/release-the-music-player.md) say what was checked.
+What they changed since 0.2.0 also belongs into the changelog of the next plain version:
 
 - Windows ejects a stick at the first try,
   also while its songs are measured.
+- Windows runs the player's sound ahead of ordinary programs.
 - macOS asks for no keychain password at the first start after an update.
+- The Android app no longer asks for the place in the song while its screen is not visible.
+- The Android app leaves a file with a blank name out of the list.
 
 ## Before a change lands
 
@@ -65,30 +68,36 @@ and 4 lost their mend in a later change.
 
 - Closed:
   what is released and in use on a computer,
-  what concerns tests and tools,
+  what concerns tests,
+  tools,
+  documents and inner code,
   and what no longer applies.
+- Open until a release with the mend is in use:
+  the priority of the sound thread on Windows (6263),
+  a log line when the desktop's message bus is missing (2970),
+  the Android app's questions for the position (3073) and its songs with a blank name (5112).
+  All four are in 0.2.1-alpha.2.
 - Open until release 0.2.0 is on the owner's phone:
-  the mended ones of the Android app
+  the mended ones of the Android app from before
   (each has a comment of 2026-12-16 that says what was mended).
-- On `main` since 2026-12-26 and in no release yet:
-  the priority of the sound thread on Windows (issue 6263),
-  the window's code,
-  the checks that drive the window,
-  the documents and the design pages' checks.
-- Being mended,
+- Left as they are,
+  because nobody meets them and the mend would be more code than it saves:
+  3759,
+  5178,
+  5175 and 5222 (**Written by Claude**).
+- Being worked on,
   each on its own branch:
-  the Android app
-  (it asks for the position only while it is visible),
-  its tests,
-  the desktop app.
-- The unit tests of the Android app take 12 to 14 minutes at GitHub.
-  Two branches shorten that:
+  the analysis scripts of the peak measuring (5397 and 3844),
+  and two ways to shorten the Android app's unit tests,
+  which take 12 to 14 minutes at GitHub
+  ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
   four test processes with a smaller heap,
+  which stays off `main` until a memory test that failed once is explained,
   and the Rust parts of the build kept from one run to the next.
   The CI session adds the cache entry when it is told the task names,
-  the outputs and the size
-  ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
-- Issues 1083 and 1064 wait for a run of `package/debounced-folder-watch/core-rust`'s tests on a Mac.
+  the outputs and the size.
+- A desktop change waits for others and then runs on Windows and the Mac together with them:
+  a minute on a Mac costs ten units of the month's 250,000 on Namespace.
 - Left open and not started:
   70 issues that ask to replace patterns (regular expressions) with other code,
   66 of them in pages and tools of the design.

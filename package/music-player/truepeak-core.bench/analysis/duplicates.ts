@@ -10,9 +10,14 @@ import {
   gainErrors,
   loadTracks,
   quantile
-} from './corpus.mjs';
+} from './corpus.ts';
+import {
+  budgetBinCount,
+  evenIndices,
+  zoomProbe as sharedZoomProbe
+} from './probe.ts';
 
-//region Constants: policy budget mirrors analysis/final.mjs; detection thresholds per task.
+//region Constants: policy budget mirrors analysis/final.ts; detection thresholds per task.
 const SHORT_MAX = 90;
 const CEILING_DB = -1;
 const TOO_LOUD = 0.5;
@@ -39,7 +44,7 @@ const FRAC_NEAR = 0.8;
 const OFFSET_SCAN_BINS = 5;
 /** How many of the largest duplicate groups to list. */
 const TOP_GROUPS = 10;
-/** Margins to evaluate, matching the final.mjs frontier-zoom rows. */
+/** Margins to evaluate, matching the final.ts frontier-zoom rows. */
 const MARGINS = [
   0.4,
   0.5
@@ -404,83 +409,7 @@ spreadLine({
 });
 //endregion
 
-//region Zoom probe machinery, copied from analysis/final.mjs with coverage as a parameter.
-
-/** Evenly spaced pass-1 bin indices at `coverage` of `n` bins. */
-function evenIndices({
-  n,
-  coverage
-}) {
-  const count = Math.max(
-    1,
-    Math.round(coverage * n)
-  );
-  const span = n - 1;
-  const out = new Set();
-  for (let index = 0; index < count; index += 1) {
-    out.add(count <= 1 ? Math.floor(span / 2) : Math.round((index / (count - 1)) * span));
-  }
-  return out;
-}
-
-/** Binary max-heap of bin indices ordered by bin value. */
-function makeHeap(bins) {
-  const h = [];
-  function less(
-    a,
-    b
-  ) { return bins[a] < bins[b]; }
-  function push(i) {
-    h.push(i);
-    let c = h.length - 1;
-    while (c > 0) {
-      const p = (c - 1) >> 1;
-      if (less(
-        h[p],
-        h[c]
-      )) {
-        [h[p], h[c]] = [
-          h[c],
-          h[p]
-        ];
-        c = p;
-      } else break;
-    }
-  }
-  function pop() {
-    const top = h[0];
-    const last = h.pop();
-    if (h.length > 0) {
-      h[0] = last;
-      let p = 0;
-      for (;;) {
-        const l = (2 * p) + 1;
-        const r = l + 1;
-        let m = p;
-        if ((l < h.length) && less(
-          h[m],
-          h[l]
-        )) m = l;
-        if ((r < h.length) && less(
-          h[m],
-          h[r]
-        )) m = r;
-        if (m === p) break;
-        [h[p], h[m]] = [
-          h[m],
-          h[p]
-        ];
-        p = m;
-      }
-    }
-    return top;
-  }
-  return {
-    push,
-    pop,
-    size: () => h.length
-  };
-}
+//region Zoom probe machinery, using the shared heap and placement.
 
 /** Frontier-zoom probe of one track at per-track total coverage `cTotal`. */
 function zoomProbe({
@@ -489,35 +418,22 @@ function zoomProbe({
 }) {
   const {bins} = track;
   const n = bins.length;
-  const budgetBins = Math.max(
-    1,
-    Math.floor(cTotal * n)
-  );
-  const decoded = new Uint8Array(n);
-  const heap = makeHeap(bins);
-  let used = 0;
-  let peak = 0;
-  function decode(i) {
-    decoded[i] = 1;
-    used += 1;
-    if (bins[i] > peak) peak = bins[i];
-    heap.push(i);
-  }
-  for (const i of evenIndices({
-    n,
-    coverage: PASS1_COVERAGE
-  })) {
-    if (used >= budgetBins) break;
-    decode(i);
-  }
-  while ((used < budgetBins) && (heap.size() > 0)) {
-    const i = heap.pop();
-    if ((i > 0) && (!decoded[i - 1])
-      && (used < budgetBins)) decode(i - 1);
-    if ((i < (n
-      - 1)) && (!decoded[i + 1])
-      && (used < budgetBins)) decode(i + 1);
-  }
+  const budgetBins = budgetBinCount({
+    binCount: n,
+    coverage: cTotal
+  });
+  const {
+    peak,
+    used
+  } = sharedZoomProbe({
+    bins,
+    pass1: evenIndices({
+      binCount: n,
+      coverage: PASS1_COVERAGE,
+      unique: true
+    }),
+    budgetBins
+  });
   return {
     peak,
     usedSecs: used * track.binSecs

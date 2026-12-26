@@ -149,6 +149,7 @@ export function renderAndroidLibrariesSection({
   },);
   return renderNoticeSection({
     section: {
+      // The Android app's ThirdPartyLicensesAssetTask checks this heading prefix; android-section.unit.test.ts pins it.
       heading: `Android libraries (${String(artifacts.length,)} artifacts)`,
       entries,
     },

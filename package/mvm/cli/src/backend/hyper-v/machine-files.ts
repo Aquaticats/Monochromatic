@@ -192,7 +192,7 @@ export async function hyperVPullFile({
     alias,
     name,
     note,
-    remoteCommand: asRoot ? `sudo --non-interactive -- cat < ${quoted}` : `cat < ${quoted}`,
+    remoteCommand: asRoot ? `sudo --non-interactive -- cat -- ${quoted}` : `cat < ${quoted}`,
   },);
   if (answer.exitCode !== 0) {
     throw new Error(`reading ${guestPath} from machine ${name} failed with status ${String(answer.exitCode,)}: ${answer.stderr
