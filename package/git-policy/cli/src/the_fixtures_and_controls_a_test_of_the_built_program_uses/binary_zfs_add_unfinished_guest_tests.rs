@@ -258,7 +258,7 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     first
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "marker-published")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", held.as_os_str());
-    let first_child: Child = spawn_owned(&mut first).expect("the add starts");
+    let mut first_child: Child = spawn_owned(&mut first).expect("the add starts");
     fixture.serve_the_real_handler_until("the marker hold", &|| {
         return held.with_extension("waiting").exists();
     });

@@ -88,7 +88,7 @@ fn kill_a_held_copies_fill(
         )
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
-    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let mut child: Child = spawn_owned(&mut command).expect("the add starts");
     let first: String =
         fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
     fixture.save_and_commit_the_proof_retry_file(
