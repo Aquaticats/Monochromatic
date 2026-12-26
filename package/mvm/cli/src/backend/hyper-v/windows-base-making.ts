@@ -37,7 +37,10 @@ import {
   markReadOnlyOnHost,
 } from './base-image-host.ts';
 import { runHostPowerShell, } from './operations.ts';
-import { probeWindowsBaseRightsScript, storeWindowsBaseCredentialsScript, } from './windows-base-scripts.ts';
+import {
+  probeWindowsBaseRightsScript,
+  storeWindowsBaseCredentialsScript,
+} from './windows-base-scripts.ts';
 import { buildWindowsBaseScript, } from './windows-base-build-script.ts';
 import {
   finishWindowsBaseScript,
@@ -158,8 +161,12 @@ export async function makeWindowsBase({
     throw new Error('the image registry has no Windows evaluation image entry',);
   if (spec.osFamily !== 'windows')
     throw new Error('the image registry has no Windows evaluation image entry',);
-  if (spec.integrity.algorithm !== 'sha256')
-    throw new Error(`the Windows evaluation image uses a digest mvm cannot check: ${spec.integrity.algorithm}`,);
+  /**
+   Digest the evaluation image's registry entry records.
+   */
+  const integrity = spec.integrity;
+  if (integrity.algorithm !== 'sha256')
+    throw new Error(`the Windows evaluation image uses a digest mvm cannot check: ${integrity.algorithm}`,);
   /**
    Path of the kept evaluation ISO on the host.
    */
@@ -177,6 +184,10 @@ export async function makeWindowsBase({
    Whether the base stood whole with its record.
    */
   const standing = { record: false, };
+  /**
+   Giving back of everything this attempt owns, run when this function leaves
+   before the base stood with its record.
+   */
   await using givenBack = {
     async [Symbol.asyncDispose](): Promise<void> {
       if (standing.record)
@@ -239,7 +250,11 @@ export async function makeWindowsBase({
     throw new Error(`the Windows base on host ${alias} needs an SSH session that can mount the evaluation ISO and run DISM: status ${String(rights.status,)}: ${rights.stderr
       .trim()}`,);
   }
-  if (!rights.stdout.includes('RIGHTS_OK',)) {
+  /**
+   Standard output the rights probe printed.
+   */
+  const rightsStdout = rights.stdout;
+  if (!rightsStdout.includes('RIGHTS_OK',)) {
     throw new Error(`the Windows base on host ${alias} needs an SSH session that can mount the evaluation ISO and run DISM: ${rights.stderr
       .trim()}`,);
   }
@@ -256,14 +271,14 @@ export async function makeWindowsBase({
    */
   const buildScriptBytes = new TextEncoder()
     .encode(
-      buildWindowsBaseScript({
-        answerPath: paths.answerPath,
-        diskPath: paths.diskPath,
-        efiFolder: paths.efiFolder,
-        isoPath,
-        windowsFolder: paths.windowsFolder,
-        workFolder: paths.workFolder,
-      },),
+    buildWindowsBaseScript({
+      answerPath: paths.answerPath,
+      diskPath: paths.diskPath,
+      efiFolder: paths.efiFolder,
+      isoPath,
+      windowsFolder: paths.windowsFolder,
+      workFolder: paths.workFolder,
+    },),
     );
   await (await import('./create-local-files.ts',)).writeHostBinary({
     alias,
@@ -292,7 +307,11 @@ export async function makeWindowsBase({
     throw new Error(`building the Windows base disk on host ${alias} failed with status ${String(built.status,)}: ${built.stderr
       .trim()}`,);
   }
-  if (!built.stdout.includes('BUILD_OK',)) {
+  /**
+   Standard output the build script printed.
+   */
+  const builtStdout = built.stdout;
+  if (!builtStdout.includes('BUILD_OK',)) {
     throw new Error(`building the Windows base disk on host ${alias} printed no BUILD_OK: ${built.stderr
       .trim()}`,);
   }
@@ -352,7 +371,11 @@ export async function makeWindowsBase({
   if (shutdown.status !== 0) {
     onLine(`the installed guest on host ${alias} did not shut down cleanly within ${String(WINDOWS_GUEST_SHUTDOWN_SECONDS,)} s; the finish step turns the machine off`,);
   }
-  if (!shutdown.stdout.includes('GUEST_OFF',)) {
+  /**
+   Standard output the shutdown script printed.
+   */
+  const shutdownStdout = shutdown.stdout;
+  if (!shutdownStdout.includes('GUEST_OFF',)) {
     onLine(`the installed guest on host ${alias} did not confirm its stop within ${String(WINDOWS_GUEST_SHUTDOWN_SECONDS,)} s; the finish step turns the machine off`,);
   }
   onLine(`about to remove the temporary machine in ${paths.machineFolder}, move ${paths.diskPath} to ${finalPath}, and delete the work folder ${paths.workFolder} on host ${alias}`,);
@@ -392,7 +415,11 @@ export async function makeWindowsBase({
     throw new Error(`keeping the Windows base password on host ${alias} failed with status ${String(stored.status,)}: ${stored.stderr
       .trim()}`,);
   }
-  if (!stored.stdout.includes('CREDENTIALS_STORED',)) {
+  /**
+   Standard output the credentials script printed.
+   */
+  const storedStdout = stored.stdout;
+  if (!storedStdout.includes('CREDENTIALS_STORED',)) {
     throw new Error(`keeping the Windows base password on host ${alias} failed: ${stored.stderr
       .trim()}`,);
   }

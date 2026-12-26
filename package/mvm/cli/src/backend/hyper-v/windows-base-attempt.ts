@@ -164,6 +164,9 @@ export async function giveBackWindowsAttempt({
     parts: ['mvm-windows-clean.ps1',],
     root: folder,
   },);
+  /**
+   Removal of the cleanup script, run when this function leaves.
+   */
   await using removedCleanupScript = {
     async [Symbol.asyncDispose](): Promise<void> {
       try {
@@ -185,10 +188,10 @@ export async function giveBackWindowsAttempt({
      */
     const cleanScriptBytes = new TextEncoder()
       .encode(
-        cleanWindowsBaseAttemptScript({
-          paths,
-          root: folder,
-        },),
+      cleanWindowsBaseAttemptScript({
+        paths,
+        root: folder,
+      },),
       );
     await (await import('./create-local-files.ts',)).writeHostBinary({
       alias,
@@ -203,8 +206,12 @@ export async function giveBackWindowsAttempt({
       deadlineMs: 300_000,
       path: cleanScriptPath,
     },);
+    /**
+     Standard output the cleanup script printed.
+     */
+    const cleanedStdout = cleaned.stdout;
     if ((cleaned.status !== 0)
-      || (!cleaned.stdout.includes('CLEAN_DONE',))) {
+      || (!cleanedStdout.includes('CLEAN_DONE',))) {
       onLine(`cleaning the Windows base attempt on host ${alias} did not finish with status ${String(cleaned.status,)}: ${cleaned.stderr
         .trim()}`,);
     }

@@ -466,7 +466,10 @@ function optionalMakingString({
   /**
    Value the record holds at that field.
    */
-  const value: unknown = Reflect.get(parsed, field,);
+  const value: unknown = Reflect.get(
+    parsed,
+    field,
+  );
   return ((typeof value) === 'string') ? value : '';
 }
 
