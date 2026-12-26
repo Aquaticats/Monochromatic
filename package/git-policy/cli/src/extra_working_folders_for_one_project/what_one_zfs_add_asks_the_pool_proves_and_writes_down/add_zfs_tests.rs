@@ -522,13 +522,11 @@ fn a_second_property_beside_the_allowed_one_is_a_finding() {
             "fn made() {{\n    {THE_ONE_ALLOWED_PROPERTY_LINE}\n    properties.add_str(OTHER_PROPERTY, value);\n}}\n"
         ),
     )];
-    let holding: Vec<HoldingLine> = lines_calling_one_of(
-        planted.as_slice(),
-        THE_PROPERTY_LIST_THAT_IS_NOT_BUILT,
-    )
-    .into_iter()
-    .filter(|held| return held.line != THE_ONE_ALLOWED_PROPERTY_LINE)
-    .collect();
+    let holding: Vec<HoldingLine> =
+        lines_calling_one_of(planted.as_slice(), THE_PROPERTY_LIST_THAT_IS_NOT_BUILT)
+            .into_iter()
+            .filter(|held| return held.line != THE_ONE_ALLOWED_PROPERTY_LINE)
+            .collect();
     let unexplained: Vec<String> = lines_no_entry_excuses(holding.as_slice(), MAY_HOLD);
     assert_eq!(unexplained.len(), 1, "{unexplained:?}");
     assert!(unexplained[0].contains("OTHER_PROPERTY"), "{unexplained:?}");

@@ -189,10 +189,9 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     steps: &Steps<'_>,
     facts: &CloneObjectFacts,
 ) -> Result<(), StepRefusal> {
-    let Some(failure) = the_clones_mountpoint_failure(
-        facts,
-        steps.route.container_dataset.as_str(),
-    ) else {
+    let Some(failure) =
+        the_clones_mountpoint_failure(facts, steps.route.container_dataset.as_str())
+    else {
         return Ok(());
     };
     // What: the clone's name quoted for a shell, because the two reads the sentence prints name it as an operand.

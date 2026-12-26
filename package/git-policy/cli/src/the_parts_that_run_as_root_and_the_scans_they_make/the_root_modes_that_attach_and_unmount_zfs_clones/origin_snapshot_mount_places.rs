@@ -41,7 +41,8 @@ pub(super) const TAG: &str = "originSnapshotMount";
 
 /// The test-only stop switch that ends the handler right after the snapshot mount and before its record and receipt.
 #[cfg(feature = "test-only-switches")]
-pub(super) const ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ORIGIN_SNAPSHOT_STOP_AFTER";
+pub(super) const ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE: &str =
+    "CLI_GIT_TEST_ONLY_ORIGIN_SNAPSHOT_STOP_AFTER";
 
 /// Where one run keeps its private mount folders and records.
 #[derive(Clone, Debug)]
