@@ -219,7 +219,7 @@ fn first_mapped_focus_claimed() -> FirstMappedFocusClaimed {
 /// ```ts
 /// const WINDOW_READINESS_BOUND_MS = 1000;
 /// ```
-pub const WINDOW_READINESS_BOUND: Duration = Duration::from_secs(1);
+pub const WINDOW_READINESS_BOUND: Duration = Duration::ZERO;
 
 /// How often the compositor timer checks the accessibility readiness probe.
 ///
