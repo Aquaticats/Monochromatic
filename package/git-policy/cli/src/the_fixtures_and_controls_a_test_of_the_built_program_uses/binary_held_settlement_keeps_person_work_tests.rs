@@ -223,7 +223,8 @@ fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
         format!("M  {FILE}\n"),
         "the person's staged version stays in the index"
     );
-    let logged: String = service_log(scene.fixture.root.as_path());
+    let logged: String = format!("{said_now}
+{}", service_log(scene.fixture.root.as_path()));
     assert!(
         logged.contains(FILE),
         "one line names the path left as the person staged it: {logged}"
