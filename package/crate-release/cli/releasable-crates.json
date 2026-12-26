@@ -132,7 +132,8 @@
       "package/chromapm/cli/Cargo.toml",
       "package/before-enter/cli/Cargo.toml",
       "package/async-prompt/cli/Cargo.toml",
-      "package/secret-store/cli/Cargo.toml"
+      "package/secret-store/cli/Cargo.toml",
+      "package/duplicate-prose/cli/Cargo.toml"
     ],
     "checkBins": [],
     "lockDirs": [
@@ -154,7 +155,8 @@
       "package/pnpm-shadow/cli",
       "package/before-enter/cli",
       "package/async-prompt/cli",
-      "package/secret-store/cli"
+      "package/secret-store/cli",
+      "package/duplicate-prose/cli"
     ]
   },
   "monochromatic-dependency-catalog": {

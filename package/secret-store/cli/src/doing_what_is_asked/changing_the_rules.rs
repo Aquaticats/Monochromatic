@@ -48,8 +48,6 @@ use std::ffi::OsString;
 /// ```
 use std::io::{
     self,
-    BufRead,
-    BufReader,
     Read,
     Write,
 };
@@ -133,6 +131,7 @@ use crate::telling_the_person::lines_for_a_person::{
 /// ```
 use crate::doing_what_is_asked::{
     a_place_for_a_moment::a_place_for_a_moment,
+    asking_a_question::yes,
     becoming_the_administrator::{
         ThroughSudo,
         is_the_administrator,
@@ -582,38 +581,6 @@ fn what_is_different(
         lines.push(format!("+ {}", with_nothing_hidden(line)));
     }
     return lines;
-}
-
-/// What:
-/// Asks a question that is answered with yes or no.
-/// Why:
-/// It asks on the terminal itself.
-/// An answer that a program put into the input beforehand does not count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function yes(question: string): Promise<boolean>
-/// ```
-fn yes(question: &str) -> Result<bool, String> {
-    let mut terminal: File = match OpenOptions::new().read(true).write(true).open("/dev/tty") {
-        Ok(terminal) => terminal,
-        Err(problem) => return Err(format!("this needs a person at a terminal: {problem}")),
-    };
-    loop {
-        let mut typed: String = String::new();
-        let asked: io::Result<usize> = write!(terminal, "{question} (y or n) ")
-            .and_then(|()| return BufReader::new(&terminal).read_line(&mut typed));
-        match asked {
-            Ok(0) => return Ok(false),
-            Ok(_) => {}
-            Err(problem) => return Err(format!("the terminal cannot be read: {problem}")),
-        }
-        match typed.trim().to_ascii_lowercase().as_str() {
-            "y" | "yes" => return Ok(true),
-            "n" | "no" => return Ok(false),
-            _ => {}
-        }
-    }
 }
 
 /// What:

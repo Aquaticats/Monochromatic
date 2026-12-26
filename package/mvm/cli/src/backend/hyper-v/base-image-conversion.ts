@@ -54,7 +54,7 @@ const RAW_CONVERT_SPARSE_STEP = '4k';
 
  @example
  ```ts
- cloudImageUrl();
+ const imageUrl = cloudImageUrl(); // Ubuntu 24.04 amd64 cloud image address
  ```
  */
 export function cloudImageUrl(): string {
@@ -83,7 +83,9 @@ export function cloudImageUrl(): string {
 
  @example
  ```ts
- convertedBaseHere();
+ const { localPath, sha256 } = await convertedBaseHere({
+   cloudImage: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img',
+ });
  ```
  */
 export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: string; },): Promise<{

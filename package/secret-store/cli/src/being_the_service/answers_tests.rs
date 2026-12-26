@@ -39,6 +39,17 @@ use crate::being_the_service::a_service_for_tests::{
 };
 
 /// What:
+/// The usual master key of this computer.
+/// Why:
+/// The service for tests has only that one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { THIS_COMPUTER } from '../keeping_secrets_in_files/names_of_master_keys.ts';
+/// ```
+use crate::keeping_secrets_in_files::names_of_master_keys::THIS_COMPUTER;
+
+/// What:
 /// Whether a stand-in counts.
 /// Why:
 /// One test looks at the stand-ins that a shell gets.
@@ -342,6 +353,7 @@ fn the_state_is_told() {
         Answer::Status {
             version: env!("CARGO_PKG_VERSION").to_owned(),
             stand_ins: vec![String::from("SENT")],
+            master_keys: vec![String::from(THIS_COMPUTER)],
         }
     );
 }

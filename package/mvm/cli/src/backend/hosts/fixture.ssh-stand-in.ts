@@ -205,6 +205,15 @@ async function writeMessage({
 //region PowerShell emulation
 
 /**
+ One machine entry in a parsed alias world.
+ */
+type AliasVm = {
+  readonly gone?: boolean;
+  readonly address?: string;
+  readonly addresses?: readonly string[];
+};
+
+/**
  A parsed alias world.
  */
 type AliasWorld = {
@@ -214,9 +223,40 @@ type AliasWorld = {
   readonly execStderr?: string;
   readonly execStdout?: string;
   readonly mode?: string;
+  readonly vms?: Readonly<Record<string, AliasVm>>;
+  readonly neighbors?: readonly {
+    readonly mac?: string;
+    readonly address?: string;
+    readonly state?: string
+  }[];
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
 };
+
+/**
+ Keeps only string items of an unknown array value.
+
+ @param value - value to read
+
+ @returns string items, empty when the value is not an array
+ */
+function stringArrayOf(value: unknown,): readonly string[] {
+  if (!Array.isArray(value,))
+    return [];
+  /**
+   Items typed as unknown rather than any.
+   */
+  const items: readonly unknown[] = value;
+  /**
+   String items kept.
+   */
+  const strings: string[] = [];
+  for (const item of items) {
+    if ((typeof item) === 'string')
+      strings.push(item,);
+  }
+  return strings;
+}
 
 /**
  Whether a parsed value holds the json word.
@@ -277,6 +317,44 @@ async function readWorld({
      Mode when the file names a string.
      */
     const mode = ((typeof parsed.mode) === 'string') ? parsed.mode : undefined;
+    /**
+     Machines the alias world knows.
+     */
+    const vms = isJsonValue(parsed.vms)
+      ? Object.fromEntries(Object.entries(parsed.vms,)
+        .map(function vmEntry([id, value,],) {
+          /**
+           Entry as a JSON object, or an empty one when it is not.
+           */
+          const entry = isJsonValue(value,) ? value : {};
+          /**
+           Addresses the entry names.
+           */
+          const addresses = stringArrayOf(entry.addresses,);
+          return [
+            id,
+            {
+              ...((entry.gone === true) ? { gone: true, } : {}),
+              ...((typeof entry.address) === 'string' ? { address: entry.address, } : {}),
+              ...((addresses.length === 0) ? {} : { addresses, }),
+            },
+          ] as const;
+        },),)
+      : undefined;
+    /**
+     Neighbour entries the alias world holds.
+     */
+    const neighbors = Array.isArray(parsed.neighbors)
+      ? parsed.neighbors
+        .filter(isJsonValue,)
+        .map(function neighbor(entry: Readonly<Record<string, unknown>>,) {
+          return {
+            ...((typeof entry.address) === 'string' ? { address: entry.address, } : {}),
+            ...((typeof entry.mac) === 'string' ? { mac: entry.mac, } : {}),
+            ...((typeof entry.state) === 'string' ? { state: entry.state, } : {}),
+          };
+        },)
+      : undefined;
     return {
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
@@ -284,6 +362,8 @@ async function readWorld({
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...(mode === undefined ? {} : { mode, }),
+      ...(vms === undefined ? {} : { vms, }),
+      ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
     };
@@ -293,6 +373,62 @@ async function readWorld({
       throw error;
     return {};
   }
+}
+
+/**
+ Keeps only hexadecimal digits of text.
+
+ @param text - text to filter
+
+ @returns uppercase hexadecimal digits
+ */
+function hexDigitsOnly(text: string,): string {
+  /**
+   Hex digits kept so far.
+   */
+  const kept: string[] = [];
+  for (const character of text.toUpperCase()) {
+    if ('0123456789ABCDEF'.includes(character,))
+      kept.push(character,);
+  }
+  return kept.join('',);
+}
+
+/**
+ Reads a whole decimal number just after a marker in text.
+
+ @param text - text holding the marker and number
+
+ @param marker - text just before the number
+
+ @returns the number, or zero when no number follows
+ */
+function numberAfter({
+  marker,
+  text,
+}: {
+  readonly marker: string;
+  readonly text: string
+},): number {
+  /**
+   Start of the number.
+   */
+  const from = text.indexOf(marker,) + marker.length;
+  if (from < marker.length)
+    return 0;
+  /**
+   Digits read so far.
+   */
+  const digits: string[] = [];
+  for (const character of text.slice(
+    from,
+    from + 20
+  )) {
+    if (!'0123456789'.includes(character,))
+      break;
+    digits.push(character,);
+  }
+  return Number(digits.join('',),);
 }
 
 /**
@@ -1277,6 +1413,7 @@ async function runPowerShellScript({
   }
   if (script.includes('# mvm-base-remove',)) {
     /**
+     // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
      Base disk path the script names.
      */
     const file = quotedAfter({
@@ -1374,11 +1511,165 @@ async function runPowerShellScript({
       stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
     };
   }
+  if (script.includes('# mvm-guest-address')) {
+    /**
+     Folder the script writes the address into.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmDir = ',
+      script,
+    },);
+    /**
+     Machine identifier the script looks up.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Hardware address the script matches.
+     */
+    const machineMac = quotedAfter({
+      marker: '$mvmRawMac = (',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    /**
+     Machine entry when the world knows it.
+     */
+    const vm = world.vms?.[machineId];
+    if ((vm === undefined) || (vm.gone === true)) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'MACHINE_GONE\n',
+      };
+    }
+    /**
+     Hardware address normalized to the neighbour table's dashed form.
+     */
+    const raw = hexDigitsOnly(machineMac.toUpperCase(),);
+    /**
+     Address the machine itself carries, when the world names one.
+     */
+    let address = (typeof vm.address) === 'string' ? vm.address : undefined;
+    /**
+     Addresses the world names for this machine.
+     */
+    const addresses = vm.addresses ?? [];
+    /**
+     Next address the world names.
+     */
+    const [next,] = addresses;
+    if ((address === undefined) && ((typeof next) === 'string')) {
+      address = next;
+      /**
+       Remaining addresses after this lookup.
+       */
+      const remaining = addresses.slice(1,);
+      /**
+       Alias this lookup runs for.
+       */
+      const alias = process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '';
+      await writeFile(
+        join(
+          state,
+          `${alias}.json`,
+        ),
+        JSON.stringify({
+          ...world,
+          vms: {
+            ...world.vms,
+            [machineId]: {
+              ...vm,
+              addresses: remaining,
+            },
+          },
+        },),
+      );
+    }
+    if (address === undefined) {
+      for (const neighbor of world.neighbors ?? []) {
+        /**
+         Address of this neighbour entry.
+         */
+        const { address: neighborAddress, } = neighbor;
+        if ((hexDigitsOnly((neighbor.mac ?? '').toUpperCase(),)
+          === raw)
+          && ((neighbor.state ?? 'Reachable') !== 'Unreachable')
+          && ((typeof neighborAddress) === 'string')) {
+          address = neighborAddress;
+          break;
+        }
+      }
+    }
+    if (address === undefined) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'WAITING\n',
+      };
+    }
+    if (folder !== '') {
+      await mkdir(
+        folder,
+        { recursive: true, },
+      );
+      await writeFile(
+        join(
+          folder,
+          'guest-ip.txt',
+        ),
+        address,
+      );
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `ADDRESS ${address}\n`,
+    };
+  }
   if (script.includes('Get-CimInstance Win32_OperatingSystem',)) {
     return {
       status: 0,
       stderr: '',
       stdout: '4194304 8388608\n',
+    };
+  }
+  if (script.includes('Get-Process -Id') && script.includes('Stop-Process -Id')) {
+    /**
+     Process number the script stops.
+     */
+    const stopped = numberAfter({
+      marker: 'Stop-Process -Id ',
+      text: script,
+    },);
+    if (stopped > 0) {
+      await appendFile(
+        join(
+          state,
+          'relays.jsonl',
+        ),
+        `${JSON.stringify({
+          event: 'stop',
+          pid: stopped,
+        },)}\n`,
+      );
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
     };
   }
   if (script.includes('[IO.File]::Open(',)) {
@@ -2114,6 +2405,71 @@ async function main(): Promise<number> {
      What the script answered.
      */
     const result = await runShellScript({
+      home,
+      script,
+    },);
+    process.stdout
+      .write(result.stdout,);
+    process.stderr
+      .write(result.stderr,);
+    return result.status;
+  }
+  if ((parsed.remoteWords[0] === 'powershell')
+    && parsed.remoteWords
+      .includes('-Command',)
+    && (parsed.remoteWords[parsed.remoteWords
+      .indexOf('-Command',)
+      + 1] === '-')) {
+    /**
+     Script handed on standard input.
+     */
+    /**
+     Pieces handed on standard input.
+     */
+    const chunks: string[] = [];
+    process.stdin
+      .setEncoding('utf8',);
+    for await (const chunk of process.stdin) {
+      chunks.push(String(chunk,),);
+    }
+    /**
+     Script handed on standard input.
+     */
+    const script = chunks.join('',);
+    if (script.includes('# mvm-relay')) {
+      /**
+       Guest address the relay script names.
+       */
+      const address = quotedAfter({
+        marker: '[void][MvmRelay]::Run(',
+        script,
+      },);
+      /**
+       Loopback port this stand-in relay reports.
+       */
+      const port = 20_000 + (process.pid % 20_000);
+      await appendFile(
+        join(
+          state,
+          'relays.jsonl',
+        ),
+        `${JSON.stringify({
+          address,
+          event: 'start',
+          pid: process.pid,
+          port,
+        },)}\n`,
+      );
+      process.stdout
+        .write(`RELAY_LISTENING ${String(port,)} ${String(process.pid,)}
+`,);
+      await delay(SILENT_HOLD_MS,);
+      return 0;
+    }
+    /**
+     What the script answered.
+     */
+    const result = await runPowerShellScript({
       home,
       script,
     },);

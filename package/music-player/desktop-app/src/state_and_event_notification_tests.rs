@@ -31,7 +31,7 @@ use crate::unplayable_notification_bus_support::{
 };
 
 /// Waits this long at most for something a thread does.
-const PATIENCE: Duration = Duration::from_secs(5);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 
 fn identity() -> Identity {
     return Identity {

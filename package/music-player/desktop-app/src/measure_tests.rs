@@ -146,10 +146,10 @@ fn spawn_queue_measurement_populates_cache() {
     spawn_queue_measurement(sweep_job(vec![fixture.clone()], cache.clone()));
 
     let mut found: Option<Decision> = None;
-    // What:     `for _ in 0..100 { ... }`. Poll up to 100 times (~5s) for the entry.
-    //           `_` ignores the loop counter.
+    // What:     poll for the entry until it is there or the wait counts as a hang.
     // Why:      The sweep runs on another thread; wait for it without hanging forever.
-    for _ in 0..100 {
+    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    while std::time::Instant::now() < hang {
         if let Some(decision) = cache.get_path(&fixture) {
             found = Some(decision);
             break;
@@ -206,18 +206,18 @@ fn parallel_sweep_measures_every_track() {
     // Why:      The behaviour under test.
     spawn_queue_measurement(sweep_job(tracks.clone(), cache.clone()));
 
-    // What:     every track's fingerprint must become cached within the poll window.
+    // What:     every track's fingerprint must become cached before the wait counts as a hang.
     // Why:      Confirm no worker dropped a track and every upsert landed.
+    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     for track in &tracks {
-        let mut found = false;
-        for _ in 0..200 {
-            if cache.get_path(track).is_some() {
-                found = true;
-                break;
-            }
+        while cache.get_path(track).is_none() {
+            assert!(
+                std::time::Instant::now() < hang,
+                "track not measured: {}",
+                track.display()
+            );
             thread::sleep(Duration::from_millis(25));
         }
-        assert!(found, "track not measured: {}", track.display());
     }
 
     // What:     clean up the temp database + Turso sidecars.
@@ -1123,7 +1123,7 @@ fn wait_for_relock_gain(
     cache: &CacheHandle,
     path: &Path,
 ) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while std::time::Instant::now() < deadline {
         if cache.gain_of_path(path).is_some() {
             return;
@@ -1139,7 +1139,7 @@ fn wait_for_decisions(
     cache: &CacheHandle,
     paths: &[PathBuf],
 ) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         if paths
             .iter()
@@ -1210,7 +1210,7 @@ fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
     crate::peakcache::reset_listed_calls();
     controller.handle_command(crate::command::Command::Rescan);
     started_rx
-        .recv_timeout(Duration::from_secs(30))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the rescan's refresh sweep finished");
     let _ = cache.read_stats();
 
@@ -1327,7 +1327,7 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
     crate::peakcache::reset_listed_calls();
     controller.handle_command(crate::command::Command::Rescan);
     done_rx
-        .recv_timeout(Duration::from_secs(30))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the rescan's loading sweep finished");
     let expected_list: Vec<PathBuf> = expected_touched.iter().cloned().collect();
     wait_for_decisions(&cache, &expected_list);

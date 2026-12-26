@@ -37,12 +37,40 @@ mod noticing;
 /// The watchdog and the commands that end a wait.
 #[path = "drive_wait_watching.rs"]
 mod watching;
+/// What:
+///     `UpdateDelivery` is the trait that delivers one `Update` to the window;
+///     `callback_and_delivery` splits a controller callback into that delivery and an
+///     equivalent boxed callback;
+///     `is_wait_ended` tells a wait-ended `PlayerError` from others;
+///     `wait_ended_error` builds that `PlayerError`.
+/// Why:
+///     The engine and controller reach these through the `drive_wait` module to report a long
+///     wait and to treat a wait ended by a newer command as a normal interruption.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { UpdateDelivery, callbackAndDelivery, isWaitEnded, waitEndedError } from './drive_wait_noticing';
+/// ```
 pub(crate) use self::noticing::{
     UpdateDelivery,
     callback_and_delivery,
     is_wait_ended,
     wait_ended_error,
 };
+/// What:
+///     `CommandEnds` is the enum that says whether a command leaves a wait,
+///     ends an opening or
+///     ends a seek;
+///     `what_a_command_ends` is the table that answers it for one `Command`.
+/// Why:
+///     Senders ask before queueing a command so they end or count the running wait,
+///     and the
+///     worker asks when taking a command so the count goes down again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { CommandEnds, whatACommandEnds } from './drive_wait_watching';
+/// ```
 pub(crate) use self::watching::{
     CommandEnds,
     what_a_command_ends,
@@ -50,16 +78,66 @@ pub(crate) use self::watching::{
 
 /// Identifies one wait so an old finish cannot clear a newer wait.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct WaitTicket(u64);
+pub(crate) struct WaitTicket(
+    /// What:
+    ///     `u64` is the unsigned 64-bit whole number that numbers this ticket;
+    ///     siblings `u32` would wrap after about four billion waits and `i64` would waste a
+    ///     sign bit.
+    /// Why:
+    ///     `State::next_ticket` counts up for every wait,
+    ///     and the number must not repeat while
+    ///     an old finish could still be compared with a newer wait.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // type WaitTicket = number; // opaque counter
+    /// ```
+    u64,
+);
 
 /// What a registered wait is asking the drive.
 enum WaitKind {
     /// Opening a song;
     /// the held file is attached once it exists.
-    Preparing(Option<HeldFile>),
+    Preparing(
+        /// What:
+        ///     `Option<HeldFile>` is either the held file whose read is paused for this opening
+        ///     or `None` when the file is not attached yet.
+        ///     `HeldFile` keeps the open file and lets a wait be interrupted;
+        ///     sibling `Result<HeldFile, Error>` would carry a failure reason this wait does not
+        ///     report.
+        /// Why:
+        ///     Opening attaches the held file once it exists,
+        ///     and ending the wait must know
+        ///     which file to let go or interrupt.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // HeldFile | undefined
+        /// ```
+        Option<HeldFile>,
+    ),
     /// Seeking in a song that is already playing;
     /// the held file may be attached later.
-    Seeking(Option<HeldFile>),
+    Seeking(
+        /// What:
+        ///     `Option<HeldFile>` is either the held file of the song already playing whose seek
+        ///     is waiting on the drive,
+        ///     or `None` when no file is attached yet.
+        ///     `HeldFile` owns the open file and lets readers be interrupted;
+        ///     sibling `Result<HeldFile, Error>` would need an error value this wait does not
+        ///     produce.
+        /// Why:
+        ///     A seek in a playing song must interrupt its waiting readers when a newer command
+        ///     changes what is heard,
+        ///     and only the attached file can be interrupted.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // HeldFile | undefined
+        /// ```
+        Option<HeldFile>,
+    ),
 }
 
 /// What one wait knows.

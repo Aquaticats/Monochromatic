@@ -134,10 +134,10 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
         play: false,
     });
     opened
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the folder opens");
     engine.send(Command::SetPlaybackMode(PlaybackMode::Repeat));
-    held.recv_timeout(Duration::from_secs(10))
+    held.recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the engine thread is held");
     let started = Instant::now();
     engine.quit();
@@ -189,7 +189,7 @@ fn a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had() {
         play: false,
     });
     opened
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the folder opens");
     let started = Instant::now();
     engine.quit();
@@ -272,7 +272,7 @@ fn a_drive_that_hangs_in_one_read_ends_the_process_in_time() {
             play: false,
         });
         opened
-            .recv_timeout(Duration::from_secs(10))
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
             .expect("the folder opens");
         let track = root.join("tone.flac");
         std::fs::remove_file(&track).expect("the fixture is removed");
@@ -522,10 +522,10 @@ fn held_engine(root: &std::path::Path) -> (Engine, mpsc::Sender<()>) {
         play: false,
     });
     opened
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the folder opens");
     engine.send(Command::SetPlaybackMode(PlaybackMode::Repeat));
-    held.recv_timeout(Duration::from_secs(10))
+    held.recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the engine thread is held");
     return (engine, release);
 }
@@ -548,7 +548,7 @@ fn a_quit_from_outside_ends_the_app_when_the_window_does_not_leave_its_event_loo
         },
     );
     let saved = ended
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the app is ended");
     let _ = release.send(());
     assert_eq!(saved.source_root, Some(root));

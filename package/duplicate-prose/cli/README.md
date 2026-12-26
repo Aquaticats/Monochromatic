@@ -2,11 +2,17 @@
 
 Finds prose in tracked Markdown that says the same thing twice.
 
-This crate lists passages and embeds them:
-`duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line,
-and `duplicate-prose embed` leaves a Voyage vector for each passage in one SQLite file.
-Neighbour search,
-reranking and reports are not built yet.
+This crate lists passages,
+embeds them,
+and scores their nearest pairs with Voyage's rerankers:
+
+- `duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line.
+- `duplicate-prose embed` leaves a Voyage vector for each passage in one SQLite file.
+- `duplicate-prose score` scores the five nearest neighbours of each passage with `rerank-3-lite`
+  and scores pairs from 0.55 up again with `rerank-2.5` and the plan's instruction.
+
+Reports,
+groups and dismissals are not built yet.
 
 ## Run
 
@@ -28,6 +34,7 @@ so run:
 
 ```bash
 ./package/duplicate-prose/cli/target/release/duplicate-prose embed
+./package/duplicate-prose/cli/target/release/duplicate-prose score
 ```
 
 In an older terminal or from an agent,
@@ -35,43 +42,32 @@ start it through the `secret` command:
 
 ```bash
 secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose embed
+secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose score
 ```
 
-To see the missing-text count and estimated cost without a key or a request:
+To see the estimates without a key or a request:
 
 ```bash
 ./package/duplicate-prose/cli/target/release/duplicate-prose embed --estimate
+./package/duplicate-prose/cli/target/release/duplicate-prose score --estimate
 ```
 
-The estimate prints how many distinct passage texts have no vector,
+The embed estimate prints how many distinct passage texts have no vector,
 an estimated token count (one token per four Unicode characters,
 at least one per text),
 and the estimated US dollars from the model's table price.
+The score estimate prints the candidate pair count,
+the equal-text pair count,
+the pairs without a `rerank-3-lite` score,
+and estimated tokens and dollars for `rerank-3-lite`.
+It also prints the upper bound for `rerank-2.5` if every pair reached the threshold.
 The real token count in each answer's `usage.total_tokens` is what the cost row stores.
 The end of a real run prints the tokens and US dollars spent in that run.
 
 If `DUPLICATE_PROSE_VOYAGE_API_KEY` is missing,
-the error names both starts:
-`duplicate-prose embed` in a new terminal and `secret run -- duplicate-prose embed`.
-
-Voyage is called at `https://api.voyageai.com/v1/embeddings` with model `voyage-4-large`,
-1024 numbers,
-no `input_type`,
-and `truncation: false`.
-The value of `DUPLICATE_PROSE_VOYAGE_API_KEY` is sent unchanged as `authorization: Bearer <value>`.
-Its form is never checked and its value is never printed.
-When Voyage answers 401 or 403,
-the message gives the status and leaves the answer text out.
-A 401 message names both causes:
-the key or a stand-in that stopped working because the terminal it was started from was closed.
-It says to start the tool again from an open terminal,
-and that everything already stored stays so nothing is paid for twice.
-
-`ureq` 3.6 uses the features `rustls` and `platform-verifier` with `RootCerts::PlatformVerifier`,
-so `secret`'s `SSL_CERT_FILE` certificate and `HTTPS_PROXY` are used.
-This TLS setup was tried through `secret run` on 2026-12-26;
-the crate's own tests use a loopback server,
-never real Voyage and never `secret`.
+the error names both starts for the command that ran:
+`duplicate-prose embed` or `duplicate-prose score` in a new terminal,
+and `secret run -- duplicate-prose embed` or `secret run -- duplicate-prose score`.
 
 ## Passages
 
@@ -132,7 +128,8 @@ It holds two arrays and each entry carries a comment with its reason:
 The commands read and check this file:
 a malformed settings file,
 an invalid pattern or a pair naming a path that is not a tracked Markdown file
-stops the run before any passage is printed or embedded.
+stops the run before any passage is printed,
+embedded or scored.
 
 ## Vector database
 
@@ -148,39 +145,126 @@ The repository's `.gitignore` ignores the folder through the `*.local.*` pattern
 SQLite is compiled into the binary,
 so no system SQLite library is needed.
 
-The schema carries `PRAGMA user_version = 1` and has two tables:
+The schema carries `PRAGMA user_version = 2` and has three ordinary rowid tables:
 
-- `vectors(model, text_sha256, vector)`:
-  primary key `(model, text_sha256)`,
+- `vectors(id, model, text_sha256, vector)` with `UNIQUE (model, text_sha256)`:
+  one row per embedded text,
   where `text_sha256` is the 32-byte SHA-256 of the passage text and `vector` is a 1024-byte blob.
   Each number is divided by the vector's largest absolute number,
   multiplied by 127 and rounded half away from zero by
   `monochromatic-nearest-vectors`'s `Vectors::add_f32` and `bytes_of`,
-  which the later neighbour search reads as `sqlite-vec` `int8` bytes.
+  which the neighbour search reads as `sqlite-vec` `int8` bytes.
+  An ordinary rowid table keeps a vector at about 1.4 bytes per width byte;
+  the version 1 `WITHOUT ROWID` table took about 4.6 bytes per width byte.
 - `requests(id, requested_at, model, text_count, tokens, us_dollars)`:
   one row per paid request with its ISO 8601 time,
   model,
-  number of texts,
+  number of texts (documents for a rerank request),
   tokens and US dollars.
-  Reranker scores can join on this table in a later schema version.
+- `rerank_scores(id, model, instruction, query_sha256, document_sha256, score)`
+  with `UNIQUE (model, instruction, query_sha256, document_sha256)`:
+  one directional reranker score keyed by model,
+  instruction,
+  query text hash and document text hash.
+  The two directions under one model and instruction are that model's average,
+  so both averages are kept.
 
 A database whose `user_version` is newer than this build's is refused before any write
 and left byte for byte as it was.
-Each answer's vectors and its cost row commit in one transaction before the next request is sent,
-so a run stopped at any moment keeps every answer it paid for.
+A version 1 file is upgraded in place:
+the vectors move into the version 2 table,
+the score table is created,
+every vector and cost row stays,
+and `VACUUM` gives the freed pages back.
+The upgrade transaction commits before `VACUUM`,
+so a run ended at any moment keeps every paid row.
 
-A text is sent only when its model and SHA-256 have no stored vector,
+The writing connection uses `PRAGMA journal_mode = WAL` and `synchronous = NORMAL`.
+The disks here are often busy and each SQLite commit waits for the disk;
+`score` gathers the answers of several requests in one transaction at most one second
+(`SCORE_COMMIT_BATCH_WAIT` in `src/scoring_settings.rs`),
+so a power loss costs at most a second of answers,
+worth a fraction of a cent.
+`embed` still commits each answer before sending the next request.
+
+A text is sent for embedding only when its model and SHA-256 have no stored vector,
 and two passages with the same text send one text.
 Passages are read one at a time and only one answer's vectors are held in memory.
 
+## Score
+
+`duplicate-prose score` reads every listed passage and rebuilds
+`monochromatic-nearest-vectors`'s byte collection from the stored `voyage-4-large` vectors.
+Vectors are held as bytes,
+and the texts stay in memory from the moment they are listed,
+so a file that somebody edits or deletes during the run neither stops it nor changes what is asked.
+The next run finds the edited text.
+Two texts are asked about each other once,
+in however many files they stand.
+A passage without a stored vector stops the command and tells the reader to run `duplicate-prose embed`.
+
+Each passage takes its five nearest neighbours
+(`NEAREST_NEIGHBOURS_PER_PASSAGE` in `src/scoring_settings.rs`,
+from the accepted plan).
+The search uses four threads by default
+(`DEFAULT_SEARCH_THREADS`,
+from the plan);
+`--threads` changes it.
+A passage is never compared with another passage of the same file,
+nor with a passage of a file that `neverComparedPairs` pairs with its own.
+Both directions of a neighbour answer are deduplicated into one unordered pair.
+
+Two passages with the same text in different files are a pair without asking Voyage:
+their score is 1 (`IDENTICAL_TEXT_SCORE`),
+stored for both model rows with no request and no cost row.
+
+Every other pair is sent to `rerank-3-lite` in both directions and averaged:
+
+- Endpoint:
+  `https://api.voyageai.com/v1/rerank`.
+- One passage is `query` and the passages compared with it are `documents`.
+- `truncation` is `false`.
+- Each passed direction is a stored score under `rerank-3-lite` and the empty instruction.
+
+A pair whose average is 0.55 or more
+(`SECOND_MODEL_THRESHOLD`,
+from the plan)
+is scored again by `rerank-2.5` in both directions and averaged,
+with this text in front of the query:
+
+```text
+Relevant means that the document states the same idea or gives the same instruction as the text, in any wording, so that one of the two could be deleted. A document that only shares the topic is not relevant.
+Text: 
+```
+
+A score is found by model,
+instruction and the SHA-256 of both texts,
+in the direction asked.
+It stays when files move and is asked again only when a text changes.
+A pair's stored directions are its two model averages,
+so a resumed run asks only the directions that are still missing.
+
+Twelve requests run at once by default
+(`DEFAULT_REQUESTS_AT_ONCE`,
+from the measured 5024 requests in 38 seconds without a refusal);
+`--requests-at-once` changes it.
+A failed connection,
+connection reset or timeout is retried like a 5xx answer,
+for `embed` too,
+so one lost connection does not end a run with thousands of requests.
+
 ## Limits, prices and retries
 
-The model price table is `MODEL_PRICES` in `src/voyage_api.rs`:
+The model price table is `MODEL_PRICES` in `src/voyage_api.rs`,
+all from `https://docs.voyageai.com/docs/pricing`,
+read on 2026-12-26:
 
 - `voyage-4-large`:
-  0.12 US dollars per million tokens,
-  from `https://docs.voyageai.com/docs/pricing`,
-  read on 2026-12-26.
+  0.12 US dollars per million tokens.
+- `rerank-3-lite`:
+  0.02 US dollars per million tokens.
+- `rerank-2.5`:
+  0.05 US dollars per million tokens.
 - A model without a price row stops with an error naming the model.
 
 Voyage's limits for one `voyage-4-large` request are 1000 texts and 120000 tokens
@@ -189,13 +273,31 @@ read on 2026-12-26).
 Requests are batched under both limits,
 and a refusal as too large is sent again in two halves;
 a single refused text stops with an error.
-A 429 or 5xx answer is retried up to five attempts with waits that start at 200 ms and double.
-Other refusals stop with the HTTP status and what to do.
 
-For tests and a stand-in server,
-`DUPLICATE_PROSE_VOYAGE_ENDPOINT` overrides the default embeddings address;
-unset,
-the real Voyage address is used.
+Voyage's limits for one rerank request are 1000 documents and 600000 tokens,
+counted as query tokens times documents plus the tokens of all documents
+(`https://docs.voyageai.com/docs/reranker`,
+read on 2026-12-26).
+Rerank requests are split under both limits,
+and a too-large refusal splits the documents in two halves;
+a single refused document stops with an error.
+
+A 429 or 5xx answer is retried up to five attempts with waits that start at 200 ms and double.
+A connection refused,
+reset or timed out is retried with the same attempts and waits.
+Other refusals stop with the HTTP status and what to do.
+When Voyage answers 401 or 403,
+the message gives the status and leaves the answer text out.
+
+For tests and a stand-in server:
+
+- `DUPLICATE_PROSE_VOYAGE_ENDPOINT` overrides the default embeddings address.
+- `DUPLICATE_PROSE_VOYAGE_RERANK_ENDPOINT` overrides the default rerank address.
+
+Unset,
+the real Voyage addresses are used.
+`ureq` 3.6 uses the features `rustls` and `platform-verifier` with `RootCerts::PlatformVerifier`,
+so `secret`'s `SSL_CERT_FILE` certificate and `HTTPS_PROXY` are used.
 
 ## Test
 
@@ -204,7 +306,7 @@ the real Voyage address is used.
 pants --no-pantsd export-codegen //package/duplicate-prose/cli:test
 ```
 
-The tests cover every named Markdown block kind,
+The command tests cover every named Markdown block kind,
 paragraphs of loose list items,
 non-ASCII text,
 a file without a final line break,
@@ -221,7 +323,7 @@ untracked files and the pair check.
 The command tests use a stand-in program for `file-enforcer outputs`,
 because its output lines are the fixed contract named above.
 
-The embedding step is tested against a loopback server the tests start.
+The embedding and scoring steps are tested against a loopback server the tests start.
 That server is a stand-in built from Voyage's documented request and answer shape and error-code descriptions,
 not from a recorded Voyage answer.
 The embedding tests cover:
@@ -238,22 +340,40 @@ The embedding tests cover:
 - a missing key names both ways to start the tool;
 - a 429 is retried after the first wait,
   measured against the named wait constant;
+- a lost connection is retried like a 5xx;
 - a too-large refusal is split into halves;
 - `--estimate` prints the missing count and cost without a key or database;
 - a database made by a newer schema version is refused and left unchanged;
 - the per-passage hash and token estimate grow linearly with the text count.
 
+The scoring tests cover:
+
+- both directions are asked and averaged;
+- a stored score is not asked again after a file moves;
+- a changed text is asked again;
+- the same file and a configured never-compared pair are left out;
+- equal texts cost no request and leave score 1 for both models;
+- only pairs from 0.55 up reach `rerank-2.5`,
+  with the instruction in front of the query;
+- the process ended in the middle keeps its committed answers and resumes the rest;
+- scores returned in another order are stored by document index;
+- the cost of both models is recorded with their own prices;
+- a passage without a vector stops with advice to run `duplicate-prose embed`;
+- a version 1 database is upgraded in place and keeps its vectors and cost rows;
+- `--estimate` prints both models' estimates without a key or a schema change;
+- a stored vector takes fewer than twice its width in database bytes;
+- grouping directions into requests grows linearly with the direction count.
+
 ## Not built yet
 
-Nearest-neighbour search,
-reranking,
-grouped reports and dismissed groups from
+Grouped reports and dismissed groups from
 `doc/planning/finding-prose-that-says-the-same-thing-twice.md`
 are not in this crate yet.
 No release of this crate is out.
 
 Status:
 unapproved and non-final;
-this README was updated in the run that built the embedding step,
-the tests named above passed against the loopback stand-in,
+this README was updated in the run that built the scoring step,
+its tests passed against the loopback stand-in,
+the schema upgrade and vector size were measured on a copy of the real database in that run's scratch folder,
 and real Voyage and `secret run` were not invoked in this run.

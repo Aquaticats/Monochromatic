@@ -315,7 +315,7 @@ const TOKENS_PER_TEXT: u64 = 10;
 /// What:
 ///     The documented Voyage refusal for a batch that is too large.
 /// Why:
-///     The text follows the error-code description at https://docs.voyageai.com/docs/error-codes,
+///     The text follows the error-code description at <https://docs.voyageai.com/docs/error-codes>,
 ///     read on 2026-12-26;
 ///     it is a stand-in for the real refusal body and no claim about its exact live spelling rests on it.
 ///
@@ -412,6 +412,16 @@ impl ServerReply {
         return ServerReply {
             status,
             body,
+        };
+    }
+
+    /// Makes a reply that closes the connection without sending any bytes.
+    /// Why:
+    /// the lost-connection retry test needs the first request to fail on the way.
+    fn close() -> ServerReply {
+        return ServerReply {
+            status: 0,
+            body: String::new(),
         };
     }
 }
@@ -684,6 +694,10 @@ fn write_http_reply(
     stream: &mut TcpStream,
     reply: &ServerReply,
 ) -> std::io::Result<()> {
+    if reply.status == 0 {
+        // A zero status stands for a lost connection: nothing is written and the stream drops.
+        return Ok(());
+    }
     let reason: &str = match reply.status {
         200 => "OK",
         400 => "Bad Request",
@@ -1483,6 +1497,44 @@ fn a_missing_key_names_both_ways_to_start() {
         "stderr: {errors}"
     );
     assert!(server.recorded_requests().is_empty());
+}
+
+/// What:
+///     Checks a lost connection is retried like a 5xx answer and then succeeds.
+/// Why:
+///     With thousands of requests one dropped connection must not end a paid run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a lost connection is retried', () => { ... });
+/// ```
+#[test]
+fn a_lost_connection_is_retried_like_a_5xx() {
+    let text: String = passage_text("lostconnection");
+    let fixture: Fixture = fixture_with("lost-connection", &[("note.md", &format!("{text}\n"))]);
+    let server: TestServer = TestServer::start(|request, index, _control| {
+        if index == 0 {
+            return ServerReply::close();
+        }
+        return answer_request(request);
+    });
+    let endpoint: String = server.endpoint();
+    let started: Instant = Instant::now();
+    let output: Output = fixture.run_embed(&[], Some(STAND_IN_KEY), Some(endpoint.as_str()), None);
+    let elapsed: Duration = started.elapsed();
+    expect_success(&output);
+    assert!(
+        elapsed >= VOYAGE_FIRST_RETRY_WAIT,
+        "elapsed {elapsed:?} is shorter than the first retry wait {VOYAGE_FIRST_RETRY_WAIT:?}"
+    );
+    assert_eq!(server.recorded_requests().len(), 2);
+    let vectors: i64 = fixture
+        .open_database()
+        .query_row("SELECT COUNT(*) FROM vectors", [], |row| {
+            return row.get::<_, i64>(0);
+        })
+        .expect("count vectors");
+    assert_eq!(vectors, 1);
 }
 
 /// What:

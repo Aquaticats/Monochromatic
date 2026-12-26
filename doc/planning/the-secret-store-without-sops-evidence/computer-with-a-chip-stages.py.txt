@@ -1,0 +1,40 @@
+import sys
+from helpers import *
+stage = sys.argv[1]
+def facts():
+    sh('echo "chip: $(ls /dev/tpmrm0 2>&1)"; od --address-radix=n --skip-bytes=4 --format=u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | sed "s/^/Secure Boot:/"; echo "locked: $(cat /home/you/.config/secret/master-keys/how-they-are-locked 2>&1)"; ls /home/you/.config/secret/master-keys /home/you/.config/secret/secrets 2>&1')
+def show_both():
+    scene('show API_KEY', 'secret show API_KEY', [PASSWORD])
+    scene('show PASSPHRASE', 'secret show PASSPHRASE', [PASSWORD])
+def journal(): sh('journalctl --boot --unit secret-store-1000.service --output cat --no-pager | tail -n 12')
+facts()
+if stage == 'install':
+    sh('systemd-analyze has-tpm2; systemctl --version | head -n 1; getenforce')
+    keys('install', '/opt/trial/secret install', [(2, '\r'), (2, PASSWORD + '\r'), (9, '\r')], total=30)
+    facts()
+    scene('set API_KEY', 'secret set API_KEY', ['y', 'api-value', PASSWORD], total=20)
+    scene('set PASSPHRASE', 'secret set PASSPHRASE', ['n', 'long-lived', PASSWORD], total=20)
+    scene('check', 'secret doctor')
+    sh('for n in 1 2 3; do sleep 4; systemctl stop secret-store-1000.service; s=$(date +%s%N); runuser --user you -- secret status > /dev/null; e=$(date +%s%N); echo "start of the service: $(( (e - s) / 1000000 )) ms"; done')
+if stage == 'look': show_both(); scene('check', 'secret doctor'); facts(); journal()
+if stage == 'before': scene('before', 'secret before-bios-update', [PASSWORD], total=20); scene('check', 'secret doctor'); facts()
+if stage == 'after':
+    scene('after-bios-update', 'secret after-bios-update', [PASSWORD, 'y'], wait=4, total=30)
+    scene('set API_KEY again', 'secret set API_KEY', ['y', 'api-value-2', PASSWORD], total=20)
+    show_both(); scene('check', 'secret doctor'); facts()
+if stage == 'bios': scene('lock to the BIOS as well', 'secret install --lock-to bios', [PASSWORD, '\r'], wait=6, total=25); facts()
+if stage == 'anew':
+    journal()
+    keys('uninstall', 'secret uninstall', [(2, PASSWORD + '\r')], total=15)
+    sh('rm --recursive /home/you/.config/secret; echo removed')
+    keys('install without Secure Boot', '/opt/trial/secret install', [(2, PASSWORD + '\r'), (9, '\r')], total=30)
+    facts(); scene('check', 'secret doctor')
+    scene('set API_KEY', 'secret set API_KEY', ['y', 'api-value', PASSWORD], total=20)
+    scene('set PASSPHRASE', 'secret set PASSPHRASE', ['n', 'long-lived', PASSWORD], total=20)
+    sh('''echo '{ "secrets": { "API_KEY": { "goesTo": ["postman-echo[.]com"], "sentIn": ["authorization"] }, "PASSPHRASE": { "realValueWithoutLimitsFor": ["/usr/bin/printenv"] } } }' > /home/you/.config/secret/rules.jsonc''')
+    scene('check, in order', 'PATH=/usr/local/bin:/usr/bin secret doctor')
+if stage == 'tighter':
+    scene('check', 'PATH=/usr/local/bin:/usr/bin secret doctor')
+    keys('install again', 'secret install', [(2, '\r'), (2, PASSWORD + '\r'), (9, '\r')], total=30)
+    facts(); scene('check', 'PATH=/usr/local/bin:/usr/bin secret doctor')
+    shell('bash', ['bash'], 'a program in a new terminal', ['echo "[$API_KEY]" | cut -c1-17', 'curl --silent --max-time 20 --header "authorization: Bearer $API_KEY" https://postman-echo.com/headers | grep --only-matching "Bearer [a-z-]*"'])
