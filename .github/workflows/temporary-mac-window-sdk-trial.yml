@@ -294,6 +294,33 @@ jobs:
         fi
         log show --last 30s --predicate 'process == "tccd"' --info 2>/dev/null | tail -80 > "$OUT/tccd.log" || true
 
+        automation_ok=0
+        if [ -x "$GUI" ]; then
+          /usr/bin/osascript -e 'tell application "System Events" to get dark mode of appearance preferences' > "$OUT/automation-read.out" 2> "$OUT/automation-read.err" &
+          OSA_PID=$!
+          probe=0
+          while kill -0 "$OSA_PID" 2>/dev/null && [ "$probe" -lt 12 ]; do
+            front=$("$GUI" frontmost 2>/dev/null)
+            say "automation probe check=$probe frontmost=$front"
+            if ! echo "$front" | grep -q "Finder"; then
+              screencapture -x "$OUT/automation-prompt-$probe-full.png" 2>/dev/null
+              say "automation probe prompt seen; pressing Return"
+              "$GUI" key return >> "$OUT/run.log" 2>&1
+            fi
+            sleep 1
+            probe=$((probe + 1))
+          done
+          if kill -0 "$OSA_PID" 2>/dev/null; then
+            say "automation probe timed out; killing osascript"
+            kill "$OSA_PID" 2>/dev/null
+          fi
+          wait "$OSA_PID" 2>/dev/null
+          osa_status=$?
+          say "automation read exit=$osa_status out=$(cat "$OUT/automation-read.out" 2>/dev/null) err=$(cat "$OUT/automation-read.err" 2>/dev/null | head -c 300)"
+          if [ "$osa_status" -eq 0 ]; then automation_ok=1; fi
+        fi
+        say "automation_ok=$automation_ok"
+
         list_windows() {
           if [ -x "$GUI" ]; then
             "$GUI" list 2>/dev/null
@@ -739,10 +766,21 @@ jobs:
           say "$prefix quit log lines: $(grep -E 'quit requested|panic|thread .* panicked' "$OUT/$ver-light.log" 2>/dev/null | tail -3 | tr '\n' ';')"
           crash_snapshot "crashes-after-$prefix-light.txt"
 
-          # Dark: the app's own scheme override, leaving the host's appearance alone.
+          # Dark: set the system appearance when System Events allows it, and force the app's own scheme too.
           {
             echo "system default before dark: $(defaults read -g AppleInterfaceStyle 2>&1)"
           } > "$OUT/$prefix-system-dark.txt" 2>&1
+          if [ "$automation_ok" = "1" ]; then
+            /usr/bin/osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' > "$OUT/$prefix-system-dark-on.txt" 2>&1
+            say "$prefix system dark on exit=$? out=$(cat "$OUT/$prefix-system-dark-on.txt" 2>/dev/null)"
+          else
+            defaults write -g AppleInterfaceStyle -string Dark > "$OUT/$prefix-system-dark-on.txt" 2>&1
+            killall Dock 2>/dev/null
+            if [ -x "$GUI" ]; then "$GUI" notify-theme >> "$OUT/run.log" 2>&1; fi
+            say "$prefix fallback dark defaults written"
+          fi
+          sleep 2
+          echo "system appearance after on: $(defaults read -g AppleInterfaceStyle 2>&1)" >> "$OUT/$prefix-system-dark.txt"
           launch_player "$ver" "$app" "$songs" dark
           info=$(wait_for_window)
           say "$prefix dark window=$info"
@@ -759,6 +797,15 @@ jobs:
           crash_snapshot "crashes-after-$prefix-dark.txt"
 
           echo "system default after dark: $(defaults read -g AppleInterfaceStyle 2>&1)" >> "$OUT/$prefix-system-dark.txt" 2>&1
+          if [ "$automation_ok" = "1" ]; then
+            /usr/bin/osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' > "$OUT/$prefix-system-dark-off.txt" 2>&1
+            say "$prefix system dark off exit=$? out=$(cat "$OUT/$prefix-system-dark-off.txt" 2>/dev/null)"
+          else
+            defaults delete -g AppleInterfaceStyle >> "$OUT/$prefix-system-dark.txt" 2>&1
+            killall Dock 2>/dev/null
+            if [ -x "$GUI" ]; then "$GUI" notify-theme >> "$OUT/run.log" 2>&1; fi
+          fi
+          sleep 2
         }
 
         run_one old "$APP_OLD" "$SONGS_OLD"
