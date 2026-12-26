@@ -360,35 +360,33 @@ impl KeystoreNoticeDecider {
         now: Duration,
     ) -> KeystoreNoticeDecision {
         match event {
-            KeystoreNoticeEvent::KeystoreAnswered(answer) => {
-                match answer {
-                    Answer::Opened(_) => {
-                        self.keystore_answered = true;
-                        self.no_keyring_notice = false;
-                        self.keystore_needs_you = false;
-                        self.secret_opened = true;
-                        self.waiting_notice_shown = false;
-                    }
-                    Answer::NeedsYou => {
-                        self.keystore_answered = true;
-                        self.no_keyring_notice = false;
-                        self.keystore_needs_you = true;
-                    }
-                    Answer::Unreachable => {
-                        if !self.keystore_answered {
-                            self.no_keyring_notice = true;
-                        }
-                        self.keystore_needs_you = false;
-                        self.waiting_notice_shown = false;
-                    }
-                    Answer::Lost => {
-                        self.keystore_answered = true;
-                        self.no_keyring_notice = false;
-                        self.keystore_needs_you = false;
-                        self.waiting_notice_shown = false;
-                    }
+            KeystoreNoticeEvent::KeystoreAnswered(answer) => match answer {
+                Answer::Opened(_) => {
+                    self.keystore_answered = true;
+                    self.no_keyring_notice = false;
+                    self.keystore_needs_you = false;
+                    self.secret_opened = true;
+                    self.waiting_notice_shown = false;
                 }
-            }
+                Answer::NeedsYou => {
+                    self.keystore_answered = true;
+                    self.no_keyring_notice = false;
+                    self.keystore_needs_you = true;
+                }
+                Answer::Unreachable => {
+                    if !self.keystore_answered {
+                        self.no_keyring_notice = true;
+                    }
+                    self.keystore_needs_you = false;
+                    self.waiting_notice_shown = false;
+                }
+                Answer::Lost => {
+                    self.keystore_answered = true;
+                    self.no_keyring_notice = false;
+                    self.keystore_needs_you = false;
+                    self.waiting_notice_shown = false;
+                }
+            },
             KeystoreNoticeEvent::LockOpened => {
                 self.lock_opened_at_open = true;
                 self.secret_opened = true;

@@ -300,13 +300,7 @@ pub fn resolve_current_with_probe_inputs(
         inner: source,
     };
     // Use the one shared playback measurement decision.
-    return resolve_for_playback(
-        &default_policy(),
-        &mut adapter,
-        provenance,
-        bones,
-        false,
-    );
+    return resolve_for_playback(&default_policy(), &mut adapter, provenance, bones, false);
 }
 
 /// What:

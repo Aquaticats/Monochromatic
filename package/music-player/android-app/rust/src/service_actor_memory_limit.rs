@@ -105,7 +105,8 @@ impl ActorState {
         // ```ts
         // const wasFull = this.gainTable.entryCount() >= this.gainTable.entryCapacity();
         // ```
-        let table_was_full: bool = self.gain_table.entry_count() >= self.gain_table.entry_capacity();
+        let table_was_full: bool =
+            self.gain_table.entry_count() >= self.gain_table.entry_capacity();
         // What:     Apply the new cap and transient budget to the open library when one exists.
         // Why:      set_cap resizes every generation at once, evicts on a lower cap, and keeps the limit even on error.
         //

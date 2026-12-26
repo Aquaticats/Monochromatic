@@ -320,7 +320,8 @@ async function rehearseMerge({
 
  Nothing is merged when a job of the run failed: the version may not be out, and the branch stays for failed jobs to be
  run again or for the next release of the version to replace. A version that goes neither to crates.io nor to a GitHub
- release, such as an alpha of a library, has no publish job to pass, and its release is the bump on the default branch.
+ release, such as an alpha of a library whose entry names none, has no publish job to pass, and its release is the bump on
+ the default branch.
  A merge that conflicts, or would leave a manifest requiring another version of the crate, leaves the branch and fails
  the job, because the version is out and only a person can resolve it.
 
@@ -372,7 +373,8 @@ export async function mergeRelease({
   });
   /**
    Whether this version leaves the repository at all: to crates.io, or as a GitHub release. A version that does not,
-   such as an alpha of a library, gets no publish job, and its release is the bump on the default branch.
+   such as an alpha of a library without a GitHub release, gets no publish job, and its release is the bump on the default
+   branch.
    */
   const publishesSomething = goesToCratesIo(merge.version) || merge.hasGithubRelease;
   if ((unpassed.length === 0)

@@ -52,6 +52,18 @@ use crate::check_guest_adoption_fixture::{
     CRATE_BUILD_TIMEOUT_MILLISECONDS,
     CRATE_DIRECTORY,
 };
+/// Import the shell words that set a guest build's jobs and codegen units.
+/// What:
+///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
+/// Why:
+///     the build script prefixes those words to its compiler command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_words;
 /// Import the snapshot pusher that copies the checkout into the guest.
 ///
 /// What:
@@ -286,7 +298,8 @@ pub fn build_in_guest<Runner: ProgramRunner>(
             "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
         ),
         format!(
-            "if CARGO_BUILD_JOBS=1 {} > {compiler_log_quote} 2>&1; then status=0; else status=$?; fi",
+            "if {} {} > {compiler_log_quote} 2>&1; then status=0; else status=$?; fi",
+            guest_build_words(),
             locations.compile
         ),
         format!("tail --lines=30 {compiler_log_quote}"),

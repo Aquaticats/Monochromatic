@@ -1821,6 +1821,8 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/config/mount-860: {}
+
   package/config/opensnitch-ebpf-module-rebuild:
     devDependencies:
       '@monochromatic-dev/config-rolldown':
@@ -2059,6 +2061,9 @@ importers:
       '@monochromatic-dev/shell-argument-core':
         specifier: workspace:*
         version: link:../../shell-argument/core
+      semver:
+        specifier: '>=7.8.5'
+        version: 7.8.6
     devDependencies:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
@@ -2072,6 +2077,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@types/semver':
+        specifier: 'catalog:'
+        version: 7.8.0
 
   package/css/cli:
     dependencies:

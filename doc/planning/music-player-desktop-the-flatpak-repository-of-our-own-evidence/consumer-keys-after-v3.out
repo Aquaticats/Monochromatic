@@ -1,0 +1,11 @@
++ sudo --non-interactive --user=consumer --set-home -- env HOME=/home/consumer XDG_RUNTIME_DIR=/home/consumer/runtime XDG_DATA_HOME=/home/consumer/.local/share XDG_CACHE_HOME=/home/consumer/.cache XDG_CONFIG_HOME=/home/consumer/.config ostree --repo=/home/consumer/.local/share/flatpak/repo remote gpg-list-keys music-player
+Key: 3E84A2BF8F23170CEF4F557924D814D9D33266B7
+  Created: Sat Dec 26 00:50:21 2026
+  UID: Flatpak Test Key A <a@example.invalid>
+  Advanced update URL: https://openpgpkey.example.invalid/.well-known/openpgpkey/example.invalid/hu/o556ep94wsu93ak7dzqmu4zk7e5zc37a?l=a
+  Direct update URL: https://example.invalid/.well-known/openpgpkey/hu/o556ep94wsu93ak7dzqmu4zk7e5zc37a?l=a
+Key: 34420385C86F3ADF9FB62A16A301BD1222F3872E
+  Created: Sat Dec 26 00:50:22 2026
+  UID: Flatpak Test Key B <b@example.invalid>
+  Advanced update URL: https://openpgpkey.example.invalid/.well-known/openpgpkey/example.invalid/hu/78mt6zz83rss51xjf9644f7azirwddha?l=b
+  Direct update URL: https://example.invalid/.well-known/openpgpkey/hu/78mt6zz83rss51xjf9644f7azirwddha?l=b

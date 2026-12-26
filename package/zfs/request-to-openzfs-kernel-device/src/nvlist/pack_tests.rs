@@ -457,11 +457,7 @@ fn a_nul_in_a_string_array_value_is_refused() {
 
 #[test]
 fn an_unsupported_version_is_refused() {
-    let list: NvList = NvList {
-        version: 3,
-        nvflag: 1,
-        pairs: Vec::new(),
-    };
+    let list: NvList = NvList::from_parts(3, 1, Vec::new());
     let error = list.pack().expect_err("only version 0 is written");
     assert_eq!(
         error,

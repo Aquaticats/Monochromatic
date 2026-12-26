@@ -311,11 +311,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     // try { engineRef.load(fd, play, startingGain); return 0; } catch { return -2; }
     // ```
     // A token of zero or less names no track, so the load keeps the file it opens.
-    let token_number = if token > 0 {
-        token.cast_unsigned()
-    } else {
-        0
-    };
+    let token_number = if token > 0 { token.cast_unsigned() } else { 0 };
     match engine_ref.load_with_token(token_number, fd as RawFd, play, starting_gain) {
         // What:     `Ok(()) => 0`. Success arm. `Ok(())` matches the success variant
         //           whose inner value is the empty tuple `()` (i.e. "succeeded, no
@@ -954,7 +950,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// function nativeEngineOutputFailures(handle: bigint): bigint
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailures<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailures<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -987,7 +985,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// function nativeEngineOutputMissing(handle: bigint): boolean
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputMissing<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputMissing<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -1019,7 +1019,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// function nativeEngineOutputFailureWasAsked(handle: bigint): boolean
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailureWasAsked<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailureWasAsked<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

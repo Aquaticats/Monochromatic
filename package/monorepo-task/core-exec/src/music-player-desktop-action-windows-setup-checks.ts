@@ -49,6 +49,16 @@ export const SONG_PROGID: string = 'Monochromatic.MusicPlayer.Song';
 export const OPEN_WITH_PROGIDS_KEY: string = `HKCU\\Software\\Classes\\${SMOKE_EXTENSION}\\OpenWithProgids`;
 
 /**
+ Registry key of the COM drop target class the open verb names.
+ */
+export const DROP_TARGET_CLSID_KEY: string = String.raw`HKCU\Software\Classes\CLSID\{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}`;
+
+/**
+ Registry key under the open verb that names the drop target class.
+ */
+export const DROP_TARGET_KEY: string = String.raw`HKCU\Software\Classes\Monochromatic.MusicPlayer.Song\shell\open\DropTarget`;
+
+/**
  Tries the uninstaller's folder check gets on a slow runner.
  */
 export const UNINSTALL_WAIT_ATTEMPTS: number = 30;

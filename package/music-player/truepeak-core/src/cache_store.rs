@@ -34,6 +34,19 @@ use std::fs;
 /// Import the path type of the store directory.
 use std::path::PathBuf;
 
+/// Streaming sorted lookups with bucket spilling.
+mod batch_lookup;
+/// Bounded chunk cache and positioned reads.
+mod chunk_cache;
+/// Chunk cache insertion,
+/// range prefetching and chunk loading.
+mod chunk_cache_reads;
+/// Point and batched lookups across segments.
+mod lookup;
+/// Streaming merge of size-tiered segments.
+mod merge;
+/// Opening a store after whatever ended the last run.
+mod opening;
 /// Positioned reads and directory fsync across Unix and Windows.
 mod positioned_io;
 /// Segment file naming,
@@ -42,21 +55,8 @@ mod positioned_io;
 mod segment_format;
 /// Streaming writer for one array level of a new segment.
 mod segment_writer;
-/// Bounded chunk cache and positioned reads.
-mod chunk_cache;
-/// Chunk cache insertion,
-/// range prefetching and chunk loading.
-mod chunk_cache_reads;
-/// Point and batched lookups across segments.
-mod lookup;
-/// Streaming sorted lookups with bucket spilling.
-mod batch_lookup;
-/// Opening a store after whatever ended the last run.
-mod opening;
 /// Manifest and segment writes.
 mod writes;
-/// Streaming merge of size-tiered segments.
-mod merge;
 /// Re-export the positioned read and directory sync helpers.
 pub use self::positioned_io::{
     read_exact_at,
@@ -64,9 +64,7 @@ pub use self::positioned_io::{
 };
 
 /// Import segment parsing and naming helpers used by `Store::open`.
-use self::segment_format::{
-    records_per_chunk,
-};
+use self::segment_format::records_per_chunk;
 
 /// Plaintext target width of each sealed chunk.
 pub const CHUNK: usize = 4096;
@@ -400,5 +398,4 @@ impl Store {
         }
         return total;
     }
-
 }

@@ -290,7 +290,6 @@ use seeking::{
     reopen_after_the_end,
 };
 
-
 /// What:
 ///      `use crate::opus::OpusSource;` imports the Opus-specific decoder source defined
 ///           in our sibling `opus.rs` module.
@@ -1723,7 +1722,9 @@ impl Source for SymphoniaSource {
         // if (!this.format) throw new PlayerError("no reader");
         // ```
         let Some(format) = self.format.as_mut() else {
-            return Err(PlayerError::Unsupported("seek: the file is not open".to_string()));
+            return Err(PlayerError::Unsupported(
+                "seek: the file is not open".to_string(),
+            ));
         };
         // What:     `seek_format(format.as_mut(), ...)` lends the demuxer to the shared helper,
         //           and `Some(...)` stores "a place to reach".
