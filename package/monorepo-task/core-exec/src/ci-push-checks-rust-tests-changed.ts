@@ -6,8 +6,7 @@
 
  The work is `ci-push-checks-rust-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting crates, `START_LIMIT_MINUTES`, which the workflow gives the step as
- environment variables, and `TEST_PART`, with which a release gives the crates' tests and their window tests a runner
- each; settles the toolchain the tests compile with; writes the state token the record step carries; and
+ environment variables; settles the toolchain the tests compile with; writes the state token the record step carries; and
  turns a red crate into the step's status.
 
  Pants hands a task only the environment variables its target names, so the toolchain the job installed reaches no crate
@@ -104,37 +103,6 @@ async function publishCompositorBuilt(built: boolean,): Promise<void> {
 }
 
 /**
- What one leg runs: `unit` the crates' own tests alone, `window` their window tests alone, and nothing named both.
- */
-const TEST_PARTS: readonly string[] = [
-  '',
-  'unit',
-  'window',
-];
-
-/**
- What a leg that runs the window tests alone holds of a crate whose own tests another leg runs.
-
- @param folder - the crate folder
-
- @returns an outcome that keeps no window test from starting
-
- @example
- ```ts
- testedByTheOtherLeg('package/ide/app');
- ```
- */
-function testedByTheOtherLeg(folder: string,): CrateTestOutcome {
-  return {
-    folder,
-    verdict: 'passed',
-    reason: '',
-    failingLines: [],
-    milliseconds: 0,
-  };
-}
-
-/**
  Tests this leg's crates, writing the state its record step carries even when some crate is red.
 
  @throws {@link StepExitError} With status 1 when a crate is red
@@ -171,32 +139,16 @@ async function runRustTestsStep(): Promise<void> {
     },);
   }
   /**
-   Which part of the tests this leg runs.
-   */
-  const part = process.env
-    .TEST_PART
-    ?? '';
-  if (!TEST_PARTS.includes(part,)) {
-    failWith({
-      message: `::error::TEST_PART is ${JSON.stringify(part,)}, and it can be ${TEST_PARTS.map(function quoted(known: string,): string {
-        return JSON.stringify(known,);
-      },)
-        .join(', ',)}; any other value would leave tests out unseen`,
-      status: 1,
-    },);
-  }
-  /**
    The checkout root.
    */
   const cwd = process.cwd();
   say(`Testing ${String(folders.length,)} crate(s): ${folders.join(' ',)}`,);
-  if (part !== '') say(`This leg runs the ${part} tests alone; another leg runs the rest.`,);
   await settleToolchain({ cwd, },);
   await skipGlobalZshCompletions(cwd,);
   /**
    What became of each.
    */
-  const tried = part === 'window' ? folders.map(testedByTheOtherLeg,) : await testCrates({
+  const tried = await testCrates({
     folders,
     cwd,
     deadline: startDeadlineOf(startedAt,),
@@ -225,7 +177,7 @@ async function runRustTestsStep(): Promise<void> {
   /**
    The window tests of the crates that have one, after every crate's tests.
    */
-  const windows = part === 'unit' ? [] : await testCrateWindows({
+  const windows = await testCrateWindows({
     folders,
     outcomes: tried,
     cwd,

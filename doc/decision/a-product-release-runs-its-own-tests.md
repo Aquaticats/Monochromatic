@@ -260,15 +260,10 @@ The tests run beside the builds,
 so a release waits for the slower of its builds and its tests.
 
 - IDE:
-  in trial run [51938422124](https://github.com/Aquaticats/Monochromatic/actions/runs/51938422124) (2026-12-26)
-  the `tests` job took 33 minutes on one runner,
-  beside builds of 18 and 20.
-  20 of them were the IDE's own tests and 11 its one window test,
-  nearly all of it compiling:
-  the window test needs the `gui` feature,
-  so the two share nothing.
-  They now have a runner each,
-  `tests (unit)` and `tests (window)`.
+  the measured release tests took 20 minutes
+  ([run 51800331214](https://github.com/Aquaticats/Monochromatic/actions/runs/51800331214),
+  2026-12-25),
+  and the x64 build takes about 24 minutes.
   The old proof job took 29 minutes at worst,
   5 minutes longer than its builds alone.
 - Music player:

@@ -79,7 +79,6 @@ type Job = {
   readonly if?: string;
   readonly permissions?: Readonly<Record<string, string>> | string;
   readonly steps?: readonly Step[];
-  readonly strategy?: { readonly matrix?: { readonly part?: readonly string[]; }; };
   readonly 'timeout-minutes'?: number;
 };
 
@@ -422,9 +421,6 @@ await describe({
               expect(needsOf(release,),).toContain(needed,);
             expect(checksums.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(release.if,).toContain("needs.detect.outputs.should_build == 'true'",);
-            // Both parts, or a release would leave tests out.
-            expect(tests.strategy?.matrix?.part,).toEqual(['unit', 'window',],);
-            expect(stepThatUses(tests, TESTS_ACTION,).with?.part,).toBe(`\${{ matrix.part }}`,);
           },
         },),
       ],
