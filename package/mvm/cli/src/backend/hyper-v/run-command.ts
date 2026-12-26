@@ -637,13 +637,14 @@ export class HyperVRelayEndedError extends Error {
   /**
    Machine the command ran in.
    */
-  readonly name: string;
+  readonly machineName: string;
 
   /**
    @param name - machine name
    */
   constructor({ name, }: { readonly name: string; },) {
     super(`the live SSH session holding the relay to machine ${name} ended in the middle of the command; the command may still be running in the guest, and its exit code is unknown`,);
+    this.machineName = name;
     this.name = 'HyperVRelayEndedError';
   }
 }
@@ -721,6 +722,8 @@ export async function runGuestSsh({
    Standard error pieces.
    */
   const stderr: Buffer[] = [];
+  if ((child.stdout === null) || (child.stderr === null))
+    throw new Error('the guest ssh process has no pipes for its streams',);
   child.stdout
     .on(
     'data',
@@ -1120,6 +1123,10 @@ export async function waitForHyperVSshReady({
             remoteCommand: 'true',
           },);
           if (probe.exitCode === 0) {
+            if ((deadlineMs !== undefined) && (Date.now() >= deadlineMs)) {
+              await waitUntilGone();
+              throw new Error(`the time given ran out before machine ${name} on host ${alias} answered SSH: the start had taken ${startSeconds()} s so far, and nothing is left`,);
+            }
             rl.debug(`machine ${name} answered SSH after ${String(Date.now() - waitStartedAt,)} ms`,);
             return;
           }

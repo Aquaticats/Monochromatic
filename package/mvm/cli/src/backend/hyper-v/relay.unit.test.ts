@@ -23,7 +23,7 @@ await describe({
   children: [
     it({
       name: 'relayScript listens on port zero and stops on a failed start',
-      fn: () => {
+      fn: async () => {
         const script = relayScript({ guestAddress: '172.25.208.250', },);
         expect(script,).toContain("$ErrorActionPreference = 'Stop'",);
         expect(script,).toContain('System.Net.IPAddress.Loopback, 0',);
@@ -32,7 +32,7 @@ await describe({
     },),
     it({
       name: 'relayScript bounds every guest connect and serves connections on their own task',
-      fn: () => {
+      fn: async () => {
         const script = relayScript({ guestAddress: '172.25.208.250', },);
         expect(script,).toContain('ConnectAsync(',);
         expect(script,).toContain(String(RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,),);
@@ -44,7 +44,7 @@ await describe({
     },),
     it({
       name: 'parseRelayListening reads the port and process among other output',
-      fn: () => {
+      fn: async () => {
         expect(parseRelayListening('noise\nRELAY_LISTENING 43210 9876\n',),).toEqual({
           pid: 9876,
           port: 43210,
