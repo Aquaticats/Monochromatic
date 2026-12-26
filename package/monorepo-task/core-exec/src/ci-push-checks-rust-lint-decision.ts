@@ -23,7 +23,10 @@ import {
   type ToolLockReader,
 } from './ci-push-checks-rust-lint-check.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
-import { jobFilesOfRange, type JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import {
+  jobFilesOfRange,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { rustLintSampleOf, } from './ci-push-checks-rust-sample.ts';
 import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type {

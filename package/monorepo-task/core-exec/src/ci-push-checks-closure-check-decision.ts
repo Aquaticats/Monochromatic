@@ -14,7 +14,10 @@ import {
 import { CLOSURE_RULE_CODE, } from './ci-push-checks-closure-packages.ts';
 import { closureToolLockRowsChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
 import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
-import type { CommitTextReader, CommitTextsReader, } from './ci-push-checks-package-tests-check.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
   CLOSURE_SHARED_READ_PATTERNS,

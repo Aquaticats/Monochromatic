@@ -15,13 +15,19 @@ import {
   decidePackageCheck,
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
-import { orderedFoldersOf, type PackageSelection, } from './ci-push-checks-per-package-selection.ts';
+import {
+  orderedFoldersOf,
+  type PackageSelection,
+} from './ci-push-checks-per-package-selection.ts';
 import {
   RUST_TESTS_CHECK_ID,
   selectTestedCrates,
 } from './ci-push-checks-rust-tests-check.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
-import { jobFilesOfRange, type JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import {
+  jobFilesOfRange,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
 import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type {

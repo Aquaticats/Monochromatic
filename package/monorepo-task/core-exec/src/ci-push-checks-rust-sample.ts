@@ -3,8 +3,14 @@
  */
 
 import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-package-times.ts';
-import { allRunnerNeedWays, runnerNeedWayOf, } from './ci-push-checks-package-tests-runner-needs.ts';
-import type { CommitTextReader, CommitTextsReader, } from './ci-push-checks-package-tests-check.ts';
+import {
+  allRunnerNeedWays,
+  runnerNeedWayOf,
+} from './ci-push-checks-package-tests-runner-needs.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import type { SampleProfile, } from './ci-push-checks-package-tests-sample.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
 import { RUST_JOB_PREREQUISITES, } from './ci-push-checks-rust-job-prerequisites.data.ts';
@@ -12,6 +18,7 @@ import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { rustLintMillisecondsOf, } from './ci-push-checks-rust-lint-shards.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { crateTestMillisecondsOf, } from './ci-push-checks-rust-tests-shards.ts';
+import { isRecord, } from './package-test-kinds-manifests.ts';
 import { stripJsonComments, } from './rust-closure-preparation-repository.ts';
 import { RUST_UBUNTU_PACKAGES, } from './rust-ubuntu-packages.ts';
 
@@ -19,6 +26,14 @@ import { RUST_UBUNTU_PACKAGES, } from './rust-ubuntu-packages.ts';
  The name of the file that says which closure checks need preparation before they run.
  */
 const PREREQUISITE_MANIFEST_NAME = 'monochromatic-lint.prerequisites.jsonc';
+
+/**
+ The path of one prerequisite manifest and its text.
+ */
+type ManifestEntry = readonly [
+  string,
+  string,
+];
 
 /**
  The closure rule crates prepared before their check, from their prerequisite manifests at the commit under test.
@@ -55,18 +70,27 @@ export async function preparedClosureCratesOf({
   const paths = [...folders,].map(function manifestPathOf(folder: string,): string {
     return `${folder}/${PREREQUISITE_MANIFEST_NAME}`;
   },);
+  if (textsAt !== undefined) {
+    return preparedClosureFoldersOf({
+      texts: await textsAt({
+        commit: headCommit,
+        paths,
+      },),
+    },);
+  }
   /**
-   Each manifest's text.
+   Each manifest's path and text, read one file at a time.
    */
-  const texts = textsAt === undefined
-    ? new Map(await Promise.all(paths.map(async function manifestTextOf(path: string,): Promise<readonly [
-      string,
-      string,
-    ]> {
-      return [path, await textAt({ commit: headCommit, path, },),] as const;
-    },),))
-    : await textsAt({ commit: headCommit, paths, },);
-  return preparedClosureFoldersOf({ texts, },);
+  const entries = await Promise.all(paths.map(async function entryOf(path: string,): Promise<ManifestEntry> {
+    return [
+      path,
+      await textAt({
+        commit: headCommit,
+        path,
+      },),
+    ];
+  },),);
+  return preparedClosureFoldersOf({ texts: new Map(entries,), },);
 }
 
 /**
@@ -93,20 +117,35 @@ export function preparedClosureFoldersOf({
   for (const [path, text,] of texts) {
     if (text === '') continue;
     /**
-     The parsed manifest.
-     */
-    const parsed: unknown = JSON.parse(stripJsonComments(text,),);
-    if ((typeof parsed !== 'object') || (parsed === null)) continue;
-    /**
      The manifest's named prerequisites.
      */
-    const manifest = parsed as Record<string, unknown>;
+    const manifest: unknown = JSON.parse(stripJsonComments(text,),);
+    if (!isRecord(manifest,)) continue;
     if (((manifest['ide-runtime-artifacts'] === true) || (manifest['libghostty-offline-inputs'] === true))
       && path.endsWith(`/${PREREQUISITE_MANIFEST_NAME}`,)) {
-      prepared.add(path.slice(0, -(PREREQUISITE_MANIFEST_NAME.length + 1),),);
+      prepared.add(path.slice(
+        0,
+        -(PREREQUISITE_MANIFEST_NAME.length + 1),
+      ),);
     }
   }
   return prepared;
+}
+
+/**
+ One crate's measured time under the closure rule.
+
+ @param folder - the crate folder
+
+ @returns the milliseconds
+
+ @example
+ ```ts
+ closureCostOf('package/logger/core');
+ ```
+ */
+function closureCostOf(folder: string,): number {
+  return closurePackageMillisecondsOf({ folder, },);
 }
 
 /**
@@ -131,23 +170,57 @@ export function closureSampleOf({
   readonly preparedFolders?: ReadonlySet<string>;
 },): SampleProfile {
   return {
-    allWays: ['plain', 'system-packages', 'prepared',],
+    allWays: [
+      'plain',
+      'system-packages',
+      'prepared',
+    ],
     candidates: folders,
     waysOf: function waysOfClosure(folder: string,): readonly string[] {
       /**
        The ways this crate fills.
        */
       const ways: string[] = [];
-      if ((RUST_UBUNTU_PACKAGES[folder]?.length ?? 0) > 0) ways.push('system-packages',);
+      if ((RUST_UBUNTU_PACKAGES[folder]
+        ?.length
+        ?? 0) > 0) ways.push('system-packages',);
       if (preparedFolders.has(folder,)) ways.push('prepared',);
       return ways.length === 0 ? ['plain',] : ways;
     },
-    costOf: function costOfClosure(folder: string,): number {
-      return closurePackageMillisecondsOf({ folder, },);
-    },
+    costOf: closureCostOf,
     runs: 'closure check',
     counted: 'crate',
   };
+}
+
+/**
+ One crate's measured time under Clippy and rustfmt.
+
+ @param folder - the crate folder
+
+ @returns the milliseconds
+
+ @example
+ ```ts
+ lintCostOf('package/logger/core');
+ ```
+ */
+function lintCostOf(folder: string,): number {
+  return rustLintMillisecondsOf({ folder, },);
+}
+
+/**
+ The `BUILD` text of every crate for a caller that reads none.
+
+ @returns an empty text, which declares no Clippy target
+
+ @example
+ ```ts
+ noBuildText();
+ ```
+ */
+function noBuildText(): string {
+  return '';
 }
 
 /**
@@ -167,22 +240,27 @@ export function closureSampleOf({
  */
 export function rustLintSampleOf({
   folders,
-  buildTextOf = function noBuildText(): string {
-    return '';
-  },
+  buildTextOf = noBuildText,
 }: {
   readonly folders: Iterable<string>;
   readonly buildTextOf?: (folder: string,) => string;
 },): SampleProfile {
   return {
-    allWays: ['plain', 'system-packages', 'build-prerequisite', 'windows-target',],
+    allWays: [
+      'plain',
+      'system-packages',
+      'build-prerequisite',
+      'windows-target',
+    ],
     candidates: folders,
     waysOf: function waysOfLint(folder: string,): readonly string[] {
       /**
        The ways this crate fills.
        */
       const ways: string[] = [];
-      if ((RUST_UBUNTU_PACKAGES[folder]?.length ?? 0) > 0) ways.push('system-packages',);
+      if ((RUST_UBUNTU_PACKAGES[folder]
+        ?.length
+        ?? 0) > 0) ways.push('system-packages',);
       if (RUST_JOB_PREREQUISITES[folder] !== undefined) ways.push('build-prerequisite',);
       /**
        The lint targets this crate declares.
@@ -192,20 +270,23 @@ export function rustLintSampleOf({
         buildText: buildTextOf(folder,),
       },);
       /**
-       Whether the crate has a Windows Clippy target.
+       Whether a task of the crate runs Clippy for Windows.
        */
-      const hasWindowsTarget = targets.clippyTasks.some(function isWindowsTask(task: string,): boolean {
-        return task.endsWith(':lint:clippy:windows',);
-      },)
-        || targets.compilerTargets.some(function isWindowsTriple(triple: string,): boolean {
+      const hasWindowsTask = targets.clippyTasks
+        .some(function isWindowsTask(task: string,): boolean {
+          return task.endsWith(':lint:clippy:windows',);
+        },);
+      /**
+       Whether the job runs Clippy on the crate for a Windows triple.
+       */
+      const hasWindowsTriple = targets.compilerTargets
+        .some(function isWindowsTriple(triple: string,): boolean {
           return triple.includes('-windows-',);
         },);
-      if (hasWindowsTarget) ways.push('windows-target',);
+      if (hasWindowsTask || hasWindowsTriple) ways.push('windows-target',);
       return ways.length === 0 ? ['plain',] : ways;
     },
-    costOf: function costOfLint(folder: string,): number {
-      return rustLintMillisecondsOf({ folder, },);
-    },
+    costOf: lintCostOf,
     runs: 'Rust lint check',
     counted: 'crate',
   };
@@ -231,18 +312,32 @@ export function rustTestsSampleOf({
   needs = CRATE_TEST_RUNNER_NEEDS,
 }: {
   readonly tested: ReadonlyMap<string, PackageTestTarget>;
-  readonly needs?: readonly { readonly folder: string; readonly needs: readonly string[] }[];
+  readonly needs?: readonly {
+    readonly folder: string;
+    readonly needs: readonly string[]
+  }[];
 },): SampleProfile {
   return {
-    allWays: ['plain', 'window-test', 'system-packages', 'build-prerequisite', ...allRunnerNeedWays(), 'crates:',],
+    allWays: [
+      'plain',
+      'window-test',
+      'system-packages',
+      'build-prerequisite',
+      ...allRunnerNeedWays(),
+      'crates:',
+    ],
     candidates: tested.keys(),
     waysOf: function waysOfTests(folder: string,): readonly string[] {
       /**
        The ways this crate fills.
        */
       const ways = new Set<string>();
-      if ((tested.get(folder,)?.windowTestTask ?? '') !== '') ways.add('window-test',);
-      if ((RUST_UBUNTU_PACKAGES[folder]?.length ?? 0) > 0) ways.add('system-packages',);
+      if ((tested.get(folder,)
+        ?.windowTestTask
+        ?? '') !== '') ways.add('window-test',);
+      if ((RUST_UBUNTU_PACKAGES[folder]
+        ?.length
+        ?? 0) > 0) ways.add('system-packages',);
       if (RUST_JOB_PREREQUISITES[folder] !== undefined) ways.add('build-prerequisite',);
       for (const need of needs) {
         if (need.folder !== folder) continue;
@@ -252,9 +347,7 @@ export function rustTestsSampleOf({
       }
       return ways.size === 0 ? ['plain',] : [...ways,];
     },
-    costOf: function costOfTests(folder: string,): number {
-      return crateTestMillisecondsOf(folder,);
-    },
+    costOf: crateTestMillisecondsOf,
     runs: 'Rust tests',
     counted: 'crate',
   };

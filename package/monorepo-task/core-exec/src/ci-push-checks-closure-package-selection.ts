@@ -17,7 +17,10 @@ import {
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
-import { changedJobFilesOf, selectionWithSampleOf, } from './ci-push-checks-package-tests-sample.ts';
+import {
+  changedJobFilesOf,
+  selectionWithSampleOf,
+} from './ci-push-checks-package-tests-sample.ts';
 import { closureSampleOf, } from './ci-push-checks-rust-sample.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
@@ -372,7 +375,9 @@ export function selectClosurePackages({
     ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
   },)
     .filter(function isNoList(path: string,): boolean {
-      return !(listChanges?.readPaths.has(path,) ?? false);
+      return !(listChanges?.readPaths
+        .has(path,)
+        ?? false);
     },);
   return selectionWithSampleOf({
     reachedPackages: beforeSample,

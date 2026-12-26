@@ -315,7 +315,8 @@ export async function selectTestedCrates({
     patterns: shared,
   },)
     .filter(function isStillShared(path: string,): boolean {
-      return !listChanges.readPaths.has(path,);
+      return !listChanges.readPaths
+        .has(path,);
     },);
   if (sharedChanged.length > 0) {
     return {
@@ -390,7 +391,8 @@ export async function selectTestedCrates({
     ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
   },)
     .filter(function isNoList(path: string,): boolean {
-      return !listChanges.readPaths.has(path,);
+      return !listChanges.readPaths
+        .has(path,);
     },);
   return selectionWithSampleOf({
     reachedPackages: selected,
