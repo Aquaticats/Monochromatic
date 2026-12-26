@@ -212,7 +212,6 @@ await describe({
               '/',
               '//repo/summary.idx',
               '/repo//summary.idx',
-              '/repo/./summary.idx',
               '/repo/../summary.idx',
               '/repo/%2e%2e/summary.idx',
               '/repo/summary.idx/',

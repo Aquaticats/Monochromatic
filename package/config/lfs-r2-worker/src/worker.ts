@@ -28,7 +28,12 @@ const worker: {
   ) => Promise<Response>;
 } = createWorkerFetch({
   tag: 'lfs-r2-worker',
-  handle(request, env, _ctx, l) {
+  handle(
+    request,
+    env,
+    _ctx,
+    l,
+  ) {
     return handleRequest({
       request,
       env,

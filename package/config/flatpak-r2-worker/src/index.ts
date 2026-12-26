@@ -13,6 +13,7 @@
 
 import {
   type BasicCredentialResult,
+  type ExecutionContextLike,
   describeMissingCredential,
   parseBasicCredential,
   sharedSecretDecision,
@@ -37,6 +38,7 @@ export {
   NO_CACHE_CONTROL,
   NO_STORE_CACHE_CONTROL,
 } from './repository-path.ts';
+export type { ExecutionContextLike, };
 export type { WorkerEnv, } from './env.ts';
 
 //region Status codes

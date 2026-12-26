@@ -28,7 +28,12 @@ const worker: {
   ) => Promise<Response>;
 } = createWorkerFetch<WorkerEnv>({
   tag: 'flatpak-r2-worker',
-  handle(request, env, _ctx, l) {
+  handle(
+    request,
+    env,
+    _ctx,
+    l,
+  ) {
     return handleRequest({
       request,
       env,
