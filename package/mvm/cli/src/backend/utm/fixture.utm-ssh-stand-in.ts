@@ -1,9 +1,10 @@
 /**
  Stand-in for `ssh` and for the Mac's programs used by the UTM backend tests: a
  kept connection named by `ControlPath`, `sh -c` scripts run against a throwaway
- home with stand-in `utmctl`, `open`, `plutil`, `hdiutil` and `launchctl` on
- `PATH`. Nothing here is a capture of OpenSSH or of UTM; no claim about real
- behaviour rests on it.
+ home with stand-in `utmctl`, `open`, `plutil`, `hdiutil`, `cp` and `launchctl`
+ on `PATH`, and the Mac's external drive path mapped to the state folder so the
+ drive check passes. Nothing here is a capture of OpenSSH or of UTM; no claim
+ about real behaviour rests on it.
 
  @module
  */
@@ -168,6 +169,20 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
       'hdiutil',
     ),
     '#!/bin/sh\nexit 0\n',
+    { mode: 0o755, },
+  );
+  // cp ignores macOS's -c clone flag and copies recursively, so a maker script
+  // runs on this computer.
+  await writeFile(
+    join(
+      bin,
+      'cp',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const args = process.argv.slice(2).filter((word) => (word !== '-c') && (word !== '-R'))
+if (args.length >= 2) fs.cpSync(args[args.length - 2], args[args.length - 1], { recursive: true })
+`,
     { mode: 0o755, },
   );
   // date answers the Mac clock and the Mac time zone from state/date.json.
@@ -414,6 +429,11 @@ async function main(): Promise<number> {
         )
       : joined;
     /**
+     Script with the Mac's external drive path pointed at the state folder, so
+     the base's drive check passes on this computer.
+     */
+    const hostScript = script.replaceAll('/Volumes/MacData', state);
+    /**
      Stand-in programs folder.
      */
     const bin = await ensureStandInBin();
@@ -424,7 +444,7 @@ async function main(): Promise<number> {
       '/bin/sh',
       [
         '-c',
-        script,
+        hostScript,
       ],
       {
         env: {

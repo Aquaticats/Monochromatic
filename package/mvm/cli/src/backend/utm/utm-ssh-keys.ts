@@ -6,10 +6,15 @@
  @module
  */
 
+import type { Dirent, } from 'node:fs';
+
 import {
   access,
   mkdir,
+  readdir,
   readFile,
+  rm,
+  stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -27,6 +32,28 @@ import {
  Account the base image's cloud-init creates in every guest.
  */
 export const UTM_GUEST_USER = 'mvm';
+
+/**
+ Milliseconds in one minute, turning the key-folder grace into minutes.
+ */
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+/**
+ Minutes a create may take between making a machine's key folder and writing
+ the note that names its identifier: a second create waits up to 120 s for the
+ host hold, one host call takes up to 15 s, and a copy's maker deadline is
+ 120 s, so fifteen minutes covers a key whose create still runs.
+ */
+const KEY_FOLDER_GRACE_MINUTES = 15;
+
+/**
+ Longest a create may take between making a machine's key folder and writing
+ the note that names its identifier, in milliseconds; a key folder no note
+ names is cleared only once it is older than this, because create makes the
+ key before the note.
+ */
+export const MACHINE_KEY_FOLDER_GRACE_MS = KEY_FOLDER_GRACE_MINUTES
+  * MILLISECONDS_PER_MINUTE;
 
 /**
  The command that runs `ssh` to a guest: the environment names it as a JSON
@@ -151,6 +178,108 @@ export async function ensureKeypair({ dir, }: { readonly dir: string; },): Promi
       'utf8',
     )).trim(),
   };
+}
+
+/**
+ Removes one machine's key folder once its machine and attempt folder are
+ proven gone.
+
+ @param uuid - machine's own identifier
+
+ @throws Error when the folder cannot be removed
+
+ @example
+ ```ts
+ await removeMachineKeyFolder({ uuid });
+ ```
+ */
+export async function removeMachineKeyFolder({ uuid, }: { readonly uuid: string; },): Promise<void> {
+  await rm(
+    machineKeyDir({ uuid, },),
+    { force: true, recursive: true, },
+  );
+}
+
+/**
+ Clears key folders on this computer whose identifier no note names, once each
+ folder is older than {@link MACHINE_KEY_FOLDER_GRACE_MS}: create makes a
+ machine's key before its note, so a younger folder can still belong to a
+ create in flight.
+
+ @param namedIds - identifiers every Mac's notes name
+
+ @throws Error when the keys folder cannot be read or an old folder cannot be
+ removed
+
+ @example
+ ```ts
+ await clearOrphanMachineKeyFolders({ namedIds: new Set(['A4677F4C-4705-4B34-ABF3-E8FBE2F5377B']) });
+ ```
+ */
+export async function clearOrphanMachineKeyFolders({
+  namedIds,
+}: {
+  readonly namedIds: ReadonlySet<string>;
+},): Promise<void> {
+  /**
+   Folder holding every machine's own key folder.
+   */
+  const keysRoot = join(
+    utmDataDir(),
+    'keys',
+  );
+  /**
+   Entries standing in the keys folder.
+   */
+  let entries: readonly Dirent[];
+  try {
+    entries = await readdir(
+      keysRoot,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    if (('code' in error) && (error.code === 'ENOENT'))
+      return;
+    throw error;
+  }
+  /**
+   Folders whose identifier no note names.
+   */
+  const unnamed = entries.filter(function unnamedFolder(entry,) {
+    return entry.isDirectory() && (!namedIds.has(entry.name,));
+  },);
+  /**
+   Time the check runs, so every folder is judged by one clock.
+   */
+  const now = Date.now();
+  /**
+   Unnamed folders older than any create can take.
+   */
+  const old = (await Promise.all(unnamed.map(async function age(entry,): Promise<string | undefined> {
+    /**
+     Full path of the key folder.
+     */
+    const folder = join(
+      keysRoot,
+      entry.name,
+    );
+    /**
+     Folder's own modification time.
+     */
+    const info = await stat(folder,);
+    return ((now - info.mtimeMs) > MACHINE_KEY_FOLDER_GRACE_MS) ? folder : undefined;
+  },))).filter(function oldFolder(folder,): folder is string {
+    return folder !== undefined;
+  },);
+  await Promise.all(old.map(function remove(folder,) {
+    return rm(
+      folder,
+      { force: true, recursive: true, },
+    );
+  },),);
 }
 
 //endregion Keys

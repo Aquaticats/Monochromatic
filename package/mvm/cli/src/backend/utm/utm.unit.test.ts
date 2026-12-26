@@ -7,9 +7,11 @@
  */
 
 import {
+  access,
   mkdir,
   mkdtemp,
   readFile,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -68,6 +70,7 @@ const SHORT_RUNTIME = await mkdtemp(join(
  */
 type World = {
   readonly alias: string;
+  readonly bin: string;
   readonly root: string;
   readonly state: string;
 };
@@ -76,11 +79,42 @@ type World = {
  Builds a fresh world folder.
  */
 async function makeWorld(): Promise<World> {
+  /**
+   Folder holding this world's state and host root.
+   */
   const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'utw-',),);
+  /**
+   This computer's stand-in programs folder.
+   */
+  const bin = join(folder, 'local-bin',);
+  /**
+   Host root folder on the stand-in Mac.
+   */
   const root = join(folder, 'host-root',);
+  /**
+   State folder of the stand-in ssh.
+   */
   const state = join(folder, 'ssh-state',);
+  await mkdir(bin, { recursive: true, },);
   await mkdir(root, { recursive: true, },);
   await mkdir(state, { recursive: true, },);
+  // ssh-keygen writes a disposable keypair at the requested path, so a create
+  // runs without the host's OpenSSH client.
+  await writeFile(
+    join(bin, 'ssh-keygen',),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+const at = args.indexOf('-f')
+if (at === -1) process.exit(2)
+const file = args[at + 1]
+fs.mkdirSync(path.dirname(file), { recursive: true })
+fs.writeFileSync(file, 'private')
+fs.writeFileSync(file + '.pub', 'ssh-ed25519 AAAATEST mvm\\n')
+`,
+    { mode: 0o755, },
+  );
   await writeFile(
     join(state, 'mac-host.json',),
     JSON.stringify({ mode: 'ok', },),
@@ -93,7 +127,12 @@ async function makeWorld(): Promise<World> {
     join(state, 'utm.json',),
     JSON.stringify({ rows: [], silent: false, },),
   );
-  return { alias: 'mac-host', root, state, };
+  return {
+    alias: 'mac-host',
+    bin,
+    root,
+    state,
+  };
 }
 
 /**
@@ -117,6 +156,7 @@ async function withWorld<T>(
     MVM_UTMCTL_TIMEOUT_MS: '350',
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
     MVM_UTM_BASE_FOLDER: world.root,
+    PATH: `${world.bin}:${process.env.PATH ?? ''}`,
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
   const prior = new Map<string, string>();
@@ -198,6 +238,82 @@ async function writeNote({
     join(root, 'notes.json',),
     JSON.stringify([note,],),
   );
+}
+
+/**
+ Reads the lines of each host call the stand-in logged.
+ */
+async function hostCalls({ state, }: { readonly state: string; },): Promise<readonly string[]> {
+  try {
+    return (await readFile(
+      join(state, 'calls.jsonl',),
+      'utf8',
+    )).split('\n',)
+      .filter(Boolean,);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return [];
+  }
+}
+
+/**
+ Whether a path stands on this computer.
+ */
+async function pathStands(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+}
+
+/**
+ Writes a finished base record and bundle folder into a world.
+ */
+async function writeBaseReady(world: World,): Promise<void> {
+  /**
+   Base folder on the stand-in Mac.
+   */
+  const baseFolder = join(world.root, 'base',);
+  /**
+   Base bundle folder.
+   */
+  const bundle = join(baseFolder, 'mvm-base.utm',);
+  await mkdir(bundle, { recursive: true, },);
+  await writeFile(
+    join(baseFolder, 'base.json',),
+    JSON.stringify({
+      bundle,
+      efiSourceSha256: 'efi',
+      folder: baseFolder,
+      imageSha256: 'image',
+      qemuImgSourceSha256: 'qemu',
+      state: 'ready',
+      uuid: 'UUID-BASE',
+    },),
+  );
+}
+
+/**
+ Writes a machine key folder on this computer.
+ */
+async function writeMachineKeyFolder({ uuid, }: { readonly uuid: string; },): Promise<void> {
+  /**
+   Folder holding this machine's keypair.
+   */
+  const dir = join(
+    utmDataDir(),
+    'keys',
+    uuid,
+  );
+  await mkdir(dir, { recursive: true, },);
+  await writeFile(join(dir, 'id_ed25519',), 'private',);
 }
 
 /**
@@ -836,10 +952,193 @@ await describe({
             root: world.root,
             state: world.state,
           },);
+          await writeMachineKeyFolder({ uuid: 'UUID-GONE', },);
           await writeUtmRows({ rows: [], state: world.state, },);
           await utmBackend.list({ host: world.alias, },);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(0,);
+          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-GONE',)),).toBe(false,);
+        },);
+      },
+    },),
+    it({
+      name: 'removes the machine key folder when destroy proves the machine and folder gone',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await mkdir(join(world.root, 'mac-1-attempt',), { recursive: true, },);
+          await writeNote({
+            note: {
+              attempt: 'a-1',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-25T20:00:00.000Z',
+              folder: join(world.root, 'mac-1-attempt',),
+              machineId: 'UUID-DESTROY',
+              name: 'mac-1',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeMachineKeyFolder({ uuid: 'UUID-DESTROY', },);
+          await writeUtmRows({
+            rows: [{ name: 'mvm-mac-1', status: 'stopped', uuid: 'UUID-DESTROY', },],
+            state: world.state,
+          },);
+          await utmBackend.destroy({ by: 'name', word: 'mac-1', },);
+          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-DESTROY',)),).toBe(false,);
+        },);
+      },
+    },),
+    it({
+      name: 'keeps the machine key folder while the machine still stands',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await mkdir(join(world.root, 'mac-1-attempt',), { recursive: true, },);
+          await writeNote({
+            note: {
+              attempt: 'a-1',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-25T20:00:00.000Z',
+              folder: join(world.root, 'mac-1-attempt',),
+              machineId: 'UUID-1',
+              name: 'mac-1',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeMachineKeyFolder({ uuid: 'UUID-1', },);
+          await writeUtmRows({
+            failDelete: true,
+            rows: [{ name: 'mvm-mac-1', status: 'stopped', uuid: 'UUID-1', },],
+            state: world.state,
+          },);
+          let refused: unknown;
+          try {
+            await utmBackend.destroy({ by: 'name', word: 'mac-1', },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('the note stays',);
+          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-1',)),).toBe(true,);
+        },);
+      },
+    },),
+    it({
+      name: 'clears an old key folder no note names on list and keeps a fresh one',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await mkdir(join(world.root, 'mac-1-attempt',), { recursive: true, },);
+          await writeNote({
+            note: {
+              attempt: 'a-1',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-25T20:00:00.000Z',
+              folder: join(world.root, 'mac-1-attempt',),
+              machineId: 'UUID-NAMED',
+              name: 'mac-1',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeUtmRows({
+            rows: [{ name: 'mvm-mac-1', status: 'stopped', uuid: 'UUID-NAMED', },],
+            state: world.state,
+          },);
+          await writeMachineKeyFolder({ uuid: 'UUID-NAMED', },);
+          await writeMachineKeyFolder({ uuid: 'UUID-OLD', },);
+          await writeMachineKeyFolder({ uuid: 'UUID-NEW', },);
+          await utimes(
+            join(utmDataDir(), 'keys', 'UUID-OLD',),
+            new Date(0,),
+            new Date(0,),
+          );
+          await utmBackend.list({ host: world.alias, },);
+          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-OLD',)),).toBe(false,);
+          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-NEW',)),).toBe(true,);
+          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-NAMED',)),).toBe(true,);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a name with a quote, space, dollar sign or newline before any host call',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeBaseReady(world,);
+          /**
+           Refusals of every bad name, in the order tried.
+           */
+          const refusals = await Promise.all(["mac'1", 'mac 1', 'mac$1', 'mac\n1',].map(async function attempt(name,): Promise<string> {
+            try {
+              await utmBackend.create({
+                host: world.alias,
+                name,
+              },);
+              return '';
+            }
+            catch (error: unknown) {
+              return String(error,);
+            }
+          },),);
+          for (const refusal of refusals) {
+            expect(refusal,).toContain('invalid VM name',);
+          }
+          expect(await hostCalls({ state: world.state, },),).toEqual([],);
+        },);
+      },
+    },),
+    it({
+      name: 'leaves the note unfinished when the timed end fails, naming the reason, and the next create ends it',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeBaseReady(world,);
+          await writeFile(
+            join(world.state, 'date.json',),
+            JSON.stringify({ epochSeconds: 'not-a-number', },),
+          );
+          let refused: unknown;
+          try {
+            await utmBackend.create({
+              deleteAfter: '5m',
+              host: world.alias,
+              name: 'mac-1',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('scheduling the timed end of machine mac-1',);
+          expect(String(refused,),).toContain('the Mac clock on host mac-host answered "not-a-number"',);
+          const unfinished = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          expect(unfinished,).toHaveLength(1,);
+          expect(unfinished[0]?.state,).toBe('making',);
+          expect(unfinished[0]?.machineId,).toBeDefined();
+          await writeMacDate({
+            epochSeconds: 1_767_268_830,
+            state: world.state,
+          },);
+          await utmBackend.create({
+            deleteAfter: '5m',
+            host: world.alias,
+            name: 'mac-1',
+          },);
+          const standing = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          expect(standing,).toHaveLength(1,);
+          expect(standing[0]?.state,).toBe('ready',);
+          expect(standing[0]?.machineId,).not.toBe(unfinished[0]?.machineId,);
         },);
       },
     },),

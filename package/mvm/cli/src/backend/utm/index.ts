@@ -66,4 +66,5 @@ export {
 export {
   baseKeyDir,
   machineKeyDir,
+  MACHINE_KEY_FOLDER_GRACE_MS,
 } from './utm-ssh-keys.ts';
