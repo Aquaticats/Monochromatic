@@ -488,7 +488,7 @@ mod linked_worktree_note_tests {
     }
 
     #[test]
-    fn the_note_is_silent_without_a_route_elsewhere_and_for_a_quiet_add() {
+    fn the_note_is_silent_without_a_zfs_route() {
         let main: PathBuf = PathBuf::from("/virtual/main checkout");
         let linked: PathBuf = main.join(".claude/worktrees/here");
         let destination: PathBuf = main.join(".claude/worktrees/next");
@@ -499,16 +499,31 @@ mod linked_worktree_note_tests {
             None,
             "no ZFS route on this computer"
         );
+    }
+
+    #[test]
+    fn the_note_is_silent_for_a_destination_elsewhere() {
+        let main: PathBuf = PathBuf::from("/virtual/main checkout");
+        let linked: PathBuf = main.join(".claude/worktrees/here");
         let elsewhere: PathBuf = main.join("elsewhere/next");
-        let away: Invocation = invocation_for(&main, &linked, &elsewhere, false);
+        let arguments: Vec<OsString> = arguments_for(&linked, "../../elsewhere/next");
+        let invocation: Invocation = invocation_for(&main, &linked, &elsewhere, false);
         assert_eq!(
-            linked_worktree_note_when_main_served(&away, &arguments, true),
+            linked_worktree_note_when_main_served(&invocation, &arguments, true),
             None,
             "a destination elsewhere"
         );
-        let quiet: Invocation = invocation_for(&main, &linked, &destination, true);
+    }
+
+    #[test]
+    fn the_note_is_silent_for_a_quiet_add() {
+        let main: PathBuf = PathBuf::from("/virtual/main checkout");
+        let linked: PathBuf = main.join(".claude/worktrees/here");
+        let destination: PathBuf = main.join(".claude/worktrees/next");
+        let arguments: Vec<OsString> = arguments_for(&linked, "../../.claude/worktrees/next");
+        let invocation: Invocation = invocation_for(&main, &linked, &destination, true);
         assert_eq!(
-            linked_worktree_note_when_main_served(&quiet, &arguments, true),
+            linked_worktree_note_when_main_served(&invocation, &arguments, true),
             None,
             "a quiet add"
         );
