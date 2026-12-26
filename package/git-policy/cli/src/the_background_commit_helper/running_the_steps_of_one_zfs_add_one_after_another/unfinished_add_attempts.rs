@@ -22,10 +22,8 @@
 /// ```
 use super::unfinished_add_recovery::settle_one;
 /// Import the sweep of cut-off add records that left nothing behind.
-use super::sweeping_the_cut_off_adds_with_nothing_left::{
-    LivePoolLook,
-    sweep_cut_off_adds_with_nothing_left,
-};
+use super::sweeping_the_cut_off_adds_with_nothing_left::sweep_cut_off_adds_with_nothing_left;
+use super::sweeping_the_cut_off_adds_with_nothing_left_pool::LivePoolLook;
 /// Import one unfinished add and the scan for them.
 /// What:
 ///  `Meeting` is one add a command meets,
@@ -194,6 +192,30 @@ const HOLD_A_TRY_STEP: &str = "unfinished-attempt";
 const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
 
 /// What:
+///  Ask the clone's writer to nudge a sweep of the unfinished add at `clone`.
+/// Why:
+///  A cut-off add whose process is gone nudges a sweep without opening a pool device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nudgeUnfinishedAdd(clone: string): Result<void, string>;
+/// ```
+fn nudge_unfinished_add(clone: &str) -> Result<(), String> {
+    let nonce: RequestNonce = match RequestNonce::fresh() {
+        Ok(nonce) => nonce,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
+        Ok(writer) => writer,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    return match writer.nudge(&nonce) {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(refusal.message()),
+    };
+}
+
+/// What:
 ///  Make the one try for each unfinished add of a repository that has none standing,
 ///  and answer the lines the service writes in its log.
 ///  A try runs on the thread that calls this,
@@ -210,28 +232,8 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     common_dir: &Path,
     real_git: &Path,
 ) -> Vec<String> {
-    let mut nudge: fn(&str) -> Result<(), String> = nudge_with_a_fresh_nonce;
+    let mut nudge = nudge_unfinished_add;
     return settle_the_unfinished_adds_with_nudge(common_dir, real_git, &mut nudge);
-}
-
-/// What:
-///  Ask the root handler to nudge one clone's pending mount with a fresh nonce.
-/// Why:
-///  A try that meets a pending request nudges it before it settles,
-///  and a named function keeps the pass's nudge free of a closure.
-fn nudge_with_a_fresh_nonce(clone: &str) -> Result<(), String> {
-    let nonce: RequestNonce = match RequestNonce::fresh() {
-        Ok(nonce) => nonce,
-        Err(refusal) => return Err(refusal.message()),
-    };
-    let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
-        Ok(writer) => writer,
-        Err(refusal) => return Err(refusal.message()),
-    };
-    return match writer.nudge(&nonce) {
-        Ok(()) => Ok(()),
-        Err(refusal) => Err(refusal.message()),
-    };
 }
 
 /// What:

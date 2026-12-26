@@ -9,10 +9,8 @@
 //!  the living claim,
 //!  a kill half-way and two services at once without opening a pool.
 
-use super::{
-    PoolLook,
-    sweep_cut_off_adds_with_nothing_left,
-};
+use super::sweep_cut_off_adds_with_nothing_left;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::sweeping_the_cut_off_adds_with_nothing_left_pool::PoolLook;
 use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     take_claim,

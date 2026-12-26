@@ -66,7 +66,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::{
     doctor_set_aside_clones_report,
-    the_lines_of_kept_set_aside_clones,
+    the_lines_of_kept_set_aside_clones_heard_of,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
@@ -242,7 +242,7 @@ fn standing(record: &BindingRecord) -> Option<CloneAtName> {
 
 /// The short lines a `git worktree` command would print now.
 fn shown(common: &Path) -> String {
-    return the_lines_of_kept_set_aside_clones(common, &|_slot| return true).concat();
+    return the_lines_of_kept_set_aside_clones_heard_of(common, true, &[]).concat();
 }
 
 /// The key a planted clone's records are filed under.

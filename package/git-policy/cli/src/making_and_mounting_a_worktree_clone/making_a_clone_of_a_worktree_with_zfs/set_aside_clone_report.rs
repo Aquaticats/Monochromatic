@@ -98,8 +98,9 @@ fn the_look_at(clone: &GivenUpClone) -> Option<Attempt> {
 /// The worktree's name the add had,
 /// or words for a record that names none.
 fn the_slot_of(record: &BindingRecord) -> String {
+    // `match` takes the fallback when the record names no slot.
     return match record.slot_name() {
-        Some(name) => name,
+        Some(slot) => slot,
         None => String::from("a worktree"),
     };
 }
@@ -172,38 +173,6 @@ fn the_line_of_a_kept_set_aside_clone(record: &BindingRecord) -> String {
     return format!(
         "monochromatic-git-policy-cli: a copy the add of `{slot}` set aside is kept as `{name}`; {removal} removes it with whatever was changed in it, and `git monochromatic-git-policy-cli doctor` names the reason\n"
     );
-}
-
-/// What:
-///  The short lines of the kept copies a command hears of.
-///  `&dyn Fn(&str) -> bool` borrows a function that answers for one slot's name whether it is heard of.
-/// Why:
-///  A command about another worktree says nothing,
-///  unless it is a `git worktree` command;
-///  the caller knows which command runs and where.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theLinesOfKeptSetAsideClones(commonDir: string, hears: (slot: string) => boolean): string[];
-/// ```
-pub(crate) fn the_lines_of_kept_set_aside_clones(
-    common_dir: &Path,
-    hears: &dyn Fn(&str) -> bool,
-) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    for clone in given_up_clones(common_dir) {
-        let Some(look) = the_look_at(&clone) else {
-            continue;
-        };
-        if look.state != AttemptState::Stays {
-            continue;
-        }
-        if !hears(the_slot_of(&clone.record).as_str()) {
-            continue;
-        }
-        lines.push(the_line_of_a_kept_set_aside_clone(&clone.record));
-    }
-    return lines;
 }
 
 /// What:

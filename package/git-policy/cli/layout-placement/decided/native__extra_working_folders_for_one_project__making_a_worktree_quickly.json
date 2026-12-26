@@ -112,5 +112,11 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_trash_shared",
     "why": "It holds the leave-out counts, snapshot note and path checks its walk and leave-out share."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_outs_follow_a_list_route.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_outs_follow_a_list_route",
+    "why": "It follows the newest usable kept leave-out list to this add's snapshot, or answers the walk, apart from the shapes the route reads."
   }
 }
