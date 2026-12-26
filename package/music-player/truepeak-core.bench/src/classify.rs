@@ -429,8 +429,8 @@ pub fn write_long_features(
     // ```ts
     // const parent = path.dirname(outPath);
     // ```
-    let parent = out_path.parent();
-    // What:     `if let Some(parent) = parent` binds the present parent; the nested
+    let parent_option = out_path.parent();
+    // What:     `if let Some(parent) = parent_option` binds the present parent; the nested
     //           check skips the empty string of a bare file name.
     // Why:      Create only a real parent directory, with the same error wording
     //           as the removed closure form.
@@ -439,7 +439,7 @@ pub fn write_long_features(
     // ```ts
     // if (parent !== undefined && parent !== '') createDir(parent, `create the feature dump directory ${parent} for ${outPath}`);
     // ```
-    if let Some(parent) = parent {
+    if let Some(parent) = parent_option {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent).context(format!(
                 "create the feature dump directory {} for {}",

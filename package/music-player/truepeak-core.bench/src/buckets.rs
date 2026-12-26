@@ -36,11 +36,8 @@ use std::io::{
 /// Imports the borrowed path type for side-file locations.
 use std::path::Path;
 
-/// Imports `anyhow` helpers for application-level error returns.
-use anyhow::{
-    Context,
-    Result,
-};
+/// Imports `anyhow`'s result alias for application-level error returns.
+use anyhow::Result;
 /// Imports serde's derive so side-file rows parse straight from each JSON line.
 use serde::Deserialize;
 /// Imports the shared dB conversion,
