@@ -200,6 +200,12 @@ jobs:
     - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
+    # cargo-about reads the license of every crate; the notices task starts it by name.
+    - name: Install cargo-about at the version chromapm.lock.json names
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: cargo-about
+
     # The notices are written first, and the build embeds them; the gates below check --licenses prints the same bytes.
     - name: Write the license notices the program embeds
       run: pants --no-pantsd export-codegen //package/system-monitor/app:notices
