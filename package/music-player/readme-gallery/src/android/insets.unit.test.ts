@@ -203,6 +203,38 @@ await describe({
           },
         },),
         it({
+          name: 'crops by the status bar even when the display cutout is taller',
+          fn: async () => {
+            expect(
+              appContentRect({
+                display: {
+                  bottom: 2_152,
+                  left: 0,
+                  right: 2_076,
+                  top: 0,
+                },
+                displayCutout: {
+                  bottom: 136,
+                  left: 0,
+                  right: 2_076,
+                  top: 0,
+                },
+                statusBars: {
+                  bottom: 88,
+                  left: 0,
+                  right: 2_076,
+                  top: 0,
+                },
+              },),
+            ).toEqual({
+              bottom: 2_152,
+              left: 0,
+              right: 2_076,
+              top: 88,
+            },);
+          },
+        },),
+        it({
           name: 'takes a navigation bar down the side off, which is where landscape puts it',
           fn: async () => {
             expect(appContentRect(LANDSCAPE_STATE,),).toEqual({

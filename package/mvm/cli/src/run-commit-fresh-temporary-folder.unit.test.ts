@@ -35,6 +35,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { runCommitSetupScriptOf, } from '../dist/final/node/index.mjs';
+import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Helpers
@@ -129,6 +130,7 @@ await describe({
       name: 'removes an old file, creates mode 1777 and starts a second run empty, with a folder of its own',
       fn: async () => {
         const fixture = await gitFixture();
+        await installGuestSyncStandIn({ home: fixture.root, });
         const temporary = join(
           fixture.root,
           'machine',

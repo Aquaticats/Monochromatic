@@ -825,10 +825,10 @@ await describe({
               expect(impactOf({
                 before,
                 after,
-              },).reason,).toBe('the root BUILD cannot be read as targets',);
+              },).reason,).toBe('BUILD cannot be read as targets',);
             }
             expect(impactOf({ after: `${ROOT}__defaults__({"timeout": 1})\n`, },).reason,)
-              .toBe('the root BUILD changed a declaration with no name',);
+              .toBe('BUILD changed a declaration with no name',);
           },
         },),
       ],

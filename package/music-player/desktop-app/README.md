@@ -667,6 +667,19 @@ install the file of a newer release over it.
 The installation gives the player the Music folder permission from the start,
 and the manifest lets it ask the system about drives so an eject lets go of them.
 
+**Written by Claude.**
+A remote repository is planned but **not yet available**:
+no Worker,
+bucket or workflow secret exists yet.
+The two description files
+[`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
+[`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
+hold the placeholder signing key the release step replaces before upload;
+[the runbook](../../../doc/runbook/music-player-flatpak-repository.md)
+creates the bucket,
+Worker,
+secrets and key.
+
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the unsigned repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
@@ -3000,7 +3013,24 @@ A paused player stays paused.
   stays paused,
   goes on when the default moves or `coreaudiod` restarts,
   and Play goes on at the same place.
-  Not yet tried on Windows ("Still to try on Windows and macOS").
+  On Windows the audio service Audiosrv is identified by its process id when the output opens
+  and once more when a loss is judged:
+  a missing device while that process changed or the service is not running was not pulled out,
+  so the music goes on when the output is back.
+  An unreadable device list is unknown and pauses nothing on every system.
+  Windows opens the concrete default endpoint by its own id and follows a later default change
+  through Windows' own notification;
+  when that notification cannot be registered,
+  the player logs one warning and goes on without it.
+  After an output is lost,
+  the player waits a second before it opens another,
+  and just before opening asks once more whether the old device is still listed;
+  a headset pulled in that second pauses instead of playing on another output.
+  Tried on Windows in a guest
+  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)):
+  a service restart while playing and while paused and a default change while playing and while paused
+  kept the music going with no message;
+  quitting while the audio service is stopped ends the program within a fraction of a second.
 
 A program that plays into a filter of its own,
 such as EasyEffects,

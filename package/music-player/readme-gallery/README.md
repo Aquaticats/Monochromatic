@@ -210,13 +210,13 @@ the Fold's cover display,
 which shows every view,
 the Fold's inner display,
 a 360 dp phone,
-the same phone in landscape by the emulator's own `rotate`,
+a usual-height Pixel 8 phone in landscape by the emulator's own `rotate`,
 and the Fold half-opened in tabletop posture by `adb emu posture 2`,
 whose committed state is read back from `dumpsys device_state`,
 because `cmd device_state print-state` prints the state's identifier rather than its name.
 The owned AVD is `Pixel_9_Pro_Fold`,
 the one the SDK lists;
-the phone is a `Nexus 5` device definition on the installed system image.
+the phones are `Nexus 5` and `Pixel 8` device definitions on the installed system image.
 
 No tablet and no Android desktop windowing are captured,
 no macOS and no Windows capture is committed either,
@@ -259,7 +259,8 @@ folder shuffle,
 the first-run page after denying music access and the system's media cards.
 The open Fold shows the license notices beside the settings list.
 Its inner display,
-the tabletop posture and the phone in both orientations show the player and Search.
+the tabletop posture,
+the 360 dp phone and the Pixel 8 phone in landscape show the player and Search.
 See the [view inventory](doc/states.md) for exclusions.
 
 ## What it needs from the guest

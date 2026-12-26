@@ -23,6 +23,7 @@ import {
   destroyTool,
 } from './tools-lifecycle-mutate.ts';
 import {
+  leftoversTool,
   listTool,
   updateTool,
 } from './tools-lifecycle.ts';
@@ -59,6 +60,7 @@ const server = createMcpServer({
   },
   tools: [
     listTool,
+    leftoversTool,
     createTool,
     destroyTool,
     execTool,

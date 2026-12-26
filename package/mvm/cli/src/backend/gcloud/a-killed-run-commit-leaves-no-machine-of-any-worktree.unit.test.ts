@@ -75,47 +75,47 @@ const OTHER_HOST_MARK = 'fedcba9876543210';
 /**
  Run name of a run whose machine must be removed.
  */
-const DEAD_RUN = 'wt-dead';
+const DEAD_RUN = 'memory-rented-dead-run';
 
 /**
  Run name of a run whose lock a live process holds.
  */
-const LIVE_RUN = 'wt-live';
+const LIVE_RUN = 'memory-rented-live-run';
 
 /**
  Run name of a machine labelled for another host.
  */
-const OTHER_HOST_RUN = 'wt-other-host';
+const OTHER_HOST_RUN = 'memory-rented-other-host';
 
 /**
  Machine a dead run of another worktree left.
  */
-const DEAD_MACHINE = 'deleted-run-machine';
+const DEAD_MACHINE = 'memory-rented-e0dead';
 
 /**
  Machine a living run holds.
  */
-const LIVE_MACHINE = 'live-run-machine';
+const LIVE_MACHINE = 'memory-rented-e01a2b';
 
 /**
  Machine labelled for another host.
  */
-const OTHER_HOST_MACHINE = 'other-host-machine';
+const OTHER_HOST_MACHINE = 'memory-rented-e0cafe';
 
 /**
  Machine a person made with `mvm create`.
  */
-const CREATED_MACHINE = 'person-machine';
+const CREATED_MACHINE = 'memory-rented-e0123';
 
 /**
  Run name of a lock whose owner stands in another process namespace.
  */
-const FOREIGN_NAMESPACE_RUN = 'wt-foreign-namespace';
+const FOREIGN_NAMESPACE_RUN = 'memory-rented-foreign-namespace';
 
 /**
  Machine whose lock owner stands in another process namespace.
  */
-const FOREIGN_NAMESPACE_MACHINE = 'foreign-namespace-machine';
+const FOREIGN_NAMESPACE_MACHINE = 'memory-rented-e0f0e0';
 
 /**
  Process id no live process holds.
@@ -174,7 +174,7 @@ const INSTANCES_LIST = [
 
  @example
  ```ts
- runMachine({ name: 'mvm-dead', runName: 'wt-dead', hostMark: HOST_MARK });
+ runMachine({ name: 'mvm-memory-rented-e0dead', runName: 'memory-rented-dead-run', hostMark: HOST_MARK });
  ```
  */
 function runMachine({
@@ -627,6 +627,83 @@ await describe({
         },);
         expect(await machineNames(prepared,),).toContain(`mvm-${LIVE_MACHINE}`,);
         expect(await sweepMessages(sandbox,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'leaves a machine whose long descriptive run label is locked, and ends it once the lock is free',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await plantHostMark(sandbox,);
+        /** Long descriptive run name of a worktree with many words. */
+        const longRun = 'memory-rented-machine-follows-processors-01234567';
+        /** Machine carrying that long run label. */
+        const longMachine = 'mvm-memory-rented-e0123';
+        const prepared = await prepareEndedRun({
+          sandbox,
+          world: {
+            ...endedRunOffers(),
+            instances: [runMachine({
+              name: longMachine,
+              runName: longRun,
+            },),],
+          },
+        },);
+        /** Folder holding the sandbox's run locks. */
+        const lockDirectory = join(
+          sandbox.home,
+          '.local',
+          'share',
+          'mvm',
+          'run-commit-locks',
+        );
+        const lock = await acquireRunCommitLock({
+          lockDirectory,
+          name: longRun,
+        },);
+        const before = (await gcloudCalls({ state: prepared.state, },))
+          .filter(isInstancesList,)
+          .length;
+        const first = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(first.exitCode,).toBe(0,);
+        await waitSweepDone({
+          before,
+          prepared,
+          sandbox,
+        },);
+        expect(await machineNames(prepared,),).toContain(longMachine,);
+        expect(await sweepMessages(sandbox,),).toEqual([],);
+        await lock[Symbol.asyncDispose]();
+        /**
+         Time older than the sweep interval, so the next list starts a sweep.
+         */
+        const past = new Date(Date.now() - (2 * GCLOUD_GONE_RUN_SWEEP_INTERVAL_MS),);
+        await utimes(
+          sweepStampPath(sandbox,),
+          past,
+          past,
+        );
+        const secondBefore = (await gcloudCalls({ state: prepared.state, },))
+          .filter(isInstancesList,)
+          .length;
+        const second = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(second.exitCode,).toBe(0,);
+        await until({
+          holds: async function longMachineGone(): Promise<boolean> {
+            return !(await machineNames(prepared,)).includes(longMachine,);
+          },
+          what: 'the unlocked long-labeled machine to go',
+        },);
+        await waitSweepDone({
+          before: secondBefore,
+          prepared,
+          sandbox,
+        },);
       },
     },),
     it({

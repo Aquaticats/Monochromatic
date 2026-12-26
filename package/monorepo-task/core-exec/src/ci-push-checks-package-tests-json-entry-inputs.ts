@@ -10,6 +10,7 @@
  */
 
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
+import { namedListOf, } from './ci-push-checks-reason-lists.ts';
 import {
   ROOT_IMPORTER,
   type EntryImpact,
@@ -175,10 +176,30 @@ export function sandboxDepsImpactOf({
     before: earlierPackages,
     after: laterPackages,
   },)) {
-    if (key === ROOT_IMPORTER) return {
-      all: true,
-      reason: 'sandbox-deps.json changed the root entry, whose dependencies every package can reach',
-    };
+    if (key === ROOT_IMPORTER) {
+      /**
+       The root entry at each end, as an object when both are readable.
+       */
+      const [earlierRoot, laterRoot,] = [
+        recordOf(earlierPackages[ROOT_IMPORTER],),
+        recordOf(laterPackages[ROOT_IMPORTER],),
+      ];
+      /**
+       The dependency names whose root entry differs, when both entries could be read.
+       */
+      const changed = (earlierRoot.present && laterRoot.present)
+        ? namedListOf(changedKeysOf({
+          before: earlierRoot.value,
+          after: laterRoot.value,
+        },),)
+        : '';
+      return {
+        all: true,
+        reason: changed === ''
+          ? 'sandbox-deps.json changed the root entry, whose dependencies every package can reach'
+          : `sandbox-deps.json changed the root entry's dependencies ${changed}, which every package can reach`,
+      };
+    }
     if (!isPackageFolder(key,)) return {
       all: true,
       reason: `sandbox-deps.json changed ${key}, which is no package folder`,

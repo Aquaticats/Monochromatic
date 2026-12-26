@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Monochromatic System Monitor
+GenericName=System Monitor
+Comment=Line graphs of everything this computer reports about itself
+Categories=System;Monitor;
+Exec=monochromatic-system-monitor
+Icon=utilities-system-monitor
+Terminal=false
+StartupNotify=true
+StartupWMClass=monochromatic.system-monitor

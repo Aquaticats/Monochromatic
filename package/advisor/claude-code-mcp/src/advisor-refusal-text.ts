@@ -120,6 +120,9 @@ export function conversationRefusalText(
   if (kind === 'session-folder-unreadable') {
     return `${finderMessage} Check that the Claude Code projects folder under the home folder is readable by this account, then call the tool again.`;
   }
+  if ((kind === 'script-call-ambiguous') || (kind === 'script-call-record-not-found')) {
+    return finderMessage;
+  }
   if (kind === 'call-record-not-found') {
     return `${finderMessage} Check that Claude Code saves this session to disk (a session started with --no-session-persistence keeps no file) and that the call record has been written, then call the tool again.`;
   }

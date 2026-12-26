@@ -63,6 +63,8 @@ export function metricsShellPreamble({
   return [
     `mvm_metrics_file=${metricsPath}`,
     `mvm_metrics_mark_file=${markPath}`,
+    `mvm_metrics_command_end_file="\${mvm_metrics_mark_file}.command-end"`,
+    `mvm_metrics_sync_end_file="\${mvm_metrics_command_end_file}.sync-end"`,
     `mvm_metrics_checkout_file=${checkoutMarkPath}`,
     `mvm_metrics_peak_file="\${mvm_metrics_mark_file}.peak"`,
     `mvm_metrics_state_file="\${mvm_metrics_mark_file}.state"`,
@@ -286,6 +288,14 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     'if [ -r "$mvm_metrics_mark_file" ]; then',
     '  read -r mvm_metrics_mark_uptime 2>/dev/null < "$mvm_metrics_mark_file" || true',
     'fi',
+    'mvm_metrics_command_end_uptime=""',
+    'if [ -r "$mvm_metrics_command_end_file" ]; then',
+    '  read -r mvm_metrics_command_end_uptime 2>/dev/null < "$mvm_metrics_command_end_file" || true',
+    'fi',
+    'mvm_metrics_sync_end_uptime=""',
+    'if [ -r "$mvm_metrics_sync_end_file" ]; then',
+    '  read -r mvm_metrics_sync_end_uptime 2>/dev/null < "$mvm_metrics_sync_end_file" || true',
+    'fi',
     'mvm_metrics_checkout_uptime=""',
     'if [ -r "$mvm_metrics_checkout_file" ]; then',
     '  read -r mvm_metrics_checkout_uptime 2>/dev/null < "$mvm_metrics_checkout_file" || true',
@@ -312,6 +322,8 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     String.raw`  printf 'version=1\n'`,
     String.raw`  printf 'start_uptime=%s\n' "$mvm_metrics_start_uptime"`,
     String.raw`  printf 'mark_uptime=%s\n' "$mvm_metrics_mark_uptime"`,
+    String.raw`  printf 'command_end_uptime=%s\n' "$mvm_metrics_command_end_uptime"`,
+    String.raw`  printf 'sync_end_uptime=%s\n' "$mvm_metrics_sync_end_uptime"`,
     String.raw`  printf 'checkout_uptime=%s\n' "$mvm_metrics_checkout_uptime"`,
     String.raw`  printf 'end_uptime=%s\n' "$mvm_metrics_end_uptime"`,
     '  if [ -n "$mvm_metrics_usec_start" ] && [ -n "$mvm_metrics_usec_end" ]; then',
@@ -331,7 +343,7 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     '  fi',
     '} 2>/dev/null > "$mvm_metrics_publish_file" || true',
     'mv --force -- "$mvm_metrics_publish_file" "$mvm_metrics_file" 2>/dev/null || true',
-    `rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" "$mvm_metrics_state_file" "$mvm_metrics_publish_file" 2>/dev/null || true`,
+    `rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_command_end_file" "$mvm_metrics_sync_end_file" "$mvm_metrics_checkout_file" "$mvm_metrics_state_file" "$mvm_metrics_publish_file" 2>/dev/null || true`,
   ];
 }
 

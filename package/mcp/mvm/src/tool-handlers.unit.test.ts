@@ -39,6 +39,7 @@ import {
   createTool,
   destroyTool,
   execTool,
+  leftoversTool,
   listTool,
   pullTool,
   pushTool,
@@ -1009,11 +1010,36 @@ await describe({
           },
         },),
         it({
+          name: 'forwards a host alias to the backend listing',
+          fn: async ctx => {
+            const list = ctx.sinon.spy(fakeBackend, 'list',);
+            await listTool.handler({ backend: FAKE_BACKEND_KIND, host: 'a-host', },);
+            const [arguments_,] = list.firstCall.args;
+            expect(arguments_,).toEqual({ host: 'a-host', },);
+          },
+        },),
+        it({
           name: 'reports one name and state line per listed VM',
           fn: async () => {
             const response = await listTool.handler({ backend: FAKE_BACKEND_KIND, },);
 
             expect(firstText(response,),).toBe('dev-01: running\nwin-01: shut off',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: leftoversTool.name,
+      children: [
+        it({
+          name: 'forwards a host alias to the backend leftovers',
+          fn: async ctx => {
+            const leftovers = ctx.sinon.spy(fakeBackend, 'leftovers',);
+            const response = await leftoversTool.handler({ backend: FAKE_BACKEND_KIND, host: 'a-host', },);
+            const [arguments_,] = leftovers.firstCall.args;
+            expect(arguments_,).toEqual({ host: 'a-host', },);
+            expect(firstText(response,),).toBe('No leftovers found.',);
           },
         },),
       ],

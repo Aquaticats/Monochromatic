@@ -67,6 +67,8 @@ fun buildLibrary(tracks: List<Track>, locate: String? = null, keepFolders: Boole
     val rawPaths: List<String> = if (packed == null) tracks.map { track -> track.displayPath } else PackedPaths(packed)
     /** URI of each track. */
     val uris: List<String> = if (packed == null) tracks.map { track -> track.uri } else PackedUris(packed)
+    // Made here, on the worker that builds the library, so that the main thread finds a song without reading every row.
+    packed?.byAddress
     /** Segments of the library root that the paths are relative to, from the source of the first track. */
     val root: List<String>? = if (keepFolders) emptyList() else uris.firstOrNull()?.let { uri -> displayRootOf(uri) }
     /** Relative display path of each track, cut at the library root; cut again at each ask over a packed list. */

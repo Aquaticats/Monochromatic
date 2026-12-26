@@ -6396,3 +6396,25 @@ were up to 1.94 dB off on invented signals.
 Because the measuring changed,
 every device measures its library once more.
 The figures stand in [`truepeak-core/README.md`](../truepeak-core/README.md#what-it-measures).
+
+### D183. A figure says whether a person sees it or only the app has it (2026-12-26T02:03:56-05:00)
+
+The owner,
+on a table that gave the time until the "whole list" is "visible":
+""Whole list visible (to user)" is never a good metric,
+because even in the most extreme case the app displays only 150 or so tracks at most (8k screen vertical).
+If you meant "Whole list visible (to app)",
+you were too vague."
+
+The figure was the moment the app held every row in memory.
+
+**Written by Claude:**
+measurements,
+changelogs and reports name what a person notices
+(the first songs on the screen,
+a tapped song that sounds)
+apart from what the app has done inside
+(all rows in memory,
+the folder read to its end).
+An inner figure stands with what a person cannot do until then,
+and never in a changelog on its own.

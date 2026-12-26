@@ -59,6 +59,7 @@ export type {
   RunSizeChoice,
 } from './run-size-choice-types.ts';
 export {
+  AFTER_COMMAND_NOTABLE_SECONDS,
   LARGER_SIZE_AVERAGE_SHARE,
   SMALLER_SIZE_HIGHEST_SHARE,
   buildRunReport,
@@ -79,7 +80,7 @@ export {
   PROCESSOR_PEAK_WINDOW_SECONDS,
   parseGuestMetrics,
   runUsageFromGuestMetrics,
-  secondsFromMilliseconds,
   type GuestMetricsReading,
   type RunUsage,
 } from './run-usage.ts';
+export { secondsFromMilliseconds, } from './command-spans.ts';

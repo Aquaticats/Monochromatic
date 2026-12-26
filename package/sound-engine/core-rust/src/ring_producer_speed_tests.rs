@@ -68,9 +68,7 @@ fn spec() -> AudioSpec {
 /// ```ts
 /// function newArm() { const part = RingProducer.new(); const home = part.newRing(spec()); return [part, home.consumer]; }
 /// ```
-fn new_arm(
-    capacity: usize,
-) -> (RingProducer, ringbuf::HeapCons<f32>) {
+fn new_arm(capacity: usize) -> (RingProducer, ringbuf::HeapCons<f32>) {
     // What:     `RingProducer::new()` makes an empty part; `new_ring(capacity)` makes the ring.
     // Why:      The read end comes home for the output.
     let mut part = RingProducer::new();
@@ -95,9 +93,7 @@ fn new_arm(
 /// ```ts
 /// function oldArm() { return split(new HeapRb(96_000)); }
 /// ```
-fn old_arm(
-    capacity: usize,
-) -> (HeapProd<f32>, ringbuf::HeapCons<f32>) {
+fn old_arm(capacity: usize) -> (HeapProd<f32>, ringbuf::HeapCons<f32>) {
     return HeapRb::<f32>::new(capacity).split();
 }
 

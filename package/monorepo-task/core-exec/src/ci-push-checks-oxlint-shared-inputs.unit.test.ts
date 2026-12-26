@@ -502,12 +502,12 @@ await describe({
               redPackages: [],
               lockImpact: {
                 all: true,
-                reason: 'the dependencies of the repository root changed, which every package can reach',
+                reason: "pnpm-lock.yaml changed the root importer's dependency row(s) rolldown, which every package can reach",
               },
             },),).toStrictEqual({
               all: true,
               packages: [],
-              reason: 'the dependencies of the repository root changed, which every package can reach, so it lints every package',
+              reason: "pnpm-lock.yaml changed the root importer's dependency row(s) rolldown, which every package can reach, so it lints every package",
             },);
             expect(selectOxlintPackages({
               changed: rangeOf(['pnpm-lock.yaml',],),
@@ -733,20 +733,13 @@ await describe({
               all: false,
               packages: [],
             },);
-            if (range.range === '20d27f093f1..b8b7b3a8504') {
-              expect(selectOxlintPackages({
-                ...base,
-                changed,
-                versionOnlyManifestPaths: versionOnly,
-              },).all,).toBe(false,);
-            }
-            else {
-              expect(selectOxlintPackages({
-                ...base,
-                changed,
-                versionOnlyManifestPaths: versionOnly,
-              },).all,).toBe(true,);
-            }
+            // Neither range has a change that selects every package: the range with the no-job list changes entries that
+            // name two packages, not the whole list.
+            expect(selectOxlintPackages({
+              ...base,
+              changed,
+              versionOnlyManifestPaths: versionOnly,
+            },).all,).toBe(false,);
           },
         },);
       },),

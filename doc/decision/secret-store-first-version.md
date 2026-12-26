@@ -13,8 +13,11 @@ Everything under "Choices" was chosen by Claude on that authority,
 unless a line says the owner decided it.
 Any of it can be changed after use.
 
-The first version was finished on 2026-12-25 and has not been used by the owner yet.
-It ran on CachyOS,
+The first version was finished on 2026-12-25.
+The owner first used it on 2026-12-26,
+with a real key and the test that
+[finds prose which says the same thing twice](../planning/finding-prose-that-says-the-same-thing-twice.md).
+Before that it ran on CachyOS,
 Fedora 43 and 45,
 and Ubuntu 24.04 with made-up keys
 ([what it did there](../planning/the-secret-store-without-sops-evidence/README.md)).
@@ -206,6 +209,36 @@ with this comparison and the advice to approve,
 and answered "yes".
 `rust-catalog.toml` therefore excepts exactly these four versions.
 Later versions are checked as usual.
+
+### What the owner's first use changed
+
+On 2026-12-26 the owner installed it,
+added a key,
+wrote its rule and ran the program in a `secret shell`.
+The program got its answers at the first try and only ever had the stand-in.
+These things were not good and were changed the same day:
+
+- `secret set` wanted the confirmation before the value.
+  The owner asked why.
+  There was no reason:
+  now the value comes first,
+  and a mistyped name or an empty value shows before the confirmation.
+  Saving the rules still confirms first and then shows the changes,
+  because the administrator's side has to show them.
+- The owner asked what `sentIn` and `authorization` mean.
+  The first rules file and the README now say it.
+- Any program could have put a false `secret` in a folder that comes first in `PATH`.
+  Claude proposed a protected folder with links to the right commands.
+  The owner said:
+  "no need.
+  Just fix my path order and make it warn on wrong path order".
+  So `secret check` warns,
+  and `secret` starts `sudo` by its full path.
+- `secret --help` began with notes for programmers.
+
+One thing was only written down:
+`sudo` remembers a confirmation for a while in one terminal,
+and a program there can read the key in that time.
 
 ### Left for later
 
