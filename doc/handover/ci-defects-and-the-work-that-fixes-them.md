@@ -92,6 +92,13 @@ Being worked on:
   and that runs everything whatever the graph says.
   The choice is between that and the package of these programs with a sample,
   while the daily run at 04:17 UTC goes over everything as it does now.
+- `perf/push-checks-only-what-judges-a-package-chooses-every-package`:
+  run 51891607757 of `main` goes over every package in four checks
+  because one reason in `ci-push-checks-test-tasks-no-job-runs.data.ts` got other words.
+  The step that only reads out a job's results counts like the programs that judge a package,
+  and lists with one entry for each package count as a whole;
+  the check catalogue alone changed in 116 commits in seven days.
+  A writer mends both.
 - two follow-ups of the narrow lists,
   a writer each:
   a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
