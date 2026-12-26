@@ -2,8 +2,7 @@
 //!  The words for an older half-removed plain worktree and the question that finds it.
 //! Why:
 //!  A person can delete files on purpose,
-//!  so an unforced removal names what it is and
-//!  the force command that finishes it instead of finishing it unasked.
+//!  so an unforced removal names what it is and the force command that finishes it instead of finishing it unasked.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
