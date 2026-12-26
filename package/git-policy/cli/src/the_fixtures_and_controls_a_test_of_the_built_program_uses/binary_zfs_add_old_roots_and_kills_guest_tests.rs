@@ -505,7 +505,9 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
     let clone_guid: String = fixture.dataset_guid(fixture.clone(name).as_str());
     assert_eq!(
         Some(clone_guid),
-        old_clone.borrow().map(|guid| guid.file_name().to_string()),
+        old_clone
+            .borrow()
+            .map(|guid| return guid.file_name().to_string()),
         "the clone that stands is the unanswered attempt's own"
     );
     fixture.clear_the_slot(name);
