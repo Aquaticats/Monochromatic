@@ -30,7 +30,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
+/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
 /// ```
 use monochromatic_duplicate_prose::{
     DATABASE_DIRECTORY,
@@ -44,6 +44,7 @@ use monochromatic_duplicate_prose::{
     SCORE_COMMIT_BATCH_WAIT,
     SECOND_MODEL_THRESHOLD,
     VOYAGE_API_KEY_ENV,
+    VOYAGE_ENDPOINT_ENV,
     VOYAGE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_VECTOR_WIDTH,
@@ -959,6 +960,11 @@ impl Fixture {
         }
         if let Some(endpoint_value) = endpoint {
             command.env(VOYAGE_RERANK_ENDPOINT_ENV, endpoint_value);
+            // `replace` makes the address of the embeddings on the same stand-in server.
+            command.env(
+                VOYAGE_ENDPOINT_ENV,
+                endpoint_value.replace("/v1/rerank", "/v1/embeddings"),
+            );
         }
         return command;
     }
@@ -2084,16 +2090,20 @@ fn the_cost_of_both_models_is_recorded() {
 }
 
 /// What:
-///     Checks a passage without a stored vector stops score with advice to run embed.
+///     Checks score embeds a text without a vector itself,
+///     and that an estimate only says what that would cost.
 /// Why:
-///     Scoring needs every passage's vector and must not pay for scores it cannot compare.
+///     Other sessions edit documents between an `embed` run and a `score` run,
+///     and the first real run ended over one changed paragraph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('a passage without a vector stops with advice to embed', () => { ... });
+/// test('a passage without a vector is embedded by the same run', () => { ... });
 /// ```
 #[test]
-fn a_passage_without_a_vector_stops_with_advice_to_embed() {
+fn a_passage_without_a_vector_is_embedded_by_the_same_run() {
+    // The tokens the stand-in server counts for the one embedding request.
+    const EMBEDDING_TOKENS: u64 = 17;
     let text_a: String = passage_text("embeda");
     let text_b: String = passage_text("embedb");
     let fixture: Fixture = fixture_with(
@@ -2105,18 +2115,53 @@ fn a_passage_without_a_vector_stops_with_advice_to_embed() {
         EMPTY_SETTINGS,
     );
     fixture.create_version_one_database(&[(&text_a, vector_with(&[1.0]))], None);
+    let estimate: Output = fixture.run_score(&["--estimate"], None, None);
+    expect_success(&estimate);
+    let estimated: String = stdout_text(&estimate);
+    assert!(
+        estimated.contains("texts without a vector: 1"),
+        "stdout: {estimated}"
+    );
+    assert!(
+        estimated.contains("pairs to compare: 0"),
+        "stdout: {estimated}"
+    );
     let server: TestServer = TestServer::start(|request, _index, _control| {
+        if request.path == "/v1/embeddings" {
+            let vector: String =
+                serde_json::to_string(&vector_with(&[1.0])).expect("a vector serializes");
+            // `{{` and `}}` stand for one brace each, because a single one starts a value.
+            return ServerReply::ok(format!(
+                "{{\"data\":[{{\"index\":0,\"embedding\":{vector}}}],\"usage\":{{\"total_tokens\":{EMBEDDING_TOKENS}}}}}"
+            ));
+        }
         return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
     });
-    let output: Output =
-        fixture.run_score(&[], Some(STAND_IN_KEY), Some(server.endpoint().as_str()));
-    assert!(!output.status.success());
-    let errors: String = stderr_text(&output);
-    assert!(
-        errors.contains("run duplicate-prose embed"),
-        "stderr: {errors}"
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
     );
-    assert!(server.recorded_requests().is_empty());
+    expect_success(&output);
+    let requests: Vec<RecordedRequest> = server.recorded_requests();
+    let embedded: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| return request.path == "/v1/embeddings")
+        .collect();
+    assert_eq!(embedded.len(), 1);
+    let inputs: &Vec<Value> = embedded[0].body["input"]
+        .as_array()
+        .expect("the request lists its texts");
+    assert_eq!(inputs.len(), 1);
+    assert_eq!(inputs[0].as_str(), Some(text_b.as_str()));
+    // One pair, asked in both directions.
+    assert_eq!(requests.len() - embedded.len(), 2);
+    let printed: String = stdout_text(&output);
+    let all_tokens: u64 = EMBEDDING_TOKENS + 2 * LITE_REQUEST_TOKENS;
+    assert!(
+        printed.contains(format!("tokens spent: {all_tokens}").as_str()),
+        "stdout: {printed}"
+    );
 }
 
 /// What:

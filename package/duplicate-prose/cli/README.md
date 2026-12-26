@@ -204,7 +204,11 @@ so a file that somebody edits or deletes during the run neither stops it nor cha
 The next run finds the edited text.
 Two texts are asked about each other once,
 in however many files they stand.
-A passage without a stored vector stops the command and tells the reader to run `duplicate-prose embed`.
+A text without a stored vector is embedded first,
+so `score` needs no `embed` run before it.
+The command reads the files once,
+at its start,
+and embeds and compares that one list.
 
 Each passage takes its five nearest neighbours
 (`NEAREST_NEIGHBOURS_PER_PASSAGE` in `src/scoring_settings.rs`,
@@ -366,7 +370,8 @@ The scoring tests cover:
 - the process ended in the middle keeps its committed answers and resumes the rest;
 - scores returned in another order are stored by document index;
 - the cost of both models is recorded with their own prices;
-- a passage without a vector stops with advice to run `duplicate-prose embed`;
+- a text without a vector is embedded by the same run,
+  and an estimate says what that would cost;
 - a version 1 database is upgraded in place and keeps its vectors and cost rows;
 - `--estimate` prints both models' estimates without a key or a schema change;
 - a linked worktree finds the database of its main checkout;
