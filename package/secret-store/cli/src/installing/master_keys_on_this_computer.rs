@@ -347,7 +347,7 @@ impl Locked {
         return match self {
             Locked::AsChosen(_) => None,
             Locked::WithoutSecureBoot => Some(
-                "the startup check of this computer (Secure Boot) is off or cannot be used. The secrets of the master key this-computer open only in this computer, but whoever has it can start it with a system of their own, such as from a USB stick, and could open them. If you turn the check on, type before that: secret before-bios-update, and afterwards: secret install",
+                "the startup check of this computer (Secure Boot) is off or cannot be used. The secrets of the master key this-computer open only in this computer, but whoever has it can start it with a system of their own, such as from a USB stick, and could open them. If you turn the check on, type afterwards: secret install",
             ),
             Locked::WithoutAChip => Some(
                 "this computer has no security chip (TPM), or it is turned off in the BIOS. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. If you turn the chip on, type: secret install",
@@ -857,11 +857,19 @@ pub fn hand_over_master_keys(
         Ok(details) => details.uid(),
         Err(problem) => return Err(format!("{} cannot be used: {problem}", target.display())),
     };
-    for (name, _) in keys_in(&folder).what_is_there()? {
+    let found = in_words(secrets_in(&folder).what_is_there())?;
+    let used: Vec<MasterKeyName> = found.locked_with.into_values().collect();
+    for (name, kind) in keys_in(&folder).what_is_there()? {
+        // A lost one is tried only as long as a secret still waits for it.
+        if kind == Kind::Lost && !used.contains(&name) {
+            continue;
+        }
         let key: TheKey = match open_one(&folder, &name) {
             Ok(key) => key,
             Err(problem) => {
-                remark(&format!("secret: {problem}"));
+                if kind != Kind::Lost {
+                    remark(&format!("secret: {problem}"));
+                }
                 continue;
             }
         };

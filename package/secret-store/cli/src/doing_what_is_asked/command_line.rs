@@ -260,8 +260,8 @@ enum Typed {
     List,
     /// Say how the service is doing
     Status,
-    /// Look for mistakes in the rules and for secrets that are of no use
-    Check,
+    /// Say what is not in order and what to do about it
+    Doctor,
     /// Add or change one secret,
     /// without showing the old value
     Set {
@@ -453,7 +453,7 @@ fn do_it(
         },
         Typed::List => list(),
         Typed::Status => status(),
-        Typed::Check => check(),
+        Typed::Doctor => check(),
         Typed::Set {
             name,
             master_key,

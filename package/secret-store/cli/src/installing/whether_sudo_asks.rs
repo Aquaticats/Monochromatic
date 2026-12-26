@@ -36,7 +36,7 @@ use crate::places_on_this_computer::where_everything_is::place_of_sudo;
 /// What:
 /// What a person should know when `sudo` never asks them.
 /// Why:
-/// It is shown at the installation and by `secret check`.
+/// It is shown at the installation and by `secret doctor`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

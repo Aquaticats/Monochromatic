@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 04:25 (UTC-05:00).
+State of 2026-12-26 04:59 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,7 +8,7 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 waits for its third run
+## Release 0.2.0 is on its third run
 
 The owner was told and the release branch merged on 2026-12-26 at 02:53.
 Two runs published nothing,
@@ -16,22 +16,15 @@ Two runs published nothing,
 and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
 What they met is in [the release runbook](../runbook/release-the-music-player.md),
 "Failure modes a previous run met".
-The mends for the desktop are on `fix/music-player-two-tests-wait-for-what-another-thread-still-does`.
-
-Before the third run is started,
-once,
-from main,
-with no other release run active and the tag absent:
-
-- that branch is on main,
-  with the whole check green on its last state;
-- `MediaIndexListingHeapTest` on Android is right every time.
-  It is red in about one run of four,
-  also in the push checks of the second run,
-  which refuse the release.
-  Its mend is on `fix/music-player-android-app-the-heap-tests-count-only-what-the-songs-hold`;
-- every red job of the push checks is read,
-  the Android ones too.
+The mends are on main,
+the last of them since 04:57.
+The third run was started from main at 04:58:
+[51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706).
+Do not start another one while it runs.
+If a job is red,
+read every red job of the run and of its push checks,
+the Android ones too,
+before another run.
 
 When the run has ended:
 
@@ -68,6 +61,13 @@ and all of them land after 0.2.0.
   ([D184](../../package/music-player/design/decisions.md)).
 - The release tries its own public files,
   `ci/music-player-the-release-tries-its-own-public-files`.
+- Alphas of the player come out of the release workflow,
+  `feat/music-player-release-workflow-brings-out-alphas-without-the-long-gates`
+  ([D185](../../package/music-player/design/decisions.md)).
+  Lands as soon as it is done;
+  the first alpha may come before or after 0.2.0.
+- Why Windows refuses to eject a stick while its songs are measured,
+  `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
 - The USB stick cases that nobody had tried,
   `test/music-player-desktop-app-the-usb-stick-cases-that-were-left-in-a-windows-guest`:
   the audit page,

@@ -669,6 +669,17 @@ published nothing either
   the whole suite ran with eight tests at once on two processors:
   two of 2,521 failed,
   both by giving up too early.
+- Both Android jobs of the push checks were red as well,
+  and nobody had read them:
+  a comment of 127 characters,
+  and `MediaIndexListingHeapTest`,
+  red in about one run of four.
+  That test was right.
+  The last list shown while the songs still came stayed held beside the whole one,
+  and how large it was depended on the clock;
+  `LibraryIngest` lets it go now.
+  Read every red job of the push checks before another run is started:
+  `gh run view <id> --json jobs --jq '.jobs[]|select(.conclusion=="failure")|.name'`.
 - Times decide nothing in the ordinary suite any more
   ([D184](../../package/music-player/design/decisions.md)).
 - The trial start on Alpine waited for the log line of a list that comes as one piece.
