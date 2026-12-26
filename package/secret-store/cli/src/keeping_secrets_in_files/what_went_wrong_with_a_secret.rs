@@ -209,13 +209,13 @@ impl std::error::Error for SecretProblem {}
 /// where,
 /// and what the system said.
 /// Why:
-/// Every function in this file reports a file problem the same way.
+/// The folder reports every file problem the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function fileProblem(doing: string, path: string, cause: Error): SecretProblem
 /// ```
-fn file_problem(
+pub(super) fn file_problem(
     doing: &'static str,
     path: &Path,
     cause: io::Error,
