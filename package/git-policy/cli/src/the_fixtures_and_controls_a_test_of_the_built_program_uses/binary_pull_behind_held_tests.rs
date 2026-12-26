@@ -11,11 +11,13 @@
 use super::super::commit::{
     git_text,
     remove_settled,
+    run_commit,
     wrapped_commit,
 };
 use super::super::dead_index_lock::run_in_the_first_process_namespace;
 use super::super::merge_isolation::diverged;
 use super::diverged_with_remote;
+use super::fetch_and_measure::behind_with_mirror_refspec;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
@@ -48,7 +50,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
 /// One round of the pull-behind-a-held-commit control.
 fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
     let fixture: Fixture = fixture(format!("pull-behind-held-commit-{round}").as_str());
-    super::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
@@ -57,7 +59,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
         .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
         .expect("the lock's age");
     std::fs::write(repo.join("f.txt"), b"f.txt feature\n").expect("held file");
-    let held = super::commit::run_commit(
+    let held = super::super::commit::run_commit(
         &fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=held change", "--", "f.txt"],
@@ -216,7 +218,7 @@ fn evidence(
 #[test]
 fn a_pull_whose_fetch_moved_the_branch_removes_a_dead_index_lock() {
     let fixture: Fixture = fixture("pull-moved-head-dead-lock");
-    let repo: PathBuf = behind_with_mirror_refspec(&fixture);
+    let repo: PathBuf = super::fetch_and_measure::behind_with_mirror_refspec(&fixture);
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(&lock, b"").expect("the lock a killed Git left");
     let ended = run_in_the_first_process_namespace(

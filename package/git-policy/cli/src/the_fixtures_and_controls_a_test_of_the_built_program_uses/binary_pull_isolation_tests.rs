@@ -9,12 +9,12 @@
 //! // pull_isolation split by part.
 //! ```
 
-use super::super::commit::{
+use super::commit::{
     git_text,
     remove_settled,
     wrapped_commit,
 };
-use super::super::merge_isolation::{
+use super::merge_isolation::{
     copy_of,
     diverged,
     snapshot,

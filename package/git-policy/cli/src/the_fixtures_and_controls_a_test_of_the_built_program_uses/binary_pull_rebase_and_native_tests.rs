@@ -11,9 +11,13 @@
 
 use super::super::commit::{
     git_text,
+    remove_settled,
     wrapped_commit,
 };
-use super::super::merge_isolation::stage_unrelated_work;
+use super::super::merge_isolation::{
+    copy_of,
+    stage_unrelated_work,
+};
 use super::{
     commit_shape,
     diverged_with_remote,
@@ -23,7 +27,11 @@ use super::{
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::observe;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::git;
 use std::path::PathBuf;
 
 /// A pull whose `pull.rebase` is written more than once,

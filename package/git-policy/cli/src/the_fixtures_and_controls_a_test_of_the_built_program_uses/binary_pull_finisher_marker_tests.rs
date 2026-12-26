@@ -27,7 +27,7 @@ use crate::support_git_processes_of_a_repository::{
 use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::path::PathBuf;
 
 /// What:

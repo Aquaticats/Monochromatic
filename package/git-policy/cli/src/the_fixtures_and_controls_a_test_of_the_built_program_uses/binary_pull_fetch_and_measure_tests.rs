@@ -36,7 +36,10 @@ use crate::support_observation::{
     observe,
     without_wait_notices,
 };
-use crate::support_running_a_command_and_reading_the_answer::git;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -44,7 +47,7 @@ use std::path::{
 
 /// A repository whose `main` is one commit behind a bare remote and whose fetch refspec updates the branches,
 /// so a fetch moves the checked-out branch.
-fn behind_with_mirror_refspec(fixture: &Fixture) -> PathBuf {
+pub(super) fn behind_with_mirror_refspec(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, std::ffi::OsStr::new("repo"));
     let remote: PathBuf = fixture.root.join("remote.git");
     git(
