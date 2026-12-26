@@ -127,19 +127,28 @@ async function buildAndRun({
   /**
    Repository root above the package folder.
    */
-  const repositoryRoot = resolve(source, '../../..');
+  const repositoryRoot = resolve(
+    source,
+    '../../..',
+  );
   /**
    Repository files read from the checkout.
    */
   const repository = diskCrateRepository({ root: repositoryRoot, },);
   /**
-   Repository-relative folder of the crate under test.
+   Relative path from the repository root to the crate folder.
    */
-  const crateFolder = relative(
+  const relativeFolder = relative(
     repositoryRoot,
     source,
-  ).split(sep,)
-    .join('/',);
+  );
+  /**
+   Repository-relative folder of the crate under test, with `/` separators.
+   */
+  const crateFolder = relativeFolder.replaceAll(
+    sep,
+    '/',
+  );
   /**
    Files a path-dependency crate brings into the test context.
    */
@@ -159,6 +168,10 @@ async function buildAndRun({
    Containerfile lines that copy path-dependency crates into the image.
    */
   const dependencyCopyLines: string[] = [];
+  /**
+   Copies of path-dependency crates still to finish.
+   */
+  const dependencyCopies: Promise<void>[] = [];
   for (const dependency of pathDependencyClosureOfCrate({
     crate: crateFolder,
     repository,
@@ -176,7 +189,7 @@ async function buildAndRun({
     for (const name of dependencyFiles.filter(function present(file) {
       return repository.hasFile(`${dependency}/${file}`,);
     },)) {
-      await cp(
+      dependencyCopies.push(cp(
         join(
           dependencySource,
           name,
@@ -187,10 +200,11 @@ async function buildAndRun({
           name,
         ),
         { recursive: true, },
-      );
+      ),);
     }
     dependencyCopyLines.push(`COPY ${dependency} /work/${dependency}`);
   }
+  await Promise.all(dependencyCopies,);
   /**
    Where `cargo vendor` places the dependency sources inside the context.
    */
@@ -269,7 +283,7 @@ async function buildAndRun({
     'utf8',
   )).replace(
     '\nWORKDIR ',
-    `${dependencyCopyLines.length === 0 ? '' : `\n${dependencyCopyLines.join(String.fromCharCode(10,))}`}\nWORKDIR `,
+    `${dependencyCopyLines.length === 0 ? '' : `\n${dependencyCopyLines.join('\n',)}`}\nWORKDIR `,
   );
   refusePinnedBase({
     containerfile: 'test.Containerfile',
