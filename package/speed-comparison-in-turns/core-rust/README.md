@@ -10,9 +10,11 @@ A time alone says nothing on a computer that other work shares.
 So the subject takes turns with a control in the same run,
 in an order that changes every round,
 and the control also runs against itself:
-when two runs of one program differ by more than the caller allows,
+when two runs of one program differ by more than the caller allows
+and the bound lies between what the one and the other say of the subject,
 the verdict is `SaysNothing`,
 never a pass or a failure.
+A subject within its bound against the quickest run of the control is within it whatever the control did.
 
 ```rust
 //! Holds a program to 1.25 times another (`tests/example.rs`).

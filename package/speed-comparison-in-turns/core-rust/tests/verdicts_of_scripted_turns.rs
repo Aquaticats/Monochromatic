@@ -193,11 +193,16 @@ fn a_subject_over_its_bound_takes_every_round_before_it_fails() {
     assert_eq!(programs.taken.len(), 21);
 }
 
-/// A control that differs from itself says nothing,
-/// whatever the subject took.
+/// A control that differs from itself leaves open only a subject whose bound lies between what its arms say.
 #[test]
-fn a_control_that_differs_from_itself_says_nothing() {
-    for subject in [10, 100] {
+fn a_control_that_differs_from_itself_says_nothing_near_the_bound() {
+    // One arm of the control takes 10 and the other 15, so a subject of 10 is within 1.5 times each of them,
+    // one of 100 over it, and one of 18 over it against the first and within it against the second.
+    for (subject, expected) in [
+        (10, Verdict::Within),
+        (18, Verdict::SaysNothing),
+        (100, Verdict::Over),
+    ] {
         // The control's turns come in the order of its two arms, which alternate in pairs of rounds:
         // one arm gets 10 and the other 15.
         let mut programs: Scripted = Scripted {
@@ -214,12 +219,7 @@ fn a_control_that_differs_from_itself_says_nothing() {
             },
             bounds(Figure::Middle),
         );
-        assert_eq!(
-            judged.verdict,
-            Verdict::SaysNothing,
-            "{}",
-            judged.line("scripted")
-        );
+        assert_eq!(judged.verdict, expected, "{}", judged.line("scripted"));
         assert!(judged.control_spread > MOST_CONTROL_SPREAD);
     }
 }
