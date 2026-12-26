@@ -47,7 +47,8 @@ this behaviour was not re-measured on 0.9.3.
 
 Harness:
 `mise run //package/music-player/desktop-app:notices` runs
-`bin/third-party-notices.mjs --product desktop --features alsa-fallback --output target/THIRD-PARTY-LICENSES.txt`,
+`bin/third-party-notices.ts --product desktop --features alsa-fallback --output target/THIRD-PARTY-LICENSES.txt`,
+which calls the shared generator in `package/third-party-notices/core`,
 which runs `cargo-about generate --format json --frozen --fail --config about.toml`.
 
 Working catalog:
@@ -68,7 +69,7 @@ Failing catalog:
 which keeps the gate:
 without that entry (and without `GPL-3.0-only`) the same command exits 1 with
 `failed to satisfy license requirements` for each Slint crate.
-`bin/third-party-notices.mjs` then finds the crates that `crates[]` lists with a manifest license offering the
+`findSlintCrates` in `package/third-party-notices/core/src/slint-license.ts` then finds the crates that `crates[]` lists with a manifest license offering the
 `LicenseRef` and that `licenses[]` lacks,
 requires each crate's own `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` to match the SHA-256 of the vendored
 `notices/slint-royalty-free-2.0.md`,
@@ -91,7 +92,7 @@ so it is not used.
 
 ## The vendored copy is verbatim, and a rewrap breaks its checksum
 
-`bin/third-party-notices.mjs` then fails with
+`findSlintCrates` then fails with
 `notices/slint-royalty-free-2.0.md does not match the checksum recorded in this script; review it first`
 whenever the vendored file's bytes differ from the SHA-256 it pins,
 and the neighbouring check fails with `<crate> does not ship <file> with the vendored license text` when a Slint

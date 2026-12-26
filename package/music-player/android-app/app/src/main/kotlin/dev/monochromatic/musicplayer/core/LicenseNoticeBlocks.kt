@@ -1,6 +1,6 @@
 // Splits the text of the license notices asset into the blocks the Licenses page lists. The notice file is about 1.7 MB
 // and 35,000 lines, so the page cannot hold it in one text node: each block is one list item of bounded size.
-// Format of the file, written by `desktop-app/bin/third-party-notices.mjs`: a title between two rules of 40 equal signs
+// Format of the file, written by `package/third-party-notices/core/src/format.ts`: a title between two rules of 40 equal signs
 // opens a section, a title above a rule of 40 hyphens opens a subsection, and blank lines end paragraphs.
 
 // What:     `package dev.monochromatic.musicplayer.core` places the splitter beside the other pure rules.

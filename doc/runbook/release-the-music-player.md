@@ -493,7 +493,7 @@ Read the message:
   section 2(b)).
   Reread the badge's file name and license in `logo/README.md` of the Slint repository,
   and move the commit in the image URL to the current Slint `master` head.
-  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `bin/third-party-notices.mjs`.
+  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `package/third-party-notices/core/src/slint-license.ts`.
   A new license identifier (a version other than `LicenseRef-Slint-Royalty-free-2.0`) fails the gate first;
   see `doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md` for why the script supplies the text.
   A rewrap by this repository is the other cause,
@@ -512,7 +512,7 @@ Read the message:
   `package/music-player/android-app/app/build.gradle.kts`.
   Only Apache-2.0 is allowed,
   because the notices script carries only its text;
-  another license needs its text added to `desktop-app/bin/third-party-notices.mjs` as well.
+  another license needs its text added to the `licenseTexts` table of `desktop-app/bin/third-party-notices.ts` as well.
 - A desktop build failing in `build.rs` with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES is true`,
   or the Android build failing in `thirdPartyLicensesAsset`,
   means the notices file did not reach the build.

@@ -946,14 +946,14 @@ fn the_notice_rule_fits_the_narrowest_licenses_pane() {
     let scrollbar_room = px_property(&licenses, "scrollbar-room");
     let body_small = px_property(&theme, "body-small");
     let pane_width = min_width - text_inset - scrollbar_room;
-    let script =
-        std::fs::read_to_string(root.join("bin/third-party-notices.mjs")).expect("notices script");
+    let script = std::fs::read_to_string(root.join("../../third-party-notices/core/src/format.ts"))
+        .expect("notices format source");
     let length = script
         .lines()
         .find_map(|line| return line.trim().strip_prefix("const RULE_LENGTH = "))
         .and_then(|rest| return rest.strip_suffix(";"))
         .and_then(|number| return number.parse::<usize>().ok())
-        .expect("the notices script declares RULE_LENGTH");
+        .expect("the notices format source declares RULE_LENGTH");
     let rule: String = "=".repeat(length);
     let mut fonts = i_slint_core::context::with_existing_context(|context| {
         return context.font_context().borrow().inner.clone();
