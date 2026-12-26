@@ -9,24 +9,29 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function scriptForFish(commands: Command[]): string; function settleIntoFish(shell: number): number;
+//! function scriptFor(shell: Shell, commands: Command[]): string; function settleInto(shell: Shell, process: number): number;
 //! ```
 
 /// What:
-/// The description of everything that can be typed.
+/// The description of everything that can be typed,
+/// and words to choose from.
 /// Why:
 /// The Tab key offers the same commands with the same words as the help text.
+/// The shells are such words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { Command } from '@optique/core';
 /// ```
-use clap::Command;
+use clap::{
+    Command,
+    ValueEnum,
+};
 
 /// What:
 /// Writes a line of the answer.
 /// Why:
-/// fish reads these lines.
+/// The shell reads these lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +65,7 @@ use crate::doing_what_is_asked::{
 /// The question,
 /// its answer and one variable.
 /// Why:
-/// The answer is turned into lines for fish.
+/// The answer is turned into lines for a shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,31 +78,90 @@ use crate::speaking_with_the_service::questions_and_answers::{
 };
 
 /// What:
-/// The script for fish.
-/// `include_str!` puts the file into the program while it is built.
+/// The shells that `secret init` knows.
 /// Why:
-/// As a file of its own an editor and fish itself can check it.
+/// Each needs a script in its own language.
+/// Any other shell can use `secret shell`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import FOR_FISH from './texts/for_fish.fish' with { type: 'text' };
+/// type Shell = 'fish' | 'bash' | 'zsh';
 /// ```
-const FOR_FISH: &str = include_str!("texts/for_fish.fish");
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+pub enum Shell {
+    /// <https://fishshell.com>
+    Fish,
+    /// <https://www.gnu.org/software/bash>
+    Bash,
+    /// <https://www.zsh.org>
+    Zsh,
+}
 
 /// What:
-/// Everything that fish reads when a terminal opens.
+/// The names of the shells and their scripts.
+/// Why:
+/// Everything else about them is the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SCRIPTS: Record<Shell, string> = { /* ... */ };
+/// ```
+impl Shell {
+    /// All of them,
+    /// in the order in which they are offered.
+    pub const ALL: [Shell; 3] = [Shell::Fish, Shell::Bash, Shell::Zsh];
+
+    /// The name of its program.
+    pub fn name(self) -> &'static str {
+        return match self {
+            Shell::Fish => "fish",
+            Shell::Bash => "bash",
+            Shell::Zsh => "zsh",
+        };
+    }
+
+    /// What:
+    /// The script that it reads.
+    /// `include_str!` puts the file into the program while it is built.
+    /// Why:
+    /// As a file of its own an editor and the shell itself can check it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import FOR_FISH from './texts/for_fish.fish' with { type: 'text' };
+    /// ```
+    fn script(self) -> &'static str {
+        return match self {
+            Shell::Fish => include_str!("texts/for_fish.fish"),
+            Shell::Bash => include_str!("texts/for_bash.bash"),
+            Shell::Zsh => include_str!("texts/for_zsh.zsh"),
+        };
+    }
+}
+
+/// What:
+/// Everything that a shell reads when a terminal opens.
 /// Why:
 /// The commands for the Tab key are added here,
 /// so a new one cannot be forgotten.
+/// Only fish shows what each of them does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function scriptForFish(commands: Command): string
+/// function scriptFor(shell: Shell, commands: Command): string
 /// ```
-pub fn script_for_fish(commands: &Command) -> String {
-    let mut script: String = String::from(FOR_FISH);
+pub fn script_for(
+    shell: Shell,
+    commands: &Command,
+) -> String {
+    let mut script: String = String::from(shell.script());
+    let mut names: Vec<&str> = Vec::new();
     for command in commands.get_subcommands() {
         if command.is_hide_set() {
+            continue;
+        }
+        names.push(command.get_name());
+        if shell != Shell::Fish {
             continue;
         }
         let about: String = match command.get_about() {
@@ -106,15 +170,22 @@ pub fn script_for_fish(commands: &Command) -> String {
         };
         script.push_str(&format!(
             "complete --command secret --condition __fish_use_subcommand --arguments {} --description {}\n",
-            quoted_for_fish(command.get_name()),
-            quoted_for_fish(&about)
+            quoted(shell, command.get_name()),
+            quoted(shell, &about)
+        ));
+    }
+    if shell != Shell::Fish {
+        script.push_str(&format!(
+            "__secret_commands={}\n",
+            quoted(shell, &names.join(" "))
         ));
     }
     return script;
 }
 
 /// What:
-/// Prints the lines that give the terminal with this shell what the rules say.
+/// Prints the lines that give a terminal what the rules say.
+/// `process` is the number of its shell.
 /// Why:
 /// Nothing is printed when something is wrong.
 /// The terminal is then an ordinary one,
@@ -124,9 +195,12 @@ pub fn script_for_fish(commands: &Command) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function settleIntoFish(shell: number): Promise<number>
+/// async function settleInto(shell: Shell, process: number): Promise<number>
 /// ```
-pub fn settle_into_fish(shell: u32) -> Result<i32, String> {
+pub fn settle_into(
+    shell: Shell,
+    process: u32,
+) -> Result<i32, String> {
     for name in ["HTTPS_PROXY", "https_proxy"] {
         if let Some(own) = std::env::var_os(name)
             && !own.is_empty()
@@ -138,26 +212,29 @@ pub fn settle_into_fish(shell: u32) -> Result<i32, String> {
         }
     }
     let answer: Answer = ask_the_service(&Question::ForThisShell {
-        process: Some(shell),
+        process: Some(process),
         folder: this_folder()?,
     })?;
-    for line in lines_for_fish(answer)? {
+    for line in lines_for(shell, answer)? {
         say(&line);
     }
     return Ok(0);
 }
 
 /// What:
-/// Turns the answer of the service into lines for fish.
+/// Turns the answer of the service into lines for a shell.
 /// Why:
 /// Without a stand-in the connections of this terminal need not go through the service,
 /// so nothing about them is changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function linesForFish(answer: Answer): string[]
+/// function linesFor(shell: Shell, answer: Answer): string[]
 /// ```
-fn lines_for_fish(answer: Answer) -> Result<Vec<String>, String> {
+fn lines_for(
+    shell: Shell,
+    answer: Answer,
+) -> Result<Vec<String>, String> {
     let Answer::Shell {
         variables,
         for_ssh,
@@ -175,39 +252,43 @@ fn lines_for_fish(answer: Answer) -> Result<Vec<String>, String> {
         for one in all {
             lines.push(format!(
                 "__secret_put {} {}",
-                quoted_for_fish(&one.name),
-                quoted_for_fish(&one.value)
+                quoted(shell, &one.name),
+                quoted(shell, &one.value)
             ));
         }
     }
     for path in programs {
-        lines.push(format!("__secret_program {}", quoted_for_fish(&path)));
+        lines.push(format!("__secret_program {}", quoted(shell, &path)));
     }
     if by_folder {
-        lines.push(String::from("set --global __secret_by_folder 1"));
+        lines.push(String::from(match shell {
+            Shell::Fish => "set --global __secret_by_folder 1",
+            Shell::Bash | Shell::Zsh => "__secret_by_folder=1",
+        }));
     }
     return Ok(lines);
 }
 
 /// What:
-/// A text in the form in which fish takes every sign for itself.
+/// A text in the form in which a shell takes every sign for itself.
 /// Why:
 /// Between single quotes only the quote and the backslash mean something to fish.
+/// In bash and zsh only the quote does,
+/// and it cannot stand between them at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const quotedForFish = (text: string) => `'${text.replace(/[\\']/g, sign => `\\${sign}`)}'`;
+/// const quoted = (shell: Shell, text: string) => `'${text.replaceAll("'", shell === 'fish' ? "\\'" : "'\\''")}'`;
 /// ```
-fn quoted_for_fish(text: &str) -> String {
-    let mut quoted: String = String::from("'");
-    for sign in text.chars() {
-        if sign == '\'' || sign == '\\' {
-            quoted.push('\\');
-        }
-        quoted.push(sign);
-    }
-    quoted.push('\'');
-    return quoted;
+fn quoted(
+    shell: Shell,
+    text: &str,
+) -> String {
+    let safe: String = match shell {
+        Shell::Fish => text.replace('\\', r"\\").replace('\'', r"\'"),
+        Shell::Bash | Shell::Zsh => text.replace('\'', r"'\''"),
+    };
+    return format!("'{safe}'");
 }
 
 /// What:

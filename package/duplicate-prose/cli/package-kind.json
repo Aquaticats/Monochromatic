@@ -1,0 +1,5 @@
+{
+  "largeOrHostileInputTests": [
+    "tests/hostile_markdown.rs"
+  ]
+}
