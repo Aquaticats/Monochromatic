@@ -50,7 +50,7 @@ MALLOC(payload->filepath, len,
 snprintf(payload->filepath, len, "%s%s", db->treename, dbext);
 ```
 
-See [payload setup](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/be_sync.c#L186-L207).
+See [payload setup](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/be_sync.c#L193-L199).
 `payload_next_server` hands out servers in mirrorlist order,
 skipping a host after three soft errors or one hard error:
 
@@ -97,7 +97,7 @@ MALLOC(payload->fileurl, len, GOTO_ERR(handle, ALPM_ERR_MEMORY, cleanup));
 snprintf(payload->fileurl, len, "%s/%s", server, payload->filepath);
 ```
 
-See [initial URL](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/dload.c#L759-L775).
+See [initial URL](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/dload.c#L767-L774).
 An HTTP error at or above 400 calls `curl_retry_next_server`,
 which calls `payload_next_server` again and rewrites
 `payload->fileurl`,
@@ -197,7 +197,7 @@ case ALPM_SIGSTATUS_INVALID:
     break;
 ```
 
-See [invalid signature check](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/signing.c#L855-L862).
+See [invalid signature check](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/signing.c#L858-L860).
 `_alpm_process_siglist` prints the error line from the symptom and leaves `retry` at zero for an invalid signature;
 only `KEY_EXPIRED` and `KEY_UNKNOWN` can set `retry` after a key import:
 
@@ -210,7 +210,7 @@ case ALPM_SIGSTATUS_INVALID:
     break;
 ```
 
-See [invalid signature log and return](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/signing.c#L960-L973).
+See [invalid signature log and return](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/signing.c#L964-L968).
 When validation fails,
 `sync_db_validate` marks the database invalid,
 sets `ALPM_ERR_DB_INVALID_SIG` and returns 1:
@@ -225,7 +225,7 @@ if(ret) {
 }
 ```
 
-See [database marked invalid](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/be_sync.c#L113-L135).
+See [database marked invalid](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/be_sync.c#L130-L135).
 `alpm_db_update` then sets `ret = -1` and ends;
 there is no call to `payload_next_server` or
 `curl_retry_next_server` on this path,
@@ -240,7 +240,7 @@ if(ret < 0) {
 }
 ```
 
-See [CLI failure message](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/src/pacman/util.c#L167-L180).
+See [CLI failure message](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/src/pacman/util.c#L173-L177).
 A new pacman process also starts at the first mirror again:
 an invalid cached database only sets `dbforce = 1`
 before the next download from `db->servers`,
