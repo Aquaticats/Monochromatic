@@ -242,7 +242,7 @@ pub fn ignored_roots_only_in_the_linked_worktree(
         without_prefix: true,
         ..GitRequest::default()
     };
-    let output = run_git(context, &request).map_err(|error| return error.0)?;
+    let output = run_git(context, &request).map_err(|error| return error.to_string())?;
     if output.code != Some(0) {
         return Err(format!(
             "Git could not list the linked worktree's ignored roots: {}",
