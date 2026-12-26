@@ -964,21 +964,18 @@ fn held_pushes(git_dir: &Path) -> usize {
 }
 
 /// What:
-///  A settlement of one record meets the branch moving between its read and its write
-///  while it holds the index lock:
+///  Two settlements of one record meet between the read of the branch and the write,
+///  once with one holding the index lock and once with the other holding it:
 ///  the loser leaves the owed index record and the held push alone and answers already there.
 /// Why:
 ///  The loser used to take back everything the batch owed while the winner still needed it,
 ///  and the person's index and push were lost.
 #[test]
 fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs() {
+    use std::sync::mpsc;
+    use std::time::Duration as Wait;
     let (root, repo, context) = repository("held-settle-loser-keeps-records");
     let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
-<<<<<<< HEAD
-    let moved_repo: PathBuf = repo.clone();
-    let winner: String = held.new.clone();
-    std::thread::scope(|_scope| {
-=======
     let inside: GitContext = context.clone();
     let record: Held = held.clone();
     let (ready_sender, ready) = mpsc::channel::<()>();
@@ -1010,20 +1007,20 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
             .recv_timeout(Wait::from_secs(20))
             .expect("the second settlement passed readiness");
         let (go_sender, go_wait) = mpsc::channel::<()>();
->>>>>>> 14169bef87a
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
             "held-before-the-branch-write",
             std::rc::Rc::new(move || {
-                git(
-                    moved_repo.as_path(),
-                    &["update-ref", "refs/heads/main", winner.as_str()],
-                );
+                let _ = go_sender.send(());
+                let _ = let_go.send(());
+                let _ = done.recv_timeout(Wait::from_secs(20));
             }),
         );
-        // The settlement takes the index lock, passes the branch read and stops before its write;
-        //  another writer moves the branch to the same commit meanwhile.
+        // The first settlement takes the index lock, passes the branch read and stops before the write;
+        //  the second settlement already passed readiness without the lock and moves the branch meanwhile.
         let settled: Settled = one(&context, &held, Clearing::Never);
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+        let _ = go_wait.recv_timeout(Wait::from_secs(20));
+        second.join().expect("the second settlement ends");
         let owed: PathBuf =
             crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
                 held.git_dir.as_path(),
