@@ -363,10 +363,10 @@ pub(crate) fn a_branch_builds_on_tip(
 ) -> Result<Option<String>, String> {
     let receiving: String = format!("refs/heads/{receiving_branch}");
     let holders: Vec<Landing> = branches_that_contain(context, cwd, tip)?;
-    if let Some(main) = lineage.main_branch() {
-        if holders.iter().any(|other| other.reference == main) {
-            return Ok(None);
-        }
+    if let Some(main) = lineage.main_branch()
+        && holders.iter().any(|other| return other.reference == main)
+    {
+        return Ok(None);
     }
     for other in holders {
         if other.reference == reference || other.reference == receiving {
@@ -375,7 +375,13 @@ pub(crate) fn a_branch_builds_on_tip(
         if finished.contains(other.reference.as_str()) {
             continue;
         }
-        if other.tip != tip || lineage.moved_onto(other.reference.as_str(), tip, None) {
+        if other.tip != tip {
+            if lineage.made_at(other.reference.as_str()).as_deref() == Some(tip) {
+                continue;
+            }
+            return Ok(Some(other.reference));
+        }
+        if lineage.moved_onto(other.reference.as_str(), tip, None) {
             return Ok(Some(other.reference));
         }
     }
