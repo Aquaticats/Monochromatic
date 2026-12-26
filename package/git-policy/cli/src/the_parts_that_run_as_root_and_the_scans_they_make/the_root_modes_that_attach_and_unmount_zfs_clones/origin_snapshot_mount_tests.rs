@@ -538,7 +538,9 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
         mount_id: None,
     };
     write_record(&fixture, &record, "none");
-    struct MountedCalls;
+    struct MountedCalls {
+        asked: std::cell::Cell<u32>,
+    }
     impl OriginSnapshotMountCalls for MountedCalls {
         fn mount(
             &self,
@@ -552,7 +554,9 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
             panic!("must not unmount a standing mount");
         }
         fn mount_id(&self, _folder: &File) -> Result<u64, String> {
-            return Ok(88);
+            let seen: u32 = self.asked.get();
+            self.asked.set(seen + 1);
+            return if seen == 0 { Ok(1) } else { Ok(88) };
         }
         fn remove_dir(
             &self,
@@ -562,8 +566,11 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
             return Ok(());
         }
     }
+    let calls: MountedCalls = MountedCalls {
+        asked: std::cell::Cell::new(0),
+    };
     let lines: Vec<String> =
-        reconcile_origin_snapshot_mounts(&fixture.places, &MountedCalls, BOOT, TIME);
+        reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME);
     assert!(
         lines.iter().any(|line| line.contains("filed again")),
         "{lines:?}"
