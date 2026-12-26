@@ -223,12 +223,15 @@ the others that of 2026-12-25 13:20.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
 - **State of the parts of the next release,
-  2026-12-26 at 12:32.**
+  2026-12-26 at 13:27.**
   Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
   only after its own whole suite.
   Joined:
-  the linter's findings in files nobody else changes (task 285).
-  Kept out until mended:
+  the linter's findings in files nobody else changes (task 285),
+  root claims a clone by one name (task 288;
+  115 of 115 on a real pool,
+  its root lines read by hand).
+  Last proof running:
   a repeated add takes its claim from the service (task 282).
   As it was,
   it could overwrite what a person changed in a half-made worktree:
@@ -236,13 +239,20 @@ the others that of 2026-12-25 13:20.
   the clone unmounted by a restart,
   a try of the service that lets go,
   the same add typed again.
+  Now the add proves the tree first,
+  shown on a real pool (117 of 117);
+  the control still has to be shown red without the change.
   The installed release refuses that add.
-  In their last runs:
-  the service of a deleted repository ends within a minute (task 286;
-  pushes waiting for a retry stay when a person moves the repository,
-  and only file systems on a local disk count),
-  the quick way to an add typed in a worktree (task 265),
-  and the three branches of tasks 287 and 288.
+  The service of a deleted repository ends within a minute (task 286):
+  its whole suite is clean,
+  its control ran the wrong case and is mended,
+  and runs with and without the change.
+  A filling waits for the relink (task 288):
+  its last whole suite runs.
+  The quick way to an add typed in a worktree (task 265):
+  its author mends four source rules.
+  A killed add that went back runs again (task 287):
+  its suites on a real pool run.
   Still being mended:
   the leave-out list (task 254).
   A Claude Sonnet reader found on 2026-12-26 at 12:41 that the short way can differ from the walk in three rare cases:
@@ -258,9 +268,15 @@ the others that of 2026-12-25 13:20.
   so none of this can happen on this computer yet.
   Its red control on a real pool held the service in only one of its two ways to prove a copy;
   mended on the branch at `5866c21203c`.
-  Held commits (task 268) go into the release after this one:
-  one pull still lands two merges in one of two finished runs of ten rounds at `be7a2d6d9d1`.
-  An author looks for the program that lands its merge again after the branch moved.
+  Held commits (task 268) go into the release after this one.
+  The second merge of one pull is made by the reconcile of the automatic push,
+  which did not know a merge the remote holds under another id
+  (`auto_push_reconcile_run.rs`);
+  mended at `47b1be41529`,
+  not yet shown red without the change.
+- **A landing answered with "unavailable"** once in the whole suites of 2026-12-26 (task 291),
+  never in real use since 06:55 of that day:
+  `fix/git-policy-cli-a-landing-is-answered-unavailable` looks for the cause.
 - **What the first reads of the next release found** (tasks 287 and 288).
   Its finished parts are read while the others are still made
   (two Claude Sonnet readers,
@@ -274,8 +290,8 @@ the others that of 2026-12-25 13:20.
   `fix/git-policy-cli-root-claims-a-clone-by-one-name`,
   whose root lines are read by hand before it is joined.
   Left to read at the end:
-  held commits
-  and these three.
+  held commits,
+  the first and the second of these.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -467,11 +483,23 @@ the others that of 2026-12-25 13:20.
   at 12:03,
   12:20 (two) and 12:24.
   Node does not see such a limit.
-  `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads what is left from the control groups.
-  Until it is on `main`,
-  an agent's unit gets 6 GB and rents with `--backend gcloud` or `--backend beam`.
-  Afterwards `mvm` asks Amazon directly,
-  as it asks Google (task 290).
+  At most six run at once from now on;
+  the constant lands with the screens of the Windows computer.
+  Until then an agent's unit gets 6 GB and rents with `--backend gcloud` or `--backend beam`.
+  `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads the control groups instead and does not land:
+  it is 1,800 lines,
+  and a full price listing takes 300 s with it in an agent's unit.
+  Delete it when task 290 is on `main`.
+- **`mvm` asks Amazon itself** (task 290).
+  A trial that only read gave the same answers as the program:
+  a full price listing over 23 regions takes 6.4 s and 0.9 s of processor time,
+  where `aws` is started 94 times today.
+  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md`
+  on `feat/mvm-cli-mvm-asks-amazon-directly`.
+  An author builds the keys,
+  the signed request and the readers;
+  the switch of the reads follows,
+  then the changes.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
