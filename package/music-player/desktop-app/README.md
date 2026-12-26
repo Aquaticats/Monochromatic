@@ -342,10 +342,11 @@ when the opening is quick they apply after it.
 A slow drive has no time limit:
 when nothing newer is asked,
 the song plays when its pieces answer.
-After two seconds without an answer the window shows the notice
-"The song “name” is not answering yet.
-It starts by itself when its drive answers.",
-with the song's name cut in the middle when long.
+After two seconds without an answer the window shows the folder's existing notice
+"The folder “name” is not answering yet.
+It opens by itself when its drive answers.",
+naming the folder of the waiting song,
+with a long name cut in the middle.
 A hang while the next song is fetched or staged does not hold the playing song:
 `keep_next` asks the drive no freshness question,
 and `stage_next_track` opens the next song only when its first two pieces are held;

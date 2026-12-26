@@ -344,6 +344,9 @@ impl Controller {
             // ```ts
             // if (!this.source) return; this.source.seek(secs);
             // ```
+            if self.source.is_none() {
+                return;
+            }
             let path = self.queue.current_path().cloned();
             let ticket = path
                 .as_ref()
@@ -355,26 +358,9 @@ impl Controller {
                 let _ = self.drive_wait.finish(ticket);
                 return;
             }
-            let seek_result = if let Some(source) = self.source.as_mut() {
-                // What:     `if let Err(e) = source.seek(secs) { eprintln!(...); return; }`.
-                //           Attempt the seek; on the error variant, log and abort.
-                // Why:      A failed seek leaves the old audio playing and must not corrupt
-                //           position, ring, pending or gain state.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // try { source.seek(secs); } catch (e) { console.error(e); return; }
-                // ```
-                source.seek(secs)
-            } else {
-                // What:     `return;`. No source -> nothing to seek.
-                // Why:      Guard.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return;
-                // ```
-                return;
+            let seek_result = match self.source.as_mut() {
+                Some(source) => source.seek(secs),
+                None => return,
             };
             let cancelled: bool =
                 ticket.is_some_and(|ticket| return self.drive_wait.finish(ticket));

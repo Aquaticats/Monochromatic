@@ -284,12 +284,18 @@ fn a_silent_song_is_told_in_the_windows_notice() {
         Duration::from_secs(5),
         || return hung.arrivals() >= 1,
     );
+    let expected = rig
+        .folder
+        .file_name()
+        .expect("folder name")
+        .to_string_lossy()
+        .into_owned();
     let told = rig.wait_for(Duration::from_secs(4), |update| {
-        return matches!(update, Update::SongNotAnswering { .. });
+        return matches!(update, Update::DriveNotAnswering { .. });
     });
     assert!(
-        matches!(told, Update::SongNotAnswering { ref name } if name == "a-hung.flac"),
-        "the notice names the song"
+        matches!(told, Update::DriveNotAnswering { ref name } if *name == expected),
+        "the notice names the folder of the waiting song"
     );
 }
 

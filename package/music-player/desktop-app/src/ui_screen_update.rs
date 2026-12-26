@@ -346,13 +346,13 @@ pub(crate) fn apply_update(
         Update::PlayUnheard => {
             crate::ui_overlays::show_notice(app, crate::ui_notices::audio_unavailable_message());
         }
-        // A song whose drive has not answered for a moment is named in a notice of the window.
-        Update::SongNotAnswering {
+        // The folder of a song whose drive has not answered is named in a notice of the window.
+        Update::DriveNotAnswering {
             name,
         } => {
             crate::ui_overlays::show_notice(
                 app,
-                &crate::ui_notices::song_not_answering_message(name),
+                &crate::ui_notices::folder_not_answering_message(name),
             );
         }
         // A chosen file that cannot be opened: the row is marked and the window says so (D148).

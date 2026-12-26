@@ -60,7 +60,8 @@ pub(super) fn watchdog(
             state = waited.unwrap_or_else(PoisonError::into_inner).0;
             continue;
         }
-        let name: String = crate::controller_measures::display_name_of(&active.path);
+        let folder = active.path.parent().unwrap_or(&active.path);
+        let name: String = crate::controller_measures::display_name_of(folder);
         let ticket = active.ticket;
         if let Some(active) = state.active.as_mut()
             && active.ticket == ticket
@@ -68,7 +69,7 @@ pub(super) fn watchdog(
             active.told = true;
         }
         drop(state);
-        notices.send_update(Update::SongNotAnswering {
+        notices.send_update(Update::DriveNotAnswering {
             name,
         });
     }

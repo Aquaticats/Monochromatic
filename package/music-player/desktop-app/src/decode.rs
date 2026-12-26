@@ -199,7 +199,10 @@ mod recognise;
 #[path = "decode_heard.rs"]
 mod heard;
 /// Hands the opening on under this module's name.
-pub(crate) use heard::open_heard;
+pub(crate) use heard::{
+    open_heard,
+    open_heard_interruptible,
+};
 
 /// What:
 ///      `use symphonia::core::meta::MetadataOptions;` imports the tag/meta reader knobs

@@ -210,11 +210,11 @@ fn a_wait_that_lasts_is_told_once_and_a_finished_one_is_not_told() {
         Ok(Update::Playing(true))
     ));
     let wait = DriveWait::new(Some(delivery));
-    let ticket = wait.begin_opening(std::path::Path::new("/m/Slow Song.flac"));
+    let ticket = wait.begin_opening(std::path::Path::new("/m/SlowFolder/Slow Song.flac"));
     let update = told
         .recv_timeout(crate::waiting_for_a_folder::SILENCE_WORTH_TELLING + Duration::from_secs(2))
         .expect("the silence is told");
-    assert!(matches!(update, Update::SongNotAnswering { ref name } if name == "Slow Song.flac"));
+    assert!(matches!(update, Update::DriveNotAnswering { ref name } if name == "SlowFolder"));
     assert!(!wait.finish(ticket));
     let second = wait.begin_opening(std::path::Path::new("/m/Quick.flac"));
     assert!(wait.cancel());

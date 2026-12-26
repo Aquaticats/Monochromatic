@@ -965,14 +965,14 @@ pub enum Update {
         /// Name of the folder.
         name: String,
     },
-    /// The song being opened or staged has not been answered by its drive for a moment.
+    /// The drive of the song being opened or staged has not answered for a moment.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "songNotAnswering"; name: string }
+    /// { kind: "driveNotAnswering"; name: string }
     /// ```
-    SongNotAnswering {
-        /// Name of the song.
+    DriveNotAnswering {
+        /// Name of the song's folder.
         name: String,
     },
     /// What:
