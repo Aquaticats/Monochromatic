@@ -34,10 +34,7 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
-    debug,
-    warn,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 // What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::file_operations_that_never_follow_a_link::handle_path;` imports the path of a directory this
 //           removal holds open, taken from the descriptor rather than from a name.
 // Why:      The clear of the pools ahead of an add acts on the held administrative
@@ -99,22 +96,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     Held,
     hold,
 };
-// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_interrupted_destroy::{forget_destroy, record_destroy, record_destroyed};`
-//           imports the record a destroy leaves before the kernel call, the line that
-//           said the files left their path, and the removal of that record.
-// Why:      A command killed between the destroy and the removal of the registration
-//           leaves a state the next command finishes instead of one only
-//           `git worktree prune` could.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { forgetDestroy, recordDestroy, recordDestroyed } from './worktree_removal_interrupted_destroy';
-// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_interrupted_destroy::{
-    forget_destroy,
-    record_destroy,
-    record_destroyed,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_or_destroy_the_subvolume::record_and_hand_over_or_destroy_the_subvolume;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_takes_its_pending_deletions::{VolumesBelow, take_the_pending_deletions_below};`
 //           imports the move of the subvolumes this program left inside a worktree, and
 //           the three answers it gives: clear, foreign volumes found, or unreadable.
@@ -545,80 +527,27 @@ pub fn remove_with(
             &registration,
         );
     }
-    // What is about to be destroyed is recorded before the kernel call, so a command killed between the destroy and the
-    // removal of the registration leaves a state the next command can finish instead of one only `git worktree prune`
-    // could. A record that cannot be written costs that finish and nothing else, so the destruction goes on.
-    if let Err(reason) = record_destroy(
-        request.common_dir,
-        registration.id.as_os_str(),
-        &held.admin_identity,
-        target,
-    ) {
-        warn(TAG, format!("the destroy of {} is not recorded, so a command that dies before its registration is removed leaves it to `git worktree prune`: {reason}", target.display()).as_str());
-    }
-    // The subvolume is handed to the service when it can be: it is renamed inside the parent this removal holds, a durable record
-    // names it, and the service's own call deletes it later, so the person waits for one rename and no kernel delete.
-    let mut marked: bool = false;
-    match operations.hand_over(
-        request.context,
-        request.common_dir,
+    // What:     `let marked = match ..` records and destroys the subvolume, and runs the block only when it answers
+    //           an ending this removal returns at once.
+    // Why:      the destroy is one step of its own, and a refusal or a volume that appeared below it ends the removal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let marked: boolean;
+    // try { marked = recordAndHandOverOrDestroyTheSubvolume(operations, request, held, registration, target, recordedDeletions); }
+    // catch (outcome) { return outcome as RemoveOutcome; }
+    // ```
+    let marked: bool = match record_and_hand_over_or_destroy_the_subvolume(
+        operations,
+        request,
         &held,
+        &registration,
         target,
-        registration.id.as_os_str(),
+        recorded_deletions,
     ) {
-        Ok(()) => debug(
-            TAG,
-            format!(
-                "the subvolume of {} is recorded for the service's delete",
-                target.display()
-            )
-            .as_str(),
-        ),
-        Err(why) => {
-            debug(
-                TAG,
-                format!(
-                    "{why}; the subvolume of {} is destroyed here",
-                    target.display()
-                )
-                .as_str(),
-            );
-            // The kernel call is next and nothing marks it afterwards, so the record says now that the files leave this path:
-            // a command killed inside the call leaves a marked record whose path is gone, which the next command finishes,
-            // while a path that is still there is dropped with nothing changed (a review finding, F4).
-            record_destroyed(request.common_dir, registration.id.as_os_str());
-            marked = true;
-            if let Err(error) = operations.destroy(&held) {
-                debug(TAG, format!("the subvolume of {} was not destroyed ({error}); the tree is looked at again", target.display()).as_str());
-                forget_destroy(request.common_dir, registration.id.as_os_str());
-                // The destroy ran after the walk, and the two are not one step: a worktree added below this one since the
-                // walk is what makes the kernel refuse the call (`ENOTEMPTY`), and Git's own removal would unlink that
-                // worktree's files. A volume the tree holds now is gone around, and anything else is Git's, which is what
-                // it was before this proof existed.
-                match take_the_pending_deletions_below(request.common_dir, &held, target) {
-                    Ok(VolumesBelow::Foreign(_found)) => {
-                        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_around::go_around(
-                            request,
-                            &held,
-                            &registration,
-                        );
-                    }
-                    Err(reason) => {
-                        let report: String = pending_deletion_report(target, reason.as_str());
-                        debug(TAG, report.as_str());
-                        return RemoveOutcome::Refused(report);
-                    }
-                    Ok(VolumesBelow::Clear | VolumesBelow::Unreadable(_)) => {}
-                }
-                return RemoveOutcome::LeftToGitAfterRecording(recorded_deletions);
-            }
-        }
-    }
-    // Either the kernel call returned or the directory was renamed away, so the record now proves the files are gone from the
-    // path the person named; only that proof lets a later command remove the registration.
-    if !marked {
-        record_destroyed(request.common_dir, registration.id.as_os_str());
-    }
+        Ok(marked) => marked,
+        Err(outcome) => return outcome,
+    };
     let outcome: RemoveOutcome = finish(&held, &registration, request);
     // A removal that finished has nothing left for a later command; one that could not remove the registration keeps its
     // record, which is what the next command finishes. A finished removal proves the name it freed is free: a program of

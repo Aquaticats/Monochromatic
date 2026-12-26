@@ -770,6 +770,8 @@ It is not a setting.
 When the system has stopped the app in the background,
 a Play from the media controls resumes the saved track at the saved position,
 and the app shows that track while it reads the library again.
+Whether the place is kept when the phone itself restarts is untested,
+and nothing is promised about it.
 
 ### Track menu and keyboard
 

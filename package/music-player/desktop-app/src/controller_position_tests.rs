@@ -1,7 +1,7 @@
 // What:     Controller-level tests for the audible position and the track-end handoff, pulled in by
 //           `#[cfg(test)] #[path = "controller_position_tests.rs"] mod position_tests;` at the bottom of
 //           `controller_audio.rs`.
-// Why:      The pure arithmetic is covered in `playback_clock_tests.rs`; these tests drive the real controller
+// Why:      The pure arithmetic is covered in `package/sound-engine/core-rust/src/playback_clock_tests.rs`; these tests drive the real controller
 //           with a real decoder and a hand-made ring buffer whose consumer plays the part of the output
 //           callback, so a regression to "position follows the decoder" or "next track starts when the decoder
 //           finishes" fails here.

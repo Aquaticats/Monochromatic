@@ -218,6 +218,12 @@ impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_o
         &self,
         given_up: &WorkItem,
     ) -> Option<String> {
+        if given_up.kind == WorkKind::Push {
+            return Some(format!(
+                "monochromatic-git-policy-cli: the commit service stopped {MAX_TRIES} times before it finished pushing {} (a restart, a kill or a crash each time), so it gave up on that push.",
+                given_up.branch_ref
+            ));
+        }
         if given_up.kind != WorkKind::Relink {
             return None;
         }

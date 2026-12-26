@@ -24,6 +24,10 @@
 
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan;
+use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::{
+    GitQuery,
+    GitQueryAwaiting,
+};
 
 /// What:
 ///  The plan to run:
@@ -42,6 +46,25 @@ pub fn narrow_plan(
     plan: UploadPlan,
     layout: Option<&RepoLayout>,
 ) -> Option<UploadPlan> {
+    return narrow_plan_with_commits(plan, layout, None);
+}
+
+/// What:
+///  The same narrowing,
+///  given the commit names Git already listed as new.
+/// Why:
+///   Git's `rev-list` stops at the confirmed tracking refs with its commit-graph,
+///   where the in-process walk can expand thousands of tips.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// narrowPlanWithCommits(plan, layout, commitNames);
+/// ```
+pub fn narrow_plan_with_commits(
+    plan: UploadPlan,
+    layout: Option<&RepoLayout>,
+    commits: Option<&[String]>,
+) -> Option<UploadPlan> {
     #[cfg(unix)]
     {
         let Some(found) = layout else {
@@ -50,7 +73,7 @@ pub fn narrow_plan(
             );
             return Some(plan);
         };
-        return match unix::scan(&plan, found) {
+        return match unix::scan(&plan, found, commits) {
             None => Some(plan),
             Some(objects) if objects.is_empty() => None,
             Some(objects) => Some(UploadPlan {
@@ -62,6 +85,7 @@ pub fn narrow_plan(
     #[cfg(not(unix))]
     {
         let _unused = layout;
+        let _unused_commits = commits;
         crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::scan_said(
             crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::GitLfsWord::NoReaders,
         );
@@ -88,7 +112,8 @@ mod unix {
     use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
     use crate::uploading_large_files::reading_what_a_push_would_upload::large_files_found_in_the_commits_to_push::{
         SCAN_BUDGET,
-        new_pointer_objects,
+        new_pointer_objects_measured,
+        new_pointer_objects_of_commits,
     };
     use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan;
     use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
@@ -207,6 +232,7 @@ mod unix {
     pub(crate) fn scan(
         plan: &UploadPlan,
         layout: &RepoLayout,
+        commits: Option<&[String]>,
     ) -> Option<Vec<String>> {
         scan_said(GitLfsWord::NoObjectStore);
         let database: ObjectDatabase =
@@ -253,17 +279,39 @@ mod unix {
         }
         scan_said(GitLfsWord::ScanGaveUp);
         let began: std::time::Instant = std::time::Instant::now();
-        let Some(objects) = new_pointer_objects(
-            &database,
-            layout.object_format,
-            include.as_slice(),
-            stop.as_slice(),
-            SCAN_BUDGET,
-        ) else {
-            // The scan answers no reason of its own: one that used its whole time declined for that.
-            if began.elapsed() >= SCAN_BUDGET {
-                scan_said(GitLfsWord::ScanOutOfTime);
+        let mut elapsed = move || {
+            return began.elapsed();
+        };
+        let supplied: Option<Vec<Vec<u8>>> = match commits {
+            Some(lines) => {
+                let mut names: Vec<Vec<u8>> = Vec::with_capacity(lines.len());
+                for line in lines {
+                    names.push(from_hex(line.as_bytes(), layout.object_format)?);
+                }
+                Some(names)
             }
+            None => None,
+        };
+        let (found, ran_past_budget) = match supplied.as_deref() {
+            Some(names) => new_pointer_objects_of_commits(
+                &database,
+                layout.object_format,
+                names,
+                SCAN_BUDGET,
+                &mut elapsed,
+            ),
+            None => new_pointer_objects_measured(
+                &database,
+                layout.object_format,
+                include.as_slice(),
+                stop.as_slice(),
+                SCAN_BUDGET,
+                &mut elapsed,
+            ),
+        };
+        let Some(objects) = found else {
+            // The scan declines only where it cannot answer;
+            //  running past its budget goes on to its end instead.
             return None;
         };
         scan_said(GitLfsWord::ObjectNotStored);
@@ -294,8 +342,85 @@ mod unix {
             ),
         );
         scan_said(GitLfsWord::FoundObjects);
+        if ran_past_budget {
+            scan_said(GitLfsWord::FoundObjectsPastBudget);
+        }
         return Some(objects);
     }
+}
+
+/// What:
+///  The commits a push adds,
+///  listed by Git through the query the plan already uses.
+/// Why:
+///   `rev-list <pushed tips> --not <confirmed tracking refs>` lets Git's commit-graph find the stops;
+///   `None` keeps the in-process walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// newCommitsNamedByGit(plan, query); // string[] | undefined
+/// ```
+pub fn new_commits_named_by_git(
+    plan: &UploadPlan,
+    query: &mut dyn GitQuery,
+) -> Option<Vec<String>> {
+    if plan.everything || plan.refs.is_empty() || plan.confirmed_tracking_refs.is_empty() {
+        return None;
+    }
+    let mut owned: Vec<String> = vec![String::from("rev-list")];
+    for reference in &plan.refs {
+        owned.push(reference.to_str()?.to_owned());
+    }
+    owned.push(String::from("--not"));
+    for reference in &plan.confirmed_tracking_refs {
+        owned.push(reference.clone());
+    }
+    let arguments: Vec<&str> = owned.iter().map(String::as_str).collect();
+    let answer: String = query.ask(arguments.as_slice()).ok()?;
+    let mut lines: Vec<String> = Vec::new();
+    for line in answer.lines() {
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            lines.push(trimmed.to_owned());
+        }
+    }
+    return Some(lines);
+}
+
+/// What:
+///  The awaited form of `new_commits_named_by_git`.
+/// Why:
+///   A push of the landing round runs as a task and asks Git asynchronously.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await newCommitsNamedByGitAwaiting(plan, query);
+/// ```
+pub async fn new_commits_named_by_git_awaiting(
+    plan: &UploadPlan,
+    query: &mut (dyn GitQueryAwaiting + Send),
+) -> Option<Vec<String>> {
+    if plan.everything || plan.refs.is_empty() || plan.confirmed_tracking_refs.is_empty() {
+        return None;
+    }
+    let mut owned: Vec<String> = vec![String::from("rev-list")];
+    for reference in &plan.refs {
+        owned.push(reference.to_str()?.to_owned());
+    }
+    owned.push(String::from("--not"));
+    for reference in &plan.confirmed_tracking_refs {
+        owned.push(reference.clone());
+    }
+    let arguments: Vec<&str> = owned.iter().map(String::as_str).collect();
+    let answer: String = query.ask(arguments.as_slice()).await.ok()?;
+    let mut lines: Vec<String> = Vec::new();
+    for line in answer.lines() {
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            lines.push(trimmed.to_owned());
+        }
+    }
+    return Some(lines);
 }
 
 /// The narrowing is controlled in the test module.

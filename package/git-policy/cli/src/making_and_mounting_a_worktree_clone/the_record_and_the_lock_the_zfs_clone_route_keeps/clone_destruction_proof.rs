@@ -154,6 +154,25 @@ impl CloneDestructionProof {
         };
     }
 
+    /// What:
+    ///  The identity proof an add uses to release the managed lock of a worktree
+    ///  whose clone it set aside for the commit service while the clone still stands.
+    /// Why:
+    ///  The clone is unmounted and no longer this worktree's,
+    ///  which Git's own checkout then fills,
+    ///  so this proof is not the gone proof either.
+    pub(crate) fn a_clone_set_aside(
+        slot: &str,
+        clone_dataset: &str,
+        clone_guid: DatasetGuid,
+    ) -> CloneDestructionProof {
+        return CloneDestructionProof {
+            slot: String::from(slot),
+            clone_dataset: String::from(clone_dataset),
+            clone_guid,
+        };
+    }
+
     /// The slot this proof was made for.
     pub fn slot(&self) -> &str {
         return self.slot.as_str();

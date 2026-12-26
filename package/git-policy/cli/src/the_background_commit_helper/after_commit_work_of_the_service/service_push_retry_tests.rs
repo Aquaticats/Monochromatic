@@ -5023,10 +5023,12 @@ fn the_line_of_a_delivered_push_says_where_the_time_went() {
     let read: PushLine = read_adding_up(line.as_str());
     assert!(line.contains("outcome=done"), "{line}");
     assert!(read.step("git_push_ms") >= HELD.as_millis(), "{line}");
-    // A main checkout asks nothing about another directory, so the transfer's questions take no whole millisecond here.
-    for field in ["plan_ms", "after_push_ms"] {
-        assert!(read.step(field) > 0, "{field}: {line}");
+    // Each has its own field, and `read_adding_up` holds them to the whole:
+    // either may take less than one whole millisecond, so a zero is an answer too.
+    for field in ["plan_ms=", "after_push_ms="] {
+        assert!(line.contains(field), "{field}: {line}");
     }
+    // A main checkout asks nothing about another directory, so the transfer's questions take no whole millisecond here.
     for field in ["lfs_query_ms", "pointer_scan_ms", "lfs_upload_ms"] {
         assert_eq!(read.step(field), 0, "{field}: {line}");
     }

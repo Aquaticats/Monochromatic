@@ -105,6 +105,9 @@
 //!   the two object names one line holds,
 //!   the message beside them,
 //!   and whether a file below `logs` is a reflog at all.
+//! - `worktree_removal_the_objects_a_fetch_head_names.rs`:
+//!   a worktree's `FETCH_HEAD` bytes without the lines proven to come from a network remote,
+//!   when a landed removal asks for that filter.
 //! - `worktree_removal_the_names_that_die_with_the_worktree.rs`:
 //!   the names a worktree's own Git directory holds that a removal deletes with it:
 //!   the references Git keeps for one worktree,
@@ -295,6 +298,12 @@
 //!   the operations of one removal that touch the kernel or start Git,
 //!   behind one trait,
 //!   and the kernel and Git as they are.
+//! - `worktree_remove_hand_over_or_destroy_the_subvolume.rs`:
+//!   the destroy of one worktree's subvolume:
+//!   the record written before anything is destroyed,
+//!   the hand-over to the commit service when it can take the subvolume,
+//!   the kernel's destroy here when it cannot,
+//!   and the marker that says the files left the path.
 //! - `worktree_remove_the_conditions_before_the_destroy.rs`:
 //!   the conditions a removal answers before anything is destroyed,
 //!   one function each,
@@ -316,7 +325,11 @@
 //!   the last step of a service removal:
 //!   the removal of a cut-off add's folder by this program,
 //!   or real Git's own removal with the force a cut-short earlier attempt needs.
-//!
+//! - `worktree_remove_hand_over_reasons_to_keep_after_the_look.rs`:
+//!   the worktree a service removal keeps after its second look:
+//!   the processes that keep it,
+//!   the complete list of them the service's log records,
+//!   and the queued landing that no longer stands.
 //! - `worktree_remove_hand_over_service_removal.rs`:
 //!   the service's own removal of a whole worktree with Git,
 //!   and the choice of which destroy a record asks for.
@@ -361,6 +374,10 @@ pub mod worktree_removal_the_lines_of_a_reflog;
 /// the answer Git gave for the entries this program read,
 /// and whether that answer is about exactly those entries.
 pub mod worktree_removal_the_entries_gits_own_expiry_keeps;
+
+/// A worktree's `FETCH_HEAD` bytes without the lines proven to come from a network remote,
+/// when a landed removal asks for that filter.
+pub mod worktree_removal_the_objects_a_fetch_head_names;
 
 /// The names a worktree's own Git directory holds that a removal deletes with it:
 /// the references Git keeps for one worktree,
@@ -430,6 +447,14 @@ pub mod worktree_removal_holds_the_worktree;
 /// and the kernel and Git as they are.
 #[cfg(target_os = "linux")]
 pub mod worktree_remove_operations;
+
+/// The destroy of one worktree's subvolume:
+/// the record written before anything is destroyed,
+/// the hand-over to the commit service when it can take the subvolume,
+/// the kernel's destroy here when it cannot,
+/// and the marker that says the files left the path.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_remove_hand_over_or_destroy_the_subvolume;
 
 /// The conditions a removal answers before anything is destroyed,
 /// one function each,
@@ -514,6 +539,8 @@ pub mod worktree_remove_hand_over_records_beside_the_registration;
 pub mod worktree_remove_hand_over_service_git_and_pool;
 
 pub mod worktree_remove_hand_over_git_or_cut_off_add_removal;
+
+pub(crate) mod worktree_remove_hand_over_reasons_to_keep_after_the_look;
 
 pub mod worktree_remove_hand_over_service_removal;
 

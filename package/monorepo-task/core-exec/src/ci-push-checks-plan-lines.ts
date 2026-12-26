@@ -1,0 +1,107 @@
+/**
+ The lines the plan writes into `GITHUB_OUTPUT` for the workflow, one per answer.
+
+ @module
+ */
+
+import type {
+  CheckDecision,
+  WorkflowEventName,
+} from './ci-push-checks-types.ts';
+
+//region The lines a workflow step writes
+
+/**
+ Every line the plan writes into `GITHUB_OUTPUT`, one per line, each in the `name=value` form a workflow reads.
+
+ The lines are per check and hold no newline: a check's reason is one sentence, so a step that appends these lines needs
+ no heredoc. `checks-run` and `checks-failed` gather the ids, so the one Linux job can read the selected tasks from one
+ value instead of twenty.
+
+ @param event - the event that started the run
+
+ @param headCommit - the commit this run validates
+
+ @param decisions - each check's answer
+
+ @param recordsDetail - the store's own line, or why this run read none
+
+ @returns the lines, in a stable order: the run's own facts, then each check's
+
+ @example
+ ```ts
+ outputLinesOf({ event: 'push', headCommit, decisions, recordsDetail: '2 run(s) read' });
+ ```
+ */
+export function outputLinesOf({
+  event,
+  headCommit,
+  decisions,
+  recordsDetail,
+}: {
+  readonly event: WorkflowEventName;
+  readonly headCommit: string;
+  readonly decisions: readonly CheckDecision[];
+  readonly recordsDetail: string;
+},): readonly string[] {
+  /**
+   The checks the workflow must run, in catalogue order.
+   */
+  const running = decisions.filter(function runs(decision: CheckDecision,): boolean {
+    return decision.run;
+  },);
+  /**
+   The checks that must be reported as failed without running.
+   */
+  const failing = decisions.filter(function fails(decision: CheckDecision,): boolean {
+    return decision.fail;
+  },);
+  /**
+   The run's own facts, which a workflow reads once, and then each check's answer.
+   */
+  const lines = [
+    `event=${event}`,
+    `head=${headCommit}`,
+    `records=${recordsDetail}`,
+    `checks-run=${idsOf(running,)}`,
+    `checks-failed=${idsOf(failing,)}`,
+  ];
+  for (const decision of decisions) {
+    lines.push(
+      `check-${decision.id}-runs=${String(decision.run,)}`,
+      `check-${decision.id}-since=${decision.start}`,
+      `check-${decision.id}-record=${decision.record}`,
+      `check-${decision.id}-carry=${decision.carry ?? ''}`,
+      `check-${decision.id}-fail=${String(decision.fail,)}`,
+      `check-${decision.id}-reason=${decision.reason}`,
+    );
+    if (decision.packages !== undefined) {
+      lines.push(`check-${decision.id}-packages=${decision.packages}`,);
+    }
+    if (decision.matrix !== undefined) {
+      lines.push(`check-${decision.id}-matrix=${decision.matrix}`,);
+    }
+  }
+  return lines;
+}
+
+/**
+ The ids of some checks, as one space-separated value.
+
+ @param decisions - the checks whose ids are named
+
+ @returns each check's id, space-separated
+
+ @example
+ ```ts
+ idsOf(decisions); // 'unit-logger-core unit-toml-edit-core'
+ ```
+ */
+function idsOf(decisions: readonly CheckDecision[],): string {
+  return decisions.map(function idOf(decision: CheckDecision,): string {
+    return decision.id;
+  },)
+    .join(' ',);
+}
+
+//endregion The lines a workflow step writes

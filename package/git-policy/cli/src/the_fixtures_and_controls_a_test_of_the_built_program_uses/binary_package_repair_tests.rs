@@ -1205,22 +1205,23 @@ fn a_repository_whose_linked_worktree_merges_a_lock_change(
 
 /// What:
 ///  A merge whose service read the wake and stayed busy past the greeting wait leaves the record queued for the service
-///  and prints no manual install advice.
+///  and still prints the command to have the packages at once.
 /// Why:
-///  Issue 7050:
-///  the merge printed `pnpm --dir <worktree> install` while the relink record stayed queued for the service,
-///  asking the person for a second install beside the one the service later ran.
+///  Issue 7050 kept the manual command off the merge's line while the service held the record;
+///  issue 7315 showed the service can be minutes behind housekeeping,
+///  so the line says both that the packages follow and how to have them at once.
 ///  While the record stays queued for the service,
-///  the merge says the service will bring the packages up to the lock
-///  and where the record shows that it has.
+///  the merge says the service will bring the packages up to the lock,
+///  where the record shows that it has,
+///  and names `pnpm --dir <worktree> install` for the person who wants them now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const busy = serviceThatReadsTheWakeAndNeverClaims(); const merged = merge(one, 'main');
-/// expect(merged.stderr).not.toContain('pnpm --dir'); expect(pendingRelink()).toHaveLength(1);
+/// expect(merged.stderr).toContain('pnpm --dir'); expect(pendingRelink()).toHaveLength(1);
 /// ```
 #[test]
-fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install_advice() {
+fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_install_command_too() {
     let fixture: Fixture = fixture("merge-relink-service-busy");
     let (repo, one, record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
     let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
@@ -1262,8 +1263,8 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install
         "the busy service's relink record stays queued for the service: {queued:?}\n{printed}"
     );
     assert!(
-        !printed.contains("pnpm --dir"),
-        "the merge must not ask the person to run pnpm while the service will bring the packages up to the lock: {printed}"
+        printed.contains("pnpm --dir") && printed.contains("install --offline --frozen-lockfile"),
+        "the merge names the command to have the packages at once while the service will bring them: {printed}"
     );
     assert!(
         printed.contains("pnpm-lock.yaml") && printed.contains(queued[0].as_str()),
@@ -2653,11 +2654,157 @@ fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
     );
     let copy: PathBuf = worktree.join("other/target/debug/leftover");
     assert!(
-        copy.exists(),
-        "the copy's own leftover is left where the copy put it: {}",
+        !copy.exists(),
+        "a Cargo build folder is not copied into the new worktree: {}",
         copy.display()
     );
     remove(&fixture);
+}
+
+/// What:
+///  How many build folders of workspaces stand in a shared build place.
+/// Why:
+///  Cargo names such a folder by a hash in two levels,
+///  the first two characters and then the rest,
+///  so two workspaces can share the first level
+///  and a count of that level alone misses one of them now and then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const buildFoldersIn = (place) => readdirSync(place).flatMap((start) => readdirSync(join(place, start))).length;
+/// ```
+fn build_folders_in(place: &Path) -> usize {
+    let mut count: usize = 0;
+    // A place that does not stand yet holds no build folder.
+    let Ok(starts) = std::fs::read_dir(place) else {
+        return count;
+    };
+    for start in starts.flatten() {
+        if let Ok(rests) = std::fs::read_dir(start.path()) {
+            count += rests.flatten().count();
+        }
+    }
+    return count;
+}
+
+/// An add on a file-by-file route copies nothing of a Cargo build folder,
+/// the folder is filled from the source by the commit service,
+/// a build started at once is still right,
+/// and copies a `target` folder that no Cargo manifest stands beside,
+/// in both Cargo layouts.
+/// Why:
+///   A copied `target` beside a `Cargo.toml` was either moved aside and filled back from its staging copy,
+///  or left where Cargo keeps its build directory outside the worktree;
+///  the add no longer copies it and the commit service fills the absent build directory from the source.
+///  A `target` folder of another tool is ordinary ignored state and stays copied.
+#[test]
+fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
+    let name: &str = "an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder";
+    for (layout, external) in [("default", false), ("external", true)] {
+        let fixture: Fixture = fixture(&format!("repair-copy-build-folder-{layout}"));
+        if !prepare_cargo(&fixture, name) {
+            remove(&fixture);
+            continue;
+        }
+        let repo: PathBuf = cargo_repository(&fixture, external);
+        assert!(
+            repo.join("target").is_dir(),
+            "{layout}: the source has a Cargo target folder before the add"
+        );
+        // A target folder with no Cargo.toml beside it is ignored state of another tool.
+        std::fs::create_dir_all(repo.join("tools/target")).expect("the other tool's target folder");
+        std::fs::write(repo.join("tools/target/keep.txt"), b"keep\n").expect("the kept file");
+        std::fs::write(repo.join("tools/note.txt"), b"note\n").expect("a tracked file beside it");
+        git(&fixture, repo.as_path(), &["add", "--", "tools/note.txt"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=the other tool's target"],
+        );
+        std::fs::create_dir_all(fixture.root.join("deeper")).expect("deeper");
+        let created: Observed = add_without_waiting_for_the_after_commit_work(
+            &fixture,
+            repo.as_path(),
+            &["--quiet"],
+            "no-build-copy",
+            "../deeper/no-build-copy",
+        );
+        let worktree: PathBuf = fixture.root.join("deeper/no-build-copy");
+        assert!(
+            !stderr_of(&created).contains(PENDING_WORDS),
+            "{layout}: {}",
+            stderr_of(&created)
+        );
+        assert!(
+            !worktree.join("target").exists(),
+            "{layout}: the add copied the Cargo build folder into the new worktree"
+        );
+        assert!(
+            !worktree
+                .join("target.monochromatic-prewarm.target")
+                .exists(),
+            "{layout}: the add copied the Cargo build folder into its staging name"
+        );
+        assert!(
+            worktree.join("tools/target/keep.txt").exists(),
+            "{layout}: a target folder no Cargo manifest stands beside is copied"
+        );
+        // A build started before the service fills the folder is still right: it compiles the worktree's own paths.
+        let at_once: String = run_tool(
+            &fixture,
+            "cargo",
+            worktree.as_path(),
+            &["run", "--offline", "--quiet"],
+        );
+        assert_eq!(
+            at_once.trim(),
+            worktree.join("lib").to_str().expect("utf8"),
+            "{layout}: a build started at once names the worktree's own paths"
+        );
+        settle_service_work(repo.as_path());
+        let build_folders_before: usize =
+            build_folders_in(fixture.root.join("cargo-build").as_path());
+        // A second worktree waits for the commit service's filling before any build.
+        let waiting: Observed = add_without_waiting_for_the_after_commit_work(
+            &fixture,
+            repo.as_path(),
+            &["--quiet"],
+            "filled",
+            "../deeper/filled",
+        );
+        assert!(
+            !stderr_of(&waiting).contains(PENDING_WORDS),
+            "{layout}: {}",
+            stderr_of(&waiting)
+        );
+        let filled: PathBuf = fixture.root.join("deeper/filled");
+        assert!(
+            !filled.join("target").exists(),
+            "{layout}: the second add copied the Cargo build folder"
+        );
+        settle_service_work(repo.as_path());
+        let filled_in_the_end: bool = if external {
+            build_folders_in(fixture.root.join("cargo-build").as_path()) > build_folders_before
+        } else {
+            filled.join("target/debug").is_dir()
+        };
+        assert!(
+            filled_in_the_end,
+            "{layout}: the commit service filled the worktree's Cargo build folder in the end"
+        );
+        let ran_after_fill: String = run_tool(
+            &fixture,
+            "cargo",
+            filled.as_path(),
+            &["run", "--offline", "--quiet"],
+        );
+        assert_eq!(
+            ran_after_fill.trim(),
+            filled.join("lib").to_str().expect("utf8"),
+            "{layout}: the worktree builds with its own paths after the filling"
+        );
+        remove(&fixture);
+    }
 }
 
 /// The line an add answers for the filling it leaves to the commit service names where its progress shows.

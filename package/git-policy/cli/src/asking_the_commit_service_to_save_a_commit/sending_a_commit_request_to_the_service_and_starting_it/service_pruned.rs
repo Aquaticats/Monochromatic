@@ -392,6 +392,7 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
         | Phase::MergePushOwed
         | Phase::MergeRecordRemoved
         | Phase::MergeSavedRecordWritten
+        | Phase::MergeSavedMadeAgainMade
         | Phase::MergeRecoveryPlanned
         | Phase::MergeRecoveryInstalled
         | Phase::ZfsSlotRecordBeforeEnd => &PREPARED_REACHED,

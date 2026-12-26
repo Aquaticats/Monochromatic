@@ -24,6 +24,7 @@ import type {
 } from './types.ts';
 import {
   printBackgroundMessages,
+  scriptOfTheMvmCommand,
   startDetachedProcess,
   writeBackgroundMessage,
 } from './background-process.ts';
@@ -310,10 +311,10 @@ export async function sweepEndedRunMachines({
   if (running)
     return;
   /**
-   Entry script of this running command, which the detached worker runs again.
+   Script of the mvm command, which the detached worker runs again.
    */
-  const [, entry,] = process.argv;
-  if (entry === undefined)
+  const entry = await scriptOfTheMvmCommand();
+  if (entry === '')
     return;
   startDetachedProcess({
     args: [

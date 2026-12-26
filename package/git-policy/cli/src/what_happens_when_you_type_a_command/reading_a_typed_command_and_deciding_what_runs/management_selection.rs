@@ -16,6 +16,9 @@
 //! // const ids = names.map(shippedPolicy); const off = ids.filter(id => config.severity(id) === 'off'); if (off.length) throw new ConfigError(...);
 //! ```
 
+/// Import the one list of shipped policy names that a refusal shows,
+///  so this refusal and the settings file's can never name different ones.
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::checking_the_policies_section::known_policy_ids;
 /// Import the refusal's error type.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
 /// Import the severities in effect.
@@ -25,7 +28,6 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 };
 /// Import the registry rows and the severity spellings.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
-    POLICY_REGISTRY,
     PolicyDescriptor,
     PolicyId,
     Severity,
@@ -60,13 +62,8 @@ pub fn selected_policies(names: &[String]) -> Result<Vec<PolicyId>, ConfigError>
         match policy_by_name(name.as_str()) {
             Some(descriptor) => selected.push(descriptor.id),
             None => {
-                let mut known: String = String::new();
-                for descriptor in POLICY_REGISTRY {
-                    if !known.is_empty() {
-                        known.push_str(", ");
-                    }
-                    known.push_str(descriptor.name);
-                }
+                // The one list of shipped names, which the settings file's own refusal shows too.
+                let known: String = known_policy_ids();
                 // `Err(...)` is the failure variant carrying the error.
                 return Err(ConfigError::new(
                     format!("Unknown policy ID: {name}. Shipped policies: {known}.").as_str(),

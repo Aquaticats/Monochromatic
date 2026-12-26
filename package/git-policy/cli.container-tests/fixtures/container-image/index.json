@@ -216,8 +216,8 @@
     },
     {
       "path": "limits/gate-limits.json",
-      "sha256": "f88177aaca05cd2d8dc78f12b088f8c57efcba98c2444983ae27d850a19bce74",
-      "bytes": 7393
+      "sha256": "0a88a208442cb4780501f57f17daf101727197c15bac15aa5448abf08c3d55a7",
+      "bytes": 7400
     },
     {
       "path": "limits/parser-cases.json",

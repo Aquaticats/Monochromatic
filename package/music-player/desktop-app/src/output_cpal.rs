@@ -179,11 +179,11 @@ use sound_output_recovery::{
 /// ```ts
 /// import { PlayerError } from "./error";
 /// ```
-use crate::audio_meter::MeterSnapshot;
+use monochromatic_sound_engine::MeterSnapshot;
 /// Imports the error type that the output returns on failure.
 use crate::error::PlayerError;
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
 
 /// What:
 ///      `pub const FILL_FRAMES_FLOOR: usize = 2_048;`.

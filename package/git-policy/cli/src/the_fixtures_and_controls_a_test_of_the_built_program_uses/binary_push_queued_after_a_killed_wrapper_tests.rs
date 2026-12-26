@@ -828,11 +828,24 @@ fn a_push_queued_while_the_service_pushes_is_said_to_wait_behind_that_push() {
         .expect("the record is aged");
     let said: Observed = run_without_settling(&setup, &["status", "--short"]);
     let text: String = stderr_of(&said);
+    let doctor: Observed = run_without_settling(
+        &setup,
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
+    );
+    let doctor_text: String = stderr_of(&doctor);
     std::fs::remove_file(gate.as_path()).expect("the push goes on");
     assert!(
         text.contains(format!("the commit {later} is queued for its push").as_str())
-            && text.contains(format!("waits behind the push of {earlier}").as_str()),
+            && text.contains(format!("waits behind the push of {earlier}").as_str())
+            && text.contains("refs/heads/main")
+            && text.contains("its last sign of life: "),
         "{text}"
+    );
+    assert!(
+        doctor_text.contains(format!("waits behind the push of {earlier}").as_str())
+            && doctor_text.contains("refs/heads/main")
+            && doctor_text.contains("its last sign of life: "),
+        "{doctor_text}"
     );
     wait_until("the service made the later push too", &|| {
         return remote_has(&setup, later.as_str());

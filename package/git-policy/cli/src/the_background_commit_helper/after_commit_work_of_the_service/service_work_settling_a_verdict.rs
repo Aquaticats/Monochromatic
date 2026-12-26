@@ -30,7 +30,10 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     record_push_report_awaiting,
     record_push_skip_awaiting,
 };
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::{
+    settle_all_awaiting,
+    settle_all_awaiting_with_last_failure,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
@@ -153,11 +156,14 @@ pub(super) async fn settle_after_the_push(
                     .await;
             }
             // The values go only once the records are settled, for the reason the landed push above gives.
-            let back: Option<HeldClaims> = settle_all_awaiting(
+            let refusal: &str =
+                "the push landed, and what it said could not be recorded for the person";
+            let back: Option<HeldClaims> = settle_all_awaiting_with_last_failure(
                 held,
                 work_dir,
                 settling,
                 if recorded { DONE } else { FAILED },
+                (!recorded).then_some(refusal),
             )
             .await;
             if back.is_some() {
@@ -212,7 +218,14 @@ pub(super) async fn settle_after_the_push(
                 members
             };
             forget_the_programs_of(over);
-            return settle_all_awaiting(held, work_dir, settling, FAILED).await;
+            return settle_all_awaiting_with_last_failure(
+                held,
+                work_dir,
+                settling,
+                FAILED,
+                Some(said.as_str()),
+            )
+            .await;
         }
         Verdict::NoRemoteAtTheAddress {
             address,
@@ -258,7 +271,16 @@ pub(super) async fn settle_after_the_push(
                     .forget(git_dir, latest.item.branch_ref.as_str())
                     .await;
             }
-            return settle_all_awaiting(held, work_dir, settling, FAILED).await;
+            let reason: String =
+                format!("the push went to `{address}`, which holds no repository: {said}");
+            return settle_all_awaiting_with_last_failure(
+                held,
+                work_dir,
+                settling,
+                FAILED,
+                Some(reason.as_str()),
+            )
+            .await;
         }
         Verdict::Failed(text) => {
             // The record goes before the items settle, so an item in `failed` always has its record. A record the storage refused
@@ -289,7 +311,14 @@ pub(super) async fn settle_after_the_push(
                     .forget(git_dir, latest.item.branch_ref.as_str())
                     .await;
             }
-            return settle_all_awaiting(held, work_dir, settling, FAILED).await;
+            return settle_all_awaiting_with_last_failure(
+                held,
+                work_dir,
+                settling,
+                FAILED,
+                Some(text.as_str()),
+            )
+            .await;
         }
         Verdict::Skipped(text) => {
             // Nothing was pushed, so an earlier failure of the branch is still true and stays. A skip with words leaves

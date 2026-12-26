@@ -47,3 +47,15 @@ The host needs Mesa's EGL and software drivers,
 `expectFirstWindowWithinTimesOfSmallest` times an app until its first window,
 in turns with the smallest Electron window in the same compositor,
 and fails when the app's fastest turn takes more than a stated multiple of the smallest window's.
+
+`expectFirstUseWithinTimesOfAnEmptyWindow` times an app until its window has drawn and its first input is answered,
+in turns with an empty Electron window in the same compositor,
+and fails when the app's fastest turn takes more than a stated multiple of the empty window's.
+Its turn count is processor time of every live thread of every process in the app's process group,
+read from Linux's `/proc/<pid>/task/<tid>/schedstat` before the app is ended,
+so it holds no time spent waiting for a processor and stretches far less than the clock on a loaded computer.
+The app gets the same `DISPLAY`-less,
+offline session as a boundary test,
+and each subject turn uses a fresh state file for the expected first-use state.
+A caller names the compositor commands of the first use and the state entries proving it was answered;
+the first subject turn prints the state it saw.

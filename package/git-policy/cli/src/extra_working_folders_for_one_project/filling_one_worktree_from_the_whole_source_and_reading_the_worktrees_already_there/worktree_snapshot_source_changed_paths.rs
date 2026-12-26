@@ -7,6 +7,8 @@
 //!  Only Git's own status tells a real change from a stale record of file times.
 //! The person is told how many paths and one name,
 //!  and the restore refuses a changed `.gitattributes` file.
+//! The names Git lists as untracked are kept too:
+//!  the ZFS route's preflight judges the untracked folders from them instead of asking Git again.
 //! The read sits in a file of its own so `worktree_snapshot_source.rs`
 //!  stays under the file-size limit and this file needs nothing from it.
 //!
@@ -25,6 +27,30 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
+/// Import the search of the untracked folders.
+/// What:
+///     the question whether a wholly untracked folder may hold a `.gitattributes` file,
+///     and how much such a search reads before it gives up.
+/// Why:
+///     Git's status names such a folder and none of the files below it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { anUntrackedFolderMayHoldAnAttributesFile } from './worktree_snapshot_source_attributes_in_untracked_folders';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_attributes_in_untracked_folders::an_untracked_folder_may_hold_an_attributes_file;
+/// Import the bound of that search.
+/// What:
+///     the most folder entries one search reads before Git is asked instead.
+/// Why:
+///     The caller states it,
+///     so a test can state a small one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ENTRIES_SEARCHED_BEFORE_GIT_IS_ASKED } from './worktree_snapshot_source_attributes_in_untracked_folders';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_attributes_in_untracked_folders::ENTRIES_SEARCHED_BEFORE_GIT_IS_ASKED;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -42,7 +68,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ChangedPaths = { count: number; first?: string; attributesChanged: boolean };
+/// type ChangedPaths = { count: number; first?: string; attributesChanged: boolean; untracked: Buffer[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ChangedPaths {
@@ -62,6 +88,18 @@ pub struct ChangedPaths {
     pub first: Option<String>,
     /// Whether a `.gitattributes` file is changed or untracked.
     pub attributes_changed: bool,
+    /// What:
+    ///  The names Git lists as untracked,
+    ///  as it prints them:
+    ///  a wholly untracked folder is one name that ends in `/`.
+    ///  `Vec<Vec<u8>>` is a list of owned byte strings (not `String`,
+    ///  which must be valid UTF-8,
+    ///  where a file name need not be).
+    /// Why:
+    ///  The ZFS route's preflight asks which of the untracked folders hold a repository of their own,
+    ///  and these are the names it judges,
+    ///  from the same moment as the counts beside them.
+    pub(crate) untracked: Vec<Vec<u8>>,
 }
 
 /// What:
@@ -224,11 +262,16 @@ fn ask_git_request(
 /// counted,
 /// with how many of them Git tracks,
 /// the first,
+/// the untracked names,
 /// and whether a `.gitattributes` file is among them (also one inside an untracked directory);
 /// or the words that say which Git run failed
 ///  and how.
 /// Why:
 ///   Only Git's own status tells a real change from a stale record of file times.
+/// The read leaves Git's own untracked cache as the repository configures it,
+/// so a cached name stands beside the counts the same status gave;
+/// a stale cache that hides an untracked attributes file is met by the restore's proof,
+/// which refuses and loses nothing.
 /// The read takes no optional lock,
 /// so it never disturbs the checkout a person works in.
 /// A listing with nothing in it is an answer (every file equals its commit by content),
@@ -258,26 +301,10 @@ pub fn changed_paths(
             "--no-renames",
         ],
     )?;
-    // `:(glob)**/.gitattributes` is pathspec magic the wrapper writes, so every pathspec mode the caller set is
-    // removed from this start: under literal mode the pattern would match nothing and an untracked attributes file
-    // deep in the tree would go unnoticed, two glob modes at once make Git refuse the listing, and case-insensitive
-    // matching would let it reach a file of another name.
-    let untracked_attributes: Vec<u8> = ask_git_own_pathspecs(
-        context,
-        root,
-        &[
-            "--no-optional-locks",
-            "ls-files",
-            "--others",
-            "--exclude-standard",
-            "-z",
-            "--",
-            ":(glob)**/.gitattributes",
-        ],
-    )?;
     // Each status entry is two status letters, a space, then the path; `??` is the one pair that names a path nobody
     //  tracks, and every other pair names a tracked path whose change a checkout has to write.
     let mut paths: Vec<&[u8]> = Vec::new();
+    let mut untracked: Vec<Vec<u8>> = Vec::new();
     let mut tracked: usize = 0;
     for entry in listing.split(is_nul_byte) {
         if entry.is_empty() {
@@ -285,7 +312,11 @@ pub fn changed_paths(
         }
         if let Some(path) = entry.get(3..) {
             paths.push(path);
-            if entry.get(..2) != Some(b"??".as_slice()) {
+            if entry.get(..2) == Some(b"??".as_slice()) {
+                // What: `path.to_vec()` copies the borrowed bytes into an owned list.
+                // Why:  the names outlive Git's output.
+                untracked.push(path.to_vec());
+            } else {
                 tracked += 1;
             }
         }
@@ -297,14 +328,61 @@ pub fn changed_paths(
             break;
         }
     }
-    let attributes_changed: bool = !untracked_attributes.is_empty() || names_attributes;
+    // What: status names each untracked file on its own, except below a wholly untracked folder, which it names alone.
+    // Why:  Git is asked for untracked attributes files only where the names above give no answer and such a folder
+    //       may hold one; everywhere else a second listing could not add a name.
+    let attributes_changed: bool = if names_attributes {
+        true
+    } else if an_untracked_folder_may_hold_an_attributes_file(
+        root,
+        untracked.as_slice(),
+        ENTRIES_SEARCHED_BEFORE_GIT_IS_ASKED,
+    ) {
+        !untracked_attributes_files(context, root)?.is_empty()
+    } else {
+        false
+    };
     let first: Option<String> = paths.first().map(plain_path_text);
     return Ok(ChangedPaths {
         count: paths.len(),
         tracked,
         first,
         attributes_changed,
+        untracked,
     });
+}
+
+/// What:
+///  Git's own list of the untracked `.gitattributes` files no ignore rule covers,
+///  as its `-z` output.
+/// Why:
+///  Only Git's ignore rules can say whether a file the search met below an untracked folder counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await gitOwnPathspecs(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ':(glob)**/.gitattributes']);
+/// ```
+fn untracked_attributes_files(
+    context: &GitContext,
+    root: &Path,
+) -> Result<Vec<u8>, String> {
+    // `:(glob)**/.gitattributes` is pathspec magic the wrapper writes, so every pathspec mode the caller set is
+    // removed from this start: under literal mode the pattern would match nothing and an untracked attributes file
+    // deep in the tree would go unnoticed, two glob modes at once make Git refuse the listing, and case-insensitive
+    // matching would let it reach a file of another name.
+    return ask_git_own_pathspecs(
+        context,
+        root,
+        &[
+            "--no-optional-locks",
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            "--",
+            ":(glob)**/.gitattributes",
+        ],
+    );
 }
 
 /// Controls for the two listings.
