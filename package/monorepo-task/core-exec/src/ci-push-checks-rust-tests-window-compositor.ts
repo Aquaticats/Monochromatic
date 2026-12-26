@@ -12,13 +12,21 @@
  */
 
 import {
+  mkdir,
   readFile,
   rm,
   stat,
+  writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
-import { NESTED_COMPOSITOR_BINARY_PATH, } from './ci-push-checks-nested-compositor-cache-key-rules.ts';
+import {
+  NESTED_COMPOSITOR_BINARY_PATH,
+  NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
+} from './ci-push-checks-nested-compositor-cache-key-rules.ts';
 import {
   redReasonOf,
 } from './ci-push-checks-package-tests-task.ts';
@@ -113,8 +121,13 @@ function compositorIdentityOf({ manifestText, }: { readonly manifestText: string
   /**
    Where the table after it starts, or the end of the manifest.
    */
-  const nextTable = lines.findIndex(function afterPackage(line: string, at: number,): boolean {
-    return (at > packageStart) && line.startsWith('[',) && line.endsWith(']',);
+  const nextTable = lines.findIndex(function afterPackage(
+    line: string,
+    at: number,
+  ): boolean {
+    return (at > packageStart)
+      && line.startsWith('[',)
+      && line.endsWith(']',);
   },);
   /**
    The lines of the `[package]` table, empty when it is absent.
@@ -249,7 +262,8 @@ export async function cachedCompositorVerdictOf({
   /**
    What it printed.
    */
-  const printed = answer.stdout.trim();
+  const stdout = answer.stdout;
+  const printed = stdout.trim();
   /**
    The line the manifest's name and version make.
    */
@@ -354,6 +368,21 @@ export async function compositorFailureOf({
     : await verify({ cwd, },);
   if ((!freshBuild) && verdict.usable) {
     print(`The nested compositor build comes from the GitHub cache: ${verdict.detail}`,);
+    await mkdir(
+      dirname(join(
+        cwd,
+        NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
+      ),),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        cwd,
+        NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
+      ),
+      `${verdict.detail}\n`,
+      'utf8',
+    );
     return {
       reason: '',
       built: false,
@@ -374,6 +403,13 @@ export async function compositorFailureOf({
     join(
       cwd,
       NESTED_COMPOSITOR_BINARY_PATH,
+    ),
+    { force: true, },
+  );
+  await rm(
+    join(
+      cwd,
+      NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
     ),
     { force: true, },
   );

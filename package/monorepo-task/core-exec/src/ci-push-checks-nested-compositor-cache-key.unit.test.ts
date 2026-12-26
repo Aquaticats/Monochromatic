@@ -23,6 +23,7 @@ import {
   familyOfKey,
   NESTED_COMPOSITOR_BINARY_PATH,
   NESTED_COMPOSITOR_CACHE_KEY_PREFIX,
+  NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
   nestedCompositorCacheKeyOf,
   nestedCompositorCachePartsOf,
   pathDependencyPathsOf,
@@ -645,8 +646,9 @@ await describe({
       name: compositorFailureOf.name,
       children: [
         it({
-          name: 'takes a usable cached build without fetching or building it',
+          name: 'takes a usable cached build without fetching or building it, and leaves the marker that the window test build dependency reads',
           fn: async () => {
+            await using folder = await usingTempDirectory({ prefix: 'nested-compositor-cached-', },);
             /**
              The calls the stand-ins recorded.
              */
@@ -659,7 +661,7 @@ await describe({
              What became of the compositor.
              */
             const prepared = await compositorFailureOf({
-              cwd: '/checkout',
+              cwd: folder.path,
               fetch: async function fetched() {
                 calls.push('fetch',);
                 return {
@@ -694,6 +696,13 @@ await describe({
               fromCache: true,
             },);
             expect(printed.join('\n',),).toContain('comes from the GitHub cache',);
+            expect(await readFile(
+              join(
+                folder.path,
+                NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
+              ),
+              'utf8',
+            ),).toBe('monochromatic-nested-wayland-session 0.7.1\n',);
           },
         },),
         it({

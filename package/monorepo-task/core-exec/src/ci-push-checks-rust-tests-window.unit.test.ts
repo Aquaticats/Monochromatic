@@ -113,6 +113,7 @@ async function windowsOf({
   readonly printed: Calls;
   readonly windows: readonly CrateWindowOutcome[];
 }> {
+  await using checkout = await usingTempDirectory({ prefix: 'window-pass-', },);
   /**
    The stand-ins' calls, in order.
    */
@@ -136,7 +137,7 @@ async function windowsOf({
         verdict: notStarted.includes(folder,) ? 'not-looked-at' as const : 'passed' as const,
       };
     },),
-    cwd: '/checkout',
+    cwd: checkout.path,
     ...(late ? {
       deadline: 0,
       now: function afterTheDeadline(): number {

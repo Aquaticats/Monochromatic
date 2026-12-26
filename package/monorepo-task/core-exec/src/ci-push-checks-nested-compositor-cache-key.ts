@@ -70,7 +70,10 @@ function runnerImageOf(): NestedCompositorRunnerImage {
  ```
  */
 async function libraryVersionsOf({ cwd, }: { readonly cwd: string; },): Promise<Readonly<Record<string, string>>> {
-  return Object.fromEntries(await Promise.all(NESTED_COMPOSITOR_LINKED_LIBRARY_MODULES.map(
+  /**
+   Each module and what pkg-config answered for it.
+   */
+  const entries = await Promise.all(NESTED_COMPOSITOR_LINKED_LIBRARY_MODULES.map(
     async function versionOf(moduleName: string,): Promise<readonly [
       string,
       string,
@@ -92,7 +95,11 @@ async function libraryVersionsOf({ cwd, }: { readonly cwd: string; },): Promise<
       /**
        What the module's version is, or why it could not be read.
        */
-      const version = answer.stdout.trim();
+      const stdout = answer.stdout;
+      /**
+       Its version without the trailing line break.
+       */
+      const version = stdout.trim();
       return [
         moduleName,
         (answer.status === 0) && (version !== '')
@@ -100,7 +107,8 @@ async function libraryVersionsOf({ cwd, }: { readonly cwd: string; },): Promise<
           : unavailableLibraryVersionOf({ status: answer.startErrorCode ?? answer.status, },),
       ];
     },
-  ),),);
+  ),);
+  return Object.fromEntries(entries,);
 }
 
 /**

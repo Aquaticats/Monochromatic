@@ -37,6 +37,13 @@ export const NESTED_COMPOSITOR_BINARY_PATH: string =
   `${WINDOW_COMPOSITOR_CRATE}/target/release/monochromatic-nested-wayland-session`;
 
 /**
+ The marker a verified cached binary leaves beside it, which the build target checks so the window test's dependency
+ does not compile the compositor again.
+ */
+export const NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER: string =
+  `${WINDOW_COMPOSITOR_CRATE}/target/release/.from-the-github-cache-verified`;
+
+/**
  The family prefix of the compositor's cache keys, followed by the runner's operating system and the digest of every
  part. `cache-prune-rules.ts` recognizes this shape.
  */
@@ -188,7 +195,7 @@ export function toolchainVersionOf({ lockText, }: { readonly lockText: string; }
    The version the lock records.
    */
   const version = isRecord(rust,) ? rust.version : undefined;
-  if ((typeof version) !== 'string' || (version === '')) {
+  if (!(((typeof version) === 'string') && (version !== ''))) {
     throw new Error(`the toolchain lock has no rust version at tools.rust.version: ${JSON.stringify(rust,)}`,);
   }
   return version;
@@ -221,7 +228,10 @@ function sortedLibraryVersionsOf({ versions, }: { readonly versions: Readonly<Re
     string,
     string,
   ] {
-    return [moduleName, versions[moduleName] ?? '',];
+    return [
+      moduleName,
+      versions[moduleName] ?? '',
+    ];
   },),);
 }
 
@@ -300,9 +310,10 @@ export function nestedCompositorCacheKeyOf({ parts, }: { readonly parts: NestedC
   /**
    Operating system label used in the key, falling back when a caller runs without a runner label.
    */
-  const runner = parts.runnerImage.os === ''
+  const runnerOs = parts.runnerImage.os;
+  const runner = runnerOs === ''
     ? 'unknown'
-    : parts.runnerImage.os;
+    : runnerOs;
   return {
     key: `${NESTED_COMPOSITOR_CACHE_KEY_PREFIX}-${runner}-${digest}`,
     digest,
