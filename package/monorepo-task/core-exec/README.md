@@ -2122,13 +2122,14 @@ The ages are those of the committed numbers as of 2026-12-26T02:00:00+00:00.
   Its numbers date from 2026-12-25
   (run 51794114335).
 
-`src/ci-push-checks-heavy-linux-times.data.ts` is not divided into shards:
-it lets a control hold the hand-split heavy
-Linux jobs to the longest sharded leg,
+Two measured-time values beside those lists are not per-item lists and are renewed by no command:
+`src/ci-push-checks-heavy-linux-times.data.ts` is a guard table a test reads,
+not the workflow,
 and its numbers date from 2026-12-25 (run 51761382025).
-`src/ci-push-checks-oxlint-shards.ts` holds a measured full-selection total and mean rather than a per-package list,
-dating from 2026-12-19 (run 50496832081).
-Neither list is renewed by the command below.
+`src/ci-push-checks-oxlint-shards.ts` holds a measured full-selection total,
+mean and setup from 2026-12-19
+(run 50496832081);
+no oxlint job logs a per-package time line to renew them from.
 
 #### Renewing the lists
 
