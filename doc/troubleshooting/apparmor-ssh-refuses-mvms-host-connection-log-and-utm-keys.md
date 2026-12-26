@@ -154,4 +154,4 @@ The failure is a local AppArmor profile in `/etc/apparmor.d/local/`,
 which this repository owns on this machine,
 not an OpenSSH or ssh-keygen defect.
 No `.out-of-scope/` rule applies,
-and no tracker search or prototype was needed because the fix is the local profile lines named above.
+and no tracker search or prototype was needed because the fix is the local profile lines under "Verified workarounds".

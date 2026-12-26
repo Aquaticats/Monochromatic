@@ -23,6 +23,7 @@ use std::sync::{
 };
 
 use crate::peakcache::CacheHandle;
+use crate::pump_sound_for_tests::pump_all;
 
 /// The sample rate of every test track (mono).
 const RATE: u32 = 8_000;
@@ -235,18 +236,6 @@ impl Drop for Rig {
     /// tests leave no files behind.
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.directory).ok();
-    }
-}
-
-/// What:
-/// `pump_all` pumps until the controller has nothing to push.
-/// Why:
-/// `pump_audio` returns false when the ring is full or the track is draining.
-fn pump_all(controller: &mut Controller) {
-    let mut guard = 0;
-    while controller.pump_audio() {
-        guard += 1;
-        assert!(guard < 10_000, "pumping should settle");
     }
 }
 

@@ -70,6 +70,13 @@ None of this is code to ship.
 - The files that begin with `group-proof-` show that Linux itself says
   whether the installed `secret` command is asking,
   and that nobody can take control of it.
+- The files that begin with `every-new-terminal-` put the program of 2026-12-26 through fish,
+  bash and zsh in a throwaway container with systemd,
+  after the owner had used it for the first time.
+  `steps` starts `scenes`,
+  which types into a real terminal with `typing-into-a-shell`.
+  `output` is what a person would have seen.
+  The group of the command could not be removed in that container.
 - The files that begin with `first-version-` are the real program,
   installed,
   used and removed.

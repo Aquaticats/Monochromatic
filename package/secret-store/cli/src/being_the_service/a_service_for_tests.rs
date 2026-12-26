@@ -82,6 +82,7 @@ use crate::{
     making_stand_ins::stand_ins::StandIns,
     passing_requests_on::{
         how_busy_it_is::Work,
+        terminals_that_are_open::OpenTerminals,
         the_outside::Outside,
         what_the_service_holds::Held,
     },
@@ -125,6 +126,7 @@ pub fn service(rules: &str) -> Held {
             .expect("can be read"),
         outside: Outside::trusting(rustls::RootCertStore::empty()).expect("can be used"),
         work: Arc::new(Work::default()),
+        terminals: Arc::new(OpenTerminals::default()),
     };
 }
 

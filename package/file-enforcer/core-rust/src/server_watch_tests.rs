@@ -1126,6 +1126,11 @@ impl Rule for CountingRule {
         return "concat";
     }
 
+    /// The count rule writes its whole output.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// Count one plan and write `x` to `out.txt`.
     fn plan(
         &self,
@@ -1138,6 +1143,7 @@ impl Rule for CountingRule {
                 content: b"x".to_vec(),
                 mode: None,
             }],
+            outputs: vec!["out.txt".to_string()],
             warnings: Vec::new(),
             errors: Vec::new(),
         });

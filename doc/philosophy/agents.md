@@ -2113,3 +2113,22 @@ so the reader has to see at once which one it is.
 Older entries of agents were tagged on the same day.
 No record says which model wrote those,
 so their tag says only that an agent did.
+
+#### Before declaring work complete: why an alpha on GitHub needs no question (ALR)
+
+On 2026-12-26 a release of the music player had failed twice on tests that are red now and then,
+and the owner wrote to the session that ran it:
+"I'm granting you standing authorization to release alphas."
+The session read that as the player and the packages taken out of it.
+The owner then asked for a rule:
+
+> Make this an AGENTS.md rule alpha \* gh releases of anything is pre-authorized.
+
+So it holds for every package and every session.
+It speaks of GitHub releases only:
+a store,
+a package registry and a version without `-alpha.N` are as before.
+What such a release leaves out is a rule of its own,
+older than this one,
+in `package/crate-release/cli/README.md`,
+"What an alpha release leaves out".

@@ -44,7 +44,7 @@ use crate::ui_test_support::{
 
 /// Longer than any step of these tests takes on a loaded host;
 /// a read held this long means the window thread waited for it.
-const PATIENCE: Duration = Duration::from_secs(20);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 
 /// A drive whose every read waits until the test lets it go,
 /// in the order the reads started.

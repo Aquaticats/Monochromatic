@@ -18,15 +18,20 @@ import {
   failWith,
   runStep,
 } from './github-actions-step-support.ts';
-import { checkIdeArchive, } from './ide-release-check-archive.ts';
-import { packageIdeArchive, } from './ide-release-package.ts';
+import { checkReleaseArchive, } from './ide-release-check-archive.ts';
+import { packageReleaseArchive, } from './ide-release-package.ts';
+import { IDE_RELEASE_PRODUCT, } from './product-release-layout.ts';
 
 /**
  The subcommands of this program, one per step.
  */
 const STEPS: Readonly<Record<string, () => Promise<void>>> = {
-  package: packageIdeArchive,
-  check: checkIdeArchive,
+  package: async function packageIde(): Promise<void> {
+    await packageReleaseArchive(IDE_RELEASE_PRODUCT,);
+  },
+  check: async function checkIde(): Promise<void> {
+    await checkReleaseArchive(IDE_RELEASE_PRODUCT,);
+  },
 };
 
 await runStep(async function ideReleaseArchive(): Promise<void> {

@@ -82,7 +82,7 @@ export type SuppressionRule = {
 };
 
 /**
- Structural comment shape consumed from yuku-parser output.
+ Structural comment shape consumed from yuku parse output.
  */
 export type ParsedComment = {
   readonly value: string;

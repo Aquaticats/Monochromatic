@@ -49,7 +49,7 @@ use crate::ui_test_support::{
 };
 
 /// How long a thing done by the watch's thread may take to arrive.
-const WAIT: Duration = Duration::from_secs(5);
+const WAIT: Duration = crate::time_limits_for_tests::A_HANG;
 
 /// A system never asked,
 /// which reports each question put to it.

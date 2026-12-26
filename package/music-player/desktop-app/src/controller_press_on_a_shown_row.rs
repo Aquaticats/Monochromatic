@@ -38,6 +38,9 @@ impl Controller {
             tracing::info!(path = %path.display(), row, "the pressed song is no longer in the list; the press does nothing");
             return;
         }
+        if self.open_given_up {
+            return;
+        }
         if activation != RowActivation::SelectOnly {
             self.handle_command(Command::Play);
         }
@@ -83,6 +86,9 @@ impl Controller {
         // Only the chosen track is loaded, so its name and duration show. D128: an unreadable file keeps its row
         // selected; `load_current` would move the selection to the next playable file.
         self.load_selected();
+        if self.open_given_up {
+            return;
+        }
         // Selecting never plays (D124). While the folder is looked at, what plays goes on; the answer pauses it
         // or leaves it.
         if self.waiting_failures.chosen.is_none() {

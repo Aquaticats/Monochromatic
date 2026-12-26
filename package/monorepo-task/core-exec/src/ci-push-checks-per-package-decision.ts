@@ -417,13 +417,17 @@ export async function decidePackageCheck({
     id: check.id,
     run: true,
     start: record.commit,
-    reason: redCount > 0
-      ? `${check.words
-        .does} ${String(selection.packages
-          .length,)} ${countedOf(check.words,)}(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
+    reason: selection.note === undefined
+      ? (redCount > 0
+        ? `${check.words
+          .does} ${String(selection.packages
+            .length,)} ${countedOf(check.words,)}(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
+        : `${check.words
+          .does} ${String(selection.packages
+            .length,)} changed ${countedOf(check.words,)}(s) since ${shortCommit}`)
       : `${check.words
         .does} ${String(selection.packages
-          .length,)} changed ${countedOf(check.words,)}(s) since ${shortCommit}`,
+          .length,)} ${countedOf(check.words,)}(s) since ${shortCommit}: ${selection.note}${redCount > 0 ? `, and ${String(redCount,)} still red` : ''}`,
     record: 'on-success',
     packages: selection.packages
       .join(' ',),

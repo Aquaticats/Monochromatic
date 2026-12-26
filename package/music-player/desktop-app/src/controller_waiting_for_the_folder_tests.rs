@@ -112,12 +112,13 @@ fn start(
     });
 }
 
-/// Wait up to ten seconds for an update that `wanted` accepts.
+/// Wait for an update that `wanted` accepts,
+/// until the wait counts as a hang.
 fn wait_for(
     updates: &Receiver<Update>,
     wanted: impl Fn(&Update) -> bool,
 ) -> Update {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     let mut others: Vec<String> = Vec::new();
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
@@ -596,7 +597,7 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
         CacheHandle::open_degraded(),
     );
     controller.restore_when_there(before_path, 1.0);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     // The wait is over once the folder was found and its restore began.
     while controller.folder_wait.is_some() {
         assert!(Instant::now() < deadline, "the folder was not found");
@@ -651,3 +652,7 @@ fn a_named_folder_is_opened_with_the_saved_mode() {
     let saved = Session::load();
     assert_eq!(saved.playback_mode, PlaybackMode::ShuffleAll);
 }
+
+/// Tests of the place while the saved song's drive gives no answer.
+#[path = "controller_place_to_reach_tests.rs"]
+mod place_to_reach;

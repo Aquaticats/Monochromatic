@@ -396,6 +396,7 @@ pub(crate) fn fallback_track_gain() -> f32 {
 /// ```ts
 /// function prepareTrackGain(path: string, cache: CacheHandle, generation: number, worker: WorkerRef): PendingPeakMeasurement { ... }
 /// ```
+#[cfg(test)]
 pub(crate) fn prepare_track_gain(
     path: &Path,
     cache: &CacheHandle,
@@ -404,16 +405,28 @@ pub(crate) fn prepare_track_gain(
     private_levels: Arc<AtomicBool>,
     on_measured: Option<MeasureNotify>,
 ) -> PendingPeakMeasurement {
-    // What:     `let fingerprint = peakcache::fingerprint(path);`. Compute the key
-    //           once more for the worker. It may be `None`; measurement can still
-    //           run, but caching will be skipped.
-    // Why:      The worker owns this key and avoids repeating stat after spawn.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const fingerprint = peakcache.fingerprint(path);
-    // ```
     let fingerprint = peakcache::fingerprint(path);
+    return prepare_track_gain_from(
+        path,
+        cache,
+        generation,
+        worker,
+        private_levels,
+        on_measured,
+        fingerprint,
+    );
+}
+
+/// Start the current-track measurement with a fingerprint already taken from a held file.
+pub(crate) fn prepare_track_gain_from(
+    path: &Path,
+    cache: &CacheHandle,
+    generation: u64,
+    worker: thread::Thread,
+    private_levels: Arc<AtomicBool>,
+    on_measured: Option<MeasureNotify>,
+    fingerprint: Option<u64>,
+) -> PendingPeakMeasurement {
     // What:     `let pending = spawn_current_track_measurement(...)`. Start the
     //           dedicated worker. `path.to_path_buf()` clones the borrowed path into
     //           owned storage; `cache.clone()` shares the same cache.

@@ -527,6 +527,12 @@ export type DriverOptions = {
   readonly session?: string;
 
   /**
+   The folder the resumed session worked in before this run, which the driver reads from that session and says above the first
+   prompt's own text. No command line names it, and it is absent when the session worked in this run's folder already.
+   */
+  readonly sessionWorkedIn?: string;
+
+  /**
    Further arguments for Pi, each kept whole.
    */
   readonly piArguments: readonly string[];

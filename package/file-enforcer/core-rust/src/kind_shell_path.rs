@@ -109,6 +109,11 @@ impl Rule for ShellPathRule {
         return "shell-path";
     }
 
+    /// Writes both shell files whole.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// What:
     ///  Collect the ordered relative paths and render both shell files.
     /// Why:
@@ -195,8 +200,11 @@ impl Rule for ShellPathRule {
                 mode: None,
             },
         ];
+        // Owned copies of both configured shell file paths for the plan's declared outputs.
+        let outputs = vec![self.bash_output.clone(), self.fish_output.clone()];
         return Ok(RulePlan {
             changes,
+            outputs,
             warnings: Vec::new(),
             errors: Vec::new(),
         });

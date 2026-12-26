@@ -1,6 +1,7 @@
 /**
  The files the package tests job itself runs: the programs its steps and its checks start, and everything they import. A
- change to one selects every package; the rest of the package that holds most of them is tested like any package.
+ change to one selects `package/monorepo-task/core-exec`, what the push reaches, and the sample of test ways; the rest
+ of the package that holds most of them is tested like any package.
 
  They are read from the commit under test, so no list of files is kept: the programs the job's steps and its composite
  actions start, the programs the `BUILD` targets the job runs start, the program the link on the job's search path

@@ -78,9 +78,10 @@ impl RunsOfHeldPieces {
         &self,
         from: u64,
     ) -> u64 {
-        // `map_or` answers `from` for "nothing", else applies the short function to the pair.
-        // `|(_, end)| ...` is an arrow function; `_` is the unused first half.
-        return self.run_around(from).map_or(from, |(_, end)| return end);
+        return match self.run_around(from) {
+            Some((_, end)) => end,
+            None => from,
+        };
     }
 
     /// Takes note that `index` is held.
@@ -93,18 +94,20 @@ impl RunsOfHeldPieces {
             return;
         }
         // A run that ends just before this piece grows by it; else a run starts here.
-        // What:     `checked_sub(1)` answers "nothing" instead of going below 0, and `and_then` goes on
-        //           only when there is a number; `map_or` takes `index` when there is no run before.
+        // What:     `checked_sub(1)` answers "nothing" instead of going below 0; a run before gives its start.
         // Why:      Piece 0 has nothing before it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const start = (index > 0 ? this.runAround(index - 1)?.[0] : undefined) ?? index;
         // ```
-        let start = index
-            .checked_sub(1)
-            .and_then(|before| return self.run_around(before))
-            .map_or(index, |(start, _)| return start);
+        let start = match index.checked_sub(1) {
+            Some(before) => match self.run_around(before) {
+                Some((start, _)) => start,
+                None => index,
+            },
+            None => index,
+        };
         // A run that starts just after this piece is joined on: `remove` takes it out and answers its end.
         let end = self.ends.remove(&(index + 1)).unwrap_or(index + 1);
         self.ends.insert(start, end);

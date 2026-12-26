@@ -11,6 +11,7 @@ import {
 import {
   boundsOf,
   DESKTOP_APP_IN_CONTAINER,
+  NESTED_COMPOSITOR_IN_CONTAINER,
   packageFolderVolume,
   podmanOrEnd,
 } from './music-player-alpine-action-podman.ts';
@@ -173,8 +174,7 @@ export async function buildAlpineNestedCompositor(): Promise<void> {
     ...bounds.extra,
     '--security-opt',
     'label=disable',
-    '--volume',
-    `${workspace}/package/nested-wayland-session/cli:/src:ro`,
+    ...packageFolderVolume(workspace,),
     '--volume',
     `${cache}/cargo:/cargo`,
     '--volume',
@@ -190,7 +190,7 @@ export async function buildAlpineNestedCompositor(): Promise<void> {
     '--env',
     'CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16',
     '--workdir',
-    '/src',
+    NESTED_COMPOSITOR_IN_CONTAINER,
     'music-player-alpine-build',
     'cargo',
     'build',

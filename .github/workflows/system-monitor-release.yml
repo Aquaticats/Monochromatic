@@ -1,0 +1,404 @@
+name: system-monitor-release
+
+# Releases the system monitor (package/system-monitor/app, program monochromatic-system-monitor) for Linux x86_64 and
+# Linux ARM64 (aarch64) as a GitHub pre-release. Decision and rationale: doc/decision/system-monitor-releases.md.
+# The structure follows .github/workflows/ide-release.yml, whose decision is doc/decision/ide-releases.md.
+# Every step with logic is one tested Node program of package/monorepo-task/core-exec/src, which the header of each
+# program describes; the steps pass it the values of the run. The checksums and release jobs run theirs on the runner's
+# own Node, and the build job runs its step programs on the Node its setup step installs.
+#
+# - Trigger: a push to main that changes the product version in package/system-monitor/app/Cargo.toml, or a manual
+#   dispatch. The detect job compares the version before and after the push, exactly like ide-release.yml.
+# - Dry run: the dispatch input dry-run defaults to true. A dry run builds, packages and verifies everything, uploads
+#   workflow artifacts for one day, and prints the release command and notes instead of running them. It skips
+#   attestation and creates no tag and no release.
+# - A real release happens only on main, from a push that bumped the version or a dispatch with dry-run false, and only
+#   if the tag system-monitor-v<version> does not exist yet. An existing tag skips the release without failing.
+#   Releases are immutable: assets cannot be replaced or added later, so one gh release create call carries every asset.
+# - Every release is flagged as a pre-release: the project is under active development.
+# - Build: one native build per architecture, as a two-entry matrix on named runners (x64 on ubuntu-24.04, arm64 on
+#   ubuntu-24.04-arm, both Ubuntu 24.04 and so glibc 2.39). The app builds with cargo directly and needs no container
+#   or runtime folder; its Ubuntu development packages come from the repository's rust-ubuntu-packages.ts entry.
+# - Gates before upload (each leg): the build wrote no tracked file; the program prints its own version; it needs only
+#   the shared libraries and glibc version INSTALL.txt names; --licenses equals the notices the build embedded; and the
+#   archive unpacks to the verified program, notices and a valid launcher entry. The runner has no display and no GPU,
+#   so no window is opened.
+# - Licenses: the notices task writes the notices the executable embeds; --licenses must match them byte for byte. The
+#   x64 leg uploads that notices file as an asset, and the checksums job fails unless the arm64 leg printed the same
+#   bytes.
+# - Caches: none. The Rust target directory is built fresh in every run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Dry run (build, package and verify, but no attestation, no tag, no GitHub release)'
+        type: boolean
+        default: true
+  push:
+    branches:
+    - 'main'
+    paths:
+    - 'package/system-monitor/app/Cargo.toml'
+
+permissions: {}
+
+# Serialize runs so a second version bump landing while a release is still building does not race
+# the first. cancel-in-progress=false keeps the running release alive; the second run queues.
+concurrency:
+  group: system-monitor-release
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    # The longest detect job of a release workflow took 0.7 minutes (read on 2026-12-24).
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      should_build: ${{ steps.detect.outputs.should_build }}
+      dry_run: ${{ steps.detect.outputs.dry_run }}
+      version: ${{ steps.detect.outputs.version }}
+      tag: ${{ steps.detect.outputs.tag }}
+      tag_exists: ${{ steps.detect.outputs.tag_exists }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        # need before+after revs to detect a version bump on push events.
+        # fetch-depth: 2 holds `before` for a one-generation push; the detect
+        # step fetches it when a push carries more, and treats a first push
+        # (no `before`) as a bump.
+        fetch-depth: 2
+        persist-credentials: false
+
+    - name: Detect version bump
+      id: detect
+      env:
+        MANIFEST: package/system-monitor/app/Cargo.toml
+        TAG_PREFIX: system-monitor-v
+        BEFORE_SHA: ${{ github.event.before }}
+        EVENT_NAME: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+        INPUT_DRY_RUN: ${{ github.event.inputs.dry-run }}
+        REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      run: node package/monorepo-task/core-exec/src/detect-release-from-cargo-version.ts
+
+  # The push checks have passed the released commit's suites, or this job has them run. Nothing is attested, tagged or
+  # released before it succeeded: the builds run beside it, their files are workflow artifacts meanwhile, and the jobs
+  # that attest and publish need it. A dry run does the same, so it shows what a real release would do.
+  proof:
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    runs-on: ubuntu-latest
+    # The wait (WAIT_MINUTES) and room for the rest, under the six hours GitHub gives a job.
+    timeout-minutes: 330
+    permissions:
+      # Create and remove the short-lived branch a missing run is started on, which is all this job writes of the
+      # repository. Run 51757797934 showed the job's own token may do it at a commit with other workflow files too.
+      contents: write
+      # Start that run, end it when the release is cancelled, and read the runs' record steps.
+      actions: write
+    env:
+      RELEASED_PRODUCT: system-monitor
+      RELEASE_COMMIT: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+
+    - name: Make sure the push checks passed this commit
+      env:
+        # A run this job starts takes the time of its slowest check, and waits for a free runner.
+        WAIT_MINUTES: '300'
+      run: node package/monorepo-task/core-exec/src/product-release-proof.ts
+
+    - name: Remove the branch this job made
+      if: ${{ always() }}
+      env:
+        JOB_STATUS: ${{ job.status }}
+      run: node package/monorepo-task/core-exec/src/product-release-proof-cleanup.ts
+
+  # One native build per architecture: cargo builds the program, then the gates check it, then the archive and the
+  # notices file are written, verified a second time from the archive and uploaded.
+  build:
+    name: build (${{ matrix.arch }})
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    strategy:
+      # A failed leg blocks the release anyway (the checksums and release jobs need both), but a dry run is most useful
+      # when it shows the result of both legs.
+      fail-fast: false
+      matrix:
+        include:
+        # The runners are named, not ubuntu-latest: GitHub moves that label to Ubuntu 26.04 (glibc 2.43) in November
+        # 2026, which would raise the glibc floor of every archive.
+        # arch is the spelling of the asset names; machine is `uname -m`; needed is the exact sorted list of shared
+        # libraries in the dynamic section of the executable (INSTALL.txt names them). The arm64 executable names no
+        # dynamic loader there (trial run 51922346514); the loader is part of glibc, which the glibc floor covers.
+        - arch: x64
+          runner: ubuntu-24.04
+          machine: x86_64
+          needed: ld-linux-x86-64.so.2 libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
+        - arch: arm64
+          runner: ubuntu-24.04-arm
+          machine: aarch64
+          needed: libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
+    runs-on: ${{ matrix.runner }}
+    # The x64 and arm64 release builds of the IDE took under 30 minutes; this app has no container images or runtime
+    # folder to prepare, so the same room covers a cold build and the gates.
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+      MACHINE: ${{ matrix.machine }}
+      EXPECTED_NEEDED: ${{ matrix.needed }}
+      # The newest glibc symbol version the executable may need: the glibc of Ubuntu 24.04, which INSTALL.txt names.
+      # Both runners are Ubuntu 24.04. The ceiling is the same for both architectures; the executable usually needs
+      # less, and the step that checks it prints the version it found.
+      GLIBC_FLOOR: '2.39'
+      PROGRAM: package/system-monitor/app/target/release/monochromatic-system-monitor
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+
+    # The matrix names the architecture; the runner must really be it, or every later gate would check the wrong build.
+    - name: Check the runner architecture
+      run: node package/monorepo-task/core-exec/src/check-runner-architecture.ts
+
+    # The Ubuntu packages the app's compile needs come from the repository's rust-ubuntu-packages.ts entry for this
+    # package, so the list a person edits and the job cannot disagree.
+    - name: Resolve the Ubuntu packages the app needs
+      id: libraries
+      env:
+        PACKAGES: package/system-monitor/app
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-libraries.ts
+
+    - name: Install the Ubuntu packages the app needs
+      env:
+        LIBRARIES: ${{ steps.libraries.outputs.libraries }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    # The executable is started on the runner by the gates: libfontconfig.so.1 is its one non-libc library.
+    # desktop-file-validate checks the launcher entry; binutils (objdump) reads the executable's dynamic section.
+    - name: Install host tools
+      run: |
+        node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
+        sudo apt-get install --yes --no-install-recommends libfontconfig1 desktop-file-utils binutils file
+
+    - name: Install the Rust toolchain chromapm.lock.json names
+      uses: ./.github/actions/rust-toolchain-setup
+
+    # cargo-about reads the license of every crate; the notices task starts it by name.
+    - name: Install cargo-about at the version chromapm.lock.json names
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: cargo-about
+
+    # The notices are written first, and the build embeds them; the gates below check --licenses prints the same bytes.
+    - name: Write the license notices the program embeds
+      run: pants --no-pantsd export-codegen //package/system-monitor/app:notices
+
+    - name: Build the program
+      env:
+        SYSTEM_MONITOR_THIRD_PARTY_LICENSES: ${{ github.workspace }}/package/system-monitor/app/target/THIRD-PARTY-LICENSES.txt
+        SYSTEM_MONITOR_REQUIRE_THIRD_PARTY_LICENSES: 'true'
+      run: cargo build --release --locked
+      working-directory: package/system-monitor/app
+
+    - name: Show the size of the executable and the disk use
+      run: |
+        ls --format=long "$PROGRAM"
+        df --human-readable /
+
+    # --locked already refuses a lock change, and any other tracked file the build changed must not ship either.
+    - name: Check that the build left the tracked files unchanged
+      run: node package/monorepo-task/core-exec/src/check-tracked-files-unchanged.ts package/system-monitor/app/Cargo.lock
+
+    # --version exits before any display or home folder is touched, so an empty environment is enough.
+    - name: Smoke test the executable (--version)
+      env:
+        EXPECTED_VERSION_LINE: monochromatic-system-monitor ${{ needs.detect.outputs.version }}
+      run: node package/monorepo-task/core-exec/src/check-program-version-line.ts
+
+    # The shared libraries and the glibc floor are what INSTALL.txt promises. A new library or a newer glibc symbol
+    # makes the promise wrong, so the run fails until INSTALL.txt, the README and this step are updated together.
+    - name: Check the shared libraries and the glibc floor
+      run: node package/monorepo-task/core-exec/src/check-shared-libraries-and-glibc-floor.ts
+
+    # The notices file is what the verified executable prints, compared byte for byte with the file the build embedded.
+    # It must also name the compiler this job built with, or it lists the licenses of another standard library.
+    - name: Write and check the license notices
+      env:
+        NOTICES_FILE: ${{ runner.temp }}/system-monitor-assets/system-monitor-${{ needs.detect.outputs.version }}-third-party-licenses.txt
+        COMPARE_WITH: package/system-monitor/app/target/THIRD-PARTY-LICENSES.txt
+        NOTICES_NAME_COMPILER: 'true'
+      run: node package/monorepo-task/core-exec/src/write-license-notices-of-program.ts
+
+    - name: Package (Linux tarball)
+      id: pkg
+      run: node package/monorepo-task/core-exec/src/system-monitor-release-archive.ts package
+
+    # The archive is opened the way a user opens it: the program inside it must print the version, print the notices
+    # that the release carries, and the launcher entry must be valid. This checks the bytes that are attested.
+    - name: Check the archive
+      run: node package/monorepo-task/core-exec/src/system-monitor-release-archive.ts check
+
+    # The notices are one file for the whole release, so only the x64 leg ships it; the arm64 leg's copy is compared with
+    # it by the checksums job and is never released.
+    # The checksums and release jobs collect these with the pattern asset-*.
+    - name: Upload the archive as workflow artifact
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: asset-linux-${{ matrix.arch }}
+        path: ${{ runner.temp }}/system-monitor-assets/system-monitor-${{ needs.detect.outputs.version }}-linux-${{ matrix.arch }}.tar.gz
+        if-no-files-found: error
+        retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
+
+    - name: Upload the notices as workflow artifact
+      if: ${{ matrix.arch == 'x64' }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: asset-third-party-licenses
+        path: ${{ runner.temp }}/system-monitor-assets/system-monitor-${{ needs.detect.outputs.version }}-third-party-licenses.txt
+        if-no-files-found: error
+        retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
+
+    # Not an asset (the name does not start with asset-): the checksums job compares it with the released notices.
+    - name: Upload this leg's notices for the comparison
+      if: ${{ matrix.arch != 'x64' }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: notices-${{ matrix.arch }}
+        path: ${{ runner.temp }}/system-monitor-assets/system-monitor-${{ needs.detect.outputs.version }}-third-party-licenses.txt
+        if-no-files-found: error
+        retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
+
+  # SHA256SUMS covers every asset. It is computed only after the build succeeded, so a failed build cannot leave a
+  # checksum file. This job attests the assets and the file, and needs the proof job: an attestation is public and cannot
+  # be taken back.
+  checksums:
+    needs: [detect, proof, build]
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Attest build provenance for the files this job uploads.
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+    steps:
+    # The step programs live in this repository, and a job that only downloads artifacts has no checkout; only the folder
+    # the programs import from is checked out. It comes first, because the checkout empties the workspace.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
+    - name: Download all assets
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: asset-*
+        path: assets
+        merge-multiple: true
+
+    # The arm64 leg's own notices. Its executable embeds the notices of the build graph, so the two executables must
+    # print the same bytes; the release carries the x64 leg's file.
+    - name: Download the notices of the arm64 leg
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: notices-arm64
+        path: notices-arm64
+
+    # The three assets and no other, the same notices from both executables, then one sha256sum line per asset.
+    - name: Check the asset set and write SHA256SUMS
+      env:
+        IDENTICAL_COPY: notices-arm64/system-monitor-${{ needs.detect.outputs.version }}-third-party-licenses.txt
+        IDENTICAL_COPY_MESSAGE: '::error::The arm64 executable prints other license notices than the x64 executable; the release carries one notices file.'
+      run: node package/monorepo-task/core-exec/src/write-release-checksums.ts "system-monitor-${VERSION}-linux-arm64.tar.gz" "system-monitor-${VERSION}-linux-x64.tar.gz" "system-monitor-${VERSION}-third-party-licenses.txt"
+
+    # Every released file is attested here and nowhere else: an attestation is public and cannot be taken back, so none is
+    # made before the proof job succeeded and every file the plan promised is there.
+    - name: Attest the provenance of every released file
+      if: ${{ needs.detect.outputs.dry_run == 'false' }}
+      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+      with:
+        subject-path: |
+          assets/*
+          checksums/SHA256SUMS
+
+    - name: Upload SHA256SUMS as workflow artifact
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: checksums
+        path: checksums/SHA256SUMS
+        if-no-files-found: error
+        retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
+
+  # Immutable releases (repo setting) means `gh release create` must include every asset at
+  # creation time; you cannot add files later. So we wait for the build and the checksums, collect all assets,
+  # then create the release in one shot. In a dry run the same script prints the command instead.
+  release:
+    needs: [detect, proof, build, checksums]
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    runs-on: ubuntu-latest
+    # The room above the release's short work is for a slow upload: a run cut off between the tag and the assets of an
+    # immutable release is costly.
+    timeout-minutes: 15
+    permissions:
+      # Create the tag and the release: the only job that writes to the repository.
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ needs.detect.outputs.dry_run }}
+      VERSION: ${{ needs.detect.outputs.version }}
+      TAG: ${{ needs.detect.outputs.tag }}
+      SHA: ${{ github.sha }}
+      REF: ${{ github.ref }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+    # The step programs live in this repository, and a job that only downloads artifacts has no checkout; only the folder
+    # the programs import from is checked out. It comes first, because the checkout empties the workspace.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
+    - name: Download all assets
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: asset-*
+        path: assets
+        merge-multiple: true
+
+    - name: Download SHA256SUMS
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: checksums
+        path: assets
+
+    - name: Write the release notes
+      run: node package/monorepo-task/core-exec/src/write-system-monitor-release-notes.ts
+
+    # The one place a release is created. A dry run prints the command instead of running it.
+    - name: Create the GitHub pre-release with all assets (a dry run only prints the command)
+      env:
+        TITLE: Monochromatic System Monitor ${{ needs.detect.outputs.version }} (pre-release)
+      run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts

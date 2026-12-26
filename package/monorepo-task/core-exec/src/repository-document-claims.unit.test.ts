@@ -505,7 +505,7 @@ await describe({
             && text.includes('2026-10-15',);
           return (text.includes('Aquaticat/Monochromatic',) && (!noted)) ? relativePath(file,) : '';
         },),)).filter(function nonEmpty(path,) { return path !== ''; },);
-        expect(violations,).toEqual([],);
+        expect(violations.join('\n',),).toBe('',);
       },
     },),
     it({
@@ -532,7 +532,7 @@ await describe({
             && missing.every(function named(section,) { return opening.includes(section,); },);
           return recorded ? '' : topic;
         },),)).filter(function nonEmpty(topic,) { return topic !== ''; },);
-        expect(violations,).toEqual([],);
+        expect(violations.join('\n',),).toBe('',);
       },
     },),
     it({
@@ -556,7 +556,7 @@ await describe({
           const code = crossLineCodeSpanLines(visible,);
           return (bold.length > 0) || (code.length > 0) ? relativePath(file,) : '';
         },),)).filter(function nonEmpty(path,) { return path !== ''; },);
-        expect(violations,).toEqual([],);
+        expect(violations.join('\n',),).toBe('',);
       },
     },),
     it({
@@ -582,7 +582,7 @@ await describe({
           },);
           return hit === undefined ? '' : relativePath(file,);
         },),)).filter(function nonEmpty(path,) { return path !== ''; },);
-        expect(violations,).toEqual([],);
+        expect(violations.join('\n',),).toBe('',);
       },
     },),
     it({
@@ -597,7 +597,7 @@ await describe({
           },);
           return hit === undefined ? '' : relativePath(file,);
         },),)).filter(function nonEmpty(path,) { return path !== ''; },);
-        expect(violations,).toEqual([],);
+        expect(violations.join('\n',),).toBe('',);
       },
     },),
   ],
