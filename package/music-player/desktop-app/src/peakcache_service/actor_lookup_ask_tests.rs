@@ -8,20 +8,6 @@
 //! no keystore call may block the cache actor thread,
 //! so a lookup must answer without measures while the ask is still out.
 
-/// Import the bounded one-shot channel used to signal and carry the held call and lookup result.
-/// What:
-///     `std::sync::mpsc` is Rust's multi-producer,
-///     single-consumer channel module.
-///     `Sender` and `Receiver` move values between threads;
-///     `sync_channel` bounds buffering.
-/// Why:
-///     `mpsc::channel` lets the scripted keystore signal the test that the held call started and lets the test release it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MessageChannel } from "node:worker_threads";
-/// ```
-use std::sync::mpsc;
 /// Import the shared-ownership reference counter used by the scripted keystore closure.
 /// What:
 ///     `Arc` is an atomically reference-counted shared owner,
@@ -65,6 +51,20 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+/// Import the bounded one-shot channel used to signal and carry the held call and lookup result.
+/// What:
+///     `std::sync::mpsc` is Rust's multi-producer,
+///     single-consumer channel module.
+///     `Sender` and `Receiver` move values between threads;
+///     `sync_channel` bounds buffering.
+/// Why:
+///     `mpsc::channel` lets the scripted keystore signal the test that the held call started and lets the test release it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MessageChannel } from "node:worker_threads";
+/// ```
+use std::sync::mpsc;
 /// Import Rust's OS thread handle and spawn function.
 /// What:
 ///     `std::thread::spawn` starts an OS thread and returns a `JoinHandle`.
@@ -93,6 +93,31 @@ use std::time::{
     UNIX_EPOCH,
 };
 
+/// Import the scripted quiet keystore source and manual retry clock.
+/// What:
+///     `KeystoreSource` supplies quiet keystore answers from a test closure and `RetryClock` is the test-movable clock.
+/// Why:
+///     the test must hold one quiet call open without touching this machine's real keyring.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeystoreSource, RetryClock } from "./keystore_retry";
+/// ```
+use super::super::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
+/// Import the cache handle type the test drives from its own thread.
+/// What:
+///     `CacheHandle` is the cloneable sender pair to the cache actor under test.
+/// Why:
+///     the test performs lookups and listing steps through the same handle production uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CacheHandle } from "../peakcache_handle";
+/// ```
+use crate::peakcache::CacheHandle;
 /// Import the keystore answer and cache listing types shared with the cache crate.
 /// What:
 ///     `KeystoreAnswer` is the four-way keystore outcome and `PrivacyCacheLibrary`/`PrivacyCacheOpened`/`PrivacyCacheListed`
@@ -110,31 +135,6 @@ use truepeak_core::{
     PrivacyCacheLibrary,
     PrivacyCacheListed,
     PrivacyCacheOpened,
-};
-/// Import the cache handle type the test drives from its own thread.
-/// What:
-///     `CacheHandle` is the cloneable sender pair to the cache actor under test.
-/// Why:
-///     the test performs lookups and listing steps through the same handle production uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CacheHandle } from "../peakcache_handle";
-/// ```
-use crate::peakcache::CacheHandle;
-/// Import the scripted quiet keystore source and manual retry clock.
-/// What:
-///     `KeystoreSource` supplies quiet keystore answers from a test closure and `RetryClock` is the test-movable clock.
-/// Why:
-///     the test must hold one quiet call open without touching this machine's real keyring.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { KeystoreSource, RetryClock } from "./keystore_retry";
-/// ```
-use super::super::keystore_retry::{
-    KeystoreSource,
-    RetryClock,
 };
 
 /// What:
@@ -282,7 +282,9 @@ fn seed_generation(
     // library.unlock(rows, { kind: "opened", secret: SEED_SECRET }, () => null);
     // ```
     let unlocked = library
-        .unlock(&rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| return None)
+        .unlock(&rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| {
+            return None;
+        })
         .expect("the seeded cache unlocks with its secret");
     // What:     Check the store really opened from the seeded secret.
     // Why:      A failed seed would make the later lookup assertion meaningless.
@@ -590,12 +592,7 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // ```ts
     // const cache = CacheHandle.openAtWithKeystoreSource(cacheDir, source, clock, events);
     // ```
-    let cache = CacheHandle::open_at_with_keystore_source(
-        cache_dir.clone(),
-        source,
-        clock,
-        events,
-    );
+    let cache = CacheHandle::open_at_with_keystore_source(cache_dir.clone(), source, clock, events);
     // What:     Report the seeded row as the listing's one page row.
     // Why:      The listing fallback needs the row to wait or start a generation.
     //
@@ -708,8 +705,7 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // ```ts
     // const lookup = lookupResult.expect("a lookup returned while the keystore call was still out");
     // ```
-    let lookup = lookup_result
-        .expect("a lookup returned while the keystore call was still out");
+    let lookup = lookup_result.expect("a lookup returned while the keystore call was still out");
     // What:     Require the held call to still have been out when the lookup returned.
     // Why:      A lookup returning only after the call ended would prove nothing about blocking.
     //
@@ -751,7 +747,10 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // ```ts
     // assert.equal(lookup.wholePage, false);
     // ```
-    assert!(!lookup.whole_page, "the closed store claimed no whole page fit");
+    assert!(
+        !lookup.whole_page,
+        "the closed store claimed no whole page fit"
+    );
 
     // What:     Wait for the held answer's unlock decision to settle.
     // Why:      Only after it settles can the test prove the answer opened the stored generation.
@@ -796,7 +795,9 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // assert(reported.includes(KeystoreAnswered(NeedsYou)));
     // ```
     assert!(
-        reported.contains(&KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::NeedsYou)),
+        reported.contains(&KeystoreNoticeEvent::KeystoreAnswered(
+            KeystoreAnswer::NeedsYou
+        )),
         "the listing answer reached the notice decision through the shared helper"
     );
     // What:     Check the held Opened answer reached the notice decision.
@@ -807,7 +808,9 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // assert(reported.includes(KeystoreAnswered(Opened(SEED_SECRET))));
     // ```
     assert!(
-        reported.contains(&KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Opened(SEED_SECRET))),
+        reported.contains(&KeystoreNoticeEvent::KeystoreAnswered(
+            KeystoreAnswer::Opened(SEED_SECRET)
+        )),
         "the held answer reached the notice decision through the shared helper"
     );
     // What:     Drop the handle and remove the throwaway fixture root.

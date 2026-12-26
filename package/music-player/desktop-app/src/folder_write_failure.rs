@@ -133,7 +133,8 @@ const FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT: &str = "The app can no longer add fil
 /// ```ts
 /// const FULL_DRIVE_TEXT = "This drive is full. ...";
 /// ```
-const FULL_DRIVE_TEXT: &str = "This drive is full.\nNew track levels and your place stay in this app until there is room.";
+const FULL_DRIVE_TEXT: &str =
+    "This drive is full.\nNew track levels and your place stay in this app until there is room.";
 
 /// What:
 /// `ANYTHING_ELSE_PREFIX` is the design's text before the system's own reason.
@@ -376,8 +377,19 @@ fn is_network_file_system(file_system: Option<&str>) -> bool {
     // ```
     return matches!(
         file_system,
-        Some("nfs" | "nfs4" | "cifs" | "smbfs" | "smb3" | "ceph" | "glusterfs" | "9p" | "afs"
-            | "fuse.sshfs" | "davfs")
+        Some(
+            "nfs"
+                | "nfs4"
+                | "cifs"
+                | "smbfs"
+                | "smb3"
+                | "ceph"
+                | "glusterfs"
+                | "9p"
+                | "afs"
+                | "fuse.sshfs"
+                | "davfs"
+        )
     );
 }
 
@@ -552,7 +564,10 @@ pub fn decide_folder_write_failure(facts: &FolderWriteFailureFacts) -> FolderWri
     // return { situation, text: situation.text(facts.systemReason) };
     // ```
     let text: String = situation.text(&facts.system_reason);
-    return FolderWriteFailureNotice { situation, text };
+    return FolderWriteFailureNotice {
+        situation,
+        text,
+    };
 }
 
 /// What:

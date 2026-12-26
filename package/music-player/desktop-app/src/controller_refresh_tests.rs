@@ -381,12 +381,17 @@ fn each_broken_version_is_reported_once_and_recovery_allows_a_new_failure() {
         rig.wait_for(|updates| return updates
             .iter()
             .filter(|update| return matches!(update, Update::Unplayable(_)))
-            .count() == 2),
+            .count()
+            == 2),
         "a changed file that still fails is a new version",
     );
     rig.controller.handle_command(Command::Rescan);
     rig.settle();
-    assert_eq!(rig.unplayable_updates().len(), 2, "the replacement is reported just once");
+    assert_eq!(
+        rig.unplayable_updates().len(),
+        2,
+        "the replacement is reported just once"
+    );
     rig.put("bad.flac", "tone.wav");
     rig.controller.handle_command(Command::Rescan);
     assert!(

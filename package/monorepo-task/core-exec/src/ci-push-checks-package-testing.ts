@@ -158,6 +158,14 @@ export {
   type RootBuildImpact,
   type RootBuildJob,
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+export {
+  jobOfCheck,
+  pathsForWorkflowJobOf,
+  PUSH_CHECKS_WORKFLOW_PATH,
+  workflowJobChangeOfRange,
+  workflowJobChangedOf,
+  workflowRelevantPartOf,
+} from './ci-push-checks-what-a-workflow-change-reaches.ts';
 export { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 export {

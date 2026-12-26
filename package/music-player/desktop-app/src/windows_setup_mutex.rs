@@ -155,11 +155,7 @@ pub fn hold() -> Option<HeldSetupMutex> {
     // ```ts
     // const created = createMutexW(null, false, PCWSTR(wide.ptr));
     // ```
-    let created = unsafe { CreateMutexW(
-        None,
-        false,
-        PCWSTR(wide.as_ptr()),
-    ) };
+    let created = unsafe { CreateMutexW(None, false, PCWSTR(wide.as_ptr())) };
     // What:     `match created` takes the handle from `Ok` and wraps it in `Some(HeldSetupMutex { handle })`,
     //           or logs the error from `Err` and returns `None`.
     // Why:      A mutex failure must not stop the player from starting, but a wrapper hides nothing.

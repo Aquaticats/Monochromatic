@@ -217,8 +217,7 @@ impl Waiting {
                     other => other,
                 };
                 // `matches!(x, A | B)` is true when the value is one of the cases.
-                let is_away: bool =
-                    matches!(found, Looked::Away | Looked::Denied | Looked::TwoFit);
+                let is_away: bool = matches!(found, Looked::Away | Looked::Denied | Looked::TwoFit);
                 // A closed receiver means the wait was dropped while this look was out.
                 if answers_out.send(found).is_err() {
                     return;
@@ -247,7 +246,7 @@ impl Waiting {
             told: None,
             look_again_after,
             moment,
-        }
+        };
     }
 
     /// Give what changed since the last call,
@@ -287,7 +286,7 @@ impl Waiting {
             return None;
         }
         self.told = Some(heard.clone());
-        return Some(heard)
+        return Some(heard);
     }
 }
 
@@ -334,7 +333,7 @@ pub fn look_at_saved_folder(
     return Looked::Found {
         root: root.to_path_buf(),
         select: None,
-    }
+    };
 }
 
 /// Whether the folder lists and holds no entry at all.
@@ -354,7 +353,7 @@ fn is_empty_folder(folder: &Path) -> bool {
         Ok(mut entries) => return entries.next().is_none(),
         Err(error) => {
             tracing::debug!(?error, folder = %folder.display(), "the saved folder could not be listed");
-            return false
+            return false;
         }
     }
 }

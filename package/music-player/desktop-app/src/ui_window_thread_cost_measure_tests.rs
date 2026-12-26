@@ -10,7 +10,11 @@ use super::*;
 fn spread(mut times: Vec<Duration>) -> (f64, f64, f64) {
     times.sort();
     let milliseconds = |at: usize| return times[at].as_secs_f64() * 1000.0;
-    return (milliseconds(times.len() / 2), milliseconds(0), milliseconds(times.len() - 1));
+    return (
+        milliseconds(times.len() / 2),
+        milliseconds(0),
+        milliseconds(times.len() - 1),
+    );
 }
 
 #[test]
@@ -36,7 +40,10 @@ fn measure_what_the_window_thread_pays() {
                 return (queue, preparing);
             });
             let (queue, preparing): (Queue, Cost) = reading.join().expect("the list is prepared");
-            let updates: [Update; 2] = [Update::Library(queue.shared_tracks()), Update::Queue(queue.names())];
+            let updates: [Update; 2] = [
+                Update::Library(queue.shared_tracks()),
+                Update::Queue(queue.names()),
+            ];
             drop(queue);
             let costs: [Cost; 5] = steps_of(&app, &updates);
             if round > 0 {
@@ -46,7 +53,8 @@ fn measure_what_the_window_thread_pays() {
             }
         }
         println!("== {} tracks ==", tracks.len());
-        let (typical, shortest, longest) = spread(prepared.iter().map(|cost| return cost.time).collect());
+        let (typical, shortest, longest) =
+            spread(prepared.iter().map(|cost| return cost.time).collect());
         println!(
             "  preparing the list {typical:.3} ms (min {shortest:.3}, max {longest:.3}), {} allocations, {} bytes kept",
             prepared[6].allocations, prepared[6].kept_bytes
@@ -54,7 +62,12 @@ fn measure_what_the_window_thread_pays() {
         let (usual, quickest, slowest) = spread(shown);
         println!("  prepared and shown {usual:.3} ms (min {quickest:.3}, max {slowest:.3})");
         for (position, step) in STEPS.iter().enumerate() {
-            let (median, least, most) = spread(rounds.iter().map(|round| return round[position].time).collect());
+            let (median, least, most) = spread(
+                rounds
+                    .iter()
+                    .map(|round| return round[position].time)
+                    .collect(),
+            );
             println!(
                 "  {step:<28} {median:>10.3} ms (min {least:.3}, max {most:.3}), {} allocations",
                 rounds[6][position].allocations
