@@ -71,7 +71,7 @@ pub(crate) const ORIGIN_SNAPSHOT_RECEIPTS_FOLDER: &str =
 /// The folder the record of each standing or half-made snapshot mount lives in.
 const RECORDS_FOLDER_NAME: &str = "records";
 /// The folder inside the account-owned private folder that the snapshot is mounted on.
-const MOUNT_POINT_NAME: &str = "snapshot";
+pub(crate) const MOUNT_POINT_NAME: &str = "snapshot";
 /// The mode of the base folder:
 /// root owns it,
 /// the account may traverse a known nonce name only.
