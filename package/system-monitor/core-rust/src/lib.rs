@@ -39,6 +39,8 @@
 //! - `sensor_chip.rs`:
 //!   what a sensor chip measures,
 //!   in words a person knows
+//! - `asking_a_slow_device.rs`:
+//!   reads that one slow device cannot hold up
 //! - `sensors.rs`:
 //!   temperatures,
 //!   fans,
@@ -59,6 +61,8 @@
 mod a_kernel_for_tests;
 /// The description of a line.
 mod a_line;
+/// Reads that one slow device cannot hold up.
+mod asking_a_slow_device;
 /// Disks.
 mod disks;
 /// Numbers after equal names.
