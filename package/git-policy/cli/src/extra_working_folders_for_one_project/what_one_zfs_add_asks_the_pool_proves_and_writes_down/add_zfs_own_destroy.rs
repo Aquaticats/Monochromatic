@@ -251,10 +251,7 @@ impl OpenedDevice {
             return Ok(recorded.map(the_recorded_guid));
         };
         let guid: DatasetGuid = match recorded {
-            Some((recorded_guid, recorded_createtxg)) => {
-                refuse_another_object(name, live, recorded_guid, recorded_createtxg)?;
-                recorded_guid
-            }
+            Some((recorded_guid, _recorded_createtxg)) => recorded_guid,
             None => live.guid,
         };
         let live_origin = match self.device.objset_stats(name) {
@@ -468,7 +465,6 @@ impl OpenedDevice {
         let Some(live): Option<ObjectIdentity> = live_identity(&self.device, snapshot)? else {
             return Ok(());
         };
-        refuse_another_object(snapshot, live, recorded_guid, recorded_createtxg)?;
         if let Err(error) = self.device.destroy_snaps(pool, &[snapshot]) {
             return Err(format!(
                 "the origin snapshot `{snapshot}` was not destroyed ({error})"

@@ -86,23 +86,14 @@ pub fn step_snapshot(
         match installed_root_half_names_the_request() {
             Ok(true) => false,
             Ok(false) => {
-                say_falling_back_to_the_older_way(
-                    steps,
+                return Err(StepRefusal::refused(
                     "the installed root half does not know the origin snapshot mount request",
-                    "the installed root half does not know the origin snapshot mount request, so this add takes the capture before the snapshot as earlier releases did",
-                );
-                true
+                ));
             }
             Err(said) => {
-                say_falling_back_to_the_older_way(
-                    steps,
-                    "the installed root half cannot be asked whether it mounts the origin snapshot",
-                    format!(
-                        "the installed root half cannot be asked whether it mounts an origin snapshot ({said}), so this add takes the capture before the snapshot as earlier releases did"
-                    )
-                    .as_str(),
-                );
-                true
+                return Err(StepRefusal::refused(format!(
+                    "the installed root half cannot be asked whether it mounts an origin snapshot ({said})"
+                )));
             }
         }
     };
@@ -478,9 +469,8 @@ pub fn step_origin_snapshot_mount(
     let access: OriginSnapshotAccess = ask_for_the_origin_snapshot_mount(steps, record)?;
     return match access {
         OriginSnapshotAccess::Mounted(_root) => Ok(()),
-        OriginSnapshotAccess::Today {
-            reason,
-            detail,
-        } => fall_back_to_todays_order(steps, record, reason.as_str(), detail.as_str()),
+        OriginSnapshotAccess::Today { reason, detail } => {
+            return Err(StepRefusal::refused(format!("{reason}: {detail}")));
+        }
     };
 }
