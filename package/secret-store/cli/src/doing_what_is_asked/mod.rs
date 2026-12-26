@@ -19,6 +19,8 @@
 //! - `whether_another_secret_comes_first.rs`
 //! - `checking_the_store.rs`
 //! - `reading_a_hidden_value.rs`
+//! - `opening_the_folder_and_reading_a_name.rs`
+//! - `choosing_a_master_key.rs`
 //! - `changing_a_secret.rs`
 //! - `changing_master_keys.rs`
 //! - `changing_the_rules.rs`
@@ -28,6 +30,8 @@
 //! - `asking_how_tightly.rs`
 //! - `who_started_this.rs`
 //! - `secrets_for_apps.rs`
+//! - `commands_that_need_the_administrator.rs`
+//! - `commands_that_need_no_administrator.rs`
 //! - `command_line.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -45,6 +49,8 @@
 //! export * from './whether_another_secret_comes_first';
 //! export * from './checking_the_store';
 //! export * from './reading_a_hidden_value';
+//! export * from './opening_the_folder_and_reading_a_name';
+//! export * from './choosing_a_master_key';
 //! export * from './changing_a_secret';
 //! export * from './changing_master_keys';
 //! export * from './changing_the_rules';
@@ -54,6 +60,8 @@
 //! export * from './asking_how_tightly';
 //! export * from './who_started_this';
 //! export * from './secrets_for_apps';
+//! export * from './commands_that_need_the_administrator';
+//! export * from './commands_that_need_no_administrator';
 //! export * from './command_line';
 //! ```
 
@@ -96,6 +104,12 @@ pub mod checking_the_store;
 /// Reads a value from the terminal without showing it.
 pub mod reading_a_hidden_value;
 
+/// Opens the folder of the person and reads the name of a secret.
+pub mod opening_the_folder_and_reading_a_name;
+
+/// Chooses which master key a new secret gets.
+pub mod choosing_a_master_key;
+
 /// `secret set`,
 /// `secret show` and `secret remove`.
 pub mod changing_a_secret;
@@ -124,6 +138,12 @@ pub mod who_started_this;
 
 /// `secret get` and `secret app-password`.
 pub mod secrets_for_apps;
+
+/// Does what was typed when the command needs the administrator.
+pub mod commands_that_need_the_administrator;
+
+/// Does what was typed when the command needs no administrator.
+pub mod commands_that_need_no_administrator;
 
 /// Reads what was typed and starts the right part.
 pub mod command_line;

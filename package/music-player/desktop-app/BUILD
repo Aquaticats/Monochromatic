@@ -1085,6 +1085,46 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/music-player/desktop-app:format:rust
+# The script is the one definition of both targets, so what this writes the check accepts.
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
+adhoc_tool(
+    name="format.rust",
+    runnable="//:node",
+    args=[
+        "package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts",
+        "package/music-player/desktop-app",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/music-player/desktop-app:format:rust:check
+# Workspace: Cargo reads the package in the checkout; it changes no file
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:node",
+    args=[
+        "package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts",
+        "package/music-player/desktop-app",
+        "--check",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/music-player/desktop-app:test
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
