@@ -3763,9 +3763,9 @@ and a Namespace machine of 16 processors and 32 GiB runs six at once.
 Each crate's output is buffered while it runs and printed as one `::group::` when it is done,
 and a line names the crates still running every tenth of one task's limit.
 A crate whose needs name `runs-alone` waits for the others to end and runs while no other crate runs:
-`package/podman/lean` names it because its cleanup speed test compares one pass with `true`
-and took 71.05 times the control against a 48.58 bound while other crates ran beside it
-(run 51974561335).
+`package/nested-wayland-session/cli` names it because its Orca test of a Slint window heard nothing within 30 seconds
+while other crates ran beside it
+(run 51985617526).
 The measured-time line is printed only when one crate ran at a time,
 so a time measured beside others never enters the list.
 

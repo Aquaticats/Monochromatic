@@ -145,8 +145,8 @@ function listedTestTimeOf(folder: string,): number {
 
  @example
  ```ts
- startOrderOf({ folders: ['package/podman/lean', 'package/ide/app'], needs: CRATE_TEST_RUNNER_NEEDS });
- // ['package/ide/app', 'package/podman/lean']
+ startOrderOf({ folders: ['package/nested-wayland-session/cli', 'package/ide/app'], needs: CRATE_TEST_RUNNER_NEEDS });
+ // ['package/ide/app', 'package/nested-wayland-session/cli']
  ```
  */
 export function startOrderOf({
