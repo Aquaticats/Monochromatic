@@ -390,8 +390,8 @@ fn a_clone_whose_proof_cannot_be_read_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-proof-unreadable";
-    let (slot, said) = land_a_worktree(&fixture, name, |fixture, secret, _slot| {
-        fixture.zfs_ok(&["promote", fixture.clone(name).as_str()]);
+    let (slot, said) = land_a_worktree(&fixture, name, |add_fixture, secret, _slot| {
+        add_fixture.zfs_ok(&["promote", add_fixture.clone(name).as_str()]);
         change_mains(secret);
     });
     assert_stays(&fixture, slot.as_path(), name, said.as_str());
