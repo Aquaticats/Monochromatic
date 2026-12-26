@@ -157,7 +157,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TellTheServiceOnce;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::{
+    remember_kept,
+    remembered_kept,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_examined_outcome::{
     OutcomeOfOne,
     record_examined,
@@ -406,6 +409,9 @@ fn sweep_selected(
         if !place.registered_before.holds(one.admin.as_path()) {
             continue;
         }
+        // What: `let destination` is the main branch's name when that branch holds the tip.
+        // Why:  work that stands on the main branch landed there, whichever merge is looking (issue 7273).
+        let on_main_branch: Option<&str> = on_main.destination_of(branch.as_str(), tip);
         // Another working branch that contains this tip is still built on, so its worktree stays and the reason names it.
         match a_branch_builds_on_tip(
             place.context,
@@ -417,12 +423,54 @@ fn sweep_selected(
             &finished,
         ) {
             Ok(Some(builder)) => {
+                let why: String = format!(
+                    "the branch {builder} contains its tip and is still built on, so the worktree stays"
+                );
+                // What: the record a later sweep retries, so the worktree is looked at once that branch lands or goes.
+                // Why:  a kept worktree without a record is never a candidate again and would hold its snapshot for ever.
+                let destination: String = on_main_branch
+                    .unwrap_or(sweep_destination.as_str())
+                    .to_owned();
+                if destination != sweep_destination {
+                    sweep
+                        .landed_earlier_on
+                        .insert(one.worktree.clone(), destination.clone());
+                }
+                let identity: Result<String, String> =
+                    identity_standing_there(&one.worktree, &one.admin);
+                let record_problem: Option<String> = match identity {
+                    Ok(standing) => {
+                        let checkout: Option<PathBuf> = checkout_of_branch(
+                            place.context,
+                            place.common_dir,
+                            destination.as_str(),
+                            one.worktree.as_path(),
+                        )
+                        .ok()
+                        .flatten();
+                        let remembered: RememberedKept = RememberedKept {
+                            worktree: one.worktree.clone(),
+                            registration: one.admin.clone(),
+                            identity: standing,
+                            branch: branch.clone(),
+                            destination,
+                            tip: tip.to_owned(),
+                            source_root: checkout,
+                        };
+                        remember_kept(place.common_dir, &remembered).err()
+                    }
+                    Err(reason) => Some(reason),
+                };
+                let why: String = match record_problem {
+                    None => why,
+                    Some(reason) => {
+                        format!("{why}; no retry record was written ({reason})")
+                    }
+                };
                 sweep.kept.push(KeptWorktree {
                     worktree: one.worktree.clone(),
                     branch,
-                    why: format!(
-                        "the branch {builder} contains its tip and is still built on, so the worktree stays"
-                    ),
+                    why,
                 });
                 continue;
             }
@@ -432,9 +480,6 @@ fn sweep_selected(
                 return sweep;
             }
         }
-        // What: `let destination` is the main branch's name when that branch holds the tip.
-        // Why:  work that stands on the main branch landed there, whichever merge is looking (issue 7273).
-        let on_main_branch: Option<&str> = on_main.destination_of(branch.as_str(), tip);
         // What: `is_none` and `if let Ok(..)`: only off the main branch is an earlier record asked, with the identity
         //       of the two folders standing now.
         // Why:  a worktree an earlier sweep kept is examined by the retry below, against the branch it landed on then.

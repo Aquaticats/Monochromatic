@@ -5715,6 +5715,104 @@ fn a_landed_branch_built_on_by_another_keeps_its_worktree_and_names_it() {
 ///  The gate landed on the older branch,
 ///  and no working branch contains the gate's tip.
 #[test]
+fn a_worktree_kept_for_a_branch_built_on_it_is_remembered_and_goes_once_that_branch_finishes() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-built-on-remembered");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture
+");
+    let common: PathBuf = main.join(".git");
+    let older: PathBuf = root.join("older");
+    let gate: PathBuf = root.join("gate");
+    let child: PathBuf = root.join("child");
+    git(main.as_path(), &["branch", "older", "main"]);
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            older.to_str().expect("a UTF-8 fixture path"),
+            "older",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "gate",
+            gate.to_str().expect("a UTF-8 fixture path"),
+            "older",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "child",
+            child.to_str().expect("a UTF-8 fixture path"),
+            "main",
+        ],
+    );
+    record(common.as_path(), older.as_path()).expect("the older worktree's record");
+    record(common.as_path(), gate.as_path()).expect("the gate worktree's record");
+    commit_file_in(gate.as_path(), "gate.txt", "the gate's work
+");
+    git(child.as_path(), &["merge", "--quiet", "gate"]);
+    commit_file_in(child.as_path(), "child.txt", "work built on the gate
+");
+    let before: String = head_of(older.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: gate.clone(),
+    });
+    git(older.as_path(), &["merge", "--quiet", "gate"]);
+    let first: LandedSweep = sweep_merge_run_in(
+        root.as_path(),
+        main.as_path(),
+        common.as_path(),
+        older.as_path(),
+        "older",
+        before.as_str(),
+        &registered_before,
+    );
+    assert_eq!(first.kept.len(), 1, "the builder keeps the worktree: {first:?}");
+    assert!(gate.exists(), "the worktree stands after the first sweep");
+    let kept = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        common.as_path(),
+    );
+    assert!(
+        kept.iter().any(|record| return record.worktree == gate),
+        "the kept worktree leaves a record for a later sweep: {kept:?}"
+    );
+    git(older.as_path(), &["merge", "--quiet", "child"]);
+    let landed = Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: gate.clone(),
+    };
+    let later: LandedSweep = a_later_sweep_on_main(&landed);
+    assert!(
+        later.kept.is_empty() && (!later.handed_over.is_empty() || !later.removed.is_empty()),
+        "the later sweep takes the remembered worktree once the built-on branch finished: {later:?}"
+    );
+    if !later.handed_over.is_empty() {
+        assert_eq!(let_the_service_finish(&later, &landed), vec![Verdict::Done]);
+    }
+    assert!(!gate.exists(), "the remembered worktree went");
+    remove(root.as_path());
+}
+
+#[test]
 fn a_landed_branch_with_no_branch_built_on_it_loses_its_worktree() {
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-no-builder");
