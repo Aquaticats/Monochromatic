@@ -1196,8 +1196,7 @@ so the same archive and build folder serve both suites.
 compiled or packed on this computer),
 starts the test guests' create,
 prepare and pool beside the archive build,
-reads
-the rental's `cargo nextest list` answer,
+reads the rental's `cargo nextest list` answer,
 and shares every `zfs_add_guest` test over up to two guests plus one delegated account guest by the measured
 times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
 `--suite-guests` sets the guest count,
@@ -1206,14 +1205,12 @@ more than two is refused.
 Every guest is named `<name>-part-<number>` and installs the same pushed archive without a compiler.
 The delegated account arm runs on a guest of its own,
 so no root-owned worktree of another add arm stands in its checkout;
-the reboot and power-cut arms need libvirt and stay
-in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
+the reboot and power-cut arms need libvirt and stay in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
 and the combined log names them as not run.
 Each guest is torn down and destroyed as soon as its share ends,
 also when another share fails.
 A guest the provider takes back before its log comes back is destroyed if it still exists,
-created again under the same
-name,
+created again under the same name,
 and only its share runs again.
 The guests' logs are gathered into `step10-suite.log` with one nextest-shaped `Summary [` line and any `FAIL` rows;
 the delegated account log is `step10-account.log`,

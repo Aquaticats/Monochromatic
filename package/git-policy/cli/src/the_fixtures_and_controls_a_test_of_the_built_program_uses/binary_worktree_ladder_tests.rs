@@ -777,8 +777,7 @@ fn an_add_with_no_track_and_a_start_folder_goes_the_clone_way() {
 /// An add that leaves nothing to clone says so before Git writes a line,
 /// with what will be copied,
 /// and its copy leaves out the folders the clone way leaves out of a main checkout:
-/// caches and
-/// `incremental` folders.
+/// caches and `incremental` folders.
 ///  A quiet add says nothing.
 #[test]
 fn a_plain_add_says_first_what_it_copies_and_leaves_out_what_a_clone_leaves_out() {
@@ -854,8 +853,7 @@ fn a_plain_add_says_first_what_it_copies_and_leaves_out_what_a_clone_leaves_out(
 /// Each option that leaves the files to the commit-ish gives a snapshot with that commit's files
 /// and nothing uncommitted:
 /// among them `--checkout`,
-/// which must not stand behind the
-/// `--no-checkout` a rung adds,
+/// which must not stand behind the `--no-checkout` a rung adds,
 /// a forced second checkout of `main`,
 /// and the relative link files.
 #[test]

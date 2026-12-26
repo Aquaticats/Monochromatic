@@ -29,6 +29,20 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     SnapshotIdentity,
 };
 
+/// What:
+///  Whether the walk reads one path of a changed entry.
+/// Why:
+///  A changed path the walk never reads is dropped,
+///  and a rename keeps the entry when either name is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWalkReads = (path: Uint8Array) => !theWalkNeverReads(path);
+/// ```
+fn the_walk_reads(path: &Vec<u8>) -> bool {
+    return !the_walk_never_reads(path.as_slice());
+}
+
 /// Check the list's version,
 /// snapshot and sorted entries,
 /// and answer the changed paths the walk would read.
@@ -103,9 +117,7 @@ pub(crate) fn check_list_and_relevant_changes<'a>(
         // if (!newRead && !oldRead) continue;
         // ```
         let new_path_is_read: bool = !the_walk_never_reads(change.relative.as_slice());
-        let old_path_is_read: bool = renamed_from
-            .as_deref()
-            .is_some_and(|old| return !the_walk_never_reads(old.as_slice()));
+        let old_path_is_read: bool = renamed_from.as_deref().is_some_and(the_walk_reads);
         if !new_path_is_read && !old_path_is_read {
             continue;
         }

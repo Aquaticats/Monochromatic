@@ -75,6 +75,20 @@ static LAST_FAILURE: std::sync::OnceLock<std::sync::Mutex<BTreeMap<&'static str,
     std::sync::OnceLock::new();
 
 /// What:
+///  The map of the last failure written for each place.
+/// Why:
+///  One process keeps it,
+///  made the first time a failure is written or forgotten.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const newLastFailure = () => new Map<string, string>();
+/// ```
+fn new_last_failure() -> std::sync::Mutex<BTreeMap<&'static str, String>> {
+    return std::sync::Mutex::new(BTreeMap::new());
+}
+
+/// What:
 ///  Writes `message` at warning priority unless it is the same as the last message written under `key`.
 /// Why:
 ///  A quiet service must not repeat an unchanged failure every minute.
@@ -87,7 +101,7 @@ pub(crate) fn say_failure_once(
     key: &'static str,
     message: String,
 ) {
-    let last = LAST_FAILURE.get_or_init(|| return std::sync::Mutex::new(BTreeMap::new()));
+    let last = LAST_FAILURE.get_or_init(new_last_failure);
     let previous: Option<String> = match last.lock() {
         Ok(mut held) => held.insert(key, message.clone()),
         Err(poisoned) => poisoned.into_inner().insert(key, message.clone()),
@@ -110,7 +124,7 @@ pub(crate) fn say_failure_once(
 /// function forgetFailure(key: string): void
 /// ```
 pub(crate) fn forget_failure(key: &'static str) {
-    let last = LAST_FAILURE.get_or_init(|| return std::sync::Mutex::new(BTreeMap::new()));
+    let last = LAST_FAILURE.get_or_init(new_last_failure);
     match last.lock() {
         Ok(mut held) => {
             let _gone: Option<String> = held.remove(key);
