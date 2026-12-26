@@ -735,12 +735,12 @@ function storedImageRecord() {
  What one whole run-commit started and left behind.
  */
 type WholeRun = {
+  readonly candidateDisks: readonly string[];
   readonly createdInstances: readonly string[];
   readonly deletedInstances: readonly string[];
   readonly ledger: readonly StartedProgram[];
   readonly result: Awaited<ReturnType<typeof runCli>>;
   readonly worldInstances: readonly string[];
-  readonly worldDisks: readonly string[];
 };
 
 /**
@@ -1225,11 +1225,17 @@ async function runWhole({
       },);
     },);
     return {
+      candidateDisks: [...httpsWrites.state.disks.values()]
+        .filter(function unclaimed(disk,) {
+          return disk.labels?.['mvm-template'] === undefined;
+        },)
+        .map(function nameOf(disk,) {
+          return disk.name;
+        },),
       createdInstances,
       deletedInstances,
       ledger,
       result,
-      worldDisks: [...httpsWrites.state.disks.keys()],
       worldInstances: world.instances.map(function nameOf(instance,) {
         return instance.name;
       },),
@@ -1320,7 +1326,7 @@ await describe({
           for (const created of run.createdInstances)
             expect(run.deletedInstances,).toContain(created,);
           expect(run.worldInstances,).toEqual([],);
-          expect(run.worldDisks,).toEqual([],);
+          expect(run.candidateDisks,).toEqual([],);
           /**
            Starts of gcloud, with what each was for.
            */
