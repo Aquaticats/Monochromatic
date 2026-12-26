@@ -897,7 +897,7 @@ async function answerList({
   /**
    How this call's list arrives, taken from the world as it stands.
    */
-  const arrival = await changeWorld(function takeArrival(current,) {
+  const arrival = await changeWorld<StandInListArrival | typeof NO_LIST_ARRIVAL>(function takeArrival(current,) {
     /**
      This call's planned arrival, when one stands.
      */
@@ -2017,7 +2017,7 @@ async function createInstance({
   /**
    Family-quota entry this attempt matches, when one is still refusing.
    */
-  const familyRefusal = await changeWorld(function takeFamilyQuotaRefusal(current,) {
+  const familyRefusal = await changeWorld<StandInFamilyQuotaRefusal | typeof NO_FAMILY_REFUSAL>(function takeFamilyQuotaRefusal(current,) {
     /**
      Matching entry in the current world, before it counts down.
      */
