@@ -97,14 +97,14 @@ async function runDiskStep(
       folder,
     );
     paths.push(path,);
-    if (present.includes(folder,)) {
-      await mkdir(
-        path,
-        { recursive: true, },
-      );
-      presentPaths.push(path,);
-    }
+    if (present.includes(folder,)) presentPaths.push(path,);
   }
+  await Promise.all(presentPaths.map(function makeFolder(path: string,) {
+    return mkdir(
+      path,
+      { recursive: true, },
+    );
+  },),);
   await writeRecorder({
     fixture,
     name: 'sudo',

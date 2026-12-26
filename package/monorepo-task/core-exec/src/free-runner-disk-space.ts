@@ -14,7 +14,7 @@
  ```
  */
 
-import { existsSync, } from 'node:fs';
+import { stat, } from 'node:fs/promises';
 
 import {
   failWith,
@@ -58,10 +58,19 @@ await runStep(async function freeRunnerDiskSpace(): Promise<void> {
   }
   await printDiskUse();
   /**
+   What looking each named folder up left, so a folder this machine lacks is left out.
+   */
+  const presence = await Promise.allSettled(folders.map(function lookUp(folder: string,) {
+    return stat(folder,);
+  },),);
+  /**
    The named folders this machine has, which are the ones it can remove.
    */
-  const present = folders.filter(function presentOnThisMachine(folder: string,): boolean {
-    return existsSync(folder,);
+  const present = folders.filter(function presentOnThisMachine(
+    _folder,
+    at,
+  ): boolean {
+    return presence[at]?.status === 'fulfilled';
   },);
   for (const folder of folders) {
     if (!present.includes(folder,)) say(`free-runner-disk-space: ${folder} is not on this machine, so it is left alone.`,);
