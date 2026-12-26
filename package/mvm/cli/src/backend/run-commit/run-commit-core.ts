@@ -94,9 +94,6 @@ export async function runCommitWithPorts({
     tag: logName,
     l,
   },);
-  /**
-   Local preflight, names, result targets and guest script.
-   */
   if ((typeof validateName) !== 'function') throw new TypeError('run-commit needs a name validator',);
   /**
    Local preflight, names, result targets and guest script.
@@ -105,12 +102,10 @@ export async function runCommitWithPorts({
     args,
     root,
   },);
-  /**
-   Locks held for this worktree's template name and yesterday's, so a sweep sees either name held.
-   */
-  await using _machineLocks = await acquireRunCommitLocks({
-    names: (plan.legacyTemplateName === undefined) ? [plan.templateName,] : [plan.templateName, plan.legacyTemplateName,],
-  },);
+  const lockNames = [plan.templateName,];
+  if (plan.legacyTemplateName !== undefined) lockNames.push(plan.legacyTemplateName,);
+  /** Locks held for this worktree's template and yesterday's names. */
+  await using _machineLocks = await acquireRunCommitLocks({ names: lockNames, },);
   /**
    Job identity the run's record belongs to and arguments every attempt reads:
    the recorded choice's numbers when the caller named neither and this provider

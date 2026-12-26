@@ -554,11 +554,6 @@ export async function isRunCommitLockHeld({
  @returns the held locks as one async disposable
 
  @throws RunCommitMachineBusyError when one name is already held
-
- @example
- ```ts
- await using _locks = await acquireRunCommitLocks({ names: ['fix-lint', 'wt-0123456789ab'] });
- ```
  */
 export async function acquireRunCommitLocks({ names }: { readonly names: readonly string[]; },): Promise<AsyncDisposable> {
   /**
