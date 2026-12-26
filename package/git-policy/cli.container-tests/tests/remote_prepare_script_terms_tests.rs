@@ -11,6 +11,7 @@ use script_support::repository_root;
 
 use git_policy_cli_container_tests::container_image_containerfile::TestContainerfileInput;
 use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
+use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::*;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
@@ -456,8 +457,9 @@ fn containerfile_states_the_pid_namespace_controls_ran_elsewhere() {
 ///
 /// The checks run Cargo offline,
 /// so a fresh machine without those crates fails them all.
-/// The crates are read from the package's own `test.unit` target,
-/// so a crate added there and not to the list fails here.
+/// The crates are the packages every recorded check names,
+/// and every `test` target of the package's own `test.unit` target is a recorded check,
+/// so a check added later fails here when its crate is not downloaded.
 #[test]
 fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
     let build: String = fs::read_to_string(repository_root().join("package/git-policy/cli/BUILD"))
@@ -466,18 +468,35 @@ fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
         .split("\n)\n")
         .find(|block| return block.contains("name=\"test.unit\""))
         .expect("the package has the target test.unit");
-    let mut wanted: Vec<String> = target
+    let test_unit_tests: Vec<String> = target
         .split("\"//package/git-policy/")
         .skip(1)
         .filter_map(|rest| return rest.split_once(":test\"").map(|(name, _)| return name))
-        .map(|name| return format!("package/git-policy/{name}/Cargo.toml"))
+        .map(|name| return format!("//package/git-policy/{name}:test"))
         .collect();
     assert!(
-        !wanted.is_empty(),
+        !test_unit_tests.is_empty(),
         "test.unit names the crates it tests: {target}"
     );
-    wanted.push(String::from("package/git-policy/cli/Cargo.toml"));
+    for task in test_unit_tests {
+        assert!(
+            RECORDED_CHECK_TASKS.contains(&task.as_str()),
+            "test.unit target {task} is not a recorded check"
+        );
+    }
+    let mut wanted: Vec<String> = RECORDED_CHECK_TASKS
+        .iter()
+        .map(|task| {
+            let (path, _target) = task
+                .strip_prefix("//")
+                .expect("a recorded check starts with //")
+                .split_once(':')
+                .expect("a recorded check names a target");
+            return format!("package/{path}/Cargo.toml");
+        })
+        .collect();
     wanted.sort();
+    wanted.dedup();
     let mut listed: Vec<String> = RENTED_CHECK_CRATE_MANIFESTS
         .iter()
         .map(|path| return (*path).to_owned())

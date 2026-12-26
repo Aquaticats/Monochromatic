@@ -119,19 +119,21 @@ pub use crate::gate_verdict_constants::RECORDED_CHECK_TASKS as RENTED_GATE_CHECK
 /// Why:
 ///  The checks run Cargo offline,
 ///  so a fresh machine has to hold every crate those manifests lock before the first check starts.
-///  `lint.types` checks the wrapper itself and its fuzz package,
+///  `lint.types` checks the wrapper itself,
+///  its fuzz package and its bench package,
 ///  and the `test` targets run the tests of the other crates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const RENTED_CHECK_CRATE_MANIFESTS = ['package/git-policy/cli/Cargo.toml', 'package/git-policy/cli.container-tests/Cargo.toml'];
 /// ```
-pub const RENTED_CHECK_CRATE_MANIFESTS: [&str; 5] = [
+pub const RENTED_CHECK_CRATE_MANIFESTS: [&str; 6] = [
     "package/git-policy/cli/Cargo.toml",
     "package/git-policy/cli.container-tests/Cargo.toml",
     "package/git-policy/cli.e2e/Cargo.toml",
     "package/git-policy/cli.mutation/Cargo.toml",
     "package/git-policy/cli.fuzz/Cargo.toml",
+    "package/git-policy/cli.bench/Cargo.toml",
 ];
 
 /// What:

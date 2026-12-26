@@ -409,12 +409,6 @@ fn checks_script_with(
     // The crates are fetched beside the install of the Node packages: neither needs the other.
     let mut fetch: Vec<String> = vec![format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR))];
     fetch.extend(check_crates_lines_of());
-    // Beside a gate the checks' machine also fetches what the gate's own machine fetches for the fuzz crate.
-    if beside_a_gate {
-        fetch.push(line_as_the_account(
-            "cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml",
-        ));
-    }
     lines.extend(step_beside_lines_of("cargo-fetch", fetch));
     lines.push(format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)));
     lines.extend(step_here_lines_of(

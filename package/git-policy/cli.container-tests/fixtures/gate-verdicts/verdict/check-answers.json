@@ -783,7 +783,9 @@
           "//package/git-policy/cli.container-tests:test: was not started",
           "//package/git-policy/cli.e2e:test: was not started",
           "//package/git-policy/cli.mutation:test: was not started",
-          "//package/git-policy/cli:lint.types: was not started"
+          "//package/git-policy/cli:lint.types: was not started",
+          "//package/git-policy/cli.fuzz:lint.types: was not started",
+          "//package/git-policy/cli.bench:lint.types: was not started"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 0
@@ -831,7 +833,9 @@
           "//package/git-policy/cli.container-tests:test: was not started",
           "//package/git-policy/cli.e2e:test: was not started",
           "//package/git-policy/cli.mutation:test: was not started",
-          "//package/git-policy/cli:lint.types: was not started"
+          "//package/git-policy/cli:lint.types: was not started",
+          "//package/git-policy/cli.fuzz:lint.types: was not started",
+          "//package/git-policy/cli.bench:lint.types: was not started"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 0
