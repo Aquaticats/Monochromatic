@@ -39,10 +39,6 @@ export function windowsGuestFirmwareCopyScript(): string {
   return `if ${guard}; then
   firmware='${quoted}'
   if [ ! -f "$folder/edk2-aarch64-code.fd" ]; then
-    if ! cp "$firmware" "$folder/edk2-aarch64-code.fd" 2>/dev/null; then
-      echo "the Windows guest start needs an uncompressed firmware copy, but copying $firmware (APFS compressed in UTM's app bundle) into $folder failed" >&2
-      exit 1
-    fi
   fi
   if [ ! -f "$folder/edk2-aarch64-code.fd" ]; then
     echo "the Windows guest start needs an uncompressed firmware copy, but $firmware (APFS compressed in UTM's app bundle) is missing in $folder" >&2
