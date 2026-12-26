@@ -55,15 +55,17 @@ class ScanOutcome(
     /** Whether [complete] or [close] has already released the ingest. */
     private val released = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    /** Gives Search the tracks that no publication carried and shuts the ingest's worker thread down. */
-    fun complete() {
+    /** Gives Search the tracks no publication carried and shuts the ingest's worker thread down, off the caller. */
+    suspend fun complete() {
         /** The complete library to hand to Search, or return when the scan disagreed. */
         val built = final ?: return
         if (released.get()) {
             return
         }
-        ingest.complete(built)
-        released.set(true)
+        withContext(Dispatchers.Default) {
+            ingest.complete(built)
+            released.set(true)
+        }
     }
 
     /** Cancels the ingest's worker thread when [complete] did not run. */

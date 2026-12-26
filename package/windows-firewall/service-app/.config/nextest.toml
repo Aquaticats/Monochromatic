@@ -5,10 +5,35 @@
 # These tests set the rights of the folder `C:\wfwc-review-tests` once per process,
 # and Windows then passes them on to every folder below,
 # also to one whose rights another test is just checking.
+# The speed test starts the service on the real read pipe,
+# and one pipe test starts a stand-in server on that same pipe for its whole process.
+# The growth test measures processor time, so another timed test beside it would skew its turns.
 [test-groups]
 one-change-of-folder-rights-at-a-time = { max-threads = 1 }
+one-use-of-the-read-pipe-at-a-time = { max-threads = 1 }
+one-growth-measurement-at-a-time = { max-threads = 1 }
 
 [[profile.default.overrides]]
 platform = 'cfg(windows)'
 filter = 'test(/^win::(acl|takeover_record)::/)'
 test-group = 'one-change-of-folder-rights-at-a-time'
+
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'test(/^win::pipe::tests::forty_silent_clients_do_not_lock_others_out$/)'
+test-group = 'one-use-of-the-read-pipe-at-a-time'
+
+# The speed test prints every counted turn's processor cycles, so a reader of the log can set its bound again
+# (doc/troubleshooting/nextest-hides-a-passing-tests-output.md).
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'binary(how_fast_the_wfwc_service_answers)'
+test-group = 'one-use-of-the-read-pipe-at-a-time'
+success-output = 'immediate'
+
+# The growth test prints its measured ratios, so a reader of a passing log can see what it timed.
+[[profile.default.overrides]]
+platform = 'cfg(unix)'
+filter = 'binary(time_grows_with_rules_and_programs)'
+test-group = 'one-growth-measurement-at-a-time'
+success-output = 'immediate'

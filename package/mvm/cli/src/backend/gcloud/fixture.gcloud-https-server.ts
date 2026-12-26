@@ -46,10 +46,11 @@ export type RunningServer = AsyncDisposable & {
    */
   readonly apiUrl: string;
   /**
-   Requests received so far, method, path and query.
+   Requests received so far, method, path, query and parsed JSON body.
    */
   readonly requests: readonly {
     readonly authorization: string;
+    readonly body?: unknown;
     readonly method: string;
     readonly query: string;
     readonly path: string;
@@ -104,6 +105,7 @@ export async function startGcloudHttpsServer(handler: GcloudHttpsHandler,): Prom
    */
   const requests: {
     authorization: string;
+    body?: unknown;
     method: string;
     query: string;
     path: string;
@@ -122,19 +124,59 @@ export async function startGcloudHttpsServer(handler: GcloudHttpsHandler,): Prom
       request.url ?? '/',
       'http://127.0.0.1',
     );
-    requests.push({
+    /**
+     Entry recorded for this request, with its body filled in once read.
+     */
+    const entry: {
+      authorization: string;
+      body?: unknown;
+      method: string;
+      query: string;
+      path: string;
+    } = {
       authorization: ((typeof request.headers
         .authorization) === 'string') ? request.headers
           .authorization : '',
       method: request.method ?? '',
       path: url.pathname,
       query: url.search,
-    },);
-    void Promise.resolve(handler(
-      request,
-      response,
-      url,
-    ),);
+    };
+    requests.push(entry,);
+    /**
+     Raw request body chunks.
+     */
+    const chunks: Buffer[] = [];
+    request.on(
+      'data',
+      function chunk(data: Buffer,) {
+        chunks.push(data,);
+      },
+    );
+    request.on(
+      'end',
+      function ended() {
+        /**
+         Raw body text.
+         */
+        const raw = Buffer.concat(chunks,)
+          .toString('utf8',);
+        if (raw !== '') {
+          try {
+            entry.body = JSON.parse(raw,);
+          }
+          catch (error: unknown) {
+            // A body that is not JSON stays recorded as its raw text.
+            entry.body = Error.isError(error,) ? raw : raw;
+          }
+        }
+        (request as IncomingMessage & { parsedJsonBody?: unknown; }).parsedJsonBody = entry.body;
+        void Promise.resolve(handler(
+          request,
+          response,
+          url,
+        ),);
+      },
+    );
   },);
   /**
    Promise that settles when the server listens or falls to start.
@@ -647,3 +689,12 @@ export async function withGcloudHttpsEnvironment<Result,>({
 }
 
 //endregion Fixture
+
+export {
+  createGcloudHttpsWriteStandIn,
+  type GcloudHttpsStandInFailure,
+  type GcloudHttpsStandInOperation,
+  type GcloudHttpsStandInRequest,
+  type GcloudHttpsStandInResource,
+  type GcloudHttpsWriteStandIn,
+} from './fixture.gcloud-https-write-stand-in.ts';

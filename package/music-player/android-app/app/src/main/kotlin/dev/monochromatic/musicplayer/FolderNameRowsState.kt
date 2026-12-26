@@ -35,6 +35,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.musicplayer.core.FolderNameRows
 import dev.monochromatic.musicplayer.core.RailCell
+import dev.monochromatic.musicplayer.core.SameList
 import dev.monochromatic.musicplayer.core.cellsOfFirstView
 import dev.monochromatic.musicplayer.core.lineStarts
 import kotlin.math.ceil
@@ -55,10 +56,8 @@ private const val NAMES_BETWEEN_CANCEL_CHECKS: Int = 512
 /** Log tag of the folder pane's layout. */
 private const val FOLDER_PANE_LOG_TAG: String = "MusicPlayerFolderPane"
 
-/** Everything that decides where the lines of the names list break. */
+/** Everything that decides where the lines of the names list break, but the cells themselves. */
 private data class NameRowsKey(
-    /** Letter cells and their names. */
-    val cells: List<RailCell>,
     /** Width of one line in pixels. */
     val availablePx: Int,
     /** Gap between two names on a line. */
@@ -87,6 +86,29 @@ private class LaidOutNames(
     val rows: FolderNameRows,
 )
 
+// What:     `fun sameCells(left, right)` tells whether two cells lists hold the very same cell objects.
+// Why:      reopening the pane makes a new list around the same cells, and comparing their names would read every
+//           folder name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const sameCells = (a: RailCell[], b: RailCell[]) => a.length === b.length && a.every((c, i) => c === b[i]);
+// ```
+/** Whether [left] and [right] hold the same cells, without looking at any name. */
+private fun sameCells(left: List<RailCell>, right: List<RailCell>): Boolean =
+    left.size == right.size && left.indices.all { at -> left[at] === right[at] }
+
+// What:     `fun LaidOutNames.matches(key, cells)` tells whether these rows were laid out from this key and these rows.
+// Why:      the cells are checked by identity, so a new list or a new library costs no name comparison.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const matches = (laid, key, cells) => laid.key === key && sameCells(laid.rows.cells, cells);
+// ```
+/** Whether this layout was made from [key] and [cells]. */
+private fun LaidOutNames.matches(key: NameRowsKey, cells: List<RailCell>): Boolean =
+    this.key == key && sameCells(rows.cells, cells)
+
 /**
  * The last rows laid out, so a picker opened again on the same library at the same size shows its names at once.
  *
@@ -97,6 +119,7 @@ private var lastLaidOut: LaidOutNames? = null
 /** Lays [key]'s names into rows, measuring each name as its drawn text does; [checkpoint] may stop it. */
 private fun layOutNames(
     key: NameRowsKey,
+    cells: List<RailCell>,
     density: Density,
     fontResolver: FontFamily.Resolver,
     standsIn: Boolean = false,
@@ -105,7 +128,7 @@ private fun layOutNames(
     /** Names measured so far. */
     var measured = 0
     /** First name of each line, for each cell. */
-    val starts: List<IntArray> = key.cells.map { cell ->
+    val starts: List<IntArray> = cells.map { cell ->
         lineStarts(
             count = cell.names.size,
             widthAt = { at ->
@@ -132,7 +155,7 @@ private fun layOutNames(
             spacingPx = key.spacingPx,
         )
     }
-    return FolderNameRows(cells = key.cells, lineStartsOfCell = starts, standsIn = standsIn)
+    return FolderNameRows(cells = cells, lineStartsOfCell = starts, standsIn = standsIn)
 }
 
 // What:     `@Composable` marks a function that may keep state between redraws, like a React hook.
@@ -168,7 +191,6 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, ope
     /** What these rows are laid out from. */
     val key: NameRowsKey = with(density) {
         NameRowsKey(
-            cells = cells,
             availablePx = availablePx,
             spacingPx = NAME_SPACING.roundToPx(),
             minimumPx = NAME_TARGET_MIN.roundToPx(),
@@ -181,12 +203,14 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, ope
         )
     }
     /** Rows shown now, which may be older than [key] while new ones are laid out. */
-    var shown: LaidOutNames? by remember { mutableStateOf(lastLaidOut?.takeIf { last -> last.key == key }) }
+    var shown: LaidOutNames? by remember { mutableStateOf(lastLaidOut?.takeIf { last -> last.matches(key, cells) }) }
     /** Whether the library is small enough to lay out during composition. */
     val small: Boolean = remember(cells) { cells.sumOf { cell -> cell.names.size } <= NAMES_LAID_OUT_AT_ONCE }
     /** Rows of a small library, laid out now, or null when nothing has to be laid out now. */
-    val atOnce: LaidOutNames? = if (small && shown?.key != key) {
-        remember(key) { LaidOutNames(key, layOutNames(key, density, fontResolver, checkpoint = { })) }
+    val atOnce: LaidOutNames? = if (small && shown?.matches(key, cells) != true) {
+        remember(key, SameList(cells)) {
+            LaidOutNames(key, layOutNames(key, cells, density, fontResolver, checkpoint = { }))
+        }
     } else {
         null
     }
@@ -197,15 +221,15 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, ope
             lastLaidOut = atOnce
         }
     }
-    // Restarted, and the running layout cancelled, when anything in the key changes.
-    LaunchedEffect(key) {
-        if (!small && shown?.key != key) {
+    // Restarted, and the running layout cancelled, when anything in the key or the cells changes.
+    LaunchedEffect(key, SameList(cells)) {
+        if (!small && shown?.matches(key, cells) != true) {
             /** When the layout began. */
             val began: Long = SystemClock.elapsedRealtime()
             // `withContext(Dispatchers.Default)` runs the block on a worker thread and waits for it.
             /** Rows of the whole library. */
             val rows: FolderNameRows = withContext(Dispatchers.Default) {
-                layOutNames(key, density, fontResolver, checkpoint = { ensureActive() })
+                layOutNames(key, cells, density, fontResolver, checkpoint = { ensureActive() })
             }
             Log.i(
                 FOLDER_PANE_LOG_TAG,
@@ -218,14 +242,15 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, ope
             lastLaidOut = built
         }
     }
-    return (atOnce ?: shown)?.rows ?: remember(key, openingKey) {
+    return (atOnce ?: shown)?.rows ?: remember(key, openingKey, SameList(cells)) {
         /** Position of the cell the view opens at. */
         val from: Int = cells.indexOfFirst { cell -> cell.key == openingKey }.coerceAtLeast(0)
         /** When this layout began. */
         val began: Long = SystemClock.elapsedRealtime()
         /** Rows of the first view. */
         val first: FolderNameRows = layOutNames(
-            key.copy(cells = cellsOfFirstView(cells = cells, from = from, most = NAMES_LAID_OUT_AT_ONCE)),
+            key,
+            cellsOfFirstView(cells = cells, from = from, most = NAMES_LAID_OUT_AT_ONCE),
             density,
             fontResolver,
             standsIn = true,

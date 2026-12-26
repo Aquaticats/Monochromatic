@@ -6,7 +6,12 @@
 /// Borrowed and owned filesystem path types.
 use std::path::{Path, PathBuf};
 /// Child process handle and command builder for the FFmpeg child.
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
+/// The FFmpeg child process and its stop.
+#[path = "decode_he_aac_process.rs"]
+mod process;
+/// Import the child process owner.
+use process::Process;
 
 /// Audio codec identifiers and AAC profile constants from Symphonia.
 use symphonia::core::codecs::audio::well_known::{
@@ -197,33 +202,6 @@ impl Input {
             wav,
             process,
         });
-    }
-}
-
-/// Own the child even while its first packet is being validated.
-/// Close on track change,
-/// error and quit.
-struct Process(
-    /// The spawned FFmpeg child process.
-    Child,
-    /// Counted until the program is ended and collected.
-    #[allow(dead_code, reason = "held only for what dropping it does")]
-    crate::files_on_the_drive::OpenOnTheDrive,
-);
-
-/// Stop and reap the FFmpeg child when playback releases it.
-impl Drop for Process {
-    /// Stops and reaps FFmpeg unless it already exited.
-    fn drop(&mut self) {
-        if let Ok(Some(_)) = self.0.try_wait() {
-            return;
-        }
-        if let Err(error) = self.0.kill() {
-            tracing::debug!(%error, "FFmpeg exited while stopping playback");
-        }
-        if let Err(error) = self.0.wait() {
-            tracing::warn!(%error, "could not collect the FFmpeg exit status");
-        }
     }
 }
 

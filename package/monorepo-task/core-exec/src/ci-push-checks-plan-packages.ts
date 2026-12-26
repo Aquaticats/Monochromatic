@@ -257,6 +257,8 @@ export function packagePlannerOf({
           ...run,
           ...rootImpact,
           ...jobFiles,
+          headCommit,
+          textAt,
           ...(lintedFolders === undefined
             ? {}
             : {
@@ -282,6 +284,8 @@ export function packagePlannerOf({
           ...rootImpact,
           ...jobFiles,
           cargoFolders,
+          headCommit,
+          textAt,
         },);
       },
       matrixOf: closureShardMatrixOf,
