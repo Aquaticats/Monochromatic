@@ -157,20 +157,26 @@ async function sendDeleteOrPatch({
       .labels,) ? current.value
         .labels : {};
     /**
-     Response of the label patch.
+     Fingerprint the disk's current labels carry, for optimistic locking.
+     */
+    const labelFingerprint = ((typeof current.value.labelFingerprint) === 'string')
+      ? current.value.labelFingerprint
+      : '';
+    /**
+     Response of setting the labels.
      */
     const sent = await sendWrite({
       body: JSON.stringify({
+        labelFingerprint,
         labels: {
           ...existing,
           ...write.labels,
         },
-        name: write.name,
       },),
       context,
       label,
-      method: 'PATCH',
-      path: resourcePath,
+      method: 'POST',
+      path: `${resourcePath}/setLabels`,
       ...((requestId === undefined) ? {} : { requestId, }),
     },);
     if ('answer' in sent)
