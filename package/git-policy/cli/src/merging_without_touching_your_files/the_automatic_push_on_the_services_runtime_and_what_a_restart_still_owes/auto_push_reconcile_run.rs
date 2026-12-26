@@ -241,29 +241,21 @@ impl Reconciling {
         if !self.plan.explicit {
             let second = run_query_awaiting(
                 &self.git,
-                &argv(&[
-                    "rev-parse",
-                    "--verify",
-                    "--quiet",
-                    &format!("{local}^2"),
-                ]),
+                &argv(&["rev-parse", "--verify", "--quiet", &format!("{local}^2")]),
             )
             .await?;
             let first = run_query_awaiting(
                 &self.git,
-                &argv(&[
-                    "rev-parse",
-                    "--verify",
-                    "--quiet",
-                    &format!("{local}^1"),
-                ]),
+                &argv(&["rev-parse", "--verify", "--quiet", &format!("{local}^1")]),
             )
             .await?;
             if second.code == Some(0) && first.code == Some(0) {
-                let second_tip: String =
-                    String::from_utf8_lossy(second.stdout.as_slice()).trim().to_owned();
-                let first_tip: String =
-                    String::from_utf8_lossy(first.stdout.as_slice()).trim().to_owned();
+                let second_tip: String = String::from_utf8_lossy(second.stdout.as_slice())
+                    .trim()
+                    .to_owned();
+                let first_tip: String = String::from_utf8_lossy(first.stdout.as_slice())
+                    .trim()
+                    .to_owned();
                 local_merge_in_remote =
                     is_ancestor_awaiting(&self.git, &first_tip, &remote_tip).await? == Some(true)
                         && is_ancestor_awaiting(&self.git, &second_tip, &remote_tip).await?
