@@ -303,6 +303,21 @@ export type PackageTestExemption = {
 };
 
 /**
+ What a check knows of the ways its job treats packages, their costs and the packages to choose from.
+ */
+export type SampleProfile = {
+  readonly allWays?: readonly string[];
+  readonly waysOf?: (folder: string,) => readonly string[];
+  readonly costOf?: (folder: string,) => number;
+  readonly candidates?: Iterable<string>;
+  readonly runs?: string;
+  /**
+   What a sample item is called in a reason line, `package` unless the check samples crates.
+   */
+  readonly counted?: string;
+};
+
+/**
  What the package tests check can type check and test, what it leaves alone and what every package's test declares.
  */
 export type TestablePackages = {
@@ -327,6 +342,14 @@ export type TestablePackages = {
    every package. Empty until the plan reads them from the commit.
    */
   readonly jobFiles: readonly string[];
+  /**
+   The test kinds of each package that holds suites.
+   */
+  readonly suiteKinds?: ReadonlyMap<string, readonly string[]>;
+  /**
+   What the check knows of its ways when a job program changes, or nothing to sample package tests.
+   */
+  readonly sampleProfile?: SampleProfile;
   /**
    Reads the file import graph of one commit, when the plan supplies it.
    */

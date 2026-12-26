@@ -2630,8 +2630,9 @@ its Pants settings and workspace install files,
 the root `oxlint.config.ts` and `.eslintignore`,
 the shared Oxlint configuration package and its rolldown build configuration,
 the plugin packages and the workspace packages their sources import,
-the TypeScript configuration packages,
-and the task folder whose job files `ci-push-checks-job-files-as-shared-inputs.ts` finds.
+the TypeScript configuration packages.
+A file the job runs selects core-exec and the package of each build way with the fewest files;
+the reason names it.
 The two lock files and every changed `package.json` are read by their content:
 a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
 a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed,
@@ -3244,10 +3245,12 @@ over the packages with browser or end-to-end tests:
   or through a relative path its `tsconfig.json` names.
 - A package whose build targets declare they read a changed file.
 - Every package the record names red.
-- Every package when an input all suites share changes:
+- The suites the push reaches and one suite for each test kind,
+  the suite with the least measured time,
+  when a file the job runs changes;
+  the plan's reason line names the changed program and how many packages the sample adds.
+- Every suite when an input all suites share changes:
   what selects every package for the package tests check,
-  the programs the job runs under `package/monorepo-task/`,
-  as "A change under `package/monorepo-task/`" says,
   `playwright.Dockerfile`,
   `playwright.browser.config.ts`,
   `playwright.e2e.config.ts`,
@@ -3495,15 +3498,27 @@ so not covered:
   A red crate the tree no longer holds is let go,
   because its step could only fail on it for ever.
 - A crate whose `rust-windows-clippy` or `rust-macos-clippy` entry changed.
+- One crate for each way the job treats crates when its own program,
+  a composite action it uses,
+  or the lines of its job in `push-checks.yml` changed:
+  plain crates,
+  crates needing Ubuntu packages,
+  crates with a build prerequisite,
+  and crates with a Windows Clippy target,
+  with the least measured time of each way
+  (`src/ci-push-checks-rust-sample.ts`).
+  The plan's reason line names the changed program and says how many crates the sample adds.
 - Every crate when a change reaches them all:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
+  the Rust toolchain action and `rust-toolchain-setup.ts`,
+  the programs that decide which code other systems get,
   the `rust` or `zig` row of `chromapm.lock.json`,
-  the setup actions the job uses
-  and the job's own programs
-  (`ci-push-checks-rust-lint-inputs.data.ts`).
+  and the lists read by their entries
+  (`ci-push-checks-rust-lint-inputs.data.ts`,
+  `src/rust-ubuntu-packages.ts` among them).
 
-A change to the workflow or to another program of this package selects nothing,
+A change to the workflow outside this job's lines or to another program of this package selects nothing,
 by the same reasoning the Android app check narrows its inputs with:
 it cannot change a crate,
 and the daily run lints every crate whatever changed.
@@ -3602,15 +3617,28 @@ and `package/git-policy/cli` its own crate's under `native.test.*`.
   The window test of a crate that has one counts too,
   so a change of `package/nested-wayland-session/cli` selects every such crate.
 - Every crate the record names red.
+- One crate for each way the job treats crates when its own program,
+  a composite action it uses,
+  or the lines of its job in `push-checks.yml` changed:
+  plain crates,
+  crates with a window test,
+  crates needing Ubuntu packages,
+  crates with a build prerequisite,
+  and each kind of runner need a crate names
+  (`src/ci-push-checks-rust-sample.ts`).
+  The plan's reason line names the changed program and says how many crates the sample adds.
+- A crate a changed entry of a list names
+  (`ci-push-checks-package-list-changes.ts`,
+  `src/rust-ubuntu-packages.ts` and the runner needs among them).
 - Every crate when `.cargo/` or `pants.toml` changes,
+  the Rust toolchain action or `rust-toolchain-setup.ts` changes,
   or when `chromapm.lock.json` moves the compiler,
   cargo-nextest or Pants.
   A tool only some crates name,
   such as zig,
   selects those crates when it moves.
 
-A change to a workflow,
-to an action or to a lint or format setting selects no crate.
+A change to a workflow outside this job's lines or to a lint or format setting selects no crate.
 
 Replayed over the 5,067 first-parent commits of `main` in the 14 days before 2026-12-24T18:49-05:00,
 2,625 selected no crate,
@@ -4068,8 +4096,7 @@ and the plan writes the package list and shard matrix into the plan job's output
 #### What a push selects
 
 `src/ci-push-checks-closure-rust-inputs.data.ts` names the paths whose change selects every Rust package:
-the workflow that defines the job and the two composite actions it uses,
-the task folder whose job programs `src/ci-push-checks-job-files-as-shared-inputs.ts` reads from the commit,
+the Rust toolchain composite action and `rust-toolchain-setup.ts`,
 `.cargo/config.toml`,
 `.gitignore` and `monochromatic-lint.config.jsonc`,
 the rule library's manifest,
@@ -4077,6 +4104,16 @@ lock,
 toolchain file,
 Cargo configuration and the source files compiled into its cdylib,
 and the root `BUILD` only as the fallback a plan without its content reader keeps.
+A change to the job's own program,
+of a composite action it uses,
+or of its lines in `push-checks.yml` selects the crate sample instead:
+plain crates,
+crates needing Ubuntu packages,
+and crates prepared before the check,
+with the least measured time of each way
+(`src/ci-push-checks-rust-sample.ts`),
+and the plan's reason line names the changed program and says how many crates the sample adds.
+A change of an entry in `src/rust-ubuntu-packages.ts` selects the crate that entry names.
 A change to another workflow or action,
 to a root file no step reads (`pnpm-lock.yaml`,
 `sandbox-deps.json`,
@@ -5673,10 +5710,16 @@ no review by another vendor has read it.
 
 `package/monorepo-task/` is a shared input of the plan.
 The closure rule,
+Rust lint,
+Rust tests,
 Oxlint package and browser tests checks judge it more closely,
 because most changes there touch a program their jobs never run,
 a release or a publication among them,
-and a check that selects everything holds several runners for an hour:
+and a check that selects everything holds several runners for an hour.
+The closure rule,
+Rust lint and Rust tests checks select the crate sample described under their sections
+when one of their job's files changes;
+the Oxlint package and browser tests checks still select everything.
 
 - A file of the folder that the job runs still selects everything:
   the programs of its steps and composite actions,
@@ -5727,9 +5770,8 @@ and a changed layout block of `monochromatic-lint.config.jsonc` counts only for 
 package;
 a file that cannot be read or compared counts whole,
 as `src/ci-push-checks-fixed-check-coverage.ts` decides.
-`rust-tests` does not name `rust-ubuntu-packages.ts` as a shared input,
-so its selection is unchanged;
-`rust-lint` reads it by entries through the same comparison.
+`rust-tests` and `rust-lint` read `rust-ubuntu-packages.ts` and the runner needs by their entries
+through the same comparison when a job file loads them.
 The closure rule reads only the configuration blocks that set `rust/avoidable-closure`,
 so a renamed layout block selects no crate.
 
@@ -5796,8 +5838,9 @@ What it reads is the union of three things:
   `closure-rust` reads its own shared inputs,
   `package-tests` reads the workflows,
   the actions and the two lock files more closely (see "The package tests check"),
-  and `rust-lint` reads its own shared inputs (see "The Rust lint check").
-  `rust-tests` selects no crate for them
+  and `rust-lint` reads its own shared inputs and the crate sample (see "The Rust lint check").
+  `rust-tests` reads its own shared inputs,
+  the crate sample and the lists by their entries
   (see "The Rust tests check").
 
 A changed `package.json` whose two texts differ only in their top-level `version` value and a changed `CHANGELOG.md`
