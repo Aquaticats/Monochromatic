@@ -101,6 +101,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     set_aside_folder,
     set_aside_name,
     still_the_judged_file,
+    still_the_judged_file_on,
 };
 
 /// What every reason of a scan begins with when one process's descriptors were refused,
@@ -148,7 +149,12 @@ pub(crate) fn own_descriptors_of(
             Ok(opened) if opened.device == device && opened.inode == inode => {
                 // Only a descriptor that names this very file has its record read.
                 let record_path: String = format!("/proc/self/fdinfo/{number}");
-                if let Ok(record) = std::fs::read_to_string(record_path.as_str())
+                let record: Result<String, std::io::Error> =
+                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
+                        Path::new(record_path.as_str()),
+                        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_record::RECORD_BYTES_AT_MOST as u64,
+                    );
+                if let Ok(record) = record
                     && monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
                         record.as_str(),
                     )
@@ -448,7 +454,14 @@ fn remove_when(
     // A control reaches a kill between the judgement and the rename.
     reach("unheld-judged");
     // The file must still be the one that was opened and judged: inode, size, change time and modification time.
-    if !still_the_judged_file(lock.as_path(), &opened) {
+    // A name that is gone belongs to a removal that went before this one, so the placement is worth another try;
+    //  a name that holds another file is that file's and keeps it.
+    let on_path: std::fs::Metadata = match std::fs::symlink_metadata(lock.as_path()) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
+        Err(_) => return Unheld::Kept,
+    };
+    if !still_the_judged_file_on(&on_path, &opened) {
         return Unheld::Kept;
     }
     // The proof is journaled before the removal, so a removal that is then cut short still has its reason on record.

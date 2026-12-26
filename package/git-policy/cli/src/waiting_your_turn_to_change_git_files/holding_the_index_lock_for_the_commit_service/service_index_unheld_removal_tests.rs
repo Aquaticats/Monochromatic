@@ -1223,7 +1223,7 @@ fn two_processes_that_judge_one_dead_lock_at_once_remove_it_once() {
         "{}::two_processes_that_judge_one_dead_lock_at_once_remove_it_once",
         module_path!()
             .split_once("::")
-            .map_or(module_path!(), |(_, rest)| rest)
+            .map_or(module_path!(), |(_, rest)| return rest)
     );
     let mut threads: Vec<std::thread::JoinHandle<()>> = Vec::new();
     for who in ["one", "two"] {
