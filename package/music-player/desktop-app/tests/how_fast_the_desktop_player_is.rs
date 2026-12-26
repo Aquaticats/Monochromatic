@@ -34,10 +34,7 @@ use crate::desktop_player_speed_fixtures::{
 };
 
 /// Import the judge of counted turns.
-use monochromatic_speed_comparison_in_turns::judging_the_turns::{
-    Verdict,
-    judge,
-};
+use monochromatic_speed_comparison_in_turns::judging_the_turns::judge;
 
 /// The type of the test's disposable folders.
 use monochromatic_nested_wayland_session_starting_a_program_in_a_test as headless;
@@ -78,6 +75,135 @@ const SLOWEST_ALLOWED_RATIO: f64 = 1.25;
 /// Why:
 /// The same limit the async-prompt speed test uses for its two shells with one program.
 const MOST_CONTROL_SPREAD: f64 = 1.15;
+
+/// What:
+/// One frame of a 60 Hz screen,
+/// in milliseconds.
+/// Why:
+/// A person does not notice a difference below one frame of a 60 Hz screen,
+/// so a measure within one frame more than the last release is fine whatever the ratio says,
+/// and a control whose own arms differ by at most one frame says something whatever the ratio says.
+const ONE_FRAME_MILLISECONDS: f64 = 1000.0 / 60.0;
+
+/// Which of the two bounds decided a measure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DecidedBy {
+    /// The one-frame allowance alone accepted it.
+    OneFrame,
+    /// The ratio bound alone accepted it.
+    Ratio,
+    /// Both bounds refused it.
+    Both,
+}
+
+/// What the desktop player's speed test says about one measure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SpeedVerdict {
+    /// The build is within its bounds,
+    /// decided by the named bound.
+    Within(DecidedBy),
+    /// The build is over both bounds.
+    Over(DecidedBy),
+    /// The control differed by more than one frame or a time was not measurable.
+    SaysNothing,
+}
+
+/// What one measure of a run came to.
+#[derive(Clone, Copy, Debug)]
+struct MeasureVerdict {
+    /// Whether the build passed,
+    /// failed or the run learned nothing.
+    verdict: SpeedVerdict,
+    /// The subject's figure divided by the control's.
+    ratio: f64,
+    /// The subject's figure in milliseconds.
+    subject_milliseconds: f64,
+    /// The control's figure in milliseconds.
+    control_milliseconds: f64,
+    /// The difference between the slowest and quickest control arm,
+    /// in milliseconds.
+    control_difference_milliseconds: f64,
+}
+
+impl MeasureVerdict {
+    /// Prints one line saying what decided the measure and stops the test unless it is within.
+    fn expect_within(
+        &self,
+        what: &str,
+    ) {
+        let decision: &str = match self.verdict {
+            SpeedVerdict::Within(DecidedBy::OneFrame) => "within, the one-frame allowance decided",
+            SpeedVerdict::Within(DecidedBy::Ratio) => "within, the ratio bound decided",
+            SpeedVerdict::Over(DecidedBy::Both) => {
+                "over, both the one-frame allowance and the ratio bound decided"
+            }
+            SpeedVerdict::Over(_) => "over",
+            SpeedVerdict::SaysNothing => {
+                "says nothing, the control differs by more than one frame or a time was not measurable"
+            }
+        };
+        println!(
+            "SPEED music-player | {what} | {decision} | ratio {:.3} | subject {:.2} ms against control {:.2} ms | one frame {:.2} ms | control arms differ {:.2} ms",
+            self.ratio,
+            self.subject_milliseconds,
+            self.control_milliseconds,
+            ONE_FRAME_MILLISECONDS,
+            self.control_difference_milliseconds,
+        );
+        assert!(
+            self.verdict != SpeedVerdict::SaysNothing,
+            "{what}: this run says nothing about it; run it again"
+        );
+        assert!(
+            matches!(self.verdict, SpeedVerdict::Within(_)),
+            "{what}: it is over its speed bound"
+        );
+    }
+}
+
+/// What:
+/// Judges one measure with the one-frame allowance beside the ratio bounds.
+/// Why:
+/// A difference below one frame is not something a person notices,
+/// and the shared crate's bounds are ratios for programs that have no screen.
+fn judge_with_one_frame(
+    turns: &Turns,
+    measure: usize,
+    which: &WhichArms,
+) -> MeasureVerdict {
+    let judgement = judge(turns, measure, which, limits());
+    let figure = Figure::Middle;
+    let mut quickest: f64 = f64::INFINITY;
+    let mut slowest: f64 = 0.0;
+    for arm in &which.control {
+        let milliseconds: f64 = figure.of(&turns.of(*arm, measure));
+        quickest = quickest.min(milliseconds);
+        slowest = slowest.max(milliseconds);
+    }
+    let control_difference_milliseconds: f64 = slowest - quickest;
+    let measured: bool = quickest > 0.0 && judgement.subject_milliseconds > 0.0;
+    let control_differs_too_much: bool = judgement.control_spread > MOST_CONTROL_SPREAD
+        && control_difference_milliseconds > ONE_FRAME_MILLISECONDS;
+    let within_one_frame: bool =
+        judgement.subject_milliseconds - judgement.control_milliseconds <= ONE_FRAME_MILLISECONDS;
+    let within_ratio: bool = judgement.ratio <= SLOWEST_ALLOWED_RATIO;
+    let verdict: SpeedVerdict = if !measured || control_differs_too_much {
+        SpeedVerdict::SaysNothing
+    } else if within_one_frame {
+        SpeedVerdict::Within(DecidedBy::OneFrame)
+    } else if within_ratio {
+        SpeedVerdict::Within(DecidedBy::Ratio)
+    } else {
+        SpeedVerdict::Over(DecidedBy::Both)
+    };
+    return MeasureVerdict {
+        verdict,
+        ratio: judgement.ratio,
+        subject_milliseconds: judgement.subject_milliseconds,
+        control_milliseconds: judgement.control_milliseconds,
+        control_difference_milliseconds,
+    };
+}
 
 /// The program under test,
 /// built by Cargo for this integration test.
@@ -127,7 +253,7 @@ fn take_rounds_again_if_nothing_can_be_said(
     which: &WhichArms,
 ) {
     let nothing: bool = measures.iter().any(|measure| {
-        return judge(turns, *measure, which, limits()).verdict == Verdict::SaysNothing;
+        return judge_with_one_frame(turns, *measure, which).verdict == SpeedVerdict::SaysNothing;
     });
     if nothing {
         println!(
@@ -236,8 +362,99 @@ fn the_desktop_player_is_as_fast_as_the_last_release() {
             "SPEED music-player | this-build-again against this-build | {what} | ratio {:.3}",
             Figure::Middle.of(&turns.of(3, measure)) / Figure::Middle.of(&turns.of(1, measure))
         );
-        judge(&turns, measure, &which, limits()).expect_within(&format!(
+        judge_with_one_frame(&turns, measure, &which).expect_within(&format!(
             "SPEED music-player | this build against the last release | {what}"
         ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEST_FIVE_MS: f64 = 5.0;
+    const TEST_SEVEN_MS: f64 = 7.0;
+    const TEST_TWENTY_MS: f64 = 20.0;
+    const TEST_FORTY_MS: f64 = 40.0;
+    const TEST_SIX_POINT_FIVE_MS: f64 = 6.5;
+    const TEST_HUNDRED_MS: f64 = 100.0;
+    const TEST_HUNDRED_THIRTY_MS: f64 = 130.0;
+
+    struct FixedTurns {
+        measures: Vec<Vec<Duration>>,
+    }
+
+    impl TakeATurn for FixedTurns {
+        fn take_a_turn(
+            &mut self,
+            arm: usize,
+        ) -> Vec<Duration> {
+            return self.measures[arm].clone();
+        }
+    }
+
+    fn turns_of(arm_milliseconds: [f64; 4]) -> Turns {
+        let mut taker: FixedTurns = FixedTurns {
+            measures: arm_milliseconds
+                .iter()
+                .map(|milliseconds| {
+                    return vec![Duration::from_secs_f64(milliseconds / 1000.0)];
+                })
+                .collect(),
+        };
+        let mut turns: Turns = Turns::after_warm_up(&mut taker, arm_milliseconds.len(), 0);
+        turns.take_rounds(&mut taker, ROUNDS);
+        return turns;
+    }
+
+    fn sides() -> WhichArms {
+        return WhichArms {
+            subject: vec![1, 3],
+            control: vec![0, 2],
+        };
+    }
+
+    #[test]
+    fn seven_against_five_milliseconds_passes_by_one_frame() {
+        let turns: Turns = turns_of([TEST_FIVE_MS, TEST_SEVEN_MS, TEST_FIVE_MS, TEST_SEVEN_MS]);
+        let verdict: SpeedVerdict = judge_with_one_frame(&turns, 0, &sides()).verdict;
+        assert_eq!(verdict, SpeedVerdict::Within(DecidedBy::OneFrame));
+    }
+
+    #[test]
+    fn forty_against_twenty_milliseconds_is_refused() {
+        let turns: Turns = turns_of([TEST_TWENTY_MS, TEST_FORTY_MS, TEST_TWENTY_MS, TEST_FORTY_MS]);
+        assert_eq!(
+            judge_with_one_frame(&turns, 0, &sides()).verdict,
+            SpeedVerdict::Over(DecidedBy::Both)
+        );
+    }
+
+    #[test]
+    fn control_arms_within_one_frame_say_something() {
+        let turns: Turns = turns_of([
+            TEST_FIVE_MS,
+            TEST_FIVE_MS,
+            TEST_SIX_POINT_FIVE_MS,
+            TEST_FIVE_MS,
+        ]);
+        assert_ne!(
+            judge_with_one_frame(&turns, 0, &sides()).verdict,
+            SpeedVerdict::SaysNothing
+        );
+    }
+
+    #[test]
+    fn control_arms_over_one_frame_apart_say_nothing() {
+        let turns: Turns = turns_of([
+            TEST_HUNDRED_MS,
+            TEST_HUNDRED_MS,
+            TEST_HUNDRED_THIRTY_MS,
+            TEST_HUNDRED_MS,
+        ]);
+        assert_eq!(
+            judge_with_one_frame(&turns, 0, &sides()).verdict,
+            SpeedVerdict::SaysNothing
+        );
     }
 }

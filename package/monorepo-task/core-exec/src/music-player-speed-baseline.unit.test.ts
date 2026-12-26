@@ -44,7 +44,7 @@ const CURRENT_VERSION = '0.2.0';
 /**
  The release the valid list should pick.
  */
-const CHOSEN_VERSION = '0.1.21';
+const CHOSEN_VERSION = '0.1.23';
 
 /**
  The chosen release's tag.
@@ -190,7 +190,7 @@ await describe({
   name: 'music-player-speed-baseline',
   children: [
     it({
-      name: 'picks the newest published plain-version music player release other than this version',
+      name: 'picks the newest published plain-version music player release other than this version, even when marked prerelease',
       fn: async () => {
         await using fixture = await createStepFixture();
         /**
@@ -205,7 +205,7 @@ await describe({
         },);
         /**
          Releases the stand-in `gh` prints, in a shuffled order: an alpha, a draft, another product's release, this
-         commit's version, and two plain music player releases.
+         commit's version, and two published plain music player releases, one marked prerelease as pre-1.0 releases are.
          */
         const releases = [
           release(
@@ -229,8 +229,8 @@ await describe({
             { publishedAt: '2026-12-26T02:00:00Z', },
           ),
           release(
-            `music-player-v${CHOSEN_VERSION}`,
-            { publishedAt: '2026-12-20T00:00:00Z', },
+            'music-player-v0.1.21',
+            { isPrerelease: true, publishedAt: '2026-12-20T00:00:00Z', },
           ),
           release(
             'music-player-v0.1.20',

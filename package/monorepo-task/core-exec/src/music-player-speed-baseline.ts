@@ -107,6 +107,8 @@ type PublishedRelease = {
   readonly isDraft: boolean;
   /**
    Whether GitHub marks the release as a prerelease.
+   Music player releases before 1.0 are marked prerelease while their tags still carry a plain version,
+   so `chooseLastRelease` reads the tag's plain version and ignores this flag.
    */
   readonly isPrerelease: boolean;
   /**
@@ -138,6 +140,8 @@ export function plainVersionOfTag(tag: string,): string | undefined {
 
 /**
  Picks the newest published release of the music player that is not the current commit's version.
+ A release is eligible when it is not a draft and its tag carries a plain MAJOR.MINOR.PATCH version other than
+ the current one; GitHub's prerelease flag is ignored because pre-1.0 music player releases are marked prerelease.
 
  @param releases - Releases `gh release list` printed, in any order
 
@@ -159,7 +163,7 @@ export function chooseLastRelease(
    */
   const candidates = releases
     .filter(function isCandidate(release: PublishedRelease,): boolean {
-      if (release.isDraft || release.isPrerelease) return false;
+      if (release.isDraft) return false;
       /**
        The release's product version, when its tag is a plain music player version.
        */
