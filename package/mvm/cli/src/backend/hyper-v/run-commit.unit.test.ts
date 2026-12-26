@@ -474,7 +474,7 @@ await describe({
         const fixture = await copyGitRepository({ root: join(ROOT, 'git-fail',), },);
         const port = createHyperVRunCommitPort({ host: HOST_ALIAS, },);
         const outcome = await withEnv({
-          MVM_GUEST_SSH_FAIL_MARKER: 'mvm-run-commit-setup-phase',
+          MVM_GUEST_SSH_FAIL_MARKER: 'command_started=0',
         }, async function runOnce() {
           return await runCommitWithPorts({
             args: {
