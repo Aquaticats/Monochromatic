@@ -404,11 +404,12 @@ fn the_source_navigator_shows_the_file_text_about_as_soon_as_an_empty_slint_wind
     // What:     `headless::TimedProgram { ... }` builds the subject's command, arguments and environment.
     // Why:      It opens the fixture project and file, with no language server needed for a `.txt` file,
     //           and logs the frame record the readiness check reads.
+    //           `SLINT_WGPU_CPU=1` lets Slint's backend selector accept the CPU Vulkan adapter the test feature opened.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const subject = { path: builtProgram, arguments: [project, '--file', 'view.txt'],
-    //   environment: [['RUST_LOG', 'ide_app=debug,monochromatic_ide=debug'], ['SLINT_BACKEND', 'winit']] };
+    //   environment: [['RUST_LOG', 'ide_app=debug,monochromatic_ide=debug'], ['SLINT_BACKEND', 'winit'], ['SLINT_WGPU_CPU', '1']] };
     // ```
     let subject: headless::TimedProgram = headless::TimedProgram {
         path: env!("CARGO_BIN_EXE_monochromatic-ide").into(),
@@ -423,6 +424,7 @@ fn the_source_navigator_shows_the_file_text_about_as_soon_as_an_empty_slint_wind
                 "ide_app=debug,monochromatic_ide=debug".into(),
             ),
             ("SLINT_BACKEND".to_owned(), "winit".into()),
+            ("SLINT_WGPU_CPU".to_owned(), "1".into()),
         ],
     };
     // The empty Slint window shown by `slint-viewer`, which the test finds on `PATH`.
