@@ -344,6 +344,10 @@ fn a_file_of_an_older_folder_copied_into_a_clone_and_touched_is_named() {
         scene.worktree.join("local/nested").as_path(),
     )
     .expect("the older folder takes the ignored path");
+    git(
+        scene.worktree.as_path(),
+        &["add", "--", "local/nested/note.txt"],
+    );
     let swap: PathBuf = scene.worktree.join("local/nested/swap");
     write(
         swap.as_path(),
