@@ -88,6 +88,8 @@ void test('a CI runner that runs nothing else gets the whole host, four CPUs and
   assert.equal(bounds.jobs, '4');
   assert.equal(bounds.testThreads, '4');
   assert.deepEqual(bounds.imageBuildArguments, buildLimits('16g', 4));
+  assert.equal(containerBounds({ environment: { CI: 'true' }, host, controlGroupRoot }).cpus, '4');
+  assert.equal(containerBounds({ environment: {}, host, controlGroupRoot }).cpus, '3');
 });
 
 void test('the share is rounded down, never up', () => {
