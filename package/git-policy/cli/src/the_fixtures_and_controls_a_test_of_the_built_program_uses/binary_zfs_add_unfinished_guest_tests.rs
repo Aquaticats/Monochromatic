@@ -149,7 +149,7 @@ fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {
     fixture.prepare_the_real_handler();
     let name: &str = "unfinished-removed";
     fixture.clear_the_slot(name);
-    an_add_killed_after(&fixture, name, "index");
+    an_add_killed_after(&fixture, name, "leave-outs");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
     // Held while the try holds the slot's claim, at whichever proof step it passes first:
@@ -199,7 +199,7 @@ fn a_typed_add_takes_the_claim_from_a_held_try_and_finishes() {
     fixture.prepare_the_real_handler();
     let name: &str = "unfinished-add-wins";
     fixture.clear_the_slot(name);
-    an_add_killed_after(&fixture, name, "index");
+    an_add_killed_after(&fixture, name, "leave-outs");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
     let asked: Output =
@@ -238,7 +238,8 @@ fn a_typed_add_takes_the_claim_from_a_held_try_and_finishes() {
     fixture.clear_the_slot(name);
 }
 
-/// An add typed again keeps the tracked edit and the new file a person wrote in the slot after the fill's marker,
+/// An add typed again refuses and keeps the tracked edit and the new file a person wrote in the slot
+/// after the fill's marker and before the exchange was prepared,
 /// when a try wrote `cloned` and gave way.
 #[test]
 fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
@@ -249,7 +250,7 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     fixture.prepare_the_real_handler();
     let name: &str = "unfinished-kept-edits";
     fixture.clear_the_slot(name);
-    an_add_killed_after(&fixture, name, "index");
+    an_add_killed_after(&fixture, name, "leave-outs");
     let slot: PathBuf = fixture.slot(name);
     let tracked: PathBuf = slot.join("plain.txt");
     let edited: &[u8] = b"edited by a person after the marker\n";
@@ -282,6 +283,10 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
         written,
         "the new file stands after the add answered ({:?}): {said}",
         finished.status.code()
+    );
+    assert!(
+        !finished.status.success(),
+        "the add refuses and keeps the tree instead of filling over the person's changes: {said}"
     );
     fixture.clear_the_slot(name);
 }

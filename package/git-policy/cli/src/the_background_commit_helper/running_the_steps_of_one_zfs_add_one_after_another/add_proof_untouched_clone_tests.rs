@@ -189,3 +189,33 @@ fn the_record_goes_with_the_adds_other_records() {
     assert!(!path.exists());
     remove(home.as_path());
 }
+
+/// A read that could not show the mounted copy untouched after a command asked the try to let go
+/// answers that word alone instead of going on to the comparison.
+#[test]
+fn a_copy_not_shown_untouched_while_the_try_lets_go_answers_the_word() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+        GAVE_WAY,
+        ask_to_give_way,
+        watch_for_the_word,
+    };
+    let home: PathBuf = fixture("untouched-word-bare");
+    watch_for_the_word(Some((home.as_path(), "topic")));
+    ask_to_give_way(home.as_path(), "topic").expect("the word writes");
+    let reason: String = String::from(GAVE_WAY);
+    let answered: String = match super::a_changed_copy_not_shown(
+        reason.clone(),
+        "topic",
+        super::EveryEntry::MayBeRead,
+    ) {
+        Ok(_) => String::from("the try went on instead of answering the word"),
+        Err(refusal) => refusal.message,
+    };
+    watch_for_the_word(Some((home.as_path(), "topic")));
+    watch_for_the_word(None);
+    assert_eq!(
+        answered, reason,
+        "the word stands alone when the mounted copy is not shown untouched"
+    );
+    remove(home.as_path());
+}

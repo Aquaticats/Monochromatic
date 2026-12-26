@@ -370,8 +370,7 @@ fn try_one(
     let settled: Result<Option<String>, String> = hold_and_settle(meeting, real_git);
     let let_go: bool = the_try_let_go();
     watch_for_the_word(None);
-    if let_go {
-        forget(home.as_path(), slot, lines);
+    if a_try_that_let_go_is_forgotten(home.as_path(), slot, let_go, lines) {
         return;
     }
     // What: `match` takes each of the three ends.
@@ -463,6 +462,33 @@ fn hold_and_settle(
     let stops: Stops = Stops::from_environment()?;
     stops.hold(HOLD_A_TRY_STEP)?;
     return settle_one(meeting, None, None, None, real_git, &[]);
+}
+
+/// What:
+///  Forget the record of a try that let go and answer whether it should stop.
+/// Why:
+///  A try that was asked to let go is forgotten wherever the word reached it,
+///  rather than remembered as a failed try.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aTryThatLetGoIsForgotten(home, slot, letGo, lines): boolean {
+///   if (!letGo) return false;
+///   forget(home, slot, lines);
+///   return true;
+/// }
+/// ```
+pub(super) fn a_try_that_let_go_is_forgotten(
+    home: &Path,
+    slot: &str,
+    let_go: bool,
+    lines: &mut Vec<String>,
+) -> bool {
+    if let_go {
+        forget(home, slot, lines);
+        return true;
+    }
+    return false;
 }
 
 /// Remove the record of a try that came to nothing.

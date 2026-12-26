@@ -188,16 +188,40 @@ fn mount_and_compare(
             Ok(())
         }
         Err(reason) => {
-            if crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::the_try_let_go() {
-                return Err(reason);
-            }
-            if let Some(fact) = kept.as_ref() {
-                let _written: Result<(), String> =
-                    publish_kept_path(home, slot, &record.nonce, fact);
-            }
-            Err(format!("the tree differs from the fresh copy: {reason}"))
+            return a_refused_comparison(reason, kept.as_ref(), home, slot, &record.nonce);
         }
     };
+}
+
+/// What:
+///  Answer a comparison that found a difference,
+///  keeping the word that ended a try bare and publishing what a difference kept.
+/// Why:
+///  A try that was asked to let go stops there with the word alone,
+///  and another difference names what the comparison found beside the kept path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRefusedComparison(reason, kept, home, slot, nonce): Result {
+///   if (theTryLetGo()) return err(reason);
+///   if (kept) publishKeptPath(home, slot, nonce, kept);
+///   return err(`the tree differs from the fresh copy: ${reason}`);
+/// }
+/// ```
+fn a_refused_comparison(
+    reason: String,
+    kept: Option<&super::add_proof_kept_path::KeptPathFact>,
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+) -> Result<(), String> {
+    if crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::the_try_let_go() {
+        return Err(reason);
+    }
+    if let Some(fact) = kept {
+        let _written: Result<(), String> = publish_kept_path(home, slot, nonce, fact);
+    }
+    return Err(format!("the tree differs from the fresh copy: {reason}"));
 }
 
 /// What:

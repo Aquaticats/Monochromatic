@@ -581,3 +581,38 @@ fn a_try_waits_while_an_add_holds_the_claim_and_leaves_its_record_alone() {
     add_claim.release().expect("the add finishes");
     remove(root.as_path());
 }
+
+/// A try that was asked to let go stops and leaves no record and no failure line.
+#[test]
+fn a_try_that_let_go_leaves_no_record_and_stops() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("try-let-go-forgotten");
+    let home: PathBuf = home_folder(common.as_path());
+    let running = Attempt {
+        state: AttemptState::Running,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &running).expect("the try's record writes");
+    let mut lines: Vec<String> = Vec::new();
+    let stopped: bool = super::super::unfinished_add_attempts::a_try_that_let_go_is_forgotten(
+        home.as_path(),
+        "topic",
+        true,
+        &mut lines,
+    );
+    assert!(stopped, "a try that let go stops there");
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)),
+        None,
+        "the record of the try that let go is forgotten"
+    );
+    assert_eq!(
+        lines,
+        Vec::<String>::new(),
+        "no failure line is kept for a try that let go"
+    );
+    remove(root.as_path());
+}
