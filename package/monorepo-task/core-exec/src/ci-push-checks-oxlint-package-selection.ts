@@ -218,11 +218,13 @@ export function selectOxlintPackages({
   };
   if ((toolChange === undefined)
     && paths.includes(TOOL_LOCK_PATH,)
-    && (toolLockChanged ?? true)) return {
-    all: true,
-    packages: [],
-    reason: `${TOOL_LOCK_PATH} changed the row(s) that run the lint, so it lints every package`,
-  };
+    && (toolLockChanged ?? true)) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${TOOL_LOCK_PATH} changed the row(s) that run the lint, so it lints every package`,
+    };
+  }
   /**
    The changed packages, those whose lint reaches a changed target of the root, the packages whose resolved dependencies
    changed, and every package that depends on one of them.

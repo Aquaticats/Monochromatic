@@ -281,7 +281,10 @@ function rootRegistryDependencyValuesOf(lock: LockFile,): ReadonlyMap<string, st
       return !dependency.value
         .startsWith('link:',);
     },)
-    .map(function entryOf(dependency,): readonly [string, string] {
+    .map(function entryOf(dependency,): readonly [
+      string,
+      string,
+    ] {
       return [
         dependency.name,
         dependency.value,
@@ -311,9 +314,12 @@ function changedRootDependencyNamesOf({
   readonly later: LockFile;
 },): readonly string[] {
   /**
-   The root's registry dependencies at each end.
+   The root's registry dependencies at the start of the range.
    */
   const before = rootRegistryDependencyValuesOf(earlier,);
+  /**
+   The root's registry dependencies at the head of the range.
+   */
   const after = rootRegistryDependencyValuesOf(later,);
   return [...new Set([
     ...before.keys(),

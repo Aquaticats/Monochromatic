@@ -139,10 +139,12 @@ export async function oxlintToolLockChangeOfRange({
   readonly rows: readonly string[];
 }> {
   if ((changed.start === WHOLE_TREE_START) || (!changed.paths
-    .has(TOOL_LOCK_PATH,))) return {
-    readable: true,
-    rows: [],
-  };
+    .has(TOOL_LOCK_PATH,))) {
+    return {
+      readable: true,
+      rows: [],
+    };
+  }
   /**
    The tool lock at the range's two ends.
    */

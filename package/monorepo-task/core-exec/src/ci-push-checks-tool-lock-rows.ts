@@ -173,7 +173,10 @@ export function toolLockChangeMovesRows(change: ToolLockChange,): boolean {
   /**
    What the lock change reported of the rows.
    */
-  const { readable, rows, } = change;
+  const {
+    readable,
+    rows,
+  } = change;
   if (!readable) return true;
   return rows.length > 0;
 }

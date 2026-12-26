@@ -13,7 +13,7 @@ import {
   toolRowsOf,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { CLOSURE_RUST_TOOL_LOCK_ROWS, } from './ci-push-checks-closure-rust-inputs.data.ts';
-import { type ToolLockChange, } from './ci-push-checks-tool-lock-rows.ts';
+import type { ToolLockChange, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   NOTHING_FOUND,
   present,
