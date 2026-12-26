@@ -28,17 +28,17 @@ import {
 import type { PackageTestFilesRunner, } from './ci-push-checks-package-test-files-run.ts';
 import type {
   NeededStepRunner,
-  PackageRunnerNeed,
+  PackageTargetsReader,
+  ShardTools,
+} from './ci-push-checks-package-tests-one-package.ts';
+import type {
   NeededStep,
+  PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import {
   environmentNeededBy,
   stepsNeededBy,
 } from './ci-push-checks-package-tests-runner-needs.ts';
-import type {
-  PackageTargetsReader,
-  ShardTools,
-} from './ci-push-checks-package-tests-one-package.ts';
 import type {
   PackageTaskRunner,
 } from './ci-push-checks-package-tests-other-task.ts';
@@ -128,23 +128,24 @@ export type ShardToolsOptions = {
  shardToolsOf({ cwd: process.cwd(), now: Date.now, needsOf: oxlintBuildNeeds, runBuild: runBuildTask, targetsOf: packageTargetsOf, needs: PACKAGE_TEST_RUNNER_NEEDS, ownBuilds: PACKAGE_TEST_OWN_BUILDS, runNeeded: runNeededStep, leftOutAddresses: new Set(), runTypeCheck: runNeededStep, runTest: runPackageTest, runTestFiles: runPackageTestFiles, runWindowTest: runNeededStep, runTestTask: runPackageTask, print: say });
  ```
  */
-export function shardToolsOf({
-  cwd,
-  now,
-  needsOf,
-  runBuild,
-  targetsOf,
-  needs,
-  ownBuilds,
-  runNeeded,
-  leftOutAddresses,
-  runTypeCheck,
-  runTest,
-  runTestFiles,
-  runWindowTest,
-  runTestTask,
-  print,
-}: ShardToolsOptions,): ShardTools {
+export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
+  const {
+    cwd,
+    now,
+    needsOf,
+    runBuild,
+    targetsOf,
+    needs,
+    ownBuilds,
+    runNeeded,
+    leftOutAddresses,
+    runTypeCheck,
+    runTest,
+    runTestFiles,
+    runWindowTest,
+    runTestTask,
+    print,
+  } = options;
   /**
    Builds one folder, or answers with what an earlier package's request left.
    */
