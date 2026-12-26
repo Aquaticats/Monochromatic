@@ -156,7 +156,6 @@ function noteOf({
   createdAt = '2026-12-25T20:00:00.000Z',
   folder = '/Volumes/MacData/mvm/mac-1-attempt-1',
   machineId = 'machine-1',
-  makerPid = 2,
   name = 'mac-1',
   pid = 1,
   state = 'ready',
@@ -167,7 +166,6 @@ function noteOf({
   readonly createdAt?: string;
   readonly folder?: string;
   readonly machineId?: string;
-  readonly makerPid?: number;
   readonly name?: string;
   readonly pid?: number;
   readonly state?: 'making' | 'ready';
@@ -178,7 +176,6 @@ function noteOf({
     computer,
     createdAt,
     folder,
-    makerPid,
     name,
     pid,
   };
@@ -755,7 +752,6 @@ process.kill(process.pid, 'SIGKILL');`,
               return { gone: true, };
             },
             folder: '/Volumes/MacData/mvm/mac-1',
-            makerPid: 2,
             memoryGiB: 1,
             name: 'mac-1',
             maker: async function maker() {
@@ -797,7 +793,6 @@ process.kill(process.pid, 'SIGKILL');`,
             return { gone: true, };
           },
           folder: '/Volumes/MacData/mvm/mac-1',
-          makerPid: 2,
           maker: async function maker() {
             attempts += 1;
             /**
@@ -896,7 +891,6 @@ process.kill(process.pid, 'SIGKILL');`,
               return { gone: true, };
             },
             folder: '/Volumes/MacData/mvm/too-big',
-            makerPid: 2,
             memoryGiB: 8,
             name: 'too-big',
             maker: async function maker() {
