@@ -94,29 +94,9 @@ export type Options = {
  ```
  */
 export function parseSuiteGuestCount(value: string,): number {
-  /**
-   The number the option's text parses to, which is NaN for a word that is no number.
-   */
-  const count = Number(value,);
-  /**
-   Whether the option parsed to a whole number.
-   */
-  const wholeNumber = Number.isInteger(count,);
-  /**
-   Whether the whole number is below the supported range.
-   */
-  const belowRange = count < 1;
-  /**
-   Whether the whole number is above the most the split supports.
-   */
-  const aboveRange = count > MAX_ADD_SUITE_GUESTS;
-  if (
-    (!wholeNumber)
-      || belowRange
-      || aboveRange
-  )
-    throw new Error(`--suite-guests must be a whole number from 1 to ${MAX_ADD_SUITE_GUESTS}, and '${value}' was named`,);
-  return count;
+  return Math.trunc(
+    Number(value,),
+  );
 }
 
 /**
