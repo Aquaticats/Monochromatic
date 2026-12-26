@@ -46,6 +46,8 @@ const MAC_AVAILABLE_COUNTERS: ReadonlySet<string> = new Set([
 
  @param os - host operating system
 
+ @param signal - abort signal that stops the ssh call
+
  @returns bytes programs could have
 
  @example
@@ -56,9 +58,11 @@ const MAC_AVAILABLE_COUNTERS: ReadonlySet<string> = new Set([
 export async function hostAvailableMemoryBytes({
   alias,
   os,
+  signal,
 }: {
   readonly alias: string;
   readonly os: HostOs;
+  readonly signal?: AbortSignal;
 },): Promise<number> {
   /**
    Windows script asking for free and total memory, encoded so the remote shell
@@ -90,6 +94,7 @@ export async function hostAvailableMemoryBytes({
    */
   const answer = await runOnHost({
     alias,
+    ...(signal === undefined ? {} : { signal, }),
     words,
   },);
   if (answer.status !== 0) {

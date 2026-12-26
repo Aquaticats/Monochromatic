@@ -209,24 +209,18 @@ both artifacts are required because neither alone proves the other layer.
 
 ## Upstream filing decision
 
-1.  **Is it really upstream's fault?**
-     No.
-    The emulator gRPC controller and TalkBack speech overlay both work as documented.
-    Guest input,
-    UI Automator,
-    and logcat answer different questions.
-2.  **Can upstream fix it?**
-     Not applicable because no upstream defect is established.
-3.  **Are they supporting this use case?**
-     The emulator explicitly supports host touch injection,
-    and TalkBack explicitly supports visible speech output.
-4.  **Would the repositories welcome our contribution?**
-     Not evaluated because no defect or missing source behavior remains.
-5.  **Will they likely fix it?**
-     Not applicable.
-6.  **Have we prototyped a minimal fix?**
-     No upstream fix is needed;
-    the verified composition is entirely at the consumer boundary.
+- **Is it really upstream's fault?**
+   No.
+  The emulator gRPC controller and TalkBack speech overlay both work as documented.
+  Guest input,
+  UI Automator,
+  and logcat answer different questions.
+- **Are they supporting this use case?**
+   The emulator explicitly supports host touch injection,
+  and TalkBack explicitly supports visible speech output.
+- **Have we prototyped a minimal fix?**
+   No upstream fix is needed;
+  the verified composition is entirely at the consumer boundary.
 
 No matching exemption exists under `.out-of-scope/`.
 Searches did not identify an issue

@@ -526,45 +526,29 @@ This report was prepared with Claude Code (claude-opus-5-6).
 
 ### Standard-error lines at ERROR
 
-1.  Is it really upstream's fault?
-    No.
-    Helix's default log level is `Warn` (`helix-term/src/main.rs:9`),
-    so logging standard error at `error!` is what makes a failing server's output visible in the editor's log
-    without a verbosity flag.
-    The level is a choice that fits the editor.
-2.  Can upstream fix it?
-    Not applicable after constraint 1.
-3.  Are they supporting this use case?
-    Embedding `helix-lsp` outside Helix is not a documented use.
-4.  Would the repo welcome our contribution?
-    Not evaluated.
-5.  Will they likely fix it?
-    Not evaluated.
-6.  Prototype:
-    none.
+- Is it really upstream's fault?
+  No.
+  Helix's default log level is `Warn` (`helix-term/src/main.rs:9`),
+  so logging standard error at `error!` is what makes a failing server's output visible in the editor's log
+  without a verbosity flag.
+  The level is a choice that fits the editor.
+- Are they supporting this use case?
+  Embedding `helix-lsp` outside Helix is not a documented use.
 
 Decision:
 do not file.
 
 ### Error responses at ERROR
 
-1.  Is it really upstream's fault?
-    No.
-    Recording every failed request at the transport is a consistent choice for the editor;
-    the source makes no distinction between error codes.
-    An embedder that reports every failed request itself sees the record as a duplicate,
-    which is a difference in needs,
-    not a defect.
-2.  Can upstream fix it?
-    Not applicable after constraint 1.
-3.  Are they supporting this use case?
-    Not a documented use.
-4.  Would the repo welcome our contribution?
-    Not evaluated.
-5.  Will they likely fix it?
-    Not evaluated.
-6.  Prototype:
-    none.
+- Is it really upstream's fault?
+  No.
+  Recording every failed request at the transport is a consistent choice for the editor;
+  the source makes no distinction between error codes.
+  An embedder that reports every failed request itself sees the record as a duplicate,
+  which is a difference in needs,
+  not a defect.
+- Are they supporting this use case?
+  Not a documented use.
 
 Decision:
 do not file.

@@ -16,6 +16,10 @@ import {
   addressOf,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
+import {
+  cargoCheckCoveredByClippy,
+  sidecarCompilesCovered,
+} from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
 import { bodiesOf, } from './ci-push-checks-test-tasks.ts';
 import { givenByBlock, } from './package-test-kinds-tasks.ts';
 
@@ -164,15 +168,35 @@ function isCoveredBody({
   body,
   folder,
   isRun,
+  clippyCommands,
+  cargoFolders,
+  hasClippyRun,
   runSignatures,
 }: {
   readonly body: BuildTarget;
   readonly folder: string;
   readonly isRun: (address: string,) => boolean;
+  readonly clippyCommands: readonly (readonly string[])[];
+  readonly cargoFolders: ReadonlySet<string>;
+  readonly hasClippyRun: (folder: string,) => boolean;
   readonly runSignatures: ReadonlySet<string>;
 },): boolean {
   if (runSignatures.has(signatureOf(body,),)) return true;
-  if (body.runnable === CARGO_RUNNABLE) return COMMANDS_CLIPPY_COVERS.has(body.args[0] ?? '',);
+  if (body.runnable === CARGO_RUNNABLE) {
+    if (body.args[0] === 'check') {
+      return cargoCheckCoveredByClippy({
+        checkArgs: body.args,
+        clippyCommands,
+      },);
+    }
+    if (sidecarCompilesCovered({
+      body,
+      folder,
+      cargoFolders,
+      hasClippyRun,
+    },)) return true;
+    return COMMANDS_CLIPPY_COVERS.has(body.args[0] ?? '',);
+  }
   /**
    The Cargo subcommands an inline script calls.
    */
@@ -220,10 +244,12 @@ export function lintTasksClippyCovers({
   crates,
   targetsOf,
   run,
+  cargoFolders = new Set<string>(),
 }: {
   readonly crates: readonly string[];
   readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
   readonly run: ReadonlySet<string>;
+  readonly cargoFolders?: ReadonlySet<string>;
 },): ReadonlySet<string> {
   /**
    The covered addresses found so far.
@@ -271,11 +297,57 @@ export function lintTasksClippyCovers({
   function isRun(address: string,): boolean {
     return run.has(address,) || covered.has(address,);
   }
+  /**
+   Whether a job runs a Clippy target of a crate, read from the crate's targets.
+
+   @param folder - the crate folder
+
+   @returns whether a Clippy target of it is in the run set
+
+   @example
+   ```ts
+   hasClippyRun('package/a/core');
+   ```
+   */
+  function hasClippyRun(folder: string,): boolean {
+    /**
+     The crate's targets.
+     */
+    const targets = targetsOf(folder,);
+    for (const [name, target,] of targets) {
+      if (!name.startsWith('lint',)) continue;
+      if (!run.has(`//${folder}:${name}`,)) continue;
+      if (bodiesOf({
+        targets,
+        name,
+      },)
+        .some(function runsClippy(body: BuildTarget,): boolean {
+          return (body.runnable === CARGO_RUNNABLE) && (body.args[0] === 'clippy');
+        },)) return true;
+    }
+    return false;
+  }
   for (const folder of crates) {
     /**
      The crate's targets.
      */
     const targets = targetsOf(folder,);
+    /**
+     The Clippy commands of the crate's targets.
+     */
+    const clippyCommands = [...targets.keys(),].flatMap(function commandsOf(name: string,): readonly (readonly string[])[] {
+      if (!name.startsWith('lint',)) return [];
+      return bodiesOf({
+        targets,
+        name,
+      },)
+        .filter(function isCargoClippy(body: BuildTarget,): boolean {
+          return (body.runnable === CARGO_RUNNABLE) && (body.args[0] === 'clippy');
+        },)
+        .map(function argsOf(body: BuildTarget,): readonly string[] {
+          return body.args;
+        },);
+    },);
     /**
      The crate's lint tasks. A task can start another one that is covered itself, so each look can cover more, and there are
      no more looks than tasks.
@@ -300,6 +372,9 @@ export function lintTasksClippyCovers({
             body,
             folder,
             isRun,
+            clippyCommands,
+            cargoFolders,
+            hasClippyRun,
             runSignatures,
           },);
         },);

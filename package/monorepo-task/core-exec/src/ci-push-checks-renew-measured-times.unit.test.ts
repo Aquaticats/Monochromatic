@@ -77,6 +77,7 @@ const OTHER_JOB_NAME = 'quick checks';
  */
 type FakeJob = {
   readonly conclusion?: string;
+  readonly runner_name?: string;
   readonly id: number;
   readonly name: string;
 };
@@ -151,8 +152,8 @@ function ghOf({
 }
 
 /**
- The jobs answer of a run with one measured-time job, one job that prints no measured time and one that was skipped,
- which has no log.
+ The jobs answer of a run with one measured-time job, one job that prints no measured time, one that was skipped, which
+ has no log, and one that ran on a Namespace machine, whose times are not a GitHub machine's.
 
  @param runId - the run's number, which names the measured-time job
 
@@ -166,6 +167,7 @@ function jobsAnswerOf({ runId, }: { readonly runId: number; },): string {
     { id: (runId * 10) + 1, name: MEASURED_JOB_NAME, },
     { id: (runId * 10) + 2, name: OTHER_JOB_NAME, },
     { id: (runId * 10) + 3, name: MEASURED_JOB_NAME, conclusion: 'skipped', },
+    { id: (runId * 10) + 4, name: MEASURED_JOB_NAME, conclusion: 'success', runner_name: 'nsc-runner-1', },
   ];
   return JSON.stringify({ jobs, },);
 }
@@ -389,7 +391,7 @@ await describe({
       name: renewMeasuredTimes.name,
       children: [
         it({
-          name: 'reads at most three newest finished scheduled runs, reads only measured-time jobs that ran, skips an unreadable log, and skips an unreadable run entry',
+          name: 'reads at most three newest finished scheduled runs, reads only measured-time jobs that ran on a GitHub machine, skips an unreadable log, and skips an unreadable run entry',
           fn: async () => {
             /**
              The run list: cancelled, push and non-schedule entries are passed over.

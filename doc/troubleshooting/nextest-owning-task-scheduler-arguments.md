@@ -70,21 +70,12 @@ No upstream issue or comment was filed,
 and no draft is kept.
 `.out-of-scope/` holds no entry for cargo-nextest.
 
-1.  Is it really upstream's fault?
-    No.
-    The command line repeated an option that the frozen owning task already passed once.
-2.  Can upstream fix it?
-    Not applicable;
-    no defect in cargo-nextest is identified.
-3.  Are they supporting this use case?
-    No;
-    the diagnostic rejects the duplicate option in this command line.
-4.  Would the repo welcome our contribution?
-    Not assessed,
-    since no defect or contribution is proposed.
-5.  Will they likely fix it?
-    Not applicable,
-    since no defect is identified.
-6.  Have we prototyped a minimal fix compatible with their architecture?
-    Not applicable;
-    the corrected argument boundary is consumer-side.
+- Is it really upstream's fault?
+  No.
+  The command line repeated an option that the frozen owning task already passed once.
+- Are they supporting this use case?
+  No;
+  the diagnostic rejects the duplicate option in this command line.
+- Have we prototyped a minimal fix compatible with their architecture?
+  Not applicable;
+  the corrected argument boundary is consumer-side.

@@ -18,6 +18,11 @@ import {
   targetsIn,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
+import { extraCargoLintTaskNamesOf, } from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
+import {
+  SLINT_VIEWER_TOOL,
+  lintTaskNamesRunningProgram,
+} from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
 
 //region Constants
 
@@ -264,6 +269,10 @@ export type CrateLintTargets = {
    The cargo arguments of the Clippy commands, which a run for another system is made from.
    */
   readonly clippyCommands: readonly (readonly string[])[];
+  /**
+   The lint tasks beside Clippy and rustfmt that no other job runs, chosen by what their targets run.
+   */
+  readonly extraLintTasks: readonly string[];
 };
 
 /**
@@ -332,6 +341,19 @@ export function crateLintTargetsOf({
     },)
       .filter(isClippyCommand,);
   },);
+  /**
+   The extra lint tasks of the crate, as target names.
+   */
+  const extraNames = [
+    ...lintTaskNamesRunningProgram({
+      targets,
+      program: SLINT_VIEWER_TOOL,
+    },),
+    ...extraCargoLintTaskNamesOf({
+      targets,
+      clippyCommands,
+    },),
+  ];
   return {
     clippyCommands,
     clippyTasks: clippyTargets.map(function taskOfName(name: string,): string {
@@ -340,6 +362,14 @@ export function crateLintTargetsOf({
         name,
       },);
     },),
+    extraLintTasks: [...new Set(extraNames,),]
+      .toSorted()
+      .map(function taskOfName(name: string,): string {
+        return taskOfTarget({
+          folder,
+          name,
+        },);
+      },),
     formatTask: targets.has(FORMAT_CHECK_TARGET,)
       ? taskOfTarget({
         folder,

@@ -186,6 +186,7 @@ export type HostAskMachineStates = (args: {
   readonly alias: string;
   readonly os: HostOs;
   readonly notes: readonly HostNote[];
+  readonly signal?: AbortSignal;
 },) => Promise<readonly HostMachineStateAnswer[]>;
 
 //endregion Contracts a host backend hands over

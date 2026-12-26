@@ -15,15 +15,21 @@ import type { VmInfo, } from '../../list.ts';
 import type { Backend, } from '../types.ts';
 import { AwsSignInError, } from '../aws/failure.ts';
 import {
-  PROVIDER_NAMES,
-  type ProviderName,
+  isHostProviderName,
+  type ChainPlaceName,
 } from '../provider-records.ts';
 import {
+  backendAt,
+  chainPlaces,
   providerLabel,
   type ChainProviders,
   type MachineMatch,
   type ProviderListing,
 } from './chain-types.ts';
+import {
+  AUTO_HOST_BOUND_MS,
+  boundedQuestion,
+} from './host-places-facts.ts';
 
 //region Listings
 
@@ -79,7 +85,7 @@ export function mayStandUnread({
   place,
 }: {
   readonly listings: readonly ProviderListing[];
-  readonly provider: ProviderName;
+  readonly provider: ChainPlaceName;
   readonly place?: string;
 },): boolean {
   return listings.some(function leftItUnread(listing,) {
@@ -133,19 +139,45 @@ export function blockingFailuresSentence(listings: readonly ProviderListing[],):
  */
 export async function listProvider({
   backend,
+  host,
   provider,
+  signal,
 }: {
   readonly backend: Backend;
-  readonly provider: ProviderName;
+  readonly host?: string;
+  readonly provider: ChainPlaceName;
+  readonly signal?: AbortSignal;
 },): Promise<ProviderListing> {
   try {
     return {
       failure: '',
-      machines: await backend.list(),
+      machines: await backend.list({
+        ...(host === undefined ? {} : { host, }),
+        ...(signal === undefined ? {} : { signal, }),
+      },),
       provider,
     };
   }
   catch (error: unknown) {
+    /**
+     Whether the host backend refused only because no hosts file stands.
+     */
+    const missingHostsFile = isHostProviderName(provider,)
+      && Error.isError(error,)
+      && error.message
+        .includes('no hosts file at ',);
+    if (missingHostsFile) {
+      tagged({
+        l,
+        tag: listProvider.name,
+      },)
+        .info(`${providerLabel(provider,)} was left out of this listing: ${error.message}`,);
+      return {
+        failure: '',
+        machines: [],
+        provider,
+      };
+    }
     if ((provider === 'aws') && (error instanceof AwsSignInError)) {
       tagged({
         l,
@@ -179,16 +211,65 @@ export async function listProvider({
 
  @example
  ```ts
- const listings = await listAllProviders(providers);
+ const listings = await listAllProviders({ providers });
  ```
  */
-export async function listAllProviders(providers: ChainProviders,): Promise<readonly ProviderListing[]> {
-  return await Promise.all(PROVIDER_NAMES.map(function oneProvider(provider,) {
-    return listProvider({
-      backend: providers[provider],
-      provider,
-    },);
-  },),);
+export async function listAllProviders(
+  {
+    hostAlias,
+    hostBoundMs = AUTO_HOST_BOUND_MS,
+    includeHosts = true,
+    includePlace,
+    providers,
+  }: {
+    readonly providers: ChainProviders;
+    readonly includeHosts?: boolean;
+    readonly includePlace?: (place: ChainPlaceName,) => boolean;
+    readonly hostAlias?: string;
+    readonly hostBoundMs?: number;
+  },
+): Promise<readonly ProviderListing[]> {
+  return await Promise.all(chainPlaces({
+    includeHosts,
+    providers,
+  },)
+    .filter(function chosen(place,) {
+      return (includePlace === undefined) || includePlace(place,);
+    },)
+    .map(async function oneProvider(provider,): Promise<ProviderListing> {
+      /**
+       Backend of this place.
+       */
+      const backend = backendAt({
+        place: provider,
+        providers,
+      },);
+      /**
+       Host alias to ask, when one host was named.
+       */
+      const host = (isHostProviderName(provider,) && (hostAlias !== undefined)) ? hostAlias : undefined;
+      if (!isHostProviderName(provider,))
+        return await listProvider({
+          backend,
+          provider,
+        },);
+      return await boundedQuestion({
+        marker: {
+          failure: `${providerLabel(provider,)} did not answer within ${String(hostBoundMs,)} ms`,
+          machines: [],
+          provider,
+        } as ProviderListing,
+        ms: hostBoundMs,
+        work: async function answerListing(listingSignal: AbortSignal,): Promise<ProviderListing> {
+          return await listProvider({
+            backend,
+            ...(host === undefined ? {} : { host, }),
+            provider,
+            signal: listingSignal,
+          },);
+        },
+      },);
+    },),);
 }
 
 /**

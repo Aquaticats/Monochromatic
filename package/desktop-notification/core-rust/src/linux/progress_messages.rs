@@ -7,7 +7,7 @@
 //!   `org.kde.JobViewServerV2.requestView` returns the path of an `org.kde.JobViewV3` object;
 //!   `update` and `terminate` on it are `NoReply` calls,
 //!   and the server answers a button with the `suspendRequested` and `resumeRequested` signals.
-//!   Plasma shows the app's name and icon from the desktop entry,
+//!   Plasma shows the app's name and icon from the request's hints,
 //!   a determinate bar,
 //!   and a Pause button when the job is suspendable.
 //!   It never changes the button by itself:
@@ -126,8 +126,8 @@ pub struct FdoNotification {
 /// What:
 /// `job_request_hints` builds the `requestView` hints.
 /// Why:
-/// `application-display-name` and `application-icon-name` give the header its name and icon even when the
-/// desktop file is not installed (a dev run),
+/// `application-display-name` and `application-icon-name` give the header its name and icon,
+/// because the request names no desktop entry they could come from (`JobView::open` says why),
 /// and `transient` makes Plasma remove a finished job without notice.
 pub fn job_request_hints(identity: &AppIdentity) -> HashMap<&'static str, Variant<'_>> {
     return HashMap::from([

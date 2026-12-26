@@ -1069,35 +1069,32 @@ Our comment would only repeat that pull request.
 
 ### Upstream filing decision: xmltree
 
-1.  **Is it really upstream's fault?**
-    No.
-    xmltree passes attribute values unchanged to the xml-rs `EventWriter` (`src/lib.rs:361-380`,
-     `:414`);
-    the escape table is xml-rs code.
-    The `HashMap` attribute order in "Symptom" is the owner-decided default (#21),
-    and the whitespace dropping is how its tree builder handles `Whitespace` events (`src/lib.rs:235`),
-    not an escaping choice.
-2.  **Can upstream fix it?**
-    Not in xmltree without duplicating xml-rs escaping;
-    the xml-rs prototype fixes xmltree output with no xmltree change,
-    through the existing `xml = "1"` requirement.
-3.  **Are they supporting this use case?**
-    Writing is supported (`Element::write`,
-     `write_with_config`),
-    with escaping delegated to xml-rs.
-4.  **Would the repo welcome our contribution?**
-    No `CONTRIBUTING.md`,
-     templates,
-     or policy were found (community profile and clone);
-    open [eminence/xmltree-rs#59][xmltree-59] discloses LLM assistance and has no maintainer response,
-    so no ban was found.
-5.  **Will they likely fix it?**
-    Not assessed further;
-     constraint 1 fails.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    Not applicable;
-    the auto-prototype step needs constraints 1 to 5 to hold,
-     and constraint 1 fails.
+- **Is it really upstream's fault?**
+  No.
+  xmltree passes attribute values unchanged to the xml-rs `EventWriter` (`src/lib.rs:361-380`,
+   `:414`);
+  the escape table is xml-rs code.
+  The `HashMap` attribute order in "Symptom" is the owner-decided default (#21),
+  and the whitespace dropping is how its tree builder handles `Whitespace` events (`src/lib.rs:235`),
+  not an escaping choice.
+- **Can upstream fix it?**
+  Not in xmltree without duplicating xml-rs escaping;
+  the xml-rs prototype fixes xmltree output with no xmltree change,
+  through the existing `xml = "1"` requirement.
+- **Are they supporting this use case?**
+  Writing is supported (`Element::write`,
+   `write_with_config`),
+  with escaping delegated to xml-rs.
+- **Would the repo welcome our contribution?**
+  No `CONTRIBUTING.md`,
+   templates,
+   or policy were found (community profile and clone);
+  open [eminence/xmltree-rs#59][xmltree-59] discloses LLM assistance and has no maintainer response,
+  so no ban was found.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  Not applicable;
+  the auto-prototype step needs constraints 1 to 5 to hold,
+   and constraint 1 fails.
 
 Decision:
 do not file with xmltree.

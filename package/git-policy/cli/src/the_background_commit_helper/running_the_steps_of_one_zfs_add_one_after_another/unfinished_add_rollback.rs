@@ -49,13 +49,16 @@ use super::add_proof_keep_tree_after_a_late_write::{
 };
 use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
 use super::clearing_the_registration_and_underlay_an_unfinished_add_leaves::clear_what_is_left;
+use super::add_proof_unmounted_clone::the_record_names_an_unmounted_clone;
 use super::unfinished_add_rollback_checks::{
     record_the_live_clones_identity,
     the_origin_snapshot_is_the_records,
+    the_registration_is_the_records,
 };
 use super::unfinished_add_rollback_tree::keep_the_adds_tree;
 use crate::converting_the_main_checkout::single_owner_claim::OwnerClaim;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentityReading;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
@@ -124,16 +127,16 @@ pub(super) fn roll_back_the_unfinished_add(
         Some(path) => path,
         None => return Err(String::from("the record names no slot path")),
     };
+    // What: the registration's identity is checked before any destroy.
+    // Why:  a rollback with no clone GUID removes the registration only when it is this add's own folder,
+    //  and a different folder stops the rollback before it changes anything.
+    the_registration_is_the_records(&record)?;
     let device: OpenedDevice = OpenedDevice::open()?;
     let live_clone: Option<(DatasetGuid, u64)> =
-        match device.identity_of(record.clone_dataset.as_str()) {
-            Ok(identity) => Some((identity.guid, identity.createtxg)),
-            Err(reason)
-                if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-            {
-                None
-            }
-            Err(reason) => return Err(reason),
+        match device.identity_reading(record.clone_dataset.as_str()) {
+            ObjectIdentityReading::Present(identity) => Some((identity.guid, identity.createtxg)),
+            ObjectIdentityReading::Absent(_) => None,
+            ObjectIdentityReading::Refused(reason) => return Err(reason),
         };
     let live_origin: Option<String> = match live_clone {
         Some(_present) => device.origin_of(record.clone_dataset.as_str())?,
@@ -186,6 +189,9 @@ pub(super) fn roll_back_the_unfinished_add(
                 return Err(held_by_another_namespace(&record));
             }
         }
+        // The record names the unmounted clone before the proof may stop, so an add that takes the
+        // claim mounts the clone again from the `cloned` phase it resumes from.
+        the_record_names_an_unmounted_clone(common_dir, home_path, slot.as_str(), &mut record)?;
     }
     let clone_guid_for_proof: Option<DatasetGuid> = loop {
         if live_clone.is_some() && !tree_proved {
@@ -199,7 +205,10 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             tree_proved = true;
         }
-        // `?` returns before anything is unmounted or destroyed when a removal asked this try to let go.
+        // The record names the unmounted clone before a command that asked can take the claim,
+        // so the add mounts the clone again from the `cloned` phase it resumes from.
+        the_record_names_an_unmounted_clone(common_dir, home_path, slot.as_str(), &mut record)?;
+        // `?` returns before anything is unmounted or destroyed when a command asked this try to let go.
         give_way_if_asked()?;
         if live_clone.is_some() {
             cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
@@ -240,6 +249,8 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             late_checked = true;
         }
+        // The record names the unmounted clone before a command that asked can take the claim.
+        the_record_names_an_unmounted_clone(common_dir, home_path, slot.as_str(), &mut record)?;
         // The last place a try may let go: after the destroy it finishes.
         give_way_if_asked()?;
         match device.destroy_the_clone_with_or_without_recorded_identity(
@@ -254,7 +265,17 @@ pub(super) fn roll_back_the_unfinished_add(
             Err(reason) => return Err(reason),
         }
     };
-    destroy_the_adds_origin_snapshot(&device, &record)?;
+    if let Err(reason) = destroy_the_adds_origin_snapshot(&device, &record) {
+        let mount_path: PathBuf = crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path(record.nonce.as_str());
+        if mount_path.is_dir() {
+            return Err(format!(
+                "the origin snapshot `{}` is held by its mount at {}, and the next sweep takes that mount away; after it runs, the next `git worktree add` or `git worktree remove` finishes the snapshot's destroy ({reason})",
+                record.origin_snapshot,
+                mount_path.display()
+            ));
+        }
+        return Err(reason);
+    }
     let registration: PathBuf = record.registration_path().unwrap_or_default();
     match (clone_guid_for_proof, registration.is_dir()) {
         (Some(guid), true) => {
@@ -312,6 +333,7 @@ pub(super) fn roll_back_the_unfinished_add(
     }
     remove_capture(home_path, slot.as_str());
     remove_kept_path(home_path, slot.as_str());
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(home_path, slot.as_str());
     remove_settle_marker(home_path, slot.as_str())?;
     let to: RemovalsToMake<'_> = RemovalsToMake {
         common_dir,

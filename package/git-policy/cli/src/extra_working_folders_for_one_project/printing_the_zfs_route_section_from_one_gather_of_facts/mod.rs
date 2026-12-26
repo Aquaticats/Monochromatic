@@ -15,6 +15,9 @@
 //!   the owed destructions doctor lists from the plan folder.
 //! - `the_managed_worktrees_read.rs`:
 //!   per-clone evidence and ordinary Git registrations.
+//! - `the_machine_route_facts_checks.rs`:
+//!   whether the clone inventory is complete and empty,
+//!   and the check one report belongs to.
 //! - `the_machines_route_facts.rs`:
 //!   one value of every fact above,
 //!   the checks a failed read leaves unproven,
@@ -43,6 +46,9 @@ mod the_managed_worktrees_read;
 mod the_names_in_the_clone_record_folder;
 /// Owed destructions listed from the plan folder.
 mod the_owed_destruction_notes;
+
+/// The small readings of the machine route facts.
+mod the_machine_route_facts_checks;
 
 /// Every fact of this machine the checks read,
 /// gathered once from the live system.

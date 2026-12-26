@@ -626,61 +626,58 @@ and its controls are read out under "the tasks" in the run's report.
 
 Default policy is do not file.
 Nothing here is a defect of the manager,
-so the six constraints are walked for the record of what was checked on 2026-12-01,
+so the filing constraints are walked for the record of what was checked on 2026-12-01,
 with the workspace used as it is.
 
-1. **Is it really upstream's fault?**
-   No.
-   The stamp is the clock read of the call that makes the unit active,
-   and the property is read at the moment the signal is sent,
-   so the value cannot be older than the activation.
-   The record that carries a zero is the state change before the activation,
-   which is intended:
-   the manager forces a queued change out before the next one "so that clients can follow the full
-   state transition" (`bus_unit_send_pending_change_signal`),
-   and the property documentation states that a timestamp not yet recorded on this boot is 0.
-   This constraint fails,
-   so there is nothing to file.
-2. **Can upstream fix it?**
-   Not applicable once constraint 1 fails.
-   The one candidate "fix" (omit the property from the record while it is zero) would remove a documented value from a
-   record whose purpose is to let clients follow the whole transition.
-3. **Are they supporting this use case?**
-   Yes:
-   transient scopes started by `systemd-run` are first class,
-   `PropertiesChanged` for units is a documented interface,
-   and bus monitoring of it is what `busctl monitor` exists for.
-4. **Would the repo welcome the contribution?**
-   No filing is proposed,
-   and the policy was read anyway:
-   `docs/CONTRIBUTING.md` at `main` (11703 bytes,
-   blob `f6ef4c225`,
-   read 2026-12-01) welcomes contributions from everyone,
-   asks an issue to name the systemd version,
-   the distribution and a reproduction,
-   and tracks only the two most recently released non-rc versions;
-   its "Policy on the use of Large Language Models (LLMs) and AI tooling" allows AI help with the requirement
-   "You are the author".
-   No trust or blocklist system was found in the repository's workflows or contribution text,
-   and that search was not re-run on any later day.
-5. **Will they likely fix it?**
-   There is nothing to fix;
-   the duplicate search found no issue asking for a change here:
-   `gh search issues --repo systemd/systemd "ActiveEnterTimestampMonotonic PropertiesChanged"`,
-   `"ActiveEnterTimestamp stale"`,
-   `"PropertiesChanged timestamp wrong"`,
-   `"scope ActiveEnterTimestamp"`,
-   `"PropertiesChanged timestamp"` and `"transient scope timestamp"` each answered no results on 2026-12-01,
-   and `gh search prs --repo systemd/systemd "PropertiesChanged emit"` answered none.
-   Recent commits touching `src/core/unit.c` (`gh api "repos/systemd/systemd/commits?path=src/core/unit.c"`,
-   read 2026-12-01) are `38318cafb`,
-   `7ec658732`,
-   `1beb55e06`,
-   `2d149cb05` and `0b700d3b8`,
-   none of them about the timestamps.
-6. **Has a minimal fix been prototyped?**
-   None is proposed,
-   because there is no defect to fix.
+- **Is it really upstream's fault?**
+  No.
+  The stamp is the clock read of the call that makes the unit active,
+  and the property is read at the moment the signal is sent,
+  so the value cannot be older than the activation.
+  The record that carries a zero is the state change before the activation,
+  which is intended:
+  the manager forces a queued change out before the next one "so that clients can follow the full
+  state transition" (`bus_unit_send_pending_change_signal`),
+  and the property documentation states that a timestamp not yet recorded on this boot is 0.
+  This constraint fails,
+  so there is nothing to file.
+- **Can upstream fix it?**
+  Not applicable once constraint 1 fails.
+  The one candidate "fix" (omit the property from the record while it is zero) would remove a documented value from a
+  record whose purpose is to let clients follow the whole transition.
+- **Are they supporting this use case?**
+  Yes:
+  transient scopes started by `systemd-run` are first class,
+  `PropertiesChanged` for units is a documented interface,
+  and bus monitoring of it is what `busctl monitor` exists for.
+- **Would the repo welcome the contribution?**
+  No filing is proposed,
+  and the policy was read anyway:
+  `docs/CONTRIBUTING.md` at `main` (11703 bytes,
+  blob `f6ef4c225`,
+  read 2026-12-01) welcomes contributions from everyone,
+  asks an issue to name the systemd version,
+  the distribution and a reproduction,
+  and tracks only the two most recently released non-rc versions;
+  its "Policy on the use of Large Language Models (LLMs) and AI tooling" allows AI help with the requirement
+  "You are the author".
+  No trust or blocklist system was found in the repository's workflows or contribution text,
+  and that search was not re-run on any later day.
+- **Will they likely fix it?**
+  There is nothing to fix;
+  the duplicate search found no issue asking for a change here:
+  `gh search issues --repo systemd/systemd "ActiveEnterTimestampMonotonic PropertiesChanged"`,
+  `"ActiveEnterTimestamp stale"`,
+  `"PropertiesChanged timestamp wrong"`,
+  `"scope ActiveEnterTimestamp"`,
+  `"PropertiesChanged timestamp"` and `"transient scope timestamp"` each answered no results on 2026-12-01,
+  and `gh search prs --repo systemd/systemd "PropertiesChanged emit"` answered none.
+  Recent commits touching `src/core/unit.c` (`gh api "repos/systemd/systemd/commits?path=src/core/unit.c"`,
+  read 2026-12-01) are `38318cafb`,
+  `7ec658732`,
+  `1beb55e06`,
+  `2d149cb05` and `0b700d3b8`,
+  none of them about the timestamps.
 
 `.out-of-scope/` check:
 no file there names systemd or this bug class (`rg --fixed-strings systemd .out-of-scope/` found nothing on 2026-12-01),

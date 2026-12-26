@@ -238,26 +238,19 @@ the row stops floating.
 Nothing to file,
 on 2026-12-10:
 
-1. Is it really upstream's fault?
-   Not as a defect:
-   the unofficial builds publish platforms on their own schedule,
-   and the official dist shipping an extra `x64` musl build is their choice,
-   not a bug our lookup needs from them.
-2. Can upstream fix it?
-   Nothing is broken to fix.
-3. Are they supporting this use case?
-   Yes:
-   both hosts publish the checksum files the resolver reads.
-4. Would the repo welcome our contribution?
-   Not applicable:
-   no code change exists to send.
-5. Will they likely fix it?
-   Not applicable.
-6. Have we prototyped a minimal fix?
-   Yes,
-   on this side:
-   the per-host pairing above,
-   with its controls.
+- Is it really upstream's fault?
+  Not as a defect:
+  the unofficial builds publish platforms on their own schedule,
+  and the official dist shipping an extra `x64` musl build is their choice,
+  not a bug our lookup needs from them.
+- Are they supporting this use case?
+  Yes:
+  both hosts publish the checksum files the resolver reads.
+- Have we prototyped a minimal fix?
+  Yes,
+  on this side:
+  the per-host pairing above,
+  with its controls.
 
 The defect this record fixes was in this repository's resolver,
 and it is fixed here rather than reported.

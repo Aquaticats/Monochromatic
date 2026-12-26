@@ -522,7 +522,7 @@ adhoc_tool(
     name="test",
     runnable="//:sh",
     args=["-c", "./gradlew test --no-daemon --console=plain"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    execution_dependencies=[":sources", "//:gitignore", ":lint.detekt"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

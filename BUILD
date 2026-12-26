@@ -8860,20 +8860,6 @@ adhoc_tool(
 )
 
 adhoc_tool(
-    name="_lint_step_1",
-    runnable="//:dprint",
-    args=["check", "--list-different"],
-    execution_dependencies=["//:gitignore", ":_lint_step_0"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
     name="_lint_step_2",
     runnable="//:node",
     args=[
@@ -8881,7 +8867,7 @@ adhoc_tool(
         "-e",
         "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', [])",
     ],
-    execution_dependencies=["//:gitignore", ":_lint_step_1"],
+    execution_dependencies=["//:gitignore", ":_lint_step_0"],
     log_output=True,
     timeout=900,
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
@@ -9006,22 +8992,6 @@ adhoc_tool(
         "-e",
         "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",
     ],
-    execution_dependencies=["//:gitignore"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-# task //:lint:dprint
-# Workspace: root task runs in the checkout
-adhoc_tool(
-    name="lint.dprint",
-    runnable="//:dprint",
-    args=["check", "--list-different"],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",

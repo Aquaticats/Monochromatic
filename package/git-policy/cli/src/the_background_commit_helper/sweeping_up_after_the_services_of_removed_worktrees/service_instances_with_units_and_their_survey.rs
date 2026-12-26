@@ -30,7 +30,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
-    worktree_is_gone,
+    worktree_is_gone_for,
     worktree_of,
 };
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH;
@@ -194,7 +194,9 @@ pub fn survey(folders: &UnitFolders<'_>) -> Survey {
                 found.unmapped.push(instance)
             }
             UnitWorktree::Unmapped => found.journals_without_units.push(instance),
-            UnitWorktree::Known(git_dir) if worktree_is_gone(git_dir.as_path()) => {
+            UnitWorktree::Known(git_dir)
+                if worktree_is_gone_for(folders, instance.as_str(), git_dir.as_path()) =>
+            {
                 found.gone.push(instance)
             }
             UnitWorktree::Known(_present) => found.present += 1,

@@ -198,23 +198,13 @@ a person pointing `CLI_GIT_TEST_ROOT` anywhere else inside the wrapper crate
 Nothing to file:
 this is not an upstream defect.
 
-1. Is it really upstream's fault?
-   No.
-   Cargo documents and reports this behavior,
-   and its message names both remedies.
-   The fixture wrote a package manifest below another workspace root,
-   and expected that root's absence to protect it.
-2. Can upstream fix it?
-   Not applicable after item 1.
-3. Are they supporting this use case?
-   Yes:
-   a lone package crate inside someone else's workspace is deliberately refused,
-   and `[workspace]` is the supported way to opt out.
-4. Would the repo welcome our contribution?
-   Not assessed,
-   because there is nothing to contribute.
-5. Will they likely fix it?
-   Not applicable.
-6. Have we prototyped a minimal fix compatible with their architecture?
-   Not applicable;
-   the fix is in this repository's fixture.
+- Is it really upstream's fault?
+  No.
+  Cargo documents and reports this behavior,
+  and its message names both remedies.
+  The fixture wrote a package manifest below another workspace root,
+  and expected that root's absence to protect it.
+- Are they supporting this use case?
+  Yes:
+  a lone package crate inside someone else's workspace is deliberately refused,
+  and `[workspace]` is the supported way to opt out.

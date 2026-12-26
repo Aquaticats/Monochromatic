@@ -94,7 +94,7 @@ export async function cloneOverChain({
   /**
    Listings of all three providers, checked for a held destination name.
    */
-  const listings = await listAllProviders(ctx.providers,);
+  const listings = await listAllProviders({ providers: ctx.providers, },);
   /**
    Failures of any listing nothing can be decided from.
    */

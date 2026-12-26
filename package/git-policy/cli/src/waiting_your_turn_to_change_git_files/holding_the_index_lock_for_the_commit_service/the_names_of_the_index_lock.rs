@@ -20,6 +20,10 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::{
+    keep_the_words_of_a_failed_step,
+    on_the_landing_state,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -138,6 +142,9 @@ pub fn storage_failure(error: &std::io::Error) -> FailureCode {
         Some(code) if code == 28 || code == 122 => FailureCode::RepositoryFull,
         Some(code) if code == libc::EROFS => FailureCode::RepositoryReadOnly,
         Some(code) if code == libc::EACCES => FailureCode::PermissionDenied,
-        _ => FailureCode::Unavailable,
+        _ => {
+            on_the_landing_state(error.to_string(), keep_the_words_of_a_failed_step);
+            FailureCode::Unavailable
+        }
     };
 }

@@ -328,25 +328,20 @@ but current 7.3.1 types already state the active-task boundary.
 
 The filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?**
-    No.
-    GitHub documents the accepted request schedule,
-    and `p-limit` documents that it limits concurrency rather than pacing or canceling active tasks.
-2.  **Can upstream fix it?**
-    Not applicable as a defect.
-    The consumer must choose a schedule compatible with the destination API.
-3.  **Are they supporting this use case?**
-    GitHub supports Issue creation and publishes the relevant rate-limit practices.
-    `p-limit` supports bounded concurrency,
-    not provider-specific pacing.
-4.  **Would the repo welcome our contribution?**
-    Not evaluated because there is no missing or incorrect upstream contract to change.
-5.  **Will they likely fix it?**
-    Not applicable;
-    the observed behavior is documented and intentional.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    Not applicable because constraints one and two fail.
-    The selected fix is consumer-side serialization.
+- **Is it really upstream's fault?**
+  No.
+  GitHub documents the accepted request schedule,
+  and `p-limit` documents that it limits concurrency rather than pacing or canceling active tasks.
+- **Can upstream fix it?**
+  Not applicable as a defect.
+  The consumer must choose a schedule compatible with the destination API.
+- **Are they supporting this use case?**
+  GitHub supports Issue creation and publishes the relevant rate-limit practices.
+  `p-limit` supports bounded concurrency,
+  not provider-specific pacing.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  Not applicable because constraints one and two fail.
+  The selected fix is consumer-side serialization.
 
 There is nothing additive to file or comment upstream.
 

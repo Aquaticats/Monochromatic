@@ -3676,8 +3676,11 @@ adhoc_tool(
 
 adhoc_tool(
     name="_lint.tofu_step_1",
-    runnable="//:tofu",
-    args=["validate"],
+    runnable="//:sh",
+    args=[
+        "-c",
+        "tofu init -backend=false -input=false -no-color && tofu validate -no-color",
+    ],
     execution_dependencies=[":sources", "//:gitignore", ":_lint.tofu_step_0"],
     workdir=".",
     environment="workspace",

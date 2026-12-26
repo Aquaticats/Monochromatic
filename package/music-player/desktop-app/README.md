@@ -1942,6 +1942,10 @@ never with the window's own position and duration,
 so a new track resets the position and sets its length in one step.
 It answers with the next value to send,
 or with nothing when the bar already shows the right thing.
+The measuring of the songs is never shown there:
+on Plasma its job names no desktop entry,
+because Plasma would send its progress to the same button
+([why](../../../doc/troubleshooting/plasma-shows-a-jobs-progress-on-the-apps-taskbar-button.md)).
 
 - The bar is shown from the moment a track's bar has been used (playback started or the position moved),
   and it stays shown while paused,

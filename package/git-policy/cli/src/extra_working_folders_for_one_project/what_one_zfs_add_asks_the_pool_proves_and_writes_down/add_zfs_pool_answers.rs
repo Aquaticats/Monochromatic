@@ -82,21 +82,70 @@ pub struct CloneMade {
     pub facts: CloneObjectFacts,
 }
 
+/// What:
+///  The pool's answer to one object's identity read:
+///  the identity,
+///  an absence told by the kernel's `ENOENT` number,
+///  or any other refusal's words.
+/// Why:
+///  A refusal's message holds the dataset's name,
+///  so a name holding `ENOENT` or `No such file or directory` would make a word match answer absent;
+///  the error number is the pool's own fact.
+///
+pub(crate) enum ObjectIdentityReading {
+    /// The object answers with this identity.
+    Present(ObjectIdentity),
+    /// The kernel answered `ENOENT`,
+    /// with the refusal words kept for a caller past its phase.
+    Absent(String),
+    /// The pool refused the read for another reason,
+    /// or its identity was malformed.
+    Refused(String),
+}
+
+/// What:
+///  Read one object's identity from the pool,
+///  keeping the kernel's `ENOENT` number as absence.
+/// Why:
+///  Every caller that treats a missing object as not made yet must not decide from words in a message.
+///
+pub(crate) fn read_identity_reading(
+    device: &ZfsDevice,
+    name: &str,
+) -> ObjectIdentityReading {
+    let identity: DatasetIdentity = match device.objset_stats(name) {
+        Ok(identity) => identity,
+        Err(error) if error.errno() == Some(libc::ENOENT) => {
+            return ObjectIdentityReading::Absent(format!(
+                "{name} does not answer the pool ({error})"
+            ));
+        }
+        Err(error) => {
+            return ObjectIdentityReading::Refused(format!(
+                "{name} does not answer the pool ({error})"
+            ));
+        }
+    };
+    return match guid_of(identity.stats.dds_guid, name) {
+        Ok(guid) => ObjectIdentityReading::Present(ObjectIdentity {
+            guid,
+            createtxg: identity.stats.dds_creation_txg,
+        }),
+        Err(reason) => ObjectIdentityReading::Refused(reason),
+    };
+}
+
 /// One dataset's identity from the pool's statistics.
 pub(crate) fn read_identity(
     device: &ZfsDevice,
     name: &str,
 ) -> Result<ObjectIdentity, String> {
-    let identity: DatasetIdentity = match device.objset_stats(name) {
-        Ok(identity) => identity,
-        Err(error) => {
-            return Err(format!("{name} does not answer the pool ({error})"));
+    return match read_identity_reading(device, name) {
+        ObjectIdentityReading::Present(identity) => Ok(identity),
+        ObjectIdentityReading::Absent(reason) | ObjectIdentityReading::Refused(reason) => {
+            Err(reason)
         }
     };
-    return Ok(ObjectIdentity {
-        guid: guid_of(identity.stats.dds_guid, name)?,
-        createtxg: identity.stats.dds_creation_txg,
-    });
 }
 
 /// What:

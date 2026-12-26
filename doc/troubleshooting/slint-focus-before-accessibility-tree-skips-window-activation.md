@@ -359,33 +359,27 @@ No upstream issue,
 pull request or comment was opened,
 and no draft is kept.
 
-The six-constraint check:
+The filing check:
 
-1. **Is it upstream's fault?**
-   No.
-   Slint and AccessKit preserve the winit host-focus flag in the initial tree
-   and emit a focused state for the focused node;
-   `WindowEvent::Activated` is defined for a host-focus transition after the tree exists.
-   The session's fallback gave focus before the tree was published,
-   so the ordering at our boundary produced the loss.
-   The hidden KWin 6.8.4 runs did not put focus before the tree,
-   so that check does not move the fault upstream.
-2. **Can upstream fix it?**
-   Not applicable while constraint 1 fails;
-   upstream could choose to synthesize an activation on a focused initial tree,
-   but that would change the API contract for every client.
-3. **Are they supporting this use case?**
-   Slint supports AT-SPI through AccessKit and Orca supports Slint windows once a `window:activate` event arrives;
-   the supported path is keeping focus ordering at the compositor boundary.
-4. **Would the repo welcome our contribution?**
-   Not checked,
-   because no filing is proposed.
-5. **Will they likely fix it?**
-   Not checked,
-   because no filing is proposed.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
-   The workaround at our boundary is built and verified in this package;
-   no upstream patch is proposed.
+- **Is it upstream's fault?**
+  No.
+  Slint and AccessKit preserve the winit host-focus flag in the initial tree
+  and emit a focused state for the focused node;
+  `WindowEvent::Activated` is defined for a host-focus transition after the tree exists.
+  The session's fallback gave focus before the tree was published,
+  so the ordering at our boundary produced the loss.
+  The hidden KWin 6.8.4 runs did not put focus before the tree,
+  so that check does not move the fault upstream.
+- **Can upstream fix it?**
+  Not applicable while constraint 1 fails;
+  upstream could choose to synthesize an activation on a focused initial tree,
+  but that would change the API contract for every client.
+- **Are they supporting this use case?**
+  Slint supports AT-SPI through AccessKit and Orca supports Slint windows once a `window:activate` event arrives;
+  the supported path is keeping focus ordering at the compositor boundary.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  The workaround at our boundary is built and verified in this package;
+  no upstream patch is proposed.
 
 No tracker searches were run for this doc,
 because the KWin runs were not silent and the filing decision did not change.

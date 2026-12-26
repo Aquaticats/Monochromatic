@@ -29,6 +29,7 @@
 
 use super::unmount_checks::{
     CheckedSlot,
+    ExpectedMount,
     SlotRefusal,
     verify_the_slot,
 };
@@ -42,7 +43,12 @@ use super::unmount_turn_preflight::{
     TheSlotTheBindIsAbout,
 };
 use super::unmount_turn_request::UnmountRequest;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
+    entry_metadata_at,
+    read_link_at,
+};
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
+use std::ffi::OsStr;
 
 /// What:
 ///  The refusal one turn is answered with before its first mount call,
@@ -120,6 +126,60 @@ fn topmost_at_slot(
     return topmost;
 }
 
+/// What stands at the slot's name,
+/// read without following a link.
+fn what_stands_at_the_slot(
+    parent: &std::fs::File,
+    slot: &str,
+) -> String {
+    let name: &OsStr = OsStr::new(slot);
+    return match entry_metadata_at(parent, name) {
+        Ok(metadata) => {
+            let kind: std::fs::FileType = metadata.file_type();
+            if kind.is_symlink() {
+                return match read_link_at(parent, name) {
+                    Ok(target) => {
+                        format!("a symbolic link to `{}`", target.display())
+                    }
+                    Err(error) => {
+                        format!("a symbolic link whose target could not be read ({error})")
+                    }
+                };
+            }
+            if kind.is_dir() {
+                return String::from("a folder");
+            }
+            if kind.is_file() {
+                return String::from("a regular file");
+            }
+            return String::from("an entry of another type");
+        }
+        Err(error) => format!("no entry the handler could read ({error})"),
+    };
+}
+
+/// Where the expected clone's mount stands in a table,
+/// or that no row names it.
+fn where_the_clones_mount_is(
+    table: &[MountFacts],
+    expected: &ExpectedMount,
+) -> String {
+    for row in table {
+        if row.mount_id == expected.mount_id {
+            return format!(
+                "the clone's mount {} with source `{}` is in the mount table at `{}`",
+                row.mount_id,
+                row.source,
+                row.mount_point.display()
+            );
+        }
+    }
+    return format!(
+        "the clone's mount {} with source `{}` is in no row of this process's mount table",
+        expected.mount_id, expected.source
+    );
+}
+
 /// What:
 ///  Run one removal's unmount.
 /// Why:
@@ -182,25 +242,34 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
             if row.mount_id == request.expected.mount_id
                 && row.source == request.expected.source => {}
         Some(row) => {
+            let stands: String = what_stands_at_the_slot(&parent, request.slot);
+            let place: String = where_the_clones_mount_is(before.as_slice(), request.expected);
             return UnmountOutcome::Retained {
                 step: String::from("pre-call-check"),
                 errno: 0,
                 said: format!(
-                    "the topmost mount at the slot is {} with source `{}`, and the clone is mount {} with source `{}`. The handler called no unmount.",
-                    row.mount_id, row.source, request.expected.mount_id, request.expected.source
+                    "the topmost mount at the slot is {} with source `{}`, and the clone is mount {} with source `{}`. Nothing was unmounted: the handler called no unmount. At `{}` stands {stands}, and {place}.",
+                    row.mount_id,
+                    row.source,
+                    request.expected.mount_id,
+                    request.expected.source,
+                    request.expected.canonical_slot.display()
                 ),
                 mount: Some(row),
             };
         }
         None => {
+            let stands: String = what_stands_at_the_slot(&parent, request.slot);
+            let place: String = where_the_clones_mount_is(before.as_slice(), request.expected);
             return UnmountOutcome::Retained {
                 step: String::from("pre-call-check"),
                 errno: 0,
                 said: format!(
-                    "the mount table lists no mount at `{}`, and the clone is mount {} with source `{}`. The handler called no unmount.",
+                    "the mount table lists no mount at `{}`, and the clone is mount {} with source `{}`. Nothing was unmounted: the handler called no unmount. At `{}` stands {stands}, and {place}.",
                     request.expected.canonical_slot.display(),
                     request.expected.mount_id,
-                    request.expected.source
+                    request.expected.source,
+                    request.expected.canonical_slot.display()
                 ),
                 mount: None,
             };
@@ -223,10 +292,25 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
             };
         }
         Err(refusal) => {
+            let stands: String = what_stands_at_the_slot(&parent, request.slot);
+            let place: String = match request.calls.mount_table() {
+                Ok(table) => where_the_clones_mount_is(table.as_slice(), request.expected),
+                Err(table_refusal) => format!(
+                    "the clone's mount {} with source `{}` could not be located because the mount table read refused with {} (errno {})",
+                    request.expected.mount_id,
+                    request.expected.source,
+                    table_refusal.detail,
+                    table_refusal.errno
+                ),
+            };
             return UnmountOutcome::Retained {
                 step: String::from("unmount"),
                 errno: refusal.errno,
-                said: refusal.message("the clone's unmount at its slot refused"),
+                said: format!(
+                    "{} Nothing was unmounted. At `{}` stands {stands}, and {place}.",
+                    refusal.message("the clone's unmount at its slot refused"),
+                    request.expected.canonical_slot.display()
+                ),
                 mount: None,
             };
         }
@@ -250,24 +334,30 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
         }
     }
     if let Some(row) = standing {
+        let stands: String = what_stands_at_the_slot(&parent, request.slot);
+        let place: String = where_the_clones_mount_is(after.as_slice(), request.expected);
         return UnmountOutcome::Retained {
             step: String::from("post-unmount"),
             errno: 0,
             said: format!(
-                "the clone's unmount returned, and mount {} with source `{}` is still in the table. The handler reports the row.",
-                row.mount_id, row.source
+                "the clone's unmount returned, and {place}. Nothing is reported as unmounted. At `{}` stands {stands}. The handler reports the clone's row.",
+                request.expected.canonical_slot.display()
             ),
             mount: Some(row.clone()),
         };
     }
     if let Some(row) = topmost_at_slot(after.as_slice(), request.expected.canonical_slot.as_path())
     {
+        let stands: String = what_stands_at_the_slot(&parent, request.slot);
+        let place: String = where_the_clones_mount_is(after.as_slice(), request.expected);
         return UnmountOutcome::Retained {
             step: String::from("post-unmount"),
             errno: 0,
             said: format!(
-                "the clone's unmount returned, and the topmost mount at the slot is {} with source `{}`. The handler reports the row.",
-                row.mount_id, row.source
+                "the clone's unmount returned, and the topmost mount at the slot is {} with source `{}`. Nothing is reported as unmounted. At `{}` stands {stands}, and {place}. The handler reports the row.",
+                row.mount_id,
+                row.source,
+                request.expected.canonical_slot.display()
             ),
             mount: Some(row),
         };
