@@ -76,6 +76,11 @@ export type GuestMetricsReading = {
    */
   readonly commandEndUptimeSeconds?: number;
   /**
+   Guest uptime right after the flush before a template save ended, when the
+   guest wrote that mark.
+   */
+  readonly syncEndUptimeSeconds?: number;
+  /**
    Guest uptime when checkout finished, when the guest wrote that mark.
    */
   readonly checkoutUptimeSeconds?: number;
@@ -134,6 +139,11 @@ export type RunUsage = {
    finished, such as syncing files, when the guest marked the command's end.
    */
   readonly afterCommandSeconds?: number;
+  /**
+   Seconds the guest spent flushing written pages before saving the kept
+   template, when the guest marked that flush's end.
+   */
+  readonly syncSeconds?: number;
   /**
    Processor seconds the guest's work used.
    */
@@ -339,6 +349,14 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
   },)
     .value;
   /**
+   Guest uptime right after the flush before a template save ended, when recorded.
+   */
+  const syncEndUptimeSeconds = decimalField({
+    map,
+    name: 'sync_end_uptime',
+  },)
+    .value;
+  /**
    Guest uptime when checkout finished, when the guest recorded that mark.
    */
   const checkoutUptimeSeconds = decimalField({
@@ -431,6 +449,7 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
     ...(busyEnd === undefined ? {} : { busyEnd, }),
     ...(checkoutUptimeSeconds === undefined ? {} : { checkoutUptimeSeconds, }),
     ...(commandEndUptimeSeconds === undefined ? {} : { commandEndUptimeSeconds, }),
+    ...(syncEndUptimeSeconds === undefined ? {} : { syncEndUptimeSeconds, }),
     ...(cpuSeconds === undefined ? {} : { cpuSeconds, }),
     endUptimeSeconds,
     ...(guestCpuCount === undefined ? {} : { guestCpuCount, }),
@@ -547,6 +566,18 @@ export function runUsageFromGuestMetrics({
       ),
     );
   /**
+   Seconds from the command's end to the flush's end, when the guest flushed.
+   */
+  const syncSeconds = (reading.syncEndUptimeSeconds === undefined)
+    ? undefined
+    : Math.max(
+      0,
+      reading.syncEndUptimeSeconds - Math.max(
+        mark,
+        commandEnd,
+      ),
+    );
+  /**
    Total setup: host create plus guest preparation.
    */
   const setupSeconds = Math.max(
@@ -593,6 +624,7 @@ export function runUsageFromGuestMetrics({
   const sampledHighest = (reading.highestProcessorsCenti ?? 0) / CENTISECONDS_PER_SECOND;
   return {
     ...(afterCommandSeconds === undefined ? {} : { afterCommandSeconds, }),
+    ...(syncSeconds === undefined ? {} : { syncSeconds, }),
     averageProcessors,
     ...(checkoutSeconds === undefined ? {} : { checkoutSeconds, }),
     commandSeconds,

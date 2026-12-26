@@ -24,6 +24,7 @@ import {
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
+  commandScriptForPortOf,
   prepareRunCommitPlan,
   setupScriptForPortOf,
 } from './run-commit-plan.ts';
@@ -208,7 +209,11 @@ export async function runCommitWithPorts({
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),
-    commandScript: plan.commandScript,
+    commandScript: commandScriptForPortOf({
+      plan,
+      port,
+      templatePresent: chosen.templatePresent,
+    },),
     machineCreateMilliseconds: performance.now() - createStartedAt,
     machineName: plan.machineName,
     quietReport: args.quietReport === true,
@@ -220,6 +225,7 @@ export async function runCommitWithPorts({
     setupScript: setupScriptForPortOf({
       plan,
       port,
+      templatePresent: chosen.templatePresent,
     },),
     templateName: plan.templateName,
   },);

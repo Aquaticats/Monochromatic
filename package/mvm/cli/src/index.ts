@@ -214,6 +214,10 @@ export type {
   RunCommitPort,
 } from './backend/run-commit/port.ts';
 export { runCommitWithPorts, } from './backend/run-commit/run-commit-core.ts';
+export {
+  createGcloudRunCommitPort,
+  gcloudRunCommitPort,
+} from './backend/gcloud/run-commit-port.ts';
 export * from './backend/run-owned-machines.ts';
 export * from './backend/create-timeout.ts';
 export {

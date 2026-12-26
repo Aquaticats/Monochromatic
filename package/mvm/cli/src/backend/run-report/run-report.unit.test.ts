@@ -775,6 +775,7 @@ await describe({
              Command phase script the wrapper runs, marking its start and its own end.
              */
             const commandScript = runCommitCommandScriptOf({
+              flush: true,
               gitConfigPath: join(
                 home.path,
                 'gitconfig',
@@ -828,10 +829,12 @@ await describe({
             },);
             expect(await readFile(standIn.callsFile, 'utf8',),).toContain('called',);
             expect(reading.commandEndUptimeSeconds,).toBeDefined();
+            expect(reading.syncEndUptimeSeconds,).toBeDefined();
             expect(usage.commandSeconds,).toBeLessThan(0.5,);
-            expect(usage.afterCommandSeconds,).toBeGreaterThanOrEqual(0.9,);
+            expect(usage.syncSeconds,).toBeGreaterThanOrEqual(0.9,);
+            expect(usage.afterCommandSeconds,).toBeGreaterThanOrEqual(usage.syncSeconds ?? Number.POSITIVE_INFINITY,);
             /**
-             Summary line naming the after-command span.
+             Summary line naming the flush before the template save.
              */
             const line = buildRunSummaryLine({
               created: {
@@ -842,7 +845,7 @@ await describe({
               provider: 'beam',
               usage,
             },);
-            expect(line,).toContain('after command ',);
+            expect(line,).toContain('sync before template save ',);
           },
         },),
         it({
@@ -884,6 +887,38 @@ await describe({
               usage,
             },);
             expect(line,).toContain('command 30.00 s; after command 2.00 s;',);
+            /**
+             Synthetic metrics whose flush before a template save took four seconds.
+             */
+            const flushedText = [
+              `version=${String(GUEST_METRICS_VERSION,)}`,
+              'start_uptime=100.00',
+              'mark_uptime=105.00',
+              'command_end_uptime=135.00',
+              'sync_end_uptime=139.00',
+              'end_uptime=139.05',
+            ].join('\n',);
+            /**
+             Usage with that flush mark.
+             */
+            const flushedUsage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: guestReadingOf(parseGuestMetrics(flushedText,),),
+            },);
+            expect(flushedUsage.syncSeconds,).toBe(4,);
+            /**
+             Summary line naming the flush as what it is.
+             */
+            const flushedLine = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'gcloud',
+              usage: flushedUsage,
+            },);
+            expect(flushedLine,).toContain('command 30.00 s; sync before template save 4.00 s;',);
             /**
              Summary line of a run whose after-command span is under the notable threshold.
              */

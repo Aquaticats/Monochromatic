@@ -345,6 +345,7 @@ export function createGcloudRunCommitPort({
         detail: `gcloud compute ssh exited ${String(code,)}`,
       },);
     },
+    guestFlushesDiskBeforeTemplateSave: true,
     templateBeforeCommand: true,
     templateIsStaged: true,
     validateName(name: string,): void {
