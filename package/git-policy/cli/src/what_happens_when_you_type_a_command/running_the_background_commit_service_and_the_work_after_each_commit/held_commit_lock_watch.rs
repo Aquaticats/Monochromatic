@@ -274,7 +274,8 @@ async fn receive_or_watch_awaiting(
             Received::Closed => Arrival::Closed,
         };
     };
-    let Ok(registered) = tokio::io::unix::AsyncFd::new(duplicate) else {
+    // SAFETY: the duplicate is an open file descriptor this function owns and keeps registered until the wait ends.
+    let Ok(registered) = (unsafe { tokio::io::unix::AsyncFd::register(duplicate) }) else {
         return match receive_for_at_most_awaiting(receiver, wait).await {
             Received::Item(job) => Arrival::Job(job),
             Received::Timeout => Arrival::TimedOut,

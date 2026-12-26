@@ -72,6 +72,7 @@ use std::collections::{
     HashMap,
     HashSet,
 };
+use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
     PathBuf,
@@ -151,6 +152,9 @@ pub(crate) struct HeldService {
     last: HashMap<(PathBuf, u64), Fingerprint>,
     /// The pause between two looks where no watch can be set.
     fallback: Duration,
+    /// The records whose last outcome was waiting for locks,
+    /// tried again at every look because a lock a living Git holds can be freed without the file changing.
+    waiting: HashSet<(PathBuf, u64)>,
     /// The batch numbers a start recovery just tried and left held,
     /// skipped on the first look so they are not tried and said twice.
     skip: HashSet<u64>,
@@ -176,6 +180,7 @@ impl HeldService {
         }
         return Self {
             last: HashMap::new(),
+            waiting: HashSet::new(),
             fallback: HELD_LOCK_POLL_FIRST,
             skip,
         };
@@ -230,31 +235,46 @@ impl HeldService {
             let key: (PathBuf, u64) = (held.git_dir.clone(), held.seq);
             present.insert(key.clone());
             let fingerprint: Fingerprint = fingerprint_of(context, held);
+            let same: bool = self.last.get(&key) == Some(&fingerprint);
             if self.skip.contains(&held.seq) {
-                self.last.insert(key, fingerprint);
+                self.last.insert(key.clone(), fingerprint);
+                self.waiting.insert(key);
                 continue;
             }
-            if self.last.get(&key) == Some(&fingerprint) {
+            if same && !self.waiting.contains(&key) {
                 continue;
             }
             let settled: Settled = one(&context.git, held, Clearing::Proved);
-            log(settled_words(held.seq, held, &settled).as_str());
+            if !same {
+                log(settled_words(held.seq, held, &settled).as_str());
+            }
             match &settled {
                 Settled::Landed { commit }
                 | Settled::LandedTheIndexWaits { commit }
                 | Settled::AlreadyThere { commit } => {
+                    if same {
+                        log(settled_words(held.seq, held, &settled).as_str());
+                    }
                     self.last.remove(&key);
+                    self.waiting.remove(&key);
                     if promote_push_of(held, commit.as_str()) {
                         woke.push(held.git_dir.clone());
                     }
                 }
-                Settled::WaitsForLocks(_) | Settled::Conflicts { .. } | Settled::Cannot { .. } => {
+                Settled::WaitsForLocks(_) => {
                     let now: Fingerprint = fingerprint_of(context, held);
-                    self.last.insert(key, now);
+                    self.last.insert(key.clone(), now);
+                    self.waiting.insert(key);
+                }
+                Settled::Conflicts { .. } | Settled::Cannot { .. } => {
+                    let now: Fingerprint = fingerprint_of(context, held);
+                    self.last.insert(key.clone(), now);
+                    self.waiting.remove(&key);
                 }
             }
         }
         self.last.retain(|key, _| present.contains(key));
+        self.waiting.retain(|key| present.contains(key));
         self.skip.clear();
         let has_held: bool = records.iter().any(|held| {
             return path_of(held.git_dir.as_path(), held.seq).exists();
@@ -274,9 +294,6 @@ impl HeldService {
         if !*counted {
             busy.fetch_add(1, Ordering::SeqCst);
             *counted = true;
-        }
-        if watch.is_some() {
-            self.fallback = HELD_LOCK_POLL_FIRST;
         }
         for directory in woke {
             let _sent = work.send((directory, None));
@@ -354,7 +371,10 @@ pub(crate) fn receive_next(
     return match wait_next(receiver, Some(bound), held.watch.as_ref()) {
         Arrival::Job(job) => Received::Item(job),
         Arrival::Changed => Received::Item(Job::Activity),
-        Arrival::TimedOut if held.has_held && held.watch.is_none() => {
+        Arrival::TimedOut if held.has_held => {
+            // The lock file may stand while the Git that holds it ends, and that changes no file to watch:
+            //  the growing pause bounds how long a held commit waits for a look at its state again,
+            //  watch or no watch.
             service.grow();
             held.fallback_pause = service.fallback;
             Received::Item(Job::Activity)
@@ -378,7 +398,7 @@ fn effective_wait(
     wait: Duration,
     held: &HeldWait,
 ) -> Duration {
-    if held.has_held && held.watch.is_none() {
+    if held.has_held {
         return wait.min(held.fallback_pause);
     }
     return wait;

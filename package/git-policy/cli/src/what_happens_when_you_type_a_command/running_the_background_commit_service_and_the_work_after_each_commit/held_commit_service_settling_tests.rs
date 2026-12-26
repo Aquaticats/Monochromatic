@@ -230,7 +230,7 @@ fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order()
 #[test]
 fn a_conflict_is_said_once_until_the_branch_changes() {
     let (root, repo, context) = world("held-service-conflict");
-    let held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
     // Another session moved the branch on the same file.
     std::fs::write(repo.join(FIRST), b"other\n").expect("the other change");
     git(repo.as_path(), &["add", "--", FIRST]);

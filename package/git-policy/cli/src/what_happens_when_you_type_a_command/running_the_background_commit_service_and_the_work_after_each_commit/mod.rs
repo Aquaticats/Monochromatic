@@ -79,6 +79,9 @@ pub mod held_commit_service_settling;
 /// The watch on the locks and branch of the held commits of a worktree.
 pub mod held_commit_lock_watch;
 
+/// What one service run is configured with.
+pub mod service_server_serve_settings;
+
 /// One arrived batch of requests read:
 /// its withdrawals answered,
 /// its commits grouped by branch.
