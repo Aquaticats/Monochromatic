@@ -96,6 +96,32 @@ use std::io::Write;
 /// ```
 use std::path::PathBuf;
 
+/// Import the shared summary writers.
+/// What:
+///     `write_summary_line` writes one line with the embed write-failure message,
+///     and `flush_summary` flushes before paid work.
+/// Why:
+///     The scoring command uses the same writers with its own command name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { flushSummary, writeSummaryLine } from './command_output.ts';
+/// ```
+use crate::command_output::{
+    flush_summary,
+    write_summary_line,
+};
+/// Import the embeddings endpoint client.
+/// What:
+///     `EmbeddingsClient` builds the embedding request and validates the answer.
+/// Why:
+///     The embed command sends each batch through this one client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EmbeddingsClient } from './embedding_api.ts';
+/// ```
+use crate::embedding_api::EmbeddingsClient;
 /// Import the passage visitor from the listing module.
 /// What:
 ///     `visit_passages` runs the tracked-file scan and calls its closure once per passage;
@@ -137,42 +163,19 @@ use crate::vector_store::{
     VectorStore,
     database_path,
 };
-/// Import the Voyage client and its constants.
+/// Import the Voyage client constants and helpers.
 /// What:
-///     `VoyageClient` sends one batch with retries,
-///     `VoyageFailure` separates a too-large refusal from a final stop,
-///     and the constants name the model,
+///     The model,
 /// width,
 /// limits,
-/// key variable,
-/// endpoint and price rule.
+/// failure type and price rules name every Voyage value the embed command reads.
 /// Why:
-///     The command needs each of those values without repeating any Voyage number or variable name.
+///     The embed command needs each of those values without repeating any Voyage number or variable name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { costUsDollars, estimatedTokensForText, priceFor, VoyageClient, VoyageFailure, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL, VOYAGE_MODEL, VOYAGE_VECTOR_WIDTH, MAX_TEXTS_PER_REQUEST, MAX_TOKENS_PER_REQUEST } from './voyage_api.ts';
+/// import { costUsDollars, estimatedTokensForText, priceFor, VoyageFailure, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL, VOYAGE_MODEL, VOYAGE_VECTOR_WIDTH, MAX_TEXTS_PER_REQUEST, MAX_TOKENS_PER_REQUEST } from './voyage_api.ts';
 /// ```
-use crate::command_output::{
-    flush_summary,
-    write_summary_line,
-};
-use crate::embedding_api::EmbeddingsClient;
-/// Import the shared key and endpoint readers.
-/// What:
-///     `read_api_key` reports both ways to start the tool when the key is absent,
-///     and `read_endpoint` applies the endpoint override.
-/// Why:
-///     The score command uses the same two readers with its own endpoint variable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readApiKey, readEndpoint } from './voyage_connection.ts';
-/// ```
-use crate::voyage_connection::{
-    read_api_key,
-    read_endpoint,
-};
 use crate::voyage_api::{
     MAX_TEXTS_PER_REQUEST,
     MAX_TOKENS_PER_REQUEST,
@@ -184,6 +187,21 @@ use crate::voyage_api::{
     cost_us_dollars,
     estimated_tokens_for_text,
     price_for,
+};
+/// Import the shared key and endpoint readers.
+/// What:
+///     `read_api_key` reports both ways to start the tool when the key is absent,
+///     and `read_endpoint` applies the endpoint override.
+/// Why:
+///     Both commands use the same two readers with their own endpoint variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readApiKey, readEndpoint } from './voyage_connection.ts';
+/// ```
+use crate::voyage_connection::{
+    read_api_key,
+    read_endpoint,
 };
 
 /// What:
@@ -486,12 +504,18 @@ pub fn embed_passages<W: Write>(
                 pending.push_front((middle, end));
                 pending.push_front((start, middle));
             }
-            Err(VoyageFailure::Stop(message)) => {
+            Err(VoyageFailure::Stop {
+                message,
+            }) => {
                 return Err(message);
             }
         }
     }
-    write_summary_line(output, "embed", format!("tokens spent: {spent_tokens}").as_str())?;
+    write_summary_line(
+        output,
+        "embed",
+        format!("tokens spent: {spent_tokens}").as_str(),
+    )?;
     write_summary_line(
         output,
         "embed",

@@ -17,18 +17,6 @@
 //! export function loadPassageTexts(root, index, passageIndices): string[]
 //! ```
 
-/// Import the vector collection that quantizes and holds signed bytes.
-/// What:
-///     `monochromatic_nearest_vectors::Vectors` owns vectors of one width and searches them;
-///     its sibling `Neighbour` is one answer entry with index and similarity.
-/// Why:
-///     The score command rebuilds the vector block from SQLite and runs the shared neighbour search.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Vectors } from '@monochromatic-dev/nearest-vectors-core';
-/// ```
-use monochromatic_nearest_vectors::Vectors;
 /// Import the hashing helper.
 /// What:
 ///     `hash_of_text` computes the 32-byte SHA-256 of a passage text;
@@ -41,6 +29,18 @@ use monochromatic_nearest_vectors::Vectors;
 /// import { hashOfText } from './embeddings.ts';
 /// ```
 use crate::embeddings::hash_of_text;
+/// Import the vector collection that quantizes and holds signed bytes.
+/// What:
+///     `monochromatic_nearest_vectors::Vectors` owns vectors of one width and searches them;
+///     its sibling `Neighbour` is one answer entry with index and similarity.
+/// Why:
+///     The score command rebuilds the vector block from SQLite and runs the shared neighbour search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Vectors } from '@monochromatic-dev/nearest-vectors-core';
+/// ```
+use monochromatic_nearest_vectors::Vectors;
 /// Import the maps that key positions by path and by text hash.
 /// What:
 ///     `HashMap` keeps unique keys with no order;
@@ -81,6 +81,18 @@ use std::collections::{
 /// ```
 use std::path::PathBuf;
 
+/// Import the listing scan and its environment.
+/// What:
+///     `scan_passages` visits every listed passage and returns the root and checked never-compared pairs;
+///     `Passage` carries the text and line numbers.
+/// Why:
+///     The score command must scan the same passages as `passages` and `embed`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scanPassages, type Passage } from './listing.ts';
+/// ```
+use crate::listing::scan_passages;
 /// Import the named neighbour count and the passage extractor.
 /// What:
 ///     `NEAREST_NEIGHBOURS_PER_PASSAGE` is the plan's five,
@@ -104,18 +116,6 @@ use crate::passages::Passage;
 /// import { NEAREST_NEIGHBOURS_PER_PASSAGE } from './scoring_settings.ts';
 /// ```
 use crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PASSAGE;
-/// Import the listing scan and its environment.
-/// What:
-///     `scan_passages` visits every listed passage and returns the root and checked never-compared pairs;
-///     `Passage` carries the text and line numbers.
-/// Why:
-///     The score command must scan the same passages as `passages` and `embed`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { scanPassages, type Passage } from './listing.ts';
-/// ```
-use crate::listing::scan_passages;
 /// Import the SQLite store and its path helper.
 /// What:
 ///     `database_path` finds `.duplicate-prose.local.dir/index.sqlite`,
@@ -273,8 +273,9 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
     }
     let database_file: PathBuf = database_path()?;
     // `open_existing_read_only` opens the version 1 or 2 file without changing it.
-    let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file.as_path(), command)?;
-    let Some(store) = store else {
+    let store: Option<VectorStore> =
+        VectorStore::open_existing_read_only(database_file.as_path(), command)?;
+    let Some(existing_store) = store else {
         return Err(format!(
             "{}: no passage has a stored {VOYAGE_MODEL} vector; run duplicate-prose embed to store the vectors, then run duplicate-prose score again",
             database_file.display()
@@ -294,7 +295,7 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
     let mut first_vector_index: HashMap<[u8; 32], usize> = HashMap::new();
     // `HashMap::new()` keeps one copy of a duplicated text's bytes to add its extra rows later.
     let mut duplicate_bytes: HashMap<[u8; 32], Vec<i8>> = HashMap::new();
-    store.visit_stored_vectors(VOYAGE_MODEL, |hash: [u8; 32], vector_bytes: &[u8]| -> Result<(), String> {
+    existing_store.visit_stored_vectors(VOYAGE_MODEL, |hash: [u8; 32], vector_bytes: &[u8]| -> Result<(), String> {
         if !hash_counts.contains_key(&hash) || first_vector_index.contains_key(&hash) {
             return Ok(());
         }

@@ -10,6 +10,7 @@
 //! // scoring-speed.unit.test.ts
 //! ```
 
+use crate::rerank_api::RERANK_LITE_MODEL;
 /// Import the task builder the timed work calls.
 /// What:
 ///     `build_phase_tasks` groups directions under Voyage rerank limits and builds tasks.
@@ -25,7 +26,28 @@ use crate::scoring_index::{
     PassagePosition,
 };
 use crate::scoring_requests::build_phase_tasks;
-use crate::rerank_api::RERANK_LITE_MODEL;
+/// Import the model width for the empty vector collection.
+/// What:
+///     `VOYAGE_VECTOR_WIDTH` is the width every stored vector has.
+/// Why:
+///     The empty collection must accept the model's width.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { VOYAGE_VECTOR_WIDTH } from './voyage_api.ts';
+/// ```
+use crate::voyage_api::VOYAGE_VECTOR_WIDTH;
+/// Import the vector collection for the empty index.
+/// What:
+///     `Vectors::with_capacity(width, 0)` makes an empty collection of the model width.
+/// Why:
+///     Task building reads only passage positions and token estimates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Vectors } from '@monochromatic-dev/nearest-vectors-core';
+/// ```
+use monochromatic_nearest_vectors::Vectors;
 /// Import the shared linear growth measurement.
 /// What:
 ///     `assert_time_grows_linearly` times a function at two input sizes in turns on the thread's
@@ -40,17 +62,6 @@ use crate::rerank_api::RERANK_LITE_MODEL;
 /// import { expectLinearTimeGrowth } from '@monochromatic-dev/test-harness-core-expect';
 /// ```
 use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
-/// Import the vector collection for the empty index.
-/// What:
-///     `Vectors::with_capacity(width, 0)` makes an empty collection of the model width.
-/// Why:
-///     Task building reads only passage positions and token estimates.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Vectors } from '@monochromatic-dev/nearest-vectors-core';
-/// ```
-use monochromatic_nearest_vectors::Vectors;
 /// Import the hiding of a value from the optimizer.
 /// What:
 ///     `black_box(value)` returns its argument while telling the compiler to assume it is observed.
@@ -62,17 +73,6 @@ use monochromatic_nearest_vectors::Vectors;
 /// // No 1:1 equivalent.
 /// ```
 use std::hint::black_box;
-/// Import the model width for the empty vector collection.
-/// What:
-///     `VOYAGE_VECTOR_WIDTH` is the width every stored vector has.
-/// Why:
-///     The empty collection must accept the model's width.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { VOYAGE_VECTOR_WIDTH } from './voyage_api.ts';
-/// ```
-use crate::voyage_api::VOYAGE_VECTOR_WIDTH;
 
 /// What:
 ///     How many directions one series starts with.

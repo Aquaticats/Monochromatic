@@ -4,25 +4,177 @@
 //!     The runner starts workers in another file while this file owns request loading,
 //!     splitting and answer handoff.
 
+/// Import the deque that holds tasks waiting for a worker.
+/// What:
+///     `VecDeque` pushes and pops at both ends;
+///     its sibling `Vec` only does that cheaply at one end.
+/// Why:
+///     A too-large rerank request pushes its two halves back to the front.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: const queue: Task[] = []; queue.unshift(...).
+/// ```
 use std::collections::VecDeque;
+/// Import the borrowed path type for the checkout root.
+/// What:
+///     `Path` borrows a file-system path;
+///     its sibling `PathBuf` owns one.
+/// Why:
+///     Each task reads its texts under the root without cloning the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string paths.
+/// ```
 use std::path::Path;
+/// Import the mutex guarding the shared task queue.
+/// What:
+///     `Mutex` gives one worker exclusive access at a time;
+///     its sibling `RwLock` allows many readers.
+/// Why:
+///     Several workers pop tasks and push split halves into the same queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a lock around an array in SharedArrayBuffer.
+/// ```
 use std::sync::Mutex;
+/// Import the atomic stop flag types.
+/// What:
+///     `AtomicBool` is a bool changed safely by any thread,
+///     and `Ordering` chooses the memory ordering;
+///     their sibling `AtomicUsize` counts values.
+/// Why:
+///     One worker error asks every other worker to stop taking tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Atomics on SharedArrayBuffer.
+/// ```
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// Import the channel sender to the writer.
+/// What:
+///     `Sender` sends messages to the writer thread;
+///     its sibling `SyncSender` is bounded.
+/// Why:
+///     Each finished request sends its answer record to the writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: MessagePort.postMessage.
+/// ```
 use std::sync::mpsc::Sender;
+/// Import the monotonic clock point.
+/// What:
+///     `Instant::now()` stamps when an answer arrived;
+///     its sibling `Duration` is a span.
+/// Why:
+///     The writer starts its one-second batch deadline from this stamp.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now().
+/// ```
 use std::time::Instant;
 
+/// Import the rerank client.
+/// What:
+///     `RerankClient` sends one query and its documents with shared retries;
+///     its sibling `VoyageClient` is the shared transport.
+/// Why:
+///     The worker sends each task through this client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RerankClient } from './rerank_api.ts';
+/// ```
 use crate::rerank_api::RerankClient;
+/// Import one paid request's answer record.
+/// What:
+///     `RerankAnswerRecord` carries the model,
+///     instruction,
+///     hashes,
+///     scores,
+///     tokens and cost;
+///     its sibling `StoredScore` is one directional row.
+/// Why:
+///     The worker builds this record for the writer to commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RerankAnswerRecord } from './rerank_store.ts';
+/// ```
 use crate::rerank_store::RerankAnswerRecord;
+/// Import the passage index.
+/// What:
+///     `PassageIndex` holds passage positions,
+///     hashes and token estimates;
+///     its sibling `PassagePosition` holds one passage's facts.
+/// Why:
+///     The worker reads hashes and positions while building an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PassageIndex } from './scoring_index.ts';
+/// ```
 use crate::scoring_index::PassageIndex;
+/// Import one rerank request task.
+/// What:
+///     `RerankTask` names the model,
+///     instruction,
+///     query passage and document passages;
+///     its sibling `LitePlan` groups missing directions.
+/// Why:
+///     Workers pop these tasks from the shared queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RerankTask } from './scoring_requests.ts';
+/// ```
 use crate::scoring_requests::RerankTask;
+/// Import the on-demand passage text reader.
+/// What:
+///     `load_passage_texts` reads the current text of each requested passage.
+/// Why:
+///     A worker holds texts only for the request it is sending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { loadPassageTexts } from './scoring_texts.ts';
+/// ```
 use crate::scoring_texts::load_passage_texts;
+/// Import the messages sent to the writer thread.
+/// What:
+///     `StoreMessage` wraps `StoreMessageKind` with its completion time;
+///     its sibling `RunTotals` holds spent totals.
+/// Why:
+///     The worker sends one answer record per paid request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoreMessage, StoreMessageKind } from './scoring_writer.ts';
+/// ```
 use crate::scoring_writer::{
     StoreMessage,
     StoreMessageKind,
 };
+/// Import the Voyage failure type and cost helpers.
+/// What:
+///     `VoyageFailure` separates too-large from stop,
+///     `cost_us_dollars` converts tokens to dollars,
+///     and `price_for` finds the model's price;
+///     their sibling `VoyageClient` sends requests.
+/// Why:
+///     The worker costs each answer from the returned token count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { costUsDollars, priceFor, VoyageFailure } from './voyage_api.ts';
+/// ```
 use crate::voyage_api::{
     VoyageFailure,
     cost_us_dollars,
@@ -137,7 +289,9 @@ fn process_task(
             };
             sender
                 .send(StoreMessage {
-                    kind: StoreMessageKind::Answer(record),
+                    kind: StoreMessageKind::Answer {
+                        record,
+                    },
                     completed_at: Instant::now(),
                 })
                 .map_err(|_| {
@@ -171,7 +325,9 @@ fn process_task(
             });
             return Ok(());
         }
-        Err(VoyageFailure::Stop(message)) => {
+        Err(VoyageFailure::Stop {
+            message,
+        }) => {
             return Err(message);
         }
     }

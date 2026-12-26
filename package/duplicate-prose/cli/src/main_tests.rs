@@ -75,8 +75,7 @@ fn the_command_parses_its_embed_subcommand_and_estimate_flag() {
 /// ```
 #[test]
 fn the_command_parses_its_score_subcommand_and_options() {
-    let plain: command_line::Cli =
-        command_line::Cli::parse_from(["duplicate-prose", "score"]);
+    let plain: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "score"]);
     assert!(matches!(
         plain.command,
         command_line::Command::Score {

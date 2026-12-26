@@ -14,18 +14,6 @@
 //! export class EmbeddingsClient { embed(texts: string[], key: string): ParsedEmbedding }
 //! ```
 
-/// Import the JSON serializer derive for the request body.
-/// What:
-///     `Serialize` is the trait behind the derive that writes a Rust struct as JSON;
-///     its sibling `Deserialize` reads JSON back into a struct.
-/// Why:
-///     The request body is one JSON object whose field names are the API's names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JSON.stringify(request).
-/// ```
-use serde::Serialize;
 /// Import the JSON deserializer derive for the answer.
 /// What:
 ///     `Deserialize` reads JSON object fields into a struct;
@@ -38,6 +26,18 @@ use serde::Serialize;
 /// // Built in: JSON.parse(text) as VoyageResponse.
 /// ```
 use serde::Deserialize;
+/// Import the JSON serializer derive for the request body.
+/// What:
+///     `Serialize` is the trait behind the derive that writes a Rust struct as JSON;
+///     its sibling `Deserialize` reads JSON back into a struct.
+/// Why:
+///     The request body is one JSON object whose field names are the API's names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.stringify(request).
+/// ```
+use serde::Serialize;
 
 /// Import the shared Voyage constants and transport client.
 /// What:
@@ -281,10 +281,12 @@ impl EmbeddingsClient {
         let body: String = match serde_json::to_string(&request) {
             Ok(encoded) => encoded,
             Err(error) => {
-                return Err(VoyageFailure::Stop(format!(
-                    "cannot encode the Voyage embedding request: {error}; report this defect, then run duplicate-prose {} again",
-                    self.transport.command
-                )));
+                return Err(VoyageFailure::Stop {
+                    message: format!(
+                        "cannot encode the Voyage embedding request: {error}; report this defect, then run duplicate-prose {} again",
+                        self.transport.command
+                    ),
+                });
             }
         };
         let expected_count: usize = texts.len();
@@ -294,7 +296,11 @@ impl EmbeddingsClient {
             key,
             "embedding",
             |answer_body: &str| {
-                return parse_embedding_response(answer_body, expected_count, self.transport.command);
+                return parse_embedding_response(
+                    answer_body,
+                    expected_count,
+                    self.transport.command,
+                );
             },
         );
     }

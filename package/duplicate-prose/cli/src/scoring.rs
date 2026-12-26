@@ -18,18 +18,6 @@
 //! // scorePassages(output: Writable, estimateOnly: boolean, threads: number, requestsAtOnce: number): void
 //! ```
 
-/// Import the writer trait so the command can write its summary to standard output or a test buffer.
-/// What:
-///     `Write` is the trait of anything that accepts bytes and reports write failures;
-///     its sibling `BufWriter` adds a buffer around another writer.
-/// Why:
-///     Taking any writer lets tests call the library and inspect the printed summary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: NodeJS.WritableStream.
-/// ```
-use std::io::Write;
 /// Import the hash set that deduplicates equal-text hashes.
 /// What:
 ///     `HashSet` keeps unique values with no order;
@@ -42,6 +30,18 @@ use std::io::Write;
 /// // Built in: new Set<string>().
 /// ```
 use std::collections::HashSet;
+/// Import the writer trait so the command can write its summary to standard output or a test buffer.
+/// What:
+///     `Write` is the trait of anything that accepts bytes and reports write failures;
+///     its sibling `BufWriter` adds a buffer around another writer.
+/// Why:
+///     Taking any writer lets tests call the library and inspect the printed summary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: NodeJS.WritableStream.
+/// ```
+use std::io::Write;
 
 /// Import the summary output helpers shared with embed.
 /// What:
@@ -74,26 +74,25 @@ use crate::command_output::{
 /// import { IDENTICAL_TEXT_SCORE, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
 /// ```
 use crate::rerank_api::{
-    RERANK_INSTRUCTION,
     RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_RERANK_URL,
 };
-/// Import the named settings and the second model threshold.
+/// Import the score row and store types.
 /// What:
-///     `IDENTICAL_TEXT_SCORE` is the score of equal texts,
-///     and `SECOND_MODEL_THRESHOLD` is named in the printed estimate.
+///     `StoredScore` builds free equal-text score rows,
+///     and `VectorStore` opens the database read-only or for writing.
 /// Why:
-///     The command never repeats the plan's literals.
+///     The command reads stored scores to avoid paying twice and writes new scores.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { IDENTICAL_TEXT_SCORE, DEFAULT_REQUESTS_AT_ONCE, DEFAULT_SEARCH_THREADS, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
+/// import { StoredScore } from './rerank_store.ts';
+/// import { VectorStore, databasePath } from './vector_store.ts';
 /// ```
-use crate::scoring_settings::{
-    SECOND_MODEL_THRESHOLD,
-};
+use crate::rerank_store::StoredScore;
 /// Import the passage index and candidate pair builders.
 /// What:
 ///     `build_passage_index` scans passages and loads stored vectors,
@@ -126,6 +125,35 @@ use crate::scoring_requests::{
     plan_lite_directions,
     tasks_estimated_tokens,
 };
+/// Import the named settings and the second model threshold.
+/// What:
+///     `IDENTICAL_TEXT_SCORE` is the score of equal texts,
+///     and `SECOND_MODEL_THRESHOLD` is named in the printed estimate.
+/// Why:
+///     The command never repeats the plan's literals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { IDENTICAL_TEXT_SCORE, DEFAULT_REQUESTS_AT_ONCE, DEFAULT_SEARCH_THREADS, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
+/// ```
+use crate::scoring_settings::SECOND_MODEL_THRESHOLD;
+/// Import the score setup helpers.
+/// What:
+///     `identical_text_scores` builds free score rows,
+///     `plan_instructed_reading` finds missing second-model directions,
+///     and `price_description` formats a price line.
+/// Why:
+///     The score entry point reuses these named steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { identicalTextScores, planInstructedReading, priceDescription } from './scoring_setup.ts';
+/// ```
+use crate::scoring_setup::{
+    identical_text_scores,
+    plan_instructed_reading,
+    price_description,
+};
 /// Import the runner that sends requests and stores batched answers.
 /// What:
 ///     `RerankRunner` starts the writer thread,
@@ -138,19 +166,17 @@ use crate::scoring_requests::{
 /// import { RerankRunner } from './scoring_workers.ts';
 /// ```
 use crate::scoring_workers::RerankRunner;
-/// Import the score row and store types.
+/// Import the open SQLite store and its path helper.
 /// What:
-///     `StoredScore` builds free equal-text score rows,
-///     and `VectorStore` opens the database read-only or for writing.
+///     `VectorStore` opens the database read-only or for writing,
+///     and `database_path` finds `.duplicate-prose.local.dir/index.sqlite`.
 /// Why:
-///     The command reads stored scores to avoid paying twice and writes new scores.
+///     The score command reads stored scores and writes new answers through this store.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StoredScore } from './rerank_store.ts';
 /// import { VectorStore, databasePath } from './vector_store.ts';
 /// ```
-use crate::rerank_store::StoredScore;
 use crate::vector_store::{
     VectorStore,
     database_path,
@@ -171,15 +197,20 @@ use crate::voyage_api::{
     cost_us_dollars,
     price_for,
 };
+/// Import the shared key and endpoint readers.
+/// What:
+///     `read_api_key` reports both starts when the key is absent,
+///     and `read_endpoint` applies the rerank endpoint override.
+/// Why:
+///     A real score run needs the key and the rerank address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readApiKey, readEndpoint } from './voyage_connection.ts';
+/// ```
 use crate::voyage_connection::{
     read_api_key,
     read_endpoint,
-};
-
-use crate::scoring_setup::{
-    identical_text_scores,
-    plan_instructed_reading,
-    price_description,
 };
 
 /// What:
@@ -287,12 +318,8 @@ pub fn score_passages<W: Write>(
         .as_str(),
     )?;
     if estimate_only {
-        let instructed_directions = plan_instructed_reading(
-            database_file.as_path(),
-            &index,
-            &pairs,
-            true,
-        )?;
+        let instructed_directions =
+            plan_instructed_reading(database_file.as_path(), &index, &pairs, true)?;
         let instructed_tasks = build_phase_tasks(
             &index,
             &instructed_directions,
@@ -334,11 +361,7 @@ pub fn score_passages<W: Write>(
     }
     flush_summary(output, "score")?;
     let key: String = read_api_key("score")?;
-    let endpoint: String = read_endpoint(
-        "score",
-        VOYAGE_RERANK_ENDPOINT_ENV,
-        VOYAGE_RERANK_URL,
-    )?;
+    let endpoint: String = read_endpoint("score", VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL)?;
     let free_scores: Vec<StoredScore> = identical_text_scores(&identical_hashes);
     let store: VectorStore = VectorStore::open_for_writing(database_file.as_path(), "score")?;
     let runner = RerankRunner::new(store, endpoint, key, requests_at_once)?;
@@ -349,10 +372,10 @@ pub fn score_passages<W: Write>(
     if let Err(message) = runner.run_phase(lite_tasks, &index) {
         phase_error = Some(message);
     }
-    if phase_error.is_none() {
-        if let Err(message) = runner.flush() {
-            phase_error = Some(message);
-        }
+    if phase_error.is_none()
+        && let Err(message) = runner.flush()
+    {
+        phase_error = Some(message);
     }
     if phase_error.is_none() {
         // Phase A's committed answers are now visible to this fresh read-only lookup.
@@ -378,7 +401,11 @@ pub fn score_passages<W: Write>(
         return Err(message);
     }
     let totals = totals_result?;
-    write_summary_line(output, "score", format!("tokens spent: {}", totals.tokens).as_str())?;
+    write_summary_line(
+        output,
+        "score",
+        format!("tokens spent: {}", totals.tokens).as_str(),
+    )?;
     write_summary_line(
         output,
         "score",

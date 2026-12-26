@@ -315,7 +315,7 @@ const TOKENS_PER_TEXT: u64 = 10;
 /// What:
 ///     The documented Voyage refusal for a batch that is too large.
 /// Why:
-///     The text follows the error-code description at https://docs.voyageai.com/docs/error-codes,
+///     The text follows the error-code description at <https://docs.voyageai.com/docs/error-codes>,
 ///     read on 2026-12-26;
 ///     it is a stand-in for the real refusal body and no claim about its exact live spelling rests on it.
 ///

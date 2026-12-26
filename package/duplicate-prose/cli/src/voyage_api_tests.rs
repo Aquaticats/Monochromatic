@@ -35,8 +35,7 @@ use super::*;
 /// ```
 #[test]
 fn voyage_large_has_its_recorded_price_and_source() {
-    let price: &ModelPrice =
-        price_for(VOYAGE_MODEL, "embed").expect("the named model has a price");
+    let price: &ModelPrice = price_for(VOYAGE_MODEL, "embed").expect("the named model has a price");
     assert_eq!(price.model, VOYAGE_MODEL);
     assert_eq!(price.us_dollars_per_million_tokens, 0.12);
     assert_eq!(price.source_url, "https://docs.voyageai.com/docs/pricing");
@@ -80,8 +79,8 @@ fn reranker_models_have_their_recorded_prices() {
 /// ```
 #[test]
 fn a_model_without_a_price_is_refused_by_name() {
-    let error: String = price_for("model-without-price", "embed")
-        .expect_err("a missing price must be refused");
+    let error: String =
+        price_for("model-without-price", "embed").expect_err("a missing price must be refused");
     assert!(error.contains("model-without-price"));
     assert!(error.contains("no price is recorded"));
     assert!(error.contains("run duplicate-prose embed again"));
@@ -112,7 +111,7 @@ fn token_estimate_rounds_up_and_never_returns_zero() {
 /// What:
 ///     Checks the documented Voyage too-large refusals are classified as split signals while other 400s are not.
 /// Why:
-///     The stand-in body uses the documented error-code description from https://docs.voyageai.com/docs/error-codes,
+///     The stand-in body uses the documented error-code description from <https://docs.voyageai.com/docs/error-codes>,
 ///     read on 2026-12-26;
 ///     this check tests our classifier,
 ///     not Voyage itself.

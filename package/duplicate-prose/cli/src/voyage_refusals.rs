@@ -13,18 +13,29 @@
 ///     A ceiling above one full embedding answer keeps a provider error from dumping unbounded text.
 const MAX_ERROR_MESSAGE_CHARS: usize = 500;
 
-/// Import the JSON value reader for provider error bodies.
-/// What:
-///     `serde_json::Value` reads a generic JSON object when fields vary.
-/// Why:
-///     Provider error bodies vary by status and vendor.
-use serde_json::Value;
 /// Import the retry wait constant and duration type.
 /// What:
 ///     `VOYAGE_FIRST_RETRY_WAIT` is the first wait and `Duration` is a span of time.
 /// Why:
 ///     `retry_wait_after` doubles the named first wait.
 use crate::voyage_api::VOYAGE_FIRST_RETRY_WAIT;
+/// Import the JSON value reader for provider error bodies.
+/// What:
+///     `serde_json::Value` reads a generic JSON object when fields vary.
+/// Why:
+///     Provider error bodies vary by status and vendor.
+use serde_json::Value;
+/// Import the span type of retry waits.
+/// What:
+///     `Duration` is a length of time;
+///     its sibling `Instant` is a point on the clock.
+/// Why:
+///     `retry_wait_after` multiplies the named first wait and returns this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: number of milliseconds.
+/// ```
 use std::time::Duration;
 
 /// What:

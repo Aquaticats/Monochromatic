@@ -17,6 +17,18 @@
 //! export class VoyageClient { sendWithRetries(body, key, parse): T }
 //! ```
 
+/// Import the deserialize and serialize derives used by the two API modules.
+/// What:
+///     `Deserialize` reads JSON into a struct;
+///     its sibling `Serialize` writes a struct as JSON.
+/// Why:
+///     The shared token-usage field is read from both embedding and rerank answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.parse(text) as TokenUsage.
+/// ```
+use serde::Deserialize;
 /// Import the JSON macro used to parse an error body only for its message.
 /// What:
 ///     `serde_json::from_str` reads a JSON text into a generic `Value` when the fields are not known;
@@ -91,18 +103,6 @@ use ureq::tls::RootCerts;
 /// // // Node's fetch uses the platform store by default.
 /// ```
 use ureq::tls::TlsConfig;
-/// Import the deserialize and serialize derives used by the two API modules.
-/// What:
-///     `Deserialize` reads JSON into a struct;
-///     its sibling `Serialize` writes a struct as JSON.
-/// Why:
-///     The shared token-usage field is read from both embedding and rerank answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JSON.parse(text) as TokenUsage.
-/// ```
-use serde::Deserialize;
 
 /// What:
 ///     The single embedding model this version asks for.
@@ -166,7 +166,7 @@ pub const VOYAGE_ENDPOINT_ENV: &str = "DUPLICATE_PROSE_VOYAGE_ENDPOINT";
 ///     The most texts one request may hold for `voyage-4-large`.
 /// Why:
 ///     Voyage's embeddings guide lists a maximum list length of 1000 texts
-///     (https://docs.voyageai.com/docs/embeddings,
+///     (<https://docs.voyageai.com/docs/embeddings>,
 ///     read on 2026-12-26);
 ///     batching under it avoids a refusal before the request is sent.
 ///
@@ -365,6 +365,18 @@ pub fn price_for(
     ));
 }
 
+/// Import the refusal and retry helpers from their own file.
+/// What:
+///     `is_too_large_refusal`,
+///     `provider_message` and `retry_wait_after`
+///     classify refusals and compute busy-provider waits.
+/// Why:
+///     The transport calls them and the tests read the same rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isTooLargeRefusal, providerMessage, retryWaitAfter } from './voyageRefusals.ts';
+/// ```
 use crate::voyage_refusals::{
     is_too_large_refusal,
     provider_message,
@@ -439,7 +451,10 @@ pub(crate) struct TokenUsage {
 /// ```
 enum PostOutcome {
     /// A 2xx answer whose body still needs JSON validation.
-    Answer(String),
+    Answer {
+        /// The raw JSON answer body to validate.
+        body: String,
+    },
     /// A refusal that says the batch was too large,
     /// to be split in halves.
     TooLarge,
@@ -447,11 +462,17 @@ enum PostOutcome {
     /// 5xx or transport failure that may be tried again after a wait;
     /// the reason names the failure and the advice says what to check.
     Retryable {
+        /// What failed,
+        /// such as the HTTP status or the connection error.
         reason: String,
+        /// What the reader should check once all attempts failed.
         advice: String,
     },
     /// A refusal or transport failure that stops the run.
-    Stop(String),
+    Stop {
+        /// The complete diagnostic naming the failure and the action.
+        message: String,
+    },
 }
 
 /// What:
@@ -468,7 +489,10 @@ pub(crate) enum VoyageFailure {
     /// The provider refused this batch as too large.
     TooLarge,
     /// The run stops with this message naming the status and action.
-    Stop(String),
+    Stop {
+        /// The complete diagnostic naming the failure and the action.
+        message: String,
+    },
 }
 
 /// What:
@@ -580,15 +604,25 @@ impl VoyageClient {
             // `post_once` sends one HTTP request and returns its classified outcome.
             let outcome: PostOutcome = self.post_once(body, key, operation);
             match outcome {
-                PostOutcome::Answer(answer_body) => {
+                PostOutcome::Answer {
+                    body: answer_body,
+                } => {
                     // The caller's parser checks the fields before anything is stored.
-                    return parse(answer_body.as_str()).map_err(VoyageFailure::Stop);
+                    return parse(answer_body.as_str()).map_err(|message| {
+                        return VoyageFailure::Stop {
+                            message,
+                        };
+                    });
                 }
                 PostOutcome::TooLarge => {
                     return Err(VoyageFailure::TooLarge);
                 }
-                PostOutcome::Stop(message) => {
-                    return Err(VoyageFailure::Stop(message));
+                PostOutcome::Stop {
+                    message,
+                } => {
+                    return Err(VoyageFailure::Stop {
+                        message,
+                    });
                 }
                 PostOutcome::Retryable {
                     reason,
@@ -596,10 +630,12 @@ impl VoyageClient {
                 } => {
                     // The first attempt counts as one try, so `retries_done + 1` attempts have been made.
                     if retries_done + 1 >= VOYAGE_MAX_ATTEMPTS {
-                        return Err(VoyageFailure::Stop(format!(
-                            "{reason} after {VOYAGE_MAX_ATTEMPTS} attempts; {advice}, then run duplicate-prose {} again",
-                            self.command
-                        )));
+                        return Err(VoyageFailure::Stop {
+                            message: format!(
+                                "{reason} after {VOYAGE_MAX_ATTEMPTS} attempts; {advice}, then run duplicate-prose {} again",
+                                self.command
+                            ),
+                        });
                     }
                     // `retry_wait_after` gives the doubling wait for this retry.
                     let wait: Duration = retry_wait_after(retries_done);
@@ -667,21 +703,27 @@ impl VoyageClient {
                     };
                 }
             };
-            return PostOutcome::Answer(text);
+            return PostOutcome::Answer {
+                body: text,
+            };
         }
         if status == 401 {
             // The body is deliberately left out because Voyage's refusal may repeat the key.
-            return PostOutcome::Stop(format!(
-                "Voyage API answered HTTP 401; either {VOYAGE_API_KEY_ENV} is not a valid Voyage key, or the stand-in stopped working because the terminal this tool was started from was closed; start the tool again from an open terminal with `duplicate-prose {}` or `secret run -- duplicate-prose {}`, then run it again. Everything already stored stays, so nothing is paid for twice",
-                self.command, self.command
-            ));
+            return PostOutcome::Stop {
+                message: format!(
+                    "Voyage API answered HTTP 401; either {VOYAGE_API_KEY_ENV} is not a valid Voyage key, or the stand-in stopped working because the terminal this tool was started from was closed; start the tool again from an open terminal with `duplicate-prose {}` or `secret run -- duplicate-prose {}`, then run it again. Everything already stored stays, so nothing is paid for twice",
+                    self.command, self.command
+                ),
+            };
         }
         if status == 403 {
             // The body is deliberately left out because Voyage's refusal may repeat the key.
-            return PostOutcome::Stop(format!(
-                "Voyage API answered HTTP 403; check that {VOYAGE_API_KEY_ENV} may call Voyage from this address, then run duplicate-prose {} again",
-                self.command
-            ));
+            return PostOutcome::Stop {
+                message: format!(
+                    "Voyage API answered HTTP 403; check that {VOYAGE_API_KEY_ENV} may call Voyage from this address, then run duplicate-prose {} again",
+                    self.command
+                ),
+            };
         }
         if status == 429 || (500..=599).contains(&status) {
             return PostOutcome::Retryable {
@@ -698,10 +740,12 @@ impl VoyageClient {
         {
             Ok(text) => text,
             Err(error) => {
-                return PostOutcome::Stop(format!(
-                    "Voyage API answered HTTP {status} and its answer could not be read: {error}; check the request and run duplicate-prose {} again",
-                    self.command
-                ));
+                return PostOutcome::Stop {
+                    message: format!(
+                        "Voyage API answered HTTP {status} and its answer could not be read: {error}; check the request and run duplicate-prose {} again",
+                        self.command
+                    ),
+                };
             }
         };
         if is_too_large_refusal(status, error_body.as_str()) {
@@ -709,15 +753,19 @@ impl VoyageClient {
         }
         let message: String = provider_message(error_body.as_str());
         if message.is_empty() {
-            return PostOutcome::Stop(format!(
-                "Voyage API answered HTTP {status}; check the request and run duplicate-prose {} again",
-                self.command
-            ));
+            return PostOutcome::Stop {
+                message: format!(
+                    "Voyage API answered HTTP {status}; check the request and run duplicate-prose {} again",
+                    self.command
+                ),
+            };
         }
-        return PostOutcome::Stop(format!(
-            "Voyage API answered HTTP {status}: {message}; check the request and run duplicate-prose {} again",
-            self.command
-        ));
+        return PostOutcome::Stop {
+            message: format!(
+                "Voyage API answered HTTP {status}: {message}; check the request and run duplicate-prose {} again",
+                self.command
+            ),
+        };
     }
 }
 

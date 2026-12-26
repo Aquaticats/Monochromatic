@@ -5,14 +5,86 @@
 //!     keeping peak memory near the vectors' own size,
 //!     and re-check each text still hashes to the indexed value.
 
+/// Import the map that groups requested passage indexes by file.
+/// What:
+///     `HashMap` keeps unique keys with no order;
+///     its siblings `BTreeMap` keeps sorted order and `Vec` keeps duplicates.
+/// Why:
+///     Grouping by path id reads each requested file only once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: new Map<number, number[]>.
+/// ```
 use std::collections::HashMap;
+/// Import the UTF-8 file reader.
+/// What:
+///     `std::fs::read_to_string` reads one whole UTF-8 file;
+///     its sibling `read` returns bytes.
+/// Why:
+///     Each requested Markdown file is re-read to get its current passage texts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync } from 'node:fs';
+/// ```
 use std::fs;
-use std::path::Path;
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` borrows the checkout root and `PathBuf` owns a joined path;
+///     their siblings are `&str` and `String`.
+/// Why:
+///     The reader joins each relative path under the borrowed root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string paths.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
+/// Import the passage text hash.
+/// What:
+///     `hash_of_text` computes the 32-byte SHA-256 of a text;
+///     its sibling `hash_and_estimate` is test-only.
+/// Why:
+///     A re-read passage must still hash to the indexed value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hashOfText } from './embeddings.ts';
+/// ```
 use crate::embeddings::hash_of_text;
-use crate::passages::Passage;
-use std::path::PathBuf;
-use crate::passages::passages_of_markdown;
+/// Import the passage record and extractor.
+/// What:
+///     `Passage` holds one passage's line and text,
+///     and `passages_of_markdown` extracts all passages of a file;
+///     its sibling `parsed passages` is the returned list.
+/// Why:
+///     The reader finds the indexed passage by line and hash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { passagesOfMarkdown, type Passage } from './passages.ts';
+/// ```
+use crate::passages::{
+    Passage,
+    passages_of_markdown,
+};
+/// Import the passage index.
+/// What:
+///     `PassageIndex` holds the checkout root facts,
+///     positions and paths;
+///     its sibling `PassagePosition` holds one position's line and hash.
+/// Why:
+///     The reader looks up requested passages in this index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PassageIndex } from './scoring_index.ts';
+/// ```
 use crate::scoring_index::PassageIndex;
 
 /// What:

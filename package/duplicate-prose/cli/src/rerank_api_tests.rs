@@ -129,8 +129,8 @@ fn response_body(
 fn a_reordered_response_parses_in_request_order() {
     let entries: Vec<(usize, f64)> = vec![(1, 0.25), (0, 0.75)];
     let body: String = response_body(entries.as_slice(), 37);
-    let parsed: ParsedRerank = parse_rerank_response(body.as_str(), 2, "score")
-        .expect("a reordered response parses");
+    let parsed: ParsedRerank =
+        parse_rerank_response(body.as_str(), 2, "score").expect("a reordered response parses");
     assert_eq!(parsed.scores, vec![0.75, 0.25]);
     assert_eq!(parsed.tokens, 37);
 }

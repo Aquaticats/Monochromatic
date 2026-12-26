@@ -149,8 +149,8 @@ fn a_valid_response_parses_with_its_vectors_and_tokens() {
     let entries: Vec<(usize, &[f32])> =
         vec![(0, embeddings[0].as_slice()), (1, embeddings[1].as_slice())];
     let body: String = response_body(entries.as_slice(), 37);
-    let parsed: ParsedEmbedding = parse_embedding_response(body.as_str(), 2, "embed")
-        .expect("valid response parses");
+    let parsed: ParsedEmbedding =
+        parse_embedding_response(body.as_str(), 2, "embed").expect("valid response parses");
     assert_eq!(parsed.vectors.len(), 2);
     assert_eq!(parsed.vectors[0].len(), VOYAGE_VECTOR_WIDTH);
     assert_eq!(parsed.tokens, 37);
@@ -194,8 +194,8 @@ fn a_response_with_the_wrong_width_is_refused() {
     let embeddings: Vec<Vec<f32>> = vec![short_embedding];
     let entries: Vec<(usize, &[f32])> = vec![(0, embeddings[0].as_slice())];
     let body: String = response_body(entries.as_slice(), 10);
-    let error: String = parse_embedding_response(body.as_str(), 1, "embed")
-        .expect_err("a short vector is wrong");
+    let error: String =
+        parse_embedding_response(body.as_str(), 1, "embed").expect_err("a short vector is wrong");
     assert!(error.contains("returned 1023 numbers"));
     assert!(error.contains("where 1024 are expected"));
     assert!(error.contains("run duplicate-prose embed again"));

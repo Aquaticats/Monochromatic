@@ -86,10 +86,8 @@ pub(crate) fn read_endpoint(
         Ok(value) => Ok(value),
         // `VarError::NotPresent` means the override is unset, so the real Voyage address is used.
         Err(env::VarError::NotPresent) => Ok(default_url.to_string()),
-        Err(env::VarError::NotUnicode(_)) => {
-            Err(format!(
-                "{env_name}: the endpoint is not UTF-8 text; remove it or set it to a UTF-8 URL, then run duplicate-prose {command} again"
-            ))
-        }
+        Err(env::VarError::NotUnicode(_)) => Err(format!(
+            "{env_name}: the endpoint is not UTF-8 text; remove it or set it to a UTF-8 URL, then run duplicate-prose {command} again"
+        )),
     };
 }

@@ -95,40 +95,6 @@ use std::thread::{
 /// ```
 use std::time::Instant;
 
-/// Import the loaded passage texts reader and the passage index.
-/// What:
-///     `load_passage_texts` reads the current text of each requested passage,
-///     and `PassageIndex` holds positions,
-///     hashes and token estimates.
-/// Why:
-///     Workers need the texts only for their current request and the hashes for the score keys.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { loadPassageTexts, type PassageIndex } from './scoring_index.ts';
-/// ```
-use crate::scoring_index::PassageIndex;
-/// Import the worker loop that processes queued tasks.
-/// What:
-///     `worker_loop` pulls tasks,
-///     loads texts and sends answers to the writer.
-/// Why:
-///     The runner starts one worker thread that calls this loop.
-use crate::scoring_task::worker_loop;
-/// Import the request task and the named commit batch wait.
-/// What:
-///     `RerankTask` names the model,
-///     instruction and passage indexes of one request,
-///     and `SCORE_COMMIT_BATCH_WAIT` is one second.
-/// Why:
-///     Workers execute tasks and the writer flushes at most one wait after the first answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { RerankTask } from './scoring_requests.ts';
-/// import { SCORE_COMMIT_BATCH_WAIT } from './scoring_settings.ts';
-/// ```
-use crate::scoring_requests::RerankTask;
 /// Import the rerank client and its failure type.
 /// What:
 ///     `RerankClient` sends one query and its documents with retries;
@@ -156,24 +122,73 @@ use crate::rerank_api::RerankClient;
 /// import type { RerankAnswerRecord, StoredScore } from './rerank_store.ts';
 /// ```
 use crate::rerank_store::StoredScore;
-use crate::vector_store::VectorStore;
+/// Import the loaded passage texts reader and the passage index.
+/// What:
+///     `load_passage_texts` reads the current text of each requested passage,
+///     and `PassageIndex` holds positions,
+///     hashes and token estimates.
+/// Why:
+///     Workers need the texts only for their current request and the hashes for the score keys.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { loadPassageTexts, type PassageIndex } from './scoring_index.ts';
+/// ```
+use crate::scoring_index::PassageIndex;
+/// Import the request task and the named commit batch wait.
+/// What:
+///     `RerankTask` names the model,
+///     instruction and passage indexes of one request,
+///     and `SCORE_COMMIT_BATCH_WAIT` is one second.
+/// Why:
+///     Workers execute tasks and the writer flushes at most one wait after the first answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RerankTask } from './scoring_requests.ts';
+/// import { SCORE_COMMIT_BATCH_WAIT } from './scoring_settings.ts';
+/// ```
+use crate::scoring_requests::RerankTask;
+/// Import the worker loop that processes queued tasks.
+/// What:
+///     `worker_loop` pulls tasks,
+///     loads texts and sends answers to the writer.
+/// Why:
+///     The runner starts one worker thread that calls this loop.
+use crate::scoring_task::worker_loop;
+/// Import the writer thread messages and totals.
+/// What:
+///     `RunTotals` holds spent tokens and dollars,
+///     `StoreMessage` wraps a message with its completion time,
+///     `StoreMessageKind` names answer,
+///     free scores and barrier messages,
+///     and `writer_loop` is the writer body;
+///     their sibling `RerankTask` is a request task.
+/// Why:
+///     The runner sends answers to the writer and finishes with its totals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RunTotals, StoreMessage, StoreMessageKind, writerLoop } from './scoring_writer.ts';
+/// ```
 use crate::scoring_writer::{
     RunTotals,
     StoreMessage,
     StoreMessageKind,
     writer_loop,
 };
-/// Import the price lookup and dollar conversion.
+/// Import the open SQLite store.
 /// What:
-///     `price_for` returns the model's price row and `cost_us_dollars` turns tokens into dollars.
+///     `VectorStore` owns the database connection and batch write;
+///     its sibling `ScoreLookup` reads stored scores.
 /// Why:
-///     Each stored rerank request row uses the same cost rule as embeddings.
+///     The writer thread owns the store passed to the runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { costUsDollars, priceFor } from './voyage_api.ts';
+/// import { VectorStore } from './vector_store.ts';
 /// ```
-
+use crate::vector_store::VectorStore;
 /// What:
 ///     The worker and writer threads of one score run.
 /// Why:
@@ -265,7 +280,9 @@ impl RerankRunner {
         return self
             .sender
             .send(StoreMessage {
-                kind: StoreMessageKind::FreeScores(scores),
+                kind: StoreMessageKind::FreeScores {
+                    scores,
+                },
                 completed_at: Instant::now(),
             })
             .map_err(|_| {
@@ -312,15 +329,7 @@ impl RerankRunner {
                 let key = self.key.clone();
                 handles.push(scope.spawn(move || -> Result<(), String> {
                     let client: RerankClient = RerankClient::new(endpoint, "score");
-                    return worker_loop(
-                        client,
-                        key,
-                        sender_ref,
-                        queue_ref,
-                        stop_ref,
-                        index,
-                        root,
-                    );
+                    return worker_loop(client, key, sender_ref, queue_ref, stop_ref, index, root);
                 }));
             }
             for handle in handles {
@@ -369,7 +378,9 @@ impl RerankRunner {
         let (acknowledge, acknowledgement): (Sender<()>, Receiver<()>) = mpsc::channel();
         self.sender
             .send(StoreMessage {
-                kind: StoreMessageKind::Barrier(acknowledge),
+                kind: StoreMessageKind::Barrier {
+                    acknowledge,
+                },
                 completed_at: Instant::now(),
             })
             .map_err(|_| {
@@ -389,9 +400,7 @@ impl RerankRunner {
     /// ```ts
     /// finish(): RunTotals
     /// ```
-    pub(crate) fn finish(
-        mut self,
-    ) -> Result<RunTotals, String> {
+    pub(crate) fn finish(mut self) -> Result<RunTotals, String> {
         // Dropping the last sender closes the channel so the writer commits and leaves.
         drop(self.sender);
         let Some(handle) = self.writer.take() else {

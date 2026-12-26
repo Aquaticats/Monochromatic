@@ -17,18 +17,6 @@
 //! export class RerankClient { rerank(query, documents, model, instruction, key): ParsedRerank }
 //! ```
 
-/// Import the JSON serializer derive for the request body.
-/// What:
-///     `Serialize` is the trait behind the derive that writes a Rust struct as JSON;
-///     its sibling `Deserialize` reads JSON back into a struct.
-/// Why:
-///     The rerank request body is one JSON object with the API's field names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JSON.stringify(request).
-/// ```
-use serde::Serialize;
 /// Import the JSON deserializer derive for the answer.
 /// What:
 ///     `Deserialize` reads JSON object fields into a struct;
@@ -41,6 +29,18 @@ use serde::Serialize;
 /// // Built in: JSON.parse(text) as VoyageResponse.
 /// ```
 use serde::Deserialize;
+/// Import the JSON serializer derive for the request body.
+/// What:
+///     `Serialize` is the trait behind the derive that writes a Rust struct as JSON;
+///     its sibling `Deserialize` reads JSON back into a struct.
+/// Why:
+///     The rerank request body is one JSON object with the API's field names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.stringify(request).
+/// ```
+use serde::Serialize;
 
 /// Import the shared Voyage transport and token-usage shape.
 /// What:
@@ -123,7 +123,7 @@ pub const RERANK_INSTRUCTION: &str = "Relevant means that the document states th
 ///     The most documents one rerank request may list.
 /// Why:
 ///     Voyage's reranker guide states that the number of documents cannot exceed 1000
-///     (https://docs.voyageai.com/docs/reranker,
+///     (<https://docs.voyageai.com/docs/reranker>,
 ///     read on 2026-12-26).
 ///
 /// In TS you'd write (pseudocode):
@@ -136,7 +136,7 @@ pub const MAX_RERANK_DOCUMENTS_PER_REQUEST: usize = 1000;
 ///     The most tokens one rerank request may hold.
 /// Why:
 ///     Voyage counts a rerank request as query tokens times documents plus all document tokens and caps it at 600000
-///     (https://docs.voyageai.com/docs/reranker,
+///     (<https://docs.voyageai.com/docs/reranker>,
 ///     read on 2026-12-26).
 ///
 /// In TS you'd write (pseudocode):
@@ -369,10 +369,12 @@ impl RerankClient {
         let body: String = match serde_json::to_string(&request) {
             Ok(encoded) => encoded,
             Err(error) => {
-                return Err(VoyageFailure::Stop(format!(
-                    "cannot encode the Voyage rerank request: {error}; report this defect, then run duplicate-prose {} again",
-                    self.transport.command
-                )));
+                return Err(VoyageFailure::Stop {
+                    message: format!(
+                        "cannot encode the Voyage rerank request: {error}; report this defect, then run duplicate-prose {} again",
+                        self.transport.command
+                    ),
+                });
             }
         };
         let expected_count: usize = documents.len();

@@ -22,18 +22,18 @@
 ///     The embed and score commands share one summary writer.
 #[path = "command_output.rs"]
 mod command_output;
-/// Declare the module that embeds missing passage texts with Voyage.
-/// What:
-///     `mod embeddings;` links `src/embeddings.rs` into this crate as a private module.
-/// Why:
-///     The binary calls its entry point for the `embed` subcommand and tests time its per-passage work.
-mod embeddings;
 /// Declare the module that owns the embeddings endpoint answer shape.
 /// What:
 ///     `mod embedding_api;` links `src/embedding_api.rs` into this crate as a private module.
 /// Why:
 ///     The embed command sends its request through this module and tests validate its answer parser.
 mod embedding_api;
+/// Declare the module that embeds missing passage texts with Voyage.
+/// What:
+///     `mod embeddings;` links `src/embeddings.rs` into this crate as a private module.
+/// Why:
+///     The binary calls its entry point for the `embed` subcommand and tests time its per-passage work.
+mod embeddings;
 /// Declare the module that asks `file-enforcer outputs` for generated whole-file paths.
 /// What:
 ///     `mod generated_paths;` links `src/generated_paths.rs` into this crate as a private module.
@@ -84,18 +84,6 @@ mod scoring_requests;
 /// Why:
 ///     Every plan number lives in one named constant.
 mod scoring_settings;
-/// Declare the module that runs rerank workers and the batching writer.
-/// What:
-///     `mod scoring_workers;` links `src/scoring_workers.rs` into this crate as a private module.
-/// Why:
-///     The score command sends several requests at once and stores their answers in batches.
-mod scoring_workers;
-/// Declare the module that reads passage texts on demand.
-/// What:
-///     `mod scoring_texts;` links `src/scoring_texts.rs` into this crate as a private module.
-/// Why:
-///     Workers load only the texts their request asks for.
-mod scoring_texts;
 /// Declare the module that holds score setup helpers.
 /// What:
 ///     `mod scoring_setup;` links `src/scoring_setup.rs` into this crate as a private module.
@@ -109,6 +97,18 @@ mod scoring_setup;
 ///     The worker loop loads texts,
 /// splits refusals and sends answers to the writer.
 mod scoring_task;
+/// Declare the module that reads passage texts on demand.
+/// What:
+///     `mod scoring_texts;` links `src/scoring_texts.rs` into this crate as a private module.
+/// Why:
+///     Workers load only the texts their request asks for.
+mod scoring_texts;
+/// Declare the module that runs rerank workers and the batching writer.
+/// What:
+///     `mod scoring_workers;` links `src/scoring_workers.rs` into this crate as a private module.
+/// Why:
+///     The score command sends several requests at once and stores their answers in batches.
+mod scoring_workers;
 /// Declare the module that batches rerank answers in one writer thread.
 /// What:
 ///     `mod scoring_writer;` links `src/scoring_writer.rs` into this crate as a private module.
@@ -161,6 +161,44 @@ mod voyage_refusals;
 /// Why:
 ///     The binary and integration tests can run the command without process startup.
 pub use embeddings::embed_passages;
+/// Re-export the passage record for tests and library callers.
+/// What:
+///     `pub use` exposes an item from a private module at the crate root.
+/// Why:
+///     The speed test and unit tests build expected passages by name.
+pub use listing::list_passages;
+/// Re-export the named minimum word count.
+/// What:
+///     `pub use` makes the threshold constant part of the public API.
+/// Why:
+///     Tests and future comparison steps should use the one named setting instead of repeating 12.
+pub use passages::MINIMUM_PASSAGE_WORDS;
+/// Re-export the passage extractor and its record.
+/// What:
+///     `pub use` marks both items as public at the crate root.
+/// Why:
+///     Callers can extract passages from text without touching the file system.
+pub use passages::{
+    Passage,
+    passages_of_markdown,
+};
+/// Re-export the rerank constants that tests and callers name directly.
+/// What:
+///     The two models,
+///     the instruction,
+///     the rerank endpoint variable and URL,
+///     and both request limits are public constants.
+/// Why:
+///     Integration tests derive their expected request bodies and keys from these names.
+pub use rerank_api::{
+    MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_TOKENS_PER_REQUEST,
+    RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION,
+    RERANK_LITE_MODEL,
+    VOYAGE_RERANK_ENDPOINT_ENV,
+    VOYAGE_RERANK_URL,
+};
 /// Re-export the scoring command entry point.
 /// What:
 ///     `pub use` exposes `score_passages` from the private scoring module at the crate root.
@@ -184,44 +222,13 @@ pub use scoring_settings::{
     SCORE_COMMIT_BATCH_WAIT,
     SECOND_MODEL_THRESHOLD,
 };
-/// Re-export the rerank constants that tests and callers name directly.
+/// Re-export the rerank score store module at the crate root for the scoring modules.
 /// What:
-///     The two models,
-///     the instruction,
-///     the rerank endpoint variable and URL,
-///     and both request limits are public constants.
+///     `pub(crate) use` lets sibling modules name `crate::rerank_store`;
+///     its sibling `embedding_store` holds the embedding row methods.
 /// Why:
-///     Integration tests derive their expected request bodies and keys from these names.
-pub use rerank_api::{
-    MAX_RERANK_DOCUMENTS_PER_REQUEST,
-    MAX_RERANK_TOKENS_PER_REQUEST,
-    RERANK_INSTRUCTION,
-    RERANK_INSTRUCTED_MODEL,
-    RERANK_LITE_MODEL,
-    VOYAGE_RERANK_ENDPOINT_ENV,
-    VOYAGE_RERANK_URL,
-};
-/// Re-export the passage record for tests and library callers.
-/// What:
-///     `pub use` exposes an item from a private module at the crate root.
-/// Why:
-///     The speed test and unit tests build expected passages by name.
-pub use listing::list_passages;
-/// Re-export the named minimum word count.
-/// What:
-///     `pub use` makes the threshold constant part of the public API.
-/// Why:
-///     Tests and future comparison steps should use the one named setting instead of repeating 12.
-pub use passages::MINIMUM_PASSAGE_WORDS;
-/// Re-export the passage extractor and its record.
-/// What:
-///     `pub use` marks both items as public at the crate root.
-/// Why:
-///     Callers can extract passages from text without touching the file system.
-pub use passages::{
-    Passage,
-    passages_of_markdown,
-};
+///     The score planning and worker modules share the stored-score row types.
+pub(crate) use vector_store::rerank_store;
 /// Re-export the database names and schema version that tests and callers name directly.
 /// What:
 ///     The hidden folder name,
@@ -233,13 +240,6 @@ pub use vector_store::{
     DATABASE_FILE_NAME,
     SCHEMA_VERSION,
 };
-/// Re-export the rerank score store module at the crate root for the scoring modules.
-/// What:
-///     `pub(crate) use` lets sibling modules name `crate::rerank_store`;
-///     its sibling `embedding_store` holds the embedding row methods.
-/// Why:
-///     The score planning and worker modules share the stored-score row types.
-pub(crate) use vector_store::rerank_store;
 /// Re-export the Voyage constants that tests and callers name directly.
 /// What:
 ///     The API key variable,

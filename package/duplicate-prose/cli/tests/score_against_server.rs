@@ -35,8 +35,8 @@ use monochromatic_duplicate_prose::{
     DATABASE_DIRECTORY,
     DATABASE_FILE_NAME,
     MINIMUM_PASSAGE_WORDS,
-    RERANK_INSTRUCTION,
     RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
     SCORE_COMMIT_BATCH_WAIT,
@@ -1185,20 +1185,13 @@ fn both_directions_are_asked_and_averaged() {
         EMPTY_SETTINGS,
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
-    fixture.create_version_one_database(
-        &[(&text_a, vector.clone()), (&text_b, vector)],
-        None,
-    );
+    fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
     let lite_a: String = text_a.clone();
     let server: TestServer = TestServer::start(move |request, _index, _control| {
         let model: String = request.model();
         if model == RERANK_LITE_MODEL {
             let query: String = request.query_text();
-            let score: f64 = if query == lite_a {
-                0.7
-            } else {
-                0.5
-            };
+            let score: f64 = if query == lite_a { 0.7 } else { 0.5 };
             return uniform_answer(request, score, LITE_REQUEST_TOKENS);
         }
         let query: String = request.query_text();
@@ -1245,10 +1238,7 @@ fn both_directions_are_asked_and_averaged() {
     }
     for request in instructed_requests.iter() {
         let query: String = request.query_text();
-        assert!(
-            query.starts_with(RERANK_INSTRUCTION),
-            "query: {query:?}"
-        );
+        assert!(query.starts_with(RERANK_INSTRUCTION), "query: {query:?}");
         let text: &str = &query[RERANK_INSTRUCTION.len()..];
         assert!(text == text_a || text == text_b, "text: {text:?}");
     }
@@ -1265,11 +1255,21 @@ fn both_directions_are_asked_and_averaged() {
     assert_eq!(score_of(&text_a, &text_b, RERANK_LITE_MODEL, ""), 0.7);
     assert_eq!(score_of(&text_b, &text_a, RERANK_LITE_MODEL, ""), 0.5);
     assert_eq!(
-        score_of(&text_a, &text_b, RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION),
+        score_of(
+            &text_a,
+            &text_b,
+            RERANK_INSTRUCTED_MODEL,
+            RERANK_INSTRUCTION
+        ),
         0.9
     );
     assert_eq!(
-        score_of(&text_b, &text_a, RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION),
+        score_of(
+            &text_b,
+            &text_a,
+            RERANK_INSTRUCTED_MODEL,
+            RERANK_INSTRUCTION
+        ),
         0.7
     );
     let stdout: String = stdout_text(&output);
@@ -1301,10 +1301,7 @@ fn a_stored_score_is_not_asked_again_and_a_changed_text_is() {
         EMPTY_SETTINGS,
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
-    fixture.create_version_one_database(
-        &[(&text_a, vector.clone()), (&text_b, vector)],
-        None,
-    );
+    fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
     let first_server: TestServer = TestServer::start(|request, _index, _control| {
         return uniform_answer(request, 0.2, LITE_REQUEST_TOKENS);
     });
@@ -1397,7 +1394,8 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
     let a2: String = passage_text("twoparagraph");
     let b1: String = passage_text("bee");
     let c1: String = passage_text("cee");
-    let settings: &str = "{\n  \"excludedPatterns\": [],\n  \"neverComparedPairs\": [[\"a.md\", \"b.md\"]]\n}\n";
+    let settings: &str =
+        "{\n  \"excludedPatterns\": [],\n  \"neverComparedPairs\": [[\"a.md\", \"b.md\"]]\n}\n";
     let fixture: Fixture = fixture_with(
         "forbidden-pairs",
         &[
@@ -1458,7 +1456,10 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
     }
     assert!(!seen_pairs.is_empty());
     for pair in seen_pairs {
-        assert!(pair.0 == "c.md" || pair.1 == "c.md", "unexpected pair: {pair:?}");
+        assert!(
+            pair.0 == "c.md" || pair.1 == "c.md",
+            "unexpected pair: {pair:?}"
+        );
     }
 }
 
@@ -1485,10 +1486,7 @@ fn equal_texts_cost_nothing() {
         EMPTY_SETTINGS,
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
-    fixture.create_version_one_database(
-        &[(&shared, vector.clone()), (&other, vector)],
-        None,
-    );
+    fixture.create_version_one_database(&[(&shared, vector.clone()), (&other, vector)], None);
     let server: TestServer = TestServer::start(|request, _index, _control| {
         return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
     });
@@ -1560,22 +1558,25 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
     let score_for = |query: &str, document: &str, a: &str, b: &str, c: &str| -> f64 {
         let pair = |x: &str, y: &str| -> (String, String) {
             if x < y {
-                (x.to_string(), y.to_string())
-            } else {
-                (y.to_string(), x.to_string())
+                return (x.to_string(), y.to_string());
             }
+            return (y.to_string(), x.to_string());
         };
         let ab = pair(a, b);
         let current = pair(query, document);
         if current == ab {
-            if query == a { 0.8 } else { 0.4 }
-        } else if current == pair(a, c) {
-            if query == a { 0.5 } else { 0.5 }
-        } else if query == b {
-            0.4
-        } else {
-            0.2
+            if query == a {
+                return 0.8;
+            }
+            return 0.4;
         }
+        if current == pair(a, c) {
+            return 0.5;
+        }
+        if query == b {
+            return 0.4;
+        }
+        return 0.2;
     };
     let a: String = text_a.clone();
     let b: String = text_b.clone();
@@ -1590,7 +1591,13 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
         for (index, document) in documents.iter().enumerate() {
             entries.push((
                 index,
-                score_for(query.as_str(), document.as_str(), a.as_str(), b.as_str(), c.as_str()),
+                score_for(
+                    query.as_str(),
+                    document.as_str(),
+                    a.as_str(),
+                    b.as_str(),
+                    c.as_str(),
+                ),
             ));
         }
         return ServerReply::ok(rerank_answer_body(entries.as_slice(), LITE_REQUEST_TOKENS));
@@ -1813,10 +1820,7 @@ fn the_cost_of_both_models_is_recorded() {
         EMPTY_SETTINGS,
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
-    fixture.create_version_one_database(
-        &[(&text_a, vector.clone()), (&text_b, vector)],
-        None,
-    );
+    fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
     let server: TestServer = TestServer::start(|request, _index, _control| {
         if request.model() == RERANK_LITE_MODEL {
             return uniform_answer(request, 0.9, LITE_REQUEST_TOKENS);
@@ -1906,18 +1910,12 @@ fn a_passage_without_a_vector_stops_with_advice_to_embed() {
         ],
         EMPTY_SETTINGS,
     );
-    fixture.create_version_one_database(
-        &[(&text_a, vector_with(&[1.0]))],
-        None,
-    );
+    fixture.create_version_one_database(&[(&text_a, vector_with(&[1.0]))], None);
     let server: TestServer = TestServer::start(|request, _index, _control| {
         return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
     });
-    let output: Output = fixture.run_score(
-        &[],
-        Some(STAND_IN_KEY),
-        Some(server.endpoint().as_str()),
-    );
+    let output: Output =
+        fixture.run_score(&[], Some(STAND_IN_KEY), Some(server.endpoint().as_str()));
     assert!(!output.status.success());
     let errors: String = stderr_text(&output);
     assert!(
@@ -2010,7 +2008,10 @@ fn a_version_one_database_is_upgraded_and_keeps_its_rows() {
         )
         .expect("read the vectors table definition");
     assert!(!vectors_sql.contains("WITHOUT ROWID"), "sql: {vectors_sql}");
-    assert!(vectors_sql.contains("id INTEGER PRIMARY KEY"), "sql: {vectors_sql}");
+    assert!(
+        vectors_sql.contains("id INTEGER PRIMARY KEY"),
+        "sql: {vectors_sql}"
+    );
     let score_count: i64 = database
         .query_row("SELECT COUNT(*) FROM rerank_scores", [], |row| {
             return row.get::<_, i64>(0);
@@ -2041,10 +2042,7 @@ fn estimate_prints_both_model_costs_without_a_key() {
         EMPTY_SETTINGS,
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
-    fixture.create_version_one_database(
-        &[(&text_a, vector.clone()), (&text_b, vector)],
-        None,
-    );
+    fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
     let output: Output = fixture.run_score(&["--estimate"], None, None);
     expect_success(&output);
     let stdout: String = stdout_text(&output);

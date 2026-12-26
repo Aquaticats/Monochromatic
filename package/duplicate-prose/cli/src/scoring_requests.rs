@@ -29,6 +29,31 @@
 /// ```
 use std::collections::HashMap;
 
+/// Import the rerank request limits.
+/// What:
+///     `MAX_RERANK_DOCUMENTS_PER_REQUEST` is 1000 and `MAX_RERANK_TOKENS_PER_REQUEST` is 600000.
+/// Why:
+///     Splitting uses exactly the provider's per-request limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MAX_RERANK_DOCUMENTS_PER_REQUEST, MAX_RERANK_TOKENS_PER_REQUEST } from './rerank_api.ts';
+/// ```
+use crate::rerank_api::{
+    MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_TOKENS_PER_REQUEST,
+};
+/// Import the stored-score lookup type.
+/// What:
+///     `ScoreLookup::score` answers one stored directional score or `None`.
+/// Why:
+///     The direction plans ask the database only for keys of candidate pairs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScoreLookup } from './rerank_store.ts';
+/// ```
+use crate::rerank_store::ScoreLookup;
 /// Import the passage index and candidate pair types.
 /// What:
 ///     `PassageIndex` supplies positions,
@@ -58,32 +83,17 @@ use crate::scoring_index::{
 /// import { estimatedTokensForText } from './voyage_api.ts';
 /// ```
 use crate::scoring_settings::SECOND_MODEL_THRESHOLD;
+/// Import the shared token estimator.
+/// What:
+///     `estimated_tokens_for_text` estimates one text's Voyage tokens from its character count.
+/// Why:
+///     An instructed query adds the instruction's estimated tokens to the passage estimate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { estimatedTokensForText } from './voyage_api.ts';
+/// ```
 use crate::voyage_api::estimated_tokens_for_text;
-/// Import the rerank request limits.
-/// What:
-///     `MAX_RERANK_DOCUMENTS_PER_REQUEST` is 1000 and `MAX_RERANK_TOKENS_PER_REQUEST` is 600000.
-/// Why:
-///     Splitting uses exactly the provider's per-request limits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MAX_RERANK_DOCUMENTS_PER_REQUEST, MAX_RERANK_TOKENS_PER_REQUEST } from './rerank_api.ts';
-/// ```
-use crate::rerank_api::{
-    MAX_RERANK_DOCUMENTS_PER_REQUEST,
-    MAX_RERANK_TOKENS_PER_REQUEST,
-};
-/// Import the stored-score lookup type.
-/// What:
-///     `ScoreLookup::score` answers one stored directional score or `None`.
-/// Why:
-///     The direction plans ask the database only for keys of candidate pairs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScoreLookup } from './rerank_store.ts';
-/// ```
-use crate::rerank_store::ScoreLookup;
 
 /// What:
 ///     The result of checking which first-model directions are missing.
@@ -201,11 +211,15 @@ pub(crate) fn plan_instructed_directions(
             continue;
         }
         let forward_instructed: Option<f64> = match instructed_lookup.as_deref_mut() {
-            Some(active) => active.score(instructed_model, instruction, &first_hash, &second_hash)?,
+            Some(active) => {
+                active.score(instructed_model, instruction, &first_hash, &second_hash)?
+            }
             None => None,
         };
         let backward_instructed: Option<f64> = match instructed_lookup.as_deref_mut() {
-            Some(active) => active.score(instructed_model, instruction, &second_hash, &first_hash)?,
+            Some(active) => {
+                active.score(instructed_model, instruction, &second_hash, &first_hash)?
+            }
             None => None,
         };
         if forward_instructed.is_none() {
@@ -313,8 +327,7 @@ pub(crate) fn split_document_ranges(
             .saturating_add(document_sum)
             .saturating_add(*tokens);
         let too_many_documents: bool = count_after > MAX_RERANK_DOCUMENTS_PER_REQUEST;
-        let too_many_tokens: bool =
-            index > start && total_after > MAX_RERANK_TOKENS_PER_REQUEST;
+        let too_many_tokens: bool = index > start && total_after > MAX_RERANK_TOKENS_PER_REQUEST;
         if too_many_documents || too_many_tokens {
             ranges.push((start, index));
             start = index;
@@ -394,7 +407,8 @@ pub(crate) fn tasks_estimated_tokens(
     // `sum` adds each task's query-times-documents plus document tokens.
     let mut total: usize = 0;
     for task in tasks {
-        let query_tokens: usize = query_estimated_tokens(index, task.query_passage, task.instruction);
+        let query_tokens: usize =
+            query_estimated_tokens(index, task.query_passage, task.instruction);
         let document_tokens: Vec<usize> = task
             .document_passages
             .iter()

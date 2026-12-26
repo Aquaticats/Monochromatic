@@ -37,6 +37,20 @@ use crate::rerank_api::{
     MAX_RERANK_DOCUMENTS_PER_REQUEST,
     MAX_RERANK_TOKENS_PER_REQUEST,
 };
+/// Import the passage index types for the task-building check.
+/// What:
+///     `PassageIndex` and `PassagePosition` carry the facts the planner reads.
+/// Why:
+///     One small in-memory index checks query grouping without files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PassageIndex, PassagePosition } from './scoring_index.ts';
+/// ```
+use crate::scoring_index::{
+    PassageIndex,
+    PassagePosition,
+};
 /// Import the request shaping helpers from the planning module.
 /// What:
 ///     `request_estimated_tokens`,
@@ -54,31 +68,6 @@ use crate::scoring_requests::{
     request_estimated_tokens,
     split_document_ranges,
 };
-/// Import the passage index types for the task-building check.
-/// What:
-///     `PassageIndex` and `PassagePosition` carry the facts the planner reads.
-/// Why:
-///     One small in-memory index checks query grouping without files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { PassageIndex, PassagePosition } from './scoring_index.ts';
-/// ```
-use crate::scoring_index::{
-    PassageIndex,
-    PassagePosition,
-};
-/// Import the vector collection to make the empty index's vectors field.
-/// What:
-///     `Vectors::with_capacity(width, 0)` makes an empty collection of the model width.
-/// Why:
-///     Task building never searches vectors but the index type carries one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Vectors } from '@monochromatic-dev/nearest-vectors-core';
-/// ```
-use monochromatic_nearest_vectors::Vectors;
 /// Import the vector width constant.
 /// What:
 ///     `VOYAGE_VECTOR_WIDTH` is 1024.
@@ -90,6 +79,17 @@ use monochromatic_nearest_vectors::Vectors;
 /// import { VOYAGE_VECTOR_WIDTH } from './voyage_api.ts';
 /// ```
 use crate::voyage_api::VOYAGE_VECTOR_WIDTH;
+/// Import the vector collection to make the empty index's vectors field.
+/// What:
+///     `Vectors::with_capacity(width, 0)` makes an empty collection of the model width.
+/// Why:
+///     Task building never searches vectors but the index type carries one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Vectors } from '@monochromatic-dev/nearest-vectors-core';
+/// ```
+use monochromatic_nearest_vectors::Vectors;
 
 /// What:
 ///     Checks the score command's named settings hold the plan's values.
@@ -146,7 +146,10 @@ fn document_ranges_split_at_the_rerank_limits() {
         document_ranges,
         vec![
             (0, MAX_RERANK_DOCUMENTS_PER_REQUEST),
-            (MAX_RERANK_DOCUMENTS_PER_REQUEST, MAX_RERANK_DOCUMENTS_PER_REQUEST + 1)
+            (
+                MAX_RERANK_DOCUMENTS_PER_REQUEST,
+                MAX_RERANK_DOCUMENTS_PER_REQUEST + 1
+            )
         ]
     );
     let heavy_tokens: usize = MAX_RERANK_TOKENS_PER_REQUEST * 3 / 4;
@@ -207,11 +210,7 @@ fn directions_group_by_query_with_model_and_instruction() {
     let index = PassageIndex {
         repository_root: std::path::PathBuf::from("fixture"),
         never_compared_pairs: Vec::new(),
-        paths: vec![
-            "a.md".to_string(),
-            "b.md".to_string(),
-            "c.md".to_string(),
-        ],
+        paths: vec!["a.md".to_string(), "b.md".to_string(), "c.md".to_string()],
         positions,
         vectors: Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, 0)
             .expect("the model width is nonzero"),

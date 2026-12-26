@@ -3,18 +3,75 @@
 //! Why:
 //!     The score command sends answers from several workers and commits at most one second's worth together.
 
+/// Import the channel types shared between workers and the writer.
+/// What:
+///     `Receiver` reads messages;
+///     `Sender` writes them;
+///     `RecvTimeoutError` reports a deadline;
+///     their sibling `SyncSender` is the bounded channel variant.
+/// Why:
+///     Workers send answers and barriers to the writer and wait for its acknowledgements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: MessageChannel from node:worker_threads.
+/// ```
 use std::sync::mpsc::{
     Receiver,
     RecvTimeoutError,
     Sender,
 };
+/// Import the monotonic clock point.
+/// What:
+///     `Instant` is a reading of the monotonic clock;
+///     its sibling `Duration` is a span between readings.
+/// Why:
+///     The batch deadline starts from each answer's completion time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now().
+/// ```
 use std::time::Instant;
 
+/// Import the stored answer and score row types.
+/// What:
+///     `RerankAnswerRecord` carries one paid request's scores and cost,
+///     and `StoredScore` carries one directional score;
+///     their sibling `ScoreLookup` reads stored scores.
+/// Why:
+///     The writer inserts both kinds of rows in one transaction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RerankAnswerRecord, StoredScore } from './rerank_store.ts';
+/// ```
 use crate::rerank_store::{
     RerankAnswerRecord,
     StoredScore,
 };
+/// Import the named commit batch wait.
+/// What:
+///     `SCORE_COMMIT_BATCH_WAIT` is one second from the brief.
+/// Why:
+///     The writer commits at most one second's worth of answers at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SCORE_COMMIT_BATCH_WAIT } from './scoring_settings.ts';
+/// ```
 use crate::scoring_settings::SCORE_COMMIT_BATCH_WAIT;
+/// Import the open SQLite store.
+/// What:
+///     `VectorStore` owns the connection and transaction methods;
+///     its sibling `ScoreLookup` reads scores.
+/// Why:
+///     The writer thread owns the store for the whole run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { VectorStore } from './vector_store.ts';
+/// ```
 use crate::vector_store::VectorStore;
 
 /// What:
@@ -29,12 +86,21 @@ use crate::vector_store::VectorStore;
 /// ```
 pub(crate) enum StoreMessageKind {
     /// One paid rerank request's answer.
-    Answer(RerankAnswerRecord),
+    Answer {
+        /// The paid request's scores and cost row.
+        record: RerankAnswerRecord,
+    },
     /// Scores computed without a request,
     /// such as equal texts with score 1.
-    FreeScores(Vec<StoredScore>),
+    FreeScores {
+        /// The directional scores to store without a cost row.
+        scores: Vec<StoredScore>,
+    },
     /// A barrier that asks the writer to commit everything before it and acknowledge.
-    Barrier(Sender<()>),
+    Barrier {
+        /// Channel sender that receives one acknowledgement after the commit.
+        acknowledge: Sender<()>,
+    },
 }
 
 /// What:
@@ -103,9 +169,15 @@ pub(crate) fn writer_loop(
         let deadline: Instant = first.completed_at + SCORE_COMMIT_BATCH_WAIT;
         let mut disconnected: bool = false;
         match first.kind {
-            StoreMessageKind::Answer(record) => answers.push(record),
-            StoreMessageKind::FreeScores(scores) => free_scores.extend(scores),
-            StoreMessageKind::Barrier(acknowledge) => barriers.push(acknowledge),
+            StoreMessageKind::Answer {
+                record,
+            } => answers.push(record),
+            StoreMessageKind::FreeScores {
+                scores,
+            } => free_scores.extend(scores),
+            StoreMessageKind::Barrier {
+                acknowledge,
+            } => barriers.push(acknowledge),
         }
         if barriers.is_empty() {
             loop {
@@ -115,9 +187,15 @@ pub(crate) fn writer_loop(
                 }
                 match receiver.recv_timeout(deadline - now) {
                     Ok(message) => match message.kind {
-                        StoreMessageKind::Answer(record) => answers.push(record),
-                        StoreMessageKind::FreeScores(scores) => free_scores.extend(scores),
-                        StoreMessageKind::Barrier(acknowledge) => {
+                        StoreMessageKind::Answer {
+                            record,
+                        } => answers.push(record),
+                        StoreMessageKind::FreeScores {
+                            scores,
+                        } => free_scores.extend(scores),
+                        StoreMessageKind::Barrier {
+                            acknowledge,
+                        } => {
                             barriers.push(acknowledge);
                             break;
                         }

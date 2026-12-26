@@ -13,6 +13,18 @@
 //! VectorStore.prototype.recordRerankBatch = function (answers, freeScores) { ... };
 //! ```
 
+/// Import the borrow type of the prepared statement.
+/// What:
+///     `Statement<'connection>` borrows the connection while the lookup statement lives;
+///     its sibling `Connection` owns the database handle.
+/// Why:
+///     Preparing the score lookup once avoids compiling the same SQL for every candidate pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a cached prepared statement.
+/// ```
+use rusqlite::Statement;
 /// Import the SQLite parameter macro and optional-row extension.
 /// What:
 ///     `params!` binds query values in order;
@@ -29,18 +41,6 @@ use rusqlite::{
     OptionalExtension,
     params,
 };
-/// Import the borrow type of the prepared statement.
-/// What:
-///     `Statement<'connection>` borrows the connection while the lookup statement lives;
-///     its sibling `Connection` owns the database handle.
-/// Why:
-///     Preparing the score lookup once avoids compiling the same SQL for every candidate pair.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a cached prepared statement.
-/// ```
-use rusqlite::Statement;
 
 /// Import the open store from the parent module.
 /// What:
