@@ -3,8 +3,9 @@
 /**
  The step of the Rust tests check that says what this leg's crates need of the runner before their tests start: the Ubuntu
  packages their compile and tests need, written as the `libraries` output the install step reads, and the repository tools,
- as the `tools` output the tools step reads. The test job of the publish workflow runs it too, with one crate as
- `PACKAGES`, so a crate's runner is prepared the same way before its release as after its push.
+ as the `tools` output the tools step reads. It also installs Mozilla's Firefox package when a crate of the leg needs it
+ and `PATH` has none. The test job of the publish workflow runs it too, with one crate as `PACKAGES`, so a crate's runner
+ is prepared the same way before its release as after its push.
 
  The Ubuntu packages a crate's compile needs are the closure check's own list, and what its tests need beyond that is
  `ci-push-checks-rust-tests-runner-needs.data.ts`. Reads the plan's `PACKAGES` list and the leg's `SHARD` as environment
@@ -20,6 +21,7 @@ import { userInfo, } from 'node:os';
 
 import { allowUnprivilegedUserNamespaces, } from './allow-unprivileged-user-namespaces.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
+import { installFirefoxIfNeeded, } from './ci-push-checks-rust-tests-install-firefox.ts';
 import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
 import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
@@ -32,7 +34,8 @@ import {
 } from './github-actions-step-support.ts';
 
 /**
- Writes what this leg's crates need of the runner, and gives them a user manager when one asks for it.
+ Writes what this leg's crates need of the runner, installs Firefox when one asks for it, and gives them a user manager when
+ one asks for it.
 
  @example
  ```ts
@@ -61,8 +64,9 @@ async function prepareRunner(): Promise<void> {
    */
   const libraries = needs.libraries
     .join(' ',);
-  say(`This leg needs: user manager ${String(needs.userManager,)}, user namespaces ${String(needs.userNamespaces,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
+  say(`This leg needs: user manager ${String(needs.userManager,)}, user namespaces ${String(needs.userNamespaces,)}, Firefox ${String(needs.firefox,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
   if (needs.userNamespaces) await allowUnprivilegedUserNamespaces();
+  if (needs.firefox) await installFirefoxIfNeeded();
   if (needs.userManager) {
     await runProgramOrEnd({
       file: 'sudo',
