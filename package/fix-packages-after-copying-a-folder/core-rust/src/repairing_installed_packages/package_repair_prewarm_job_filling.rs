@@ -334,9 +334,10 @@ pub async fn fill_one(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<Filled, String> {
-    return fill_one_with_stats(fill, entry)
-        .await
-        .map(|(filled, _stats)| filled);
+    return match fill_one_with_stats(fill, entry).await {
+        Ok((filled, _stats)) => Ok(filled),
+        Err(reason) => Err(reason),
+    };
 }
 
 /// What:
