@@ -150,10 +150,12 @@ fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {
     an_add_killed_after(&fixture, name, "index");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
-    // Held while the try proves an untouched copy, where it holds the slot's claim
-    // whether or not a comparison follows.
-    let asked: Output =
-        fixture.a_command_that_wakes_the_service("untouched-before-unmount", release.as_path());
+    // Held while the try holds the slot's claim, at whichever proof step it passes first:
+    // the untouched copy's unmount step, or the comparison of a copy that changed.
+    let asked: Output = fixture.a_command_that_wakes_the_service(
+        "untouched-before-unmount,recovery-comparison",
+        release.as_path(),
+    );
     assert!(asked.status.success());
     let started: Instant = Instant::now();
     while !release.with_extension("waiting").exists() {
