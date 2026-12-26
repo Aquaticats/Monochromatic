@@ -127,7 +127,6 @@ class PlayerControllerTest {
     // ```ts
     // test("finishLoad keeps a mid-load tap", () => {
     // ```
-    @Test
     // What:     `fun finishLoadKeepsAMidLoadTap() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that a track tapped while the library was still streaming survives `finishLoad`
@@ -138,6 +137,7 @@ class PlayerControllerTest {
     // ```ts
     // () => { /* ...arrange + assertions... *\/ }
     // ```
+    @Test
     fun finishLoadKeepsAMidLoadTap() {
         // What:     `val controller = PlayerController(FakeAudioEngine())` constructs the controller
         //           under test with a fresh fake engine. `PlayerController(...)` and
@@ -232,7 +232,6 @@ class PlayerControllerTest {
     // ```ts
     // test("finishLoad reselects the saved track when no tap", () => {
     // ```
-    @Test
     // What:     `fun finishLoadReselectsTheSavedTrackWhenNoTap() { ... }` declares a no-arg test.
     // Why:      Pins that with no mid-load tap, `finishLoad` reselects the saved track by URI and
     //           seeks to the saved position, reporting the restore path.
@@ -241,6 +240,7 @@ class PlayerControllerTest {
     // ```ts
     // () => { /* ...arrange + assertions... *\/ }
     // ```
+    @Test
     fun finishLoadReselectsTheSavedTrackWhenNoTap() {
         // What:     `val engine = FakeAudioEngine()` keeps a reference to the fake so the test can
         //           inspect the seek it recorded.
@@ -335,7 +335,6 @@ class PlayerControllerTest {
     // ```ts
     // test("finishLoad restore path does not reapply settings", () => {
     // ```
-    @Test
     // What:     `fun finishLoadRestorePathDoesNotReapplySettings() { ... }` declares a no-arg test.
     // Why:      Pins that a setting changed AFTER `applySettings` (during the load) survives the
     //           terminal restore, which must not re-stamp the saved settings.
@@ -344,6 +343,7 @@ class PlayerControllerTest {
     // ```ts
     // () => { /* ...arrange + assertions... *\/ }
     // ```
+    @Test
     fun finishLoadRestorePathDoesNotReapplySettings() {
         // What:     `val controller = PlayerController(FakeAudioEngine())` constructs the controller.
         // Why:      Isolated controller for this case.
@@ -408,7 +408,6 @@ class PlayerControllerTest {
     // ```ts
     // test("finishLoad with a vanished saved track clears the selection", () => {
     // ```
-    @Test
     // What:     `fun finishLoadWithAVanishedSavedTrackClearsTheSelection() { ... }` declares a no-arg
     //           test.
     // Why:      Pins the restore auto-correction: a saved track absent from the scan leaves nothing
@@ -418,6 +417,7 @@ class PlayerControllerTest {
     // ```ts
     // () => { /* ...arrange + assertions... *\/ }
     // ```
+    @Test
     fun finishLoadWithAVanishedSavedTrackClearsTheSelection() {
         // What:     `val controller = PlayerController(FakeAudioEngine())` constructs the controller.
         // Why:      Isolated controller.
@@ -488,7 +488,6 @@ class PlayerControllerTest {
     // ```ts
     // test("finishLoad on an empty terminal clears loading", () => {
     // ```
-    @Test
     // What:     `fun finishLoadOnAnEmptyTerminalClearsLoading() { ... }` declares a no-arg test.
     // Why:      Pins that an empty library finishes with the spinner cleared (so the screen shows
     //           "no music" rather than a stuck spinner).
@@ -497,6 +496,7 @@ class PlayerControllerTest {
     // ```ts
     // () => { /* ...arrange + assertions... *\/ }
     // ```
+    @Test
     fun finishLoadOnAnEmptyTerminalClearsLoading() {
         // What:     `val controller = PlayerController(FakeAudioEngine())` constructs the controller.
         // Why:      Isolated controller.
@@ -570,7 +570,6 @@ class PlayerControllerTest {
     // ```ts
     // test("a streaming batch preserves a tapped selection by URI", () => {
     // ```
-    @Test
     // What:     `fun aStreamingBatchPreservesATappedSelectionByUri() { ... }` declares a no-arg test.
     // Why:      Pins that once a track is tapped mid-load, a later, larger batch (where that track
     //           sits at a different index) keeps it selected by URI.
@@ -579,6 +578,7 @@ class PlayerControllerTest {
     // ```ts
     // () => { /* ...arrange + assertions... *\/ }
     // ```
+    @Test
     fun aStreamingBatchPreservesATappedSelectionByUri() {
         // What:     `val controller = PlayerController(FakeAudioEngine())` constructs the controller.
         // Why:      Isolated controller.
@@ -651,7 +651,6 @@ class PlayerControllerTest {
     // ```ts
     // test("streaming preserves the viewed page by label", () => {
     // ```
-    @Test
     // What:     `fun streamingPreservesTheViewedPageByLabel() { ... }` declares a no-arg test.
     // Why:      Pins that while streaming with nothing selected, an inserted earlier-sorting folder
     //           does not jump the viewed tab: it is re-resolved by label, not by numeric index.
@@ -660,6 +659,7 @@ class PlayerControllerTest {
     // ```ts
     // () => { /* ...arrange + assertions... *\/ }
     // ```
+    @Test
     fun streamingPreservesTheViewedPageByLabel() {
         // What:     `val controller = PlayerController(FakeAudioEngine())` constructs the controller.
         // Why:      Isolated controller.

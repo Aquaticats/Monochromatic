@@ -73,7 +73,6 @@ class RelPathTest {
     // ```ts
     // test("empty input yields empty", () => {
     // ```
-    @Test
     // What:     `fun emptyInputYieldsEmpty() { ... }` declares a no-parameter test method
     //           returning `Unit` (Kotlin's "void"), block body.
     // Why:      Pins that an empty input list yields an empty output list (no common-prefix math
@@ -83,6 +82,7 @@ class RelPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun emptyInputYieldsEmpty() {
         // What:     `assertTrue(relativeDisplayPaths(emptyList()).isEmpty())` is the single-arg
         //           `assertTrue(condition)`. The condition is built by:
@@ -107,7 +107,6 @@ class RelPathTest {
     // ```ts
     // test("single track keeps only filename", () => {
     // ```
-    @Test
     // What:     `fun singleTrackKeepsOnlyFilename() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins that with one track, the WHOLE directory prefix is the common prefix, so only
@@ -117,6 +116,7 @@ class RelPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun singleTrackKeepsOnlyFilename() {
         // What:     `assertEquals(listOf("01.flac"), relativeDisplayPaths(listOf("/music/Artist/Album/01.flac")))`
         //           is `assertEquals(expected, actual)` across multiple lines.
@@ -146,7 +146,6 @@ class RelPathTest {
     // ```ts
     // test("distinct albums keep relative folders", () => {
     // ```
-    @Test
     // What:     `fun distinctAlbumsKeepRelativeFolders() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that when two paths share only `/music/`, the part AFTER that shared root
@@ -157,6 +156,7 @@ class RelPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun distinctAlbumsKeepRelativeFolders() {
         // What:     `assertEquals(listOf("A/Alb/01.flac", "B/Alb/01.flac"), relativeDisplayPaths(listOf("/music/A/Alb/01.flac", "/music/B/Alb/01.flac")))`
         //           is `assertEquals(expected, actual)`. EXPECTED is an immutable `List<String>` of
@@ -181,7 +181,6 @@ class RelPathTest {
     // ```ts
     // test("without a root the shared directory is stripped", () => {
     // ```
-    @Test
     // What:     `fun withoutARootTheSharedDirectoryIsStripped() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins that without a library root (D86) the whole shared folder (`/m/A/Alb/`) is the common
@@ -191,6 +190,7 @@ class RelPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun withoutARootTheSharedDirectoryIsStripped() {
         // What:     `assertEquals(listOf("01.flac", "02.flac"), relativeDisplayPaths(listOf("/m/A/Alb/01.flac", "/m/A/Alb/02.flac")))`
         //           is `assertEquals(expected, actual)`. EXPECTED is an immutable `List<String>`;
@@ -214,7 +214,6 @@ class RelPathTest {
     // ```ts
     // test("mixed depth strips only shared top", () => {
     // ```
-    @Test
     // What:     `fun mixedDepthStripsOnlySharedTop() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins that paths of DIFFERENT depths strip only the shared TOP folder (`/m/`): a
@@ -225,6 +224,7 @@ class RelPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun mixedDepthStripsOnlySharedTop() {
         // What:     `assertEquals(listOf("loose.flac", "A/Alb/01.flac"), relativeDisplayPaths(listOf("/m/loose.flac", "/m/A/Alb/01.flac")))`
         //           is `assertEquals(expected, actual)`. EXPECTED is an immutable `List<String>`;
@@ -249,7 +249,6 @@ class RelPathTest {
     // ```ts
     // test("duplicate paths keep filename", () => {
     // ```
-    @Test
     // What:     `fun duplicatePathsKeepFilename() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that two IDENTICAL paths each keep their filename (the common prefix is the
@@ -259,6 +258,7 @@ class RelPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun duplicatePathsKeepFilename() {
         // What:     `assertEquals(listOf("x.flac", "x.flac"), relativeDisplayPaths(listOf("/m/A/x.flac", "/m/A/x.flac")))`
         //           is `assertEquals(expected, actual)`. EXPECTED is an immutable `List<String>`

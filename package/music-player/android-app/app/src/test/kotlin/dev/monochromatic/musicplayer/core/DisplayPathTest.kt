@@ -95,7 +95,6 @@ class DisplayPathTest {
     // ```ts
     // test("joins under a prefix with a single separator", () => {
     // ```
-    @Test
     // What:     `fun joinsUnderAPrefixWithASingleSeparator() { ... }` declares a no-parameter
     //           test method returning `Unit` (Kotlin's "void"; no return type written means
     //           `Unit`), block body. The descriptive name IS the test's report label.
@@ -107,6 +106,7 @@ class DisplayPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun joinsUnderAPrefixWithASingleSeparator() {
         // What:     `assertEquals("Artist/Album/01 song.flac", joinDisplayPath("Artist/Album", "01 song.flac"))`
         //           calls the two-argument `assertEquals(expected, actual)`, which FAILS unless
@@ -134,7 +134,6 @@ class DisplayPathTest {
     // ```ts
     // test("root file has no separator", () => {
     // ```
-    @Test
     // What:     `fun rootFileHasNoSeparator() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins the empty-prefix case: a file directly in the chosen tree root yields just
@@ -145,6 +144,7 @@ class DisplayPathTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun rootFileHasNoSeparator() {
         // What:     `val got = joinDisplayPath("", "loose.flac")` declares a read-only local
         //           binding `got` (`val` = cannot be reassigned; type `String` inferred) holding
@@ -194,7 +194,6 @@ class DisplayPathTest {
     // ```ts
     // test("separator inside a name cannot widen depth", () => {
     // ```
-    @Test
     // What:     `fun separatorInsideANameCannotWidenDepth() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      The load-bearing security case. A provider name like `"AC/DC"` must become ONE
@@ -207,6 +206,7 @@ class DisplayPathTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun separatorInsideANameCannotWidenDepth() {
         // What:     `val got = joinDisplayPath("Rock", "AC/DC - song.flac")` declares a read-only
         //           `String` local `got` holding the joined path. The child name contains a real
@@ -274,7 +274,6 @@ class DisplayPathTest {
     // ```ts
     // test("control characters collapse to spaces", () => {
     // ```
-    @Test
     // What:     `fun controlCharactersCollapseToSpaces() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that control characters embedded in a name (newline, tab, carriage return)
@@ -284,6 +283,7 @@ class DisplayPathTest {
     // ```ts
     // () => { /* ...assertions below... *\/ }
     // ```
+    @Test
     fun controlCharactersCollapseToSpaces() {
         // What:     `assertEquals("a b c", joinDisplayPath("", "a\nb\tc"))` is
         //           `assertEquals(expected, actual)`. The ACTUAL joins (under an empty prefix) the
@@ -321,7 +321,6 @@ class DisplayPathTest {
     // ```ts
     // test("dot dot passes through unchanged", () => {
     // ```
-    @Test
     // What:     `fun dotDotPassesThroughUnchanged() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins that a `..` name is NOT clamped or stripped: the playable URI is built from
@@ -333,6 +332,7 @@ class DisplayPathTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun dotDotPassesThroughUnchanged() {
         // What:     `assertEquals("Music/..", joinDisplayPath("Music", ".."))` is
         //           `assertEquals(expected, actual)`. Joining `".."` under prefix `"Music"`
@@ -355,7 +355,6 @@ class DisplayPathTest {
     // ```ts
     // test("ordinary names are unchanged", () => {
     // ```
-    @Test
     // What:     `fun ordinaryNamesAreUnchanged() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that `sanitizeComponent` leaves ordinary names (including non-ASCII Unicode
@@ -366,6 +365,7 @@ class DisplayPathTest {
     // ```ts
     // () => { /* ...assertions below... *\/ }
     // ```
+    @Test
     fun ordinaryNamesAreUnchanged() {
         // What:     `assertEquals("Café del Mar", sanitizeComponent("Café del Mar"))` is
         //           `assertEquals(expected, actual)`. The ACTUAL calls `sanitizeComponent`

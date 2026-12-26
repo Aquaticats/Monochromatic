@@ -106,7 +106,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("isAudioFile matches extensions case-insensitively", () => {
     // ```
-    @Test
     // What:     `fun isAudioFileMatchesExtensionsCaseInsensitively() { ... }` declares a test
     //           method taking no parameters and returning `Unit` (Kotlin's "void"; no return
     //           type written means `Unit`). The long descriptive name IS the test's label in
@@ -120,6 +119,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...assertions below... *\/ }
     // ```
+    @Test
     fun isAudioFileMatchesExtensionsCaseInsensitively() {
         // What:     `assertTrue(isAudioFile("a.flac"))` calls JUnit's `assertTrue`, which FAILS
         //           the test unless its `Boolean` argument is `true`. The argument is
@@ -225,7 +225,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("isAudioFile rejects leading dot even when extension would match", () => {
     // ```
-    @Test
     // What:     `fun isAudioFileRejectsLeadingDotEvenWhenExtensionWouldMatch() { ... }` declares
     //           a no-arg `Unit`-returning test method, block body.
     // Why:      Pins the subtle rule that a name like `.flac` is rejected EVEN THOUGH the text
@@ -236,6 +235,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...assertions below... *\/ }
     // ```
+    @Test
     fun isAudioFileRejectsLeadingDotEvenWhenExtensionWouldMatch() {
         // What:     `assertFalse(isAudioFile(".flac"))` asserts `false` for a bare dotfile whose
         //           name is literally `.flac`.
@@ -267,7 +267,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("isAudioFile accepts every allowlisted extension", () => {
     // ```
-    @Test
     // What:     `fun isAudioFileAcceptsEveryAllowlistedExtension() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that EVERY entry in `AUDIO_EXTENSIONS` is actually accepted by `isAudioFile`
@@ -279,6 +278,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...loop below... *\/ }
     // ```
+    @Test
     fun isAudioFileAcceptsEveryAllowlistedExtension() {
         // What:     `AUDIO_EXTENSIONS.forEach { extension -> ... }` iterates the `Set<String>`
         //           allowlist, running the trailing lambda once per element.
@@ -333,7 +333,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("isAudioFile ignores dots in parent directories", () => {
     // ```
-    @Test
     // What:     `fun isAudioFileIgnoresDotsInParentDirectories() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that dots in PARENT folder names do not leak into the extension decision:
@@ -344,6 +343,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...assertions below... *\/ }
     // ```
+    @Test
     fun isAudioFileIgnoresDotsInParentDirectories() {
         // What:     `assertFalse(isAudioFile("/cover.jpg/noext"))` asserts `false` for a path
         //           whose PARENT folder is named `cover.jpg` but whose final component `noext`
@@ -376,7 +376,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("audioFilesSorted keeps only audio files and skips junk", () => {
     // ```
-    @Test
     // What:     `fun audioFilesSortedKeepsOnlyAudioFilesAndSkipsJunk() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that `audioFilesSorted` drops every non-audio name (images, playlists,
@@ -387,6 +386,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...arrange + assert below... *\/ }
     // ```
+    @Test
     fun audioFilesSortedKeepsOnlyAudioFilesAndSkipsJunk() {
         // What:     `val got = audioFilesSorted(listOf( ... ))` declares a read-only local binding
         //           `got` (`val` = cannot be reassigned; its type `List<String>` is inferred from
@@ -454,7 +454,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("audioFilesSorted sorts retained files", () => {
     // ```
-    @Test
     // What:     `fun audioFilesSortedSortsRetainedFiles() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that surviving audio files are returned in ASCENDING order even when the
@@ -465,6 +464,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun audioFilesSortedSortsRetainedFiles() {
         // What:     `assertEquals(listOf("a.flac", "b.flac"), audioFilesSorted(listOf("b.flac", "a.flac")))`
         //           is one `assertEquals(expected, actual)` call holding THREE concept-introducing
@@ -494,7 +494,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("audioFilesSorted is case-sensitive code-unit order", () => {
     // ```
-    @Test
     // What:     `fun audioFilesSortedIsCaseSensitiveCodeUnitOrder() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins the SORT SEMANTICS precisely: the order is case-SENSITIVE by UTF-16 code
@@ -506,6 +505,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun audioFilesSortedIsCaseSensitiveCodeUnitOrder() {
         // What:     `assertEquals(listOf("A.flac", "a.flac"), audioFilesSorted(listOf("a.flac", "A.flac")))`
         //           is one `assertEquals(expected, actual)` call: EXPECTED `listOf("A.flac",
@@ -535,7 +535,6 @@ class AudioExtensionsTest {
     // ```ts
     // test("audioFilesSorted yields empty when no audio present", () => {
     // ```
-    @Test
     // What:     `fun audioFilesSortedYieldsEmptyWhenNoAudioPresent() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins the boundary case: an input of only junk yields an EMPTY list, not a
@@ -546,6 +545,7 @@ class AudioExtensionsTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun audioFilesSortedYieldsEmptyWhenNoAudioPresent() {
         // What:     `assertTrue(audioFilesSorted(listOf("cover.jpg", ".nomedia", "noext")).isEmpty())`
         //           asserts a `Boolean` is `true`. The condition is built by:

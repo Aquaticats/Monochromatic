@@ -130,7 +130,6 @@ class NormalizationTest {
     // ```ts
     // test("normalization gain leaves silence unchanged", () => {
     // ```
-    @Test
     // What:     `fun normalizationGainLeavesSilenceUnchanged() { ... }` declares a no-parameter
     //           test method returning `Unit` (Kotlin's "void"), block body.
     // Why:      Pins that the normalisation gain for a silent (zero-peak) signal is unity (1.0):
@@ -140,6 +139,7 @@ class NormalizationTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun normalizationGainLeavesSilenceUnchanged() {
         // What:     `assertTrue(approxEq(normalizationGain(0.0f), 1.0f))` is the single-arg
         //           `assertTrue(condition)`. The condition `approxEq(normalizationGain(0.0f), 1.0f)`
@@ -161,7 +161,6 @@ class NormalizationTest {
     // ```ts
     // test("normalization gain does not boost below ceiling", () => {
     // ```
-    @Test
     // What:     `fun normalizationGainDoesNotBoostBelowCeiling() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that a peak BELOW the ceiling (here `HALF` = 0.5, under `CEILING` ~ 0.891) is
@@ -172,6 +171,7 @@ class NormalizationTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun normalizationGainDoesNotBoostBelowCeiling() {
         // What:     `assertTrue(approxEq(normalizationGain(HALF), 1.0f))` is the single-arg
         //           `assertTrue`. `HALF` is the file constant `0.5f` (a `Float`), referenced
@@ -193,7 +193,6 @@ class NormalizationTest {
     // ```ts
     // test("normalization gain attenuates full scale to ceiling", () => {
     // ```
-    @Test
     // What:     `fun normalizationGainAttenuatesFullScaleToCeiling() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that a full-scale peak (1.0) is attenuated so that peak * gain == CEILING:
@@ -203,6 +202,7 @@ class NormalizationTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun normalizationGainAttenuatesFullScaleToCeiling() {
         // What:     `assertTrue(approxEq(normalizationGain(1.0f), CEILING))` is the single-arg
         //           `assertTrue`. `CEILING` is the module constant `0.8912509f` (a `Float`),
@@ -224,7 +224,6 @@ class NormalizationTest {
     // ```ts
     // test("normalization gain attenuates loud to half ceiling", () => {
     // ```
-    @Test
     // What:     `fun normalizationGainAttenuatesLoudToHalfCeiling() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that for a peak of 2.0 (twice full scale), the gain is `CEILING / 2`, written
@@ -234,6 +233,7 @@ class NormalizationTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun normalizationGainAttenuatesLoudToHalfCeiling() {
         // What:     `assertTrue(approxEq(normalizationGain(2.0f), CEILING * HALF))` is the
         //           single-arg `assertTrue`. The expected value `CEILING * HALF` is `Float`
@@ -256,7 +256,6 @@ class NormalizationTest {
     // ```ts
     // test("process sample applies gain then clamps", () => {
     // ```
-    @Test
     // What:     `fun processSampleAppliesGainThenClamps() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Ported from the Rust `process_sample_applies_gain_then_clamps`: silence stays
@@ -268,6 +267,7 @@ class NormalizationTest {
     // ```ts
     // () => { /* ...assertions below... *\/ }
     // ```
+    @Test
     fun processSampleAppliesGainThenClamps() {
         // What:     `assertTrue(approxEq(processSample(0.0f, 1.0f), 0.0f))` is the single-arg
         //           `assertTrue`. `processSample(sample, gain)` applies the gain then clamps; here
