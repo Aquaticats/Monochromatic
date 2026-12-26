@@ -187,6 +187,13 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
     let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
+    // Keep the automatic push of the held commit from merging the old branch with the remote:
+    // this control is about the pull making its round again on the head the held commit left.
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "."],
+    );
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
@@ -218,7 +225,8 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
     let moved: std::time::Instant = std::time::Instant::now();
     loop {
         let now: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"]);
-        if now.trim() != before {
+        let (held_records, _damaged) = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
+        if now.trim() != before && held_records.is_empty() {
             break;
         }
         assert!(
@@ -264,6 +272,163 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
         moved_commit,
         "the merge sits on the held commit"
     );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A command meeting a saved merge of a dead owner while another merge record's owner still runs
+///  leaves every record alone and goes on,
+///  and the next command after that owner's record goes finishes the saved merge.
+/// Why:
+///  The service's fast-forward writes a record whose owner lives and then moves the branch without the install mark;
+///  recovery that settles a dead saved merge beside it reads its writes as another merge's partial work and fails the person's command.
+#[test]
+fn a_command_leaves_saved_merges_alone_while_another_merge_owner_runs() {
+    use git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
+        MergeIntent,
+        write_merge_intent,
+    };
+    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+        TransactionOwner,
+        current_transaction_owner,
+    };
+    let fixture: Fixture = fixture("pull-saved-merge-with-live-owner");
+    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    let repo: PathBuf = diverged_with_remote(&fixture);
+    let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
+    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+        .trim()
+        .to_owned();
+    let tree: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["merge-tree", "--write-tree", old.as_str(), feature.as_str()],
+    )
+    .trim()
+    .to_owned();
+    let merged: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            feature.as_str(),
+            "-m",
+            "saved pull merge",
+        ],
+    )
+    .trim()
+    .to_owned();
+    let side_ref: &str = "refs/cli-git/kept/1";
+    git(
+        &fixture,
+        repo.as_path(),
+        &["update-ref", side_ref, merged.as_str()],
+    );
+    let mut dead_owner: TransactionOwner = current_transaction_owner(
+        "11111111-0000-4000-8000-000000000001",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("dead owner");
+    dead_owner.owner_identity = String::from("linux:1");
+    let saved_intent: MergeIntent = MergeIntent {
+        owner: dead_owner,
+        repository_root: repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: old.clone(),
+        new_oid: merged.clone(),
+        side_ref: Some(String::from(side_ref)),
+        carried: None,
+        typed_ref: Some(String::from("refs/heads/feature")),
+        saved_behind_index_lock: false,
+        conflict_paths: None,
+    };
+    let saved_record: PathBuf = write_merge_intent(repo.join(".git").as_path(), &saved_intent)
+        .expect("the saved merge record");
+    let live_owner: TransactionOwner = current_transaction_owner(
+        "22222222-0000-4000-8000-000000000002",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("live owner");
+    let live_intent: MergeIntent = MergeIntent {
+        owner: live_owner,
+        repository_root: repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: old.clone(),
+        new_oid: feature.clone(),
+        side_ref: None,
+        carried: None,
+        typed_ref: None,
+        saved_behind_index_lock: false,
+        conflict_paths: None,
+    };
+    let live_record: PathBuf = write_merge_intent(repo.join(".git").as_path(), &live_intent)
+        .expect("the live merge record");
+    let markers: PathBuf = fixture.root.join("markers-live-owner");
+    std::fs::create_dir(&markers).expect("marker directory");
+    let mut status_command: std::process::Command =
+        wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    status_command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-recovery-planned:pause:{}", markers.display()),
+    );
+    status_command
+        .env("MONOCHROMATIC_VERBOSE", "true")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let status_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut status_command)
+        .expect("the status command starts");
+    let began = std::time::Instant::now();
+    while !markers.join("merge-recovery-planned.reached").exists() {
+        assert!(
+            began.elapsed() < std::time::Duration::from_secs(60),
+            "the command plans the records"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::fs::write(markers.join("merge-recovery-planned.release"), b"")
+        .expect("release the command");
+    let output = crate::support_observation::supervised_wait(status_child, &[], || {});
+    let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the command goes on beside the live merge: {said}\n{}",
+        evidence(&fixture, repo.as_path())
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
+        old,
+        "no saved merge is landed while another merge owner runs: {said}"
+    );
+    assert!(
+        saved_record.exists(),
+        "the saved merge record stays: {said}"
+    );
+    assert!(live_record.exists(), "the live merge record stays: {said}");
+    std::fs::remove_file(live_record.as_path()).expect("the live record goes");
+    let after: Observed = observe(
+        &mut wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+        b"",
+    );
+    let after_said: String = String::from_utf8_lossy(&after.stderr).into_owned();
+    assert_eq!(
+        after.code,
+        Some(0),
+        "the next command settles the saved merge: {after_said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
+        merged,
+        "the saved merge lands once the live owner's record is gone: {after_said}"
+    );
+    assert!(!saved_record.exists(), "the saved merge record goes");
     remove_settled(&fixture);
 }
 

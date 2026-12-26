@@ -15507,6 +15507,12 @@ the next command beside the installing merge leaves every saved merge to the com
 so the installing merge's own files and index are never read as another merge's partial work
 and no line calls a merge at work interrupted
 (`binary_merge_at_once_endings_tests.rs`).
+A live merge record whose owner still runs holds the checkout the same way even without the install mark
+(the service's fast-forward writes its record and then moves the branch):
+no record is settled beside it,
+and the command goes on and leaves every record to the next command
+after that owner's merge ends
+(`a_command_leaves_saved_merges_alone_while_another_merge_owner_runs` in `binary_pull_behind_held_tests.rs`).
 A command that settles the records of merges whose owner is gone takes the same mark first,
 without waiting,
 and holds it until it has settled them.
@@ -29131,7 +29137,8 @@ such as an untracked file of the person's:
 it is refused before anything is written,
 because replacing it would leave the merge half installed and the file in the way.
 A record that is discarded,
-a record whose owner still runs and a branch that already names the merge change nothing of the branch and say nothing.
+a record whose owner still runs and a branch that already names the merge change nothing of the branch and say nothing;
+while any record's owner still runs no other record is settled either.
 A merge saved on a side ref that cannot be finished now never stops a command while nothing of it has been installed:
 the line says where the merge is and what blocked it,
 and the command goes on.

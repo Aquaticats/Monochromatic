@@ -328,6 +328,30 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         }
         running.push(merge_key_of_a_record(record.as_path()));
     }
+    // What: a merge whose owner still runs owns the checkout, so no record is settled here.
+    // Why:  a live merge need not hold the install mark (the service's fast-forward writes its record and then
+    //       moves the branch); settling a dead record beside it reads the live merge's writes as another merge's
+    //       partial work and refuses the person's command for files the live merge is still writing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const live = planned.find(([, , liveness]) => liveness === 'alive');
+    // if (live) { debug('recoverInterruptedMerges', `the owner of ${live[0]} still runs`); return []; }
+    // ```
+    if let Some((record, _, _)) = planned
+        .iter()
+        .find(|(_, _, liveness)| return *liveness == OwnerLiveness::Alive)
+    {
+        debug(
+            "recoverInterruptedMerges",
+            format!(
+                "the owner of {} still runs, so no record is settled here",
+                record.display()
+            )
+            .as_str(),
+        );
+        return Ok(Vec::new());
+    }
     // A control reaches here to write the state a merge that started after this scan leaves, which is the one thing the sweep
     //  has to read the records again for.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("recovery-owners-planned");

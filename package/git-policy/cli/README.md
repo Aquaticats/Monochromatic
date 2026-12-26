@@ -7829,6 +7829,10 @@ While a live mark stands no saved merge is settled,
 so a command arriving beside the installing merge leaves it alone,
 never calls the merge at work interrupted,
 and the next command after the install ends lands what was saved.
+A merge record whose owner still runs holds the checkout the same way even when it carries no mark,
+as the service's fast-forward does while it moves the branch:
+no saved merge is settled beside it,
+and the command goes on and leaves the records to the next command after that owner's merge ends.
 A command that settles the records of merges whose process is gone holds the same mark,
 so of two commands started at once one finishes the merge and the other goes on without it.
 
