@@ -483,10 +483,18 @@ function forwardAsDataFrames({
 }): void {
   source.on('data', function chunk(data: Buffer,) {
     for (let offset = 0; offset < data.length; offset += IAP_TUNNEL_MAX_DATA_FRAME) {
-      socket.send(dataFrame(data.subarray(
+      /**
+       One frame's payload.
+       */
+      const payload = data.subarray(
         offset,
         offset + IAP_TUNNEL_MAX_DATA_FRAME,
-      ),),);
+      );
+      /**
+       Frame carrying that payload.
+       */
+      const frame = dataFrame(payload,);
+      socket.send(frame,);
     }
   },);
 }
@@ -548,8 +556,12 @@ async function startFarEndTunnelServer({
       },
     );
     children.add(farEnd,);
-    socket.send(sidFrame(new TextEncoder()
-      .encode('stand-in-session',),),);
+    /**
+     Session id bytes.
+     */
+    const sid = new TextEncoder()
+      .encode('stand-in-session',);
+    socket.send(sidFrame(sid,),);
     socket.on('message', function message(data: Buffer, isBinary: boolean,) {
       if (!isBinary)
         return;
@@ -568,9 +580,11 @@ async function startFarEndTunnelServer({
       );
       farEnd.stdin?.write(payload,);
     },);
+    if (farEnd.stdout === null)
+      throw new Error('the stand-in far-end tunnel started without a stdout stream',);
     forwardAsDataFrames({
       socket,
-      source: farEnd.stdout!,
+      source: farEnd.stdout,
     },);
     farEnd.stderr?.resume();
     farEnd.once('close', function ended() {
@@ -735,11 +749,11 @@ async function runWhole({
   /**
    Stand-in tunnel far end script.
    */
-  const farEndScript = new URL('./fixture.gcloud-cli-stand-in.ts', import.meta.url,).pathname;
+  const farEndScript = new URL('fixture.gcloud-cli-stand-in.ts', import.meta.url,).pathname;
   /**
    Stand-in SSH script.
    */
-  const standInSsh = new URL('./fixture.openssh-stand-in.ts', import.meta.url,).pathname;
+  const standInSsh = new URL('fixture.openssh-stand-in.ts', import.meta.url,).pathname;
   /**
    Prepared pretend guest.
    */
@@ -827,7 +841,7 @@ async function runWhole({
           body: { items: [{
             architecture: 'X86_64',
             guestCpus: 4,
-            memoryMb: 8192,
+            memoryMb: 8_192,
             name: MACHINE_TYPE,
             zone: ZONE,
           },], },
@@ -849,7 +863,7 @@ async function runWhole({
                 status: disk.status,
                 type: resourceUrl({
                   kind: 'diskTypes',
-                  name: typeof disk.type === 'string'
+                  name: (typeof disk.type === 'string')
                     ? (disk.type.split('/')
                       .at(-1,) ?? 'hyperdisk-balanced')
                     : 'hyperdisk-balanced',
@@ -885,7 +899,7 @@ async function runWhole({
               disks: Array.isArray(instance.disks) ? instance.disks : [],
               id: INSTANCE_ID,
               labels: instance.labels,
-              machineType: typeof instance.machineType === 'string'
+              machineType: (typeof instance.machineType === 'string')
                 ? instance.machineType
                 : resourceUrl({
                   kind: 'machineTypes',
@@ -930,25 +944,29 @@ async function runWhole({
       return;
     }
     /**
-     Parsed body of a write.
+     Parsed value of a write's body.
      */
-    const body = Reflect.get(request, 'parsedJsonBody',) as
-      | { readonly name?: unknown }
-      | undefined;
+    const bodyValue: unknown = Reflect.get(request, 'parsedJsonBody',);
+    /**
+     Name a body carries, narrow when it is text.
+     */
+    const bodyName = ((typeof bodyValue === 'object') && (bodyValue !== null)
+      && ('name' in bodyValue) && ((typeof bodyValue.name) === 'string'))
+      ? bodyValue.name
+      : '';
     if ((method === 'POST') && path.endsWith('/instances',)
-      && ((typeof body?.name) === 'string')) {
-      if (!world.instances.some(function same(instance,) {
-        return instance.name === body.name;
-      },)) {
-        world.instances.push({
-          id: INSTANCE_ID,
-          labels: { mvm: 'true', },
-          name: body.name,
-          status: 'RUNNING',
-          zone: ZONE,
-        },);
-        await writeWorld();
-      }
+      && (bodyName !== '')
+      && (!world.instances.some(function same(instance,) {
+        return instance.name === bodyName;
+      },))) {
+      world.instances.push({
+        id: INSTANCE_ID,
+        labels: { mvm: 'true', },
+        name: bodyName,
+        status: 'RUNNING',
+        zone: ZONE,
+      },);
+      await writeWorld();
     }
     if ((method === 'DELETE') && path.includes('/instances/')) {
       /**
@@ -1014,7 +1032,7 @@ async function runWhole({
       '  const dir = process.env.MVM_PROGRAM_LEDGER_DIR;',
       '  if (dir) {',
       '    writeFileSync(',
-      '      join(dir, `node-${String(process.pid)}.json`),',
+      '      join(dir, "node-" + String(process.pid) + ".json"),',
       '      JSON.stringify({ argv: process.argv, cwd: process.cwd() }),',
       '    );',
       '  }',
@@ -1071,13 +1089,20 @@ async function runWhole({
   /**
    Short runtime folder holding the kept connection's socket.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a kept-connection socket path must be short, and a scratch folder's is not
   const runtime = await mkdtemp(join(tmpdir(), 'mp-',),);
+  /**
+   Guard removing the short runtime folder once the case ends.
+   */
+  await using _runtime = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(runtime, { force: true, recursive: true, },);
+    },
+  };
   /**
    Checkout whose pushed commit the run starts on.
    */
   const git = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
-  try {
+  {
     /**
      Environment of the built command.
      */
@@ -1143,9 +1168,6 @@ async function runWhole({
       ledger,
       result,
     };
-  }
-  finally {
-    await rm(runtime, { force: true, recursive: true, },);
   }
 }
 

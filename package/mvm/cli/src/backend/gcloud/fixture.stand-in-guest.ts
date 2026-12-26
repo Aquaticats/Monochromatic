@@ -237,7 +237,10 @@ async function answerRequest({
      The file's place in the machine's folder.
      */
     const target = (guestFolder === '')
-      ? join(folder, copyTo,)
+      ? join(
+        folder,
+        copyTo,
+      )
       : standInGuestHostPath({
         folder: guestFolder,
         guestPath: copyTo,
@@ -270,7 +273,10 @@ async function answerRequest({
      Its bytes.
      */
     const bytes = await readFile((guestFolder === '')
-      ? join(folder, copyFrom,)
+      ? join(
+        folder,
+        copyFrom,
+      )
       : standInGuestHostPath({
         folder: guestFolder,
         guestPath: copyFrom,
@@ -296,6 +302,9 @@ async function answerRequest({
     `${JSON.stringify(command,)}\n`,
   );
   if (guestFolder !== '') {
+    /**
+     Guest command's answer.
+     */
     const answer = await runStandInGuestCommand({
       command,
       folder: guestFolder,
@@ -309,7 +318,6 @@ async function answerRequest({
       stderr: answer.stderr,
       stdout: answer.stdout,
     };
-  }
   return await ranCommand({
     command,
     folder,
