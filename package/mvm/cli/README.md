@@ -292,12 +292,12 @@ and when the guest setup fails.
 
 No template is kept yet:
 the machine starts fresh from the base on every run,
-so `list-templates` lists nothing and nothing is saved from one run to the next.
-A second run therefore pays the full machine create from the base (about 8 seconds to answer SSH on the real computer),
+so no template is listed or saved from one run to the next.
+A second run therefore pays the full machine create from the base,
 the full anonymous checkout of the commit and every tool the command's preparation installs,
 rather than booting a prepared template.
-The Linux machine is made without `--image`,
-and `--image windows` is not accepted by `run-commit`.
+`run-commit` boots a Linux machine;
+`--image windows` is not accepted by it.
 
 ### macOS machines on the Mac
 
