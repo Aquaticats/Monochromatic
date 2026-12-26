@@ -287,7 +287,9 @@ Outside the repository,
 `/etc/systemd/system/mount-860.service` on the owner's computer still starts `notify-send`,
 as the owner's account,
 to say how the mount of the 860 drive went.
-Found on 2026-12-25 and left as it is:
-it is the owner's own unit,
-runs as root,
-and the owner is asked in [the questions](../handover/questions-for-the-owner.md).
+Found on 2026-12-25.
+It is the owner's own unit and runs as root.
+The owner chose the same day that it tells about failures only,
+through this repository's package,
+on a channel named "860 drive"
+([the answer](owner-answers-of-2026-12-25-on-the-questions-backlog.md#the-860-drive)).
