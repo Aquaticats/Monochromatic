@@ -224,7 +224,8 @@ export function selectClosurePackages({
     rootBuildWasRead: rootBuild !== undefined,
   },)
     .some(function isShared(path: string,): boolean {
-      return (!(listChanges?.readPaths.has(path,) ?? false)) && isAmongSharedPaths({
+      if (listChanges !== undefined && listChanges.readPaths.has(path,)) return false;
+      return isAmongSharedPaths({
         path,
         patterns: shared,
       },);

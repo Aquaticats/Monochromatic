@@ -130,8 +130,26 @@ export function withoutComments(text: string,): string {
  ```
  */
 export function collapsed(text: string,): string {
-  return text.trim()
-    .replaceAll(/\s+/gu, ' ',);
+  /**
+   The characters read so far.
+   */
+  const characters: string[] = [];
+  /**
+   Whether a run of spaces waits for the next character.
+   */
+  const state = { spacesWaiting: false, };
+  for (const character of text) {
+    if ((character === ' ') || (character === '\t') || (character === '\n') || (character === '\r')) {
+      if (characters.length > 0) state.spacesWaiting = true;
+      continue;
+    }
+    if (state.spacesWaiting) {
+      characters.push(' ',);
+      state.spacesWaiting = false;
+    }
+    characters.push(character,);
+  }
+  return characters.join('',);
 }
 
 //endregion Walking text
@@ -342,29 +360,35 @@ export function stringLiteralOf(text: string,): Absence<string> {
   const quote = trimmed.charAt(0,);
   if (quoteOf(quote,) === '') return NOTHING_FOUND;
   /**
-   The value read so far.
+   The characters of the value read so far.
    */
-  let value = '';
+  const characters: string[] = [];
   /**
-   Whether the previous character escaped this one.
+   Whether the previous character escaped this one, and the walk's place.
    */
-  const state = { escaped: false, at: 1, };
+  const state = {
+    escaped: false,
+    at: 1,
+  };
   while (state.at < trimmed.length) {
     /**
      The character here.
      */
     const character = trimmed.charAt(state.at,);
     if (state.escaped) {
-      value += character;
+      characters.push(character,);
       state.escaped = false;
     }
     else if (character === '\\') state.escaped = true;
     else if (character === quote) {
-      if (trimmed.slice(state.at + 1,)
-        .trim() !== '') return NOTHING_FOUND;
-      return present(value,);
+      /**
+       What follows the closing quote.
+       */
+      const after = trimmed.slice(state.at + 1,);
+      if (after.trim() !== '') return NOTHING_FOUND;
+      return present(characters.join('',),);
     }
-    else value += character;
+    else characters.push(character,);
     state.at += 1;
   }
   return NOTHING_FOUND;

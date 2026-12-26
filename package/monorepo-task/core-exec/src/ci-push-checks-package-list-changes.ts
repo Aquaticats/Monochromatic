@@ -17,7 +17,10 @@ import {
 } from './ci-push-checks-package-list-entries.ts';
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
+  NOTHING_FOUND,
+  present,
   WHOLE_TREE_START,
+  type Absence,
   type CommitTextReader,
 } from './ci-push-checks-types.ts';
 
@@ -99,6 +102,27 @@ function hasGlob(part: string,): boolean {
 }
 
 /**
+ The path part of one Pants address, which is the address without its leading slashes and target part.
+
+ @param address - a Pants address
+
+ @returns the path the address names before its colon
+
+ @example
+ ```ts
+ pathOfAddress('//package/a/core:test:unit'); // 'package/a/core'
+ ```
+ */
+function pathOfAddress(address: string,): string {
+  /**
+   Where the address's target part begins, or -1 when it names none.
+   */
+  const colon = address.indexOf(':', 2,);
+  if (colon === -1) return address.slice(2,);
+  return address.slice(2, colon,);
+}
+
+/**
  The package folders one identity names, or `all` when it names a pattern of packages.
 
  @param identity - a package folder or task address
@@ -115,11 +139,7 @@ function foldersOfIdentity(identity: string,): readonly string[] | 'all' {
    The path part of a Pants address, or the identity itself for a folder.
    */
   const path = identity.startsWith('//',)
-    ? (identity.slice(2,)
-      .split(
-        ':',
-        1,
-      )[0] ?? '')
+    ? pathOfAddress(identity,)
     : identity;
   if ((!path.startsWith('package/',)) && (!identity.startsWith('//',))) return [];
   /**
@@ -139,17 +159,44 @@ function foldersOfIdentity(identity: string,): readonly string[] | 'all' {
 }
 
 /**
+ One list's entries by their identity.
+
+ @param entries - the parsed entries
+
+ @returns each entry by its key
+
+ @example
+ ```ts
+ entriesByKey(parsed.value.entries);
+ ```
+ */
+function entriesByKey(
+  entries: readonly PackageListEntry[],
+): ReadonlyMap<string, PackageListEntry> {
+  /**
+   The entries read so far.
+   */
+  const byKey = new Map<string, PackageListEntry>();
+  for (const entry of entries) byKey.set(
+    entry.key,
+    entry,
+  );
+  return byKey;
+}
+
+/**
  The package folders two versions of a list module choose.
 
  @param before - the module at the start of the range
 
  @param after - the module at the commit under test
 
- @returns the folders named by entries that differ, or nothing when the entries or the rest of the module cannot be read
+ @returns the folders named by entries that differ, or nothing when the entries or the rest of the module cannot be
+   read
 
  @example
  ```ts
- changedFoldersOfListTexts({ before: '', after: '' }); // undefined
+ changedFoldersOfListTexts({ before: '', after: '' }); // { present: false }
  ```
  */
 export function changedFoldersOfListTexts({
@@ -158,7 +205,7 @@ export function changedFoldersOfListTexts({
 }: {
   readonly before: string;
   readonly after: string;
-},): readonly string[] | undefined {
+},): Absence<readonly string[]> {
   /**
    The module at the start of the range.
    */
@@ -167,34 +214,25 @@ export function changedFoldersOfListTexts({
    The module at the commit under test.
    */
   const later = parsePackageListText(after,);
-  if ((!earlier.present) || (!later.present)) return undefined;
-  if (earlier.value.skeleton !== later.value.skeleton) return undefined;
+  if (!earlier.present) return NOTHING_FOUND;
+  if (!later.present) return NOTHING_FOUND;
+  /**
+   The text outside the entries at the start of the range.
+   */
+  const earlierSkeleton = earlier.value.skeleton;
+  /**
+   The text outside the entries under test.
+   */
+  const laterSkeleton = later.value.skeleton;
+  if (earlierSkeleton !== laterSkeleton) return NOTHING_FOUND;
   /**
    Each list's entries by their identity.
    */
-  const earlierEntries = new Map(earlier.value.entries
-    .map(function byKey(entry: PackageListEntry,): readonly [
-      string,
-      PackageListEntry
-    ] {
-      return [
-        entry.key,
-        entry,
-      ];
-    },),);
+  const earlierEntries = entriesByKey(earlier.value.entries,);
   /**
    The later entries by their identity.
    */
-  const laterEntries = new Map(later.value.entries
-    .map(function byKey(entry: PackageListEntry,): readonly [
-      string,
-      PackageListEntry
-    ] {
-      return [
-        entry.key,
-        entry,
-      ];
-    },),);
+  const laterEntries = entriesByKey(later.value.entries,);
   /**
    Every identity either version holds.
    */
@@ -215,10 +253,17 @@ export function changedFoldersOfListTexts({
      The entry under test.
      */
     const current = laterEntries.get(key,);
-    if ((old === undefined) || (current === undefined) || (old.body !== current.body)) {
-      for (const identity of old?.identities ?? []) identities.add(identity,);
+    if (old === undefined) {
       for (const identity of current?.identities ?? []) identities.add(identity,);
+      continue;
     }
+    if (current === undefined) {
+      for (const identity of old.identities) identities.add(identity,);
+      continue;
+    }
+    if (old.body === current.body) continue;
+    for (const identity of old.identities) identities.add(identity,);
+    for (const identity of current.identities) identities.add(identity,);
   }
   /**
    The folders the changed entries name.
@@ -229,10 +274,10 @@ export function changedFoldersOfListTexts({
      The folders this identity names.
      */
     const named = foldersOfIdentity(identity,);
-    if (named === 'all') return undefined;
+    if (named === 'all') return NOTHING_FOUND;
     for (const folder of named) folders.add(folder,);
   }
-  return [...folders,];
+  return present([...folders,],);
 }
 
 //endregion Reading one list's names
@@ -319,9 +364,9 @@ export async function packageListChangesOfRange({
       before: reading.before,
       after: reading.after,
     },);
-    if (folders === undefined) continue;
+    if (!folders.present) continue;
     readPaths.add(reading.path,);
-    for (const folder of folders) listed.add(folder,);
+    for (const folder of folders.value) listed.add(folder,);
   }
   return {
     readPaths,

@@ -77,12 +77,12 @@ export type ParsedPackageList = {
 /**
  The properties whose values name the packages or tasks of an entry.
  */
-const IDENTITY_KEYS: readonly string[] = [
+const IDENTITY_KEYS: ReadonlySet<string> = new Set([
   'address',
   'folder',
   'of',
   'task',
-];
+],);
 
 /**
  The property whose value is a list of task addresses or globs.
@@ -98,9 +98,6 @@ const REASON_KEY = 'reason';
  The number of leading path parts that name a package folder.
  */
 export const PACKAGE_FOLDER_PART_COUNT = 3;
-
-
-
 
 /**
  One exported constant whose value starts an array or object.
@@ -140,6 +137,46 @@ type ExportSpan = {
  propertiesOfEntry("{ folder: 'package/a/core', reason: 'x' }");
  ```
  */
+/**
+ Whether one character may stand in a property key.
+
+ @param character - one character
+
+ @returns whether it is a letter, a digit, an underscore or a dollar sign
+
+ @example
+ ```ts
+ isKeyCharacter('a'); // true
+ ```
+ */
+function isKeyCharacter(character: string,): boolean {
+  if ((character >= 'a') && (character <= 'z')) return true;
+  if ((character >= 'A') && (character <= 'Z')) return true;
+  if ((character >= '0') && (character <= '9')) return true;
+  return (character === '_') || (character === '$');
+}
+
+/**
+ Whether one text is a property key.
+
+ @param text - the text
+
+ @returns whether every character may stand in a key and the text is not empty
+
+ @example
+ ```ts
+ isKey('folder'); // true
+ isKey('a b'); // false
+ ```
+ */
+function isKey(text: string,): boolean {
+  if (text === '') return false;
+  for (const character of text) {
+    if (!isKeyCharacter(character,)) return false;
+  }
+  return true;
+}
+
 function propertiesOfEntry(text: string,): Absence<readonly ListProperty[]> {
   /**
    The object's text without its surrounding spaces.
@@ -173,13 +210,16 @@ function propertiesOfEntry(text: string,): Absence<readonly ListProperty[]> {
     const colon = topLevelColonOf(part,);
     if (colon < 0) return NOTHING_FOUND;
     /**
-     The property name as written.
+     The property name as written, before its spaces are trimmed.
      */
-    const rawKey = part.slice(
+    const untrimmedKey = part.slice(
       0,
       colon,
-    )
-      .trim();
+    );
+    /**
+     The property name as written.
+     */
+    const rawKey = untrimmedKey.trim();
     /**
      The decoded quoted key, when the key is quoted.
      */
@@ -188,7 +228,7 @@ function propertiesOfEntry(text: string,): Absence<readonly ListProperty[]> {
      The property's name.
      */
     const key = quotedKey.present ? quotedKey.value : rawKey;
-    if (!/^[A-Za-z0-9_$]+$/u.test(key,)) return NOTHING_FOUND;
+    if (!isKey(key,)) return NOTHING_FOUND;
     if (seen.has(key,)) return NOTHING_FOUND;
     seen.add(key,);
     /**
@@ -236,7 +276,7 @@ function objectEntryOf({
    */
   const identities: string[] = [];
   for (const property of properties.value) {
-    if (IDENTITY_KEYS.includes(property.key,)) {
+    if (IDENTITY_KEYS.has(property.key,)) {
       /**
        The property's string value.
        */
@@ -250,7 +290,8 @@ function objectEntryOf({
        The task addresses or globs the property names.
        */
       const values = stringArrayOf(property.value,);
-      if ((!values.present) || (values.value.length === 0)) return NOTHING_FOUND;
+      if (!values.present) return NOTHING_FOUND;
+      if (values.value.length === 0) return NOTHING_FOUND;
       identities.push(...values.value,);
     }
   }
@@ -298,36 +339,85 @@ function objectEntryOf({
  */
 function exportSpansOf(text: string,): Absence<readonly ExportSpan[]> {
   /**
-   The opening of an exported constant's value.
+   The start of the export prefix.
    */
-  const pattern = /^export const ([A-Za-z0-9_$]+)[^=\n]*=[ \t]*([[{])/gmu;
+  const prefix = 'export const ';
   /**
    The spans found so far.
    */
   const spans: ExportSpan[] = [];
-  for (const match of text.matchAll(pattern,)) {
+  /**
+   Where the line being read begins.
+   */
+  const walk = { lineStart: 0, };
+  while (walk.lineStart < text.length) {
     /**
-     The bracket that opens the value.
+     Where this line ends.
      */
-    const open = match[2] ?? '';
+    const lineEndAt = text.indexOf('\n', walk.lineStart);
     /**
-     The opening bracket's place.
+     Where this line ends, or the end of the text.
      */
-    const openAt = (match.index ?? 0) + match[0].length - 1;
+    const lineEnd = lineEndAt === -1 ? text.length : lineEndAt;
     /**
-     Where its matching close stands.
+     This line's text.
      */
-    const closeAt = matchingCloseAt({
-      text,
-      openAt,
-    },);
-    if (closeAt < 0) return NOTHING_FOUND;
-    spans.push({
-      name: match[1] ?? '',
-      openAt,
-      closeAt,
-      open,
-    },);
+    const line = text.slice(
+      walk.lineStart,
+      lineEnd,
+    );
+    if (line.startsWith(prefix,)) {
+      /**
+       Where the constant's name starts.
+       */
+      const nameStart = walk.lineStart + prefix.length;
+      /**
+       Where the constant's name ends.
+       */
+      const nameEnd = { at: nameStart, };
+      while (nameEnd.at < lineEnd && isKeyCharacter(text.charAt(nameEnd.at,),)) nameEnd.at += 1;
+      /**
+       The constant's name.
+       */
+      const name = text.slice(
+        nameStart,
+        nameEnd.at,
+      );
+      /**
+       Where the equals sign stands on this line, or -1.
+       */
+      const equalsAt = text.indexOf('=', nameEnd.at,);
+      if ((name !== '') && (equalsAt >= 0) && (equalsAt < lineEnd)) {
+        /**
+         Where the value begins, after the spaces after the equals sign.
+         */
+        const valueAt = { at: equalsAt + 1, };
+        while (valueAt.at < lineEnd && ((text.charAt(valueAt.at,) === ' ') || (text.charAt(valueAt.at,) === '\t'))) {
+          valueAt.at += 1;
+        }
+        /**
+         The bracket that opens the value.
+         */
+        const open = text.charAt(valueAt.at,);
+        if ((open === '[') || (open === '{')) {
+          /**
+           Where its matching close stands.
+           */
+          const closeAt = matchingCloseAt({
+            text,
+            openAt: valueAt.at,
+          },);
+          if (closeAt < 0) return NOTHING_FOUND;
+          spans.push({
+            name,
+            openAt: valueAt.at,
+            closeAt,
+            open,
+          },);
+        }
+      }
+    }
+    walk.lineStart = lineEndAt === -1 ? text.length : lineEndAt + 1;
   }
   if (spans.length === 0) return NOTHING_FOUND;
   return present(spans,);
@@ -383,7 +473,11 @@ export function parsePackageListText(text: string,): Absence<ParsedPackageList> 
      Whether this value was read as entries, so its body leaves the skeleton.
      */
     let readAsEntries = false;
-    if ((span.open === '[') && ((trimmed === '') || trimmed.startsWith('{',))) {
+    /**
+     Whether the value holds only object entries.
+     */
+    const holdsObjects = (trimmed === '') || trimmed.startsWith('{',);
+    if ((span.open === '[') && holdsObjects) {
       /**
        The array's top-level parts.
        */
@@ -400,15 +494,26 @@ export function parsePackageListText(text: string,): Absence<ParsedPackageList> 
           keyPrefix: span.name,
         },);
         if (!entry.present) return NOTHING_FOUND;
-        if (entries.has(entry.value.key,)) return NOTHING_FOUND;
+        /**
+         The entry read.
+         */
+        const entryValue = entry.value;
+        /**
+         The entry's identity.
+         */
+        const entryIdentity = entryValue.key;
+        if (entries.has(entryIdentity,)) return NOTHING_FOUND;
         entries.set(
-          entry.value.key,
-          entry.value,
+          entryIdentity,
+          entryValue,
         );
       }
     }
-    if ((span.open === '{')
-      && ((trimmed === '') || trimmed.startsWith('\'',) || trimmed.startsWith('"',))) {
+    /**
+     Whether the value holds record entries.
+     */
+    const holdsRecord = (trimmed === '') || trimmed.startsWith('\'',) || trimmed.startsWith('"',);
+    if ((span.open === '{') && holdsRecord) {
       /**
        The record's top-level parts.
        */
@@ -422,12 +527,16 @@ export function parsePackageListText(text: string,): Absence<ParsedPackageList> 
         const colon = topLevelColonOf(part,);
         if (colon < 0) return NOTHING_FOUND;
         /**
-         The record key.
+         The record key as written, before its spaces are trimmed.
          */
-        const key = stringLiteralOf(part.slice(
+        const untrimmedKey = part.slice(
           0,
           colon,
-        ).trim(),);
+        );
+        /**
+         The record key.
+         */
+        const key = stringLiteralOf(untrimmedKey.trim(),);
         /**
          The value the key holds.
          */
@@ -439,11 +548,18 @@ export function parsePackageListText(text: string,): Absence<ParsedPackageList> 
          */
         const entryKey = `${span.name}#${key.value}`;
         if (entries.has(entryKey,)) return NOTHING_FOUND;
-        entries.set(entryKey, {
+        /**
+         The record's entry.
+         */
+        const recordEntry: PackageListEntry = {
           key: entryKey,
           identities: [key.value,],
           body: collapsed(value,),
-        },);
+        };
+        entries.set(
+          entryKey,
+          recordEntry,
+        );
       }
     }
     if (readAsEntries) {

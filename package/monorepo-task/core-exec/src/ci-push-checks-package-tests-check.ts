@@ -42,8 +42,6 @@ import {
   type CommitTextReader,
   type RecordState,
 } from './ci-push-checks-types.ts';
-
-export type { CommitTextReader, } from './ci-push-checks-types.ts';
 import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
@@ -51,6 +49,7 @@ import {
   type RootBuildImpactReader,
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
+export type { CommitTextReader, } from './ci-push-checks-types.ts';
 export { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 
 //region Constants
@@ -235,7 +234,8 @@ export async function selectTestedPackages({
       rootBuildWasRead: rootBuild !== undefined,
     },)
       .some(function isShared(path: string,): boolean {
-        return (!listChanges.readPaths.has(path,)) && isAmongSharedPaths({
+        if (listChanges.readPaths.has(path,)) return false;
+        return isAmongSharedPaths({
           path,
           patterns: shared,
         },);

@@ -76,6 +76,7 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'closure-rust',
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- the workflow step's own literal expression text
     step: 'record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.closure-rust.outputs.record-state }}',
     counts: false,
   },
@@ -113,6 +114,7 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'oxlint-packages',
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- the workflow step's own literal expression text
     step: 'record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.oxlint-packages.outputs.record-state }}',
     counts: false,
   },
@@ -160,6 +162,7 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'package-tests',
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- the workflow step's own literal expression text
     step: 'record package-tests ci-push-checks-package-tests-v2 ${{ steps.package-tests.outputs.record-state }}',
     counts: false,
   },
@@ -207,6 +210,7 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'browser-tests',
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- the workflow step's own literal expression text
     step: 'record browser-tests ci-push-checks-browser-tests-v1 ${{ steps.browser-tests.outputs.record-state }}',
     counts: false,
   },

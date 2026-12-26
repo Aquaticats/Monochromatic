@@ -10,6 +10,11 @@
  */
 
 import { JOB_STEP_JUDGEMENTS, } from './ci-push-checks-job-step-judgements.data.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 
 //region Reading one job's steps
 
@@ -35,7 +40,7 @@ const STEP_LINE_START = '      - ';
 /**
  The prefix of a named step's line.
  */
-const STEP_NAME_LINE = /^      - name:\s*(.*)$/u;
+const STEP_NAME_PREFIX = '      - name:';
 
 /**
  The name of one step, from its text.
@@ -58,11 +63,13 @@ function stepNameOf(stepText: string,): string {
     '\n',
     1,
   )[0] ?? '';
-  /**
-   The name after `- name:`.
-   */
-  const named = STEP_NAME_LINE.exec(firstLine,);
-  if (named !== null) return (named[1] ?? '').trimEnd();
+  if (firstLine.startsWith(STEP_NAME_PREFIX,)) {
+    /**
+     The name after the prefix, with its trailing spaces gone.
+     */
+    const named = firstLine.slice(STEP_NAME_PREFIX.length,);
+    return named.trim();
+  }
   return firstLine.trim();
 }
 
@@ -90,7 +97,15 @@ export function stepsOfJob(jobText: string,): readonly JobStep[] {
   for (let at = 0; at < lines.length; at += 1) {
     if ((lines[at] ?? '').startsWith(STEP_LINE_START,)) starts.push(at,);
   }
-  return starts.map(function stepAt(start: number, index: number,): JobStep {
+  /**
+   Each step read so far.
+   */
+  const steps: JobStep[] = [];
+  for (let index = 0; index < starts.length; index += 1) {
+    /**
+     Where this step begins.
+     */
+    const start = starts[index] ?? 0;
     /**
      Where the next step begins, or the end of the job.
      */
@@ -103,11 +118,12 @@ export function stepsOfJob(jobText: string,): readonly JobStep[] {
       end,
     )
       .join('\n',);
-    return {
+    steps.push({
       name: stepNameOf(text,),
       text,
-    };
-  },);
+    },);
+  }
+  return steps;
 }
 
 //endregion Reading one job's steps
@@ -134,10 +150,11 @@ export function stepJudgementOf({
 }: {
   readonly job: string;
   readonly step: string;
-},): boolean | undefined {
-  return JOB_STEP_JUDGEMENTS.find(function isTheStep(entry,): boolean {
-    return (entry.job === job) && (entry.step === step);
-  },)?.counts;
+},): Absence<boolean> {
+  for (const entry of JOB_STEP_JUDGEMENTS) {
+    if ((entry.job === job) && (entry.step === step)) return present(entry.counts,);
+  }
+  return NOTHING_FOUND;
 }
 
 /**
@@ -162,10 +179,14 @@ export function stepCountsForPackages({
   readonly job: string;
   readonly step: string;
 },): boolean {
-  return stepJudgementOf({
+  /**
+   The table's judgement of this step, when it has one.
+   */
+  const judgement = stepJudgementOf({
     job,
     step,
-  },) ?? true;
+  },);
+  return judgement.present ? judgement.value : true;
 }
 
 /**

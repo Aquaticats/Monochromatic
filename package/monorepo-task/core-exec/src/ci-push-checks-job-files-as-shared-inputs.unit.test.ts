@@ -623,6 +623,7 @@ await describe({
                   patterns: ['package/monorepo-task/',],
                   jobFiles,
                 },);
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
               expect((await selectTestedPackages({
                 changed: rangeOf({ paths: [program,], },),
                 redPackages: [],
@@ -634,6 +635,7 @@ await describe({
                 },
                 ...(sharedInputPatterns === undefined ? {} : { sharedInputPatterns, }),
               },)).all,).toBe(true,);
+              // oxlint-disable-next-line eslint/no-await-in-loop -- the same check with a change the job does not run
               expect((await selectTestedPackages({
                 changed: rangeOf({ paths: [readOut,], },),
                 redPackages: [],

@@ -95,17 +95,21 @@ await describe({
               },),);
               expect(steps.length,).toBeGreaterThan(0,);
               for (const step of steps) {
+                /**
+                 The table's judgement of this step.
+                 */
+                const judgement = stepJudgementOf({
+                  job,
+                  step: step.name,
+                },);
                 expect([
                   job,
                   step.name,
-                  stepJudgementOf({
-                    job,
-                    step: step.name,
-                  },),
-                ],).not.toStrictEqual([
+                  judgement.present,
+                ],).toStrictEqual([
                   job,
                   step.name,
-                  undefined,
+                  true,
                 ],);
               }
             }

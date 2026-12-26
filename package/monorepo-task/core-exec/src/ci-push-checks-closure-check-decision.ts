@@ -23,7 +23,10 @@ import {
   sharedPatternsWithJobFiles,
   type JobFilesReader,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
-import { packageListChangesAmongShared, } from './ci-push-checks-package-list-changes.ts';
+import {
+  packageListChangesAmongShared,
+  type PackageListChanges,
+} from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   NOTHING_FOUND,
@@ -196,7 +199,10 @@ export async function decideClosureRustCheck({
    await listChangesOf(changed);
    ```
    */
-  async function listChangesOf(changed: ChangedPaths,) {
+  async function listChangesOf(changed: ChangedPaths,): Promise<{
+    readonly jobFiles?: readonly string[];
+    readonly listChanges: PackageListChanges;
+  }> {
     /**
      The files the job runs, when it could read them.
      */

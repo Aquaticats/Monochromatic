@@ -236,15 +236,15 @@ await describe({
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: TWO_ENTRIES.replace('{', '{ broken'),
-            },),).toBeUndefined();
+            },),).toStrictEqual({ present: false, },);
             expect(changedFoldersOfListTexts({
               before: GLOB_BEFORE,
               after: GLOB_AFTER,
-            },),).toBeUndefined();
+            },),).toStrictEqual({ present: false, },);
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: `export const OTHER = ['a',];\n${TWO_ENTRIES}`,
-            },),).toBeUndefined();
+            },),).toStrictEqual({ present: false, },);
           },
         },),
       ],
@@ -258,11 +258,11 @@ await describe({
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: REASON_CHANGED,
-            },),).toStrictEqual([],);
+            },),).toStrictEqual({ present: true, value: [], },);
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: TWO_ENTRIES.replace('its tests need a', 'its tests need a'),
-            },),).toStrictEqual([],);
+            },),).toStrictEqual({ present: true, value: [], },);
             /**
              The two entries in the other order.
              */
@@ -284,7 +284,7 @@ await describe({
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: reversed,
-            },),).toStrictEqual([],);
+            },),).toStrictEqual({ present: true, value: [], },);
           },
         },),
         it({
@@ -293,15 +293,15 @@ await describe({
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: NEED_CHANGED,
-            },),).toStrictEqual(['package/a/core',],);
+            },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
             expect(changedFoldersOfListTexts({
               before: TASKS_BEFORE,
               after: TASKS_AFTER,
-            },),).toStrictEqual(['package/a/core',],);
+            },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
             expect(changedFoldersOfListTexts({
               before: RECORD_BEFORE,
               after: RECORD_AFTER,
-            },),).toStrictEqual(['package/a/core',],);
+            },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
             /**
              A list module with a third entry.
              */
@@ -320,7 +320,7 @@ await describe({
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: added,
-            },),).toStrictEqual(['package/c/core',],);
+            },),).toStrictEqual({ present: true, value: ['package/c/core',], },);
             /**
              The list module with the second entry removed.
              */
@@ -337,7 +337,7 @@ await describe({
             expect(changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: removed,
-            },),).toStrictEqual(['package/b/core',],);
+            },),).toStrictEqual({ present: true, value: ['package/b/core',], },);
           },
         },),
       ],
