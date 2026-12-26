@@ -308,7 +308,7 @@ fn describe_descriptor(
     std::fs::create_dir_all(records.as_path()).expect("descriptor records");
     std::fs::write(
         records.join(number.to_string()),
-        format!("pos:\t0\nflags:\t0100000\nmnt_id:\t{mount}\nino:\t{recorded_inode}\n"),
+        format!("pos:\t0\nflags:\t0100002\nmnt_id:\t{mount}\nino:\t{recorded_inode}\n"),
     )
     .expect("one record");
     let descriptors: PathBuf = process.join("fd");

@@ -753,7 +753,13 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         match held {
-            Some(file) => command.stdin(std::fs::File::open(file).expect("the file to hold open")),
+            Some(file) => command.stdin(
+                std::fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(file)
+                    .expect("the file to hold open for writing"),
+            ),
             None => command.stdin(std::process::Stdio::null()),
         };
         return Sleeper(Some(spawn_owned(&mut command).expect("the sleeper starts")));

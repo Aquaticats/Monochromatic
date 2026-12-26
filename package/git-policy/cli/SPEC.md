@@ -17117,6 +17117,10 @@ on the commit path:
   or that holds the lock or a file directly in this Git directory open;
   a Git of a linked worktree does not,
   and neither does the commit service itself.
+  A descriptor keeps a lock only when it was opened for writing:
+  whoever makes a lock has it open for writing,
+  a reader of the lock is no holder,
+  and a descriptor record that cannot be read keeps nothing.
   A process which cannot be read keeps nothing:
   the scan counts it as unreadable in the proof and it does not keep the lock.
   It removes only from the computer's first process and user namespaces
@@ -17483,6 +17487,10 @@ now inside these bounds:
   or that holds the lock or a file directly in this Git directory open;
   a Git of a linked worktree does not,
   and neither does the commit service itself.
+  A descriptor keeps a lock only when it was opened for writing:
+  whoever makes a lock has it open for writing,
+  a reader of the lock is no holder,
+  and a descriptor record that cannot be read keeps nothing.
   A process which cannot be read keeps nothing:
   the scan counts it as unreadable in the proof and it does not keep the lock.
   The removed lock and any PID file that named nobody are set aside in the common Git directory's

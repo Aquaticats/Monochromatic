@@ -108,10 +108,11 @@ pub fn descriptor_is_file_with(
                 crate::which_programs_are_running_and_since_when::descriptor_record::RECORD_BYTES_AT_MOST
             )));
         }
+        // A record that cannot be read while the link could is no evidence that the process uses the file:
+        //  only evidence that a process uses a lock keeps it, so the descriptor is answered as no holder.
         crate::which_programs_are_running_and_since_when::descriptor_record::Record::Unreadable {
-            reason,
             ..
-        } => return Err(Unread::Process(reason)),
+        } => return Ok(false),
         // The kind of a descriptor whose link text cannot be read is unknown, so it may be the file.
         crate::which_programs_are_running_and_since_when::descriptor_record::Record::KindUnknown {
             reason,
@@ -122,11 +123,32 @@ pub fn descriptor_is_file_with(
             )));
         }
     };
+    // What: the inode number the record names, compared with the file's own before anything is opened or read further.
+    // Why:  a descriptor that does not name this file is not a holder, and the flags below are only read for one that
+    //  names this very file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inodeIn(text) !== inode) return false;
+    // ```
     let held: Option<u64> =
         crate::which_programs_are_running_and_since_when::descriptor_record::inode_in(
             text.as_str(),
         );
     if held != Some(inode) {
+        return Ok(false);
+    }
+    // What: whether the descriptor was opened with write access, from the last octal digit of its record's `flags:` line.
+    // Why:  whoever makes a lock has it open for writing and a judge opens it read-only, so a descriptor without write
+    //  access is no holder. A record without a readable `flags:` line is no evidence of use either, so it keeps nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!descriptorIsOpenForWriting(text)) return false;
+    // ```
+    if !crate::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
+        text.as_str(),
+    ) {
         return Ok(false);
     }
     let file: crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile =

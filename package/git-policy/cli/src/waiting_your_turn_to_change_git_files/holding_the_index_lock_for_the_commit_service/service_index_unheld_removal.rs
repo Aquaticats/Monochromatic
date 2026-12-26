@@ -29,7 +29,10 @@
 //! and removing it would make that commit fail when the editor closes
 //! (the end-to-end scenario `foreign-index-lock-unproven` is exactly that holder).
 //! A Git holds the lock's descriptor from its creation until it has written the index into it,
-//! so an empty lock that no readable process has open is one a Git left when it was killed between creating and writing.
+//! so an empty lock that no readable process has open for writing is one a Git left when it was killed between creating and writing.
+//! A descriptor without write access is no holder:
+//! whoever makes a lock opens it for writing,
+//!  while a judge opens it read-only.
 //! A non-empty lock stays as before:
 //! waited for to the ceiling,
 //! then refused with the way to clear it.
@@ -113,7 +116,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// ```
 pub(crate) const UNREADABLE_PROCESS_REASON: &str = "PID ";
 
-/// How many descriptors of this process (every thread's) name the file with this device and inode.
+/// How many descriptors of this process (every thread's) hold the file with this device and inode open for writing.
 /// A process that cannot be counted is not proven to hold none,
 /// so the count is then the largest there is.
 /// Each descriptor is read as the file the kernel has open under that number,
@@ -124,6 +127,11 @@ pub(crate) const UNREADABLE_PROCESS_REASON: &str = "PID ";
 /// That matters because this count is the last thing an unheld removal decides on,
 /// and an unknown count keeps an abandoned lock where it is for ever,
 /// which on a container's overlay filesystem is every lock.
+/// The `flags:` line of the descriptor's own record is read only after that descriptor names this very file,
+/// so the scan pays no extra read for the others.
+/// A descriptor opened for reading alone is no holder (the judge opens the lock read-only),
+/// and a descriptor whose record cannot be read is no evidence that this process uses the lock,
+/// so it keeps nothing.
 pub(crate) fn own_descriptors_of(
     device: u64,
     inode: u64,
@@ -137,7 +145,17 @@ pub(crate) fn own_descriptors_of(
             continue;
         };
         match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::open_file_of_a_descriptor::opened_file_of_our_own(number) {
-            Ok(opened) if opened.device == device && opened.inode == inode => count += 1,
+            Ok(opened) if opened.device == device && opened.inode == inode => {
+                // Only a descriptor that names this very file has its record read.
+                let record_path: String = format!("/proc/self/fdinfo/{number}");
+                if let Ok(record) = std::fs::read_to_string(record_path.as_str())
+                    && monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
+                        record.as_str(),
+                    )
+                {
+                    count += 1;
+                }
+            }
             Ok(_) => {}
             // A descriptor that ended while it was being counted names nothing any more.
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
@@ -356,8 +374,9 @@ fn remove_when(
         // An unreadable process keeps nothing, as the owner accepted when the scan's limit was set.
         unreadable += 1;
     }
-    // The scan leaves this process out, and this process may hold the lock (another landing placing one where no file is made whole).
-    if own_descriptors_of(identity.device, identity.inode) != 1 {
+    // The scan leaves this process out; the judge's own descriptor was opened read-only and is no holder,
+    //  while any write descriptor of this process on the lock is one (another landing placing one where no file is made whole).
+    if own_descriptors_of(identity.device, identity.inode) != 0 {
         return Unheld::Kept;
     }
     // A control reaches here to act as another program would after the scan.

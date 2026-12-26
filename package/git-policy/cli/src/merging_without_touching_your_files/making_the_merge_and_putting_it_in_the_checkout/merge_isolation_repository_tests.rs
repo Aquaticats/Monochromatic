@@ -1945,7 +1945,7 @@ fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> Helper {
     command
         .args([
             "-c",
-            "exec 3<\"$0\"; exec sleep 30",
+            "exec 3<>\"$0\"; exec sleep 30",
             lock.to_str().expect("a UTF-8 lock path"),
         ])
         .stdin(std::process::Stdio::null())

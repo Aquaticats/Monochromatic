@@ -961,7 +961,7 @@ fn start_holder(lock: &Path) -> Child {
         Command::new("sh")
             .args([
                 "-c",
-                "exec 3<\"$0\"; exec sleep 30",
+                "exec 3<>\"$0\"; exec sleep 30",
                 lock.to_str().expect("UTF-8 lock path"),
             ])
             .stdin(Stdio::null())

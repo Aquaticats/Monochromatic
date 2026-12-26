@@ -579,7 +579,7 @@ fn hold_open_until_the_scan_sees_it(lock: &std::path::Path) -> Helper {
     let mut command: std::process::Command = std::process::Command::new("sh");
     command.args([
         "-c",
-        "exec 3<\"$0\"; exec sleep 30",
+        "exec 3<>\"$0\"; exec sleep 30",
         lock.to_str().expect("a UTF-8 lock path"),
     ]);
     // Quiet and owned: nothing reads this holder's output, and the `sleep` behind its shell goes with the test.

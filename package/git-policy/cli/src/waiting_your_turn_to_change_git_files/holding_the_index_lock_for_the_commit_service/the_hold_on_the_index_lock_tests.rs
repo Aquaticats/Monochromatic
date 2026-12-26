@@ -1288,7 +1288,7 @@ fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
-                .arg("exec 3<\"$0\"; exec sleep 30")
+                .arg("exec 3<>\"$0\"; exec sleep 30")
                 .arg(&lock_path),
         )
         .expect("a holder"),
@@ -2440,7 +2440,7 @@ fn a_foreign_lock_is_described_with_the_process_that_has_it_open() {
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
-                .arg("exec 3<\"$0\"; exec sleep 30")
+                .arg("exec 3<>\"$0\"; exec sleep 30")
                 .arg(&lock_path),
         )
         .expect("a holder"),

@@ -99,7 +99,13 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         match held {
-            Some(file) => command.stdin(std::fs::File::open(file).expect("the file to hold open")),
+            Some(file) => command.stdin(
+                std::fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(file)
+                    .expect("the file to hold open for writing"),
+            ),
             None => command.stdin(std::process::Stdio::null()),
         };
         // What: `Some(...)` puts the started child into the `Option`, so the `Drop` can take it out again.
@@ -319,7 +325,7 @@ fn a_descriptor_is_matched_by_device_and_inode() {
     std::fs::create_dir_all(table.join("fdinfo")).expect("the fake record directory");
     std::fs::write(
         table.join("fdinfo").join("0"),
-        format!("pos:\t0\nflags:\t0100000\nmnt_id:\t1\nino:\t{inode}\n"),
+        format!("pos:\t0\nflags:\t0100002\nmnt_id:\t1\nino:\t{inode}\n"),
     )
     .expect("a record naming the lock's inode");
     std::os::unix::fs::symlink(&lock, table.join("fd").join("0")).expect("a link to the lock");
@@ -330,7 +336,7 @@ fn a_descriptor_is_matched_by_device_and_inode() {
     // A record that names another inode is not resolved at all.
     std::fs::write(
         table.join("fdinfo").join("0"),
-        "pos:\t0\nflags:\t0100000\nmnt_id:\t1\nino:\t2\n",
+        "pos:\t0\nflags:\t0100002\nmnt_id:\t1\nino:\t2\n",
     )
     .expect("another record");
     assert!(
@@ -418,7 +424,7 @@ fn a_descriptor_that_is_not_a_file_is_answered_without_its_record() {
     std::fs::write(
         table.join("fdinfo").join("4"),
         format!(
-            "pos:\t0\nflags:\t0100000\nmnt_id:\t7\nino:\t{}\n",
+            "pos:\t0\nflags:\t0100002\nmnt_id:\t7\nino:\t{}\n",
             metadata.ino()
         ),
     )

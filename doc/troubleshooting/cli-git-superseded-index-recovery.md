@@ -14,6 +14,10 @@ the scan counts it as unreadable in the proof and it does not keep the lock.
 The removed lock and any PID file that named nobody are set aside in the common Git directory's
 `monochromatic-git-policy-cli/discarded/<stamp>` folder.
 A commit that meets a used lock at the lock ceiling is held and not withdrawn.
+A descriptor keeps a lock only when it was opened for writing:
+whoever makes a lock has it open for writing,
+a reader of the lock is no holder,
+and a descriptor record that cannot be read keeps nothing.
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/policy-engine/commit-transaction-recovery-completion.ts` left the tree on 2026-10-13 in `642b6d72cb`.
