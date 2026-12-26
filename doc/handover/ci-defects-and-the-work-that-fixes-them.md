@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T19:55-05:00.
+as of 2026-12-25T20:08-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -63,7 +63,8 @@ Being worked on:
   Clippy has a narrow list of its own and took 12.
   Each has such a list now,
   together on `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
-  which lands by itself when green.
+  all tests green (run 51873312694);
+  a writer clears 224 findings of style.
   For the range of that run they choose 4 of 75 crates,
   116 of 227 packages for Oxlint and 121 of 233 for the tests;
   `speed_test_entries.json` alone had chosen all of the last.
@@ -76,21 +77,15 @@ Being worked on:
   so it left nine bundles behind on 2026-12-25;
   it calls that command next.
 - speed tests,
-  one writer for each group:
-  - `doodle-widget/app`,
-    `syllable-break-demo/app` and `terminal-recording/player-page` are written and land when their common run is green;
-    the doodle page loads its PDF writer at the first export now,
-    and no longer with each opening;
-  - `done/variant-postcss`,
-    after the model of `done/app`;
-  - `zfs/request-to-openzfs-kernel-device`;
-  - `electron-infra/app-counter`,
-    the model for the Electron windows;
-  - `windows-firewall/command-app`,
-    the model for the Windows programs;
-  - `ide/app`,
-    `plasma/systemtray-two-rows` and `gradle/switch-library-sites`,
-    one writer each.
+  one writer for each:
+  `done/variant-postcss`,
+  `file-manager/variant-electron`,
+  `ide/app`,
+  `plasma/systemtray-two-rows`,
+  `gradle/switch-library-sites`,
+  `windows-firewall/service-app` together with `windows-access-rust`,
+  and `windows-firewall/pop-up-app`.
+  `zfs/request-to-openzfs-kernel-device` is written and lands when its run is green.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -326,18 +321,14 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **20 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T19:25-05:00.
-  Ten have a writer or wait to land.
-  Six belong to work of other sessions:
+- **15 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T20:08-05:00.
+  Each of them has a writer,
+  or belongs to work of another session:
   both of `browser-selector`,
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.
-  Four wait for the writer of their model:
-  `file-manager/variant-electron`,
-  as do the pop-up,
-  the service and `windows-access-rust` of `windows-firewall`.
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
