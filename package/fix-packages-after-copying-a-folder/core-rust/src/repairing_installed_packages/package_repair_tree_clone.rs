@@ -50,10 +50,7 @@ use crate::repairing_installed_packages::package_repair_tree_clone_walk::walk_an
 /// Import which folders a filling's clone leaves out before it clones them.
 use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::WhatTheCloneLeavesOut;
 /// Import the borrowed and owned filesystem paths a clone names.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 /// Import the shared entry list the jobs read from.
 use std::sync::Arc;
 /// What:
