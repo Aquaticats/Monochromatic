@@ -19,7 +19,10 @@
 //! ```
 
 /// Imports the path type that names a file the player could not play.
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the update that the controller sends to the window.
 use crate::command::Update;
