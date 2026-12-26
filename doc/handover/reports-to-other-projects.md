@@ -41,18 +41,20 @@ and is deleted when the owner says no.
   hcl-rs ([numbers](https://github.com/martinohmann/hcl-rs/issues/602) and [order of the keys](https://github.com/martinohmann/hcl-rs/issues/603)) and
   [Helix](https://github.com/helix-editor/helix/issues/16591).
   A question from a maintainer goes to the owner before anything is answered.
-- To ask the owner,
-  the text of each is final:
-  pnpm ([557](https://github.com/Aquaticats/Monochromatic/issues/557)) and its pull request as a question of its own,
-  Slint ([606](https://github.com/Aquaticats/Monochromatic/issues/606)),
-  json-five ([548](https://github.com/Aquaticats/Monochromatic/issues/548)),
-  xot ([546](https://github.com/Aquaticats/Monochromatic/issues/546)),
-  [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md) and
-  [the declaration plugin of Rolldown](../troubleshooting/rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md).
-  The first four stood open for two hours in the night of 2026-12-25 and closed without an answer,
-  which is no refusal.
+  Also posted:
+  pnpm ([the report](https://github.com/pnpm/pnpm/issues/19361) and [the fix](https://github.com/pnpm/pnpm/pull/19362)),
+  [Slint](https://github.com/slint-ui/slint/issues/15766) and
+  [json-five](https://github.com/spyoungtech/json-five-rs/issues/28).
+  pnpm's automatic reviewers read the fix first,
+  and a maintainer only after they approve and its checks are green.
+  The branch of the fix is `fix/no-save-refusal-names-young-packages` in `Aquaticat/pnpm`.
+  And
+  [xot](https://github.com/faassen/xot/issues/47),
+  [toml-eslint-parser](https://github.com/ota-meshi/toml-eslint-parser/issues/306) and
+  [the declaration plugin of Rolldown](https://github.com/sxzz/rolldown-plugin-dts/issues/428).
 - Open Code Review ([1132](https://github.com/Aquaticats/Monochromatic/issues/1132)):
-  ready;
+  ready,
+  and its reproduction is public;
   the owner posts it.
 - A question in the question tool holds at most about 2,000 characters,
   the text of the report included;

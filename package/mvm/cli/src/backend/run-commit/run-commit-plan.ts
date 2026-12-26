@@ -22,10 +22,17 @@ import {
   commitSourceOf,
   type CommitSource,
 } from './commit-source.ts';
+import { legacyWorktreeMachineNameOf, } from './run-commit-machine-name.ts';
+import type { RunCommitLockHolder, } from './run-commit-locks.ts';
+import { runCommitWordsOf, } from './run-commit-name-thinning.ts';
 import {
-  ephemeralRunCommitMachineNameOf,
-  worktreeMachineNameOf,
-} from './run-commit-machine-name.ts';
+  machineNameFor,
+  namedTemplateNameFor,
+  templateNameFor,
+  worktreeDigestOf,
+  wordsOf,
+} from './run-commit-name-words.ts';
+import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import {
   resultTargetsOf,
   type RunCommitResultTarget,
@@ -64,13 +71,20 @@ export type RunCommitArguments = {
  */
 export type RunCommitAttemptsInput = {
   /**
+   Holder of the lock names this run holds while it asks or creates a machine.
+   */
+  readonly lockHolder: RunCommitLockHolder;
+  /**
    Records one offer that cannot run the job, with why it was passed over.
    */
   readonly notePassover: (reason: string,) => void;
   readonly plan: {
+    readonly digest: string;
+    readonly explicitTemplateName?: string;
+    readonly legacyTemplateName?: string;
     readonly machineName: string;
-    readonly templateName: string;
     readonly root: string;
+    readonly words: string;
   };
   readonly args: RunCommitArguments;
 };
@@ -88,13 +102,29 @@ export type RunCommitPlan = {
    */
   readonly source: CommitSource;
   /**
-   Name of the worktree template and lock key.
+   Worktree words this run's names are built from.
+   */
+  readonly words: string;
+  /**
+   Worktree digest keeping two worktrees apart.
+   */
+  readonly digest: string;
+  /**
+   Caller's explicit template name, when one was given.
+   */
+  readonly explicitTemplateName?: string;
+  /**
+   Machine name this run uses at Google Cloud's limit, kept for the run record only.
+   */
+  readonly machineName: string;
+  /**
+   Template name this run uses at Google Cloud's limit, kept for the lock and record only.
    */
   readonly templateName: string;
   /**
-   Ephemeral machine name this run uses.
+   Template name an older mvm gives this worktree, when the caller named no template.
    */
-  readonly machineName: string;
+  readonly legacyTemplateName?: string;
   /**
    Named result files and their host paths.
    */
@@ -128,8 +158,6 @@ export type RunCommitPlan = {
 
  @param root - worktree folder the run starts in
 
- @param validateName - validates one template or machine name for the chosen provider
-
  @returns the template name, machine name, result targets and guest script
 
  @throws Error when the worktree is dirty, the commit is unpushed, or a name is invalid
@@ -142,11 +170,9 @@ export type RunCommitPlan = {
 export async function prepareRunCommitPlan({
   args,
   root,
-  validateName,
 }: {
   readonly args: RunCommitArguments;
   readonly root: string;
-  readonly validateName: (name: string,) => void;
 },): Promise<RunCommitPlan> {
   /**
    Named result files and the host paths they are copied to.
@@ -157,20 +183,51 @@ export async function prepareRunCommitPlan({
    */
   const source = await commitSourceOf({ root, },);
   /**
-   Name of the worktree's persistent template and lock key.
+   Folded words the worktree or caller's prefix gives, shared by every place.
    */
-  const templateName = args.name ?? await worktreeMachineNameOf({
+  const worktreeWords = await runCommitWordsOf({
     root,
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
   },);
-  validateName(templateName,);
   /**
-   Ephemeral machine name this run uses, never reused.
+   Words the machine carries: caller's `--prefix` wins, then `--name` words, then the worktree's.
    */
-  const machineName = ephemeralRunCommitMachineNameOf(
-    (args.prefix === undefined) ? {} : { prefix: args.prefix, },
-  );
-  validateName(machineName,);
+  const words = ((args.prefix === undefined) && (args.name !== undefined))
+    ? wordsOf(args.name,)
+    : worktreeWords;
+  /**
+   Digest keeping two worktrees apart at every place.
+   */
+  const digest = await worktreeDigestOf({ root, },);
+  /**
+   Template name at Google Cloud's limit, used as the lock key and run record.
+   */
+  const templateName = (args.name === undefined)
+    ? templateNameFor({
+      digest,
+      limits: nameLimitsOfProvider('gcloud',),
+      words,
+    },)
+    : namedTemplateNameFor({
+      limits: nameLimitsOfProvider('gcloud',),
+      name: args.name,
+    },);
+  /**
+   Template name of yesterday's mvm for this same worktree, found so a warm template still serves it.
+   */
+  const legacyTemplateName = (args.name === undefined)
+    ? await legacyWorktreeMachineNameOf({
+      root,
+      ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
+    },)
+    : undefined;
+  /**
+   Machine name at Google Cloud's limit, used in the lock and run record.
+   */
+  const machineName = machineNameFor({
+    limits: nameLimitsOfProvider('gcloud',),
+    words,
+  },);
   /**
    What the command line asks the guest preparation for.
    */
@@ -216,6 +273,9 @@ export async function prepareRunCommitPlan({
   },);
   return {
     commandScript: runCommitCommandScriptOf({ words: args.words, },),
+    digest,
+    ...((args.name === undefined) ? {} : { explicitTemplateName: args.name, }),
+    ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
     machineName,
     preparation: preparationLines,
     results,
@@ -227,6 +287,7 @@ export async function prepareRunCommitPlan({
     },),
     source,
     templateName,
+    words,
   };
 }
 

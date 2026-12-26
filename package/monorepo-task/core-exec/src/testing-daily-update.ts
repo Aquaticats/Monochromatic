@@ -157,6 +157,12 @@ export {
   type UpdateWithChecksResult,
 } from './daily-update-check-phase.ts';
 export {
+  PLUGIN_BUNDLES_BRANCH_PREFIX,
+  PLUGIN_BUNDLES_CHECK_STEP_NAME,
+  PLUGIN_BUNDLES_RUN_WAIT,
+  takePluginBundlesForUpdate,
+} from './daily-update-plugin-bundles.ts';
+export {
   fenceAround,
   issueMarker,
   landedCommitsText,

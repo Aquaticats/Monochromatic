@@ -67,7 +67,13 @@ internal class OpeningRead(
      */
     val levelsInRows: Boolean get() = installed == null
 
-    /** Takes one song of the file, and answers its row among those built here, or -1 when none was built for it. */
+    /** The whole list the opening compares with, or null when none stands. */
+    val installedList: PackedTracks? get() = installed
+
+    /**
+     * Takes one song of the file and answers its row among those built here, or one less than the negated matched
+     * position of [installed] when it matched a row of that list.
+     */
     fun add(uri: String, path: String, held: FileFacts?): Int {
         /** The list the file is compared with, or null. */
         val rows: PackedTracks? = installed
@@ -85,7 +91,7 @@ internal class OpeningRead(
             val position: Int = rows.unseenPositionOf(path, uri, found)
             if (position >= 0 && takes(rows, position, held)) {
                 found.set(position)
-                return -1
+                return -1 - position
             }
             // The one row this song costs is added beside the installed rows; later songs still compare with them.
             if (!continued) {

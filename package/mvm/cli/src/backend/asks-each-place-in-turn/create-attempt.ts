@@ -22,6 +22,7 @@ import {
   providerLabel,
   type VirtualContext,
 } from './chain-types.ts';
+import type { RunCommitAttempt, } from '../run-commit/port.ts';
 
 //region Types
 
@@ -44,6 +45,36 @@ export type ProviderAttempt =
     };
 
 //endregion Types
+
+//region Arguments
+
+/**
+ Builds the provider create arguments an offer pinned.
+
+ @param args - the offer's virtual create request
+
+ @returns create arguments for one port's createMachine
+
+ @example
+ ```ts
+ const create = createArgsFromOffer({ name: 'wt-e1', provisioningModel: 'SPOT', serverType: 'n4-highcpu-4', zone: 'z' });
+ ```
+ */
+export function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttempt['create'] {
+  return {
+    ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
+    ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
+    ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+    ...(args.cpuTier === undefined ? {} : { cpuTier: args.cpuTier, }),
+    ...(args.location === undefined ? {} : { location: args.location, }),
+    ...(args.needs === undefined ? {} : { needs: args.needs, }),
+    ...(args.serverType === undefined ? {} : { serverType: args.serverType, }),
+    ...(args.provisioningModel === undefined ? {} : { provisioningModel: args.provisioningModel, }),
+    ...(args.awsMarket === undefined ? {} : { awsMarket: args.awsMarket, }),
+  };
+}
+
+//endregion Arguments
 
 //region One provider attempt
 

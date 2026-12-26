@@ -19,6 +19,7 @@ import {
   listGcloudMachines,
   type GcloudLog,
 } from './machine-presence.ts';
+import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
 import type { GcloudProject, } from './runner.ts';
 
 /**
@@ -112,7 +113,8 @@ async function readGone({
      The boot disk this wait looks for, when the disks listing still holds it.
      */
     const bootDisk = disks.find(function sameName(disk,) {
-      return disk.name === fullName;
+      return (disk.name === fullName)
+        && (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === undefined);
     },);
     if (bootDisk !== undefined) {
       return {

@@ -429,11 +429,16 @@ Say in the report that it happened and in which tree.
 ## Running heavy work on Beam
 
 When a build or test command would take more than about a minute locally,
-run it on Beam with the round's two-letter prefix:
+run it on Beam with `--prefix` words that say the work,
+such as `fix-lint` or `tests-mvm-cli`:
 
 ```sh
-mvm --backend beam run-commit --prefix <two lowercase letters> -- <command>
+mvm --backend beam run-commit --prefix <words that say the work> -- <command>
 ```
+
+A machine's name in the listing and in a provider's console shows those words,
+so a reader sees what the machine is for;
+the round's two letters still work when a round needs one prefix across machines.
 
 The command runs only on a pushed commit and refuses a dirty worktree.
 A first run of a worktree template costs about 160 to 170 s for toolchain and workspace preparation;

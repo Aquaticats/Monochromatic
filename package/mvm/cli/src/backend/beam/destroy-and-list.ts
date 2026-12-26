@@ -170,28 +170,6 @@ export async function beamDestroy({
    */
   const machines = await listBeamMachines();
   /**
-   Beam templates the account holds now, so a template name is answered as a
-   template instead of as a missing machine.
-   */
-  const templates = await listBeamTemplates();
-  if (templates.includes(word,)) {
-    /**
-     Command that removes this kind of template.
-     */
-    const removeCommand = isBeamDevToolsTemplateName(word,)
-      ? `mvm --backend beam remove-image ${word}`
-      : `mvm --backend beam remove-template ${word}`;
-    /**
-     Kind of template the name holds.
-     */
-    const kind = isBeamDevToolsTemplateName(word,)
-      ? 'kept Beam dev-tools template'
-      : 'kept Beam run-commit template';
-    throw new Error(
-      `the name ${word} is a ${kind}, not a machine: remove it with \`${removeCommand}\``,
-    );
-  }
-  /**
    Machines the listing holds under this name.
    */
   const found = machinesNamed({
@@ -203,6 +181,28 @@ export async function beamDestroy({
    */
   const fullName = `${VM_PREFIX}${word}`;
   if (found.length === 0) {
+    /**
+     Beam templates the account holds now, so a template name is answered as a
+     template instead of as a missing machine.
+     */
+    const templates = await listBeamTemplates();
+    if (templates.includes(word,)) {
+      /**
+       Command that removes this kind of template.
+       */
+      const removeCommand = isBeamDevToolsTemplateName(word,)
+        ? `mvm --backend beam remove-image ${word}`
+        : `mvm --backend beam remove-template ${word}`;
+      /**
+       Kind of template the name holds.
+       */
+      const kind = isBeamDevToolsTemplateName(word,)
+        ? 'kept Beam dev-tools template'
+        : 'kept Beam run-commit template';
+      throw new Error(
+        `the name ${word} is a ${kind}, not a machine: remove it with \`${removeCommand}\``,
+      );
+    }
     rl.info(`no Beam machine is named ${fullName} any more`,);
   }
   else {

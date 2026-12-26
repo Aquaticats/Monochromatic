@@ -69,6 +69,7 @@ async function prepareRunner(): Promise<void> {
       shard: parsePackageShard({ text: process.env
         .SHARD
         ?? '', },),
+      cwd: process.cwd(),
     },),
     needs: PACKAGE_TEST_RUNNER_NEEDS,
   },);
