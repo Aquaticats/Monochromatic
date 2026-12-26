@@ -1,17 +1,5 @@
 //! Opening a segment store after whatever ended the last run (behind `service`).
 
-/// Import the store types and the manifest slot names this module extends.
-use super::{
-    ChunkKey,
-    Config,
-    IoStats,
-    MANIFEST_SLOTS,
-    SLOT_OVERHEAD,
-    CHUNK,
-    ENTRY_LEN,
-    Seg,
-    Store,
-};
 /// Import segment naming,
 /// sizes and manifest parsing.
 use super::segment_format::{
@@ -19,6 +7,18 @@ use super::segment_format::{
     parse_manifest,
     records_per_chunk,
     seg_file,
+};
+/// Import the store types and the manifest slot names this module extends.
+use super::{
+    CHUNK,
+    ChunkKey,
+    Config,
+    ENTRY_LEN,
+    IoStats,
+    MANIFEST_SLOTS,
+    SLOT_OVERHEAD,
+    Seg,
+    Store,
 };
 
 /// Import the collections for the kept files and the chunk cache.
@@ -88,7 +88,11 @@ fn open_segment(
             // ```ts
             // const recLen = lvlIdx === 0 ? cfg.recLens[arrIdx] : ENTRY_LEN;
             // ```
-            let rec_len: usize = if lvl_idx == 0 { *cfg.rec_lens.get(arr_idx)? } else { ENTRY_LEN };
+            let rec_len: usize = if lvl_idx == 0 {
+                *cfg.rec_lens.get(arr_idx)?
+            } else {
+                ENTRY_LEN
+            };
             // What:     `count.div_ceil(..)` is division rounded up: the number of sealed chunks.
             //           Each chunk adds a 16-byte authentication tag to its records.
             // Why:      This is the exact length the writer left.

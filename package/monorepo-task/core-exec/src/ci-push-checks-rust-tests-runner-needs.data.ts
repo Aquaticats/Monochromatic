@@ -76,9 +76,14 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       ...WINDOW_TEST_NEEDS,
       'apt:at-spi2-core',
+      'apt:fontconfig',
+      'apt:kwin-wayland',
+      'apt:libgbm1',
+      'apt:libinput10',
       'apt:strace',
+      'tool:slint-viewer',
     ],
-    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry, and those about a slow file delay one system call of the server with strace',
+    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry, those about a slow file delay one system call of the server with strace, and its link speed test runs the picker and the smallest Slint window (slint-viewer) in a hidden KWin',
   },
   {
     folder: 'package/desktop-notification/core-rust',

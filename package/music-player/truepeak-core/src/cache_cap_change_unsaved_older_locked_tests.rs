@@ -105,7 +105,6 @@ use crate::cache_library::{
 /// ```
 use crate::cache_store::PreloadOutcome;
 
-
 /// Lowering the cap saves unsaved records that exceed their new share.
 /// What:
 ///     `lowering_the_cap_saves_unsaved_records_over_their_new_share` queues records without saving,
@@ -201,7 +200,9 @@ fn lowering_the_cap_saves_unsaved_records_over_their_new_share() {
     // ```ts
     // library.setCap(capLow, transientLow); expect(library.cache().unsavedBytes()).toBe(0);
     // ```
-    library.set_cap(cap_low, transient_low).expect("lower cap saves unsaved records");
+    library
+        .set_cap(cap_low, transient_low)
+        .expect("lower cap saves unsaved records");
     assert_eq!(
         library.cache().unsaved_bytes(),
         0,
@@ -271,7 +272,13 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     // ```ts
     // seedGeneration(scratch.path(), viewA, capOld, transientOld, [0x14; 32]);
     // ```
-    seed_generation(scratch.path(), &view_a, cap_old, transient_old, [0x14_u8; 32]);
+    seed_generation(
+        scratch.path(),
+        &view_a,
+        cap_old,
+        transient_old,
+        [0x14_u8; 32],
+    );
     // What:     Open a second library and unlock folder B with an unreachable keystore.
     // Why:      A never-seen folder starts generation two beside generation one.
     //
@@ -281,8 +288,8 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     // expect(u2.opened).toBe(Opened.New); expect(lib2.generations()).toBe(2);
     // ```
     {
-        let mut second: Library =
-            Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("second library opens");
+        let mut second: Library = Library::open(scratch.path(), TEST_ID, cap_old, transient_old)
+            .expect("second library opens");
         let unlocked_second = second
             .unlock(&view_b, Answer::Unreachable, &mut |_| return None)
             .expect("second library unlocks");
@@ -325,8 +332,9 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     // const pageA = viewA.slice(0, 150); const [foundA] = library.lookupPage(pageA); expect(foundA.every(measured)).toBe(true);
     // ```
     let page_a: &[Listed] = &view_a[..150];
-    let (found_a, _clusters_a): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) =
-        library.lookup_page(page_a).expect("older generation page lookup");
+    let (found_a, _clusters_a): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) = library
+        .lookup_page(page_a)
+        .expect("older generation page lookup");
     assert!(
         found_a
             .iter()
@@ -343,7 +351,9 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     // ```ts
     // library.setCap(capLow, transientLow);
     // ```
-    library.set_cap(cap_low, transient_low).expect("lower cap on two generations");
+    library
+        .set_cap(cap_low, transient_low)
+        .expect("lower cap on two generations");
     let previous_low: usize = cap_low / 8;
     let current_low: usize = cap_low - previous_low;
     // What:     Check each generation got its own split of the lowered cap and its transient budget.
@@ -355,8 +365,14 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     // expect(gens[1].storeTransientBytes()).toEqual([transientLow, transientLow]);
     // ```
     let generations = library.test_generations();
-    assert_eq!(generations[0].1.test_split(), cache_budget::split(current_low));
-    assert_eq!(generations[1].1.test_split(), cache_budget::split(previous_low));
+    assert_eq!(
+        generations[0].1.test_split(),
+        cache_budget::split(current_low)
+    );
+    assert_eq!(
+        generations[1].1.test_split(),
+        cache_budget::split(previous_low)
+    );
     assert_eq!(
         generations[0].1.test_store_transient_bytes(),
         (transient_low, transient_low)
@@ -373,10 +389,9 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     // ```ts
     // const [foundLow] = library.lookupPage(pageA); expect(foundLow.every((row) => row?.measured)).toBe(true);
     // ```
-    let (found_a_low, _clusters_a_low): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) =
-        library
-            .lookup_page(page_a)
-            .expect("older generation lookup under lower cap");
+    let (found_a_low, _clusters_a_low): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) = library
+        .lookup_page(page_a)
+        .expect("older generation lookup under lower cap");
     assert!(
         found_a_low
             .iter()
@@ -392,7 +407,9 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     // expect(library.testGenerations()[1][1].heldBytes()).toBe(olderHeld);
     // ```
     let older_held_low: usize = library.test_generations()[1].1.test_held_bytes();
-    library.set_cap(cap_old, transient_old).expect("raise cap on two generations");
+    library
+        .set_cap(cap_old, transient_old)
+        .expect("raise cap on two generations");
     assert_eq!(
         library.test_generations()[1].1.test_held_bytes(),
         older_held_low,
@@ -436,7 +453,13 @@ fn a_failed_save_while_lowering_still_gives_the_older_generation_its_new_share()
     let transient_old: usize = 1 << 20;
     let cap_low: usize = 64 << 10;
     let transient_low: usize = 16 << 10;
-    seed_generation(scratch.path(), &view_a, cap_old, transient_old, [0x15_u8; 32]);
+    seed_generation(
+        scratch.path(),
+        &view_a,
+        cap_old,
+        transient_old,
+        [0x15_u8; 32],
+    );
     let mut library: Library =
         Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("library opens");
     let unlocked = library
@@ -475,8 +498,14 @@ fn a_failed_save_while_lowering_still_gives_the_older_generation_its_new_share()
     // expect(generations.map(([, cache]) => cache.split)).toEqual([split(currentLow), split(previousLow)]);
     // ```
     let generations = library.test_generations();
-    assert_eq!(generations[0].1.test_split(), cache_budget::split(current_low));
-    assert_eq!(generations[1].1.test_split(), cache_budget::split(previous_low));
+    assert_eq!(
+        generations[0].1.test_split(),
+        cache_budget::split(current_low)
+    );
+    assert_eq!(
+        generations[1].1.test_split(),
+        cache_budget::split(previous_low)
+    );
 }
 
 /// A cap change on a locked cache is kept for the stores unlocked later.
@@ -504,8 +533,8 @@ fn cap_change_on_a_locked_cache_keeps_the_new_cap_for_unlock() {
     // ```
     let scratch = ScratchDir::new("locked");
     let view: Vec<Listed> = rows("Album", 100, 0);
-    let mut library: Library = Library::open(scratch.path(), TEST_ID, 1 << 20, 256 << 10)
-        .expect("locked library opens");
+    let mut library: Library =
+        Library::open(scratch.path(), TEST_ID, 1 << 20, 256 << 10).expect("locked library opens");
     // What:     Check preload reports locked before any cap change.
     // Why:      This is the locked-cache baseline the change must preserve.
     //
@@ -528,12 +557,16 @@ fn cap_change_on_a_locked_cache_keeps_the_new_cap_for_unlock() {
     let transient_low: usize = 64 << 10;
     let cap_high: usize = 1 << 20;
     let transient_high: usize = 4 << 20;
-    library.set_cap(cap_low, transient_low).expect("lower locked cap");
+    library
+        .set_cap(cap_low, transient_low)
+        .expect("lower locked cap");
     assert_eq!(library.test_cap(), cap_low);
     assert_eq!(library.cache().test_split(), cache_budget::split(cap_low));
     assert_eq!(library.cache().test_store_cache_bytes(), (0, 0));
     assert_eq!(library.cache().test_store_transient_bytes(), (0, 0));
-    library.set_cap(cap_high, transient_high).expect("raise locked cap");
+    library
+        .set_cap(cap_high, transient_high)
+        .expect("raise locked cap");
     assert_eq!(library.test_cap(), cap_high);
     assert_eq!(library.cache().test_split(), cache_budget::split(cap_high));
     // What:     Check preload still reports locked and no bytes are held.
@@ -560,12 +593,12 @@ fn cap_change_on_a_locked_cache_keeps_the_new_cap_for_unlock() {
         .unlock(&view, Answer::Opened([0x15_u8; 32]), &mut |_| return None)
         .expect("locked library unlocks");
     assert_eq!(unlocked.opened, Opened::Keystore);
-    assert_eq!(
-        library.cache().test_split(),
-        cache_budget::split(cap_high)
-    );
+    assert_eq!(library.cache().test_split(), cache_budget::split(cap_high));
     let (ids_bytes, measure_bytes): (usize, usize) = library.cache().test_store_cache_bytes();
-    assert!(ids_bytes > 0 && measure_bytes > 0, "stores opened with budgets");
+    assert!(
+        ids_bytes > 0 && measure_bytes > 0,
+        "stores opened with budgets"
+    );
     assert_eq!(
         library.cache().test_store_transient_bytes(),
         (transient_high, transient_high)

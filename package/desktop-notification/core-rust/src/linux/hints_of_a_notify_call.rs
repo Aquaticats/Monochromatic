@@ -67,7 +67,10 @@ pub(super) fn hints<'a>(
     // ```
     let mut made: HashMap<&'static str, Variant<'a>> = HashMap::from([
         ("urgency", Variant::U8(urgency)),
-        ("desktop-entry", Variant::from(identity.desktop_entry.as_str())),
+        (
+            "desktop-entry",
+            Variant::from(identity.desktop_entry.as_str()),
+        ),
     ]);
     // What:
     //     `.as_ref()` looks at what is inside the `Option<Channel>` without taking it:

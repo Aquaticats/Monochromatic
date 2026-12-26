@@ -100,7 +100,12 @@ fn a_button_of_the_notice_calls_and_the_body_or_another_key_does_not() {
     // ```ts
     // (input) => ...
     // ```
-    let call = on_press(move |key: &str| record.lock().expect("no other holder").push(key.to_string()));
+    let call = on_press(move |key: &str| {
+        record
+            .lock()
+            .expect("no other holder")
+            .push(key.to_string())
+    });
     let keys = vec!["learn".to_string()];
     // What:
     //     `for x in list` runs the block once for each item.

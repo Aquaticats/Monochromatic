@@ -138,6 +138,7 @@ and fails when the merged manifest holds another one or lacks a listed one.
   asked once,
   at the first measuring (D107).
   Without it nothing is told (D148) and everything else works.
+  While Android's question waits for an answer a snackbar says what notifications are for (D170).
 
 ### Granted at install
 
@@ -450,10 +451,9 @@ and a listing of another folder ends it.
 A return to the front that leaves the walk out ends the wait at once,
 because an earlier walk of the process has brought every time.
 The first launch after this change finds the records and locks written under millisecond times do not match:
-the keystore opens the cache without a prompt,
-the records are rewritten once,
-and measurements are found by name,
-so nothing is re-measured.
+the keystore opens the cache without a prompt and the records are rewritten once.
+A changed measuring identity clears levels under the old identity,
+so the first start after an update that changes the measuring code measures every track again.
 
 `FolderIndexSourceTest`,
 `FolderIndexPathTest`,
@@ -545,8 +545,17 @@ and when it turns to the private cache its clear list is deleted.
 A refused write leaves a `MusicFolderHeldList` warning in the log;
 the last place stands in the folder's own listening-state file,
 not in this list.
+A start reads that list once and shares the read between the opening and the service;
+a list already held in memory answers without reading the file again.
+The start compares the walked rows with the kept list in one pass without a second list,
+and a song gone from the folder stays gone after a restart.
+The list is written only when its digest or its sealing changed.
+Reading fills packed rows from the stored document id and path without building and taking apart each address.
 `MusicFolderHeldListTest`,
-`MusicFolderHeldListPiecesTest` and `FolderStartHeapTest` pin these rules.
+`MusicFolderHeldListPiecesTest`,
+`KeptListHeapTest`,
+`KeptListReadOnceTest`,
+`RestartFromKeptListHeapTest` and `FolderStartHeapTest` pin these rules.
 
 ## The chosen folder's library in the running app
 
@@ -1566,6 +1575,37 @@ The permission is asked for once,
 when the first analysis starts while the app is on screen (D107),
 so a person who never saw an analysis was never asked.
 
+## A sound output lost while nobody touched the app
+
+The rules are D150 and D180 in [`design/decisions.md`](../design/decisions.md).
+Android reports a lost output in most cases,
+and a pulled headset pauses through Android's own broadcast.
+In one case nothing is reported:
+the system's audio service is away for longer than Android's own retries,
+and the stream stays open without ever asking for samples again.
+
+So the output's callback counts every time it is asked,
+with one relaxed atomic add,
+and the worker calls the output lost when the app is playing and that count stood still for a second.
+The way for every lost output then takes over:
+close,
+settle,
+open again with growing waits,
+tell once.
+A paused stream,
+one that plays out its last samples and one that waits for a slow drive are never called lost,
+because the first two are asked about by their own state
+and the third is still asked for samples and answers with silence.
+One second is **Written by Claude**.
+
+Closing the dead stream waits inside Android until the audio service is back,
+or for a minute;
+until then a press on Pause or Next waits too.
+
+What each case did in an emulator,
+before and after this,
+is in [the record of the trial](../../../doc/audit/music-player-android-a-sound-output-lost-in-an-emulator-2026-12-25.md).
+
 ## The read-only folder message
 
 The texts and situations for a folder the app cannot write to live in
@@ -2128,6 +2168,9 @@ D86 keeps resume always on and not a setting:
 launch restores the folder,
 the track and the position,
 paused.
+After a restart of the phone itself this is untested,
+and no behavior is promised either way
+([D179](../design/decisions.md)).
 When the system restarts `PlaybackService` after killing its process,
 that restore reads the saved session (`SessionStore`) and loads the saved track paused,
 and a Play request that arrives before the library scan has delivered anything
@@ -2397,6 +2440,34 @@ The cover header and the unfolded left pane header hide the Open action's label 
 beside the label and gets more room without it (D166),
 which `core/OpenActionLabel.kt` decides.
 The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
+
+## The round button in a short window
+
+Where the full deck would leave fewer than two usual track rows in view,
+a round button of 56 dp stands in the lower end corner of the area the deck takes,
+16 dp from its edges (D162,
+`core/DeckButtonModel.kt` and `DeckButtonStage.kt`).
+Its four quarters show the first character of the folder,
+the first character of the title,
+a status mark,
+and the mode,
+and the whole button is one target for a screen reader.
+Pressing it opens the full deck over the list,
+at its usual place and width at the bottom,
+or the bottom of the start pane when two panes show,
+without covering the top row or header and without darkening the list.
+A tap or scroll anywhere outside closes the deck and does there what it always does;
+Back and Escape close it too,
+and shortcuts work without opening it.
+A message over the list stands at the bottom of the right pane when two panes show,
+and over the button or open deck in one column.
+
+With the system's less motion settings the button and the deck change places at once (D172,
+`BigMotion.kt`),
+following changes while the app runs.
+With the window or transition animation scales at zero the big travel goes and small animations stay;
+with the animator scale at zero everything goes.
+The Android setting `Remove animations` sets all three scales to zero.
 
 ## The library and the analysis follow the files
 

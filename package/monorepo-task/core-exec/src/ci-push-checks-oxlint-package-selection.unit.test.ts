@@ -63,13 +63,13 @@ const HEAD = 'f'.repeat(40,);
  */
 const GRAPH: DependencyGraph = {
   folderOfName: new Map<string, string>([
-    ['@monochromatic-dev/logger-core', 'package/logger/core',],
+    ['@monochromatic-dev/example-core', 'package/example/core',],
     ['@monochromatic-dev/consumer-core', 'package/consumer/core',],
     ['@monochromatic-dev/app-core', 'package/app/core',],
   ],),
   declares: new Map<string, readonly string[]>([
-    ['package/logger/core', [],],
-    ['package/consumer/core', ['package/logger/core',],],
+    ['package/example/core', [],],
+    ['package/consumer/core', ['package/example/core',],],
     ['package/app/core', ['package/consumer/core',],],
   ],),
 };
@@ -231,12 +231,12 @@ await describe({
           name: 'selects the changed package, every dependent whose lint reads it, and the packages still red',
           fn: async () => {
             expect(selectOxlintPackages({
-              changed: rangeOf({ paths: ['package/logger/core/src/wait.ts',], },),
+              changed: rangeOf({ paths: ['package/example/core/src/wait.ts',], },),
               graph: GRAPH,
               redPackages: ['package/red/core',],
             },),).toStrictEqual({
               all: false,
-              packages: ['package/app/core', 'package/consumer/core', 'package/logger/core', 'package/red/core',],
+              packages: ['package/app/core', 'package/consumer/core', 'package/example/core', 'package/red/core',],
             },);
           },
         },),
@@ -244,16 +244,16 @@ await describe({
           name: 'keeps only changed packages that declare the task, keeps a red one that lost it and lets go one that left the tree',
           fn: async () => {
             expect(selectOxlintPackages({
-              changed: rangeOf({ paths: ['package/logger/core/src/wait.ts',], },),
+              changed: rangeOf({ paths: ['package/example/core/src/wait.ts',], },),
               graph: GRAPH,
               redPackages: [
                 'package/red/core',
                 'package/gone/core',
               ],
               lintable: {
-                linted: new Set(['package/logger/core',],),
+                linted: new Set(['package/example/core',],),
                 present: new Set([
-                  'package/logger/core',
+                  'package/example/core',
                   'package/app/core',
                   'package/red/core',
                 ],),
@@ -261,7 +261,7 @@ await describe({
             },),).toStrictEqual({
               all: false,
               packages: [
-                'package/logger/core',
+                'package/example/core',
                 'package/red/core',
               ],
             },);
@@ -305,9 +305,39 @@ await describe({
           },
         },),
         it({
+          name: 'leaves a package manifest whose only change is version out of the shared inputs and out of its own package',
+          fn: async () => {
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: [
+                'package/config/oxlint/package.json',
+                'package/example/core/package.json',
+                'package/example/core/src/wait.ts',
+              ], },),
+              graph: GRAPH,
+              redPackages: [],
+              versionOnlyManifestPaths: new Set([
+                'package/config/oxlint/package.json',
+                'package/example/core/package.json',
+              ],),
+            },),).toStrictEqual({
+              all: false,
+              packages: ['package/app/core', 'package/consumer/core', 'package/example/core',],
+            },);
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: ['package.json',], },),
+              graph: GRAPH,
+              redPackages: [],
+              versionOnlyManifestPaths: new Set(['package.json',],),
+            },),).toStrictEqual({
+              all: false,
+              packages: [],
+            },);
+          },
+        },),
+        it({
           name: 'selects every package when the configuration, rules or a shared lint input changes, or the range is the whole tree',
           fn: async () => {
-            for (const path of ['oxlint.config.ts', 'package/config/oxlint/src/index.ts', 'package/oxlint-plugin/tsdoc/src/index.ts', 'pnpm-lock.yaml', 'package/monorepo-task/core-exec/src/oxlint-wrapper.ts', 'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',]) {
+            for (const path of ['oxlint.config.ts', 'package/config/oxlint/src/index.ts', 'package/oxlint-plugin/tsdoc/src/index.ts', 'package/monorepo-task/core-exec/src/oxlint-wrapper.ts', 'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',]) {
               expect(selectOxlintPackages({
                 changed: rangeOf({ paths: [path,], },),
                 graph: GRAPH,
@@ -317,6 +347,11 @@ await describe({
                 packages: [],
               },);
             }
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: ['pnpm-lock.yaml',], },),
+              graph: GRAPH,
+              redPackages: [],
+            },).all,).toBe(true,);
             expect(selectOxlintPackages({
               changed: rangeOf({
                 start: 'whole-tree',
@@ -345,14 +380,85 @@ await describe({
               kind: 'push-main',
               requestChanged: rangeOf({ paths: [], },),
               changedPathsFrom: async function changed() {
-                return rangeOf({ paths: ['package/logger/core/src/wait.ts',], },);
+                return rangeOf({ paths: ['package/example/core/src/wait.ts',], },);
               },
               graph: GRAPH,
             },);
             expect(decision.run,).toBe(true,);
             expect(decision.start,).toBe(RECORDED,);
-            expect(decision.packages,).toBe('package/app/core package/consumer/core package/logger/core package/red/core',);
+            expect(decision.packages,).toBe('package/app/core package/consumer/core package/example/core package/red/core',);
             expect(decision.record,).toBe('on-success',);
+          },
+        },),
+        it({
+          name: 'reads changed package manifests by their content and leaves a version-only manifest out of the range',
+          fn: async () => {
+            const texts: Readonly<Record<string, string>> = {
+              [`${RECORDED}:package/config/oxlint/package.json`]: '{"name":"@monochromatic-dev/config-oxlint","version":"1.0.0"}',
+              [`${HEAD}:package/config/oxlint/package.json`]: '{"name":"@monochromatic-dev/config-oxlint","version":"1.0.1"}',
+              [`${RECORDED}:package/example/core/package.json`]: '{"name":"@example/core","version":"1.0.0","description":"before"}',
+              [`${HEAD}:package/example/core/package.json`]: '{"name":"@example/core","version":"1.0.1","description":"after"}',
+            };
+            const decision = await decideOxlintCheck({
+              record: {
+                kind: 'found',
+                commit: RECORDED,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: rangeOf({ paths: [], },),
+              changedPathsFrom: async function changed() {
+                return rangeOf({ paths: [
+                  'package/config/oxlint/package.json',
+                  'package/example/core/package.json',
+                ], },);
+              },
+              graph: GRAPH,
+              headCommit: HEAD,
+              textAt: async function read({ commit, path, },) {
+                const text = texts[`${commit}:${path}`];
+                if (text === undefined) throw new Error(`unexpected read of ${commit}:${path}`,);
+                return text;
+              },
+            },);
+            expect(decision.run,).toBe(true,);
+            expect(decision.packages,).toBe('package/app/core package/consumer/core package/example/core',);
+            const onlyVersion = await decideOxlintCheck({
+              record: {
+                kind: 'found',
+                commit: RECORDED,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: rangeOf({ paths: [], },),
+              changedPathsFrom: async function changed() {
+                return rangeOf({ paths: ['package/config/oxlint/package.json',], },);
+              },
+              graph: GRAPH,
+              headCommit: HEAD,
+              textAt: async function read({ commit, path, },) {
+                const text = texts[`${commit}:${path}`];
+                if (text === undefined) throw new Error(`unexpected read of ${commit}:${path}`,);
+                return text;
+              },
+            },);
+            expect(onlyVersion.run,).toBe(false,);
+            expect(onlyVersion.packages,).toBe('',);
+            const notRead = await decideOxlintCheck({
+              record: {
+                kind: 'found',
+                commit: RECORDED,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: rangeOf({ paths: [], },),
+              changedPathsFrom: async function changed() {
+                return rangeOf({ paths: ['package/config/oxlint/package.json',], },);
+              },
+              graph: GRAPH,
+            },);
+            expect(notRead.run,).toBe(true,);
+            expect(notRead.packages,).toBe(OXLINT_ALL_PACKAGES,);
           },
         },),
         it({
@@ -447,17 +553,17 @@ await describe({
               changedPathsFrom: async function changed(start: string,) {
                 return {
                   start,
-                  paths: new Set(['package/logger/core/src/wait.ts',],),
+                  paths: new Set(['package/example/core/src/wait.ts',],),
                 };
               },
             },);
-            expect(decisions[0]?.packages,).toBe('package/app/core package/consumer/core package/logger/core package/red/core',);
+            expect(decisions[0]?.packages,).toBe('package/app/core package/consumer/core package/example/core package/red/core',);
             expect(outputLinesOf({
               event: 'push',
               headCommit: HEAD,
               decisions,
               recordsDetail: '1 run(s) read',
-            },),).toContain('check-oxlint-packages-packages=package/app/core package/consumer/core package/logger/core package/red/core',);
+            },),).toContain('check-oxlint-packages-packages=package/app/core package/consumer/core package/example/core package/red/core',);
             expect(outputLinesOf({
               event: 'push',
               headCommit: HEAD,

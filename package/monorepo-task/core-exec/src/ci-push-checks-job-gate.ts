@@ -8,6 +8,9 @@
  `GITHUB_JOB` and the step's `CHECKS_RUN` (the plan's `checks-run`) and `STEPS` (`toJSON(steps)`). The whole plan is not
  handed over: a Windows job cannot take a variable that long.
 
+ A job whose machines divide its checks sets `CHECKS_ELSEWHERE` on each machine to the checks another one runs, so that a
+ step skipped for that reason does not turn it red. The status job still wants the check's own answer.
+
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node, also after a
  step that installs dependencies failed.
 
@@ -51,6 +54,9 @@ function runJobGate(): Promise<void> {
     job,
     checksRun: requiredEnvironment('CHECKS_RUN',),
     steps: stepResultsOf({ text: requiredEnvironment('STEPS',), },),
+    checksElsewhere: process.env
+      .CHECKS_ELSEWHERE
+      ?? '',
   },);
   if (failed.length === 0) {
     say(`Every check the job "${job}" ran passed.`,);

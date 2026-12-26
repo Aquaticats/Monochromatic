@@ -7,7 +7,7 @@
 //!  it can sit above the largest stored sample.
 //!  The measurement policy (full-scan short tracks,
 //!  probe long ones),
-//!  the Catmull-Rom meter,
+//!  the true-peak meter,
 //!  the attenuate-only gain,
 //!  the window placement,
 //!  and the decision cache now all live once in the shared `truepeak-core` crate.
@@ -300,13 +300,7 @@ pub fn resolve_current_with_probe_inputs(
         inner: source,
     };
     // Use the one shared playback measurement decision.
-    return resolve_for_playback(
-        &default_policy(),
-        &mut adapter,
-        provenance,
-        bones,
-        false,
-    );
+    return resolve_for_playback(&default_policy(), &mut adapter, provenance, bones, false);
 }
 
 /// What:

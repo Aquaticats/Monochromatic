@@ -13,21 +13,21 @@ use truepeak_core::PrivacyCacheListed;
 /// Import the bounded reply channel used by a read-ahead request.
 use std::sync::mpsc::SyncSender;
 
-/// Import the actor state this module extends.
-use super::{
-    ActorState,
-    dirty_key,
-};
 /// Import the read-ahead window building helpers.
 use super::read_ahead_window::{
     PendingReadAhead,
     build_pending,
     read_ahead_ranges,
 };
-/// Import the unit view's scroll direction reader.
-use crate::service_views::UnitView;
+/// Import the actor state this module extends.
+use super::{
+    ActorState,
+    dirty_key,
+};
 /// Import the page answer type sent over the reply channel.
 use crate::service::PageReply;
+/// Import the unit view's scroll direction reader.
+use crate::service_views::UnitView;
 
 /// Build an empty page answer that only carries whether the page fit one read.
 fn empty_page_reply(whole_page: bool) -> PageReply {
@@ -115,10 +115,7 @@ impl ActorState {
             let _ = reply.send(empty_page_reply(fits));
             return;
         }
-        let down = self
-            .views
-            .get(unit)
-            .is_none_or(UnitView::scroll_down);
+        let down = self.views.get(unit).is_none_or(UnitView::scroll_down);
         let ranges = read_ahead_ranges(listed.len(), screen_start, screen_count, down);
         if ranges.is_empty() {
             let _ = reply.send(empty_page_reply(false));
@@ -147,15 +144,9 @@ impl ActorState {
     /// Run every slice of the pending read-ahead to completion.
     pub(super) fn run_pending_read_ahead_all(&mut self) {
         while self.pending_read_ahead.is_some() {
-            let before = self
-                .pending_read_ahead
-                .as_ref()
-                .map(pending_next);
+            let before = self.pending_read_ahead.as_ref().map(pending_next);
             self.run_read_ahead_step();
-            let after = self
-                .pending_read_ahead
-                .as_ref()
-                .map(pending_next);
+            let after = self.pending_read_ahead.as_ref().map(pending_next);
             if before == after {
                 break;
             }
@@ -173,7 +164,9 @@ impl ActorState {
             return;
         }
         let start = pending.next;
-        let end = start.saturating_add(pending.step_rows).min(pending.rows.len());
+        let end = start
+            .saturating_add(pending.step_rows)
+            .min(pending.rows.len());
         let batch_rows: Vec<PrivacyCacheListed> = pending.rows[start..end].to_vec();
         let batch_clusters: Vec<u64> = pending.clusters[start..end].to_vec();
         let looked = match self.library.as_mut() {

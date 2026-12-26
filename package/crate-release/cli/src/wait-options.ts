@@ -1,6 +1,10 @@
 import { resolve } from 'node:path';
 
-import type { CrateRegistry } from './crate-registry.ts';
+import type { GithubReleaseSettings } from './crate-publish-settings.ts';
+import type {
+  CrateRegistry,
+  RegistryEntry,
+} from './crate-registry.ts';
 import {
   defaultAssetTemplates,
   defaultAttempts,
@@ -11,9 +15,14 @@ import {
   defaultTagTemplate,
   defaultUserAgent,
   defaultWorkflow,
+  sourcePackageAssetTemplate,
   versionPlaceholder,
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
+import {
+  type OlderVersionsRule,
+  olderVersionsRuleOf,
+} from './older-versions-on-crates-io.ts';
 import {
   optionValue,
   type RawArguments,
@@ -80,8 +89,8 @@ export type PublishCheckSettings = {
    */
   readonly maxTimeSeconds: number;
   /**
-   Whether the crate ships GitHub release archives. A library crate has no GitHub release, so the check leaves the
-   release assets out; the await command reads this from the registry entry's check binaries.
+   Whether the crate has a GitHub release, as its registry entry says. The check leaves the release assets out of a crate
+   without one.
    */
   readonly shipsReleaseArchives: boolean;
 };
@@ -106,6 +115,10 @@ export type WaitOptions = PublishCheckSettings & {
    Version expected on crates.io and in the release.
    */
   readonly version: string;
+  /**
+   What becomes of the crate's older versions on crates.io once this one is out.
+   */
+  readonly olderVersions: OlderVersionsRule;
 };
 
 /**
@@ -173,9 +186,35 @@ function numberOption({
 }
 
 /**
+ The assets a crate's release is expected to hold when the command line names none.
+
+ @param release - what the registry says of the release, absent for a crate it does not list
+
+ @returns the templates: the default binary archives, the source package, or both
+
+ @example
+ ```ts
+ expectedAssetTemplates(entry.publishSettings.githubRelease);
+ ```
+ */
+function expectedAssetTemplates(release?: GithubReleaseSettings): readonly string[] {
+  if (release === undefined)
+    return defaultAssetTemplates;
+  return [
+    ...(release.builds
+      .length
+      === 0 ? [] : defaultAssetTemplates),
+    ...(release.sourcePackage ? [sourcePackageAssetTemplate] : []),
+  ];
+}
+
+/**
  Read and validate the publish check settings of a command line.
 
  @param raw - split command line, whose options include `publishCheckOptionDefinitions`
+
+ @param entry - the crate's registry entry, absent for a crate the registry does not list, which is then expected to have
+ a GitHub release with binary archives
 
  @returns the validated settings, with defaults for what is absent
 
@@ -183,10 +222,21 @@ function numberOption({
 
  @example
  ```ts
- parsePublishCheckSettings(splitArguments({ argv: [], options: publishCheckOptionDefinitions }));
+ parsePublishCheckSettings({ raw: splitArguments({ argv: [], options: publishCheckOptionDefinitions }), entry });
  ```
  */
-export function parsePublishCheckSettings(raw: RawArguments): PublishCheckSettings {
+export function parsePublishCheckSettings({
+  raw,
+  entry,
+}: {
+  readonly raw: RawArguments;
+  readonly entry?: RegistryEntry;
+}): PublishCheckSettings {
+  /**
+   What the registry says of the crate's GitHub release.
+   */
+  const release = entry?.publishSettings
+    .githubRelease;
   /**
    Repository, when one was named.
    */
@@ -245,7 +295,7 @@ export function parsePublishCheckSettings(raw: RawArguments): PublishCheckSettin
       }),
       required: [versionPlaceholder],
     }),
-    assetTemplates: (assetTemplates.length === 0 ? defaultAssetTemplates : assetTemplates)
+    assetTemplates: (assetTemplates.length === 0 ? expectedAssetTemplates(release) : assetTemplates)
       .map(function parseAssetTemplate(value) {
         return parseTemplate({
           option: '--asset-template',
@@ -266,7 +316,7 @@ export function parsePublishCheckSettings(raw: RawArguments): PublishCheckSettin
       name: 'max-time',
       fallback: defaultCurlMaxTimeSeconds
     }),
-    shipsReleaseArchives: true,
+    shipsReleaseArchives: (entry === undefined) || (release !== undefined),
   };
 }
 
@@ -277,8 +327,8 @@ export function parsePublishCheckSettings(raw: RawArguments): PublishCheckSettin
 
  @param root - repository root used when `--root` is absent, or a function that finds it only when needed
 
- @param registry - the registry of releasable crates, when known: a crate whose entry names no check binary is a
- library and its wait checks no GitHub release archives; an unlisted crate keeps the archive check
+ @param registry - the registry of releasable crates, when known: the wait checks no release assets of a crate whose entry
+ names no GitHub release; an unlisted crate keeps the check
 
  @returns the validated options
 
@@ -326,14 +376,13 @@ export function parseWaitArguments({
     })
   });
   /**
+   The registry, absent when none was given.
+   */
+  const known = registry?.();
+  /**
    The registry entry, absent when no registry was given or the crate is not listed.
    */
-  const entry = registry?.()
-    .get(crateName);
-  /**
-   The binaries the crate's check builds; absent when no registry names the crate, which keeps the archive check.
-   */
-  const checkBins = entry?.checkBins;
+  const entry = known?.get(crateName);
   return {
     root: resolve(rootOf({
       raw,
@@ -348,7 +397,13 @@ export function parseWaitArguments({
       option: '<version>',
       value: version
     }),
-    ...parsePublishCheckSettings(raw),
-    shipsReleaseArchives: (checkBins === undefined) || (checkBins.length > 0),
+    ...parsePublishCheckSettings({
+      raw,
+      ...(entry === undefined ? {} : { entry }),
+    }),
+    olderVersions: olderVersionsRuleOf({
+      ...(known === undefined ? {} : { registry: known }),
+      crateName,
+    }),
   };
 }

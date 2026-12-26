@@ -223,7 +223,7 @@ fn songs_from_two_drives_make_one_page_named_by_file_name_and_next_walks_all() {
     );
     assert!(rig.controller.source_is_opened_songs);
     assert!(
-        rig.controller.playing,
+        rig.controller.audio.is_playing(),
         "the first named song sounds at once"
     );
     let names = rig.controller.queue.names();
@@ -341,7 +341,7 @@ fn the_first_song_sounds_while_a_later_drive_has_not_answered() {
     rig.turn_until("the answering song did not sound", |controller| {
         return controller.folder_wait.is_none()
             && controller.queue.current_path() == Some(&first)
-            && controller.playing;
+            && controller.audio.is_playing();
     });
     assert_eq!(
         rig.controller.queue.len(),
@@ -413,7 +413,7 @@ fn rescan_drops_a_gone_song_keeps_an_answering_one_and_the_playing_song_goes_on(
     rig.turn_until("the gone song did not leave the list", |controller| {
         return controller.queue.names().to_vec() == vec!["a.flac".to_string()];
     });
-    assert!(rig.controller.playing, "the playing song goes on");
+    assert!(rig.controller.audio.is_playing(), "the playing song goes on");
     assert_eq!(rig.controller.queue.current_path(), Some(&first));
     assert_eq!(
         rig.controller.peak_generation, loaded_generation,
@@ -427,7 +427,7 @@ fn rescan_drops_a_gone_song_keeps_an_answering_one_and_the_playing_song_goes_on(
     rig.turn_until("the restored song did not return at its place", |controller| {
         return controller.queue.names().to_vec() == vec!["a.flac".to_string(), "b.flac".to_string()];
     });
-    assert!(rig.controller.playing, "the playing song still goes on");
+    assert!(rig.controller.audio.is_playing(), "the playing song still goes on");
     assert_eq!(rig.controller.queue.current_path(), Some(&first));
 }
 
@@ -552,7 +552,7 @@ fn a_silent_drive_holds_up_no_other_and_its_song_stays() {
     rig.turn_until("the silent drive held up another drive's gone song", |controller| {
         return controller.queue.names().to_vec() == vec!["c.flac".to_string(), "b.flac".to_string()];
     });
-    assert!(rig.controller.playing, "the playing song goes on");
+    assert!(rig.controller.audio.is_playing(), "the playing song goes on");
     assert_eq!(rig.controller.queue.current_path(), Some(&playing));
 }
 
@@ -575,7 +575,7 @@ fn a_trash_move_leaves_the_list_and_undo_puts_the_song_back_at_its_place() {
         return controller.queue.names().to_vec() == vec!["b.flac".to_string(), "c.flac".to_string()];
     });
     assert!(trash.exists(), "the moved song still lies where Undo can put it back");
-    assert!(rig.controller.playing, "the playing song goes on");
+    assert!(rig.controller.audio.is_playing(), "the playing song goes on");
     std::fs::rename(&trash, &moved).expect("Undo puts the song back");
     let dirty_back = monochromatic_debounced_folder_watch::DirtyPaths::single(moved.clone(), true);
     rig.controller
@@ -586,7 +586,7 @@ fn a_trash_move_leaves_the_list_and_undo_puts_the_song_back_at_its_place() {
     });
     assert!(rig.controller.source_is_opened_songs);
     assert!(rig.controller.source_root.is_none());
-    assert!(rig.controller.playing, "the playing song still goes on");
+    assert!(rig.controller.audio.is_playing(), "the playing song still goes on");
     assert_eq!(rig.controller.queue.current_path(), Some(&playing));
 }
 
@@ -612,7 +612,7 @@ fn an_unplugged_drive_keeps_its_songs_and_a_folder_still_there_drops_them() {
         vec!["a.flac".to_string(), "b.flac".to_string()],
         "an unplugged drive's songs stay"
     );
-    assert!(rig.controller.playing, "the playing song goes on");
+    assert!(rig.controller.audio.is_playing(), "the playing song goes on");
     assert_eq!(rig.controller.queue.current_path(), Some(&first));
     std::fs::create_dir_all(&two).expect("the drive is back, empty");
     rig.controller.handle_command(Command::Rescan);
@@ -678,6 +678,10 @@ fn a_refresh_asked_while_a_drive_answers_runs_once_when_it_ends() {
     rig.turn_until("the wanted refresh did not drop the gone song", |controller| {
         return controller.queue.names().to_vec() == vec!["b.flac".to_string()];
     });
+    // The song leaves with the answer of its own drive.
+    // The other drive is asked on a thread of its own,
+    // which may not have begun by then.
+    rig.settle_opened_asks();
     let seen = asked.lock().expect("asked log").clone();
     let a_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("one/a.flac")).count();
     let b_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/b.flac")).count();

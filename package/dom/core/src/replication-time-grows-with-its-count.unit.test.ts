@@ -34,6 +34,13 @@ import { replicateElementAsContentOf, } from '../dist/final/neutral/index.mjs';
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
+/**
+ Copies of the smaller size. With a million the same code measured from 1.28 to
+ 3.52 on GitHub's machines on 2026-12-25, a spread the bound cannot take; no
+ page replicates an element that often.
+ */
+const COPY_COUNT = 100_000;
+
 //endregion Bound
 
 //region Stand-ins
@@ -185,7 +192,7 @@ await describe({
             // larger round does not scan the forever-kept round before it.
             delete parent.last;
           },
-          size: 1_000_000,
+          size: COPY_COUNT,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({

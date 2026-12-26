@@ -106,8 +106,7 @@ pub const MAX_ENCODED_PAYLOAD_BYTES: usize = MAX_RECORD_PAYLOAD_BYTES * 2;
 /// length,
 /// stuffed payload,
 /// and checksum.
-pub const MAX_FRAME_BYTES: usize =
-    MARK_LEN + LENGTH_LEN + MAX_ENCODED_PAYLOAD_BYTES + CHECKSUM_LEN;
+pub const MAX_FRAME_BYTES: usize = MARK_LEN + LENGTH_LEN + MAX_ENCODED_PAYLOAD_BYTES + CHECKSUM_LEN;
 
 /// The byte that escapes `0xFF` and itself inside encoded payloads.
 const ESCAPE: u8 = 0xFE;
@@ -137,13 +136,8 @@ pub(super) const FLAG_CONTENT_ID: u8 = 1 << 5;
 /// Fact flag bit saying `gone_since_day` is present.
 pub(super) const FLAG_GONE: u8 = 1 << 6;
 /// The value all seven present bits occupy.
-pub(super) const ALL_FLAGS: u8 = FLAG_DURATION
-    | FLAG_GAIN
-    | FLAG_PEAK
-    | FLAG_KIND
-    | FLAG_IDENTITY
-    | FLAG_CONTENT_ID
-    | FLAG_GONE;
+pub(super) const ALL_FLAGS: u8 =
+    FLAG_DURATION | FLAG_GAIN | FLAG_PEAK | FLAG_KIND | FLAG_IDENTITY | FLAG_CONTENT_ID | FLAG_GONE;
 
 /// What the first header bytes say about the file.
 /// What:
@@ -558,7 +552,8 @@ pub fn encode_frame(record: &Record) -> io::Result<Vec<u8>> {
     // ```ts
     // const frame: number[] = [];
     // ```
-    let mut frame: Vec<u8> = Vec::with_capacity(MARK_LEN + LENGTH_LEN + stuffed.len() + CHECKSUM_LEN);
+    let mut frame: Vec<u8> =
+        Vec::with_capacity(MARK_LEN + LENGTH_LEN + stuffed.len() + CHECKSUM_LEN);
     // What:     Append the fixed mark.
     // Why:      The reader searches for its first byte and verifies all eight.
     //

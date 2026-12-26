@@ -93,7 +93,7 @@ fn a_press_on_a_song_that_is_gone_starts_nothing() {
     for activation in [RowActivation::SelectOnly, RowActivation::SelectAndPlay, RowActivation::TogglePlay] {
         press(&mut rig, 1, "c.flac", activation);
         assert_eq!(selected(&rig).as_deref(), Some("a.flac"));
-        assert!(!rig.controller.playing, "nothing starts");
+        assert!(!rig.controller.audio.is_playing(), "nothing starts");
     }
 }
 
@@ -106,14 +106,14 @@ fn a_toggle_of_the_row_shown_as_selected_starts_that_song_when_the_engine_has_mo
     assert_eq!(selected(&rig).as_deref(), Some("c.flac"));
     press(&mut rig, 0, "a.flac", RowActivation::TogglePlay);
     assert_eq!(selected(&rig).as_deref(), Some("a.flac"));
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 #[test]
 fn a_toggle_of_the_selected_song_pauses_it() {
     let mut rig = opened("older-list-pause");
     press(&mut rig, 0, "a.flac", RowActivation::SelectAndPlay);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     press(&mut rig, 0, "a.flac", RowActivation::TogglePlay);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
 }

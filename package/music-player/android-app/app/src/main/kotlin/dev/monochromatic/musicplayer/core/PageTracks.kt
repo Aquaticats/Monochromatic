@@ -57,9 +57,9 @@ internal class PageTracks(
     /** Position on the page of the track with this load-order index, or -1. */
     fun positionOfTrack(trackIndex: Int): Int = items.positionOfTrack(trackIndex).takeIf { it < size } ?: -1
 
-    /** Equal without reading for the same page and addresses. */
+    /** Equal without reading for the same page and addresses, and different from another page without reading it. */
     override fun equals(other: Any?): Boolean =
-        (other is PageTracks && items === other.items && uris === other.uris) || super.equals(other)
+        if (other is PageTracks) items.sharesDataWith(other.items) && uris === other.uris else super.equals(other)
 
     /** The hash of any list of the same tracks, as equality with one asks. */
     override fun hashCode(): Int = super.hashCode()

@@ -617,7 +617,13 @@ pub(crate) fn hand_over_on_with_flag(
     // ```ts
     // return alongBus(addressBuilder(address), appId, paths, startPlaying, bound);
     // ```
-    return along_bus(Builder::address(address), app_id, paths, start_playing, bound);
+    return along_bus(
+        Builder::address(address),
+        app_id,
+        paths,
+        start_playing,
+        bound,
+    );
 }
 
 /// What:
@@ -759,7 +765,8 @@ fn along_bus(
         // ```ts
         // const platform = fromEnvironment(startPlaying);
         // ```
-        let platform: HashMap<&'static str, Variant<'static>> = platform_data::from_environment(start_playing);
+        let platform: HashMap<&'static str, Variant<'static>> =
+            platform_data::from_environment(start_playing);
         // What:     `sent` runs `send_activate` as one bounded step;
         //           `match` turns a reply into `HandedOver` and a refusal or timeout into `Alone`.
         // Why:      A holder that does not answer must not hold the new start;
@@ -781,10 +788,7 @@ fn along_bus(
             send_activate(&connection, app_id, &object_path, &platform),
         ) {
             Ok(()) => {
-                tracing::info!(
-                    app_id,
-                    "the running player was asked to come forward"
-                );
+                tracing::info!(app_id, "the running player was asked to come forward");
                 Started::HandedOver
             }
             Err(error) => {
@@ -827,7 +831,8 @@ fn along_bus(
     // ```ts
     // const platform = fromEnvironment(startPlaying);
     // ```
-    let platform: HashMap<&'static str, Variant<'static>> = platform_data::from_environment(start_playing);
+    let platform: HashMap<&'static str, Variant<'static>> =
+        platform_data::from_environment(start_playing);
     // What:     `sent` runs `send_open` as one bounded step;
     //           `match` turns a reply into `HandedOver` and a refusal or timeout into `Alone`.
     // Why:      A holder that does not answer must not hold the new start;

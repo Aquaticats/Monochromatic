@@ -74,9 +74,7 @@ fn assert_all_samples_use(
     gain: f32,
 ) {
     assert!(
-        samples
-            .iter()
-            .all(|sample| return *sample == gain),
+        samples.iter().all(|sample| return *sample == gain),
         "every sample uses gain {gain}: {samples:?}"
     );
 }
@@ -99,13 +97,20 @@ fn a_late_gain_moves_the_level_up_and_down_at_no_more_than_one_decibel_per_secon
             change <= LIMIT_DB_PER_SECOND + DB_EPSILON,
             "one second rose {change} dB; limit {LIMIT_DB_PER_SECOND}"
         );
-        assert!(change >= -DB_EPSILON, "the rising target never lowers the level");
+        assert!(
+            change >= -DB_EPSILON,
+            "the rising target never lowers the level"
+        );
         if change > DB_EPSILON {
             rose = true;
         }
     }
     assert!(rose, "the level moved toward the higher late gain");
-    assert_eq!(gain.current_gain(), LATE_GAIN, "the movement ends exactly at the higher gain");
+    assert_eq!(
+        gain.current_gain(),
+        LATE_GAIN,
+        "the movement ends exactly at the higher gain"
+    );
     assert_eq!(gain.target_gain(), LATE_GAIN);
 
     let mut fell = false;
@@ -117,13 +122,20 @@ fn a_late_gain_moves_the_level_up_and_down_at_no_more_than_one_decibel_per_secon
             change >= -LIMIT_DB_PER_SECOND - DB_EPSILON,
             "one second fell {change} dB; limit {LIMIT_DB_PER_SECOND}"
         );
-        assert!(change <= DB_EPSILON, "the falling target never raises the level");
+        assert!(
+            change <= DB_EPSILON,
+            "the falling target never raises the level"
+        );
         if change < -DB_EPSILON {
             fell = true;
         }
     }
     assert!(fell, "the level moved toward the lower late gain");
-    assert_eq!(gain.current_gain(), START_GAIN, "the movement ends exactly at the lower gain");
+    assert_eq!(
+        gain.current_gain(),
+        START_GAIN,
+        "the movement ends exactly at the lower gain"
+    );
 }
 
 /// A gain that arrives before the first sample is the level the track starts at at once.
@@ -154,7 +166,10 @@ fn a_gain_after_the_first_sample_moves_at_the_one_decibel_limit() {
         change <= LIMIT_DB_PER_SECOND + DB_EPSILON,
         "one second moved {change} dB; limit {LIMIT_DB_PER_SECOND}"
     );
-    assert!(after < LATE_GAIN, "the first second did not jump to the late gain");
+    assert!(
+        after < LATE_GAIN,
+        "the first second did not jump to the late gain"
+    );
 }
 
 /// A seek before the first Play starts the track at the gain that arrived while it stood paused.
@@ -190,16 +205,26 @@ fn a_rebuilt_output_after_the_first_sample_continues_from_the_heard_level() {
     let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
     let _ = process_one_second(&mut moving, FULL_VOLUME, START_GAIN);
     let saved_level = process_one_second(&mut moving, FULL_VOLUME, LATE_GAIN);
-    assert!(saved_level > START_GAIN && saved_level < LATE_GAIN, "the track is mid movement");
+    assert!(
+        saved_level > START_GAIN && saved_level < LATE_GAIN,
+        "the track is mid movement"
+    );
 
     let mut rebuilt = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, saved_level, LATE_GAIN, true);
-    assert_eq!(rebuilt.current_gain(), saved_level, "the rebuilt output starts at the saved level");
+    assert_eq!(
+        rebuilt.current_gain(),
+        saved_level,
+        "the rebuilt output starts at the saved level"
+    );
     let mut first_frame: Vec<f32> = one_frame();
     rebuilt.process_block(&mut first_frame, FULL_VOLUME, LATE_GAIN);
     assert_all_samples_use(&first_frame, saved_level);
     let after_level = process_one_second(&mut rebuilt, FULL_VOLUME, LATE_GAIN);
     let change = decibels_between(saved_level, after_level);
-    assert!(change > DB_EPSILON, "the movement continues toward the target after the seek");
+    assert!(
+        change > DB_EPSILON,
+        "the movement continues toward the target after the seek"
+    );
     assert!(
         change <= LIMIT_DB_PER_SECOND + DB_EPSILON,
         "the continued second moves at most the limit; moved {change} dB"
@@ -212,7 +237,10 @@ fn a_second_track_loaded_while_the_first_plays_starts_at_its_own_gain() {
     let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
     let _ = process_one_second(&mut moving, FULL_VOLUME, START_GAIN);
     let mid_level = process_one_second(&mut moving, FULL_VOLUME, LATE_GAIN);
-    assert!(mid_level > START_GAIN && mid_level < LATE_GAIN, "the first track is mid movement");
+    assert!(
+        mid_level > START_GAIN && mid_level < LATE_GAIN,
+        "the first track is mid movement"
+    );
 
     // The worker stores the new load's starting gain after the old output closed, and the rebuilt
     // output seeds its callback from those slots.
@@ -228,7 +256,10 @@ fn a_second_track_loaded_while_the_first_plays_starts_at_its_own_gain() {
     assert_eq!(next_track.current_gain(), NEXT_TRACK_GAIN);
     assert_all_samples_use(&first_block, NEXT_TRACK_GAIN);
     let later = process_one_second(&mut next_track, FULL_VOLUME, NEXT_TRACK_GAIN);
-    assert_eq!(later, NEXT_TRACK_GAIN, "the old target does not reach the new track");
+    assert_eq!(
+        later, NEXT_TRACK_GAIN,
+        "the old target does not reach the new track"
+    );
 }
 
 /// A new load clears the previous track's heard state,
@@ -269,7 +300,11 @@ fn a_pause_keeps_the_level_where_it_is_during_a_movement() {
     for _ in 0..ENOUGH_SECONDS {
         moving.process_block(&mut paused_block, FULL_VOLUME, LATE_GAIN);
     }
-    assert_eq!(moving.current_gain(), paused_level, "a paused output advances no level");
+    assert_eq!(
+        moving.current_gain(),
+        paused_level,
+        "a paused output advances no level"
+    );
     let resumed_level = process_one_second(&mut moving, FULL_VOLUME, LATE_GAIN);
     let change = decibels_between(paused_level, resumed_level);
     assert!(change > DB_EPSILON, "the movement resumes after the pause");
@@ -300,7 +335,11 @@ fn a_volume_change_applies_at_once_while_the_level_moves() {
     let _ = process_one_second(&mut half, FULL_VOLUME, START_GAIN);
     let _ = process_one_second(&mut full, FULL_VOLUME, LATE_GAIN);
     let _ = process_one_second(&mut half, FULL_VOLUME, LATE_GAIN);
-    assert_eq!(full.current_gain(), half.current_gain(), "both states reached the same level");
+    assert_eq!(
+        full.current_gain(),
+        half.current_gain(),
+        "both states reached the same level"
+    );
     let level_before_full: f32 = full.current_gain();
 
     let mut full_samples: Vec<f32> = one_frame();
@@ -358,5 +397,8 @@ fn a_late_gain_stored_by_the_worker_drives_the_callback_movement() {
     let after = process_one_second(&mut gain, FULL_VOLUME, target.target.get());
     let change = decibels_between(before, after);
     assert!(change > DB_EPSILON, "the stored late gain moves the level");
-    assert!(change <= LIMIT_DB_PER_SECOND + DB_EPSILON, "the movement obeys the limit");
+    assert!(
+        change <= LIMIT_DB_PER_SECOND + DB_EPSILON,
+        "the movement obeys the limit"
+    );
 }

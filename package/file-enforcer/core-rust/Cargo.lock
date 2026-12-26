@@ -1035,7 +1035,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-desktop-notification"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "block2",
  "futures-util",

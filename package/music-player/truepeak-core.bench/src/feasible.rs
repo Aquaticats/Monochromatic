@@ -77,9 +77,25 @@ pub fn evaluate_density(
         }
         decoded += threshold;
         let windows = sampled_windows(track, candidate);
-        let sampled_max = windows
-            .iter()
-            .fold(0.0_f64, |peak, &window| return peak.max(window));
+        // What:     `let mut sampled_max = 0.0_f64` starts the loudest-window scan;
+        //           `f64` matches the window peaks.
+        // Why:      A loop replaces the fold closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let sampledMax = 0;
+        // ```
+        let mut sampled_max = 0.0_f64;
+        // What:     `for &window in &windows` copies each sampled window peak.
+        // Why:      The margin covers the worst probe under-read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const window of windows) sampledMax = Math.max(sampledMax, window);
+        // ```
+        for &window in &windows {
+            sampled_max = sampled_max.max(window);
+        }
         let full_db = peak_dbtp_or_silence(f64::from(track.full_peak));
         if full_db > policy.ceiling_dbtp {
             max_under_read = max_under_read.max(full_db - peak_dbtp_or_silence(sampled_max));
@@ -140,9 +156,24 @@ pub fn provenance_margin(
             continue;
         }
         let windows = sampled_windows(track, candidate);
-        let sampled_max = windows
-            .iter()
-            .fold(0.0_f64, |peak, &window| return peak.max(window));
+        // What:     `let mut sampled_max = 0.0_f64` starts the loudest-window scan.
+        // Why:      A loop replaces the fold closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let sampledMax = 0;
+        // ```
+        let mut sampled_max = 0.0_f64;
+        // What:     `for &window in &windows` copies each sampled window peak.
+        // Why:      Each provenance group's margin covers its own worst under-read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const window of windows) sampledMax = Math.max(sampledMax, window);
+        // ```
+        for &window in &windows {
+            sampled_max = sampled_max.max(window);
+        }
         let under_read = full_db - peak_dbtp_or_silence(sampled_max);
         if safe_paths.contains(&track.path) {
             max_under_read_safe = max_under_read_safe.max(under_read);
@@ -157,6 +188,40 @@ pub fn provenance_margin(
         margin_unsafe_db,
         worst_quiet_db: -margin_safe_db.max(margin_unsafe_db),
     };
+}
+
+/// What:
+///     `fn feasible_descending(left: &Feasible, right: &Feasible) -> Ordering`
+///     orders feasible outcomes first,
+///     then by smallest margin and smallest cost.
+/// Why:
+///     `best_feasible` sorts with this named comparator instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function feasibleDescending(a: Feasible, b: Feasible): number {
+///   if (a.feasible !== b.feasible) return a.feasible ? -1 : 1;
+///   if (a.marginDb !== b.marginDb) return a.marginDb - b.marginDb;
+///   return a.probeDecodedSecs - b.probeDecodedSecs;
+/// }
+/// ```
+fn feasible_descending(
+    left: &Feasible,
+    right: &Feasible,
+) -> std::cmp::Ordering {
+    // What:     `.cmp` and `.then` build a chained ordering; `total_cmp` orders
+    //           floats totally.
+    // Why:      Feasible first, then smallest margin, then smallest decoded cost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return right.feasible - left.feasible || left.marginDb - right.marginDb || left.probeDecodedSecs - right.probeDecodedSecs;
+    // ```
+    return right
+        .feasible
+        .cmp(&left.feasible)
+        .then(left.margin_db.total_cmp(&right.margin_db))
+        .then(left.probe_decoded_secs.total_cmp(&right.probe_decoded_secs));
 }
 
 /// Sweep probe densities and return the feasible one with the smallest margin.
@@ -193,13 +258,15 @@ pub fn best_feasible(
         }
     }
     // Best feasible first: smallest margin, then smallest decoded cost as a tie-break.
-    results.sort_by(|left, right| {
-        return right
-            .feasible
-            .cmp(&left.feasible)
-            .then(left.margin_db.total_cmp(&right.margin_db))
-            .then(left.probe_decoded_secs.total_cmp(&right.probe_decoded_secs));
-    });
+    // What:     `.sort_by(feasible_descending)` orders results with the named
+    //           comparator function.
+    // Why:      No closure stands at the sort call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // results.sort(feasibleDescending);
+    // ```
+    results.sort_by(feasible_descending);
     return results;
 }
 

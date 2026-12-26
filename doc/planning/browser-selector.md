@@ -339,10 +339,27 @@ All runs used hidden sessions while other work loaded the machine.
   a row chosen and its browser started.
   After that window closed the server had locked 6.7 MB of its own memory
   and three helpers held 23.9 MB of files.
+- **After a quiet spell the server was still in memory.**
+  At 2026-12-25T19:27-05:00 the owner opened a link after at least 158 minutes without one.
+  The same server answered it with 5 major faults,
+  within the bound of 8 that the test allows.
+  They were counted from at most ten seconds before the window opened to at most ten seconds after,
+  so how many of them came before the window was shown is not known.
+  112 kB of the server were in swap before the link and after it.
+  After the window closed the helpers held 20,480 bytes of files more,
+  which are five pages of 4,096 bytes.
+  Whether those are the pages of the five faults was not recorded.
+  How hard other programs pressed on memory in that time was not recorded either.
+- **Issue 6449 is closed** by the owner's answer of 2026-12-25T19:29-05:00.
+  The question named what falls short:
+  57 of 60 links within 20 ms under load,
+  and no times from the desktop's own KWin.
+  The owner chose "Close it"
+  over timing links on the desktop first
+  and over working on the slow links.
 - Not measured yet on the owner's computer:
   how many milliseconds a link takes in the desktop's own KWin,
-  and a link after hours without one,
-  when the server's memory was taken.
+  the one after the quiet spell included.
   The owner did not say whether a link from a Flatpak app was among those tried.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
 - An idle server does not stay in memory on this machine by itself,
@@ -397,3 +414,38 @@ All runs used hidden sessions while other work loaded the machine.
   and no traced link there started a program.
   A desktop that leaves title bars to programs would pay for them with every link:
   the picker has not been timed on one.
+
+## Relative speed test of a link 2026-12-25T21:41:43-05:00
+
+**Written by Claude**,
+from the owner's request of 2026-12-25 for a test that fails when a clicked link takes
+more than a bounded multiple of an empty window of the same library.
+
+- The test compares processor time of the client and the server of a link against
+the smallest Slint window (`slint-viewer`),
+  taken in turns in one hidden KWin,
+with `package/speed-comparison-in-turns/core-rust`.
+It counts both the first link,
+  which starts the server,
+  and a link with a server running.
+- Five measurements of unchanged code ran on a rented Google Cloud `n4-highcpu-4`
+(4 vCPUs,
+  8 GiB) in `asia-east2-a` on 2026-12-26:
+first link ratios 0.325,
+  0.322,
+  0.325,
+  0.324 and 0.317;
+server running ratios 0.044,
+  0.050,
+  0.050,
+  0.053 and 0.046.
+Control against itself ranged from 1.010 to 1.061.
+- GitHub's machine,
+  where the test runs,
+  read higher (run 51885606682):
+  0.341 for the first link and 0.076 with a running server.
+- The bounds are 1.5 times these:
+  0.5115 for the first link and 0.114 for a link with a running server.
+- Processor time leaves out deliberate sleeps;
+  those waits are timed by the tests of
+`package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.

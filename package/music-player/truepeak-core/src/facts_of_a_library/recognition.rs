@@ -3,6 +3,48 @@
 //! level,
 //! and candidate matching shared by looks and take-overs.
 
+/// Import the compact store of the facts.
+/// What:
+///     `FactStore` holds the facts the index is built over and reads them by place.
+/// Why:
+///     The index keeps places,
+///     not copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FactStore } from "./store";
+/// ```
+use super::store::FactStore;
+/// Import the public level and observed-file shapes.
+/// What:
+///     `Level` carries gain,
+///     peak,
+///     and kind;
+///     `ObservedFile` carries path,
+///     size,
+///     and time.
+/// Why:
+///     Matching and selection produce and consume these shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Level, ObservedFile } from "./types";
+/// ```
+use super::types::{
+    Level,
+    ObservedFile,
+};
+/// Import the record type stored per path.
+/// What:
+///     `TrackFact` is one track fact from the appended-record file.
+/// Why:
+///     Recognition indexes borrow and compare these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TrackFact } from "../appended_records/types";
+/// ```
+use crate::appended_records::TrackFact;
 /// Import the private cache's shared recognition inputs.
 /// What:
 ///     `is_whole_second`,
@@ -42,36 +84,6 @@ use crate::decision::DecisionKind;
 /// import type { CacheIdentity } from "../policy";
 /// ```
 use crate::policy::CacheIdentity;
-/// Import the record type stored per path.
-/// What:
-///     `TrackFact` is one track fact from the appended-record file.
-/// Why:
-///     Recognition indexes borrow and compare these values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TrackFact } from "../appended_records/types";
-/// ```
-use crate::appended_records::TrackFact;
-/// Import the public level and observed-file shapes.
-/// What:
-///     `Level` carries gain,
-///     peak,
-///     and kind;
-///     `ObservedFile` carries path,
-///     size,
-///     and time.
-/// Why:
-///     Matching and selection produce and consume these shapes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Level, ObservedFile } from "./types";
-/// ```
-use super::types::{
-    Level,
-    ObservedFile,
-};
 /// Import the map types used by the indexes.
 /// What:
 ///     `HashMap` maps keys to candidate lists.
@@ -83,18 +95,6 @@ use super::types::{
 /// // Use a Map keyed by an encoded byte string.
 /// ```
 use std::collections::HashMap;
-/// Import the compact store of the facts.
-/// What:
-///     `FactStore` holds the facts the index is built over and reads them by place.
-/// Why:
-///     The index keeps places,
-///     not copies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FactStore } from "./store";
-/// ```
-use super::store::FactStore;
 /// Import the set type used to deduplicate candidates.
 /// What:
 ///     `HashSet` remembers paths already collected from another index.
@@ -586,7 +586,10 @@ impl FactIndex {
         facts: &FactStore,
         sizes: &HashSet<u64>,
     ) -> FactIndex {
-        let mut index: FactIndex = FactIndex { stat: HashMap::new(), name: HashMap::new() };
+        let mut index: FactIndex = FactIndex {
+            stat: HashMap::new(),
+            name: HashMap::new(),
+        };
         // No size asked for, so no fact needs reading.
         if sizes.is_empty() {
             return index;
@@ -646,8 +649,8 @@ impl FactIndex {
         // The stat rule is the FAT time shift and the cross-folder rule; the name rule finds copies and moves.
         let by_stat: Option<&Vec<usize>> = stat_key(file.size, file.time_nanos, &file.path)
             .and_then(|key| return self.stat.get(&key));
-        let by_name: Option<&Vec<usize>> = name_key(file.size, &file.path)
-            .and_then(|key| return self.name.get(&key));
+        let by_name: Option<&Vec<usize>> =
+            name_key(file.size, &file.path).and_then(|key| return self.name.get(&key));
         // What:     `into_iter().flatten()` walks the lists that are there and skips the absent ones.
         // Why:      Both lists are read by one loop.
         //
@@ -896,7 +899,10 @@ impl<'a> PresentIndex<'a> {
     /// ```ts
     /// function matches(fact: TrackFact): ObservedFile[] { ... }
     /// ```
-    pub(super) fn matches(&self, fact: &TrackFact) -> Vec<&'a ObservedFile> {
+    pub(super) fn matches(
+        &self,
+        fact: &TrackFact,
+    ) -> Vec<&'a ObservedFile> {
         // What:     Check the exact path first when a present file has it.
         // Why:      Same-path replacement must not fall back to the name rule.
         //

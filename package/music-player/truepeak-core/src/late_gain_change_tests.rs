@@ -68,9 +68,8 @@ fn max_second_ratio() -> f64 {
 /// const perFrameRatio = 10 ** ((MAX_LEVEL_CHANGE_DB_PER_SECOND / rate) / 20);
 /// ```
 fn per_frame_ratio(rate: u32) -> f64 {
-    return 10.0_f64.powf(
-        (MAX_LEVEL_CHANGE_DB_PER_SECOND / f64::from(rate)) / DB_PER_LINEAR_FACTOR,
-    );
+    return 10.0_f64
+        .powf((MAX_LEVEL_CHANGE_DB_PER_SECOND / f64::from(rate)) / DB_PER_LINEAR_FACTOR);
 }
 
 /// No window of one second moves by more than the named limit,
@@ -97,13 +96,11 @@ fn no_one_second_window_exceeds_the_limit() {
     let high_gain: f32 = 0.7;
     let max_ratio = max_second_ratio();
     let tolerance = relative_tolerance();
-    let span_db = DB_PER_LINEAR_FACTOR
-        * (f64::from(high_gain) / f64::from(low_gain)).log10();
+    let span_db = DB_PER_LINEAR_FACTOR * (f64::from(high_gain) / f64::from(low_gain)).log10();
     for rate in rates {
         let rate_frames = usize::try_from(rate).expect("sample rate fits usize");
-        let frames_needed = (span_db / MAX_LEVEL_CHANGE_DB_PER_SECOND
-            * f64::from(rate))
-        .ceil() as usize;
+        let frames_needed =
+            (span_db / MAX_LEVEL_CHANGE_DB_PER_SECOND * f64::from(rate)).ceil() as usize;
         let total_frames = frames_needed + rate_frames + 2;
         let expected_per_frame = per_frame_ratio(rate);
         for rising in [true, false] {
@@ -185,8 +182,8 @@ fn arrival_at_target_is_exact_and_stays() {
     let low_gain: f32 = 0.5;
     let high_gain: f32 = 1.0;
     let span_db = DB_PER_LINEAR_FACTOR * (f64::from(high_gain) / f64::from(low_gain)).log10();
-    let frames = ((span_db / MAX_LEVEL_CHANGE_DB_PER_SECOND + 1.0) * f64::from(rate)).ceil()
-        as usize;
+    let frames =
+        ((span_db / MAX_LEVEL_CHANGE_DB_PER_SECOND + 1.0) * f64::from(rate)).ceil() as usize;
     for rising in [true, false] {
         let start_gain = if rising { low_gain } else { high_gain };
         let target_gain = if rising { high_gain } else { low_gain };
@@ -567,10 +564,9 @@ fn back_from_a_settled_level_into_the_change() {
     let rate_frames = usize::try_from(rate).expect("rate fits usize");
     let start_gain: f32 = 0.5;
     let target_gain: f32 = 1.0;
-    let span_db = DB_PER_LINEAR_FACTOR
-        * (f64::from(target_gain) / f64::from(start_gain)).log10();
-    let frames_to_target = (span_db / MAX_LEVEL_CHANGE_DB_PER_SECOND * f64::from(rate))
-        .ceil() as usize;
+    let span_db = DB_PER_LINEAR_FACTOR * (f64::from(target_gain) / f64::from(start_gain)).log10();
+    let frames_to_target =
+        (span_db / MAX_LEVEL_CHANGE_DB_PER_SECOND * f64::from(rate)).ceil() as usize;
     let plateau_frames = rate_frames * 2;
     let total_frames = frames_to_target + plateau_frames;
     let mut change = LateGainChange::new(rate, 1, start_gain);
@@ -588,8 +584,7 @@ fn back_from_a_settled_level_into_the_change() {
     let deeper_rewind = (rate_frames * 2) as u64;
     change.rewind_frames(deeper_rewind);
     let remaining = total_frames - (short_rewind + deeper_rewind) as usize;
-    let expected = f64::from(start_gain)
-        * per_frame_ratio(rate).powf(remaining as f64);
+    let expected = f64::from(start_gain) * per_frame_ratio(rate).powf(remaining as f64);
     let actual = f64::from(change.current_gain());
     assert!(
         actual > f64::from(start_gain) && actual < f64::from(target_gain),
@@ -726,7 +721,10 @@ fn back_counts_frames_for_mono_and_stereo_alike() {
     stereo.process(&mut stereo_samples, 1.0);
     mono.rewind_frames(rewound);
     stereo.rewind_frames(rewound);
-    assert_eq!(mono.current_gain().to_bits(), stereo.current_gain().to_bits());
+    assert_eq!(
+        mono.current_gain().to_bits(),
+        stereo.current_gain().to_bits()
+    );
     assert!(mono.current_gain() < 1.0 && mono.current_gain() > 0.5);
     let mut mono_one = [1.0_f32];
     let mut stereo_one = [1.0_f32, -2.0_f32];

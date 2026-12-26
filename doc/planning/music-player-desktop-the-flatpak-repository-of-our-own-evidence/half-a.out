@@ -1,0 +1,4 @@
++ sudo --non-interactive --user=consumer --set-home -- env HOME=/home/consumer XDG_RUNTIME_DIR=/home/consumer/runtime XDG_DATA_HOME=/home/consumer/.local/share XDG_CACHE_HOME=/home/consumer/.cache XDG_CONFIG_HOME=/home/consumer/.config flatpak update --user --noninteractive
+F: Warning: Treating remote fetch error as non-fatal since app/dev.monochromatic.musicplayer/x86_64/stable is already installed: No such ref 'app/dev.monochromatic.musicplayer/x86_64/stable' in remote music-player
+
+Nothing to do.

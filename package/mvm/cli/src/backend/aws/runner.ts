@@ -55,9 +55,11 @@ const inLine = createCallLine(availableParallelism(),);
 async function printedByAws({
   args,
   region,
+  signal,
 }: {
   readonly args: readonly string[];
   readonly region: string;
+  readonly signal?: AbortSignal;
 },): Promise<{
   readonly printed: string;
   readonly what: string;
@@ -99,6 +101,7 @@ async function printedByAws({
       deadlineMs,
       env: awsCallEnvironment(),
       remedy: AWS_REMEDY,
+      ...((signal === undefined) ? {} : { signal, }),
     },);
   },);
   if (answer.timedOut) {
@@ -144,9 +147,11 @@ async function printedByAws({
 export async function runAws({
   args,
   region,
+  signal,
 }: {
   readonly args: readonly string[];
   readonly region: string;
+  readonly signal?: AbortSignal;
 },): Promise<unknown> {
   /**
    What the command printed.
@@ -157,6 +162,7 @@ export async function runAws({
   } = await printedByAws({
     args,
     region,
+    ...((signal === undefined) ? {} : { signal, }),
   },);
   try {
     /**
@@ -192,12 +198,15 @@ export async function runAws({
 export async function tellAws({
   args,
   region,
+  signal,
 }: {
   readonly args: readonly string[];
   readonly region: string;
+  readonly signal?: AbortSignal;
 },): Promise<void> {
   await printedByAws({
     args,
     region,
+    ...((signal === undefined) ? {} : { signal, }),
   },);
 }

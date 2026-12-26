@@ -158,6 +158,7 @@ export async function decideBrowserTestsCheck({
               ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
             },)),
           },),
+          rootInputsShared: true,
           ...(await rootBuildOfRange({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),

@@ -306,9 +306,7 @@ impl TruePeakService {
             });
             self.shared.wake.notify_one();
         }
-        return reply_rx
-            .recv()
-            .unwrap_or(SelectedOpenState::Locked);
+        return reply_rx.recv().unwrap_or(SelectedOpenState::Locked);
     }
 
     /// Block the calling worker until the cache unlocks or the keystore settles locked.

@@ -251,7 +251,7 @@ fn a_sealed_selection_opens_from_the_keystore_and_loads_at_its_position() {
     wait_for_restore(&mut controller);
     wait_for_sealed_selection(&mut controller);
     assert_eq!(controller.queue.current_path(), Some(&saved));
-    assert!(!controller.playing);
+    assert!(!controller.audio.is_playing());
     assert!((controller.audible_secs() - 0.2).abs() < 0.05);
     let updates: Vec<String> = log.try_iter().collect();
     assert!(
@@ -281,7 +281,7 @@ fn the_page_listed_first_is_placed_back_in_walk_order_for_the_queue() {
     wait_for_restore(&mut controller);
     assert_eq!(controller.queue.tracks(), &[a, m, saved.clone()]);
     assert_eq!(controller.queue.current_path(), Some(&saved));
-    assert!(!controller.playing);
+    assert!(!controller.audio.is_playing());
     assert!((controller.audible_secs() - 0.2).abs() < 0.05);
     drop(controller);
     let _ = std::fs::remove_dir_all(&root);
@@ -333,7 +333,7 @@ fn without_a_keystore_the_saved_track_is_loaded_before_the_walk_ends() {
     wait_for_restore(&mut controller);
     assert_eq!(controller.queue.current_path(), Some(&saved));
     assert_eq!(controller.queue.tracks().len(), 2);
-    assert!(!controller.playing);
+    assert!(!controller.audio.is_playing());
     assert!((controller.audible_secs() - 0.2).abs() < 0.05);
     drop(controller);
     let _ = std::fs::remove_dir_all(&root);

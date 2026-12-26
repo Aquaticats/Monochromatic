@@ -69,37 +69,6 @@ mod bench;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod decode;
-/// Closing every file this process holds on a card or drive that is about to be taken away.
-#[cfg(any(target_os = "android", test))]
-mod files_on_a_leaving_volume;
-/// Takes the interrupt of the volume service before it ends the process.
-/// Also compiled for the tests on Linux,
-/// which raise the signal in a process of their own.
-#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
-mod interrupt_from_volume_service;
-/// The entries Kotlin calls for that.
-/// Compiled for every system,
-/// so a JVM test finds them;
-/// only Android's take anything.
-mod interrupt_from_volume_service_jni;
-/// A track read into memory ahead of its decoder,
-/// so its file can be closed.
-#[cfg(any(target_os = "android", test))]
-mod read_ahead;
-/// Finding the held file of a second open of the same file,
-/// and the probe inputs it gives.
-#[cfg(any(target_os = "android", test))]
-mod read_ahead_held_file;
-/// Both measuring jobs' reads go behind what is heard,
-/// one at a time.
-#[cfg(any(target_os = "android", test))]
-mod measuring_reads_take_turns;
-/// The entry Kotlin calls for that.
-#[cfg(target_os = "android")]
-mod measuring_reads_take_turns_jni;
-/// The entry Kotlin calls for that.
-#[cfg(target_os = "android")]
-mod files_on_a_leaving_volume_jni;
 /// What:
 ///      `mod engine;` declares the `engine` child module,
 ///  compiled from `engine.rs`.
@@ -136,6 +105,11 @@ mod engine;
 /// ```
 #[cfg(target_os = "android")]
 mod engine_jni;
+/// The entries Kotlin calls to read the next track ahead.
+/// Compiled for the tests on the host too,
+/// so their signatures are checked there.
+#[cfg(any(target_os = "android", test))]
+mod engine_jni_read_ahead;
 /// What:
 ///     `mod engine_jni_read_stopped;` adds the file of that name to the crate,
 ///     on Android only (`#[cfg(...)]`).
@@ -149,27 +123,50 @@ mod engine_jni;
 /// ```
 #[cfg(target_os = "android")]
 mod engine_jni_read_stopped;
-/// The entries Kotlin calls to read the next track ahead.
-/// Compiled for the tests on the host too,
-/// so their signatures are checked there.
+/// Closing every file this process holds on a card or drive that is about to be taken away.
 #[cfg(any(target_os = "android", test))]
-mod engine_jni_read_ahead;
+mod files_on_a_leaving_volume;
+/// The entry Kotlin calls for that.
+#[cfg(target_os = "android")]
+mod files_on_a_leaving_volume_jni;
+/// Takes the interrupt of the volume service before it ends the process.
+/// Also compiled for the tests on Linux,
+/// which raise the signal in a process of their own.
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+mod interrupt_from_volume_service;
+/// The entries Kotlin calls for that.
+/// Compiled for every system,
+/// so a JVM test finds them;
+/// only Android's take anything.
+mod interrupt_from_volume_service_jni;
+/// Both measuring jobs' reads go behind what is heard,
+/// one at a time.
+#[cfg(any(target_os = "android", test))]
+mod measuring_reads_take_turns;
+/// The entry Kotlin calls for that.
+#[cfg(target_os = "android")]
+mod measuring_reads_take_turns_jni;
+/// A track read into memory ahead of its decoder,
+/// so its file can be closed.
+#[cfg(any(target_os = "android", test))]
+mod read_ahead;
+/// Finding the held file of a second open of the same file,
+/// and the probe inputs it gives.
+#[cfg(any(target_os = "android", test))]
+mod read_ahead_held_file;
 
-/// The paired-text library uses the caller's live Compose text measurements.
-mod heading_jni;
 /// What:
-///      `mod keystore_notice_decider_jni;` declares the JNI entries that hold
-///           one shared `KeystoreNoticeDecider` for Kotlin and carry its events
-///           and decisions as small integers.
+///      `mod cache_budget_jni;` declares the JNI export answering the automatic and largest memory-limit MB sizes.
+///  It compiles on host too so the Robolectric suite checks the same Kotlin sizes call the device uses.
 /// Why:
-///       The broken-keystore notice rule lives in `truepeak-core` and the Android app asks it through these entries;
-///      the module is compiled on the host too so Robolectric unit tests can drive the same decider with a test clock.
+///       Settings needs the limit range without a cache service,
+///      and the memory rule stays in the shared core.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as keystoreNoticeDeciderJni from "./keystore_notice_decider_jni";
+/// import * as cacheBudgetJni from "./cache_budget_jni";
 /// ```
-mod keystore_notice_decider_jni;
+mod cache_budget_jni;
 /// What:
 ///      `mod engine_worker;` declares the `engine_worker` child module
 ///           (`engine_worker.rs`),
@@ -213,9 +210,6 @@ mod engine_worker_gain_order;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod engine_worker_late_gain;
-/// Whether an opened file is one the engine can start (`opening_probe.rs`).
-#[cfg(any(target_os = "android", test))]
-mod opening_probe;
 /// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.
@@ -245,40 +239,8 @@ mod error;
 /// ```
 #[cfg(target_os = "android")]
 mod fingerprint;
-/// What:
-///      `mod cache_budget_jni;` declares the JNI export answering the automatic and largest memory-limit MB sizes.
-///  It compiles on host too so the Robolectric suite checks the same Kotlin sizes call the device uses.
-/// Why:
-///       Settings needs the limit range without a cache service,
-///      and the memory rule stays in the shared core.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as cacheBudgetJni from "./cache_budget_jni";
-/// ```
-mod cache_budget_jni;
-/// Host tests of the Android folder traits over an in-memory stand-in.
-#[cfg(test)]
-mod music_folder_cache_tests;
-/// What an answer of the music folder carries,
-/// counted.
-#[cfg(test)]
-mod music_folder_answer_size_tests;
-/// Host test of the write the owner makes while measuring runs.
-#[cfg(test)]
-mod music_folder_writes_while_measuring_tests;
-/// Android cache-folder and app-folder trait implementations over low-level provider operations.
-mod music_folder_cache_folders;
-/// JNI bridge from those traits to Kotlin's MusicFolderCache.
-#[cfg(any(target_os = "android", test))]
-mod music_folder_cache_jni;
-/// JNI store that runs every Kotlin folder call on its dedicated provider thread.
-#[cfg(any(target_os = "android", test))]
-mod music_folder_cache_jni_store;
-/// Kotlin descriptor calls of the Android folder bridge,
-/// plus its note and writer-number calls.
-#[cfg(any(target_os = "android", test))]
-mod music_folder_cache_jni_calls;
+/// The paired-text library uses the caller's live Compose text measurements.
+mod heading_jni;
 /// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
 /// Why:
@@ -290,6 +252,44 @@ mod music_folder_cache_jni_calls;
 /// import * as jniCall from "./jni_call";
 /// ```
 mod jni_call;
+/// What:
+///      `mod keystore_notice_decider_jni;` declares the JNI entries that hold
+///           one shared `KeystoreNoticeDecider` for Kotlin and carry its events
+///           and decisions as small integers.
+/// Why:
+///       The broken-keystore notice rule lives in `truepeak-core` and the Android app asks it through these entries;
+///      the module is compiled on the host too so Robolectric unit tests can drive the same decider with a test clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as keystoreNoticeDeciderJni from "./keystore_notice_decider_jni";
+/// ```
+mod keystore_notice_decider_jni;
+/// What an answer of the music folder carries,
+/// counted.
+#[cfg(test)]
+mod music_folder_answer_size_tests;
+/// Android cache-folder and app-folder trait implementations over low-level provider operations.
+mod music_folder_cache_folders;
+/// JNI bridge from those traits to Kotlin's MusicFolderCache.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni;
+/// Kotlin descriptor calls of the Android folder bridge,
+/// plus its note and writer-number calls.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni_calls;
+/// JNI store that runs every Kotlin folder call on its dedicated provider thread.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni_store;
+/// Host tests of the Android folder traits over an in-memory stand-in.
+#[cfg(test)]
+mod music_folder_cache_tests;
+/// Host test of the write the owner makes while measuring runs.
+#[cfg(test)]
+mod music_folder_writes_while_measuring_tests;
+/// Whether an opened file is one the engine can start (`opening_probe.rs`).
+#[cfg(any(target_os = "android", test))]
+mod opening_probe;
 
 /// The check that no test of this crate is left out of the host's test run.
 #[cfg(test)]
@@ -306,17 +306,6 @@ mod every_test_in_the_sources_runs_on_the_host_tests;
 #[cfg(test)]
 mod kotlin_methods_kept_in_release_tests;
 /// What:
-///      `mod service_memory_limit;` declares the whole-MB memory limit to byte budget conversion.
-///  It compiles on host too because the sizes JNI export and host tests use the same rule.
-/// Why:
-///       Service creation and the actor's limit message must split the chosen cap with one calculation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as serviceMemoryLimit from "./service_memory_limit";
-/// ```
-mod service_memory_limit;
-/// What:
 ///      `mod logging;` declares the logcat subscriber submodule (the sibling file `logging.rs`).
 ///  It installs the `tracing` -> Android logcat sink once,
 ///  guarded by a `OnceLock`,
@@ -331,6 +320,30 @@ mod service_memory_limit;
 /// ```
 #[cfg(target_os = "android")]
 mod logging;
+/// JNI entries over the Android music-folder library worker.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_jni;
+/// Conversion of one worker event into the Kotlin result object.
+mod music_folder_jni_event_result;
+/// The answers of a music-folder owner and the queue its reader waits on.
+mod music_folder_library_events;
+/// The requests a music-folder owner serves.
+mod music_folder_library_requests;
+/// Worker thread owning the Android music-folder library.
+mod music_folder_library_worker;
+/// Opening and look answers filtered into the opened folder's view.
+mod music_folder_library_worker_views;
+/// The JNI entries that measure a track for a folder that keeps its own levels.
+#[cfg(target_os = "android")]
+mod music_folder_measure_jni;
+/// The claim that keeps one cache folder to one owner.
+mod music_folder_one_owner_per_folder;
+/// The owners Kotlin names by number.
+mod music_folder_owners_by_handle;
+/// Path translation between the opened folder and the cache root.
+mod music_folder_paths;
+/// The JNI entries for measured levels and the listening place.
+mod music_folder_write_jni;
 /// What:
 ///      `mod opus;` declares a LOCAL child module named `opus` (`opus.rs`),
 ///           our own Opus glue.
@@ -386,6 +399,74 @@ mod peak_cache;
 #[cfg(any(target_os = "android", test))]
 mod service;
 /// What:
+///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
+///  It holds the encrypted cache library,
+///  the dirty read-your-writes overlay and the debounced save methods the actor thread runs.
+/// Why:
+///       Splitting the actor state out of `service.rs` keeps that file under the code-line budget (MXL);
+///  the handle queues work for this state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceActor from "./service_actor";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod service_actor;
+/// Music-folder level recording on the cache actor.
+#[cfg(any(target_os = "android", test))]
+mod service_actor_music_folder;
+/// What:
+///      `mod service_folder_locks_jni;` declares the JNI entry that hands a finished folder's files
+///      to the cache actor for an early time-lock attempt during the library listing.
+/// Why:
+///       Kotlin reports each finished folder without waiting,
+///      and the entry lives beside the other service entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceFolderLocksJni from "./service_folder_locks_jni";
+/// ```
+#[cfg(target_os = "android")]
+mod service_folder_locks_jni;
+/// JNI entries for the in-memory gain table:
+/// one-track answers and the startable address message.
+#[cfg(target_os = "android")]
+mod service_gain_table_jni;
+/// What:
+///      `mod service_jni;` declares the true-peak service's JNI entry points (`service_jni.rs`).
+///  It holds `nativeTruePeakServiceCreate`/`Release` and the selected-track sealing entries;
+///  the metadata and resolve helpers live in `service_jni_support.rs`.
+///  `mod NAME;` pulls that file in as a private child module;
+///  the entries are still exported from the `.so`,
+///  because `#[unsafe(no_mangle)]` keeps each symbol's name regardless of the module's visibility.
+/// Why:
+///       Those entries were split out of `service.rs` to keep it under the per-file code-line budget (MXL);
+///  nothing here calls them,
+///  the JVM finds them by symbol name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./service_jni"; // its exports register themselves
+/// ```
+#[cfg(target_os = "android")]
+mod service_jni;
+/// What:
+///      `mod service_jni_support;` declares the shared helpers for the service JNI entries
+///           (`service_jni_support.rs`).
+///  It adapts a borrowed Android file descriptor to `ReadAt`,
+///  reads JNI metadata into a cache entry and resolves one track's gain.
+/// Why:
+///       Both `service_jni.rs` and `peak_cache.rs` need the same metadata and content-ID helpers;
+///  splitting them out keeps each entry file under the code-line budget (MXL).
+///       The host tests also drive its probe-input helper over an open file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceJniSupport from "./service_jni_support";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod service_jni_support;
+/// What:
 ///      `mod service_keystore;` declares the Android quiet keystore source and worker answer types.
 /// Why:
 ///      the actor schedules keystore calls on worker threads and receives their answers through this type.
@@ -407,94 +488,20 @@ mod service_keystore;
 /// ```
 #[cfg(target_os = "android")]
 mod service_keystore_jni;
-/// Music-folder level recording on the cache actor.
-#[cfg(any(target_os = "android", test))]
-mod service_actor_music_folder;
-/// Worker thread owning the Android music-folder library.
-mod music_folder_library_worker;
-/// The answers of a music-folder owner and the queue its reader waits on.
-mod music_folder_library_events;
-/// The requests a music-folder owner serves.
-mod music_folder_library_requests;
-/// The claim that keeps one cache folder to one owner.
-mod music_folder_one_owner_per_folder;
-/// The owners Kotlin names by number.
-mod music_folder_owners_by_handle;
-/// The JNI entries for measured levels and the listening place.
-mod music_folder_write_jni;
-/// The JNI entries that measure a track for a folder that keeps its own levels.
+/// What:
+///      `mod service_memory_limit;` declares the whole-MB memory limit to byte budget conversion.
+///  It compiles on host too because the sizes JNI export and host tests use the same rule.
+/// Why:
+///       Service creation and the actor's limit message must split the chosen cap with one calculation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceMemoryLimit from "./service_memory_limit";
+/// ```
+mod service_memory_limit;
+/// JNI entry that reads one page's cached true peaks for the screen.
 #[cfg(target_os = "android")]
-mod music_folder_measure_jni;
-/// Opening and look answers filtered into the opened folder's view.
-mod music_folder_library_worker_views;
-/// JNI entries over the Android music-folder library worker.
-#[cfg(any(target_os = "android", test))]
-mod music_folder_jni;
-/// Conversion of one worker event into the Kotlin result object.
-mod music_folder_jni_event_result;
-/// Path translation between the opened folder and the cache root.
-mod music_folder_paths;
-/// What:
-///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
-///  It holds the encrypted cache library,
-///  the dirty read-your-writes overlay and the debounced save methods the actor thread runs.
-/// Why:
-///       Splitting the actor state out of `service.rs` keeps that file under the code-line budget (MXL);
-///  the handle queues work for this state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as serviceActor from "./service_actor";
-/// ```
-#[cfg(any(target_os = "android", test))]
-mod service_actor;
-/// What:
-///      `mod service_jni;` declares the true-peak service's JNI entry points (`service_jni.rs`).
-///  It holds `nativeTruePeakServiceCreate`/`Release` and the selected-track sealing entries;
-///  the metadata and resolve helpers live in `service_jni_support.rs`.
-///  `mod NAME;` pulls that file in as a private child module;
-///  the entries are still exported from the `.so`,
-///  because `#[unsafe(no_mangle)]` keeps each symbol's name regardless of the module's visibility.
-/// Why:
-///       Those entries were split out of `service.rs` to keep it under the per-file code-line budget (MXL);
-///  nothing here calls them,
-///  the JVM finds them by symbol name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import "./service_jni"; // its exports register themselves
-/// ```
-#[cfg(target_os = "android")]
-mod service_jni;
-/// What:
-///      `mod service_folder_locks_jni;` declares the JNI entry that hands a finished folder's files
-///      to the cache actor for an early time-lock attempt during the library listing.
-/// Why:
-///       Kotlin reports each finished folder without waiting,
-///      and the entry lives beside the other service entries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as serviceFolderLocksJni from "./service_folder_locks_jni";
-/// ```
-#[cfg(target_os = "android")]
-mod service_folder_locks_jni;
-/// What:
-///      `mod service_jni_support;` declares the shared helpers for the service JNI entries
-///           (`service_jni_support.rs`).
-///  It adapts a borrowed Android file descriptor to `ReadAt`,
-///  reads JNI metadata into a cache entry and resolves one track's gain.
-/// Why:
-///       Both `service_jni.rs` and `peak_cache.rs` need the same metadata and content-ID helpers;
-///  splitting them out keeps each entry file under the code-line budget (MXL).
-///       The host tests also drive its probe-input helper over an open file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as serviceJniSupport from "./service_jni_support";
-/// ```
-#[cfg(any(target_os = "android", test))]
-mod service_jni_support;
+mod service_page_jni;
 /// What:
 ///      `mod service_run;` declares the actor thread's event loop (the sibling file `service_run.rs`).
 ///  It opens the cache library,
@@ -508,19 +515,12 @@ mod service_jni_support;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod service_run;
-/// Android view metadata and descriptor-backed Opus content reads for locks.
-#[cfg(any(target_os = "android", test))]
-mod service_views;
 /// JNI entries that register an Android view and finish its lookups.
 #[cfg(target_os = "android")]
 mod service_view_jni;
-/// JNI entry that reads one page's cached true peaks for the screen.
-#[cfg(target_os = "android")]
-mod service_page_jni;
-/// JNI entries for the in-memory gain table:
-/// one-track answers and the startable address message.
-#[cfg(target_os = "android")]
-mod service_gain_table_jni;
+/// Android view metadata and descriptor-backed Opus content reads for locks.
+#[cfg(any(target_os = "android", test))]
+mod service_views;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter,
@@ -554,7 +554,13 @@ mod truepeak;
 /// // No module-wide suppression exists; the equivalent is a single generated file whose
 /// // compiler configuration is loosened, separate from the hand-written source files.
 /// ```
-#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]
+#[allow(
+    unsafe_op_in_unsafe_fn,
+    clippy::all,
+    clippy::pedantic,
+    clippy::restriction,
+    clippy::nursery
+)]
 mod uniffi_scaffolding {
     // What:     `include!(concat!(env!("OUT_DIR"), "/uniffi_bindgen_kotlin_jni.uniffi.rs"))`
     //           pastes the generated Rust text at this point at compile time.
@@ -568,7 +574,10 @@ mod uniffi_scaffolding {
     // ```ts
     // // At build time, import the generated file the build script wrote to a temp directory.
     // ```
-    include!(concat!(env!("OUT_DIR"), "/uniffi_bindgen_kotlin_jni.uniffi.rs"));
+    include!(concat!(
+        env!("OUT_DIR"),
+        "/uniffi_bindgen_kotlin_jni.uniffi.rs"
+    ));
 }
 
 /// What:
@@ -1132,7 +1141,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDec
 ///       Production `nativeMeasureTruePeak` needs a real encoded file + a `content://` descriptor,
 ///  so an instrumented test cannot assert a KNOWN golden peak through it.
 ///  This entry lets the on-device test feed a synthetic signal with a known inter-sample peak and verify the SAME
-///           `TruePeakMeter` + `catmull_rom` path on the real arm64 target.
+///           `TruePeakMeter` polyphase-filter path on the real arm64 target.
 ///  It is exercised ONLY by `NativeBridgeTest`,
 ///  never by production Kotlin.
 /// Gotcha:

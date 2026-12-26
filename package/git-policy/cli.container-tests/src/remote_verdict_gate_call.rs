@@ -237,6 +237,9 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
         machine.push_the_gate_snapshot(chosen, backend, call.root.as_path())?;
     }
     let fetched_commit = prepared_source.fetched_commit();
+    // The program built here is copied to the machine while the second machine is still being made.
+    let delivery: Option<ProgramDelivery> = building
+        .map(|running| return deliver_the_program(machine, chosen, backend, running, console));
     // A second machine that cannot be had leaves the checks where they were.
     let had: Option<ChecksMachineHad> = checks
         .as_mut()
@@ -257,8 +260,6 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
         let (_end, may_bill) = wait_for_the_checks_call(machine, beside, backend, console);
         left_standing = may_bill;
     }
-    let delivery: Option<ProgramDelivery> = building
-        .map(|running| return deliver_the_program(machine, chosen, backend, running, console));
     let ready_program: Option<&str> = delivery
         .as_ref()
         .and_then(|delivered| return delivered.guest_path.as_deref());
