@@ -202,6 +202,10 @@ export type PlanInput = {
   readonly lintedFolders?: ReadonlySet<string>;
   readonly oxlintSample?: SampleProfile;
   /**
+   The name of the runner the plan runs on, by which a Rust check may take a Namespace machine; without one none does.
+   */
+  readonly runnerName?: string;
+  /**
    For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
    a check without one keeps the file as a shared input.
    */
@@ -395,7 +399,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       decisions.push({
         ...decided,
         matrix: await planner.value
-          .matrixOf({ packages: decided.packages, },),
+          .matrixOf({
+            packages: decided.packages,
+            runnerName: input.runnerName ?? '',
+          },),
         ...(carry === '' ? {} : { carry, }),
       },);
       continue;

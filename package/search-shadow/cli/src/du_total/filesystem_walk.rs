@@ -160,24 +160,31 @@ fn allocated_bytes(metadata: &fs::Metadata) -> io::Result<u64> {
 /// Keeping it in a sibling keeps each file inside the crate's line bound.
 mod directory_walk;
 
-/// Re-exports the operand walk so the caller and the tests reach it through this module.
-pub(crate) use directory_walk::walk_operand;
+/// Re-exports the operand walk and the foreign-mount walk so the caller and the tests reach them through this module.
+pub(crate) use directory_walk::{
+    walk_foreign_mounts,
+    walk_operand,
+};
 
 /// What:
-/// `pub(crate) fn answer_for_filesystem_root(place, nested, one_file_system) -> io::Result<Total>` answers a folder
-/// that is already the root of a file system of its own without walking it.
+/// `pub(crate) fn answer_for_filesystem_root(place, nested, foreign, one_file_system, seen, whole_mounts) -> io::Result<Total>`
+/// answers a folder that is already the root of a countable file system without walking its own entries.
 /// Why:
-/// Its own file system's used bytes are its total,
-/// and any file system mounted below it contributes its own used bytes unless `-x` excludes it.
+/// Its own file system's used bytes and each countable nested file system's used bytes replace those trees' walks,
+/// while each foreign mount below is walked and its entries added unless `-x` excludes everything on another device.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function answerForFilesystemRoot(place: Place, nested: string[], oneFileSystem: boolean): Total { ... }
+/// export function answerForFilesystemRoot(place: Place, nested: string[], foreign: string[], oneFileSystem: boolean, seen: SeenObjects, wholeMounts: Set<string>): Total { ... }
 /// ```
 pub(crate) fn answer_for_filesystem_root(
     place: &Place,
     nested: &[PathBuf],
+    foreign: &[PathBuf],
     one_file_system: bool,
+    seen: &mut SeenObjects,
+    whole_mounts: &HashSet<PathBuf>,
+    covered_mounts: &HashSet<PathBuf>,
 ) -> io::Result<Total> {
     let root_used: u64 = used_bytes(&place.canonical)?;
     let mut total_bytes: u64 = root_used;
@@ -188,6 +195,7 @@ pub(crate) fn answer_for_filesystem_root(
         path: place.canonical.clone(),
         used_bytes: root_used,
     });
+    let mut walked_bytes: u64 = 0;
 
     if !one_file_system {
         for mount in nested {
@@ -205,10 +213,23 @@ pub(crate) fn answer_for_filesystem_root(
                 used_bytes: used,
             });
         }
+        if !foreign.is_empty() {
+            let foreign_total: Total = walk_foreign_mounts(
+                foreign,
+                one_file_system,
+                seen,
+                whole_mounts,
+                covered_mounts,
+                counted_devices,
+            )?;
+            total_bytes = add_bytes(total_bytes, foreign_total.total_bytes)?;
+            walked_bytes = foreign_total.walked_bytes;
+            filesystem_sources.extend(foreign_total.filesystem_sources);
+        }
     }
     return Ok(Total {
         total_bytes,
-        walked_bytes: 0,
+        walked_bytes,
         filesystem_sources,
     });
 }

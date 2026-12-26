@@ -18,6 +18,7 @@
 
 import { userInfo, } from 'node:os';
 
+import { allowUnprivilegedUserNamespaces, } from './allow-unprivileged-user-namespaces.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
@@ -61,15 +62,7 @@ async function prepareRunner(): Promise<void> {
   const libraries = needs.libraries
     .join(' ',);
   say(`This leg needs: user manager ${String(needs.userManager,)}, user namespaces ${String(needs.userNamespaces,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
-  if (needs.userNamespaces) await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'sysctl',
-      '--write',
-      'kernel.apparmor_restrict_unprivileged_userns=0',
-    ],
-    cwd: process.cwd(),
-  },);
+  if (needs.userNamespaces) await allowUnprivilegedUserNamespaces();
   if (needs.userManager) {
     await runProgramOrEnd({
       file: 'sudo',

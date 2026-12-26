@@ -65,6 +65,8 @@ struct WalkState<'a> {
     one_file_system: bool,
     /// Canonical mount points that are roots of whole file systems.
     whole_mounts: &'a HashSet<PathBuf>,
+    /// Canonical Btrfs subvolume mount points already covered by a counted top mount's `statvfs` answer.
+    covered_mounts: &'a HashSet<PathBuf>,
     /// Devices of nested file systems already added,
     /// so a second mount of the same file system is not double counted.
     counted_devices: HashSet<u64>,
@@ -121,10 +123,20 @@ fn walk_directory(
         let child_metadata: fs::Metadata = fs::symlink_metadata(&child)?;
         if child_metadata.is_dir() {
             if child_metadata.dev() != directory_device {
+                // What:     Under `-x` nothing on another device counts, whether its type is countable or foreign.
+                // Why:      The real `du -x` stays on the operand's own file system and never enters a nested mount.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (state.oneFileSystem) continue;
+                // ```
+                if state.one_file_system {
+                    continue;
+                }
                 // What:     A child on another device is either the root of a whole file system or a bind mount of a
                 //           subfolder.
                 // Why:      The whole reason the answer is fast is that this branch does not open a whole file system's
-                //           root; a bind mount's entries stay in the walk like any other folder.
+                //           root; a foreign mount's entries stay in the walk like any other folder.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -132,9 +144,18 @@ fn walk_directory(
                 // if (state.wholeMounts.has(canonicalChild)) { addUsedAndSkip(); } else { walkDirectory(child, child.dev); }
                 // ```
                 let canonical_child: PathBuf = fs::canonicalize(&child)?;
+                // What:     A subvolume mount of an already counted Btrfs file system is skipped completely.
+                // Why:      Its `statvfs` reports the whole file system again and walking it would count its tree twice.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (state.coveredMounts.has(canonicalChild)) continue;
+                // ```
+                if state.covered_mounts.contains(&canonical_child) {
+                    continue;
+                }
                 if state.whole_mounts.contains(&canonical_child) {
-                    if !state.one_file_system && state.counted_devices.insert(child_metadata.dev())
-                    {
+                    if state.counted_devices.insert(child_metadata.dev()) {
                         let used: u64 = used_bytes(&child)?;
                         state.filesystem_sources.push(FilesystemSource {
                             path: child,
@@ -165,7 +186,8 @@ fn walk_directory(
 /// What:
 /// `pub(crate) fn walk_operand(place, one_file_system, seen, whole_mounts) -> io::Result<Total>` answers a folder on its own
 /// file system's tree,
-/// adding the used bytes of every nested file-system root it meets instead of walking into it.
+/// adding the used bytes of every nested countable file-system root it meets instead of walking into it
+/// and walking the entries of every foreign mount below it.
 /// Why:
 /// A folder that is not itself a file-system root can hold one below it,
 /// so the walk of the small remaining part and the file system's count together answer in seconds.
@@ -179,18 +201,67 @@ pub(crate) fn walk_operand(
     one_file_system: bool,
     seen: &mut SeenObjects,
     whole_mounts: &HashSet<PathBuf>,
+    covered_mounts: &HashSet<PathBuf>,
 ) -> io::Result<Total> {
     let mut counted_devices: HashSet<u64> = HashSet::new();
     counted_devices.insert(place.device);
     let mut state: WalkState<'_> = WalkState {
         one_file_system,
         whole_mounts,
+        covered_mounts,
         counted_devices,
         seen,
         walked_bytes: 0,
         filesystem_sources: Vec::new(),
     };
     walk_directory(&place.canonical, place.device, &mut state)?;
+    let mut total_bytes: u64 = state.walked_bytes;
+    for source in &state.filesystem_sources {
+        total_bytes = add_bytes(total_bytes, source.used_bytes)?;
+    }
+    return Ok(Total {
+        total_bytes,
+        walked_bytes: state.walked_bytes,
+        filesystem_sources: state.filesystem_sources,
+    });
+}
+
+/// What:
+/// `pub(super) fn walk_foreign_mounts(mounts, one_file_system, seen, whole_mounts, counted_devices) -> io::Result<Total>`
+/// walks each foreign mount point below a root operand and counts the entries it finds there.
+/// Why:
+/// A root's `statvfs` count does not describe a foreign mount's merged or shared tree,
+/// so the root answer walks those mounts while still keeping the fast file-system count for its own file system and for
+/// countable nested mounts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function walkForeignMounts(mounts: string[], oneFileSystem: boolean, seen: SeenObjects, wholeMounts: Set<string>, countedDevices: Set<number>): Total { ... }
+/// ```
+pub(crate) fn walk_foreign_mounts(
+    mounts: &[PathBuf],
+    one_file_system: bool,
+    seen: &mut SeenObjects,
+    whole_mounts: &HashSet<PathBuf>,
+    covered_mounts: &HashSet<PathBuf>,
+    counted_devices: HashSet<u64>,
+) -> io::Result<Total> {
+    let mut state: WalkState<'_> = WalkState {
+        one_file_system,
+        whole_mounts,
+        covered_mounts,
+        counted_devices,
+        seen,
+        walked_bytes: 0,
+        filesystem_sources: Vec::new(),
+    };
+    for mount in mounts {
+        let metadata: fs::Metadata = fs::symlink_metadata(mount)?;
+        if !metadata.is_dir() {
+            continue;
+        }
+        walk_directory(mount, metadata.dev(), &mut state)?;
+    }
     let mut total_bytes: u64 = state.walked_bytes;
     for source in &state.filesystem_sources {
         total_bytes = add_bytes(total_bytes, source.used_bytes)?;

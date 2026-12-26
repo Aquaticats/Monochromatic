@@ -69,15 +69,6 @@ act on them for at least the next 24h."
 
 ## Still open
 
-- pnpm ([the report](https://github.com/pnpm/pnpm/issues/19361) and [the fix](https://github.com/pnpm/pnpm/pull/19362)):
-  on 2026-12-26 the maintainer rebased the branch,
-  added a test of their own and [rejected the one finding of a bot](https://github.com/pnpm/pnpm/pull/19362#issuecomment-8092927784),
-  because it came from the made-up reason in a unit test.
-  All checks pass;
-  the maintainer's approval is what is missing.
-  They also say that `release/11` keeps the old message.
-  Leave the branch `fix/no-save-refusal-names-young-packages` in `Aquaticat/pnpm` alone:
-  the maintainer has pushed to it.
 - Fixed by others,
   not merged yet:
   - [Open Code Review](https://github.com/alibaba/open-code-review/issues/2487) by [2488](https://github.com/alibaba/open-code-review/pull/2488),

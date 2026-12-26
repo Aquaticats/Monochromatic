@@ -18,10 +18,12 @@ import {
 } from './ci-push-checks-closure-package-times.data.ts';
 import {
   longestFirstShardFoldersOf,
+  namespaceMachineMatrix,
   shardCountOfWork,
   shardMatrixOf,
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
+import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The measured shard sizing
 
@@ -36,6 +38,14 @@ export const CLOSURE_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
  2026-12-25 took 156, 185 and 372 seconds, the longest of them preparing `package/terminal/app`.
  */
 export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
+
+/**
+ How many times faster one Namespace machine of 16 processors checks packages than the list of GitHub's measured times
+ says. Every package took 783 seconds on one of 32 on 2026-12-26 with nothing built before, and 356 with what the last run
+ built (run 51942160373), where the list sums to 2,659. One package is checked after another, so the further processors
+ were idle.
+ */
+export const CLOSURE_TIMES_FASTER_ON_NAMESPACE: number = 3;
 
 //endregion The measured shard sizing
 
@@ -245,6 +255,8 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
 
  @param packages - the plan's package list, or empty when nothing is selected
 
+ @param runnerName - the name of the runner the plan runs on, or empty for a GitHub machine
+
  @returns one JSON line holding the matrix's legs as an array
 
  @example
@@ -253,7 +265,18 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
  // '[{"shard":1,"shards":1}]'
  ```
  */
-export function closureShardMatrixOf({ packages, }: { readonly packages: string; },): string {
+export function closureShardMatrixOf({
+  packages,
+  runnerName = '',
+}: {
+  readonly packages: string;
+  readonly runnerName?: string;
+},): string {
+  if (takesNamespaceMachine({
+    estimatedMilliseconds: estimatedMillisecondsOf({ packages, },),
+    timesFaster: CLOSURE_TIMES_FASTER_ON_NAMESPACE,
+    runnerName,
+  },)) return namespaceMachineMatrix();
   return shardMatrixOf({ shards: closureShardCountOf({ packages, },), },);
 }
 

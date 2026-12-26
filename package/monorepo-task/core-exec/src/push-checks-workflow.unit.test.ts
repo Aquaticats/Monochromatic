@@ -126,6 +126,16 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
 ]);
 
 /**
+ The jobs whose machine the plan chooses, with the name of the cache volume each keeps on a Namespace machine. The last
+ step of such a job ends green there, because Namespace keeps the volume only of a green job.
+ */
+const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
+  ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust',],
+  ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint',],
+  ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests',],
+],);
+
+/**
  The checks that run on a runner their platform's label does not name, with the label each one declares.
 
  The two replaced host-evidence workflows disagreed on macOS and each job keeps what it ran: `readonly-semantic-bridge.yml`
@@ -1152,7 +1162,7 @@ await describe({
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'runs-on',
-            },),).toBe('ubuntu-latest',);
+            },).startsWith(`\${{ (matrix.namespace != true) && 'ubuntu-latest' || `,),).toBe(true,);
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'if',
@@ -1544,10 +1554,14 @@ await describe({
                */
               const expected = RUNNER_OF_CHECK.get(check.id,)
                 ?? RUNNER_OF_PLATFORM.get(check.platform,);
-              expect(valueOfKey({
+              /**
+               What the job's `runs-on` says, a label or a choice of two machines whose first is the platform's own.
+               */
+              const runsOn = valueOfKey({
                 lines: jobHeaderOf({ job: jobOf({ id: check.job, },), },),
                 key: 'runs-on',
-              },),).toBe(expected,);
+              },);
+              expect(machinesChosenBy(runsOn,)[0] ?? runsOn,).toBe(expected,);
             }
           },
         },),
@@ -2008,6 +2022,48 @@ await describe({
       ],
     },),
     //endregion The nested compositor's build cache
+    //region The jobs whose machine the plan chooses
+    describe({
+      name: 'the jobs whose machine the plan chooses',
+      children: [
+        it({
+          name: 'take a Namespace machine only when the matrix leg says so, prepare it before any other program, and keep a cache of their own',
+          fn: async () => {
+            for (const [id, tag,] of NAMESPACE_CACHE_TAG_OF_JOB) {
+              /**
+               The job.
+               */
+              const job = jobOf({ id, },);
+              /**
+               Its choice of machines.
+               */
+              const runsOn = valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'runs-on',
+              },);
+              expect(runsOn,).toContain('(matrix.namespace != true)',);
+              expect(machinesChosenBy(runsOn,)[1]?.startsWith('nscloud-',),).toBe(true,);
+              expect(runsOn,).toContain(`"${tag}"`,);
+              expect(stepsOf({ job, },)[1]?.fields.get('uses',),).toBe('./.github/actions/namespace-machine-setup',);
+            }
+          },
+        },),
+        it({
+          name: 'run every other job on a machine the matrix does not name',
+          fn: async () => {
+            for (const id of [QUICK_JOB, ...HEAVY_JOB_IDS,]) {
+              if (NAMESPACE_CACHE_TAG_OF_JOB.has(id,)) continue;
+              expect(valueOfKey({
+                lines: jobHeaderOf({ job: jobOf({ id, },), },),
+                key: 'runs-on',
+              },),).not
+                .toContain('matrix.namespace',);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The jobs whose machine the plan chooses
     //region The step that turns a job red
     describe({
       name: 'the last step of each job with a check',
@@ -2022,7 +2078,7 @@ await describe({
               const last = stepsOf({ job: jobOf({ id, },), },).at(-1,);
               expect(last?.fields.get('run',),).toBe(GATE_RUN,);
               expect(last?.fields.get('if',),).toBe(`\${{ !cancelled() }}`,);
-              expect(last?.fields.get('continue-on-error',),).toBeUndefined();
+              expect(last?.fields.get('continue-on-error',),).toBe(NAMESPACE_CACHE_TAG_OF_JOB.has(id,) ? `\${{ matrix.namespace == true }}` : undefined,);
               /**
                The step's whole text, which holds its environment block.
                */
