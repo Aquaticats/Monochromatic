@@ -85,7 +85,7 @@ const COMPLETIONS_URL_VARIABLE = 'CHAT_COMPLETIONS_URL';
 /**
  Made-up tasks the disposable database is seeded with before the page is timed.
  */
-export const MADE_UP_TASKS = [
+const MADE_UP_TASKS = [
   {
     title: 'Buy oat milk',
     description: 'Pick up milk on the way home',
