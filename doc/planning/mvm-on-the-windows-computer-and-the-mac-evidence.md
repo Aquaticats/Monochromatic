@@ -2262,6 +2262,88 @@ folder and the sandbox were gone,
 and no mvm-* scheduled task remained.
 The winapp installation stays for the later tasks.
 
+## Screenshot and network none on the Mac, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run through `node package/mvm/cli/src/cli.ts` on the Mac with the worktree's own source,
+one machine at a time;
+all attempts were destroyed and nothing of ours remained under `/Volumes/MacData/mvm`.
+
+### What each kind can do
+
+- **Windows for Arm:**
+  `mvm --backend utm screenshot <name> <file>` asks QEMU's monitor socket in the attempt folder for `screendump`,
+  receives a P6 PPM without any window,
+  has the Mac's `sips -s format png` turn it into PNG beside it,
+  checks the PNG's signature and end chunk,
+  and removes both files from the Mac afterwards;
+  it refuses a missing socket,
+  QEMU's `Display output is not active.` or a sips failure (quoting what sips said) without writing a file,
+  and saves an all-black frame like any other.
+  On the real run,
+  QEMU wrote a 1024x768 P6 PPM (2359312 bytes,
+  header `P6\n1024 768\n255\n`),
+  `sips -s format png` exited 0 with a 703766-byte PNG,
+  `sips -g pixelWidth -g pixelHeight` reported 1024 x 768 matching the PPM header,
+  and the retrieved picture (viewed) showed the Windows desktop with taskbar and icons.
+  Asked for `-f png` before the file name,
+  QEMU's monitor answered `invalid char '/' in expression` (help lists `screendump filename [-f format]` and says only png and ppm are supported);
+  UTM's QEMU is built without PNG support,
+  hence the sips step.
+  The earlier create of `wscreen1` took 34.0 s,
+  its screenshot 1.27 s (1014032 bytes before this change),
+  and its destroy 10.9 s.
+  `--network none` is not made yet:
+  adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
+  which came up in Automatic Repair ("Diagnosing your PC") on two runs,
+  while the unchanged starter booted the desktop in 34 s;
+  QEMU's monitor carries only screen,
+  keys and power-off,
+  not commands or files.
+- **Linux:**
+  a copy runs on UTM's Apple backend (`Backend Apple` in its `config.plist`,
+  no QEMU process and no QEMU monitor socket),
+  `utmctl exec` and `utmctl file push` answer `Operation not supported by the backend.`,
+  and the bundle's `Serial` is only a PTY.
+  `--network none` and `screenshot` are refused with that reason;
+  mvm does not make them yet for this kind.
+  The real create of `lprobe` took 32.9 s (including key generation),
+  its refusal wrote no file,
+  and its destroy took 2.9 s.
+- **macOS:**
+  Virtualization.framework exposes the screen only through a `VZVirtualMachineView` window (`VZVirtualMachineView.h`),
+  the helper opens no window and the framework has no pixel readback call;
+  the trial's guest `screencapture` also failed.
+  `--network none` is not made yet:
+  Virtualization.framework offers a virtio socket device (`VZVirtioSocketDevice`) that something in the guest would have to answer,
+  and no such helper runs in macOS;
+  `screenshot` is not taken yet:
+  mvm's helper opens no window and the framework shows a screen in a `VZVirtualMachineView` (`VZVirtualMachineView.h`),
+  with no pixel readback call;
+  the trial's guest `screencapture` also failed;
+  the refusal wrote no file.
+
+### Hold left by a dead maker and macOS timing, 2026-12-26
+
+- A cut-off macOS create left `hold.json` on the Mac for pid 281246 of this
+  computer,
+  which was gone.
+  The next Linux `create` (`lhold`) took the hold over
+  without waiting:
+  create 33.1 s,
+  `destroy` 3.2 s,
+  `list` printed `no VMs found`,
+  and `/Volumes/MacData/mvm/hold.json` was gone afterwards.
+  `host-hold.ts`
+  already reclaims a hold whose holder is dead.
+- A macOS create with the default 4 GiB memory took 31.0 s (`mslow`),
+  and its
+  `destroy` took 12.4 s;
+  the kept record of 2026-12-26 00:09:51 was 20 s.
+  The
+  earlier 2 GiB attempt hit the command's own 120 s timeout and was not
+  reproduced at the default size.
 ## The Windows base under Hyper-V on the real computer, 2026-12-26
 
 **Written by Claude**,

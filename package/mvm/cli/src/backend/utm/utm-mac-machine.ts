@@ -144,7 +144,7 @@ export async function createMacMachine({
 },): Promise<CreatedMachine> {
   validateName(name,);
   if (network === 'none') {
-    throw new Error(`the utm backend cannot make a ${kind} machine with --network none: removing its network device removes SSH, and no serial agent exists yet`,);
+    throw new Error(`the utm backend does not make a ${kind} machine with --network none yet: ${(kind === 'macos') ? 'its helper gives Apple\'s Virtualization framework the network device, and VZVirtualMachineConfiguration offers a virtio socket device (VZVirtioSocketDevice, header VZVirtioSocketDevice.h) that needs something running in the guest to answer, which no helper does in macOS, so without the network device nothing here can run a command or copy a file inside it' : 'adding UTM\'s own virtio-serial guest-agent device (virtserialport name org.qemu.guest_agent.0) to the QEMU starter broke the start of a fresh copy of the kept Windows base, which came up in Automatic Repair ("Diagnosing your PC") on two runs on 2026-12-26, while the unchanged starter booted the desktop in 34 s; QEMU\'s monitor alone carries only the screen, keys and power-off, not commands or files'}; no machine was made`,);
   }
   /**
    Size checked against the Mac's limits.

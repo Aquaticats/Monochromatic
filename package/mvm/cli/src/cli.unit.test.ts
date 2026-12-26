@@ -13,6 +13,7 @@ import {
   mkdtemp,
   mkdtempDisposable,
   symlink,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -381,6 +382,24 @@ await describe({
       },
     },),
 
+    it({
+      name: 'passes --network none to the utm backend so its own per-kind reason is printed',
+      fn: async () => {
+        const folder = await mkdtemp(join(scratchRoot(), 'mvm-utm-hosts-',),);
+        const hosts = join(folder, 'hosts.jsonc',);
+        await writeFile(hosts, JSON.stringify({ hosts: { m1: { backends: ['utm',], }, }, },),);
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'utm', '--host', 'm1', 'create', '--network', 'none', 'quiet-01',],
+          env: {
+            ...NO_BACKEND_ENV,
+            MVM_HOSTS_FILE: hosts,
+          },
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('does not make a Linux machine with --network none',);
+        expect(result.stderr,).not.toContain('--backend libvirt',);
+      },
+    },),
     it({
       name: 'lets --network none reach the hyper-v backend instead of refusing it as a rented machine',
       fn: async () => {

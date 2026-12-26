@@ -184,6 +184,7 @@ async function dispatch(): Promise<void> {
   },);
   if ((kind !== 'libvirt')
     && (kind !== AUTO_BACKEND_KIND)
+    && (kind !== 'utm')
     && (kind !== 'hyper-v')
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({

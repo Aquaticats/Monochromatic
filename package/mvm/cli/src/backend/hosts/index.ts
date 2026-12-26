@@ -136,6 +136,8 @@ export {
   type HostBackendOperations,
 } from './host-backend.ts';
 
+export { isWholePng, } from './whole-png.ts';
+
 /**
  The Hyper-V host backend.
  */

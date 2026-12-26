@@ -305,8 +305,15 @@ and removing the attempt folder only after the helper process is gone.
 
 Apple allows at most two macOS machines at a time on a Mac.
 A macOS machine takes at most 4 processors and 6 GiB of memory;
-`--network none` is refused,
-because it removes SSH and no serial agent exists yet.
+`--network none` is not made yet for a macOS machine:
+the helper gives the machine Apple's Virtualization framework network device,
+and `VZVirtualMachineConfiguration` offers a virtio socket device (`VZVirtioSocketDevice`) that something running in the guest would have to answer,
+which no helper does in macOS,
+so with the network device removed nothing here runs a command or copies a file inside it yet.
+`mvm --backend utm screenshot` does not take pictures of macOS machines yet:
+mvm's helper opens no window,
+and Apple's framework shows a screen in a `VZVirtualMachineView` (`Virtualization.framework` header `VZVirtualMachineView.h`),
+with no call that reads pixels a view did not show.
 Not built yet for macOS machines:
 `--image` other than `macos`,
 `windows` or `ubuntu`,
@@ -356,9 +363,23 @@ and words with quotes,
 spaces,
 dollar signs and umlauts;
 `push` and `pull` carry base64 over SSH.
+`mvm --backend utm screenshot <name> <file>` gives a PNG of the Windows for Arm machine's screen:
+it asks QEMU's monitor socket in the attempt folder for a PPM picture without a window,
+has the Mac's `sips -s format png` turn the PPM into a PNG beside it,
+checks the PNG's signature and end chunk,
+and removes both files from the Mac afterwards;
+an all-black screen is saved like any other,
+while a missing socket,
+a QEMU refusal (`Display output is not active.`),
+a sips failure (quoted in the message) or a cut-off PNG writes no file.
+`--network none` is not made yet for a Windows machine:
+adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
+which came up in Automatic Repair ("Diagnosing your PC") on two runs;
+QEMU's monitor alone carries only the screen,
+keys and power-off,
+not commands or files.
 mvm activates nothing in Windows.
-A Windows machine takes at most 4 processors and 6 GiB of memory;
-`--network none` is refused.
+A Windows machine takes at most 4 processors and 6 GiB of memory.
 The real run on the Mac succeeded on 2026-12-26:
 `create` answered in 31 s,
 `list` in 1.6 s,

@@ -517,6 +517,8 @@ the others that of 2026-12-25 13:20.
   a machine is switched off and gone in 3.2 s.
   A Linux machine without a network is refused with what its base lacks.
   Next:
+  a machine without network (the Mac's three kinds answered on 2026-12-26 as in
+  the [evidence][windows-mac-evidence]),
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
@@ -532,9 +534,16 @@ the others that of 2026-12-25 13:20.
   ending 6.4 s.
   Left:
   its base without a click,
-  screenshots and a machine without network,
   the dev tools in the bases,
   and `auto`.
+  On 2026-12-26 the Windows for Arm screenshot works on the real Mac
+  (QEMU monitor screendump PPM,
+  the Mac's `sips` makes the PNG,
+  missing-socket,
+  no-display and sips-failure refusals,
+  all-black saved like any other) and `--network none`
+  stays refused for all three kinds with the reasons recorded in
+  [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
