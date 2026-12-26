@@ -817,6 +817,10 @@ fn discarding_leaves_a_file_that_took_the_name_alone() {
                     },
                     ..same_inode
                 };
+                let other_birth: WrittenMarker = WrittenMarker {
+                    born_ns: Some(same_inode.born_ns.map_or(0, |born| return born + 1)),
+                    ..same_inode
+                };
                 assert!(
                     !names_the_written_marker(&other_size, &other),
                     "a file with the recorded inode and another size is another file"
@@ -824,6 +828,20 @@ fn discarding_leaves_a_file_that_took_the_name_alone() {
                 assert!(
                     !names_the_written_marker(&other_change_time, &other),
                     "a file with the recorded inode and another change time is another file"
+                );
+                assert!(
+                    !names_the_written_marker(&other_birth, &other),
+                    "a file with the recorded inode and another birth time is another file"
+                );
+                remove_the_recorded_file(MadeAhead {
+                    lock: lock_path_of(&index),
+                    seq: 21,
+                    path: staged.clone(),
+                    identity: other_birth,
+                });
+                assert_eq!(
+                    std::fs::read_to_string(&staged).expect("the discard leaves it with another birth time"),
+                    "another file again"
                 );
                 remove_the_recorded_file(MadeAhead {
                     lock: lock_path_of(&index),

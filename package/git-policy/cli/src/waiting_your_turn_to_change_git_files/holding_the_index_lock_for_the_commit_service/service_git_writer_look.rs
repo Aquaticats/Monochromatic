@@ -11,6 +11,9 @@
 //!  The commit service itself does not count.
 //!  What cannot be read about a process is no evidence that it uses the lock,
 //!  so it keeps nothing.
+//!  The walk is bounded like the holder scan and never walks a path outside this worktree:
+//!  a foreign working directory or descriptor target is compared by the text `/proc` reports,
+//!  and a descriptor's record is read through the bounded descriptor reader.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,6 +29,23 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     GIT_FILE_LIMIT,
     read_plain_file,
     read_plain_text_at,
+};
+/// What:
+///  The bound one walk of the process table may take.
+/// Why:
+///  The look walks every process named like Git on the machine,
+///  and the holder scan carries the same bound for the same measurement.
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::HOLDER_SCAN_TIME_BUDGET;
+/// What:
+///  The bounded record of one descriptor and whether it was opened for writing.
+/// Why:
+///  A descriptor's link is read without walking the foreign file system it names,
+///  and only a write descriptor is a holder of a Git lock.
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_record::{
+    Record,
+    Targeted,
+    descriptor_is_open_for_writing,
+    descriptor_record,
 };
 /// What:
 ///  Whether a command name is Git's.
@@ -72,6 +92,94 @@ fn canonical_or_self(path: &Path) -> PathBuf {
 }
 
 /// What:
+///  The worktree root whose Git directory is `git_dir`,
+///  when it can be read from the Git directory itself.
+/// Why:
+///  A linked worktree's Git directory is not named `.git` below the worktree;
+///  its `gitdir` file names the worktree's `.git` file,
+///  whose parent is the root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// worktreeRootOfGitDir(gitDir) // readFileSync(gitDir + '/gitdir').trim() -> dirname, else gitDir endsWith '.git' ? dirname : undefined
+/// ```
+fn worktree_root_of_git_dir(git_dir: &Path) -> Option<PathBuf> {
+    let pointer: PathBuf = git_dir.join("gitdir");
+    if let Ok(bytes) = read_plain_file(pointer.as_path(), GIT_FILE_LIMIT) {
+        let text: String = String::from_utf8_lossy(bytes.as_slice()).trim().to_owned();
+        let dotgit: PathBuf = PathBuf::from(text);
+        return dotgit
+            .parent()
+            .map(|parent| return canonical_or_self(parent));
+    }
+    if git_dir.file_name() == Some(std::ffi::OsStr::new(".git")) {
+        return git_dir.parent().map(|parent| return parent.to_path_buf());
+    }
+    return None;
+}
+
+/// What:
+///  Whether `path` names this index's Git directory,
+///  without walking a path outside this worktree.
+/// Why:
+///  A path from another repository may sit on a stopped mount,
+///  so only its text is compared until it proves to be inside this worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namesThisGitDir(path, root, gitDir) // path === gitDir || (path.startsWith(root) && realpath(path) === gitDir)
+/// ```
+fn names_this_git_dir(
+    path: &Path,
+    worktree_root: Option<&Path>,
+    git_dir: &Path,
+) -> bool {
+    if path == git_dir {
+        return true;
+    }
+    let Some(root) = worktree_root else {
+        return false;
+    };
+    if !path.starts_with(root) {
+        return false;
+    }
+    return canonical_or_self(path) == git_dir;
+}
+
+/// What:
+///  Whether `start` lies in this worktree and its nearest `.git` entry resolves to `git_dir`.
+/// Why:
+///  A linked worktree below this root has its own `.git` entry and its own Git directory;
+///  only paths inside this root are walked,
+///  so a foreign path never reaches the file system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// nearestIsThisGitDir(start, root, gitDir) // walk ancestors from start to root for .git, compare realpath
+/// ```
+fn nearest_is_this_git_dir(
+    start: &Path,
+    worktree_root: Option<&Path>,
+    git_dir: &Path,
+) -> bool {
+    let Some(root) = worktree_root else {
+        return start == git_dir;
+    };
+    if !start.starts_with(root) {
+        return false;
+    }
+    for ancestor in start.ancestors() {
+        if let Some(found) = git_dir_of_worktree_root(ancestor) {
+            return found == git_dir;
+        }
+        if ancestor == root {
+            break;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  The Git directory a worktree root names in its `.git` entry.
 /// Why:
 ///  A linked worktree's `.git` file points at its own Git directory below the common one,
@@ -102,24 +210,6 @@ fn git_dir_of_worktree_root(root: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-///  The Git directory of the nearest worktree whose `.git` entry lies at or above `start`.
-/// Why:
-///  A Git process whose working directory or `-C` path lies inside a worktree uses that worktree's Git directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// nearestGitDir(start) // walk parent folders for a .git directory or gitdir pointer
-/// ```
-fn nearest_git_dir(start: &Path) -> Option<PathBuf> {
-    for ancestor in start.ancestors() {
-        if let Some(found) = git_dir_of_worktree_root(ancestor) {
-            return Some(found);
-        }
-    }
-    return None;
-}
-
-/// What:
 ///  The path a command option value names,
 ///  resolved against the process's working directory.
 /// Why:
@@ -147,19 +237,21 @@ fn resolve_option_path(
 /// Why:
 ///  A path only names this repository when its nearest `.git` entry resolves to this index's Git directory.
 ///  A linked worktree below a main checkout resolves to its own Git directory,
-///  not the main one.
+///  not the main one,
+///  and a foreign path is compared by its text alone so it is never walked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// worksInThisGitDir(cwd, args, gitDir) // nearest .git of cwd, -C, --work-tree, or --git-dir equals gitDir
+/// worksInThisGitDir(cwd, args, worktreeRoot, gitDir) // cwd, -C, --work-tree, or --git-dir matches
 /// ```
 fn works_in_this_git_dir(
     cwd: Option<&Path>,
     arguments: &[u8],
+    worktree_root: Option<&Path>,
     git_dir: &Path,
 ) -> bool {
     if let Some(directory) = cwd
-        && nearest_git_dir(directory) == Some(git_dir.to_path_buf())
+        && nearest_is_this_git_dir(directory, worktree_root, git_dir)
     {
         return true;
     }
@@ -178,7 +270,7 @@ fn works_in_this_git_dir(
                 break;
             };
             if let Some(path) = resolve_option_path(cwd, value)
-                && nearest_git_dir(path.as_path()) == Some(git_dir.to_path_buf())
+                && nearest_is_this_git_dir(path.as_path(), worktree_root, git_dir)
             {
                 return true;
             }
@@ -190,7 +282,7 @@ fn works_in_this_git_dir(
                 break;
             };
             if let Some(path) = resolve_option_path(cwd, value)
-                && canonical_or_self(path.as_path()) == git_dir
+                && names_this_git_dir(path.as_path(), worktree_root, git_dir)
             {
                 return true;
             }
@@ -201,7 +293,7 @@ fn works_in_this_git_dir(
             && !value.is_empty()
         {
             if let Some(path) = resolve_option_path(cwd, value)
-                && nearest_git_dir(path.as_path()) == Some(git_dir.to_path_buf())
+                && nearest_is_this_git_dir(path.as_path(), worktree_root, git_dir)
             {
                 return true;
             }
@@ -210,7 +302,7 @@ fn works_in_this_git_dir(
         }
         if let Some(value) = argument.strip_prefix(b"--work-tree=") {
             if let Some(path) = resolve_option_path(cwd, value)
-                && nearest_git_dir(path.as_path()) == Some(git_dir.to_path_buf())
+                && nearest_is_this_git_dir(path.as_path(), worktree_root, git_dir)
             {
                 return true;
             }
@@ -219,7 +311,7 @@ fn works_in_this_git_dir(
         }
         if let Some(value) = argument.strip_prefix(b"--git-dir=") {
             if let Some(path) = resolve_option_path(cwd, value)
-                && canonical_or_self(path.as_path()) == git_dir
+                && names_this_git_dir(path.as_path(), worktree_root, git_dir)
             {
                 return true;
             }
@@ -248,18 +340,26 @@ fn works_in_this_git_dir(
 ///  and uses this index.
 /// Why:
 ///  A process's working directory,
-///  path options or an open file directly in this Git directory tie it to this index;
+///  path options or an open write descriptor directly in this Git directory tie it to this index;
+///  a descriptor is compared by its `/proc` record and its link text,
+///  never by walking the foreign path it names;
 ///  a process whose start cannot be read or whose command line cannot be read is no evidence that it wrote the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// gitUsesThisIndexAndStartedBefore(pid, gitDir, lockCtimeMs)
+/// gitUsesThisIndexAndStartedBefore(process, gitDir, worktreeRoot, lockCtimeMs, deadline)
 /// ```
 fn git_uses_this_index_and_started_before(
+    process: &Path,
     pid: i64,
     git_dir: &Path,
+    worktree_root: Option<&Path>,
     lock_ctime_ms: i64,
+    deadline: std::time::Instant,
 ) -> bool {
+    if std::time::Instant::now() >= deadline {
+        return false;
+    }
     let started: bool = match resolve_process_start(pid) {
         ProcessStart::Running {
             started_at_ms,
@@ -270,20 +370,21 @@ fn git_uses_this_index_and_started_before(
     if !started {
         return false;
     }
-    let process: PathBuf = PathBuf::from(format!("/proc/{pid}"));
-    let cwd: Option<PathBuf> = std::fs::read_link(process.join("cwd"))
-        .ok()
-        .map(|path| return canonical_or_self(path.as_path()));
+    // The link text of `/proc/<pid>/cwd` is read without walking the directory it names.
+    let cwd: Option<PathBuf> = std::fs::read_link(process.join("cwd")).ok();
     let Ok(arguments) = read_plain_file(process.join("cmdline").as_path(), GIT_FILE_LIMIT) else {
         return false;
     };
-    if works_in_this_git_dir(cwd.as_deref(), arguments.as_slice(), git_dir) {
+    if works_in_this_git_dir(cwd.as_deref(), arguments.as_slice(), worktree_root, git_dir) {
         return true;
     }
     let Ok(descriptors) = std::fs::read_dir(process.join("fd")) else {
         return false;
     };
     for entry in descriptors.flatten() {
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
         let number: std::ffi::OsString = entry.file_name();
         let Ok(target) = std::fs::read_link(entry.path()) else {
             continue;
@@ -292,19 +393,18 @@ fn git_uses_this_index_and_started_before(
         if let Some(stripped) = text.strip_suffix(" (deleted)") {
             text = stripped.to_owned();
         }
-        let resolved: PathBuf = canonical_or_self(Path::new(text.as_str()));
-        if resolved.parent().map(canonical_or_self).as_deref() != Some(git_dir) {
+        // Only a file directly in this Git directory can be a lock or a file the Git holds there;
+        //  its parent text is compared without canonicalizing a foreign path.
+        if Path::new(text.as_str()).parent() != Some(git_dir) {
             continue;
         }
-        // Only a descriptor opened for writing is a holder of a lock or of a file directly in this Git directory;
-        //  a reader is no holder, and a record that cannot be read keeps nothing.
-        let record_path: PathBuf = process.join("fdinfo").join(number);
-        let Ok(record) = read_plain_text_at(record_path.as_path(), GIT_FILE_LIMIT) else {
+        // The record is read through the bounded reader that never builds a huge record for a descriptor
+        //  that is not a file of a file system.
+        let record: Record = descriptor_record(process, number.as_os_str(), Targeted::RealFile);
+        let Record::Text(record_text) = record else {
             continue;
         };
-        if monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
-            record.as_str(),
-        ) {
+        if descriptor_is_open_for_writing(record_text.as_str()) {
             return true;
         }
     }
@@ -363,11 +463,40 @@ pub(crate) fn live_git_writer_in_repository(
     lock_ctime_ms: i64,
 ) -> Option<i64> {
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::note("live-git-writer-scan");
+    return live_git_writer_within(
+        Path::new("/proc"),
+        index,
+        lock_ctime_ms,
+        std::time::Instant::now() + HOLDER_SCAN_TIME_BUDGET,
+    );
+}
+
+/// What:
+///  `live_git_writer_in_repository` over the process table at `proc_root`,
+///  stopping at `deadline`.
+/// Why:
+///  A control can give a process table and a deadline of its own,
+///  so the bound is shown without waiting on the host's processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// liveGitWriterWithin(procRoot, index, lockCtimeMs, deadline) // pid | undefined
+/// ```
+fn live_git_writer_within(
+    proc_root: &Path,
+    index: &Path,
+    lock_ctime_ms: i64,
+    deadline: std::time::Instant,
+) -> Option<i64> {
     let git_dir: PathBuf = canonical_or_self(index.parent().unwrap_or(Path::new(".")));
-    let Ok(entries) = std::fs::read_dir("/proc") else {
+    let worktree_root: Option<PathBuf> = worktree_root_of_git_dir(git_dir.as_path());
+    let Ok(entries) = std::fs::read_dir(proc_root) else {
         return None;
     };
     for entry in entries.flatten() {
+        if std::time::Instant::now() >= deadline {
+            return None;
+        }
         let name: std::ffi::OsString = entry.file_name();
         let Some(text) = name.to_str() else {
             continue;
@@ -381,7 +510,8 @@ pub(crate) fn live_git_writer_in_repository(
         if pid == i64::from(std::process::id()) {
             continue;
         }
-        let comm_path: PathBuf = PathBuf::from(format!("/proc/{pid}/comm"));
+        let process: PathBuf = proc_root.join(text);
+        let comm_path: PathBuf = process.join("comm");
         let comm: String = match read_plain_text_at(comm_path.as_path(), GIT_FILE_LIMIT) {
             Ok(found) => found.trim().to_owned(),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
@@ -390,13 +520,20 @@ pub(crate) fn live_git_writer_in_repository(
         if !names_git_command(comm.as_str()) {
             continue;
         }
-        let cmdline: PathBuf = PathBuf::from(format!("/proc/{pid}/cmdline"));
+        let cmdline: PathBuf = process.join("cmdline");
         if let Ok(arguments) = read_plain_file(cmdline.as_path(), GIT_FILE_LIMIT)
             && is_commit_service(arguments.as_slice())
         {
             continue;
         }
-        if git_uses_this_index_and_started_before(pid, git_dir.as_path(), lock_ctime_ms) {
+        if git_uses_this_index_and_started_before(
+            process.as_path(),
+            pid,
+            git_dir.as_path(),
+            worktree_root.as_deref(),
+            lock_ctime_ms,
+            deadline,
+        ) {
             return Some(pid);
         }
     }

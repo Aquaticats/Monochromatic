@@ -170,7 +170,7 @@ pub fn look_at_the_index_lock_once(real_index: &Path) -> IndexLook {
 ///  A number this process table does not have is what a killed Git leaves,
 ///  and no process here will release it,
 ///  so the lock is named and the merge clears it on the commit service's proof of disuse
-///  (`remove_if_the_owner_is_gone`).
+///  (`remove_if_unowned`).
 ///  A holder proven alive is another program's command,
 ///  and the merge has an answer that needs no wait:
 ///  its commit is already made,

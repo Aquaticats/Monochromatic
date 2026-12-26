@@ -86,6 +86,45 @@ fn a_git_in_this_repository_keeps_the_lock_and_one_elsewhere_does_not() {
     remove(root.as_path());
 }
 
+/// The look stops at its deadline and reports no live writer,
+/// while the same process table just before the deadline names the Git.
+#[test]
+fn the_look_stops_at_its_deadline_and_reports_no_live_writer() {
+    let root: PathBuf = fixture("writer-look-deadline");
+    let here: PathBuf = repository(root.as_path(), "here");
+    let here_index: PathBuf = here.join(".git/index");
+    let here_process = start_git_named_sleeper(here.as_path());
+    std::thread::sleep(Duration::from_millis(50));
+    let lock_time: i64 = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_millis() as i64
+        + 50;
+    let found: Option<i64> = live_git_writer_within(
+        Path::new("/proc"),
+        here_index.as_path(),
+        lock_time,
+        std::time::Instant::now() + Duration::from_secs(2),
+    );
+    assert_eq!(
+        found,
+        Some(i64::from(here_process.id())),
+        "the control finds the Git in this repository"
+    );
+    let cut: Option<i64> = live_git_writer_within(
+        Path::new("/proc"),
+        here_index.as_path(),
+        lock_time,
+        std::time::Instant::now(),
+    );
+    assert_eq!(
+        cut, None,
+        "a walk whose deadline is past stops and reports none"
+    );
+    stop_and_reap(here_process);
+    remove(root.as_path());
+}
+
 /// A Git of a linked worktree below the main checkout does not keep the main checkout's lock,
 /// and a Git of the main checkout does not keep the linked worktree's lock;
 /// each keeps only the lock of the index its own `.git` resolves to.

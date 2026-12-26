@@ -27,8 +27,9 @@
 //!  No reclaimer is chosen with the claim chain (`choosing_one_reclaimer_of_a_stale_lock.rs`):
 //!  that chain is named from a service's marker,
 //!  and a lock that carries one is not judged here.
-//!  Two that judge one lock together each open it before they scan and count an open descriptor as a holder,
-//!  so at least one of them sees the other and leaves the lock.
+//!  Two that judge one lock together may both pass the last look;
+//!  one rename takes the judged file and the other finds the name gone or holds another file,
+//!  which it puts back when the name is free and never writes over a third lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -238,11 +239,12 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     // const outcome = removeIfUnowned(SYSTEM, realIndex, theBoundedHolderScan);
     // if (outcome.kind === 'removed') { out.write(toldWords(outcome.proof)); }
     // ```
-    if let Unheld::Removed(proof) = remove_if_unowned(
+    let outcome: Unheld = remove_if_unowned(
         &SYSTEM,
         real_index,
         &the_bounded_holder_scan_where_only_a_writer_counts,
-    ) {
+    );
+    match outcome {
         // What:     `let _noted =` keeps and drops the `Result` of the write; `.as_bytes()` views the text as bytes.
         // Why:      A closed standard error must not fail a command whose lock is already gone.
         //
@@ -250,6 +252,21 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
         // ```ts
         // try { out.write(toldWords(proof)); } catch {}
         // ```
-        let _noted = out.write_all(told_words(&proof).as_bytes());
+        Unheld::Removed(proof) => {
+            let _noted = out.write_all(told_words(&proof).as_bytes());
+        }
+        Unheld::Changed => {
+            // What: the lock's path, built from the index path.
+            // Why: another step may have removed the very lock this command judged, and then the command goes on.
+            let lock: PathBuf = real_index.with_file_name("index.lock");
+            if std::fs::symlink_metadata(lock.as_path()).is_err() {
+                let line: String = format!(
+                    "monochromatic-git-policy-cli: another step removed the empty index lock {}; the command goes on.\n",
+                    lock.display()
+                );
+                let _noted = out.write_all(line.as_bytes());
+            }
+        }
+        Unheld::Kept => {}
     }
 }

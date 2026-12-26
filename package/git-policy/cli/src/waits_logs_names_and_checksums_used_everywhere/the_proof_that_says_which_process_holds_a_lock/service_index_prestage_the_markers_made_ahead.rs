@@ -35,14 +35,16 @@ use tokio::task::JoinHandle;
 ///  its device,
 ///  inode,
 ///  size,
+///  birth time where the filesystem reports one,
 ///  and change time to the nanosecond.
 /// Why:
 ///  A device and inode are reused at once on ext4 when a file is removed and another takes its name,
-///  while the size and change time of the new file differ from those of the marker written there.
+///  while the birth time,
+///  size and change time of the new file differ from those of the marker written there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WrittenMarker = { device: number; inode: number; size: number; changeTimeSeconds: number; changeTimeNanoseconds: number };
+/// type WrittenMarker = { device: number; inode: number; size: number; bornNs?: bigint; changeTimeSeconds: number; changeTimeNanoseconds: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct WrittenMarker {
@@ -52,11 +54,33 @@ pub(crate) struct WrittenMarker {
     pub(crate) inode: u64,
     /// The size in bytes of the file the making wrote.
     pub(crate) size: u64,
+    /// The birth time in nanoseconds since the Unix epoch,
+    /// where the filesystem reports one.
+    pub(crate) born_ns: Option<u128>,
     /// The change time of the file the making wrote,
     /// in whole seconds since the Unix epoch.
     pub(crate) change_time_seconds: i64,
     /// The nanoseconds of that change time.
     pub(crate) change_time_nanoseconds: i64,
+}
+
+/// What:
+///  The birth time of a file in nanoseconds since the Unix epoch,
+///  where the filesystem reports one.
+/// Why:
+///  A freed inode number can be handed out again at once while the change time is not yet another tick;
+///  the birth time is the file's own and stays with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const birthNs = (meta: Metadata) => { try { return BigInt(meta.createdMs) * 1000000n } catch { return undefined } };
+/// ```
+pub(crate) fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
+    let born: std::time::SystemTime = on_disk.created().ok()?;
+    return match born.duration_since(std::time::UNIX_EPOCH) {
+        Ok(elapsed) => Some(elapsed.as_nanos()),
+        Err(_) => None,
+    };
 }
 
 /// What:
@@ -74,6 +98,7 @@ pub(crate) fn written_marker_of(on_disk: &std::fs::Metadata) -> WrittenMarker {
         device: on_disk.dev(),
         inode: on_disk.ino(),
         size: on_disk.len(),
+        born_ns: birth_ns_of(on_disk),
         change_time_seconds: on_disk.ctime(),
         change_time_nanoseconds: on_disk.ctime_nsec(),
     };
@@ -83,7 +108,8 @@ pub(crate) fn written_marker_of(on_disk: &std::fs::Metadata) -> WrittenMarker {
 ///  Whether the metadata `on_path` is a regular file with every field of `identity`.
 /// Why:
 ///  The device and inode alone can name a new file after the old one was removed,
-///  so the size and change time to the nanosecond are compared as well,
+///  so the birth time,
+///  size and change time to the nanosecond are compared as well,
 ///  all from the one metadata read the caller already made.
 ///
 /// In TS you'd write (pseudocode):
@@ -98,6 +124,7 @@ pub(crate) fn names_the_written_marker(
         && on_path.dev() == identity.device
         && on_path.ino() == identity.inode
         && on_path.len() == identity.size
+        && birth_ns_of(on_path) == identity.born_ns
         && on_path.ctime() == identity.change_time_seconds
         && on_path.ctime_nsec() == identity.change_time_nanoseconds;
 }
@@ -260,7 +287,8 @@ pub(crate) fn no_longer_wanted() -> std::io::Error {
 /// Removes the file a record names when the pathname still names that file,
 /// and leaves any other file at the pathname alone.
 /// A file that took the same device and inode after the marker was removed is another file,
-/// and the size and change time the record holds tell them apart.
+/// and the birth time,
+/// size and change time the record holds tell them apart.
 pub(crate) fn remove_the_recorded_file(made: MadeAhead) {
     let Ok(on_path) = std::fs::symlink_metadata(made.path.as_path()) else {
         return;
@@ -282,12 +310,14 @@ pub static COMMIT_WAITING: std::sync::atomic::AtomicBool =
 /// not a link,
 /// with the device,
 /// inode,
-/// size and change time the making recorded.
+/// size,
+/// birth time and change time the making recorded.
 /// Why:
 ///   `metadata` follows links,
 /// and a link to the original file would pass a check by it and be placed as the link,
 /// which is not the file that was flushed.
-/// A new file that reuses the inode after the marker was removed has another size or change time,
+/// A new file that reuses the inode after the marker was removed has another birth time,
+/// size or change time,
 /// and the check uses the metadata it already read.
 /// The check is a preflight,
 /// not a guard:
