@@ -119,12 +119,16 @@ pub(crate) fn read_what_the_branch_holds(
     //  store cannot say (the same rule as for the commit Git built).
     let parents_began: Instant = Instant::now();
     let amended_parents: Vec<String> = if the.alone && !the.unborn && the.first.amend {
+        let replaced_commit_id: &str = the
+            .superseded_amend_commit
+            .as_deref()
+            .unwrap_or(the.first.base.as_str());
         let replaced_commit: Option<BuiltCommit> = if the.settings.plain_history {
             read_commit(
                 &the.git,
                 the.repository,
                 the.first.common_dir.as_path(),
-                the.first.base.as_str(),
+                replaced_commit_id,
             )
         } else {
             None
@@ -135,12 +139,7 @@ pub(crate) fn read_what_the_branch_holds(
                 let listing: String = checked(
                     &the.git,
                     the.repository,
-                    &[
-                        "rev-list",
-                        "--parents",
-                        "--max-count=1",
-                        the.first.base.as_str(),
-                    ],
+                    &["rev-list", "--parents", "--max-count=1", replaced_commit_id],
                     None,
                 )?;
                 listing

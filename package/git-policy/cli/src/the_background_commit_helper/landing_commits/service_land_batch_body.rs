@@ -44,7 +44,6 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     ARefusedBatch,
     hold_the_batch,
 };
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words;
@@ -78,9 +77,12 @@ pub(crate) fn land_batch_body(
 ) -> Result<Vec<Outcome>, FailureCode> {
     let mut the: TheAttempt<'_> =
         TheAttempt::of(context, seq, requests, announce, timing, settings)?;
+    // An amend of the commit that is itself held supersedes that record instead of landing beside it.
+    let superseded: Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held> = superseded_held_commit_for_amend(&the);
+    the.superseded_amend_commit = superseded.as_ref().map(|old| return old.new.clone());
     // A control lets a lock go here, while this new batch is about to be tried.
     service_fault::reach("before-a-batch-reads-the-branch");
-    let held_ahead: Option<Vec<PathBuf>> = locks_of_a_held_commit_ahead(&the);
+    let held_ahead: Option<Vec<PathBuf>> = locks_of_a_held_commit_ahead(&the, superseded.as_ref());
     loop {
         let attempt_began: Instant = Instant::now();
         the.timing.attempts += 1;
@@ -94,12 +96,17 @@ pub(crate) fn land_batch_body(
         }
         let built: WhatTheBatchBuilt = build_the_batch(&mut the)?;
         if let Some(locks) = held_ahead.as_ref() {
-            return hold_behind_an_earlier_held_commit(
+            let answer = hold_behind_an_earlier_held_commit(
                 &mut the,
                 &built,
                 locks.clone(),
                 attempt_began,
+                superseded.is_none(),
             );
+            if answer.is_ok() {
+                forget_a_superseded_held_commit(&the, superseded.as_ref());
+            }
+            return answer;
         }
         // What: the stat data Git records for the entries whose files moved, learned on a copy of the index.
         // Why:  finding them asks the file system about every tracked file, and no other commit of the worktree may
@@ -136,7 +143,89 @@ pub(crate) fn land_batch_body(
                 WhatTheRefusalSays::Finish(answer) => return answer,
             }
         }
-        return Ok(finish_the_attempt(&mut the, built, held, &refreshed));
+        let outcome = finish_the_attempt(&mut the, built, held, &refreshed);
+        forget_a_superseded_held_commit(&the, superseded.as_ref());
+        return Ok(outcome);
+    }
+}
+
+/// What:
+///  The latest held commit of this branch that an amend of the branch's tip replaces.
+/// Why:
+///  A held commit has not moved the branch,
+///  so an amend typed right after it names the old tip;
+///  replacing that held record leaves only the amended commit in the history.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function supersededHeldCommitForAmend(the): Held | undefined {
+///   if (!the.first.amend) return undefined;
+///   return list(the.first.gitDir).filter(h => h.reference === the.first.reference && h.old === the.first.base).at(-1);
+/// }
+/// ```
+fn superseded_held_commit_for_amend(
+    the: &TheAttempt<'_>
+) -> Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held>{
+    if !the.first.amend {
+        return None;
+    }
+    let (records, _damaged) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(the.first.git_dir.as_path());
+    let mut found = None;
+    for held in records {
+        if held.reference.bytes() == the.first.reference.bytes()
+            && held.old == the.first.base
+            && held.new != the.first.base
+        {
+            found = Some(held);
+        }
+    }
+    return found;
+}
+
+/// What:
+///  Removes the held record an amended commit replaces.
+/// Why:
+///  The old held commit is not in the history and must not land beside the amended one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetASupersededHeldCommit(the, held) {
+///   if (!held) return;
+///   forgetOwed(held); rm(intent, done, start); forget(record); deleteRefs(held);
+/// }
+/// ```
+fn forget_a_superseded_held_commit(
+    the: &TheAttempt<'_>,
+    held: Option<&crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held>,
+) {
+    let Some(old) = held else {
+        return;
+    };
+    if let Ok(Some(intent)) = crate::the_background_commit_helper::landing_commits::held_commit_settle_the_intent_of_a_batch::intent_of(old) {
+        crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&intent);
+    }
+    let _intent_removed = std::fs::remove_file(crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
+        old.journal.as_path(),
+        old.seq,
+        crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION,
+    ));
+    let _done_removed = std::fs::remove_file(crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
+        old.journal.as_path(),
+        old.seq,
+        crate::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION,
+    ));
+    crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::remove_start(old.journal.as_path(), old.seq);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::forget(old.git_dir.as_path(), old.seq);
+    for name in [
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::kept_ref(old.seq),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::scratch_ref(old.seq),
+    ] {
+        let _let_go = crate::the_background_commit_helper::landing_commits::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(
+            &the.git,
+            the.repository,
+            name.as_str(),
+            old.new.as_str(),
+        );
     }
 }
 
@@ -160,13 +249,27 @@ pub(crate) fn land_batch_body(
 ///   return undefined;
 /// }
 /// ```
-fn locks_of_a_held_commit_ahead(the: &TheAttempt<'_>) -> Option<Vec<PathBuf>> {
-    let (settled, _damaged) = all(&the.git, the.first.git_dir.as_path(), Clearing::Proved);
+fn locks_of_a_held_commit_ahead(
+    the: &TheAttempt<'_>,
+    superseded: Option<&crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held>,
+) -> Option<Vec<PathBuf>> {
+    let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all_skipping(
+        &the.git,
+        the.first.git_dir.as_path(),
+        Clearing::Proved,
+        superseded.map(|held| return held.seq),
+    );
     for (earlier, outcome) in settled {
         if earlier.reference.bytes() != the.first.reference.bytes() {
             continue;
         }
         if let Settled::WaitsForLocks(locks) = outcome {
+            return Some(locks);
+        }
+    }
+    if let Some(old) = superseded {
+        let locks = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::locks_now(old);
+        if !locks.is_empty() {
             return Some(locks);
         }
     }
@@ -195,6 +298,7 @@ fn hold_behind_an_earlier_held_commit(
     built: &WhatTheBatchBuilt,
     locks: Vec<PathBuf>,
     held_at: Instant,
+    behind_earlier: bool,
 ) -> Result<Vec<Outcome>, FailureCode> {
     take_what_the_batch_owes(the, built);
     let words: String = format!(
@@ -220,7 +324,7 @@ fn hold_behind_an_earlier_held_commit(
         timing: &mut *the.timing,
         held_at,
         requests: the.requests.len(),
-        behind_earlier: true,
+        behind_earlier,
     };
     return hold_the_batch(refused);
 }

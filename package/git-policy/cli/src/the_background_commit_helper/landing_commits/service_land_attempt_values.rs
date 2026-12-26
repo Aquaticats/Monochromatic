@@ -82,6 +82,8 @@ pub(crate) struct TheAttempt<'a> {
     /// The parents of the commit an amend replaces,
     /// which no other batch has.
     pub(crate) amended_parents: Vec<String>,
+    /// The held commit an amend of it replaces instead of the branch tip.
+    pub(crate) superseded_amend_commit: Option<String>,
     /// The places that still want their commit,
     /// each with its place in `requests`.
     pub(crate) landing: Vec<(usize, &'a CommitRequest)>,
@@ -179,6 +181,7 @@ impl<'a> TheAttempt<'a> {
             alone,
             old: String::new(),
             amended_parents: Vec::new(),
+            superseded_amend_commit: None,
             landing: Vec::new(),
             batch: Vec::new(),
             outcomes: Vec::new(),

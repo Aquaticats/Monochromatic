@@ -1164,17 +1164,10 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
         Some(0),
         "the next command settles both: {status_said}"
     );
-    let finished = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    let finished_said: String = String::from_utf8_lossy(&finished.stderr).into_owned();
-    assert_eq!(
-        finished.code,
-        Some(0),
-        "the command finishing the saved merge runs: {finished_said}"
-    );
     let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-4"]);
     assert!(
         subjects.contains("held change") && subjects.contains("Merge branch 'feature'"),
-        "the held commit and the merge are both in the history: {subjects}"
+        "the held commit and the merge are both in the history: {subjects} (status said: {status_said})"
     );
     assert!(
         subjects

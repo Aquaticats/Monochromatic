@@ -76,6 +76,9 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     Gate,
     recover_for_command_for_word,
 };
+/// Import the settlement of the worktree's held commits,
+///  which runs before saved merges are made again.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_held_commits::show_held_commits;
 /// Import the ending these steps answer with.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::WrappedOutcome;
 /// Import the invocation without its wrapper controls,
@@ -189,6 +192,9 @@ pub(super) fn prepare_guarded_command<F: RepositoryFacts>(
             });
         }
     };
+    // Held commits of the worktree are settled before a saved merge is made again, so a merge waits behind an earlier
+    // held commit that still lands in this command.
+    show_held_commits(stripped, checks);
     // An isolated merge whose process died is settled before configuration loads, so the checks that follow never read
     // its half-finished checkout.
     match recover_for_command_for_word(

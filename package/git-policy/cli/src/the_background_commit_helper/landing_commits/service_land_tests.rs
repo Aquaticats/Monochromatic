@@ -4468,3 +4468,146 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
     );
     remove(world.root.as_path());
 }
+
+/// What:
+///  An amend of the commit that is itself held
+///  replaces that held commit:
+///  the history has the amended commit once and not the old held one beside it.
+/// Why:
+///  A held commit is not on the branch,
+///  so an amend of it names the old branch tip;
+///  landing the old held commit as well would put two commits in the history where one was amended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdFirstBehindLock(); const amend = amendRequest(); const held = land(amend); expect(held).toBeHeld(); unlock(); settleAll(); expect(subjects()).toEqual(["message of amended", "base", "initial"])
+/// ```
+#[test]
+fn an_amend_of_a_held_commit_replaces_it_once() {
+    let world: World = world("service-land-amend-held");
+    let file: &str = "same.txt";
+    std::fs::write(world.repo.join(file), b"base\n").expect("base file");
+    git(world.repo.as_path(), &["add", "--", file]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", file],
+    );
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    let first: CommitRequest = request(&world, "first", file, "first\n");
+    let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    assert!(
+        matches!(held.as_slice(), [Outcome::Held { .. }]),
+        "the first commit is held: {held:?}"
+    );
+    let mut amend: CommitRequest = amend_request(&world, "amended", file, "first, amended\n");
+    amend.message = String::from("message of amended\n");
+    let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the amend is held while the lock stands: {outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let _settled = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        world.repo.join(".git").as_path(),
+        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["log", "--format=%s"]),
+        "message of amended\nbase\ninitial\n",
+        "the amended commit is in the history once and the old held one is not beside it"
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["show", format!("HEAD:{file}").as_str()]
+        ),
+        "first, amended",
+        "the amended content is what landed"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  An amend of the commit that is itself held
+///  replaces that held commit:
+///  the history has the amended commit once and not the old held one beside it.
+/// Why:
+///  A held commit is not on the branch,
+///  so an amend of it names the old branch tip;
+///  landing the old held commit as well would put two commits in the history where one was amended.
+///
+/// In TS you'd write (pseudocode):
+///
+#[test]
+fn an_amend_of_a_held_commit_replaces_it_once() {
+    let world: World = world("service-land-amend-held");
+    let file: &str = "same.txt";
+    std::fs::write(
+        world.repo.join(file),
+        b"base
+",
+    )
+    .expect("base file");
+    git(world.repo.as_path(), &["add", "--", file]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", file],
+    );
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    let first: CommitRequest = request(
+        &world, "first", file, "first
+",
+    );
+    let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    assert!(
+        matches!(held.as_slice(), [Outcome::Held { .. }]),
+        "the first commit is held: {held:?}"
+    );
+    let mut amend: CommitRequest = amend_request(
+        &world,
+        "amended",
+        file,
+        "first, amended
+",
+    );
+    amend.message = String::from(
+        "message of amended
+",
+    );
+    let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the amend is held while the lock stands: {outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let _settled = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        world.repo.join(".git").as_path(),
+        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
+    );
+    let subjects_text: String = git_text(world.repo.as_path(), &["log", "--format=%s"]);
+    assert_eq!(
+        subjects_text, "message of amended\nbase\ninitial\n",
+        "the amended commit is in the history once and the old held one is not beside it"
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["show", format!("HEAD:{file}").as_str()]
+        ),
+        "first, amended",
+        "the amended content is what landed"
+    );
+    remove(world.root.as_path());
+}

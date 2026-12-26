@@ -152,6 +152,14 @@ pub fn apply(
     );
     let _guard = under_guard.guard;
     if let Some(held) = plan.held_ahead {
+        if crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_apply_save::the_branch_moved(
+            session,
+            &intent,
+        ) {
+            return Err(Bail::Again(String::from(
+                "the branch moved while the merge waited behind a held commit",
+            )));
+        }
         return save_for_a_later_finish(
             session,
             plan,

@@ -948,6 +948,62 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
 }
 
 /// What:
+///  A service ended after a replayed held commit moved the branch
+///  and before its record went
+///  leaves one commit in the history when the next settlement runs,
+///  not two.
+/// Why:
+///  The replayed commit has another id than the prepared one,
+///  so only the id written in the record before the move tells the next settlement it already landed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// killAt('held-after-the-branch-move'); const settled = one(held); expect(subjects()).toEqual(['the held edit', 'another session', 'base'])
+/// ```
+#[test]
+fn a_replayed_held_commit_killed_after_the_move_lands_once() {
+    let (root, repo, context) = repository("held-settle-killed-after-move");
+    let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+    std::fs::write(repo.join(OTHER), b"the other edit\n").expect("the other edit");
+    git(repo.as_path(), &["add", "--", OTHER]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=another session"],
+    );
+    let moved_before: String = head_of(repo.as_path());
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "held-after-the-branch-move",
+        std::rc::Rc::new(|| panic!("the service ended after the branch moved")),
+    );
+    let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        return one(&context, &held, Clearing::Never);
+    }));
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    assert!(killed.is_err(), "the service ended after the branch moved");
+    let moved_to: String = head_of(repo.as_path());
+    assert_ne!(
+        moved_to, moved_before,
+        "the branch moved to the replayed commit"
+    );
+    assert!(
+        path_of(held.git_dir.as_path(), held.seq).exists(),
+        "the record still stands when the service ends"
+    );
+    let _settled: Settled = one(&context, &held, Clearing::Never);
+    assert_eq!(
+        subjects(repo.as_path(), 4),
+        format!("the held edit\nanother session\nbase"),
+        "the replayed commit is in the history once"
+    );
+    assert_eq!(
+        head_of(repo.as_path()),
+        moved_to,
+        "the next settlement does not move the branch again"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A held commit whose change another hand already put on the branch
 ///  lands as an empty commit with its own message and author,
 ///  instead of being dropped as already there.
