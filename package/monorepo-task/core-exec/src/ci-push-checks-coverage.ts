@@ -33,7 +33,7 @@ import type {
 
  A reason line is one line in a run's log, so it names the paths that decided it and counts the rest.
  */
-export const REASON_PATH_LIMIT = REASON_ITEM_LIMIT;
+export const REASON_PATH_LIMIT: number = REASON_ITEM_LIMIT;
 
 /**
  The package and crate folders one pattern names, whose dependencies the graph can follow.
