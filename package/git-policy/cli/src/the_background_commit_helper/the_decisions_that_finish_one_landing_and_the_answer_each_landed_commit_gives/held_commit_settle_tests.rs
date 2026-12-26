@@ -1032,6 +1032,10 @@ fn a_held_commit_whose_change_is_already_on_the_branch_keeps_its_message_and_aut
         ],
     );
     let other: String = head_of(repo.as_path());
+    let author_before: String = git_text(
+        repo.as_path(),
+        &["show", "-s", "--format=%an", held.new.as_str()],
+    );
     let settled: Settled = one(&context, &held, Clearing::Never);
     assert!(
         matches!(
@@ -1052,7 +1056,7 @@ fn a_held_commit_whose_change_is_already_on_the_branch_keeps_its_message_and_aut
     );
     assert_eq!(
         git_text(repo.as_path(), &["show", "-s", "--format=%an", "HEAD"]),
-        "T",
+        author_before,
         "the held commit keeps its own author"
     );
     remove(root.as_path());
