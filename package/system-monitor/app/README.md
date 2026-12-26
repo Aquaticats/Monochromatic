@@ -8,7 +8,12 @@ It exists because KDE's System Monitor cannot show the used space of a ZFS pool
 
 ## Start
 
-It needs a desktop that runs Wayland or X11 and a Vulkan driver.
+It needs a desktop that runs Wayland or X11,
+a Vulkan driver,
+`libfontconfig.so.1`
+and,
+for a downloaded program,
+glibc 2.39 or newer.
 Without a graphics card,
 `SLINT_WGPU_CPU=1` allows Mesa's software driver,
 which costs more.
@@ -34,11 +39,27 @@ cargo run --release
 
 ## Install
 
+Download the archive for your computer from
+[the releases](https://github.com/Aquaticats/Monochromatic/releases?q=system-monitor-v&expanded=true):
+`linux-x64` for Intel and AMD,
+`linux-arm64` for ARM.
+
+```sh
+# in the folder of the download
+tar --extract --gzip --file system-monitor-<version>-linux-x64.tar.gz
+cd system-monitor-<version>-linux-x64
+install -D --mode=755 bin/monochromatic-system-monitor ~/.local/bin/monochromatic-system-monitor
+install -D --mode=644 share/applications/monochromatic.system-monitor.desktop ~/.local/share/applications/monochromatic.system-monitor.desktop
+```
+
+Or build it yourself,
+and install the same two files:
+
 ```sh
 cd package/system-monitor/app
 cargo build --release
-install -Dm755 target/release/monochromatic-system-monitor ~/.local/bin/monochromatic-system-monitor
-install -Dm644 share/applications/monochromatic.system-monitor.desktop ~/.local/share/applications/monochromatic.system-monitor.desktop
+install -D --mode=755 target/release/monochromatic-system-monitor ~/.local/bin/monochromatic-system-monitor
+install -D --mode=644 share/applications/monochromatic.system-monitor.desktop ~/.local/share/applications/monochromatic.system-monitor.desktop
 ```
 
 The second file puts the program into the desktop's menu and gives its window an icon:

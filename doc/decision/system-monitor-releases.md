@@ -4,9 +4,11 @@
 
 Decided by the owner on 2026-12-26 between about 01:40 and 01:55 (-05:00),
 through the question tool and in messages.
-The release workflow is not built yet.
+`.github/workflows/system-monitor-release.yml` builds a release,
+and [the runbook](../runbook/release-the-system-monitor.md) says how to cut one.
 How it is built is Claude's,
 and open to the owner's veto.
+Nothing is released yet.
 
 ## The owner's answers
 
@@ -75,6 +77,17 @@ whose reasons hold here too:
   ([why](a-product-release-takes-a-commit-the-push-checks-passed.md)).
 - No crates.io:
   the crates it is built from are not there.
+
+It differs from the IDE's in these points:
+
+- The build is `cargo build --release --locked` on the runner and not in a container,
+  because the program has no grammars or runtime folder to prepare.
+- Slint is used under its Royalty-free license.
+  The badge that license asks for stands in the notes before the downloads,
+  because the program has no About screen.
+- `0.1.0` was on `main` before the workflow was,
+  so no push releases it.
+  A push that raises the version in `package/system-monitor/app/Cargo.toml` releases that version for real.
 
 ## What was checked before the release
 
