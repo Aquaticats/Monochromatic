@@ -63,6 +63,15 @@ export async function hostAvailableMemoryBytes({
   /**
    Command words that ask the host for its memory.
    */
+  /**
+   Windows script asking for free and total memory, encoded so the remote shell
+   keeps its quotes.
+   */
+  const windowsScript = Buffer.from(
+    '$o = Get-CimInstance Win32_OperatingSystem; Write-Output ("{0} {1}" -f $o.FreePhysicalMemory, $o.TotalVisibleMemorySize)',
+    'utf16le',
+  )
+    .toString('base64',);
   const words = (os === 'macos')
     ? [
       'sh',
@@ -73,8 +82,8 @@ export async function hostAvailableMemoryBytes({
       'powershell',
       '-NoProfile',
       '-NonInteractive',
-      '-Command',
-      '$o = Get-CimInstance Win32_OperatingSystem; Write-Output ("{0} {1}" -f $o.FreePhysicalMemory, $o.TotalVisibleMemorySize)',
+      '-EncodedCommand',
+      windowsScript,
     ];
   /**
    What the memory read answered.
