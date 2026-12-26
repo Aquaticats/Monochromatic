@@ -88,32 +88,99 @@ alone and once.
   2639 pairs:
   none of twelve.
 
-## What follows from it
+### Voyage's rerankers
+
+A reranker reads both passages together and scores the pair,
+where an embedding scores each passage alone.
+Every pair was scored in both directions and the two scores averaged.
+The searches in this section used 5024 passages and their ten nearest neighbours in other files.
+
+- All twelve hand-made rewordings scored higher than every decoy with each of the five setups tried.
+- With `rerank-3-lite`,
+  0.65 keeps ten of the twelve and 534 passage pairs.
+  By embedding score alone,
+  keeping ten takes 42953 pairs.
+- One rewording was never proposed,
+  because its rule is not among its ten nearest neighbours.
+- 290 of the 296 pairs from 0.7 up came from the five nearest neighbours.
+- Claude read twelve new random pairs from each band,
+  alone and once.
+  From 0.8 up,
+  eleven of twelve say the same thing.
+  From 0.65 to 0.8,
+  three of 24 do.
+- Letting all five setups vote was no better than the best single one,
+  which was `rerank-2.5` told to accept the same idea and to refuse the same topic.
+  The sample was drawn with the scores of `rerank-3-lite`,
+  which favours the others,
+  so this order is not settled.
+- The search took 38 seconds.
+  All tests together cost 0.25 US dollars at list price.
+
+## Proposed first version
 
 These are suggestions,
 not decisions.
+The owner's word on it:
+"Voyage only,
+but there are a lot of things we can do with just voyage,
+and slopo,
+the de-facto prior art for this new tool,
+has many built in logics too to deal with a single embedding model's unreliability."
 
-- Pairs from 0.8 up can be reported as they are.
-- Lower pairs need a language model to judge them,
-  because most only share a topic.
-- Only one of the twelve hand-made rewordings reached 0.8,
-  so a report without a judge misses thorough rewordings.
-- `AGENTS.md` and `doc/philosophy/agents.md` state and explain the same rules on purpose,
-  so that pair of files needs an exemption.
-- slopo 0.9.1 embeds code only:
-  it has no Markdown parser and refuses other file extensions.
-- [jscpd](https://github.com/kucherenko/jscpd) reads Markdown and compares words.
-  It has not been run here.
+1.  Read tracked Markdown,
+    without the files `file-enforcer` generates,
+    archives and logs.
+    Keep `AGENTS.md` and `doc/philosophy/agents.md` from being compared with each other,
+    because one explains the other.
+2.  Embed each passage with `voyage-4-large`,
+    and keep the result by a hash of the text,
+    so only changed text costs again.
+3.  Take each passage's five nearest neighbours.
+4.  Score those pairs with `rerank-3-lite`,
+    and score what is left from 0.55 up again with `rerank-2.5` and the instruction.
+5.  Report in two ways,
+    as slopo does.
+    A report on everything shows only pairs from 0.8 up.
+    A check of a change shows pairs from 0.65 up,
+    but only for passages the change touches,
+    where a few false alarms cost little.
+6.  Taken over from slopo as ideas:
+    pairs that share a passage become one group,
+    copies that lie far apart rank higher,
+    and a dismissed group stays dismissed until its text or path changes.
 
-## Cost of the whole repository
+slopo is under AGPL-3.0-or-later,
+so its code is not copied.
 
-The live Markdown holds 104969 passages.
-At the measured tokens per passage a first full run costs about 0.70 US dollars
-at [Voyage's list price](https://docs.voyageai.com/docs/pricing).
-Later runs need only the changed passages.
-A judging model costs extra,
-and that is not measured.
+A first run over all 104969 live passages costs about 3 US dollars at
+[Voyage's list price](https://docs.voyageai.com/docs/pricing),
+scaled up from the test.
+Every request's tokens and cost are written down.
 
-## Next step
+## Accepted, and what the build adds
 
-The owner chooses what the first version does.
+The owner chose "A:
+Build it (Recommended)" on 2026-12-26,
+for a new package that only reports and never blocks a commit.
+
+**Written by Claude**,
+decided while starting the build:
+
+- The package is `package/duplicate-prose/cli`,
+  in TypeScript,
+  and its command is `duplicate-prose`.
+  The owner reads TypeScript,
+  and it is fast enough:
+  comparing all 104969 passages by whole vectors on one thread would take about two hours,
+  and by the first 256 numbers of each vector on twelve threads about 3.5 minutes.
+  The forty nearest by those 256 numbers held 98 percent of the true five nearest,
+  which the whole vectors then pick out.
+- `file-enforcer` gets a command that lists every path it generates.
+  Asking `file-enforcer explain` took about 0.2 seconds for each file with twelve calls at once,
+  which is eight minutes for the live Markdown.
+
+## Open
+
+- The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
+- `rerank-2.5` is listed by Voyage as an older model.

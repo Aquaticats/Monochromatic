@@ -1,0 +1,217 @@
+/**
+ Running `ssh` for the host backends: captured streams, a deadline, and the
+ client's own messages kept apart from the remote command's.
+
+ @module
+ */
+
+import {
+  randomUUID,
+} from 'node:crypto';
+import {
+  readFile,
+  rm,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import nanoSpawn, { SubprocessError, } from 'nano-spawn';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ What one `ssh` call answered.
+ */
+export type HostSshAnswer = {
+  readonly status?: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly timedOut: boolean;
+  readonly messages: string;
+};
+
+/**
+ Runs `ssh` once with both streams captured and its messages in a file of their
+ own.
+
+ @param args - words after `ssh`'s own, leading words of the configured command included
+
+ @param deadlineMs - milliseconds it may run
+
+ @param folder - folder the messages' file stands in
+
+ @param input - text handed to its standard input, when any
+
+ @param program - ssh program to run
+
+ @returns status, streams, and the client's own messages
+ 
+ @example
+ ```ts
+ const answer = await runHostSsh({ args: ['-V'], deadlineMs: 5000, folder: '/a' });
+ ```
+ */
+export async function runHostSsh({
+  program = 'ssh',
+  leading = [],
+  args,
+  deadlineMs,
+  folder,
+  input,
+}: {
+  readonly program?: string;
+  readonly leading?: readonly string[];
+  readonly args: readonly string[];
+  readonly deadlineMs: number;
+  readonly folder: string;
+  readonly input?: string;
+},): Promise<HostSshAnswer> {
+  /**
+   File `ssh -E` appends its messages to.
+   */
+  const log = join(
+    folder,
+    `log-${randomUUID()}`,
+  );
+  /**
+   Removes the messages file when this scope ends.
+   */
+  await using cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        log,
+        { force: true, },
+      );
+    },
+  };
+  /**
+   When this call started, used to tell a deadline stop from a signal stop.
+   */
+  const startedAt = Date.now();
+  try {
+    /**
+     What the successful command printed.
+     */
+    const result = await nanoSpawn(
+      program,
+      [
+        ...leading,
+        '-E',
+        log,
+        ...args,
+      ],
+      {
+        killSignal: 'SIGKILL',
+        ...((input === undefined)
+          ? { stdin: 'ignore', }
+          : { input, }),
+        timeout: deadlineMs,
+      },
+    );
+    return {
+      messages: await messagesIn(log,),
+      status: 0,
+      stderr: result.stderr,
+      stdout: result.stdout,
+      timedOut: false,
+    };
+  }
+  catch (error: unknown) {
+    if (error instanceof SubprocessError) {
+      return {
+        messages: await messagesIn(log,),
+        ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+        stderr: error.stderr,
+        stdout: error.stdout,
+        timedOut: (Date.now() - startedAt) >= (deadlineMs - 100),
+      };
+    }
+    throw error;
+  }
+}
+
+/**
+ What `ssh -E` wrote, empty when it wrote no file.
+
+ @param log - file the messages went to
+
+ @returns the messages
+ */
+async function messagesIn(log: string,): Promise<string> {
+  try {
+    return await readFile(
+      log,
+      'utf8',
+    );
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: messagesIn.name,
+      l,
+    },)
+      .debug(`ssh wrote no messages: ${caughtValueText(error,)}`,);
+    return '';
+  }
+}
+
+/**
+ Messages OpenSSH writes when the call never reached the far side: no socket, or
+ the server would open no more sessions on the kept connection.
+ */
+const NEVER_SENT_MARKERS: readonly string[] = [
+  'session request failed',
+  'Control socket connect(',
+  '" does not exist',
+];
+
+/**
+ Whether the client's messages say the call never reached the server.
+
+ @param messages - client messages
+
+ @returns whether it did not
+ 
+ @example
+ ```ts
+ hostWasNeverSent('Control socket connect(x)'); // true
+ ```
+ */
+export function hostWasNeverSent(messages: string,): boolean {
+  return NEVER_SENT_MARKERS.some(function said(marker,) {
+    return messages.includes(marker,);
+  },);
+}
+
+/**
+ Messages OpenSSH writes when a connection it had broke before answering.
+ */
+const BROKEN_MARKERS: readonly string[] = [
+  'client_loop: send disconnect',
+  'Connection closed by',
+  'Connection reset by',
+  'Broken pipe',
+  'Timeout, server',
+];
+
+/**
+ Whether the client's messages say a connection it had broke.
+
+ @param messages - client messages
+
+ @returns whether it broke
+ 
+ @example
+ ```ts
+ hostConnectionBroke('Connection closed by x'); // true
+ ```
+ */
+export function hostConnectionBroke(messages: string,): boolean {
+  return BROKEN_MARKERS.some(function said(marker,) {
+    return messages.includes(marker,);
+  },);
+}

@@ -1,13 +1,12 @@
 #!/usr/bin/env node
-import { inspect, } from 'node:util';
 import type { ReadonlyDeep, } from 'type-fest';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 // TODO: deprecate Optique
 import { message, } from '@optique/core/message';
 // TODO: deprecate Optique
 import { runSync, } from '@optique/run';
 
 import { declareThatThisProgramRunsItsOwnWorkers, } from './backend/background-process.ts';
+import { hostAliasForKind, } from './backend/host-backend-kind.ts';
 import {
   BACKEND_FLAG,
   resolveBackendKind,
@@ -44,15 +43,9 @@ import {
   sweepMachinesOfEndedRuns,
 } from './background-sweeps-for-a-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
-
-
+import { reportCliFailure, } from './cli-failure-report.ts';
 
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
-
-/**
- How many levels of nested causes a --verbose failure report shows.
- */
-const CAUSE_CHAIN_DEPTH = 6;
 
 /**
  Raw args after the script name.
@@ -102,6 +95,7 @@ const boundary = (doubleDashIndex === (-1)) ? rawArgs.length : doubleDashIndex;
 const {
   backendValue,
   filteredArgs,
+  hostValue,
 } = splitGlobalFlags({
   rawArgs,
   boundary,
@@ -181,6 +175,13 @@ async function dispatch(): Promise<void> {
    The backend kind the command line names.
    */
   const kind = resolveBackendKind(backendValue,);
+  /**
+   Host alias the command named.
+   */
+  const host = hostAliasForKind({
+    hostValue,
+    kind,
+  },);
   if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
@@ -214,6 +215,7 @@ async function dispatch(): Promise<void> {
        */
       const made = await backend.create({
         name: args.name,
+        ...(host === '' ? {} : { host, }),
         ...(args.deleteAfter !== undefined ? { deleteAfter: args.deleteAfter, } : {}),
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
@@ -278,13 +280,12 @@ async function dispatch(): Promise<void> {
       console.log(line,);
     }
   }
-  else if (args.cmd
-    === 'shell')
+  else if (args.cmd === 'shell')
     await backend.shell({ name: args.name, },);
-  else if (args.cmd
-    === 'list') {
+  else if (args.cmd === 'list') {
     await printListing({
       backend,
+      ...(host === '' ? {} : { host, }),
       ...((args.prefix === undefined) ? {} : { prefix: args.prefix, }),
     },);
   }
@@ -294,7 +295,7 @@ async function dispatch(): Promise<void> {
      Folders and kept run-commit templates this backend names, which nothing
      here removes.
      */
-    const leftovers = await backend.leftovers();
+    const leftovers = await backend.leftovers(host === '' ? {} : { host, },);
     if (leftovers.length
       === 0)
       console.log('no folder stands under the vms directory without a machine behind it',);
@@ -417,23 +418,12 @@ try {
   await dispatch();
 }
 catch (error) {
-  // Exact terminal output. An error left uncaught is printed by Node with a line of the minified bundle and a stack through it,
-  // which buries the message; the message is the diagnostic. --verbose keeps the stack and the chain of causes.
-  console.error(
-    rawArgs
-      .slice(
-      0,
-      boundary,
-      )
-      .includes('--verbose',)
-      ? inspect(
-        error,
-        { depth: CAUSE_CHAIN_DEPTH, },
-      )
-      : `mvm: ${caughtValueText(error,)}`,
-  );
-  // Caught here, so the failure exit status has to be set by hand.
-  process.exitCode = args.cmd === 'scan-a-branch' ? REFUSAL_EXIT_STATUS : 1;
+  reportCliFailure({
+    args,
+    boundary,
+    error,
+    rawArgs,
+  },);
 }
 
 //endregion Failure report

@@ -23,6 +23,17 @@
 use crate::installing::telling_other_programs::tell;
 
 /// What:
+/// Where `sudo` is.
+/// Why:
+/// Another program with this name must not answer for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { placeOfSudo } from '../places_on_this_computer/where_everything_is.ts';
+/// ```
+use crate::places_on_this_computer::where_everything_is::place_of_sudo;
+
+/// What:
 /// What a person should know when `sudo` never asks them.
 /// Why:
 /// It is shown at the installation and by `secret check`.
@@ -47,10 +58,10 @@ pub const IT_NEVER_ASKS: &str = "sudo does not ask for your password on this com
 pub fn sudo_never_asks(person: Option<&str>) -> bool {
     let listed: Result<String, String> = match person {
         Some(name) => tell(
-            "sudo",
+            place_of_sudo(),
             &["--non-interactive", "--list", "--other-user", name],
         ),
-        None => tell("sudo", &["--non-interactive", "--list"]),
+        None => tell(place_of_sudo(), &["--non-interactive", "--list"]),
     };
     return match listed {
         Ok(rules) => allows_everything(&rules),

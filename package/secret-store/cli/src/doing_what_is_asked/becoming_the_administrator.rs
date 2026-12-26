@@ -22,6 +22,20 @@
 use std::ffi::OsString;
 
 /// What:
+/// The standard library's part for reading and writing.
+/// Why:
+/// A new value is handed over as input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Writable } from 'node:stream';
+/// ```
+use std::io::{
+    self,
+    Write,
+};
+
+/// What:
 /// Turning this program into another one.
 /// Why:
 /// Nothing is left to do here afterwards.
@@ -52,7 +66,12 @@ use std::path::Path;
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
-use std::process::Command;
+use std::process::{
+    Child,
+    Command,
+    ExitStatus,
+    Stdio,
+};
 
 /// What:
 /// The number of the person this program runs for.
@@ -75,6 +94,17 @@ use rustix::process::getuid;
 /// import { ADMINISTRATOR } from '../places_on_this_computer/the_folder_of_a_person.ts';
 /// ```
 use crate::places_on_this_computer::the_folder_of_a_person::ADMINISTRATOR;
+
+/// What:
+/// Where `sudo` is.
+/// Why:
+/// Another program with this name must not take its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { placeOfSudo } from '../places_on_this_computer/where_everything_is.ts';
+/// ```
+use crate::places_on_this_computer::where_everything_is::place_of_sudo;
 
 /// What:
 /// Whether this is the administrator.
@@ -110,17 +140,96 @@ pub fn continue_as_the_administrator(
     if is_the_administrator() {
         return Ok(());
     }
+    let problem: io::Error = through_sudo(program, arguments)?.exec();
+    return Err(no_sudo(&problem));
+}
+
+/// What:
+/// Prepares starting this command again through `sudo`,
+/// without starting it.
+/// Why:
+/// Before the installation there is nothing to start,
+/// and a person should hear that before they type a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function throughSudo(program: string, args: string[]): string[]
+/// ```
+pub fn through_sudo(
+    program: &Path,
+    arguments: &[OsString],
+) -> Result<Command, String> {
     if !program.exists() {
         return Err(String::from(
             "it is not installed yet; in the folder with this program, type: ./secret install",
         ));
     }
-    let problem: std::io::Error = Command::new("sudo")
-        .arg("--")
-        .arg(program)
-        .args(arguments)
-        .exec();
-    return Err(format!(
-        "this needs the administrator, and sudo cannot be started: {problem}"
-    ));
+    let mut command: Command = Command::new(place_of_sudo());
+    command.arg("--").arg(program).args(arguments);
+    return Ok(command);
 }
+
+/// What:
+/// Starts a prepared program,
+/// hands it `input` and waits for its end.
+/// The answer is its exit code.
+/// Why:
+/// Input is seen by nobody else,
+/// while everyone can see the arguments of a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startWithInput = (command: string[], input: Uint8Array) => spawnSync(command[0], command.slice(1), { input }).status ?? 1;
+/// ```
+pub fn start_with_input(
+    command: &mut Command,
+    input: &[u8],
+) -> Result<i32, String> {
+    let mut program: Child = match command.stdin(Stdio::piped()).spawn() {
+        Ok(program) => program,
+        Err(problem) => return Err(no_sudo(&problem)),
+    };
+    let mut written: io::Result<()> = Ok(());
+    // The pipe is closed at the end of this block, which tells the program that this was all.
+    if let Some(mut pipe) = program.stdin.take() {
+        written = pipe.write_all(input);
+    }
+    let ended: ExitStatus = match program.wait() {
+        Ok(ended) => ended,
+        Err(problem) => return Err(no_sudo(&problem)),
+    };
+    // Without a confirmation the program ends and reads nothing. It has said why itself.
+    return match written {
+        Err(problem) if ended.success() => {
+            Err(format!("the value could not be handed over: {problem}"))
+        }
+        _ => Ok(ended.code().unwrap_or(1)),
+    };
+}
+
+/// What:
+/// Says that `sudo` did not start.
+/// Why:
+/// Two functions here need the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noSudo = (problem: Error) => `this needs the administrator, and sudo cannot be started: ${problem.message}`;
+/// ```
+fn no_sudo(problem: &io::Error) -> String {
+    return format!("this needs the administrator, and sudo cannot be started: {problem}");
+}
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // becoming_the_administrator.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "becoming_the_administrator_tests.rs"]
+mod tests;
