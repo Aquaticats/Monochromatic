@@ -126,7 +126,7 @@ await describe({
   children: [
     it({
       name: 'reads the current workflow as the yaml library does, including comments, block scalars and expressions',
-      fn: () => {
+      fn: async () => {
         const text = readFileSync('.github/workflows/push-checks.yml', 'utf8',);
         const ours = workflowDocumentOf({ text, },);
         expect(ours.present).toBe(true,);
@@ -136,18 +136,18 @@ await describe({
     }),
     it({
       name: 'reads every recorded workflow excerpt as the yaml library does',
-      fn: () => {
+      fn: async () => {
         for (const [commit, text,] of Object.entries(measured.workflows,)) {
           const ours = workflowDocumentOf({ text, },);
-          expect(ours.present, commit,).toBe(true,);
+          expect(ours.present,).toBe(true,);
           if (!ours.present) continue;
-          expect(canonicalYamlOf(ours.value,), commit,).toBe(canonicalYamlOf(plainYaml(parse(text,),),),);
+          expect(canonicalYamlOf(ours.value,),).toBe(canonicalYamlOf(plainYaml(parse(text,),),),);
         }
       },
     }),
     it({
       name: 'rejects constructs it cannot judge, so their change counts',
-      fn: () => {
+      fn: async () => {
         for (const text of [
           'jobs:\n\tbad: tab\n',
           'jobs:\n  a: &one\n    runs-on: x\n  b:\n    <<: *one\n',
@@ -155,7 +155,7 @@ await describe({
           'jobs:\n  a:\n    name: "unclosed\n',
           'jobs:\n  a:\n    runs-on: x\n  a:\n    runs-on: y\n',
         ]) {
-          expect(workflowDocumentOf({ text, },).present, text,).toBe(false,);
+          expect(workflowDocumentOf({ text, },).present,).toBe(false,);
         }
       },
     }),
@@ -171,7 +171,7 @@ await describe({
   children: [
     it({
       name: 'ignores comments, key order, and name, on and concurrency changes, but keeps settings that reach every job',
-      fn: () => {
+      fn: async () => {
         const reordered = [
           '# a comment changes nothing',
           'concurrency:',
@@ -220,7 +220,7 @@ await describe({
     }),
     it({
       name: 'counts what can change whether or how the job runs: needs, if and timeout-minutes',
-      fn: () => {
+      fn: async () => {
         for (const change of [
           WORKFLOW.replace('    needs: quick\n    if: always()', '    needs: plan\n    if: always()',),
           WORKFLOW.replace('    if: always()', "    if: needs.plan.outputs.x == 'true'",),
@@ -232,7 +232,7 @@ await describe({
     }),
     it({
       name: 'keeps a change of another job out of this job, but counts its own changes',
-      fn: () => {
+      fn: async () => {
         expect(workflowJobChangedOf({
           before: WORKFLOW,
           after: WORKFLOW.replace('run: echo other', 'run: echo changed',),
@@ -252,7 +252,7 @@ await describe({
     }),
     it({
       name: 'takes the job from the repository catalogue rather than a second list',
-      fn: () => {
+      fn: async () => {
         for (const check of CHECK_CATALOGUE) {
           expect(jobOfCheck({ checkId: check.id, },)).toStrictEqual(present(check.job,),);
         }
@@ -393,12 +393,12 @@ await describe({
     }),
     it({
       name: 'measures every other check by the same joined job, and keeps a whole-tree check selecting',
-      fn: () => {
+      fn: async () => {
         const paths = [PUSH_CHECKS_WORKFLOW_PATH,];
         for (const id of ['music-player-android-app', 'linter-kotlin', 'catalog-specifiers',]) {
           const check = catalogueCheck(id,);
-          expect(coverageOf({ check, changed: rangeOf(paths,), graph: NO_DECLARATIONS, workflowJobChanged: false, },).changeCount, id,).toBe(0,);
-          expect(coverageOf({ check, changed: rangeOf(paths,), graph: NO_DECLARATIONS, workflowJobChanged: true, },).changeCount, id,).toBe(1,);
+          expect(coverageOf({ check, changed: rangeOf(paths,), graph: NO_DECLARATIONS, workflowJobChanged: false, },).changeCount,).toBe(0,);
+          expect(coverageOf({ check, changed: rangeOf(paths,), graph: NO_DECLARATIONS, workflowJobChanged: true, },).changeCount,).toBe(1,);
         }
         const lint = catalogueCheck('lint',);
         expect(coverageOf({ check: lint, changed: rangeOf(paths,), graph: NO_DECLARATIONS, workflowJobChanged: false, },).changeCount,).toBe(1,);
@@ -443,7 +443,7 @@ await describe({
   children: [
     it({
       name: 'counts a changed workflow only for the Oxlint and closure jobs whose own part changed',
-      fn: () => {
+      fn: async () => {
         const oxlintJob = jobOfCheck({ checkId: OXLINT_PACKAGES_CHECK_ID, },);
         const closureJob = jobOfCheck({ checkId: 'closure-rust', },);
         if (!oxlintJob.present || !closureJob.present) throw new Error('the checks are not in the catalogue');
@@ -453,7 +453,7 @@ await describe({
           const hasWorkflow = paths.includes(PUSH_CHECKS_WORKFLOW_PATH,);
           if (!hasWorkflow) {
             const selection = selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: false, },);
-            expect(selection, range.range,).toStrictEqual(
+            expect(selection,).toStrictEqual(
               selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], },),
             );
             continue;
@@ -465,27 +465,27 @@ await describe({
           const closureChanged = workflowJobChangedOf({ before, after, job: closureJob.value, },);
           const withoutWorkflow = rangeOf(paths.filter((path,) => path !== PUSH_CHECKS_WORKFLOW_PATH,),);
           const oxBefore = selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], },);
-          expect(oxBefore.all, range.range,).toBe(true,);
+          expect(oxBefore.all,).toBe(true,);
           const oxAfter = selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: oxChanged, },);
           const oxWithout = selectOxlintPackages({ changed: withoutWorkflow, graph: NO_DECLARATIONS, redPackages: [], },);
-          expect(oxAfter, range.range,).toStrictEqual(oxChanged ? { all: true, packages: [], } : oxWithout,);
+          expect(oxAfter,).toStrictEqual(oxChanged ? { all: true, packages: [], } : oxWithout,);
           const closureBefore = selectClosurePackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], },);
-          expect(closureBefore.all, range.range,).toBe(true,);
+          expect(closureBefore.all,).toBe(true,);
           const closureAfter = selectClosurePackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], workflowJobChanged: closureChanged, },);
           const closureWithout = selectClosurePackages({ changed: withoutWorkflow, graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], },);
-          expect(closureAfter, range.range,).toStrictEqual(
+          expect(closureAfter,).toStrictEqual(
             closureChanged ? { all: true, packages: ['package/a/core', 'package/b/core', 'package/c/core',], } : closureWithout,
           );
           const workflowOnly = rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],);
-          expect(selectOxlintPackages({ changed: workflowOnly, graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: oxChanged, },).all, range.range,).toBe(oxChanged,);
-          expect(selectClosurePackages({ changed: workflowOnly, graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], workflowJobChanged: closureChanged, },).all, range.range,).toBe(closureChanged,);
+          expect(selectOxlintPackages({ changed: workflowOnly, graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: oxChanged, },).all,).toBe(oxChanged,);
+          expect(selectClosurePackages({ changed: workflowOnly, graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], workflowJobChanged: closureChanged, },).all,).toBe(closureChanged,);
         }
         expect(workflowRanges,).toBe(9,);
       },
     }),
     it({
       name: 'ignores the quick job lines of run 51887156602, while its changed choosing programs still count',
-      fn: () => {
+      fn: async () => {
         const range = measured.ranges.find((candidate,) => candidate.range === 'bd2a58d..06aed1e6712',);
         if (range === undefined) throw new Error('the run 51887156602 range is not in the fixture');
         const paths = range.paths.split('\n',).filter((path,) => path !== '',);
@@ -493,7 +493,7 @@ await describe({
         const after = measured.workflows[range.after as keyof typeof measured.workflows] ?? '';
         expect(workflowJobChangedOf({ before, after, job: 'quick', },),).toBe(true,);
         for (const job of ['oxlint-packages', 'closure-rust',]) {
-          expect(workflowJobChangedOf({ before, after, job, },), job,).toBe(false,);
+          expect(workflowJobChangedOf({ before, after, job, },),).toBe(false,);
         }
         const workflowOnly = rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],);
         expect(selectOxlintPackages({ changed: workflowOnly, graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: false, },).all,).toBe(false,);
