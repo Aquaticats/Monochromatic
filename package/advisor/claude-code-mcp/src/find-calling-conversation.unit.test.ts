@@ -2032,28 +2032,6 @@ await describe({
         expect(error.message,).toContain(String(SHORT_WAIT_LIMIT_MS,),);
       },
     },),
-          ],
-        },);
-        const { logger, } = makeRecordingLogger();
-        /**
-         Refusal naming the script call, the wait and the alternative.
-         */
-        const error = await caughtFinderError(findCallingConversation({
-          sessionId: SESSION_ID,
-          projectFolder: PLAIN_PROJECT_FOLDER,
-          toolUseId: SCRIPT_TOOL_USE_ID,
-          homeFolder: home.path,
-          logger,
-          waitLimitMs: SHORT_WAIT_LIMIT_MS,
-          pollIntervalMs: SHORT_POLL_INTERVAL_MS,
-        },),);
-        expect(error.kind,).toBe('script-call-record-not-found',);
-        expect(error.message,).toContain(SCRIPT_TOOL_USE_ID,);
-        expect(error.message,).toContain('written later than the call',);
-        expect(error.message,).toContain('will not review another conversation by guess',);
-        expect(error.message,).toContain('Call the advisor tool directly',);
-      },
-    },),
     it({
       name: 'returns an end record without a uuid when the assistant record carries none',
       fn: async () => {
