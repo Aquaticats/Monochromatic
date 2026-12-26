@@ -86,7 +86,8 @@ def play_elements():
             continue
         seen.add(key)
         props = visible_props(handle)
-        if props and props.get("accessibleLabel") in ("Play", "Pause"):
+        if (props and props.get("accessibleLabel") in ("Play", "Pause")
+                and props.get("accessibleEnabled", True) and props.get("computedOpacity", 1) > 0):
             size = props.get("size") or {}
             if size.get("width", 0) > 0 and size.get("height", 0) > 0:
                 chosen.append(handle)

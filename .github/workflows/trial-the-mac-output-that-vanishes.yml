@@ -6,15 +6,12 @@ name: trial-the-mac-output-that-vanishes
 # in the last commit.
 
 on:
-  push:
-    branches:
-      - test/music-player-desktop-app-an-output-that-vanishes-on-a-mac-runner
   workflow_dispatch:
     inputs:
       reuse_build:
         description: 'Download the newest music-player-mac-bundle artifact instead of building'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -250,6 +247,11 @@ jobs:
           if ! python3 "$TOOLS/harness.py" wait-ready 25; then
             say "[$name] MCP did not answer on the winit backend; retrying with the headless backend"
             kill -TERM "$PLAYER_PID" 2>/dev/null || true
+            for _ in $(seq 1 20); do
+              if ! kill -0 "$PLAYER_PID" 2>/dev/null; then break; fi
+              sleep 0.25
+            done
+            kill -KILL "$PLAYER_PID" 2>/dev/null || true
             sleep 1
             env HOME="$dir/home" CFFIXED_USER_HOME="$dir/home" \
                 RUST_LOG="info,music_player=debug,symphonia_format_ogg::demuxer=warn" \
