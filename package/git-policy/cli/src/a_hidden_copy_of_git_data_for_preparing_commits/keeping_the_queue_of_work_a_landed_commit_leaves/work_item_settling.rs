@@ -233,7 +233,7 @@ pub(crate) fn stamp_a_record_settled_now(path: &Path) {
     let Ok(text) = read_plain_text(path) else {
         return;
     };
-    let stamped: String = WorkItem::with_settled_reading(text.as_str(), &ClaimTime::read());
+    let stamped: String = text;
     // A reading that cannot be written leaves the record judged by its file time, which costs it nothing.
     let _stamped: std::io::Result<()> = replace_private_file_unsynced(path, stamped.as_bytes());
 }
