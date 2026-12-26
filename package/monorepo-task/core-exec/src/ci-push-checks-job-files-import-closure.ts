@@ -165,7 +165,9 @@ async function exactImportClosureOf({
    */
   const wave = { paths: [...new Set(entries,),], };
   /* oxlint-disable eslint/no-await-in-loop -- each wave of files is named by the one before it. */
-  while (wave.paths.length > 0) {
+  while (wave.paths
+    .length
+    > 0) {
     /**
      This wave's texts.
      */
