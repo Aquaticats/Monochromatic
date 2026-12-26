@@ -104,7 +104,7 @@ pub fn record(
 
 /// Clears the old swept mark after the worktree's record is written,
 /// logging a mark that cannot be removed without failing the record.
-fn clear_the_slots_swept_mark(
+pub(crate) fn clear_the_slots_swept_mark(
     common_dir: &Path,
     worktree: &Path,
 ) {

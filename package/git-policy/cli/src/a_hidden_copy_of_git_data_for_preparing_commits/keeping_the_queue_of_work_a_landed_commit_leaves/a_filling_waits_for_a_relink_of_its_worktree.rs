@@ -13,6 +13,7 @@
 //! const waits = (id, workDir) => isPrewarm(id) && relinkStandsFor(workDir, repositoryOf(workDir, id));
 //! ```
 
+use super::claim_expiry_and_temporary_names::TEMPORARY_SUFFIX;
 use super::work_item_record::WorkItem;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
@@ -77,12 +78,18 @@ fn relink_record_stands_for(
 ) -> bool {
     for state in [PENDING, CLAIMED, RECOVERING] {
         for (name, _modified) in entries_oldest_first(work_dir, state) {
-            if !name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
+            // The temporary file of a cut-off recovery is no record of a relink.
+            if !name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str())
+                || name.ends_with(TEMPORARY_SUFFIX)
+            {
                 continue;
             }
             let path: PathBuf = state_directory(work_dir, state).join(name.as_str());
-            let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
-                continue;
+            let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
+                Ok(text) => text,
+                // A renewal renamed the claim after it was listed, so a relink still runs; whose it is, the next look says.
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return true,
+                Err(_unreadable) => continue,
             };
             if let Ok(item) = WorkItem::decode(text.as_str())
                 && item.repository.as_path() == repository

@@ -19,7 +19,10 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     HostResources,
     TheHostOfABatch,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::{
+    CLAIM_LEASE,
+    ClaimTime,
+};
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal_running::Renewal;
 use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::ClaimWatch;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_round::{
@@ -40,6 +43,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     claim_next_of,
     claim_next,
 };
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_for_relink;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_expired;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     RECOVERING,
@@ -59,6 +63,7 @@ use std::process::{
     Child,
     Command,
 };
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::claim_expiry_and_temporary_names::TEMPORARY_SUFFIX;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
@@ -1918,8 +1923,46 @@ fn a_filling_waits_while_another_living_process_holds_the_relink_claim() {
     remove(staged.root.as_path());
 }
 
+/// The name of the one filling that is pending.
+fn the_pending_filling(work: &Path) -> String {
+    for name in names_in_at(work, PENDING) {
+        if name.starts_with("prewarm-") {
+            return name;
+        }
+    }
+    panic!("a filling is pending");
+}
+
 #[test]
-fn a_filling_runs_after_a_dead_relink_holder_is_taken_back() {
+fn the_temporary_file_of_a_cut_off_recovery_holds_no_filling_back() {
+    let staged: Stage = stage("slow-lane-filling-beside-a-recovery-leftover");
+    let work: PathBuf = work_directory(staged.repo.join(".git").as_path());
+    enqueue(work.as_path(), &a_relink_record(&staged)).expect("relink written");
+    enqueue(work.as_path(), &a_filling_record(&staged)).expect("filling written");
+    let claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("claim")
+        .expect("the relink");
+    let filling: String = the_pending_filling(work.as_path());
+    assert!(
+        filling_waits_for_relink(filling.as_str(), work.as_path()),
+        "the filling waits while the relink is claimed"
+    );
+    let recovering: PathBuf = state_directory(work.as_path(), RECOVERING);
+    std::fs::create_dir_all(recovering.as_path()).expect("the recovering folder");
+    std::fs::rename(
+        state_directory(work.as_path(), CLAIMED).join(claimed.name.as_str()),
+        recovering.join(format!("{}{TEMPORARY_SUFFIX}", claimed.name)),
+    )
+    .expect("what a killed recovery leaves");
+    assert!(
+        !filling_waits_for_relink(filling.as_str(), work.as_path()),
+        "a leftover is no relink"
+    );
+    remove(staged.root.as_path());
+}
+
+#[test]
+fn a_dead_holders_relink_waits_out_its_lease_and_the_filling_waits_with_it() {
     let staged: Stage = stage("slow-lane-filling-after-dead-relink");
     let git_dir: PathBuf = staged.repo.join(".git");
     let work: PathBuf = work_directory(git_dir.as_path());
@@ -1938,21 +1981,38 @@ fn a_filling_runs_after_a_dead_relink_holder_is_taken_back() {
     child.kill().expect("kill");
     let _status = wait_within(child, Duration::from_secs(5)).expect("reaped");
     std::fs::write(record.join("process"), owner.token()).expect("the dead claimant");
+    let filling: WorkItem = a_filling_record(&staged);
+    enqueue(work.as_path(), &filling).expect("filling written");
     let moved: usize = requeue_expired(
         work.as_path(),
         &taken.advanced(Duration::from_millis(1)),
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+        CLAIM_LEASE,
         5,
     );
-    assert_eq!(moved, 1, "the dead relink claim was taken back at once");
+    assert_eq!(
+        moved, 0,
+        "the holder's install may still run, so its claim stays"
+    );
+    assert!(
+        filling_waits_for_relink(the_pending_filling(work.as_path()).as_str(), work.as_path()),
+        "the filling waits with it"
+    );
+    let moved_after_the_lease: usize = requeue_expired(
+        work.as_path(),
+        &taken.advanced(CLAIM_LEASE + Duration::from_millis(1)),
+        CLAIM_LEASE,
+        5,
+    );
+    assert_eq!(
+        moved_after_the_lease, 1,
+        "the lease ended, so the relink runs again"
+    );
     assert!(
         names_in_at(work.as_path(), PENDING)
             .iter()
             .any(|name| return name.starts_with("relink-"))
     );
     assert!(names_in_at(work.as_path(), RECOVERING).is_empty());
-    let filling: WorkItem = a_filling_record(&staged);
-    enqueue(work.as_path(), &filling).expect("filling written");
     let counted: Arc<Counted> = Arc::new(Counted::default());
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
         git_dir.as_path(),

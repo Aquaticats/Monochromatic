@@ -12,7 +12,6 @@
 
 use super::work_item_recovery_of_a_gone_claimant::{
     holder_of_a_push,
-    holder_of_a_relink,
     lease_left,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::Claimant;
@@ -73,11 +72,8 @@ pub(crate) fn next_claim_expiry(
             // What: `match` picks by what can be told about the holder.
             // Why:  A gone holder's push, and the push a gone holder's program still sends, are looked at again after the
             //  short pause a look takes for no time left, rather than at the end of the lease; a relink claim is looked at
-            //  again after the short pause too, so a holder that ended is noticed without waiting a whole lease.
-            let held: Claimant = match holder_of_a_push(work_dir, name.as_str()) {
-                Claimant::Unjudged => holder_of_a_relink(work_dir, name.as_str()),
-                judged => judged,
-            };
+            //  again after the short pause too, so a filling that waits for it starts soon after the relink is done.
+            let held: Claimant = holder_of_a_push(work_dir, name.as_str());
             let left: Duration =
                 if name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
                     Duration::ZERO
