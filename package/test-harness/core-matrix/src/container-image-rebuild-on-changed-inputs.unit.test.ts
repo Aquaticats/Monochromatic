@@ -160,7 +160,7 @@ await describe({
             const volumeFlag = build.indexOf('--volume',);
             expect(volumeFlag,).toBeGreaterThan(-1,);
             expect((build[volumeFlag + 1] ?? '').endsWith(`:${PACMAN_MIRROR_RETRY_MOUNT_DESTINATION}:ro`,),).toBe(true,);
-            expect(build.filter((argument, position,) => position !== volumeFlag && position !== volumeFlag + 1,),).toEqual([
+            expect([...build.slice(0, volumeFlag,), ...build.slice(volumeFlag + 2,),],).toEqual([
               '--memory=4g',
               '--build-arg',
               'ZIG_ARCHIVE_SHA256=first',
