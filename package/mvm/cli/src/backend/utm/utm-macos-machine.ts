@@ -337,7 +337,7 @@ started="$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$started" ]; then started=UNKNOWN; fi
 printf '%s\\t%s\\n' "$$" "$started" > "$folder/maker-process"
 cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
-${posixQuote(helper,)} reid ${posixQuote(bundle,)} ${posixQuote(uuid,)} ${posixQuote(displayName,)} ${posixQuote(macAddress,)} ${String(size.vcpus,)} ${String(size.memoryGiB * MEBIBYTES_PER_GIBIBYTE,)} > "$folder/identity"
+${posixQuote(helper,)} reid ${posixQuote(baseBundle,)} ${posixQuote(uuid,)} ${posixQuote(displayName,)} ${posixQuote(macAddress,)} ${String(size.vcpus,)} ${String(size.memoryGiB * MEBIBYTES_PER_GIBIBYTE,)} > "$folder/identity"
 nohup ${posixQuote(helper,)} run ${posixQuote(bundle,)}${deadlineEpoch === undefined ? '' : ` ${String(deadlineEpoch,)}`} > "$folder/helper.log" 2>&1 < /dev/null &
 hpid=$!
 hstarted="$(ps -p "$hpid" -o lstart= | sed 's/^ *//;s/ *$//')"
