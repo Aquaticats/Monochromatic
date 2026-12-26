@@ -234,6 +234,12 @@ async function toolLockImpactOf({
 
  @param needs - the runner needs data
 
+ @param jobFiles - the files the job runs, when they were read
+
+ @param workflowJobChanged - whether the workflow's part for this job changed
+
+ @param sampleProfile - the check's sample profile
+
  @returns every crate, or the selected crate folders ordered
 
  @example

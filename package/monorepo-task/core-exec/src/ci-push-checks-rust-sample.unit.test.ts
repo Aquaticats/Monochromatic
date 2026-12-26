@@ -20,6 +20,7 @@ import {
   type ChangedPaths,
   type DependencyGraph,
   type PushCheck,
+  type RecordState,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
   jobProgramFilesOf,
@@ -181,9 +182,9 @@ function checkOf(id: string,): PushCheck {
  ```
  */
 async function checkoutTextsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
-  return new Map(paths.flatMap(function textOf(path: string,) {
+  return new Map(paths.flatMap(function textOf(path: string,): readonly (readonly [string, string])[] {
     try {
-      return [[path, readFileSync(join(REPOSITORY_ROOT, path,), 'utf8',),],] as const;
+      return [[path, readFileSync(join(REPOSITORY_ROOT, path,), 'utf8',),],];
     }
     catch (error) {
       void String(error,);
@@ -402,17 +403,17 @@ await describe({
                 record: { kind: 'found', commit: BASE, state: 'state=0', },
                 kind: 'push-main',
                 requestChanged: { start: '', paths: new Set(), },
-                changedPathsFrom: async function changed() {
+                changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                   return rangeOf(one.paths,);
                 },
                 graph: NO_GRAPH,
                 cargoFolders: new Set(CRATES,),
                 headCommit: HEAD,
                 textAt: one.textAt,
-                jobFilesFrom: async function jobFiles() {
+                jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
                   return one.jobFiles;
                 },
-                buildTextOf: function built() {
+                buildTextOf: function built(): string {
                   return '';
                 },
               },);
@@ -428,7 +429,7 @@ await describe({
               record: { kind: 'found', commit: BASE, state: 'state=0', },
               kind: 'push-main',
               requestChanged: { start: '', paths: new Set(), },
-              changedPathsFrom: async function changed() {
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                 return rangeOf([workflow,],);
               },
               graph: NO_GRAPH,
@@ -441,7 +442,7 @@ await describe({
                     ? 'jobs:\n  rust-lint:\n    steps:\n      - name: Run\n        run: echo one\n'
                     : otherChange;
               },
-              jobFilesFrom: async function jobFiles() {
+              jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
                 return ['.github/actions/pants-setup/action.yml',];
               },
             },);
@@ -455,7 +456,7 @@ await describe({
                 record: { kind: 'found', commit: BASE, state: 'state=0', },
                 kind: 'push-main',
                 requestChanged: { start: '', paths: new Set(), },
-                changedPathsFrom: async function changed() {
+                changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                   return rangeOf([setting,],);
                 },
                 graph: NO_GRAPH,
@@ -492,7 +493,7 @@ await describe({
               record: { kind: 'found', commit: BASE, state: 'state=0', },
               kind: 'push-main',
               requestChanged: { start: '', paths: new Set(), },
-              changedPathsFrom: async function changed() {
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                 return rangeOf([jobProgram,],);
               },
               testable: testableOf(CRATES,),
@@ -500,7 +501,7 @@ await describe({
               textAt: async function noText(): Promise<string> {
                 return '';
               },
-              jobFilesFrom: async function jobFiles() {
+              jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
                 return [jobProgram, action,];
               },
             },);
@@ -516,7 +517,7 @@ await describe({
               record: { kind: 'found', commit: BASE, state: 'state=0', },
               kind: 'push-main',
               requestChanged: { start: '', paths: new Set(), },
-              changedPathsFrom: async function changed() {
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                 return rangeOf([action,],);
               },
               testable: testableOf(CRATES,),
@@ -524,7 +525,7 @@ await describe({
               textAt: async function noText(): Promise<string> {
                 return '';
               },
-              jobFilesFrom: async function jobFiles() {
+              jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
                 return [action,];
               },
             },);
@@ -537,7 +538,7 @@ await describe({
               record: { kind: 'found', commit: BASE, state: 'state=0', },
               kind: 'push-main',
               requestChanged: { start: '', paths: new Set(), },
-              changedPathsFrom: async function changed() {
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                 return rangeOf([workflow,],);
               },
               testable: testableOf(CRATES,),
@@ -549,7 +550,7 @@ await describe({
                     ? 'jobs:\n  rust-tests:\n    steps:\n      - name: Run\n        run: echo one\n'
                     : 'jobs:\n  rust-tests:\n    steps:\n      - name: Run\n        run: echo two\n';
               },
-              jobFilesFrom: async function jobFiles() {
+              jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
                 return ['.github/actions/pants-setup/action.yml',];
               },
             },);
@@ -562,7 +563,7 @@ await describe({
               record: { kind: 'found', commit: BASE, state: 'state=0', },
               kind: 'push-main',
               requestChanged: { start: '', paths: new Set(), },
-              changedPathsFrom: async function changed() {
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                 return rangeOf(['.github/actions/rust-toolchain-setup/action.yml',],);
               },
               testable: testableOf(CRATES,),
@@ -610,10 +611,10 @@ await describe({
               graph: NO_GRAPH,
               cargoFolders: new Set(CRATES,),
               testableCrates: testableOf(CRATES,),
-              recordOf: function recordOf() {
+              recordOf: function recordOf(): RecordState {
                 return { kind: 'found', commit: range.start, state: 'state=0', };
               },
-              changedPathsFrom: async function changed() {
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
                 return {
                   start: range.start,
                   paths: new Set(range.paths,),
@@ -626,7 +627,7 @@ await describe({
                 if (path === 'monochromatic-lint.config.jsonc') return config;
                 return '';
               },
-              jobFilesReaders: new Map([...jobFiles,].map(function entryOf([id, files,]: readonly [string, readonly string[]],) {
+              jobFilesReaders: new Map([...jobFiles,].map(function entryOf([id, files,]: readonly [string, readonly string[]],): readonly [string, () => Promise<readonly string[]>] {
                 return [
                   id,
                   async function read(): Promise<readonly string[]> {
@@ -636,18 +637,18 @@ await describe({
               },),),
               rootImpactReaders: new Map([[
                 'closure-rust',
-                async function impact() {
+                async function impact(): Promise<{ readonly all: boolean; readonly reason: string; readonly reached: readonly string[]; readonly listed: readonly string[] }> {
                   return { all: false, reason: '', reached: [], listed: [], };
                 },
               ],]),
-              buildTextOf: function built() {
+              buildTextOf: function built(): string {
                 return '';
               },
             },);
             /**
              Each check's decision by id.
              */
-            const byId = new Map(decisions.map(function entryOf(decision,) {
+            const byId = new Map(decisions.map(function entryOf(decision,): readonly [string, typeof decision] {
               return [decision.id, decision,] as const;
             },),);
             /**
@@ -675,7 +676,7 @@ await describe({
             }
             expect(await jobProgramFilesOf({
               job: 'rust-lint',
-              buildTextOf: function built() {
+              buildTextOf: function built(): string {
                 return '';
               },
               textsOf: checkoutTextsOf,

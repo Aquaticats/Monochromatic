@@ -149,6 +149,8 @@ function wholeTreeDecision({
 
  @param textAt - reads one file at one commit
 
+ @param textsAt - reads many files' texts at one commit, when the plan already read them
+
  @returns the check's decision, with its package list when it runs
 
  @example

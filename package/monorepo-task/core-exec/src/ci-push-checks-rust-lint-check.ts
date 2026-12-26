@@ -4,9 +4,9 @@
 
  A crate is selected by a change to its own sources, manifest, lock, `BUILD` file or lint settings, by a change to the
  sources or manifest of a crate it depends on, and by a change to its entry that leaves code for another system unlinted
- in the excuse list. A change to the settings every crate reads, to the toolchain the lock pins or to the job's own
- programs selects every crate. The closure rule check beside it selects in the same way and walks the same graph
- (`ci-push-checks-rust-crates.ts`).
+ in the excuse list. A change to the settings every crate reads or to the toolchain the lock pins selects every crate;
+ a change to the job's own programs, a composite action it uses or its workflow lines selects the crate sample. The
+ closure rule check beside it selects in the same way and walks the same graph (`ci-push-checks-rust-crates.ts`).
 
  This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
@@ -254,6 +254,12 @@ function foldersWithChangedClippyExcuses({
  @param textAt - reads one file at one commit
 
  @param listChanges - the changed list modules read by their entries, when they were read
+
+ @param jobFiles - the files the job runs, when they were read
+
+ @param workflowJobChanged - whether the workflow's part for this job changed
+
+ @param sampleProfile - the check's sample profile
 
  @returns every crate, or the selected crate folders ordered
 

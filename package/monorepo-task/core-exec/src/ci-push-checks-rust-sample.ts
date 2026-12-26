@@ -22,6 +22,21 @@ const PREREQUISITE_MANIFEST_NAME = 'monochromatic-lint.prerequisites.jsonc';
 
 /**
  The closure rule crates prepared before their check, from their prerequisite manifests at the commit under test.
+
+ @param folders - the crate folders to read
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @param textsAt - reads many files' texts at one commit, when the plan already read them
+
+ @returns the prepared crate folders
+
+ @example
+ ```ts
+ await preparedClosureCratesOf({ folders: ['package/ide/app'], headCommit, textAt });
+ ```
  */
 export async function preparedClosureCratesOf({
   folders,
@@ -56,6 +71,15 @@ export async function preparedClosureCratesOf({
 
 /**
  The closure rule crates prepared before their check, from their prerequisite manifests' texts by path.
+
+ @param texts - the manifest texts by path
+
+ @returns the prepared crate folders
+
+ @example
+ ```ts
+ preparedClosureFoldersOf({ texts: new Map([['package/ide/app/monochromatic-lint.prerequisites.jsonc', '{"ide-runtime-artifacts": true}']]) });
+ ```
  */
 export function preparedClosureFoldersOf({
   texts,
@@ -87,6 +111,17 @@ export function preparedClosureFoldersOf({
 
 /**
  The closure rule sample: plain crates, Ubuntu package needs and crates prepared before the check.
+
+ @param folders - the crate folders to choose from
+
+ @param preparedFolders - the crates prepared before their check
+
+ @returns the sample profile
+
+ @example
+ ```ts
+ closureSampleOf({ folders: ['package/logger/core'] });
+ ```
  */
 export function closureSampleOf({
   folders,
@@ -118,6 +153,17 @@ export function closureSampleOf({
 /**
  The Rust lint sample: plain crates, Ubuntu package needs, crates with a build prerequisite and crates with a Windows
  Clippy target.
+
+ @param folders - the crate folders to choose from
+
+ @param buildTextOf - reads one crate's `BUILD` file, for its Clippy targets
+
+ @returns the sample profile
+
+ @example
+ ```ts
+ rustLintSampleOf({ folders: ['package/logger/core'] });
+ ```
  */
 export function rustLintSampleOf({
   folders,
@@ -168,6 +214,17 @@ export function rustLintSampleOf({
 /**
  The Rust tests sample: plain crates, crates with a window test, Ubuntu package needs, build prerequisites and each kind
  of runner need a crate names.
+
+ @param tested - the crates the check can test
+
+ @param needs - what crates need of the runner before their tests
+
+ @returns the sample profile
+
+ @example
+ ```ts
+ rustTestsSampleOf({ tested: new Map() });
+ ```
  */
 export function rustTestsSampleOf({
   tested,
