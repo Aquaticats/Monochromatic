@@ -148,28 +148,7 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             });
         }
     };
-    // A path holding the merge is what writing began,
-    // because nothing but this merge puts the merge's own content in the checkout:
-    // Git writes one file at a time,
-    //  so a kill between two of them leaves the first one holding the merge and the rest holding the branch's,
-    // and requiring
-    //  every path was what let such a checkout be read as untouched,
-    // its record removed and its file left behind
-    //  (a cross-vendor review of the ninth round,
-    // its fourth finding).
     let worktree_shows_the_merge: bool = worktree.iter().any(holds_the_merge);
-    // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
-    if !index_began && !worktree_shows_the_merge {
-        owe_before_a_moved_branch_drops_the_record_awaiting(
-            place,
-            root,
-            intent,
-            keep_record,
-            false,
-        )
-        .await?;
-        return only_the_record_goes(record, false, keep_record);
-    }
     // What each path ends as: the moved head's entry, which is the merge's own entry where the moved head left the path alone.
     let request: GitRequest = GitRequest::new(
         root,
@@ -203,6 +182,33 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             });
         }
     };
+    let beyond_by_path: HashMap<&[u8], &Change> = entries_by_path(beyond.as_slice());
+    // A path holding the merge is what writing began,
+    // because nothing but this merge puts the merge's own content in the checkout:
+    // Git writes one file at a time,
+    //  so a kill between two of them leaves the first one holding the merge and the rest holding the branch's,
+    // and requiring
+    //  every path was what let such a checkout be read as untouched,
+    // its record removed and its file left behind
+    //  (a cross-vendor review of the ninth round,
+    // its fourth finding).
+    // An index entry the moved head already holds the merge's content for is no evidence of an install either.
+    let index_shows_the_merge: bool = index_began
+        && changes
+            .iter()
+            .any(|change| beyond_by_path.contains_key(change.path.as_slice()));
+    // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
+    if !index_shows_the_merge && !worktree_shows_the_merge {
+        owe_before_a_moved_branch_drops_the_record_awaiting(
+            place,
+            root,
+            intent,
+            keep_record,
+            false,
+        )
+        .await?;
+        return only_the_record_goes(record, false, keep_record);
+    }
     // A file holding the merge is evidence of an install only where the moved head does not already hold that content:
     // an
     //  independent commit of the same content leaves the very file the merge would,
@@ -210,7 +216,6 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     //  person's own file for nothing.
     // One pass over the moved head's records answers every path asked about below, so neither list is walked per change
     //  (`AGENTS.md` `RG2`).
-    let beyond_by_path: HashMap<&[u8], &Change> = entries_by_path(beyond.as_slice());
     let mut wrote_a_file: bool = false;
     for (judged, change) in worktree.iter().zip(changes.iter()) {
         if holds_the_merge(judged)
@@ -220,7 +225,7 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             break;
         }
     }
-    let began: bool = index_began || wrote_a_file;
+    let began: bool = index_shows_the_merge || wrote_a_file;
     if !began {
         owe_before_a_moved_branch_drops_the_record_awaiting(
             place,

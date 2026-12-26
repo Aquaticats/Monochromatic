@@ -4559,7 +4559,7 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
         &world,
         "amend",
         "message of amended",
-        &[("f.txt", "first, amended\n")],
+        &[("f.txt", "first\namended extra\n")],
     );
     plant_lock(lock.as_path());
     let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
@@ -4581,7 +4581,7 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
     settle_all(&world);
     assert_eq!(
         git_text(world.repo.as_path(), &["log", "--format=%s"]),
-        "message of amended\nmessage of first\nbase",
+        "message of amended\nmessage of first\nbase\ninitial",
         "the held commit and the amend are both in the history"
     );
     assert_eq!(
@@ -4591,7 +4591,7 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
-        "first, amended",
+        "first\namended extra",
         "the amend's change is there once"
     );
     remove(world.root.as_path());
@@ -4623,7 +4623,7 @@ fn an_amend_with_no_edit_keeps_the_held_commit_message() {
     );
     assert_eq!(
         subjects.lines().count(),
-        3,
+        4,
         "the base, held and amended commits are all there: {subjects}"
     );
     assert_eq!(
@@ -4659,7 +4659,7 @@ fn an_amend_with_a_pathspec_keeps_the_held_other_file() {
     settle_all(&world);
     assert_eq!(
         git_text(world.repo.as_path(), &["log", "--format=%s"]),
-        "amended f only\nmessage of first\nbase"
+        "amended f only\nmessage of first\nbase\ninitial"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD^:g.txt"]),
@@ -4709,7 +4709,7 @@ fn an_amend_waits_behind_two_held_commits() {
     settle_all(&world);
     assert_eq!(
         git_text(world.repo.as_path(), &["log", "--format=%s"]),
-        "amended after two\nmessage of second\nmessage of first\nbase"
+        "amended after two\nmessage of second\nmessage of first\nbase\ninitial"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD^^:f.txt"]),
