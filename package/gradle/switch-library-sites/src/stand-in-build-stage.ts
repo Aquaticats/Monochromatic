@@ -18,6 +18,7 @@ import { join, } from 'node:path';
 
 import {
   gradleProgramOf,
+  type ProgramRun,
   run,
 } from './gradle-of-a-build.ts';
 import {
@@ -27,6 +28,7 @@ import {
 import { standInLibraries, } from './stand-in-libraries.ts';
 import {
   type SiteBehaviour,
+  type StandInSite,
   startRedirectingSite,
   startStandInSite,
 } from './stand-in-library-sites.ts';
@@ -214,6 +216,49 @@ function totalBuildTimeMilliseconds(report: string,): number {
 
 /**
  What one case gets: the builds of one Gradle against two sites.
+ */
+export type BuildStage = {
+  /**
+   The site asked first.
+   */
+  readonly first: StandInSite;
+  /**
+   The site asked second.
+   */
+  readonly second: StandInSite;
+  /**
+   A repository that sends every request on to the second site.
+   */
+  readonly portal: Pick<StandInSite, 'address' | 'close'>;
+  /**
+   The line a passing build prints for its dependency.
+   */
+  readonly resolved: string;
+  /**
+   Runs the build with nothing downloaded yet.
+   */
+  readonly build: (request: {
+    readonly firstBehaves: SiteBehaviour;
+    readonly secondBehaves: SiteBehaviour;
+    readonly extra?: readonly string[];
+  },) => Promise<ProgramRun>;
+  /**
+   Runs the same small build with both sites serving at once, with or without the script, and answers Gradle's own
+   total build time together with what it printed.
+   */
+  readonly timedBuild: (request: { readonly withScript: boolean; },) => Promise<{
+    readonly passed: boolean;
+    readonly output: string;
+    readonly totalBuildMilliseconds: number;
+  }>;
+  /**
+   Stops the daemon and the sites and removes the folder.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Prepares the builds of one Gradle against two stand-in sites.
 
  @param build - folder of the build whose Gradle runs the cases
 
@@ -224,7 +269,7 @@ function totalBuildTimeMilliseconds(report: string,): number {
  const stage = await stageFor(BUILDS.kotlinLinter,);
  ```
  */
-export async function stageFor(build: string,) {
+export async function stageFor(build: string,): Promise<BuildStage> {
   /**
    Everything this Gradle's cases write.
    */
@@ -310,13 +355,7 @@ export async function stageFor(build: string,) {
     first,
     second,
     portal,
-    /**
-     The line a passing build prints for its dependency.
-     */
     resolved: `resolved=[lib-1.0.jar:${String(libraries.libraryBytes,)}]`,
-    /**
-     Runs the build with nothing downloaded yet.
-     */
     async build({
       firstBehaves,
       secondBehaves,
@@ -325,7 +364,7 @@ export async function stageFor(build: string,) {
       readonly firstBehaves: SiteBehaviour;
       readonly secondBehaves: SiteBehaviour;
       readonly extra?: readonly string[];
-    },) {
+    },): Promise<ProgramRun> {
       first.behave(firstBehaves,);
       second.behave(secondBehaves,);
       await removePreviousBuild();
@@ -344,14 +383,6 @@ export async function stageFor(build: string,) {
         environment: { GRADLE_USER_HOME: userHome, },
       },);
     },
-    /**
-     Runs the same small build with both sites serving at once, with or without the script, and answers Gradle's own
-     total build time together with what it printed.
-
-     @param withScript - whether the settings file applies the script
-
-     @returns whether it passed, what it printed and its total build time in milliseconds
-     */
     async timedBuild({ withScript, }: { readonly withScript: boolean; },): Promise<{
       readonly passed: boolean;
       readonly output: string;
@@ -406,9 +437,6 @@ export async function stageFor(build: string,) {
         ),),
       };
     },
-    /**
-     Stops the daemon and the sites and removes the folder.
-     */
     async [Symbol.asyncDispose](): Promise<void> {
       await run({
         file: program,
@@ -428,8 +456,3 @@ export async function stageFor(build: string,) {
     },
   };
 }
-
-/**
- The stage of one Gradle version, as both test files read it.
- */
-export type BuildStage = Awaited<ReturnType<typeof stageFor>>;
