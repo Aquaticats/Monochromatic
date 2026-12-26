@@ -26,6 +26,8 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     StagingCall,
     StagingCallRefusal,
 };
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::LiveSlotWalk;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_control::RecordingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::ExpectedMount;
@@ -809,14 +811,14 @@ impl StagingCalls for SwapAtPreCall {
         cache: &std::fs::File,
         name: &std::ffi::OsStr,
     ) -> Result<std::fs::File, StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.bind_the_folder(folder, cache, name);
+        return LiveStagingCalls.bind_the_folder(folder, cache, name);
     }
 
     fn make_private(
         &self,
         bind: &std::fs::File,
     ) -> Result<(), StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.make_private(bind);
+        return LiveStagingCalls.make_private(bind);
     }
 
     fn move_clone(
@@ -824,14 +826,14 @@ impl StagingCalls for SwapAtPreCall {
         clone: &std::fs::File,
         bind: &std::fs::File,
     ) -> Result<(), StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.move_clone(clone, bind);
+        return LiveStagingCalls.move_clone(clone, bind);
     }
 
     fn unmount_top(
         &self,
         held: &std::fs::File,
     ) -> Result<(), StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.unmount_top(held);
+        return LiveStagingCalls.unmount_top(held);
     }
 
     fn unmount_at_slot(
@@ -839,14 +841,14 @@ impl StagingCalls for SwapAtPreCall {
         parent: &std::fs::File,
         slot: &str,
     ) -> Result<(), StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.unmount_at_slot(parent, slot);
+        return LiveStagingCalls.unmount_at_slot(parent, slot);
     }
 
     fn name_handle(
         &self,
         folder: &std::fs::File,
     ) -> Result<(i32, Vec<u8>), StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.name_handle(folder);
+        return LiveStagingCalls.name_handle(folder);
     }
 
     fn open_from_handle(
@@ -855,7 +857,7 @@ impl StagingCalls for SwapAtPreCall {
         handle_type: i32,
         handle: &[u8],
     ) -> Result<std::fs::File, StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.open_from_handle(cache, handle_type, handle);
+        return LiveStagingCalls.open_from_handle(cache, handle_type, handle);
     }
 
     fn open_by_name(
@@ -863,28 +865,28 @@ impl StagingCalls for SwapAtPreCall {
         cache: &std::fs::File,
         name: &std::ffi::OsStr,
     ) -> Result<std::fs::File, StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.open_by_name(cache, name);
+        return LiveStagingCalls.open_by_name(cache, name);
     }
 
     fn mount_id(
         &self,
         file: &std::fs::File,
     ) -> Result<u64, StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.mount_id(file);
+        return LiveStagingCalls.mount_id(file);
     }
 
     fn observed_path(
         &self,
         file: &std::fs::File,
     ) -> Result<PathBuf, StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.observed_path(file);
+        return LiveStagingCalls.observed_path(file);
     }
 
     fn mount_facts(
         &self,
         mount_id: u64,
     ) -> Result<MountFacts, StagingCallRefusal> {
-        let mut facts: MountFacts = super::staging_calls::LiveStagingCalls.mount_facts(mount_id)?;
+        let mut facts: MountFacts = LiveStagingCalls.mount_facts(mount_id)?;
         if facts.mount_id == self.expected_mount_id {
             facts.filesystem_type = String::from("zfs");
         }
@@ -892,7 +894,7 @@ impl StagingCalls for SwapAtPreCall {
     }
 
     fn mount_table(&self) -> Result<Vec<MountFacts>, StagingCallRefusal> {
-        let table: Vec<MountFacts> = super::staging_calls::LiveStagingCalls.mount_table()?;
+        let table: Vec<MountFacts> = LiveStagingCalls.mount_table()?;
         let read: usize = self.tables_read.get();
         self.tables_read.set(read + 1);
         if read == 0 {
@@ -902,11 +904,11 @@ impl StagingCalls for SwapAtPreCall {
     }
 
     fn namespace_pair(&self) -> Result<(u64, u64), StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.namespace_pair();
+        return LiveStagingCalls.namespace_pair();
     }
 
     fn boot(&self) -> Result<String, StagingCallRefusal> {
-        return super::staging_calls::LiveStagingCalls.boot();
+        return LiveStagingCalls.boot();
     }
 }
 
@@ -931,8 +933,7 @@ fn run_the_exchanged_slot(
         std::fs::File::open(slot_path.as_path()).expect("the mounted slot opens");
     let parent_file: std::fs::File =
         std::fs::File::open(parent_path.as_path()).expect("the worktrees folder opens");
-    let calls_for_reads: super::staging_calls::LiveStagingCalls =
-        super::staging_calls::LiveStagingCalls;
+    let calls_for_reads: LiveStagingCalls = LiveStagingCalls;
     let mount_id: u64 = calls_for_reads
         .mount_id(&slot_file)
         .expect("the clone mount's number reads");
@@ -976,7 +977,7 @@ fn run_the_exchanged_slot(
         kind,
         tables_read: std::cell::Cell::new(0),
     };
-    let walk = super::slot_walk_calls::LiveSlotWalk;
+    let walk = LiveSlotWalk;
     let guids = FakeGuids {
         guid: guid(),
     };
@@ -1020,7 +1021,7 @@ fn the_slot_link_to_another_mount_is_refused_and_the_other_mount_stands() {
     ) = run_the_exchanged_slot("unmount-turn-real-link", SwapKind::LinkToOther);
     let other_file: std::fs::File =
         std::fs::File::open(other_path.as_path()).expect("the other mount opens");
-    let calls: super::staging_calls::LiveStagingCalls = super::staging_calls::LiveStagingCalls;
+    let calls: LiveStagingCalls = LiveStagingCalls;
     let other_after: u64 = calls
         .mount_id(&other_file)
         .expect("the other mount's number reads");
