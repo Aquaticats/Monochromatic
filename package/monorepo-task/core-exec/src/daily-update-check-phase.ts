@@ -130,7 +130,10 @@ export async function runUpdateWithChecks({
   readonly effects: DailyUpdateEffects;
   readonly checkEffects: CheckEffects;
   readonly groups: readonly UpdateGroup[];
-  readonly pluginBundlesWait?: { readonly looks: number; readonly pauseMs: number };
+  readonly pluginBundlesWait?: {
+    readonly looks: number;
+    readonly pauseMs: number
+  };
   readonly releaseRunLock?: () => Promise<void>;
   readonly updateImages?: (request: {
     readonly effects: DailyUpdateEffects;
@@ -284,7 +287,8 @@ export async function runUpdateWithChecks({
     ...reports.map(function commitOf(report,) {
       return report.commit;
     },),
-    ...(pluginBundles.failed ? [] : [pluginBundles.value.commit,]),
+    ...(pluginBundles.failed ? [] : [pluginBundles.value
+      .commit,]),
   ].filter(function isCommit(commit,) {
     return commit !== '';
   },);

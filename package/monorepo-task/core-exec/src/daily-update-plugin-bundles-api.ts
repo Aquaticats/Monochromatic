@@ -15,12 +15,22 @@ import {
   PLUGIN_BUNDLES_CHECK_STEP_NAME,
   REPOSITORY,
   runsListed,
+  type ListedRun,
 } from './daily-update-plugin-bundles-gh.ts';
 import {
   EVENTS_ONLY_WRITERS_START,
   isRecord,
   textFieldOf,
 } from './take-plugin-bundles-programs.ts';
+
+//region Constants
+
+/**
+ How many build failure lines a thrown error names.
+ */
+const MAX_FAILURE_LINES = 5;
+
+//endregion Constants
 
 //region Reading one run's step
 
@@ -85,10 +95,16 @@ async function pluginBundlesStepOf({
     const steps = Array.isArray(job.steps,) ? job.steps : [];
     for (const step of steps) {
       if (!isRecord(step,)) continue;
-      if (textFieldOf({ record: step, field: 'name', },) !== PLUGIN_BUNDLES_CHECK_STEP_NAME) continue;
+      if (textFieldOf({
+        record: step,
+        field: 'name',
+      },) !== PLUGIN_BUNDLES_CHECK_STEP_NAME) continue;
       return {
         found: true,
-        conclusion: textFieldOf({ record: step, field: 'conclusion', },),
+        conclusion: textFieldOf({
+          record: step,
+          field: 'conclusion',
+        },),
         jobId: idTextOf({ record: job, },),
       };
     }
@@ -109,8 +125,11 @@ async function pluginBundlesStepOf({
  */
 export type FoundPluginBundlesRun =
   | { readonly kind: 'none' }
-  | { readonly kind: 'not-red' }
-  | { readonly kind: 'red'; readonly runId: string };
+    | { readonly kind: 'not-red' }
+    | {
+      readonly kind: 'red';
+      readonly runId: string
+    };
 
 /**
  A finished run of the update's commit that ran `plugin-bundles`, or that it has none.
@@ -142,18 +161,43 @@ export async function findCompletedPluginBundlesRun({
     checkEffects,
     query: `head_sha=${encodeURIComponent(commit,)}&per_page=100`,
   },);
-  for (const run of runs) {
-    if (run.headSha !== commit) continue;
-    if (!EVENTS_ONLY_WRITERS_START.includes(run.event,)) continue;
-    if (run.status !== 'completed') continue;
-    if ((run.conclusion !== 'success') && (run.conclusion !== 'failure')) continue;
-    /**
-     The run's `plugin-bundles` step.
-     */
-    const step = await pluginBundlesStepOf({ checkEffects, runId: run.id, },);
-    if (!step.found) continue;
-    if (step.conclusion === 'failure') return { kind: 'red', runId: run.id, };
-    if ((step.conclusion === 'success') || (step.conclusion === 'skipped')) return { kind: 'not-red', };
+  /**
+   Finished writer runs of the update's commit.
+   */
+  const candidates = runs.filter(function isFinishedWriterRun(run: ListedRun,): boolean {
+    return (run.headSha === commit)
+      && EVENTS_ONLY_WRITERS_START.includes(run.event,)
+      && (run.status === 'completed')
+      && ((run.conclusion === 'success') || (run.conclusion === 'failure'));
+  },);
+  /**
+   Each candidate run with its `plugin-bundles` step.
+   */
+  const checks = await Promise.all(candidates.map(async function stepFor(run: ListedRun,) {
+    return {
+      run,
+      step: await pluginBundlesStepOf({
+        checkEffects,
+        runId: run.id,
+      },),
+    };
+  },),);
+  for (const checked of checks) {
+    if (!checked.step
+      .found) continue;
+    if (checked.step
+      .conclusion
+      === 'failure') return {
+        kind: 'red',
+        runId: checked.run
+          .id,
+      };
+    if ((checked.step
+      .conclusion
+      === 'success') || (checked.step
+        .conclusion
+        === 'skipped'))
+      return { kind: 'not-red', };
   }
   return { kind: 'none', };
 }
@@ -215,13 +259,17 @@ export async function pluginBundlesRunOutcome({
   /**
    The run's `plugin-bundles` step.
    */
-  const step = await pluginBundlesStepOf({ checkEffects, runId, },);
+  const step = await pluginBundlesStepOf({
+    checkEffects,
+    runId,
+  },);
   if (!step.found) {
     if (!started) return { red: false, };
     throw new Error(`the plugin-bundles check of run ${runId} did not run`,);
   }
   if (step.conclusion !== 'failure') {
-    if ((step.conclusion === 'success') || (step.conclusion === 'skipped') || (!started)) return { red: false, };
+    if ((step.conclusion === 'success') || (step.conclusion === 'skipped')
+      || (!started)) return { red: false, };
     throw new Error(
       `the plugin-bundles check of run ${runId} ended ${
         step.conclusion === '' ? 'without a conclusion' : `with conclusion ${step.conclusion}`
@@ -246,10 +294,17 @@ export async function pluginBundlesRunOutcome({
    Lines naming a bundle build that failed.
    */
   const failures = buildFailureLinesOf(stripAnsi(answer.stdout,),);
+  /**
+   The first build failure lines, for the thrown message.
+   */
+  const namedFailures = failures.slice(
+    0,
+    MAX_FAILURE_LINES,
+  )
+    .join('; ',);
   if (failures.length > 0) {
     throw new Error(
-      `the plugin-bundles run ${runId} could not build a bundle: ${failures.slice(0, 5,)
-        .join('; ')}`,
+      `the plugin-bundles run ${runId} could not build a bundle: ${namedFailures}`,
     );
   }
   return { red: true, };

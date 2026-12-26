@@ -134,7 +134,7 @@ await describe({
         },);
         const dispatch = world.apiCalls.find(call => apiPathOf(call,).endsWith('/dispatches',),);
         expect(dispatch?.args,).toContain(`inputs[checks]=plugin-bundles`,);
-        expect(world.apiCalls.some(call => apiMethodOf(call,) === 'DELETE' && apiPathOf(call,).includes(`/refs/heads/${branch}`,)),)
+        expect(world.apiCalls.some(call => (apiMethodOf(call,) === 'DELETE') && apiPathOf(call,).includes(`/refs/heads/${branch}`,)),)
           .toBe(true,);
         const landed = world.commits.filter(commit => commit.message.startsWith(BUNDLE_SUBJECT,),);
         expect(landed[0]?.paths,).toEqual([BUNDLE_A,],);

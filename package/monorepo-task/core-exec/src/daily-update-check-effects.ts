@@ -20,7 +20,10 @@ import {
 } from 'node:path';
 
 import { GH_CALL_TIMEOUT_MS, } from './daily-update-check-bounds.ts';
-import { changedPathsBetweenCommits, changedPathsOfOneCommit, } from './daily-update-check-git.ts';
+import {
+  changedPathsBetweenCommits,
+  changedPathsOfOneCommit,
+} from './daily-update-check-git.ts';
 import { readCommitsBetween, } from './daily-update-effects.ts';
 import {
   type CheckState,

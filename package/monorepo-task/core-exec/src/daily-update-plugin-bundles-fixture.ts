@@ -22,14 +22,12 @@ import {
   runUpdateWithChecks,
   type UpdateWithChecksResult,
 } from '../dist/final/node/testing.mjs';
-import type {
-  Fixture,
-  FixtureOptions,
-  FixtureWorld,
-} from './daily-update-checks-fixture.ts';
 import {
   fixture,
   FIXTURE_GLOBAL_LOCK,
+  type Fixture,
+  type FixtureOptions,
+  type FixtureWorld,
 } from './daily-update-checks-fixture.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 
@@ -230,9 +228,11 @@ export function jobsAnswer({
  ```
  */
 export function apiPathOf(request: GhRequest,): string {
-  return request.args.find(function isRepositoryPath(argument: string,): boolean {
-    return argument.startsWith('repos/',);
-  },) ?? '';
+  return request.args
+    .find(function isRepositoryPath(argument: string,): boolean {
+      return argument.startsWith('repos/',);
+    },)
+    ?? '';
 }
 
 /**
@@ -251,7 +251,8 @@ export function apiMethodOf(request: GhRequest,): string {
   /**
    Where `--method` stands.
    */
-  const at = request.args.indexOf('--method',);
+  const at = request.args
+    .indexOf('--method',);
   return at === (-1) ? 'GET' : (request.args[at + 1] ?? 'GET');
 }
 
@@ -275,19 +276,29 @@ export function downloadWriter({
 }: {
   readonly files: Readonly<Record<string, string>>;
   readonly afterWrite?: (world: FixtureWorld,) => void;
-},): (request: GhRequest, world?: FixtureWorld,) => GhResult | Promise<GhResult> {
-  return async function writeDownload(request, world,) {
+},): (
+  request: GhRequest,
+  world?: FixtureWorld,
+) => GhResult | Promise<GhResult> {
+  return async function writeDownload(
+    request,
+    world,
+  ) {
     if ((request.args[0] === 'run') && (request.args[1] === 'download')) {
       /**
        Where `--dir` stands.
        */
-      const at = request.args.indexOf('--dir',);
+      const at = request.args
+        .indexOf('--dir',);
       /**
        The folder `--dir` names.
        */
       const directory = request.args[at + 1] ?? '';
       await Promise.all(Object.entries(files,)
-        .map(async function writeArtifact(entry: readonly [string, string],): Promise<void> {
+        .map(async function writeArtifact(entry: readonly [
+          string,
+          string
+        ],): Promise<void> {
           /**
            The file's relative path and text.
            */
@@ -295,9 +306,18 @@ export function downloadWriter({
           /**
            The file's path inside the download folder.
            */
-          const destination = join(directory, path,);
-          await mkdir(dirname(destination,), { recursive: true, },);
-          await writeFile(destination, content,);
+          const destination = join(
+            directory,
+            path,
+          );
+          await mkdir(
+            dirname(destination,),
+            { recursive: true, },
+          );
+          await writeFile(
+            destination,
+            content,
+          );
         },),);
       if ((afterWrite !== undefined) && (world !== undefined)) afterWrite(world,);
       return ok();
@@ -336,7 +356,10 @@ export async function runPluginNight({
   readonly temporaryRoot: string;
   readonly api?: FixtureOptions['api'];
   readonly gh?: FixtureOptions['gh'];
-  readonly pluginBundlesWait?: { readonly looks: number; readonly pauseMs: number };
+  readonly pluginBundlesWait?: {
+    readonly looks: number;
+    readonly pauseMs: number
+  };
   readonly wrapEffects?: (effects: Fixture['effects'],) => Fixture['effects'];
 },): Promise<{
   readonly world: FixtureWorld;

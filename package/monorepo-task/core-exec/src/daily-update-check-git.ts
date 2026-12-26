@@ -20,7 +20,8 @@ import { git, } from './daily-update-effects.ts';
  ```
  */
 export function isPluginBundleLockFile(path: string,): boolean {
-  return path === 'pnpm-lock.yaml' || path === 'chromapm.lock.json' || path === 'browserslist-data.lock.json';
+  return (path === 'pnpm-lock.yaml') || (path === 'chromapm.lock.json')
+    || (path === 'browserslist-data.lock.json');
 }
 
 /**
@@ -68,7 +69,10 @@ export async function changedPathsBetweenCommits({
     },);
   }
   catch (error) {
-    throw new Error(`git diff ${from} ${to} failed: ${String(error,)}`, { cause: error, },);
+    throw new Error(
+      `git diff ${from} ${to} failed: ${String(error,)}`,
+      { cause: error, },
+    );
   }
 }
 
@@ -114,6 +118,9 @@ export async function changedPathsOfOneCommit({
     },);
   }
   catch (error) {
-    throw new Error(`git diff-tree ${commit} failed: ${String(error,)}`, { cause: error, },);
+    throw new Error(
+      `git diff-tree ${commit} failed: ${String(error,)}`,
+      { cause: error, },
+    );
   }
 }

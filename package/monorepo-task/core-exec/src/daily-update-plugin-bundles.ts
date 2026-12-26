@@ -121,7 +121,9 @@ export async function takePluginBundlesForUpdate({
   const changed = (await Promise.all(made.map(async function changedBy(one,) {
     return await checkEffects.changedPathsOfCommit({ commit: one, },);
   },))).flat();
-  if (!changed.some(isPluginBundleLockFile,)) return { commit: '', };
+  if (!changed.some(function isLockFile(path: string,): boolean {
+    return isPluginBundleLockFile(path,);
+  },)) return { commit: '', };
   effects.log(`plugin bundles: looking for a run of commit ${commit} whose plugin-bundles check is red`,);
   /**
    What GitHub already holds for the update's commit.
@@ -136,13 +138,16 @@ export async function takePluginBundlesForUpdate({
    */
   const cleanup: {
     branch: string;
-    [Symbol.asyncDispose](): Promise<void>;
+    readonly [Symbol.asyncDispose]: () => Promise<void>;
   } = {
     branch: '',
-    async [Symbol.asyncDispose](): Promise<void> {
+    [Symbol.asyncDispose]: async function disposeStartedBranch(): Promise<void> {
       if (cleanup.branch === '') return;
       try {
-        await removeBranch({ checkEffects, branch: cleanup.branch, },);
+        await removeBranch({
+          checkEffects,
+          branch: cleanup.branch,
+        },);
       }
       catch (error) {
         tellProblem({

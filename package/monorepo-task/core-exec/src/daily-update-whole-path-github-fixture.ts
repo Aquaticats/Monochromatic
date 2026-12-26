@@ -8,9 +8,9 @@
 import { join, } from 'node:path';
 
 import { recordStepOf, } from './daily-update-checks-fixture-github.ts';
-import type { WholePathOptions, } from './daily-update-whole-path-fixture-types.ts';
 import type {
-  RecordedGhCall,
+  WholePathOptions,
+  RecordedGhCall
 } from './daily-update-whole-path-fixture-types.ts';
 
 /**
@@ -165,6 +165,11 @@ export function parseGhCall(line: string,): RecordedGhCall {
  @param pluginBundles - the test's plugin-bundles answer
 
  @returns environment entries and the artifact file, when an artifact is asked for
+
+ @example
+ ```ts
+ pluginBundlesFixtureOf({ base: '/fixture', },);
+ ```
  */
 export function pluginBundlesFixtureOf({
   base,
@@ -189,7 +194,9 @@ export function pluginBundlesFixtureOf({
   return {
     environment: {
       FIXTURE_PLUGIN_BUNDLES_CONCLUSION: pluginBundles?.conclusion ?? 'success',
-      FIXTURE_PLUGIN_BUNDLES_ARTIFACT_REPO_PATH: pluginBundles?.artifact?.path ?? '',
+      FIXTURE_PLUGIN_BUNDLES_ARTIFACT_REPO_PATH: pluginBundles?.artifact
+        ?.path
+        ?? '',
       FIXTURE_PLUGIN_BUNDLES_ARTIFACT_PATH: pluginBundles?.artifact === undefined ? '' : source,
       FIXTURE_PLUGIN_BUNDLES_LOG: pluginBundles?.log ?? '',
     },
@@ -198,7 +205,8 @@ export function pluginBundlesFixtureOf({
       : {
         artifact: {
           source,
-          content: pluginBundles.artifact.text,
+          content: pluginBundles.artifact
+            .text,
         },
       }),
   };

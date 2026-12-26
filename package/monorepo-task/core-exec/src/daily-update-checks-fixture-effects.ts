@@ -20,10 +20,10 @@ import { join, } from 'node:path';
 import { FIXTURE_REPOSITORY, } from './daily-update-checks-fixture-constants.ts';
 import { answerApi, } from './daily-update-checks-fixture-github.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
-import { NOT_SCRIPTED_ANSWER, } from './daily-update-checks-fixture-types.ts';
-import type {
-  FixtureOptions,
-  FixtureWorld,
+import {
+  NOT_SCRIPTED_ANSWER,
+  type FixtureOptions,
+  type FixtureWorld,
 } from './daily-update-checks-fixture-types.ts';
 
 export {
@@ -318,7 +318,10 @@ export function githubEffects({
           /**
            What the test's scripted `gh api` answered.
            */
-          const scripted = options.api(request, world,);
+          const scripted = options.api(
+            request,
+            world,
+          );
           if (scripted !== NOT_SCRIPTED_ANSWER) return scripted;
         }
         return answerApi({
@@ -328,7 +331,10 @@ export function githubEffects({
       }
       world.ghCalls
         .push(request,);
-      return await (options.gh ?? answerLikeAnEmptyTracker)(request, world,);
+      return await (options.gh ?? answerLikeAnEmptyTracker)(
+        request,
+        world,
+      );
     },
     readPendingIssues: function readPendingIssues(): Promise<readonly RenderedIssue[]> {
       return Promise.resolve(world.pending,);

@@ -301,8 +301,10 @@ export async function runWholePath({
     ...pluginBundlesFixture.artifact === undefined
       ? []
       : [put({
-        path: pluginBundlesFixture.artifact.source,
-        content: pluginBundlesFixture.artifact.content,
+        path: pluginBundlesFixture.artifact
+          .source,
+        content: pluginBundlesFixture.artifact
+          .content,
       },),],
     // A machine that never had a machine-global toolchain has neither file; the fixture must not paint one in.
     ...hasGlobalToolchain

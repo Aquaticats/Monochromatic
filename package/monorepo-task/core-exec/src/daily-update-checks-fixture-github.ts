@@ -207,7 +207,9 @@ export function answerApi({
       },],
     },),);
   }
-  if ((kind === 'workflows') && (id === 'push-checks.yml') && (leaf === 'runs') && (wanted.length > 0)) {
+  if ((kind === 'workflows') && (id === 'push-checks.yml')
+    && (leaf === 'runs')
+    && (wanted.length > 0)) {
     return printed(JSON.stringify({
       total_count: wanted.length,
       workflow_runs: wanted.map(function entry(sha: string,) {

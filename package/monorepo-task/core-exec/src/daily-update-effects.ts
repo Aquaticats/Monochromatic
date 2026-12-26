@@ -265,7 +265,10 @@ export async function writeUtf8({
   readonly absolutePath: string;
   readonly text: string;
 },): Promise<void> {
-  await mkdir(dirname(absolutePath,), { recursive: true, },);
+  await mkdir(
+    dirname(absolutePath,),
+    { recursive: true, },
+  );
   await writeFile(
     absolutePath,
     text,

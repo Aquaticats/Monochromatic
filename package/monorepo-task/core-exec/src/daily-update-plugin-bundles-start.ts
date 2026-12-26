@@ -9,15 +9,18 @@
 
 import { setTimeout as pause, } from 'node:timers/promises';
 
-import type { CheckEffects, GhResult, } from './daily-update-package-check-types.ts';
-import type { PLUGIN_BUNDLES_RUN_WAIT, } from './daily-update-plugin-bundles-gh.ts';
+import type {
+  CheckEffects,
+  GhResult,
+} from './daily-update-package-check-types.ts';
 import {
+  type PLUGIN_BUNDLES_RUN_WAIT,
   apiChange,
   changeTextOf,
   PLUGIN_BUNDLES_BRANCH_PREFIX,
   REPOSITORY,
   runsListed,
-  type ListedRun,
+  type ListedRun
 } from './daily-update-plugin-bundles-gh.ts';
 
 /**
@@ -50,7 +53,8 @@ export async function removeBranch({
     path: `repos/${REPOSITORY}/git/refs/heads/${branch}`,
     fields: [],
   },);
-  if ((answer.exitCode !== 0) && (!changeTextOf(answer,).includes('Reference does not exist',)))
+  if ((answer.exitCode !== 0) && (!changeTextOf(answer,)
+    .includes('Reference does not exist',)))
     throw new Error(`the temporary branch ${branch} could not be removed: ${changeTextOf(answer,)}`,);
 }
 
@@ -88,6 +92,8 @@ async function createBranch({
   ];
   /**
    Posts the branch creation.
+
+   @returns what `gh` answered
    */
   async function postRef(): Promise<GhResult> {
     return await apiChange({
@@ -102,9 +108,13 @@ async function createBranch({
    */
   const first = await postRef();
   if (first.exitCode === 0) return;
-  if (!changeTextOf(first,).includes('Reference already exists',))
+  if (!changeTextOf(first,)
+    .includes('Reference already exists',))
     throw new Error(`the branch ${branch} at ${commit} could not be made: ${changeTextOf(first,)}`,);
-  await removeBranch({ checkEffects, branch, },);
+  await removeBranch({
+    checkEffects,
+    branch,
+  },);
   /**
    The answer to the second attempt, after the leftover branch was removed.
    */
@@ -159,12 +169,10 @@ async function waitForPluginBundlesRun({
     const run = runs.find(function isTheStartedRun(one: ListedRun,): boolean {
       return (one.branch === branch) && (one.id !== '');
     },);
-    if (run !== undefined) {
-      if (run.status === 'completed') {
-        if (run.conclusion === 'cancelled')
-          throw new Error(`the plugin-bundles run ${run.id} of commit ${commit} was cancelled`,);
-        return run.id;
-      }
+    if ((run !== undefined) && (run.status === 'completed')) {
+      if (run.conclusion === 'cancelled')
+        throw new Error(`the plugin-bundles run ${run.id} of commit ${commit} was cancelled`,);
+      return run.id;
     }
     if (look < (wait.looks - 1)) await pause(wait.pauseMs,);
   }
@@ -208,7 +216,11 @@ export async function startPluginBundlesRun({
    The temporary branch the run is started on.
    */
   const branch = `${PLUGIN_BUNDLES_BRANCH_PREFIX}${commit}`;
-  await createBranch({ checkEffects, commit, branch, },);
+  await createBranch({
+    checkEffects,
+    commit,
+    branch,
+  },);
   try {
     /**
      What GitHub answered to the dispatch.
@@ -227,15 +239,29 @@ export async function startPluginBundlesRun({
     /**
      The started run's number.
      */
-    const runId = await waitForPluginBundlesRun({ checkEffects, commit, branch, wait, },);
-    return { runId, branch, };
+    const runId = await waitForPluginBundlesRun({
+      checkEffects,
+      commit,
+      branch,
+      wait,
+    },);
+    return {
+      runId,
+      branch,
+    };
   }
   catch (error) {
     try {
-      await removeBranch({ checkEffects, branch, },);
+      await removeBranch({
+        checkEffects,
+        branch,
+      },);
     }
     catch (cleanupError) {
-      throw new Error(`${String(error,)}; removing branch ${branch} also failed: ${String(cleanupError,)}`,);
+      throw new Error(
+        `${String(error,)}; removing branch ${branch} also failed: ${String(cleanupError,)}`,
+        { cause: cleanupError },
+      );
     }
     throw error;
   }

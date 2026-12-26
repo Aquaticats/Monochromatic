@@ -271,10 +271,10 @@ export function pluginBuildCommandOf({ plugin, }: { readonly plugin: string; },)
  ```
  */
 export function builtFolderOfPath({ path, }: { readonly path: string; },): Absence<{
- readonly plugin: string;
- readonly folder: string;
+  readonly plugin: string;
+  readonly folder: string;
 }> {
- return builtFolderOf({ path, },);
+  return builtFolderOf({ path, },);
 }
 
 //endregion Finding every committed build

@@ -64,7 +64,10 @@ export function idTextOf({ record, }: { readonly record: Record<string, unknown>
   /**
    The identifier field of the parsed object.
    */
-  const value = Reflect.get(record, 'id',);
+  const value = Reflect.get(
+    record,
+    'id',
+  );
   if ((typeof value) === 'number') return String(value,);
   if ((typeof value) === 'string') return value;
   return '';
@@ -107,7 +110,10 @@ export async function apiAnswer({
   if (answer.exitCode !== 0) {
     throw new Error(
       `${what} failed (gh exit status ${String(answer.exitCode,)}): ${
-        (answer.stderr.trim() || answer.stdout.trim())
+        (answer.stderr
+          .trim()
+          || answer.stdout
+            .trim())
       }`,
     );
   }
@@ -173,7 +179,10 @@ export async function apiChange({
  ```
  */
 export function changeTextOf(answer: GhResult,): string {
-  return (answer.stderr.trim() || answer.stdout.trim());
+  return (answer.stderr
+    .trim()
+    || answer.stdout
+      .trim());
 }
 
 /**
@@ -220,7 +229,10 @@ export async function jsonOf({
     return JSON.parse(answer.stdout,);
   }
   catch (error) {
-    throw new Error(`${what} was not JSON: ${String(error,)}`, { cause: error, },);
+    throw new Error(
+      `${what} was not JSON: ${String(error,)}`,
+      { cause: error, },
+    );
   }
 }
 
@@ -302,11 +314,26 @@ export async function runsListed({
     if (id === '') continue;
     listed.push({
       id,
-      status: textFieldOf({ record: run, field: 'status', },),
-      conclusion: textFieldOf({ record: run, field: 'conclusion', },),
-      branch: textFieldOf({ record: run, field: 'head_branch', },),
-      headSha: textFieldOf({ record: run, field: 'head_sha', },),
-      event: textFieldOf({ record: run, field: 'event', },),
+      status: textFieldOf({
+        record: run,
+        field: 'status',
+      },),
+      conclusion: textFieldOf({
+        record: run,
+        field: 'conclusion',
+      },),
+      branch: textFieldOf({
+        record: run,
+        field: 'head_branch',
+      },),
+      headSha: textFieldOf({
+        record: run,
+        field: 'head_sha',
+      },),
+      event: textFieldOf({
+        record: run,
+        field: 'event',
+      },),
     },);
   }
   return listed;
