@@ -455,7 +455,7 @@ await describe({
                 reads: ['.agents/skills/css/SKILL.md',],
                 unread: [
                   'AGENTS.md',
-                  'package/monorepo-task/core-exec/README.md',
+                  'package/logger/core/README.md',
                 ],
               },
             ];
