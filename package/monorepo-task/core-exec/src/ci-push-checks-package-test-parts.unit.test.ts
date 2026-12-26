@@ -792,10 +792,10 @@ await describe({
               ['src/a.unit.test.ts',],
               ['src/b.unit.test.ts',],
             ],);
-            expect(world.ran.indexOf(`built ${String(fixture.pkg,)}`,),).toBeLessThan(world.ran.indexOf('type checked',),);
+            expect(world.ran.indexOf(`built ${fixture.pkg}`,),).toBeLessThan(world.ran.indexOf('type checked',),);
             expect(world.ran.indexOf('type checked',),).toBeLessThan(world.ran.indexOf('files src/b.unit.test.ts',),);
             // The build ran once, before the first part's type check; type check and window test are on the first part only.
-            expect(world.ran.indexOf(`built ${String(fixture.pkg,)}`,),).toBeLessThan(world.ran.indexOf('type checked',),);
+            expect(world.ran.indexOf(`built ${fixture.pkg}`,),).toBeLessThan(world.ran.indexOf('type checked',),);
             expect(world.ran.indexOf('files src/b.unit.test.ts',),).toBeGreaterThan(world.ran.indexOf('other //package/other/core:test:scripts',),);
           },
         },),

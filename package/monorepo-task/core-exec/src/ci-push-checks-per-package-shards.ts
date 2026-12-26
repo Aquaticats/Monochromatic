@@ -307,10 +307,13 @@ function keyOfFolder(folder: string,): string {
 
  @returns the path order of the two
  */
-function compareFolders(
-  left: string,
-  right: string,
-): number {
+function compareFolders({
+  left,
+  right,
+}: {
+  readonly left: string;
+  readonly right: string;
+},): number {
   return left.localeCompare(right,);
 }
 
@@ -367,7 +370,7 @@ export function longestFirstShardFoldersOf({
 
  @example
  ```ts
- longestFirstShardItemsOf({ items: ['a', 'b'], shard: { index: 1, total: 2 }, millisecondsOf: () => 1, keyOf: (item) => item, compareOf: (a, b) => a.localeCompare(b) }); // ['a']
+ longestFirstShardItemsOf({ items: ['a', 'b'], shard: { index: 1, total: 2 }, millisecondsOf: () => 1, keyOf: (item) => item, compareOf: ({ left, right }) => left.localeCompare(right) }); // ['a']
  ```
  */
 export function longestFirstShardItemsOf<Item>({
@@ -381,10 +384,10 @@ export function longestFirstShardItemsOf<Item>({
   readonly shard: PackageShard;
   readonly millisecondsOf: (item: Item,) => number;
   readonly keyOf: (item: Item,) => string;
-  readonly compareOf: (
-    left: Item,
-    right: Item,
-  ) => number;
+  readonly compareOf: (order: {
+    readonly left: Item;
+    readonly right: Item;
+  }) => number;
 },): readonly Item[] {
   if (shard.total < 1) return [];
   /**
@@ -436,7 +439,15 @@ export function longestFirstShardItemsOf<Item>({
     chosen.push(item,);
     totals[lightest] = (totals[lightest] ?? 0) + millisecondsOf(item,);
   }
-  return [...(parts[shard.index - 1] ?? []),].toSorted(compareOf,);
+  return [...(parts[shard.index - 1] ?? []),].toSorted(function inOrder(
+    left: Item,
+    right: Item,
+  ): number {
+    return compareOf({
+      left,
+      right,
+    },);
+  },);
 }
 
 //endregion Assigning the packages

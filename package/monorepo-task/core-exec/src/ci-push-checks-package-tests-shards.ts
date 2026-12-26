@@ -225,10 +225,13 @@ function keyOfWork(work: PackageTestWork,): string {
 
  @returns the package folder and part order of the two
  */
-function compareWorks(
-  left: PackageTestWork,
-  right: PackageTestWork,
-): number {
+function compareWorks({
+  left,
+  right,
+}: {
+  readonly left: PackageTestWork;
+  readonly right: PackageTestWork;
+},): number {
   /**
    The difference between the two package folders.
    */

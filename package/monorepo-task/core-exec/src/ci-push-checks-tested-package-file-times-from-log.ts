@@ -103,7 +103,7 @@ async function main(): Promise<void> {
   /**
    The log path named on the command line.
    */
-  const [, , path,] = process.argv;
+  const path = process.argv.at(2,);
   if (path === undefined) throw new Error('name one package-tests job log file',);
   process.stdout
     .write(renewedFileTimesJsonOf(await readFile(
