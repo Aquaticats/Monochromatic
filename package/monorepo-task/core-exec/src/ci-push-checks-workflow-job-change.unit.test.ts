@@ -491,6 +491,10 @@ await describe({
         const paths = range.paths.split('\n',).filter((path,) => path !== '',);
         const before = measured.workflows[range.before as keyof typeof measured.workflows] ?? '';
         const after = measured.workflows[range.after as keyof typeof measured.workflows] ?? '';
+        for (const job of ['quick', 'oxlint-packages', 'closure-rust',]) {
+          expect(workflowRelevantPartOf({ text: before, job, },).present,).toBe(true,);
+          expect(workflowRelevantPartOf({ text: after, job, },).present,).toBe(true,);
+        }
         expect(workflowJobChangedOf({ before, after, job: 'quick', },),).toBe(true,);
         for (const job of ['oxlint-packages', 'closure-rust',]) {
           expect(workflowJobChangedOf({ before, after, job, },),).toBe(false,);
