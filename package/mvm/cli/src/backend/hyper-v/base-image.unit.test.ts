@@ -477,7 +477,7 @@ await describe({
           ))
             .split('\n',)
             .filter(Boolean,);
-          expect(copied.length, JSON.stringify(copied),).toBe(1,);
+          expect(copied.length,).toBe(1,);
         },);
       },
       timeout: 20_000,
@@ -549,7 +549,7 @@ await describe({
           ))
             .split('\n',)
             .filter(Boolean,);
-          expect(copied.length, JSON.stringify(copied),).toBe(1,);
+          expect(copied.length,).toBe(1,);
         },);
       },
       timeout: 20_000,
