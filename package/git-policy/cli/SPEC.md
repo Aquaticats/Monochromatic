@@ -6628,6 +6628,8 @@ and every step reads the state a kill at the step before it leaves:
   The snapshot's GUID and creation transaction group are read back,
   the origin inventory of snapsets and bookmarks at or below that group is published,
   and the phase becomes `snapshotted`.
+  An origin inventory of another snapshot GUID or creation transaction group is cleared before a new snapshot stands,
+  and a record below `mounted` whose snapshot is absent clears the snapshot fields and origin inventory it kept.
 - The origin snapshot is cloned as `<container>/<slot>` with no property at all:
   a clone inherits its parent's `mountpoint`,
   which is the clone container and not the origin,
@@ -6821,6 +6823,30 @@ and every step reads the state a kill at the step before it leaves:
   with advice a person can follow at that same name:
   nothing more is needed for this worktree,
   and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  Git writes the worktree's index at the end of its checkout,
+  so a registration that holds the index names a slot whose checkout ended when files stand beside the slot's
+  `.git` pointer,
+  no `index.lock` stands,
+  and the add's clone is not mounted there
+  (the fill publishes an index too,
+  while its clone is still mounted):
+  a second add at that slot,
+  from either this fallback or the leaving-clone way,
+  removes only the add's records and never runs the checkout again over a person's edits,
+  staged state or commit.
+  A slot folder with no finished checkout that holds anything beside its own `.git` pointer is finished without
+  overwriting:
+  a dead `index.lock` goes on the package's proof that no live Git holds it
+  (a live lock is refused and nothing changes),
+  the index is written from the commit with `git read-tree HEAD` where none stands,
+  without touching files,
+  and a standing index keeps what a person staged,
+  `git ls-files --deleted -z` names the missing tracked files,
+  and `git checkout-index -z --stdin` creates only those,
+  so every standing file stays byte for byte;
+  the add ends with a line saying how many entries already stood there and that `git status` shows those that
+  differ from the commit.
+  A folder holding only the pointer is completed by Git's own checkout.
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
@@ -6896,6 +6922,10 @@ and every step reads the state a kill at the step before it leaves:
   a kept tree asks the person to save or move what they wrote there first.
   A binding at `settling` whose clone already stands in the set-aside folder is no longer this slot's:
   the next add finishes the interrupted Git checkout without clone work,
+  keeps a slot whose registration has the index,
+  files beside its pointer and no standing `index.lock`,
+  and removes only the records,
+  finishes a slot holding files without a finished checkout without overwriting any of them,
   an unforced removal refuses,
   changes nothing and leaves the binding standing,
   and a forced removal drops the binding and leaves the half-filled slot to Git's own removal,
@@ -7153,6 +7183,8 @@ unmounting a clone at the slot through the handler only when its proof accepts t
 destroying the clone and its origin snapshot by the identities the record names,
 clearing the managed lock,
 the registration and the empty underlay,
+only when a standing registration's live inode and birth match the record's registration identity;
+a different registration refuses the rollback before any destroy and changes nothing,
 and removing the add's records and claim.
 A changed clone,
 a damaged or different proof record,
@@ -7179,6 +7211,17 @@ the add syncs the pool and writes what the clone counts as written since the ori
 with the add's nonce and the clone's GUID and creation transaction group.
 The value need not be zero
 ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+A record at `snapshotted` with no clone GUID that stands after a tried add's cleanup
+is a retry settle that starts again:
+it clears the clone fields,
+destroys the origin snapshot,
+returns the record to `registered`
+and removes the add's records.
+Whether the pool holds a named object is decided by the error number (`ENOENT`),
+never by words of an error message.
+A typed removal whose settle rolls the add back prints that the add was removed and ends successfully without starting Git;
+when the rollback fails,
+its line is printed and the removal goes on to Git as before.
 A retry settle,
 a fallback,
 the rollback of a killed add and the settle of a clone whose worktree is gone throw the clone away
@@ -7478,6 +7521,9 @@ it stays mounted and finishes the worktree as before.
 Until the worktree stands,
 the add's binding still names the clone it set aside:
 a later add at that slot skips clone work and finishes Git's own checkout,
+keeps a registration whose index already shows that checkout ended with files beside its pointer and no standing
+`index.lock`,
+finishes a slot holding files without overwriting them,
 an unforced `git worktree remove` of the slot refuses and leaves the binding standing,
 and a `git worktree remove --force` drops the binding and leaves the half-filled slot to Git's own removal,
 because that clone is not the slot's.

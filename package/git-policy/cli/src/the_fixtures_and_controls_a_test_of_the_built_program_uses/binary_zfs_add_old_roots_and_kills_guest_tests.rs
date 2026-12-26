@@ -37,6 +37,7 @@ use super::{
     the_child_has_ended_without_reaping,
     this_boot,
     wait_for_the_capture_hold_serving_the_handler,
+    wait_for_waiting_change,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::read_capture;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -56,7 +57,10 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt as _;
 use std::os::unix::process::ExitStatusExt as _;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Child,
     Command,
@@ -1119,5 +1123,710 @@ fn a_worktree_removed_after_the_add_destroys_its_origin_snapshot_with_no_mount_h
     );
     assert_no_origin_snapshot_mount(record.nonce.as_str());
     fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  A kill at the snapshot followed by one `git status`,
+///  the service's try by its event,
+///  the same add again and a removal ends with nothing left.
+/// Why:
+///  The rollback destroyed the origin snapshot and then refused on the standing registration,
+///  and the same add kept the old inventory beside its new snapshot,
+///  so the worktree could never be removed.
+#[test]
+fn a_kill_at_the_snapshot_settled_by_the_service_then_added_and_removed_ends_clean() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    let name: &str = "kill-at-snapshot-service";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("snapshot"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at the snapshot: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let killed_record: BindingRecord = fixture.binding(name).expect("the killed add's binding");
+    assert_eq!(
+        killed_record.phase,
+        Phase::Snapshotted,
+        "the kill left the record at snapshotted"
+    );
+    assert!(
+        fixture.snapshot_stands(killed_record.origin_snapshot.as_str()),
+        "the kill left the origin snapshot standing"
+    );
+    assert!(
+        fixture
+            .home()
+            .join(format!("{name}.origin-inventory"))
+            .is_file(),
+        "the kill left the old origin inventory standing"
+    );
+    fixture.select_recovery_program();
+    let status: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status"]);
+    assert!(
+        status.status.success(),
+        "one git status in the main checkout succeeds: {}",
+        String::from_utf8_lossy(status.stderr.as_slice())
+    );
+    fixture.serve_the_real_handler_until("the service's try", &|| {
+        let attempt: String = fixture.the_try_of(name);
+        return attempt.contains("state=done") || attempt.contains("state=stays");
+    });
+    assert!(
+        fixture.the_try_of(name).contains("state=done"),
+        "the service's try finished: {}",
+        fixture.the_try_of(name)
+    );
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the service's try ends in a worktree: {said}"
+    );
+    let finished: BindingRecord = assert_good_worktree(&fixture, name);
+    remove_and_assert_nothing_left(&fixture, name, finished.origin_snapshot.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the add's binding"
+    );
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  The state release alpha.147's rollback left:
+///  the record and old origin inventory stand while the origin snapshot is gone,
+///  then the same add again and the removal end with nothing left.
+/// Why:
+///  A record alpha.147 left must not keep the old inventory beside the new snapshot,
+///  because the removal proof compares that inventory with the record's new GUID.
+#[test]
+fn a_record_as_alpha_147_left_it_is_added_again_and_removed_clean() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "record-as-alpha-147";
+    let _old_root_half = root_half_without_the_request(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("snapshot"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at the snapshot: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let old_record: BindingRecord = fixture.binding(name).expect("the killed add's binding");
+    assert_eq!(old_record.phase, Phase::Snapshotted);
+    // What: alpha.147's rollback destroyed the origin snapshot and then refused on the registration.
+    // Why:  the record and the old origin inventory stay while the snapshot is gone, as release alpha.147 left them.
+    fixture.zfs_ok(&["destroy", old_record.origin_snapshot.as_str()]);
+    assert!(!fixture.snapshot_stands(old_record.origin_snapshot.as_str()));
+    assert!(
+        fixture
+            .home()
+            .join(format!("{name}.origin-inventory"))
+            .is_file(),
+        "the old origin inventory stands before the same add"
+    );
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after alpha.147's state ends in a worktree: {said}"
+    );
+    let finished: BindingRecord = assert_good_worktree(&fixture, name);
+    assert_ne!(
+        finished.origin_snapshot_guid, old_record.origin_snapshot_guid,
+        "the same add took a new origin snapshot"
+    );
+    remove_and_assert_nothing_left(&fixture, name, finished.origin_snapshot.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the add's binding"
+    );
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  Stop one retry settle between its write of `snapshotted` without clone fields
+///  and its write of `registered`.
+/// Why:
+///  Both the add-again and the removal controls start from this exact state,
+///  whose record the parser reads and whose next write used to refuse.
+fn leave_a_retry_settle_stopped_between_its_writes(
+    fixture: &Fixture,
+    name: &str,
+) -> BindingRecord {
+    let release: PathBuf = PathBuf::from(format!("/root/zfs-add-retry-stop-{name}-release"));
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut first: Command = fixture.add_command(name, None);
+    first
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let mut child: Child = spawn_owned(&mut first).expect("the held add starts");
+    let _held: String =
+        wait_for_the_capture_hold_serving_the_handler(fixture, &child, release.as_path());
+    let _killed: std::io::Result<()> = child.kill();
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the control killed the held add before its snapshot: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    fixture.save_and_commit_the_proof_retry_file(
+        format!("written for {name}\n").as_bytes(),
+        format!("write for {name}").as_str(),
+    );
+    let mut second: Command = fixture.add_command(name, Some("retry-clone-forgotten"));
+    let resumed_child: Child = spawn_owned(&mut second).expect("the resumed add starts");
+    fixture.serve_the_real_handler_until_end(&resumed_child);
+    let stopped: Output = output_of_the_started_child(resumed_child);
+    assert_eq!(
+        stopped.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch stopped the add between the retry writes: {}",
+        String::from_utf8_lossy(stopped.stderr.as_slice())
+    );
+    let record: BindingRecord = fixture.binding(name).expect("the stopped add's binding");
+    assert_eq!(
+        record.phase,
+        Phase::Snapshotted,
+        "the stop left the record at snapshotted"
+    );
+    assert!(
+        record.clone_guid.is_none(),
+        "the stop left no clone fields in the record"
+    );
+    assert!(
+        record.origin_snapshot_guid.is_some(),
+        "the stop left the origin snapshot named"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the retry settle destroyed the clone before its write of snapshotted"
+    );
+    assert!(
+        fixture.snapshot_stands(record.origin_snapshot.as_str()),
+        "the origin snapshot stands before its destroy"
+    );
+    let marker: String = std::fs::read_to_string(fixture.home().join(format!("{name}.settle")))
+        .expect("the retry settle marker stands");
+    assert!(
+        marker.contains("next=retry"),
+        "the settle marker names the retry: {marker}"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    return record;
+}
+
+/// What:
+///  A retry settle stopped between its writes is finished by the same add,
+///  which ends with a whole worktree.
+/// Why:
+///  The next add used to write `settling` without a clone GUID and be refused every time.
+#[test]
+fn a_retry_settle_stopped_between_its_writes_is_finished_by_the_next_add() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "retry-stop-next-add";
+    let _old_root_half = root_half_without_the_request(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    let _stopped: BindingRecord = leave_a_retry_settle_stopped_between_its_writes(&fixture, name);
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the stopped retry settle finishes: {said}"
+    );
+    let finished: BindingRecord = assert_good_worktree(&fixture, name);
+    assert_eq!(finished.phase, Phase::Filled);
+    remove_and_assert_nothing_left(&fixture, name, finished.origin_snapshot.as_str());
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    _restore.forget();
+}
+
+/// What:
+///  A retry settle stopped between its writes is cleared by `git worktree remove`,
+///  leaving no snapshot,
+///  clone,
+///  mount,
+///  record or registration behind.
+/// Why:
+///  The refusal beside the stopped settle names this removal,
+///  and it used to go to plain Git,
+///  which refuses the add's locked registration with one force.
+#[test]
+fn a_retry_settle_stopped_between_its_writes_is_removed_by_git_worktree_remove() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "retry-stop-remove";
+    let _old_root_half = root_half_without_the_request(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    let stopped: BindingRecord = leave_a_retry_settle_stopped_between_its_writes(&fixture, name);
+    remove_and_assert_nothing_left(&fixture, name, stopped.origin_snapshot.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the add's binding"
+    );
+    assert!(
+        !fixture.common().join("worktrees").join(name).exists(),
+        "the removal cleared the add's registration"
+    );
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    _restore.forget();
+}
+
+/// Run one real Git command in a slot and answer its standard output.
+fn git_in_slot(
+    fixture: &Fixture,
+    slot: &Path,
+    arguments: &[&str],
+) -> String {
+    let mut command: Command = Command::new("/usr/bin/git");
+    command
+        .current_dir(slot)
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture.home_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .args(arguments);
+    let output: Output = output_of_within_bound(&mut command, super::COMMAND_CEILING)
+        .expect("the slot's Git command runs within the arm's ceiling");
+    assert!(
+        output.status.success(),
+        "git {arguments:?} in {} was refused ({:?}): stdout `{}`, stderr `{}`",
+        slot.display(),
+        output.status.code(),
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+}
+
+/// Make the four kinds of a person's work in one checked-out slot and answer its new HEAD.
+fn make_person_work_in_a_checked_out_slot(
+    fixture: &Fixture,
+    slot: &Path,
+) -> String {
+    std::fs::write(slot.join(".gitignore"), b".claude/\n# committed in slot\n")
+        .expect("the committed edit");
+    git_in_slot(fixture, slot, &["add", "--", ".gitignore"]);
+    git_in_slot(
+        fixture,
+        slot,
+        &[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--quiet",
+            "--message=person",
+            "--",
+            ".gitignore",
+        ],
+    );
+    let head: String = git_in_slot(fixture, slot, &["rev-parse", "HEAD"]);
+    std::fs::write(slot.join("plain.txt"), b"staged in slot\n").expect("the staged edit");
+    git_in_slot(fixture, slot, &["add", "--", "plain.txt"]);
+    std::fs::write(slot.join("second.txt"), b"edited in slot\n").expect("the edited file");
+    std::fs::write(slot.join("note.txt"), b"untracked in slot\n").expect("the untracked file");
+    return head.trim().to_string();
+}
+
+/// Assert every kind of the person's work is still in the checked-out slot.
+fn assert_person_work_is_kept(
+    fixture: &Fixture,
+    slot: &Path,
+    head: &str,
+) {
+    assert_eq!(
+        std::fs::read(slot.join(".gitignore")).expect("the committed file stays"),
+        b".claude/\n# committed in slot\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("plain.txt")).expect("the staged file stays"),
+        b"staged in slot\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("second.txt")).expect("the edited file stays"),
+        b"edited in slot\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("note.txt")).expect("the untracked file stays"),
+        b"untracked in slot\n"
+    );
+    assert_eq!(
+        git_in_slot(fixture, slot, &["rev-parse", "HEAD"]).trim(),
+        head,
+        "the commit stays"
+    );
+    let status: String = git_in_slot(fixture, slot, &["status", "--porcelain"]);
+    assert!(status.contains("M  plain.txt"), "the stage stays: {status}");
+    assert!(status.contains(" M second.txt"), "the edit stays: {status}");
+    assert!(
+        status.contains("?? note.txt"),
+        "the untracked file stays: {status}"
+    );
+}
+
+/// What:
+///  The second add after a kill at the leaving-clone checkout keeps a person's edited,
+///  staged,
+///  committed and untracked work,
+///  succeeds,
+///  and removes the add's records.
+/// Why:
+///  Git's checkout wrote the index before the kill,
+///  so the slot is a worktree a person used;
+///  running the checkout again would reset the edits and staged state.
+#[test]
+fn the_same_add_after_the_leaving_clone_checkout_keeps_person_work() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("leaving-checkout-keeps-work"));
+    let name: &str = "leaving-checkout-keeps-work";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut command: Command = fixture.add_command(name, Some("leaving-clone-checked-out"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let started: std::time::Instant = std::time::Instant::now();
+    while started.elapsed() < WAIT {
+        if the_child_has_ended_without_reaping(&child) {
+            break;
+        }
+        serve_clone_mount_step(&fixture, name);
+        std::thread::sleep(POLL);
+    }
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add after Git's checkout: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let registration: PathBuf = fixture.common().join("worktrees").join(name);
+    assert!(
+        registration.join("index").is_file(),
+        "Git's checkout wrote the index before the kill"
+    );
+    let head: String = make_person_work_in_a_checked_out_slot(&fixture, slot.as_path());
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the leaving-clone checkout kill succeeds: {said}"
+    );
+    assert_person_work_is_kept(&fixture, slot.as_path(), head.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the add's binding is removed"
+    );
+    assert!(
+        !fixture.home().join(format!("{name}.settle")).exists(),
+        "the add's settle marker is removed"
+    );
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  The second add after a kill at leaving-clone-set-aside keeps a file at a tracked path,
+///  completes the folder without overwriting it,
+///  and removes the add's records.
+/// Why:
+///  No index means the checkout never ran,
+///  so the file is a person's and must not be written over;
+///  the safe finish writes the index and creates only the missing tracked files.
+#[test]
+fn the_same_add_after_leaving_clone_set_aside_keeps_a_person_file_and_completes_the_folder() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("leaving-set-aside-refuses-file"));
+    let name: &str = "leaving-set-aside-refuses-file";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut command: Command = fixture.add_command(name, Some("leaving-clone-set-aside"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let started: std::time::Instant = std::time::Instant::now();
+    while started.elapsed() < WAIT {
+        if the_child_has_ended_without_reaping(&child) {
+            break;
+        }
+        serve_clone_mount_step(&fixture, name);
+        std::thread::sleep(POLL);
+    }
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add before Git's checkout: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let registration: PathBuf = fixture.common().join("worktrees").join(name);
+    assert!(
+        !registration.join("index").exists(),
+        "Git's checkout had not written an index"
+    );
+    let person_file: PathBuf = slot.join("plain.txt");
+    std::fs::write(person_file.as_path(), b"written by a person\n")
+        .expect("the person's file at a tracked path");
+    let completed: Output = fixture.run_add_with_the_real_handler(name);
+    let completed_said: String = String::from_utf8_lossy(completed.stderr.as_slice()).into_owned();
+    assert!(
+        completed.status.success(),
+        "the same add keeps the person's file and completes the folder: {completed_said}"
+    );
+    assert_eq!(
+        std::fs::read(person_file.as_path()).expect("the person's file stays"),
+        b"written by a person\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("second.txt")).expect("the missing tracked file is created"),
+        b"second\n"
+    );
+    assert!(
+        registration.join("index").is_file(),
+        "the checkout wrote the index"
+    );
+    assert!(
+        completed_said.contains("entries already stood in the folder and were left unchanged"),
+        "the add says the standing entries were left unchanged: {completed_said}"
+    );
+    assert!(
+        fixture.binding(name).is_none(),
+        "the add's binding is removed once the checkout finished"
+    );
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  The second add after a kill at the ordinary proof fallback's checkout keeps a person's work,
+///  succeeds,
+///  and removes the add's records.
+/// Why:
+///  The ordinary proof fallback also ends with Git's own checkout,
+///  and the same index rule must keep its worktree in use.
+#[test]
+fn the_same_add_after_the_proof_fallback_checkout_keeps_person_work() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "fallback-checkout-keeps-work";
+    let _old_root_half = fixture.root_half_without_the_request();
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.prepare_repeated_capture(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-add-fallback-checkout-keeps-work-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env(
+            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
+            "capture,fallback-checked-out",
+        )
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    let mut child: Child = spawn_owned(&mut command).expect("the add starts");
+    let first: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written on the first attempt\n",
+        "write on attempt one",
+    );
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the first attempt");
+    let second: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), first.as_str());
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written on the second attempt\n",
+        "write on attempt two",
+    );
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the second attempt");
+    let _at_fallback: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), second.as_str());
+    child
+        .kill()
+        .expect("the held add is killed at the fallback stop");
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the control killed the add after the proof fallback's checkout: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let registration: PathBuf = fixture.common().join("worktrees").join(name);
+    assert!(
+        registration.join("index").is_file(),
+        "the proof fallback's checkout wrote the index before the kill"
+    );
+    let head: String = make_person_work_in_a_checked_out_slot(&fixture, slot.as_path());
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the proof fallback checkout kill succeeds: {said}"
+    );
+    assert_person_work_is_kept(&fixture, slot.as_path(), head.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the add's binding is removed"
+    );
+    assert!(
+        !fixture.home().join(format!("{name}.settle")).exists(),
+        "the add's settle marker is removed"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
+    _restore.forget();
+}
+
+/// What:
+///  The second add after a kill at the ordinary proof fallback before its checkout keeps a file at a tracked path,
+///  completes the folder without overwriting it,
+///  and removes the add's records.
+/// Why:
+///  The ordinary proof fallback also finishes a slot whose clone is gone,
+///  and must not write over work a person put there while no index stood.
+#[test]
+fn the_same_add_after_the_proof_fallback_before_checkout_keeps_a_person_file_and_completes_the_folder()
+ {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "fallback-before-checkout-refuses-file";
+    let _old_root_half = fixture.root_half_without_the_request();
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.prepare_repeated_capture(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-add-fallback-before-checkout-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env(
+            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
+            "capture,fallback-before-checkout",
+        )
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    let mut child: Child = spawn_owned(&mut command).expect("the add starts");
+    let first: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written on the first attempt\n",
+        "write on attempt one",
+    );
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the first attempt");
+    let second: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), first.as_str());
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written on the second attempt\n",
+        "write on attempt two",
+    );
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the second attempt");
+    let _at_fallback: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), second.as_str());
+    child
+        .kill()
+        .expect("the held add is killed at the fallback stop");
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the control killed the add before the proof fallback's checkout: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let registration: PathBuf = fixture.common().join("worktrees").join(name);
+    assert!(
+        !registration.join("index").exists(),
+        "the proof fallback's checkout had not written an index"
+    );
+    let person_file: PathBuf = slot.join("plain.txt");
+    std::fs::write(person_file.as_path(), b"written by a person\n")
+        .expect("the person's file at a tracked path");
+    let completed: Output = fixture.run_add_with_the_real_handler(name);
+    let completed_said: String = String::from_utf8_lossy(completed.stderr.as_slice()).into_owned();
+    assert!(
+        completed.status.success(),
+        "the same add keeps the person's file and completes the folder: {completed_said}"
+    );
+    assert_eq!(
+        std::fs::read(person_file.as_path()).expect("the person's file stays"),
+        b"written by a person\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("second.txt")).expect("the missing tracked file is created"),
+        b"second\n"
+    );
+    assert!(
+        registration.join("index").is_file(),
+        "the checkout wrote the index"
+    );
+    assert!(
+        completed_said.contains("entries already stood in the folder and were left unchanged"),
+        "the add says the standing entries were left unchanged: {completed_said}"
+    );
+    assert!(
+        fixture.binding(name).is_none(),
+        "the add's binding is removed once the checkout finished"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
     _restore.forget();
 }

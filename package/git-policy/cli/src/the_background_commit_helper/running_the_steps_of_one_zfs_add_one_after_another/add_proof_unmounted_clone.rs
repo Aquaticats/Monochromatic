@@ -19,6 +19,7 @@ use super::add_proof_unanswered::{
     unanswered_proof_line,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentityReading;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     the_mount_at,
     wait_for_the_mount,
@@ -294,14 +295,10 @@ pub(super) fn the_clone_stands(
     device: &OpenedDevice,
     record: &BindingRecord,
 ) -> Result<bool, String> {
-    return match device.identity_of(record.clone_dataset.as_str()) {
-        Ok(_found) => Ok(true),
-        Err(reason)
-            if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-        {
-            Ok(false)
-        }
-        Err(reason) => Err(reason),
+    return match device.identity_reading(record.clone_dataset.as_str()) {
+        ObjectIdentityReading::Present(_found) => Ok(true),
+        ObjectIdentityReading::Absent(_) => Ok(false),
+        ObjectIdentityReading::Refused(reason) => Err(reason),
     };
 }
 

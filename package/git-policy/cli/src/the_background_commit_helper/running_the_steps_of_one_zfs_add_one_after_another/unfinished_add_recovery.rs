@@ -131,6 +131,21 @@ impl RecoveryEnd {
     }
 }
 
+/// What:
+///  What one recovery pass left for its command to print,
+///  and whether a typed removal already removed its slot.
+/// Why:
+///  A typed removal whose add rolled back has nothing left for Git to remove,
+///  so the command ends successfully with that line instead of starting Git on a gone path.
+///
+#[derive(Debug)]
+pub(crate) struct RecoveryReport {
+    /// The lines the command prints before anything else.
+    pub(crate) lines: Vec<String>,
+    /// Whether a typed removal's slot was removed by the settle that ran for it.
+    pub(crate) typed_removal_removed_the_slot: bool,
+}
+
 /// Settle one meeting under its slot's claim.
 pub(super) fn settle_one(
     meeting: &Meeting<'_>,
@@ -140,6 +155,26 @@ pub(super) fn settle_one(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
 ) -> Result<Option<String>, String> {
+    return Ok(settle_one_end(
+        meeting,
+        inside_slot,
+        add_destination,
+        removal_destination,
+        real_git,
+        overlay,
+    )?
+    .map(|end| return end.line(meeting.slot)));
+}
+
+/// Settle one meeting under its slot's claim and answer which ending it made.
+fn settle_one_end(
+    meeting: &Meeting<'_>,
+    inside_slot: Option<&Path>,
+    add_destination: Option<&Path>,
+    removal_destination: Option<&Path>,
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+) -> Result<Option<RecoveryEnd>, String> {
     let slot_path: PathBuf = match meeting.record.slot_path() {
         Some(path) => path,
         None => {
@@ -245,7 +280,7 @@ pub(super) fn settle_one(
     remove_capture(home_path.as_path(), meeting.slot);
     remove_kept_path(home_path.as_path(), meeting.slot);
     let _marker: Result<(), String> = remove_settle_marker(home_path.as_path(), meeting.slot);
-    return Ok(Some(end.line(meeting.slot)));
+    return Ok(Some(end));
 }
 
 /// What:
@@ -274,11 +309,15 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     direct_removal_destination: Option<&Path>,
     a_worktree_command: bool,
     a_worktree_list: bool,
-) -> Result<Vec<String>, String> {
+) -> Result<RecoveryReport, String> {
     let Some(start) = command_start else {
-        return Ok(Vec::new());
+        return Ok(RecoveryReport {
+            lines: Vec::new(),
+            typed_removal_removed_the_slot: false,
+        });
     };
     let mut lines: Vec<String> = Vec::new();
+    let mut typed_removal_removed_the_slot: bool = false;
     let mut targeted = Vec::new();
     let mut registrations = Vec::new();
     let mut common_dirs = Vec::new();
@@ -360,14 +399,42 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             };
             let inside_slot: Option<&Path> =
                 the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
-            if a_typed_add_or_removal_names_this_slot(
-                record,
-                [direct_add_destination, direct_removal_destination],
-            ) {
+            // What: a typed removal of a `snapshotted` add with no clone GUID settles that add before Git runs.
+            // Why:  the removal route leaves a pending add before the clone to Git,
+            //  while Git refuses the add's locked registration with one force and leaves its snapshot and record.
+            let settled_before_a_typed_removal: bool =
+                direct_removal_destination.is_some_and(|destination| {
+                    return match record.slot_path() {
+                        Some(slot_path) => names_the_same_slot(destination, slot_path.as_path()),
+                        None => false,
+                    } && record.phase == Phase::Snapshotted
+                        && record.clone_guid.is_none();
+                });
+            let typed_add: bool =
+                a_typed_add_or_removal_names_this_slot(record, [direct_add_destination, None]);
+            let typed_removal_elsewhere: bool =
+                a_typed_add_or_removal_names_this_slot(record, [None, direct_removal_destination])
+                    && !settled_before_a_typed_removal;
+            if typed_add || typed_removal_elsewhere {
                 continue;
             }
             // A worktree listing inside the slot is read-only, and no refusal or settle stops it.
             if a_worktree_list && inside_slot.is_some() {
+                continue;
+            }
+            if settled_before_a_typed_removal {
+                match settle_one_end(&meeting, inside_slot, None, None, real_git, overlay) {
+                    Ok(Some(RecoveryEnd::RolledBack)) => {
+                        lines.push(format!(
+                            "monochromatic-git-policy-cli: removed the unfinished ZFS add at `{}` by rolling it back: its clone, origin snapshot, registration and records are gone and no worktree stands there\n",
+                            meeting.slot
+                        ));
+                        typed_removal_removed_the_slot = true;
+                    }
+                    Ok(Some(end)) => lines.push(end.line(meeting.slot)),
+                    Ok(None) => {}
+                    Err(reason) => lines.push(format!("monochromatic-git-policy-cli: {reason}\n")),
+                }
                 continue;
             }
             // Only a command inside the worktree settles it itself. For every other command the add costs a record
@@ -421,7 +488,10 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             ));
         }
     }
-    return Ok(lines);
+    return Ok(RecoveryReport {
+        lines,
+        typed_removal_removed_the_slot,
+    });
 }
 
 /// Controls stay out of the release executable.
