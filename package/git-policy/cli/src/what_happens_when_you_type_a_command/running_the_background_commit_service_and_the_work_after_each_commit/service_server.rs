@@ -165,9 +165,9 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // After-commit work (push, upkeep) runs as a task of its own, so a slow network never delays a landing.
     let (work_sender, work_receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
         unbounded_channel();
-    let handlers: GitHandlers = GitHandlers::new(context.git.clone());
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let worker_busy: Arc<AtomicUsize> = Arc::clone(&busy);
+    let handlers: GitHandlers = GitHandlers::new(context.git.clone()).with_busy(Arc::clone(&busy));
     // The finished shadows this service drew ahead of the commits that ask for one, and the answers that take them: memory of
     //  this run only, so a restarted service hands out nothing it did not draw (`service_shadow_draw.rs`).
     let drawn: Arc<crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows> =
@@ -339,6 +339,14 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     //  far more often.
     let mut last_work: Instant = Instant::now();
     while !retiring {
+        // What: The service's log moves aside when it has grown past its bound, once per round.
+        // Why:  the service comes by here anyway, and no thread of its own writes the log.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rotateTheLogWhenFull();
+        // ```
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::rotate_the_log_when_full();
         // A service whose worktree is known wakes at least every `own_worktree_check`: nothing else asks whether that worktree
         //  is still there, and the removal that takes it may happen while this service runs.
         let until_idle: Duration = idle.saturating_sub(last_work.elapsed());

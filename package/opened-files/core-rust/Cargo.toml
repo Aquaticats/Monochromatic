@@ -8,7 +8,7 @@ license = "LGPL-3.0-or-later"
 publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "Hands files named by a second start to the program that already runs on Linux, receives Finder's open URLs on macOS, and answers \"no bus\" on every other system."
+description = "Hands files named by a second start to the program that already runs on Linux, macOS and Windows, and answers \"no bus\" on every other system."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
@@ -48,6 +48,21 @@ objc2-app-kit = { workspace = true, default-features = false, features = ["std",
 # The array of file URLs and the path string methods.
 objc2-foundation = { workspace = true, default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }
 
+# Windows: the named pipe a later start sends its paths through, its per-person DACL and the foreground right.
+[target.'cfg(target_os = "windows")'.dependencies]
+# Microsoft's official Win32 bindings for the named pipe, security descriptor and foreground call.
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Pipes",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
@@ -58,5 +73,6 @@ objc2 = ">=0.6.5"
 objc2-app-kit = { version = ">=0.3.2", default-features = false }
 objc2-foundation = { version = ">=0.3.2", default-features = false }
 tracing = ">=0.1.45"
+windows = ">=0.101.0"
 zbus = ">=6.8.0"
 zruntime = { version = ">=0.2.5", default-features = false }

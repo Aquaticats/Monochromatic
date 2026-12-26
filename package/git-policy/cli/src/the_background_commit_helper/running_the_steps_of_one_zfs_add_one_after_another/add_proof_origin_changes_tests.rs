@@ -18,6 +18,7 @@ use super::super::add_proof_origin_records::{
     publish_left_out_changes,
     read_left_out_changes,
 };
+use super::super::add_proof_clean_removes_record::publish_clean_removes;
 use super::super::add_proof_origin_restore_records::read_restore_changes;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     left_out_changes_name,
@@ -205,6 +206,7 @@ fn compared_with_changed_facts(
         current_root_entry: &current_root_entry,
         left_out: None,
         restore: None,
+        clean_removes: &[],
     };
     return compare_walked_trees(trees, &mut kept);
 }
@@ -1019,5 +1021,73 @@ fn the_entries_below_a_folder_leave_out_neighbours_with_the_same_beginning() {
             b"part/inner/file".as_slice()
         ]
     );
+    remove(root.as_path());
+}
+
+/// What the fill's clean removed,
+/// an empty folder among it,
+/// is no difference once it is written down;
+/// without the record,
+/// or with a path of it standing changed,
+/// the tree is kept.
+#[test]
+fn what_the_clean_removed_is_no_difference_once_it_is_written_down() {
+    let (root, fresh, clone) = pair("origin-clean-removes");
+    std::fs::create_dir(fresh.join(".aws")).expect("the empty folder");
+    std::fs::create_dir(fresh.join("untracked")).expect("an untracked folder");
+    std::fs::write(fresh.join("untracked/file"), b"untracked\n").expect("its file");
+    // Sorts between `untracked` and what stands below it, and was not removed.
+    std::fs::write(fresh.join("untracked-too"), b"stays\n").expect("a neighbour");
+    std::fs::hard_link(fresh.join("untracked-too"), clone.join("untracked-too"))
+        .expect("the neighbour in the clone");
+    let home: PathBuf = root.join("home");
+    let nonce: RequestNonce = RequestNonce::fresh().expect("a nonce");
+    let undescribed: String = compare_a_clone_with_a_fresh_copy(
+        clone.as_path(),
+        fresh.as_path(),
+        home.as_path(),
+        "topic",
+        &nonce,
+    )
+    .expect_err("nothing says the wrapper removed them");
+    assert!(undescribed.contains(".aws"), "{undescribed}");
+    publish_clean_removes(
+        home.as_path(),
+        "topic",
+        &nonce,
+        &[b".aws".to_vec(), b"untracked".to_vec()],
+    )
+    .expect("the record writes");
+    // A resumed fill finds nothing left to clean and keeps the earlier list.
+    publish_clean_removes(home.as_path(), "topic", &nonce, &[]).expect("the record writes again");
+    compare_a_clone_with_a_fresh_copy(
+        clone.as_path(),
+        fresh.as_path(),
+        home.as_path(),
+        "topic",
+        &nonce,
+    )
+    .expect("what the clean removed is no difference");
+    std::fs::write(clone.join(".aws"), b"a person's\n").expect("a file at a removed path");
+    let changed: String = compare_a_clone_with_a_fresh_copy(
+        clone.as_path(),
+        fresh.as_path(),
+        home.as_path(),
+        "topic",
+        &nonce,
+    )
+    .expect_err("a path that stands again is compared");
+    assert!(changed.contains(".aws"), "{changed}");
+    std::fs::remove_file(clone.join(".aws")).expect("the person's file goes");
+    std::fs::remove_file(clone.join("untracked-too")).expect("a person removes the neighbour");
+    let missed: String = compare_a_clone_with_a_fresh_copy(
+        clone.as_path(),
+        fresh.as_path(),
+        home.as_path(),
+        "topic",
+        &nonce,
+    )
+    .expect_err("a path the clean did not name");
+    assert!(missed.contains("untracked-too"), "{missed}");
     remove(root.as_path());
 }

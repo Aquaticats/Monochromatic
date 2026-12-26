@@ -67,8 +67,69 @@ on very long and very deeply nested ones,
 and through detekt's command line with the built jar as a plugin,
 there also on sources that break off inside a comment,
 a string or a class.
-The timing tests compare one round's runs at half and full size,
-never a number of milliseconds.
+
+`ShippedRulesTimeGrowthTest` times every rule the rule-set provider ships
+(`RequireKDoc` today;
+a shipped rule without a made-up source fails the test)
+on made-up Kotlin source holding what the rule looks at many times over.
+`TimeGrowsWithInputSize.kt` times each rule at a size and at twice that size,
+through detekt's own runner:
+detekt-test's `lint` hands the parsed file to `Rule.visitFile` and drops what a `@Suppress` removes,
+the two steps detekt-core's analyzer runs per file and rule.
+Parsing and building the rule sit outside the timed work.
+The helper reads the measuring thread's processor time
+(`ManagementFactory.getThreadMXBean().currentThreadCpuTime`),
+so waiting for a processor on a busy computer is not counted,
+doubles the starting size until one run takes at least 250 microseconds,
+throws away two warm-up runs of each size,
+times five turns per size with the first size alternating between turns,
+and compares the quickest run of each size.
+Each measurement prints its bound,
+the spread of the five turns' ratios and the machine
+(`os.name`,
+`os.arch`,
+`availableProcessors` and `java.version`) beside its figures.
+It fails when the larger size took more than 3 times as long.
+The input doubles,
+so a pass over it takes about 2 times as long and work for every
+pair of declarations about 4 times;
+the bound of 3 lies between them and so tells
+a doubling from a square.
+Findings on deeply nested source would time detekt's own `@Suppress` search,
+which climbs to the file root for each finding,
+so the nested shape is documented
+throughout and reports nothing.
+
+Measured on a rented Google Cloud n2-standard-2 with 2 vCPUs and 8 GiB of memory,
+Linux amd64,
+Java 21.0.13.1,
+on 2026-12-26 (five runs,
+each printing the spread of its
+five turns):
+
+- declarations with and without KDoc,
+  200 and 400 blocks
+  (quickest runs 38.8 to 46.7 ms and 69.3 to 88.7 ms):
+  the best-of-five-turns ratio was 1.78 to 1.97 against the bound of 3.00;
+  the five turns within a run ranged 1.63 to 2.22.
+- documented declarations nested 1,000 and 2,000 deep
+  (quickest runs 1.74 to 3.35 ms and 3.24 to 5.61 ms):
+  the best-of-five-turns ratio was 1.60 to 1.90 against the bound of 3.00;
+  the five turns within a run ranged 1.49 to 2.06.
+
+No rule grew faster than the source it reads,
+so no rule was changed for this test.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-26,
+no review by another vendor has read it.
+Checked on the rented machine:
+both timings passed,
+the package suite passed,
+`compileKotlin`,
+`compileTestKotlin` and `detektCheck` passed.
+Open:
+whether another shape of source reaches a slower path in a future rule.
 
 ## How it runs monorepo-wide
 

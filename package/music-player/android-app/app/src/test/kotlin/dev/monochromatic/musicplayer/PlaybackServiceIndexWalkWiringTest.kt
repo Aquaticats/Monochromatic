@@ -198,11 +198,11 @@ class PlaybackServiceIndexWalkWiringTest {
         assertTrue(
             "the analysis service captures the chosen folder's mark before listing",
             preparing.indexOf("FolderIndexSource.mediaStoreMarkOf(appContext, root)") <
-                preparing.indexOf("theListToMeasure(held, wholeLookConfirmed)"),
+                preparing.indexOf("theListToMeasure(resolvedHeld, resolvedWhole)"),
         )
         assertTrue(
             "a stored whole look or the app's finished walk confirms the held list at the mark read now",
-            preparing.contains("heldListIsWhole(held, chosenKey, chosenMark, readLook(context), finishedRows)"),
+            preparing.contains("heldListIsWhole(held, chosenKey, chosenMark, lastLook, finishedRows)"),
         )
         assertTrue(
             "both complete branches of the analysis service store the mark",

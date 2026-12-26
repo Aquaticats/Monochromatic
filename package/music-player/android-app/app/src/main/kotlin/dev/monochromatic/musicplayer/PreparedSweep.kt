@@ -266,6 +266,7 @@ internal class PreparedSweep(
  * @param retryFailed whether earlier failures are planned again
  * @param chosenRoot chosen folder tree URI, or null for the device-wide library
  * @param heldList rows the app holds, or null when it holds none
+ * @param awaitedHeld waits for the kept list read of the start when [heldList] has none yet
  * @param walkLibrary reads the library when the app holds no list
  * @param markOf reads the folder's media index mark
  * @param readLook reads the stored look of the last complete look
@@ -283,6 +284,9 @@ internal suspend fun prepareSweep(
     retryFailed: Boolean,
     chosenRoot: Uri? = LibraryRoot.heldRoot(context),
     heldList: (Context) -> PackedTracks? = ::heldSweepList,
+    awaitedHeld: suspend (Context, Uri) -> PackedTracks? = { appContext, root ->
+        MusicFolderProcessOwner.heldRowsOf(appContext, root).await()
+    },
     walkLibrary: suspend (Context) -> FolderWalkResult = { appContext -> LibrarySource.load(appContext) },
     markOf: suspend (Context, Uri) -> MediaStoreMark? = { appContext, root ->
         withContext(Dispatchers.IO) { FolderIndexSource.mediaStoreMarkOf(appContext, root) }
@@ -334,24 +338,43 @@ internal suspend fun prepareSweep(
     // ```
     /** Rows the app holds, or null when it holds none. */
     val held: PackedTracks? = heldList(context)
-    // What:     `heldListIsWhole(held, chosenKey, chosenMark, readLook(context))` confirms the held rows.
+    /** Stored look of the last complete look, read once for the answer below. */
+    val lastLook: SweepLook? = readLook(context)
+    // What:     `heldListIsWhole(held, chosenKey, chosenMark, lastLook)` confirms the held rows.
     // Why:      a held list from the last start must not record the mark of a folder that gained a song.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const whole = heldListIsWhole(held, chosenKey, chosenMark, readLook(context));
+    // const whole = heldListIsWhole(held, chosenKey, chosenMark, lastLook);
     // ```
     /** Whether a whole look confirmed the held rows at the mark read now. */
-    val wholeLookConfirmed: Boolean = heldListIsWhole(held, chosenKey, chosenMark, readLook(context), finishedRows)
-    // What:     `theListToMeasure(held, wholeLookConfirmed) { walkLibrary(context) }` picks the list or walks.
+    val wholeLookConfirmed: Boolean = heldListIsWhole(held, chosenKey, chosenMark, lastLook, finishedRows)
+    // What:     `if (held === null && chosenRoot !== null) await awaitedHeld(context, chosenRoot)` joins the one read.
+    // Why:      a service starting while the start reads the kept list waits for that same list instead of walking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = held === null && chosenRoot !== null ? await awaitedHeld(context, chosenRoot) : null;
+    // ```
+    /** Rows the start's kept list read gave, when the app had none yet. */
+    val waited: PackedTracks? = if (held == null && chosenRoot != null) awaitedHeld(context, chosenRoot) else null
+    /** The rows the pass measures, from memory or from the one list read. */
+    val resolvedHeld: PackedTracks? = held ?: waited
+    /** Whether a whole look confirmed [resolvedHeld] at the mark read now. */
+    val resolvedWhole: Boolean = if (waited == null || waited === held) {
+        wholeLookConfirmed
+    } else {
+        heldListIsWhole(waited, chosenKey, chosenMark, lastLook, finishedRows)
+    }
+    // What:     `theListToMeasure(resolvedHeld, resolvedWhole) { walkLibrary(context) }` picks the list or walks.
     // Why:      the service must not hold a second walk's list beside the list the app already has.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const list = await theListToMeasure(held, wholeLookConfirmed, () => walkLibrary(context));
+    // const list = await theListToMeasure(resolvedHeld, resolvedWhole, () => walkLibrary(context));
     // ```
     /** The list to measure and why it is or is not a whole look. */
-    val list: SweepList = theListToMeasure(held, wholeLookConfirmed) { walkLibrary(context) }
+    val list: SweepList = theListToMeasure(resolvedHeld, resolvedWhole) { walkLibrary(context) }
     // What:     `chosenKey?.let { ... }` asks the folder where its levels belong, or null without one.
     // Why:      a folder that left takes its songs with it before any level is planned.
     //

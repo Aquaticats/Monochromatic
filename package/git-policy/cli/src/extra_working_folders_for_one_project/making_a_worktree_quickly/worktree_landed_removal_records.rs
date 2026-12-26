@@ -40,6 +40,11 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::Arc;
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 
 /// What:
 ///  Where one sweep looks,
@@ -80,6 +85,121 @@ pub struct LandedPlace<'a> {
     /// How a handed-over removal tells that service a record waits,
     /// which a control replaces with its own answer so no test reaches a service.
     pub(crate) told: &'a dyn TheServiceTold,
+}
+
+/// What:
+///  Tell the service once,
+///  keeping the first refusal for every later candidate.
+/// Why:
+///  `examine_and_remove` asks a named type rather than a capturing closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TellTheServiceOnce { tell(context, gitDir) { if (this.wakeFailed) return this.wakeFailed; return this.place.told(context, gitDir); } }
+/// ```
+pub(super) struct TellTheServiceOnce<'place, 'inner> {
+    /// The first refusal,
+    /// shared by every later candidate of this sweep.
+    pub(super) wake_failed: &'place std::cell::RefCell<Option<String>>,
+    /// Where the sweep looks and how it tells its service.
+    pub(super) place: &'place LandedPlace<'inner>,
+}
+
+impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold for TellTheServiceOnce<'_, '_> {
+    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
+        if let Some(already) = self.wake_failed.borrow().as_ref() {
+            return Err(already.clone());
+        }
+        let answer: Result<(), String> = self.place.told.tell(context, git_dir);
+        if let Err(reason) = &answer {
+            *self.wake_failed.borrow_mut() = Some(reason.clone());
+        }
+        return answer;
+    }
+}
+
+/// What:
+///  How one landed sweep is paced and observed:
+///  the flag that stops it at its next worktree after its wait ended,
+///  and a stand-in a control may run before each look at a worktree.
+/// Why:
+///  The service stops waiting at its ceiling,
+///  and the thread it started must stop by itself at its next worktree;
+///  a control makes one look slow without changing the removal rule.
+///
+pub(crate) struct LandedSweepControl {
+    /// Set when the caller stopped waiting for the sweep.
+    stop: Option<Arc<AtomicBool>>,
+    /// Run before each look at a worktree,
+    /// for a control's slow stand-in.
+    before_worktree: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
+}
+
+impl LandedSweepControl {
+    /// A sweep with no stop request and no stand-in.
+    pub(crate) fn none() -> LandedSweepControl {
+        return LandedSweepControl {
+            stop: None,
+            before_worktree: None,
+        };
+    }
+
+    /// A sweep that stops when `stop` is set and runs `before_worktree` before each look.
+    pub(crate) fn with(
+        stop: Arc<AtomicBool>,
+        before_worktree: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
+    ) -> LandedSweepControl {
+        return LandedSweepControl {
+            stop: Some(stop),
+            before_worktree,
+        };
+    }
+
+    /// Whether the caller stopped waiting for this sweep.
+    pub(crate) fn stop_requested(&self) -> bool {
+        return match self.stop.as_ref() {
+            Some(flag) => flag.load(Ordering::SeqCst),
+            None => false,
+        };
+    }
+
+    /// Record the stop on `sweep` and answer whether it stopped.
+    pub(crate) fn stop_if_requested(
+        &self,
+        sweep: &mut LandedSweep,
+    ) -> bool {
+        if !self.stop_requested() {
+            return false;
+        }
+        sweep.stopped_before_its_next_worktree();
+        return true;
+    }
+
+    /// Run the control's stand-in before a look at `worktree`.
+    pub(crate) fn before_worktree(
+        &self,
+        worktree: &Path,
+    ) {
+        if let Some(stand_in) = self.before_worktree.as_ref() {
+            stand_in(worktree);
+        }
+    }
+}
+
+/// What:
+///  The stop request and the progress one try of a landed sweep carries.
+/// Why:
+///  The sweep stops at its next worktree when its wait ends,
+///  and skips the worktrees earlier tries already looked at.
+///
+pub(crate) struct LandedSweepProgress<'a> {
+    /// The stop request and stand-in of this try.
+    pub(crate) control: &'a LandedSweepControl,
+    /// The administrative directories earlier tries already looked at.
+    pub(crate) already_looked: &'a std::collections::HashSet<PathBuf>,
+    /// The id of the queued sweep item,
+    /// when a try records progress.
+    pub(crate) sweep_id: Option<&'a str>,
 }
 
 /// A worktree this sweep removed.
@@ -251,5 +371,14 @@ impl LandedSweep {
             Some(earlier) => earlier.as_str(),
             None => self.landed_branch.as_str(),
         };
+    }
+
+    /// Record that the sweep stopped before its next worktree because its wait ended.
+    pub(crate) fn stopped_before_its_next_worktree(&mut self) {
+        if self.failed.is_none() {
+            self.failed = Some(String::from(
+                "the sweep stopped at its next worktree because its wait ended",
+            ));
+        }
     }
 }

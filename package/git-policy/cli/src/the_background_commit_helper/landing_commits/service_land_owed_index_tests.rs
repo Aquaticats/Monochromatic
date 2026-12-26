@@ -1465,6 +1465,7 @@ fn keep_one_record(world: &World) {
             new: commit,
             paths: vec![b"one.txt".to_vec()],
             derived: false,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("an unrelated record");
@@ -1609,6 +1610,7 @@ fn a_separate_git_directory_is_repaired_in_the_worktree() {
             new: landed,
             paths: vec![b"f".to_vec()],
             derived: false,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("the record");
@@ -2129,6 +2131,7 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
             new: String::from("b".repeat(40)),
             paths: vec![b"caf\xe9.txt".to_vec()],
             derived: false,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("the record");
@@ -2183,6 +2186,7 @@ fn an_unrelated_record_never_changes_what_all_selected() {
             new: commit,
             paths: vec![b"h".to_vec()],
             derived: false,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("an unrelated record");
@@ -2247,6 +2251,7 @@ fn an_unborn_branch_with_an_orphaned_record_still_commits() {
             new: "0".repeat(40),
             paths: vec![b"first.txt".to_vec()],
             derived: false,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("the record a kill left");
@@ -2797,4 +2802,62 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
         "and it is counted as unreadable, which the caller keeps"
     );
     remove(root.as_path());
+}
+
+/// What:
+///  A landed policy correction reaches the worktree before the landing answers,
+///  so no old path is left behind for another command to read as uncommitted work.
+/// Why:
+///  The fixer writes the corrected bytes into the commit's index only,
+///  and the worktree copy still holds the bytes the commit before held.
+#[test]
+fn a_landed_correction_reaches_the_worktree_and_leaves_no_path_behind() {
+    let world: World = world("service-land-worktree-stale");
+    std::fs::write(world.repo.join("a.txt"), b"old bytes\n").expect("old bytes");
+    git(world.repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let landed: CommitRequest = request(&world, "corrected", "a.txt", "new bytes\n");
+    std::fs::create_dir_all(landed.scratch.as_path()).expect("scratch");
+    let before_oid: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD:a.txt"]);
+    let after_oid: String = landed.changes[0].blob.clone().expect("new blob");
+    let debt = crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt {
+        path: b"a.txt".to_vec(),
+        git_mode: String::from("100644"),
+        before_oid,
+        after_oid,
+    };
+    std::fs::write(
+        landed.scratch.join(crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CORRECTIONS_FILE_NAME),
+        crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_json(&[debt]),
+    ).expect("corrections file");
+    // The policy changed only the commit's private index; the person's worktree still holds the old bytes.
+    std::fs::write(world.repo.join("a.txt"), b"old bytes\n").expect("restore old bytes");
+    let outcomes: Vec<Outcome> =
+        land_batch(&world.context, 1, &[landed]).expect("the correction lands");
+    assert!(
+        matches!(outcomes.first(), Some(Outcome::Landed { .. })),
+        "{outcomes:?}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("a.txt")).expect("the worktree copy"),
+        b"new bytes\n",
+        "the landed bytes reached the worktree"
+    );
+    let head_blob: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD:a.txt"]);
+    let index_entry: String = git_text(world.repo.as_path(), &["ls-files", "-s", "--", "a.txt"]);
+    assert!(
+        index_entry.contains(head_blob.as_str()),
+        "the index holds the landed entry: {index_entry}"
+    );
+    assert!(
+        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
+            world.repo.join(".git").as_path()
+        )
+        .is_empty(),
+        "both the index and the worktree settled the obligation"
+    );
+    remove(world.root.as_path());
 }

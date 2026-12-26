@@ -1,6 +1,7 @@
 //! What:
 //!  The wait for the answer to a request that was written:
 //!  reads the service's messages until one of them answers,
+//!  looks at the service's process when it says nothing,
 //!  tells the person where the commit stands while it waits,
 //!  and ends the command at the ceiling or when the person interrupts.
 //! Why:
@@ -73,8 +74,13 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_the_failure_a_person_reads::failure_for;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_waiting_words::{
     place_number,
+    say_still_waiting,
     say_the_write_it_is_inside,
     say_where_it_stands,
+};
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_silent_service_is_doing::{
+    ServiceIs,
+    WatchOfASilentService,
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_why_withdrawn::WhyWithdrawn;
@@ -159,7 +165,8 @@ pub(crate) enum TheEndOfTheWait {
     /// A message answered the request,
     /// and this wait is counted by the loop that sent it.
     Answered(Result<Submitted, ClientFailure>),
-    /// The service said nothing for the whole silence bound.
+    /// The service said nothing for the whole silence bound,
+    /// and nothing showed that it still works.
     WentSilent,
     /// The service closed the connection before answering.
     Closed,
@@ -223,6 +230,17 @@ impl TheWaitForTheAnswer<'_> {
         // as the place of a batch does not;
         // what the person was told (`inside_told`) is what outlives it.
         let mut inside_words: Option<String> = None;
+        // What: What the looks at a quiet service remember, when the service last said anything, and when the person was
+        //       last told that the commit is still waited for.
+        // Why:  All three belong to this connection.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const watch = new WatchOfASilentService(); let heardAt = now(); let stillSaidAt: Instant | undefined;
+        // ```
+        let mut watch: WatchOfASilentService = WatchOfASilentService::default();
+        let mut heard_at: Instant = Instant::now();
+        let mut still_said_at: Option<Instant> = None;
         loop {
             // What:
             //  A person who interrupts the commit withdraws its request.
@@ -278,6 +296,7 @@ impl TheWaitForTheAnswer<'_> {
                     inside_words.as_deref(),
                     self.inside_told,
                 );
+                say_still_waiting(self.notices, self.config, self.parked, &mut still_said_at);
             }
             // What: The connection is declared for this one read, so a stop delivered to another thread of this process can
             //  wake it.
@@ -289,6 +308,8 @@ impl TheWaitForTheAnswer<'_> {
             };
             if matches!(heard, Heard::Message(_)) {
                 renew_scratch(self.config, self.last_renewed);
+                watch.forget();
+                heard_at = Instant::now();
             }
             // A notice that arrives with the ceiling counts, so it is read before the ceiling is judged.
             // Empty words say the write is over, so the command forgets it was inside one.
@@ -503,7 +524,24 @@ impl TheWaitForTheAnswer<'_> {
                     }
                     | ServiceMessage::NoShadow,
                 ) => {}
-                Heard::Silent => return TheEndOfTheWait::WentSilent,
+                // What: A whole silence bound passed with nothing said, so the process of the service is looked at.
+                // Why:  A service that is alive and slow is waited for on this same connection, the person is told what it
+                //       waits for, and only one that has ended or can be shown to be stuck ends this wait. The loop's
+                //       ceiling and the person's Ctrl-C still end it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (watch.lookAndSay(address, quiet, notices).kind === 'working') continue;
+                // ```
+                Heard::Silent => {
+                    let found: ServiceIs =
+                        watch.look_and_say(&self.config.address, heard_at.elapsed(), self.notices);
+                    if found.is_working() {
+                        renew_scratch(self.config, self.last_renewed);
+                        continue;
+                    }
+                    return TheEndOfTheWait::WentSilent;
+                }
                 Heard::Closed | Heard::Broken => return TheEndOfTheWait::Closed,
             }
         }

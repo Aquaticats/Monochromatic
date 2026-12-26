@@ -34,7 +34,7 @@ class OpeningReadTest {
     private fun uriOf(song: Int): String = "$FOLDER/document/opaque-$song"
 
     private fun read(rows: PackedTracks, songs: Int, facts: FileFacts): PackedTracks {
-        val reading = OpeningRead(installed = rows, levelsInRows = false, unit = FOLDER)
+        val reading = OpeningRead(installed = rows, unit = FOLDER)
         for (song in 0 until songs) {
             reading.add(uriOf(song), "$song.flac", facts)
         }

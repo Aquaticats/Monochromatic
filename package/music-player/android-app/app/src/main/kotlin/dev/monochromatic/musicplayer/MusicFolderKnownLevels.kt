@@ -207,6 +207,18 @@ internal class MusicFolderKnownLevels(
     /** The newest list given to [adopt] that is not taken up yet. */
     private var offered: PackedTracks? = null
 
+    /**
+     * What:     the list the app holds now, adopted whether or not its columns have been taken up yet.
+     * Why:      everyone asking for the app's list gets it at once, without waiting for the address index to be built.
+     */
+    private var adopted: PackedTracks? = null
+
+    /**
+     * What:     whether [adopt] with null let the list go.
+     * Why:      a plain list that is not packed leaves no packed list for the service to measure.
+     */
+    private var listReleased: Boolean = false
+
     /** Whether the newest [adopt] asked to let the list go. */
     private var releaseOffered: Boolean = false
 
@@ -237,8 +249,22 @@ internal class MusicFolderKnownLevels(
     /** Told each list the app holds once its columns have the levels, on the thread that took it up. */
     var tookUp: (PackedTracks) -> Unit = {}
 
-    /** The list the app holds, as last taken up, or null while none is. */
-    fun listHeld(): PackedTracks? = synchronized(lock) { current?.list }
+    /**
+     * What:     the list the app holds, as last adopted, or null while none is.
+     * Why:      the opening and the measuring service ask the list in memory without reading the file or waiting.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * listHeld(): PackedTracks | null { return this.released ? null : (this.adopted ?? this.current?.list ?? null); }
+     * ```
+     */
+    fun listHeld(): PackedTracks? = synchronized(lock) {
+        if (listReleased) {
+            null
+        } else {
+            adopted ?: current?.list
+        }
+    }
 
     /** Forgets everything about the earlier folder; [next] is null without a chosen folder. */
     fun switched(next: String?) {
@@ -266,6 +292,8 @@ internal class MusicFolderKnownLevels(
                 current = null
                 offered = null
                 releaseOffered = false
+                adopted = null
+                listReleased = false
             } else {
                 current?.list?.forgetAllKnown()
             }
@@ -620,6 +648,9 @@ internal class MusicFolderKnownLevels(
     fun adopt(list: PackedTracks?) {
         synchronized(lock) {
             offered = list
+            // The list is the app's from now on, so an asker needs neither the file nor the columns' index.
+            adopted = list
+            listReleased = list == null
             releaseOffered = list == null
             if (carrying) {
                 return
@@ -627,6 +658,32 @@ internal class MusicFolderKnownLevels(
             carrying = true
         }
         later { takeUpOffered() }
+    }
+
+    /**
+     * What:     takes [list] as the list whose columns hold levels from now on, when no list holds them yet.
+     * Why:      the opened folder's levels then stand in the rows of the list in memory instead of a map by address.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * takeColumns(opened: string, list: PackedTracks, ticket: number) {
+     *   const levels = list.byAddress;
+     *   if (wanted(opened, ticket) && this.current === null && this.former === null) this.current = levels;
+     * }
+     * ```
+     */
+    fun takeColumns(opened: String, list: PackedTracks, ticket: Int) {
+        // Built outside the lock: the index reads every row.
+        /** [list] with its index of addresses. */
+        val levels: LevelsOfPackedList = list.byAddress
+        synchronized(lock) {
+            if (!wanted(opened, ticket)) {
+                return
+            }
+            if (current == null && former == null) {
+                current = levels
+            }
+        }
     }
 
     /** Takes up the offered lists one after another, until none is left. */

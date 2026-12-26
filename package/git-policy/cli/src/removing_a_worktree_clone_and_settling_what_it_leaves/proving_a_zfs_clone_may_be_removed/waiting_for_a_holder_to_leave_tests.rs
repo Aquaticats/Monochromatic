@@ -48,6 +48,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     UnmountAnswer,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::RELEASE_WAIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::hold_of;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_head_destroy::DatasetDestroyDevice;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::{
@@ -212,6 +214,38 @@ fn a_holder_that_stays_is_waited_for_and_then_named() {
     assert_eq!(said.len(), 1, "said once: {lines:?}");
     assert!(said[0].contains(SLOT), "{}", said[0]);
     assert!(said[0].contains(HELD_BY), "{}", said[0]);
+}
+
+/// An add waits as long and pauses as long as a typed removal,
+/// and its line says that an add waits and that it finishes the worktree after.
+#[test]
+fn an_add_that_waits_pauses_and_says_it_finishes_from_the_copy() {
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let wait: TheWaitForAHolderToLeave = TheWaitForAHolderToLeave::for_an_add();
+    let pause: Duration = RELEASE_WAIT.expect("the pause between two tries is set");
+    let started: Instant = Instant::now();
+    assert!(wait.another_try(SLOT, HELD_BY), "the while has just begun");
+    assert!(
+        started.elapsed() >= pause,
+        "one pause: {:?}",
+        started.elapsed()
+    );
+    let lines: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    for words in [
+        SLOT,
+        HELD_BY,
+        "cannot yet throw away a copy it made",
+        "before it finishes the worktree from that copy",
+    ] {
+        assert!(lines[0].contains(words), "{words}: {}", lines[0]);
+    }
+    let longest: String = format!(
+        "up to {} s",
+        LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT.as_secs()
+    );
+    assert!(lines[0].contains(longest.as_str()), "{}", lines[0]);
+    assert!(!lines[0].contains("cancels"), "{}", lines[0]);
 }
 
 #[test]

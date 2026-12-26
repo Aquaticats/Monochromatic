@@ -70,13 +70,25 @@ use monochromatic_desktop_notification::notice::AppIdentity;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SHOWN, failed, notificationFailed } from './answer_text.ts';
+/// import { SHOWN, failed, notificationFailed, shownAndKept } from './answer_text.ts';
 /// ```
 use crate::answer_text::{
     SHOWN,
     failed,
     notification_failed,
+    shown_and_kept,
 };
+/// What:
+///     Keeping a notification that may be withdrawn later,
+///     from this library's own file.
+/// Why:
+///     This thread ends with its post.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keep } from './kept_notifications.ts';
+/// ```
+use crate::kept_notifications::keep;
 /// What:
 ///     The request as the caller's JSON holds it,
 ///     from this library's own file.
@@ -133,17 +145,27 @@ pub(crate) fn post(
     if cfg!(feature = "panicking-for-tests") {
         panic!("panicking on purpose, for a test");
     }
+    // Read before the next line takes the request apart.
+    let withdrawable: bool = request.withdrawable;
     // `let (a, b) =` takes the pair apart.
     let (identity, notice) = request.into_identity_and_notice();
+    // `mut` marks a value that changes: posting opens its connection.
+    let mut poster: Poster = make_poster(identity);
     // What:     `.post(&notice, None)` lends the notice and passes no function for button presses.
-    //           `Ok(_)` ignores what stands for the shown notification.
-    // Why:      This library offers no buttons and never replaces or withdraws.
+    //           `Ok(shown) if withdrawable` is the case of a success the caller wants to withdraw,
+    //           and `Ok(_)` every other success, whose value is ignored.
+    // Why:      This library offers no buttons and never replaces.
+    //           Only a notification that will be withdrawn is worth keeping.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { makePoster(identity).post(notice); return SHOWN; } catch (e) { return notificationFailed(e); }
+    // try {
+    //   const shown = poster.post(notice);
+    //   return withdrawable ? shownAndKept(keep(poster, shown)) : SHOWN;
+    // } catch (e) { return notificationFailed(e); }
     // ```
-    return match make_poster(identity).post(&notice, None) {
+    return match poster.post(&notice, None) {
+        Ok(shown) if withdrawable => shown_and_kept(keep(poster, shown)),
         // `.to_string()` makes an owned copy of the built-in word.
         Ok(_) => SHOWN.to_string(),
         Err(error) => notification_failed(&error),

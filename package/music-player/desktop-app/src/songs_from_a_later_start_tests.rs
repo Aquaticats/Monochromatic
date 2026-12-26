@@ -26,6 +26,22 @@ fn a_received_open_becomes_a_named_visit_whose_engine_reads_the_saved_settings()
     }
 }
 
+#[test]
+fn an_activation_with_start_playing_asks_for_play_and_one_without_does_nothing() {
+    let quiet = Opened {
+        paths: Vec::new(),
+        activation_token: None,
+        start_playing: false,
+    };
+    assert!(activation_command(&quiet).is_none());
+    let play = Opened {
+        paths: Vec::new(),
+        activation_token: None,
+        start_playing: true,
+    };
+    assert!(matches!(activation_command(&play), Some(Command::Play)));
+}
+
 #[cfg(target_os = "linux")]
 mod private_bus_to_a_running_player {
     use super::*;

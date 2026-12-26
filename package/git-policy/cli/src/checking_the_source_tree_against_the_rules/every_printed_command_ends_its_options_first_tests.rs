@@ -449,11 +449,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-words-of-a-command",
     ),
     (
-        "extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_source_the_restore_cannot_prove.rs",
-        2,
-        "the-words-of-a-command",
-    ),
-    (
         "making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/add_state_commands.rs",
         2,
         "a-folder-the-layout-rule-closes",

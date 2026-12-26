@@ -5,7 +5,7 @@
  */
 
 /**
- Every reason a notification was not shown. All but the last two are the words the Rust library answers with.
+ Every reason a notification was not shown or not withdrawn. All but the last two are the words the Rust library answers with.
  */
 export const DESKTOP_NOTIFICATION_FAILURES = [
   'no-service',
@@ -21,7 +21,7 @@ export const DESKTOP_NOTIFICATION_FAILURES = [
 ] as const;
 
 /**
- Why a notification was not shown.
+ Why a notification was not shown or not withdrawn.
 
  @example
  ```ts
@@ -31,7 +31,7 @@ export const DESKTOP_NOTIFICATION_FAILURES = [
 export type DesktopNotificationFailure = typeof DESKTOP_NOTIFICATION_FAILURES[number];
 
 /**
- A notification was not shown.
+ A notification was not shown, or not withdrawn.
 
  @example
  ```ts
@@ -45,13 +45,15 @@ export class DesktopNotificationError extends Error {
   public readonly reason: DesktopNotificationFailure;
 
   /**
-   Creates the error of a notification that was not shown.
+   Creates the error of a notification that was not shown, or not withdrawn.
 
    @param reason - which kind of failure, for a caller that treats kinds differently
 
    @param words - what the library, the bus or Node said, so a person can act on it
 
    @param cause - underlying thrown value, when there is one
+
+   @param undone - what did not happen to the notification
 
    @example
    ```ts
@@ -62,13 +64,15 @@ export class DesktopNotificationError extends Error {
     reason,
     words,
     cause,
+    undone = 'shown',
   }: {
     readonly reason: DesktopNotificationFailure;
     readonly words: string;
     readonly cause?: unknown;
+    readonly undone?: 'shown' | 'withdrawn';
   },) {
     super(
-      `the desktop notification was not shown: ${words}`,
+      `the desktop notification was not ${undone}: ${words}`,
       { cause, },
     );
     this.name = 'DesktopNotificationError';

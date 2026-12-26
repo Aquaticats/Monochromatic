@@ -75,6 +75,10 @@ pub struct GitHandlers {
     /// such as a short stall window.
     #[cfg(test)]
     push_environment: Vec<(std::ffi::OsString, std::ffi::OsString)>,
+    /// The service's count of work in flight,
+    /// which the two looks raise while they run so the service does not exit idle.
+    /// `None` in a control that runs the handlers without a serving loop.
+    busy: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
 }
 
 /// Methods over the real handlers.
@@ -91,7 +95,23 @@ impl GitHandlers {
             review_runner: None,
             #[cfg(test)]
             push_environment: Vec::new(),
+            busy: None,
         };
+    }
+
+    /// The same handlers keeping the service's count of work in flight.
+    pub(crate) fn with_busy(
+        mut self,
+        busy: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    ) -> GitHandlers {
+        self.busy = Some(busy);
+        return self;
+    }
+
+    /// The service's count of work in flight,
+    /// when these handlers keep one.
+    pub(crate) fn busy(&self) -> Option<std::sync::Arc<std::sync::atomic::AtomicUsize>> {
+        return self.busy.clone();
     }
 
     /// The same handlers with variables added to the environment of every push;
@@ -174,6 +194,7 @@ impl GitHandlers {
             review_runner: self.review_runner,
             #[cfg(test)]
             push_environment: self.push_environment.clone(),
+            busy: self.busy.clone(),
         };
     }
 

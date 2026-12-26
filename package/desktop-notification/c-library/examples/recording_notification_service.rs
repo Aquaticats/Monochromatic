@@ -2,8 +2,10 @@
 //!     A private bus with a notification service that records each call,
 //!     for the tests of a program in another language.
 //!     It prints the address of the bus,
-//!     then one JSON list of the recorded calls for each line it reads,
-//!     and ends when its standard input ends.
+//!     then one JSON list for each line it reads:
+//!     of the ids it was asked to take away for the line `closed`,
+//!     and of the recorded calls for any other.
+//!     It ends when its standard input ends.
 //!     `--no-service` leaves the bus without a service,
 //!     `--plasma` makes the service say it is Plasma,
 //!     `--delay-milliseconds <number>` makes the service answer late,
@@ -15,24 +17,26 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! console.log(bus.address);
-//! for await (const _ of lines(process.stdin)) console.log(JSON.stringify(calls));
+//! for await (const line of lines(process.stdin)) console.log(JSON.stringify(line === 'closed' ? closed : calls));
 //! ```
 
 /// What:
 ///     `Behavior` says how the service misbehaves,
 ///     `Call` is one recorded call,
+///     `Closed` is the list of the ids it was asked to take away,
 ///     and `PrivateBus` a `dbus-daemon` of its own.
 /// Why:
 ///     This program only puts them behind standard input and output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Behavior, type Call, PrivateBus } from 'monochromatic-desktop-notification';
+/// import { type Behavior, type Call, type Closed, PrivateBus } from 'monochromatic-desktop-notification';
 /// ```
 #[cfg(target_os = "linux")]
 use monochromatic_desktop_notification::linux::recording_server::{
     Behavior,
     Call,
+    Closed,
     PrivateBus,
 };
 /// What:
@@ -199,15 +203,16 @@ fn main() {
     let service = serves.then(|| {
         if plasma {
             let (connection, calls, _arrivals) = bus.serve_as_plasma(PathBuf::new());
-            return (connection, calls);
+            // `Closed::default()` is an empty list: this stand-in does not say what it was asked to take away.
+            return (connection, calls, Closed::default());
         }
-        return bus.serve_notifications_with(behavior);
+        return bus.serve_recording_closes(behavior, &["actions"]);
     });
     // `println!` writes a line; the test connects to this address.
     println!("{}", bus.address);
     // `std::io::stdin().lock().lines()` gives each line as it arrives, until the input ends.
     for line in std::io::stdin().lock().lines() {
-        line.expect("a readable line");
+        let asked: String = line.expect("a readable line");
         // What:     `match &service` looks at whether there is one without taking it.
         //           `.iter().map(..).collect()` turns each recorded call into JSON and gathers the list.
         // Why:      The test reads what arrived up to now.
@@ -217,8 +222,16 @@ fn main() {
         // const recorded = service === undefined ? [] : service.calls.map(callAsJson);
         // ```
         let recorded: Vec<Value> = match &service {
+            // `if` after a pattern narrows it: a service there is, asked for the ids it was told to take away.
+            // `Value::from(*id)` makes a JSON number of the borrowed id.
+            Some((_, _, closed)) if asked == "closed" => closed
+                .lock()
+                .expect("the closed ids lock")
+                .iter()
+                .map(|id| return Value::from(*id))
+                .collect(),
             // `.lock()` waits for the service's thread to let go of the list.
-            Some((_, calls)) => calls
+            Some((_, calls, _)) => calls
                 .lock()
                 .expect("the recorded calls lock")
                 .iter()

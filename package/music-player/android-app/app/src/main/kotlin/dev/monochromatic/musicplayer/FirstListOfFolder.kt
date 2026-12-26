@@ -144,6 +144,18 @@ internal fun rowsOfFileList(
     if (pairs is PackedFileList && (pairs.factsInRows || facts.isEmpty())) {
         return LibraryRows(pairs.tracks)
     }
+    // What:     `facts is FactsInRows && facts.fillInto(...)` writes the file's facts into the kept list's rows.
+    // Why:      a kept list that already stands in memory takes the sizes and times in place, with no second list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pairs instanceof PackedFileList && facts instanceof FactsInRows && facts.fillInto(pairs.tracks, unit)) {
+    //   return new LibraryRows(pairs.tracks);
+    // }
+    // ```
+    if (pairs is PackedFileList && facts is FactsInRows && facts.fillInto(pairs.tracks, unit)) {
+        return LibraryRows(pairs.tracks)
+    }
     /** Columns being filled. */
     val rows = PackedTracksBuilder()
     rows.knowsUnit(unit)
@@ -220,9 +232,19 @@ private fun rowsOfFileListWithMissing(
     val packed: PackedTracks? = listed.packedRows()
     /** The file's list, when it is the packed list the owner holds. */
     val packedFile: PackedFileList? = answered as? PackedFileList
+    // What:     `facts is FactsInRows && facts.fillInto(packed, unit)` writes the facts into the kept rows in place.
+    // Why:      a kept list takes the file's sizes and times without building a second list or a map of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const factsInRows = packedFile?.factsInRows || facts.isEmpty() ||
+    //   (facts instanceof FactsInRows && facts.fillInto(packed, unit));
+    // ```
+    /** Whether the facts stand in the kept rows already, or none are known. */
+    val factsInRows: Boolean = packedFile?.factsInRows == true || facts.isEmpty() ||
+        (packed != null && facts is FactsInRows && facts.fillInto(packed, unit))
     if (
-        packed != null && packedFile != null && packed.order.size == packed.rows.count &&
-            (packedFile.factsInRows || facts.isEmpty())
+        packed != null && packedFile != null && packed.order.size == packed.rows.count && factsInRows
     ) {
         /** A builder that goes on from the kept list's rows and copies no full block of them. */
         val rows = PackedTracksBuilder()
