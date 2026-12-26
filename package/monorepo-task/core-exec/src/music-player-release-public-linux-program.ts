@@ -18,8 +18,9 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import {
+  failureRecorder,
   type ReleaseCheckFailure,
-  recordFailure,
+  shortErrorText,
 } from './music-player-release-public-result.ts';
 
 /**
@@ -63,6 +64,10 @@ export async function checkLinuxX64Program(
   },
 ): Promise<void> {
   /**
+   Records failures for this check.
+   */
+  const recordFailure = failureRecorder(failures,);
+  /**
    Release file name of the Linux x64 archive.
    */
   const archiveName = `music-player-${version}-linux-x64.tar.gz`;
@@ -74,7 +79,7 @@ export async function checkLinuxX64Program(
     archiveName,
   );
   if (!(await pathFacts(archive,)).isFile) {
-    recordFailure(failures, `The Linux x64 program could not be started because ${archiveName} was not downloaded.`,);
+    recordFailure(`The Linux x64 program could not be started because ${archiveName} was not downloaded.`,);
     return;
   }
   /**
@@ -106,7 +111,7 @@ export async function checkLinuxX64Program(
     cwd: workDir,
   },);
   if (unpacked.status !== 0) {
-    recordFailure(failures, `The Linux x64 archive ${archiveName} could not be unpacked with tar (exit ${String(unpacked.status,)}): ${unpacked.stderr.trim()}`,);
+    recordFailure(`The Linux x64 archive ${archiveName} could not be unpacked with tar (exit ${String(unpacked.status,)}): ${shortErrorText(unpacked.stderr,)}`,);
     return;
   }
   /**
@@ -119,7 +124,7 @@ export async function checkLinuxX64Program(
     PROGRAM_NAME,
   );
   if (!(await isExecutable(program,))) {
-    recordFailure(failures, `The Linux x64 archive ${archiveName} holds no runnable program at music-player-${version}-linux-x64/${PROGRAM_FOLDER}/${PROGRAM_NAME}.`,);
+    recordFailure(`The Linux x64 archive ${archiveName} holds no runnable program at music-player-${version}-linux-x64/${PROGRAM_FOLDER}/${PROGRAM_NAME}.`,);
     return;
   }
   /**
@@ -133,7 +138,7 @@ export async function checkLinuxX64Program(
     cwd: extracted,
   },);
   if (run.status !== 0) {
-    recordFailure(failures, `The Linux x64 program of ${archiveName} exited ${String(run.status,)} for --version: ${run.stderr.trim()}`,);
+    recordFailure(`The Linux x64 program of ${archiveName} exited ${String(run.status,)} for --version: ${shortErrorText(run.stderr,)}`,);
     return;
   }
   /**
@@ -145,7 +150,7 @@ export async function checkLinuxX64Program(
    */
   const expected = `music-player ${version}`;
   if (printed !== expected) {
-    recordFailure(failures, `The Linux x64 program of ${archiveName} printed "${printed}" for --version; expected "${expected}".`,);
+    recordFailure(`The Linux x64 program of ${archiveName} printed "${printed}" for --version; expected "${expected}".`,);
     return;
   }
   say(`${archiveName}: ${printed}`,);

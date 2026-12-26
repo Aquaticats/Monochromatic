@@ -53,9 +53,17 @@ export type HttpAnswer = {
  */
 function httpStatusOf(text: string,): number {
   /**
+   Output without trailing line breaks.
+   */
+  const withoutEnd = withoutTrailingLineBreaks(text,);
+  /**
+   Output without surrounding spaces.
+   */
+  const trimmed = withoutEnd.trim();
+  /**
    What curl wrote about the status.
    */
-  const read = Number(withoutTrailingLineBreaks(text,).trim(),);
+  const read = Number(trimmed,);
   return Number.isInteger(read,) ? read : 0;
 }
 
@@ -86,6 +94,9 @@ export async function probeHttp(
     readonly cwd: string;
   },
 ): Promise<HttpAnswer> {
+  /**
+   What curl left.
+   */
   const run = await runProgram({
     file: 'curl',
     args: [
@@ -136,6 +147,9 @@ export async function downloadPublicFile(
     readonly cwd: string;
   },
 ): Promise<HttpAnswer> {
+  /**
+   What curl left.
+   */
   const run = await runProgram({
     file: 'curl',
     args: [

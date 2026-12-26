@@ -16,8 +16,8 @@ import {
   probeHttp,
 } from './music-player-release-public-http.ts';
 import {
+  failureRecorder,
   type ReleaseCheckFailure,
-  recordFailure,
 } from './music-player-release-public-result.ts';
 
 /**
@@ -103,6 +103,10 @@ export async function checkTagPages(
   },
 ): Promise<void> {
   /**
+   Records failures for this check.
+   */
+  const recordFailure = failureRecorder(failures,);
+  /**
    File the probe writes each body into, replaced for every page.
    */
   const scratchFile = join(
@@ -114,13 +118,17 @@ export async function checkTagPages(
      Address at the tag, built as the app builds the help address.
      */
     const url = `https://github.com/${repo}/blob/${tag}/${page.path}`;
+    /**
+     The HTTP probe's answer.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- pages are asked one at a time so a failure names its own address.
     const answer = await probeHttp({
       url,
       scratchFile,
       cwd: workDir,
     },);
     if ((answer.httpStatus !== HTTP_OK_STATUS) || (answer.exitStatus !== 0)) {
-      recordFailure(failures, `At tag ${tag}, ${page.description} answered HTTP ${String(answer.httpStatus,)} instead of 200: ${url}. The tag must contain ${page.path} for this address to work.`,);
+      recordFailure(`At tag ${tag}, ${page.description} answered HTTP ${String(answer.httpStatus,)} instead of 200: ${url}. The tag must contain ${page.path} for this address to work.`,);
       continue;
     }
     say(`HTTP ${String(answer.httpStatus,)} ${page.path}`,);

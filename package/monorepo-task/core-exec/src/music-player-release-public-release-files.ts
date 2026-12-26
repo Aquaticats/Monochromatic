@@ -1,14 +1,11 @@
 /**
  The release files of a public music-player release, fetched as a stranger would: the asset list from the public release
- page over HTTPS with no token, each file from its public download address, the SHA-256 of every file against the
- release's `SHA256SUMS`, and each file's GitHub build attestation through `gh attestation verify`.
+ page over HTTPS with no token, each file from its public download address, its SHA-256 against the release's
+ `SHA256SUMS`, and each file's GitHub build attestation through `gh attestation verify`.
 
  @module
  */
 
-import {
-  createHash,
-} from 'node:crypto';
 import {
   mkdir,
   readFile,
@@ -27,45 +24,21 @@ import {
   probeHttp,
 } from './music-player-release-public-http.ts';
 import {
+  compareDownloadedFiles,
+} from './music-player-release-public-release-checksums.ts';
+import {
+  failureRecorder,
   type ReleaseCheckFailure,
-  recordFailure,
+  shortErrorText,
 } from './music-player-release-public-result.ts';
 import {
   CHECKSUMS_RELEASE_FILE,
 } from './music-player-release-platforms.ts';
 
 /**
- Length of a SHA-256 digest in hexadecimal characters.
+ Marker returned when the public release page could not be read.
  */
-const SHA256_HEX_LENGTH = 64;
-
-/**
- Longest piece of a tool's error output kept in one failure message.
- */
-const MAXIMUM_ERROR_TEXT_LENGTH = 400;
-
-/**
- Shortens captured tool output for one line of a failure message.
-
- @param text - Captured output
-
- @returns One line of at most {@link MAXIMUM_ERROR_TEXT_LENGTH} characters
-
- @example
- ```ts
- const detail = shortErrorText(stderr);
- ```
- */
-function shortErrorText(text: string,): string {
-  /**
-   The output with its line breaks turned into spaces.
-   */
-  const oneLine = text.trim()
-    .replaceAll('\n', ' ',);
-  return oneLine.length <= MAXIMUM_ERROR_TEXT_LENGTH
-    ? oneLine
-    : `${oneLine.slice(0, MAXIMUM_ERROR_TEXT_LENGTH,)}...`;
-}
+const PAGE_UNREADABLE: unique symbol = Symbol('public release page could not be read',);
 
 /**
  The asset names the public release page lists for one tag.
@@ -78,7 +51,7 @@ function shortErrorText(text: string,): string {
 
  @param failures - Failure list the check collects into
 
- @returns The asset names, or undefined when the page did not answer 200
+ @returns The asset names, or {@link PAGE_UNREADABLE} when the page did not answer 200
 
  @example
  ```ts
@@ -97,7 +70,11 @@ async function publishedAssetNames(
     readonly workDir: string;
     readonly failures: ReleaseCheckFailure[];
   },
-): Promise<readonly string[] | undefined> {
+): Promise<readonly string[] | typeof PAGE_UNREADABLE> {
+  /**
+   Records failures for this check.
+   */
+  const recordFailure = failureRecorder(failures,);
   /**
    The public page that lists the release's expanded assets.
    */
@@ -109,6 +86,9 @@ async function publishedAssetNames(
     workDir,
     'expanded-assets.html',
   );
+  /**
+   The page probe's answer.
+   */
   const answer = await probeHttp({
     url,
     scratchFile: pagePath,
@@ -121,8 +101,8 @@ async function publishedAssetNames(
     const transport = answer.exitStatus === 0
       ? ''
       : ` (curl exit ${String(answer.exitStatus,)}: ${shortErrorText(answer.stderr,)})`;
-    recordFailure(failures, `The public release page ${url} answered HTTP ${String(answer.httpStatus,)}${transport}; expected 200. A release of ${tag} does not exist publicly, or the repository name is wrong.`,);
-    return undefined;
+    recordFailure(`The public release page ${url} answered HTTP ${String(answer.httpStatus,)}${transport}; expected 200. A release of ${tag} does not exist publicly, or the repository name is wrong.`,);
+    return PAGE_UNREADABLE;
   }
   /**
    The expanded assets page text.
@@ -136,200 +116,55 @@ async function publishedAssetNames(
    */
   const names = new Set<string>();
   /**
-   Where the next download address begins.
+   Prefix each download link holds before the tag and file name.
    */
-  let at = 0;
-  while (at >= 0) {
-    at = page.indexOf('/releases/download/', at,);
-    if (at < 0) break;
+  const prefix = '/releases/download/';
+  for (let at = page.indexOf(prefix,); at !== (-1); at = page.indexOf(
+    prefix,
+    at + 1,
+  )) {
     /**
-     One link's download path and file name.
+     Where the link's text begins after the download prefix.
      */
-    const match = page.slice(at,)
-      .match(/^\/releases\/download\/[^/"]+\/([^"/?#]+)/u,);
-    if (match === null) {
-      at += 1;
-      continue;
-    }
-    names.add(decodeURIComponent(match[1] ?? '',),);
-    at += match[0].length;
+    const restStart = at + prefix.length;
+    /**
+     Where the link's address ends at its closing quote.
+     */
+    const end = page.indexOf(
+      '"',
+      restStart,
+    );
+    if (end === (-1)) continue;
+    /**
+     The address path after the prefix: tag, slash and file name.
+     */
+    const link = page.slice(
+      restStart,
+      end,
+    );
+    /**
+     Where the tag segment ends.
+     */
+    const slash = link.indexOf('/',);
+    if (slash === (-1)) continue;
+    /**
+     File name without any query string.
+     */
+    const beforeQuery = link.slice(slash + 1,)
+      .split(
+        '?',
+        1,
+      )[0] ?? '';
+    /**
+     File name with any fragment also cut off.
+     */
+    const name = beforeQuery.split(
+      '#',
+      1,
+    )[0] ?? '';
+    if (name !== '') names.add(decodeURIComponent(name,),);
   }
   return [...names,].toSorted();
-}
-
-/**
- Parses one line of a `SHA256SUMS` file.
-
- @param line - One line without its line break
-
- @returns The digest and name, or the problem
-
- @example
- ```ts
- const parsed = parseChecksumLine('a'.repeat(64) + '  music-player-0.2.0-linux-x64.tar.gz');
- ```
- */
-export function parseChecksumLine(line: string,): {
-  /**
-   Digest recorded on the line, lowercase hexadecimal.
-   */
-  readonly digest?: string;
-  /**
-   File name recorded on the line.
-   */
-  readonly name?: string;
-  /**
-   Why the line is not a checksum line, when it is not.
-   */
-  readonly problem?: string;
-} {
-  /**
-   Where the two spaces separate digest and name.
-   */
-  const separator = line.indexOf('  ',);
-  if (separator < 0) return { problem: 'is not "<sha256>  <file name>"', };
-  /**
-   Digest part of the line.
-   */
-  const digest = line.slice(
-    0,
-    separator,
-  );
-  /**
-   File name part of the line.
-   */
-  const name = line.slice(separator + 2,);
-  if ((digest.length !== SHA256_HEX_LENGTH) || (!/^[0-9a-f]+$/u.test(digest,))) {
-    return { problem: `has a digest that is not ${String(SHA256_HEX_LENGTH,)} lowercase hex characters`, };
-  }
-  if (name === '') return { problem: 'has no file name', };
-  return {
-    digest,
-    name,
-  };
-}
-
-/**
- The SHA-256 of one file as lowercase hex.
-
- @param path - File to hash
-
- @returns Its digest
-
- @example
- ```ts
- const digest = await sha256File('assets/a');
- ```
- */
-async function sha256File(path: string,): Promise<string> {
-  return createHash('sha256',)
-    .update(await readFile(path,),)
-    .digest('hex',);
-}
-
-/**
- Compares the downloaded release files with `SHA256SUMS`, naming every file whose digest differs and every entry that
- does not match the downloaded set.
-
- @param downloads - Folder holding the downloaded release files
-
- @param expected - File names the release publishes, `SHA256SUMS` included
-
- @param failures - Failure list the check collects into
-
- @example
- ```ts
- await compareDownloadedFiles({ downloads, expected, failures });
- ```
- */
-async function compareDownloadedFiles(
-  {
-    downloads,
-    expected,
-    failures,
-  }: {
-    readonly downloads: string;
-    readonly expected: readonly string[];
-    readonly failures: ReleaseCheckFailure[];
-  },
-): Promise<void> {
-  /**
-   Path of `SHA256SUMS`.
-   */
-  const sumsPath = join(
-    downloads,
-    CHECKSUMS_RELEASE_FILE,
-  );
-  if (!(await pathFacts(sumsPath,)).isFile) {
-    recordFailure(failures, `${CHECKSUMS_RELEASE_FILE} was not downloaded, so the release files could not be compared with their recorded SHA-256.`,);
-    return;
-  }
-  /**
-   Lines of `SHA256SUMS`.
-   */
-  const lines = (await readFile(
-    sumsPath,
-    'utf8',
-  )).split('\n',)
-    .filter(function notEmpty(line: string,): boolean {
-      return line !== '';
-    },);
-  /**
-   Recorded digests by file name.
-   */
-  const recorded = new Map<string, string>();
-  for (const [index, line,] of lines.entries()) {
-    /**
-     What one line holds.
-     */
-    const parsed = parseChecksumLine(line,);
-    if (parsed.problem !== undefined) {
-      recordFailure(failures, `${CHECKSUMS_RELEASE_FILE} line ${String(index + 1,)} ${parsed.problem}: "${line}".`,);
-      continue;
-    }
-    if (recorded.has(parsed.name ?? '',)) {
-      recordFailure(failures, `${CHECKSUMS_RELEASE_FILE} lists ${parsed.name ?? ''} more than once.`,);
-      continue;
-    }
-    recorded.set(
-      parsed.name ?? '',
-      parsed.digest ?? '',
-    );
-  }
-  for (const name of expected) {
-    if (name === CHECKSUMS_RELEASE_FILE) continue;
-    /**
-     Digest recorded for this file.
-     */
-    const digest = recorded.get(name,);
-    if (digest === undefined) {
-      recordFailure(failures, `${CHECKSUMS_RELEASE_FILE} does not list ${name}, though the release publishes it.`,);
-      continue;
-    }
-    /**
-     Path of the downloaded file.
-     */
-    const file = join(
-      downloads,
-      name,
-    );
-    if (!(await pathFacts(file,)).isFile) {
-      recordFailure(failures, `${name} was not downloaded, so its SHA-256 could not be compared with ${CHECKSUMS_RELEASE_FILE}.`,);
-      continue;
-    }
-    /**
-     Digest of the downloaded bytes.
-     */
-    const actual = await sha256File(file,);
-    if (actual !== digest) {
-      recordFailure(failures, `The file ${name} does not match ${CHECKSUMS_RELEASE_FILE}: the downloaded bytes hash to ${actual}, and ${CHECKSUMS_RELEASE_FILE} records ${digest}.`,);
-    }
-  }
-  for (const name of recorded.keys()) {
-    if (!expected.includes(name,)) {
-      recordFailure(failures, `${CHECKSUMS_RELEASE_FILE} lists ${name}, which the release page does not list.`,);
-    }
-  }
 }
 
 /**
@@ -361,10 +196,15 @@ async function checkAttestations(
     readonly failures: ReleaseCheckFailure[];
   },
 ): Promise<void> {
+  /**
+   Records failures for this check.
+   */
+  const recordFailure = failureRecorder(failures,);
   for (const name of names) {
     /**
      What `gh attestation verify` left.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- attestation lookups run one at a time so rate limits stay gentle.
     const run = await runProgram({
       file: 'gh',
       args: [
@@ -382,7 +222,7 @@ async function checkAttestations(
       cwd: downloads,
     },);
     if (run.status !== 0) {
-      recordFailure(failures, `The file ${name} failed its GitHub attestation check (gh attestation verify exited ${String(run.status,)}): ${shortErrorText(run.stderr || run.stdout,)}`,);
+      recordFailure(`The file ${name} failed its GitHub attestation check (gh attestation verify exited ${String(run.status,)}): ${shortErrorText(run.stderr || run.stdout,)}`,);
       continue;
     }
     say(`attested ${name}`,);
@@ -421,6 +261,10 @@ export async function checkReleaseFiles(
   },
 ): Promise<string> {
   /**
+   Records failures for this check.
+   */
+  const recordFailure = failureRecorder(failures,);
+  /**
    Where this release's downloaded files go.
    */
   const downloads = join(
@@ -440,9 +284,9 @@ export async function checkReleaseFiles(
     workDir,
     failures,
   },);
-  if (published === undefined) return downloads;
+  if (published === PAGE_UNREADABLE) return downloads;
   if (!published.includes(CHECKSUMS_RELEASE_FILE,)) {
-    recordFailure(failures, `The public release ${tag} does not list ${CHECKSUMS_RELEASE_FILE}, so the release files cannot be compared with their recorded SHA-256.`,);
+    recordFailure(`The public release ${tag} does not list ${CHECKSUMS_RELEASE_FILE}, so the release files cannot be compared with their recorded SHA-256.`,);
   }
   for (const name of published) {
     /**
@@ -456,6 +300,10 @@ export async function checkReleaseFiles(
       downloads,
       name,
     );
+    /**
+     How the download ended.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- downloads run one at a time so one failed file names itself before the next starts.
     const answer = await downloadPublicFile({
       url,
       output,
@@ -463,19 +311,23 @@ export async function checkReleaseFiles(
     },);
     if (!arrivedAtHttp200(answer,)) {
       /**
+       Curl's error text with surrounding spaces removed.
+       */
+      const stderrText = answer.stderr.trim();
+      /**
        Curl's own error text, when it printed any.
        */
-      const detail = answer.stderr.trim() === ''
+      const detail = stderrText === ''
         ? ''
         : `: ${shortErrorText(answer.stderr,)}`;
-      recordFailure(failures, `The file ${name} of the public release ${tag} could not be downloaded from ${url} (curl exit ${String(answer.exitStatus,)}, HTTP ${String(answer.httpStatus,)}${detail}).`,);
+      recordFailure(`The file ${name} of the public release ${tag} could not be downloaded from ${url} (curl exit ${String(answer.exitStatus,)}, HTTP ${String(answer.httpStatus,)}${detail}).`,);
       continue;
     }
     say(`downloaded ${name}`,);
   }
   await compareDownloadedFiles({
     downloads,
-    expected: published,
+    published,
     failures,
   },);
   /**
@@ -483,6 +335,7 @@ export async function checkReleaseFiles(
    */
   const arrived: string[] = [];
   for (const name of published) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each path is checked in order to list arrived files by name.
     if ((await pathFacts(join(
       downloads,
       name,

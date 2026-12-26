@@ -260,6 +260,22 @@ type PrepareOptions = {
 };
 
 /**
+ One asset link as the public release page renders it.
+
+ @param name - Asset file name
+
+ @returns The anchor element
+
+ @example
+ ```ts
+ expandAssetLink('SHA256SUMS');
+ ```
+ */
+function expandAssetLink(name: string,): string {
+  return `<a href="/${REPO}/releases/download/${TAG}/${name}">${name}</a>`;
+}
+
+/**
  Writes the fixture release's served files and curl rules and the stand-ins the checks run.
 
  @param fixture - Disposable runner
@@ -344,6 +360,7 @@ async function prepareFixture(
       fixture.served,
       name,
     );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each release file before the checks run.
     await writeFile(
       path,
       text,
@@ -359,6 +376,7 @@ async function prepareFixture(
     );
   }
   for (const name of options.extraOnPage ?? []) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each extra file before the checks run.
     await writeFile(
       join(
         fixture.served,
@@ -378,6 +396,7 @@ async function prepareFixture(
       return `${digests.get(name,) ?? ''}  ${name}`;
     },)
     .join('\n',);
+  // oxlint-disable-next-line eslint/no-await-in-loop -- the checksum file is written once after the release files.
   await writeFile(
     join(
       fixture.served,
@@ -394,16 +413,10 @@ async function prepareFixture(
     },),
     ...options.extraOnPage ?? [],
   ];
-  /**
-   Links in one HTML page, as the real release page renders them.
-   */
-  const expand = function link(name: string,): string {
-    return `<a href="/${REPO}/releases/download/${TAG}/${name}">${name}</a>`;
-  };
   rules.push({
     urlIncludes: `/releases/expanded_assets/${TAG}`,
     status: 200,
-    body: listed.map(expand,)
+    body: listed.map(expandAssetLink,)
       .join('\n',),
   },);
   for (const name of [...EXPECTED_FILES, ...options.extraOnPage ?? [],]) {
@@ -419,7 +432,7 @@ async function prepareFixture(
   for (const path of PAGE_PATHS) {
     rules.push({
       urlIncludes: `/blob/${TAG}/${path}`,
-      status: options.missingPages?.includes(path,) ? 404 : 200,
+      status: (options.missingPages ?? []).includes(path,) ? 404 : 200,
       body: 'page',
     },);
   }

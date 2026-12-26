@@ -26,22 +26,56 @@ export type ReleaseCheckFailure = {
 };
 
 /**
- Records one failure for the final report.
+ Makes the recorder that adds failures to one check's list.
 
  @param failures - List the check collects failures in
 
- @param message - What is wrong, in plain words
+ @returns A function that records one failure message
 
  @example
  ```ts
- recordFailure(failures, 'The file x is missing.');
+ const recordFailure = failureRecorder(failures);
+ recordFailure('The file x is missing.');
  ```
  */
-export function recordFailure(
-  failures: ReleaseCheckFailure[],
-  message: string,
-): void {
-  failures.push({ message, },);
+export function failureRecorder(failures: ReleaseCheckFailure[],): (message: string) => void {
+  return function recordFailure(message: string,): void {
+    failures.push({ message, },);
+  };
+}
+
+/**
+ Longest piece of a tool's error output kept in one failure message.
+ */
+export const MAXIMUM_ERROR_TEXT_LENGTH = 400;
+
+/**
+ Turns a tool's multi-line output into one bounded line for a failure message.
+
+ @param text - Captured output
+
+ @returns One line of at most {@link MAXIMUM_ERROR_TEXT_LENGTH} characters
+
+ @example
+ ```ts
+ const detail = shortErrorText(stderr);
+ ```
+ */
+export function shortErrorText(text: string,): string {
+  /**
+   The output with its line breaks turned into spaces.
+   */
+  const oneLine = text.trim()
+    .replaceAll(
+      '\n',
+      ' ',
+    );
+  return oneLine.length <= MAXIMUM_ERROR_TEXT_LENGTH
+    ? oneLine
+    : `${oneLine.slice(
+      0,
+      MAXIMUM_ERROR_TEXT_LENGTH,
+    )}...`;
 }
 
 /**
@@ -58,7 +92,11 @@ export function recordFailure(
  */
 function includesFlatpakFailure(failures: readonly ReleaseCheckFailure[],): boolean {
   return failures.some(function mentionsFlatpak(failure: ReleaseCheckFailure,): boolean {
-    return failure.message.includes('Flatpak',);
+    /**
+     The failure message under test.
+     */
+    const message = failure.message;
+    return message.includes('Flatpak',);
   },);
 }
 
