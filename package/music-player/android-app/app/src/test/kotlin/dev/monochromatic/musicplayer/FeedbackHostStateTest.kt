@@ -177,6 +177,46 @@ class FeedbackHostStateTest {
         assertNull(host.queue.nextExpiryMs())
     }
 
+    /** Confirms expireAt waits and rechecks the clock until the clock reaches the expiry. */
+    @Test
+    fun expireAtWaitsUntilTheClockReachesTheExpiry() {
+        /** Clock reads: show time, then values before and at the expiry that advance on each read. */
+        var reads: Int = 0
+        val expiryMs: Long = FOUR_SECONDS_MS
+        /** Whether the message is still visible when asked. */
+        var visible: () -> Boolean = { false }
+        /** Whether expireAt read a clock value before the expiry, which only its wait loop does. */
+        var checkedBeforeExpiry: Boolean = false
+        /** Whether expireAt has started reading its clock, after showFeedback took the first read. */
+        var expiryStarted: Boolean = false
+        val host = FeedbackHostState(clockMs = {
+            reads += 1
+            /** Clock value this read answers: show time, then values before and at the expiry. */
+            val read: Long = when (reads) {
+                1 -> 0L
+                2 -> expiryMs - 6L
+                3 -> expiryMs - 3L
+                else -> expiryMs
+            }
+            if (expiryStarted && read < expiryMs) {
+                assertTrue("the message stays visible until the clock reaches expiry", visible())
+                checkedBeforeExpiry = true
+            }
+            read
+        })
+        visible = { host.queue.visible().isNotEmpty() }
+        host.showFeedback(errorMessage("error-a"))
+        assertEquals(expiryMs, host.queue.nextExpiryMs())
+        expiryStarted = true
+        runBlocking {
+            host.expireAt(expiryMs = expiryMs)
+        }
+        assertTrue("expireAt checked the clock before the deadline", checkedBeforeExpiry)
+        assertTrue("the expiry clock was rechecked after the first delay", reads >= 4)
+        assertTrue(host.queue.visible().isEmpty())
+        assertNull(host.queue.nextExpiryMs())
+    }
+
     /** Returns a notice message with the given id and no action. */
     private fun noticeMessage(id: String): FeedbackMessage = FeedbackMessage(
         id = id,
