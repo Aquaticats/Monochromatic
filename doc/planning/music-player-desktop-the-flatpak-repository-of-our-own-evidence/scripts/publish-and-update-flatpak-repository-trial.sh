@@ -52,7 +52,7 @@ if ./node_modules/.bin/launcher exec -- wrangler --version >/dev/null 2>&1; then
   WRANGLER=(./node_modules/.bin/launcher exec -- wrangler)
 else
   mkdir -p "$ROOT/wrangler-tool"
-  (cd "$ROOT/wrangler-tool" && printf '{"name":"trial-wrangler","private":true}\n' > package.json && pnpm add wrangler@4.177.0)
+  (cd "$ROOT/wrangler-tool" && printf '{"name":"trial-wrangler","private":true}\n' > package.json && pnpm add wrangler@4.177.0 --ignore-scripts)
   WRANGLER=("$ROOT/wrangler-tool/node_modules/.bin/wrangler")
 fi
 "${WRANGLER[@]}" dev --cwd package/config/flatpak-r2-worker --local --port 8787 --ip 127.0.0.1 --persist-to "$ROOT/wrangler-state" --var "FLATPAK_WRITE_TOKEN:$TOKEN" > "$ROOT/wrangler.log" 2>&1 &
