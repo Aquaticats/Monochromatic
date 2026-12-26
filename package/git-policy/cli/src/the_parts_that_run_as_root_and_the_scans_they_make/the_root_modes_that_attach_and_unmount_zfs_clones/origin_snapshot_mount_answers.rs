@@ -76,7 +76,21 @@ pub(crate) fn answer_origin_snapshot_request(
     if !owner_still_runs(request.owner_pid, request.owner_birth.as_str())
         && read_record(places, verified.dataset)?.is_none()
     {
-        return Ok(None);
+        let expected: MountRequest = MountRequest {
+            dataset: verified.dataset.clone(),
+            operation: request.operation,
+            nonce: request.nonce.clone(),
+            boot: String::from(boot),
+        };
+        let answered: bool = match places.receipts.read(verified.dataset) {
+            Ok(Some(receipt)) => {
+                matches!(standing_of(&expected, &receipt), ReceiptStanding::Answer(_))
+            }
+            _ => false,
+        };
+        if answered {
+            return Ok(None);
+        }
     }
     if let Err((step, said)) = prove_request(
         &request,

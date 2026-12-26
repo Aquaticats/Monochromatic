@@ -89,16 +89,30 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
         // Why:  a boot pass and an event pass run the same sweep under the same root SlotClaimDirectory,
         //  which the event answer takes too in sweep_one_clone; this one claim is what keeps the two passes
         //  from meeting on one request, so no second claim is written.
-        let slot: &str = record.clone.rsplit('/').next().unwrap_or(record.clone.as_str());
+        let initial_slot: String = record.slot.clone();
         if let Err(error) = reach_transaction_phase(Phase::OriginSnapshotBeforeClaim, None) {
             warn(TAG, format!("the origin snapshot record of `{}` was left for the next sweep: the before-claim marker failed: {error}", record.clone).as_str());
             continue;
         }
-        let Ok(_claim) = claims.claim(slot) else {
+        let Ok(_claim) = claims.claim(initial_slot.as_str()) else {
             continue;
         };
+        let record: OriginSnapshotMountRecord = match read_record(places, dataset) {
+            Ok(Some(reread)) => reread,
+            Ok(None) => continue,
+            Err(said) => {
+                warn(TAG, said.as_str());
+                continue;
+            }
+        };
+        if record.slot != initial_slot {
+            warn(TAG, format!("the origin snapshot record of `{}` changed its slot while its claim was awaited, so the sweep leaves it for the next pass", record.clone).as_str());
+            drop(_claim);
+            continue;
+        }
         if let Err(error) = reach_transaction_phase(Phase::OriginSnapshotBeforeAct, None) {
             warn(TAG, format!("the origin snapshot record of `{}` was left for the next sweep: the before-act marker failed: {error}", record.clone).as_str());
+            drop(_claim);
             continue;
         }
         let live: bool = owner_still_runs(record.owner_pid, record.owner_birth.as_str());
