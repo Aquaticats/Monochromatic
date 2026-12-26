@@ -907,14 +907,22 @@ fn two_commands_that_meet_one_saved_merge_finish_it_behind_a_brief_live_git_lock
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut live_git: Child = spawn_owned(&mut live_git).expect("the live Git process starts");
-    let _live_stdin: ChildStdin = live_git.stdin.take().expect("the live Git process holds its input open");
+    let _live_stdin: ChildStdin = live_git
+        .stdin
+        .take()
+        .expect("the live Git process holds its input open");
     let lock: PathBuf = repo.join(".git/index.lock");
     let pid_file: PathBuf = lock_pid_path(repo.join(".git/index").as_path());
     std::fs::write(lock.as_path(), b"").expect("the brief live Git lock stands");
     std::fs::write(pid_file.as_path(), format!("pid {}\n", live_git.id()))
         .expect("the lock's PID file names the live Git process");
     let second: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "second");
-    let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-lock-seen", "first");
+    let first: Held = status_held_at(
+        &fixture,
+        repo.as_path(),
+        "merge-recovery-lock-seen",
+        "first",
+    );
     release(&second);
     let (second_code, second_said): (Option<i32>, String) = ended(second);
     std::fs::remove_file(lock.as_path()).expect("the brief live Git lock goes");
