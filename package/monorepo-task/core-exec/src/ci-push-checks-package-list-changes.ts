@@ -16,6 +16,7 @@
 import { stripTypeScriptTypes, } from 'node:module';
 
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
+import { stripJsonComments, } from './rust-closure-preparation-repository.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -27,7 +28,7 @@ import {
 //region Which lists are read
 
 /**
- The lists the four package-by-package jobs load whose entries name packages or tasks.
+ The lists the jobs load whose entries name packages, tasks or crates.
  */
 export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.data.ts',
@@ -36,7 +37,15 @@ export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-exemptions.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-runner-needs.data.ts',
+  'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',
+  'package/crate-release/cli/releasable-crates.json',
 ];
+
+/**
+ The name of a linter configuration, whose blocks name package files.
+ */
+const LINTER_CONFIGURATION_NAME = 'monochromatic-lint.config.jsonc';
 
 /**
  How the name of a list of measured times ends.
@@ -55,6 +64,10 @@ export type PackageListChanges = {
    The package folders their changed entries name.
    */
   readonly listed: readonly string[];
+  /**
+   The package folders each followed list's changed entries name, by path.
+   */
+  readonly foldersByPath: ReadonlyMap<string, readonly string[]>;
 };
 
 /**
@@ -70,7 +83,9 @@ export type PackageListChanges = {
  ```
  */
 function isReadList(path: string,): boolean {
-  return PACKAGE_LIST_DATA_PATHS.includes(path,) || path.endsWith(MEASURED_TIMES_END,);
+  return PACKAGE_LIST_DATA_PATHS.includes(path,)
+    || path.endsWith(MEASURED_TIMES_END,)
+    || (path === LINTER_CONFIGURATION_NAME) || path.endsWith(`/${LINTER_CONFIGURATION_NAME}`,);
 }
 
 //endregion Which lists are read
@@ -179,9 +194,16 @@ function itemsOf(list: unknown,): readonly unknown[] {
  */
 async function entriesOf(text: string,): Promise<ReadonlySet<string>> {
   /**
-   The list as a module of its own.
+   The list as a module of its own, or as JSON text wrapped in one export.
    */
-  const loaded: unknown = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`);
+  let loaded: unknown;
+  try {
+    loaded = { LIST: JSON.parse(text,), };
+  }
+  catch (error) {
+    void String(error,);
+    loaded = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`);
+  }
   if (((typeof loaded) !== 'object') || (loaded === null)) throw new TypeError('the list did not load as a module',);
   return new Set(Object.entries(loaded,)
     .flatMap(function entriesOfExport([
@@ -302,6 +324,93 @@ export async function changedFoldersOfListTexts({
   }
 }
 
+/**
+ The package folders a changed linter configuration block names in its `files` patterns, or nothing when any changed block
+ names no single package.
+
+ @param before - the configuration at the start of the range
+
+ @param after - the configuration at the commit under test
+
+ @returns each folder once, or nothing when a version cannot be read or a changed block names no package
+
+ @example
+ ```ts
+ changedFoldersOfLinterConfigTexts({ before: '[]', after: '[{"files":["package/a/core/**\/*.rs"]}]' });
+ ```
+ */
+export function changedFoldersOfLinterConfigTexts({
+  before,
+  after,
+}: {
+  readonly before: string;
+  readonly after: string;
+},): Absence<readonly string[]> {
+  try {
+    /**
+     One configuration's blocks as canonical JSON text.
+     */
+    const blocksOf = function blocksOfText(text: string,): readonly string[] {
+      /**
+       The parsed blocks.
+       */
+      const parsed: unknown = JSON.parse(stripJsonComments(text,),);
+      if (!Array.isArray(parsed,)) throw new TypeError('the configuration is not an array of blocks',);
+      return parsed.map(function textOfBlock(block: unknown,): string {
+        if (((typeof block) !== 'object') || (block === null)) throw new TypeError('a block is not an object',);
+        return JSON.stringify(block,);
+      },);
+    };
+    /**
+     The changed blocks.
+     */
+    const changed = new Set(blocksOf(before,),).symmetricDifference(new Set(blocksOf(after,),));
+    /**
+     The package folders each changed block names in its files patterns.
+     */
+    const folders = [...changed,].flatMap(function foldersOfBlock(block: string,): readonly string[] {
+      /**
+       The files patterns of the block.
+       */
+      const value: unknown = JSON.parse(block,);
+      /**
+       The files list of the block, when it is an object with one.
+       */
+      const files = ((typeof value) === 'object') && (value !== null) && Array.isArray((value as { readonly files?: unknown; }).files,)
+        ? (value as { readonly files: readonly unknown[]; }).files
+        : [];
+      if (files.length === 0) throw new TypeError('a changed block names no package',);
+      return files.map(function folderOfFile(file: unknown,): string {
+        if (((typeof file) !== 'string') || (!file.startsWith('package/',))) throw new TypeError('a changed block names no package',);
+        /**
+         The first three parts of the pattern, which name the package folder.
+         */
+        const parts = file.split('/',);
+        if ((parts.length < PACKAGE_FOLDER_PARTS) || parts.slice(
+          0,
+          PACKAGE_FOLDER_PARTS,
+        )
+          .some(function isUnclear(part: string,): boolean {
+            return (part === '') || PATTERN_CHARACTERS.some(function isPattern(character: string,): boolean {
+              return part.includes(character,);
+            },);
+          },)) throw new TypeError('a changed block names no single package',);
+        return parts.slice(
+          0,
+          PACKAGE_FOLDER_PARTS,
+        )
+          .join('/',);
+      },);
+    },);
+    return present([...new Set(folders,),],);
+  }
+  catch (error) {
+    // A configuration that cannot be read or compared counts as changed for every package.
+    void String(error,);
+    return NOTHING_FOUND;
+  }
+}
+
 //endregion Comparing two versions of one list
 
 //region Reading one range's lists
@@ -346,6 +455,7 @@ export async function packageListChangesAmongShared({
   if (start === WHOLE_TREE_START) return {
     readPaths: new Set(),
     listed: [],
+    foldersByPath: new Map(),
   };
   /**
    The changed lists this check's job loads.
@@ -389,10 +499,15 @@ export async function packageListChangesAmongShared({
       path,
       folders: (before === '') || (after === '')
         ? NOTHING_FOUND
-        : await changedFoldersOfListTexts({
-          before,
-          after,
-        },),
+        : (path === LINTER_CONFIGURATION_NAME) || path.endsWith(`/${LINTER_CONFIGURATION_NAME}`,)
+          ? changedFoldersOfLinterConfigTexts({
+            before,
+            after,
+          },)
+          : await changedFoldersOfListTexts({
+            before,
+            after,
+          },),
     };
   },),);
   /**
@@ -423,6 +538,12 @@ export async function packageListChangesAmongShared({
         return folders;
       },),),
     ],
+    foldersByPath: new Map(followed.map(function entryOf({ path, folders, },): readonly [string, readonly string[]] {
+      return [
+        path,
+        folders,
+      ];
+    },),),
   };
 }
 

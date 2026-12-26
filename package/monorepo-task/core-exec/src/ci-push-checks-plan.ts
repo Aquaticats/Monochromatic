@@ -10,10 +10,8 @@
  */
 
 import { withAndroidAppShardMatrix, } from './ci-push-checks-android-app-shards.ts';
-import {
-  coverageOf,
-  type CheckCoverage,
-} from './ci-push-checks-coverage.ts';
+import type { CheckCoverage, } from './ci-push-checks-coverage.ts';
+import { fixedCheckCoverageOf, } from './ci-push-checks-fixed-check-coverage.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { carryTokenOf, } from './ci-push-checks-carry.ts';
 import {
@@ -453,7 +451,11 @@ async function evidenceOf({
    ```
    */
   async function coverageAt(range: ChangedPaths,): Promise<CheckCoverage> {
-    return coverageOf({
+    /**
+     The reader of the root `BUILD` for this check, when the plan has one.
+     */
+    const rootReader = input.rootImpactReaders?.get(check.id,);
+    return await fixedCheckCoverageOf({
       check,
       changed: range,
       graph: input.graph,
@@ -463,6 +465,9 @@ async function evidenceOf({
         headCommit: input.headCommit,
         textAt: input.textAt ?? nothingToRead,
       },)),
+      headCommit: input.headCommit,
+      textAt: input.textAt ?? nothingToRead,
+      ...(rootReader === undefined ? {} : { rootBuildImpactFrom: rootReader, }),
     },);
   }
   if (requestChanged.start !== WHOLE_TREE_START) {

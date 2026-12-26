@@ -12,6 +12,8 @@
  */
 
 import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
+import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { buildTargetNamesOf, } from './ci-push-checks-browser-tests-suite-needs.ts';
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
@@ -312,9 +314,13 @@ export function rootImpactReadersOf({
   function readerOf({
     job,
     startsOf,
+    readsOwnTexts = true,
+    foldersToRead = folders,
   }: {
     readonly job: string;
     readonly startsOf: (folder: string,) => readonly string[];
+    readonly readsOwnTexts?: boolean;
+    readonly foldersToRead?: readonly string[];
   },): RootBuildImpactReader {
     /**
      The job's own texts, once something asked for them.
@@ -322,13 +328,15 @@ export function rootImpactReadersOf({
     const held = new Map<string, Promise<readonly string[]>>();
     return async function impactFrom(start: string,): Promise<RootBuildImpact> {
       /**
-       The job's own texts.
+       The job's own texts, read only for a job that puts Pants on the runner.
        */
-      const ownTexts = held.get(job,) ?? ownTextsOf({
-        job,
-        textsOf,
-        folderOfName,
-      },);
+      const ownTexts = !readsOwnTexts
+        ? Promise.resolve([] as readonly string[])
+        : held.get(job,) ?? ownTextsOf({
+          job,
+          textsOf,
+          folderOfName,
+        },);
       held.set(
         job,
         ownTexts,
@@ -343,12 +351,41 @@ export function rootImpactReadersOf({
           ownTexts: await ownTexts,
           startsOf,
         },
-        folders,
+        folders: foldersToRead,
         buildTextOf,
       },);
     };
   }
-  return new Map([
+  /**
+   What a fixed check's own task address names.
+   */
+  function taskPlaceOf(check: { readonly task?: string; },): { readonly folder: string; readonly address: string; } | undefined {
+    if (check.task === undefined) return undefined;
+    /**
+     The Pants target address the task names.
+     */
+    const address = pantsTargetAddressOf({ task: check.task, },);
+    /**
+     Where its package path ends.
+     */
+    const colonAt = address.indexOf(':',);
+    if ((!address.startsWith('//',)) || (colonAt <= '//'.length)) return undefined;
+    /**
+     The package folder holding the target.
+     */
+    const folder = address.slice(
+      '//'.length,
+      colonAt,
+    );
+    return folder === '' ? undefined : {
+      folder,
+      address,
+    };
+  }
+  /**
+   Each fixed check that runs one Pants task has a reader whose job runs that task in its package folder.
+   */
+  const readers = new Map<string, RootBuildImpactReader>([
     [
       PACKAGE_TESTS_CHECK_ID,
       readerOf({
@@ -390,6 +427,28 @@ export function rootImpactReadersOf({
       },),
     ],
   ],);
+  for (const check of CHECK_CATALOGUE) {
+    if (STATE_MERGE_OF_CHECK.has(check.id,)) continue;
+    /**
+     Where the check's own task runs, or nothing for a check that runs no Pants target.
+     */
+    const place = taskPlaceOf(check);
+    readers.set(
+      check.id,
+      readerOf({
+        job: check.job,
+        readsOwnTexts: false,
+        foldersToRead: place === undefined ? folders : [...new Set([
+          ...folders,
+          place.folder,
+        ],),],
+        startsOf: place === undefined ? noTargets : function startsOfTask(folder: string,): readonly string[] {
+          return folder === place.folder ? [place.address,] : [];
+        },
+      },),
+    );
+  }
+  return readers;
 }
 
 //endregion One reader for each check

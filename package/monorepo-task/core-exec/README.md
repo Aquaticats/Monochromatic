@@ -5532,7 +5532,12 @@ mostly in lists that name one package's files.
 The package tests,
 the browser tests,
 the Oxlint package check and the closure rule check read what a change of it reaches instead of selecting everything,
-in `src/ci-push-checks-what-a-root-build-change-reaches.ts`:
+in `src/ci-push-checks-what-a-root-build-change-reaches.ts`.
+Every fixed check with a Pants task reads the file the same way,
+as a change of the targets its task reaches;
+a fixed check that runs no task counts no target,
+and a file that cannot be read counts whole,
+as `src/ci-push-checks-fixed-check-coverage.ts` does:
 
 - Every package when a target the job itself runs changed,
   directly or through another target of the root:
@@ -5627,6 +5632,17 @@ one that holds more than data,
 and a changed entry that names no package choose every package.
 A list of measured times (`*-times.data.json`) chooses nobody,
 because it only divides the packages over machines.
+The lists include `rust-tests-runner-needs.data.ts`,
+the two records of `rust-ubuntu-packages.ts`,
+and the crate release registry `releasable-crates.json`.
+For a fixed check a changed list counts only when a changed entry names a package that check runs,
+and a changed layout block of `monochromatic-lint.config.jsonc` counts only for a check that runs the linter and its
+package;
+a file that cannot be read or compared counts whole,
+as `src/ci-push-checks-fixed-check-coverage.ts` decides.
+`rust-tests` does not name `rust-ubuntu-packages.ts` as a shared input,
+so its selection is unchanged;
+`rust-lint` reads it by entries through the same comparison.
 
 The check catalogue,
 `src/ci-push-checks-catalogue.data.ts`,
@@ -5673,6 +5689,9 @@ What it reads is the union of three things:
   the pnpm hook files,
   the root `BUILD` and `sandbox-deps.json` among them.
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
+  `monochromatic-lint.config.jsonc` and `rust-catalog.toml` are not shared inputs:
+  the linter configuration is read by the checks that run the linter and by the linter's own tests,
+  and the Rust dependency catalog only by `rust-frozen-lockfile`'s own reads.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
