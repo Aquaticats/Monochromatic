@@ -266,6 +266,16 @@ end at the deadline.
 
 ## What the owner decides
 
+The owner answered all three on 2026-12-25
+([the answers](../decision/owner-answers-of-2026-12-25-on-the-windows-computer-and-the-mac-as-hosts-of-mvm.md#when-auto-may-pick-them-the-firewall-and-what-makes-the-machines-on-the-mac)):
+A for `auto`;
+for the firewall whatever `winapp` needs,
+which a session may allow itself with `wfwc` over SSH;
+and B for the Mac,
+UTM with our program for the rest,
+against the ranking given here.
+The options stay as they were put.
+
 ### When `auto` may pick these computers
 
 They cost nothing,
