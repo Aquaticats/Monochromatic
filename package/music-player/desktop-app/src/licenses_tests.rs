@@ -113,7 +113,7 @@ fn release_notices_carry_the_slint_royalty_free_license() {
 }
 
 /// What:
-/// `third-party-notices.mjs` resolves its package and repository paths through `fileURLToPath` when the checkout
+/// `third-party-notices.ts` resolves its package and repository paths through `fileURLToPath` when the checkout
 /// path contains a space.
 /// Why:
 /// `URL.pathname` is percent-encoded,
@@ -173,12 +173,48 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let fixture_desktop = fixture_repository.join("package/music-player/desktop-app");
     for (from, to) in [
         (
-            package.join("bin/third-party-notices.mjs"),
-            fixture_desktop.join("bin/third-party-notices.mjs"),
+            package.join("bin/third-party-notices.ts"),
+            fixture_desktop.join("bin/third-party-notices.ts"),
         ),
         (
-            package.join("bin/accepted_licenses.ts"),
-            fixture_desktop.join("bin/accepted_licenses.ts"),
+            package.join("../../third-party-notices/core/src/about-config.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/about-config.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/android-section.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/android-section.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/cargo-runner.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/cargo-runner.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/commands.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/commands.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/format.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/format.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/generate.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/generate.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/index.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/index.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/notice-sections.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/notice-sections.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/slint-license.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/slint-license.ts"),
+        ),
+        (
+            package.join("../../third-party-notices/core/src/types.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/types.ts"),
         ),
         (
             package.join("Cargo.toml"),
@@ -215,7 +251,12 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     ] {
         copy(&from, &to);
     }
-    let script = fixture_desktop.join("bin/third-party-notices.mjs");
+    write_file(
+        &fixture_repository.join("package.json"),
+        "{\"type\": \"module\"}\n",
+        false,
+    );
+    let script = fixture_desktop.join("bin/third-party-notices.ts");
     assert!(
         script.is_file(),
         "the script copy exists in the path with a space"
