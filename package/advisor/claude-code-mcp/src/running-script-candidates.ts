@@ -131,7 +131,7 @@ function containsStandaloneInteger({
     /**
      Whether the digits are absent.
      */
-    const absent = !(index >= 0);
+    const absent = (index + 1) === 0;
     if (absent) return false;
     /**
      Character immediately before the match, when any.
