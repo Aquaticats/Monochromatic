@@ -168,18 +168,20 @@ function filesReachedBy({
   if (found.kind === 'file') return [found.file,];
   if (found.kind === 'own-built') return found.file === undefined ? [] : [found.file,];
   /**
+   The scope and the name of the package the import names.
+   */
+  const [
+    scope = '',
+    name = '',
+  ] = specifier.split('/',);
+  /**
    The package whose files all count.
    */
   const folder = found.kind === 'unmapped-built'
     ? found.folder
     : resolution.packages
       .byName
-      .get(specifier.split('/',)
-        .slice(
-          0,
-          2,
-        )
-        .join('/',),)
+      .get(`${scope}/${name}`,)
       ?.folder;
   if (folder === undefined) return [];
   return [...resolution.paths,].filter(function isOfPackage(path: string,): boolean {
