@@ -778,7 +778,7 @@ await describe({
               {
                 message: 'a change to that package',
                 path: 'package/logger/core/package.json',
-                text: '{"name":"@monochromatic-dev/logger-core","version":"1.0.0","dependencies":{}}\n',
+                text: '{"name":"@monochromatic-dev/logger-core","version":"1.0.0","description":"changed","dependencies":{}}\n',
                 committedAt: '2026-12-06T10:00:00Z',
               },
               {

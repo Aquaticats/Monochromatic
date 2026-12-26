@@ -65,6 +65,45 @@ fn the_command_parses_its_embed_subcommand_and_estimate_flag() {
 }
 
 /// What:
+///     Checks that `score` parses its defaults and its options.
+/// Why:
+///     The score subcommand takes `--threads` and `--requests-at-once` with the plan's defaults and `--estimate`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the command parses its score subcommand and options', () => { ... });
+/// ```
+#[test]
+fn the_command_parses_its_score_subcommand_and_options() {
+    let plain: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "score"]);
+    assert!(matches!(
+        plain.command,
+        command_line::Command::Score {
+            estimate: false,
+            threads: monochromatic_duplicate_prose::DEFAULT_SEARCH_THREADS,
+            requests_at_once: monochromatic_duplicate_prose::DEFAULT_REQUESTS_AT_ONCE,
+        }
+    ));
+    let chosen: command_line::Cli = command_line::Cli::parse_from([
+        "duplicate-prose",
+        "score",
+        "--estimate",
+        "--threads",
+        "2",
+        "--requests-at-once",
+        "3",
+    ]);
+    assert!(matches!(
+        chosen.command,
+        command_line::Command::Score {
+            estimate: true,
+            threads: 2,
+            requests_at_once: 3,
+        }
+    ));
+}
+
+/// What:
 ///     Checks that an unknown subcommand or a missing subcommand is refused.
 /// Why:
 ///     A wrong command must exit with clap's usage error instead of running the scan by accident.

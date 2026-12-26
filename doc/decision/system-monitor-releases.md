@@ -8,7 +8,8 @@ through the question tool and in messages.
 and [the runbook](../runbook/release-the-system-monitor.md) says how to cut one.
 How it is built is Claude's,
 and open to the owner's veto.
-Nothing is released yet.
+[0.1.0](https://github.com/Aquaticats/Monochromatic/releases/tag/system-monitor-v0.1.0) is the first release,
+published on 2026-12-26.
 
 ## The owner's answers
 
@@ -166,3 +167,26 @@ and both Radeon cards were found.
 The program compares the module's layout with that of OpenZFS 2.4.4,
 so this also shows that 2.4.5 has the same one.
 No window was opened in that check.
+
+The files of release run [51931519046](https://github.com/Aquaticats/Monochromatic/actions/runs/51931519046)
+were checked the same day,
+before the approval,
+by the Claude session that gave it:
+
+- The tests passed in that run:
+  218 of the program with its window test,
+  58 of the readings,
+  12 of the mounted volumes
+  and 239 of the ZFS requests.
+- The Intel/AMD archive opened on the owner's computer,
+  in the nested compositor on its graphics card.
+  It showed 42% used for the pool,
+  and `zfs list` gave 42.4%.
+- Both archives name the compiler that built them in their license notices.
+
+After publishing,
+the downloaded files were the checked ones,
+byte for byte.
+The published program was installed in `~/.local` of that computer
+and ran on its desktop.
+Nobody has started the ARM build beyond `--version` on GitHub's machine.
