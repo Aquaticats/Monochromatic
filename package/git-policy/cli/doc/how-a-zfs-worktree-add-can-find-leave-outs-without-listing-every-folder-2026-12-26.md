@@ -119,7 +119,7 @@ Stores a source snapshot and its left-out list made by the commit service while 
 or reuses a recent existing snapshot of the source with its list keyed by snapshot GUID.
 The add takes its own snapshot and asks ZFS for the paths that changed between the snapshots
 (`zfs diff` or the existing ZFS device calls in
-[the changed-object reader](../src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/)).
+[add_proof_asking_the_pool_which_objects_changed.rs](../src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_asking_the_pool_which_objects_changed.rs)).
 Changed paths update the list,
 and only changed or new folders are listed.
 
@@ -148,12 +148,18 @@ so skipping a folder that has no cache name can leave a nested checkout behind.
 Git's own ignore listing collapses ignored trees and still cannot prove that no `.git` sits inside one,
 so it has the same gap.
 A correct version must still list every folder to find every `.git`,
-which is the present cost.
+which is the present cost:
+66,052 folders listed,
+294,602 entries read,
+66,562 stats and 66,052 folder opens.
 
 ### Walk the clone after the add returns
 
 Stores nothing and takes the walk off the waiting path,
-but the person then sees and can use another checkout's copied `.git` pointer,
+but its walk still costs 66,052 folders listed,
+294,602 entries read,
+66,562 stats and 66,052 folder opens after return,
+and the person then sees and can use another checkout's copied `.git` pointer,
 another worktree's stage container,
 and caches before they are moved.
 A killed service leaves them in place,
