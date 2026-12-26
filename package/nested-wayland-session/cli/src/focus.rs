@@ -219,7 +219,7 @@ fn first_mapped_focus_claimed() -> FirstMappedFocusClaimed {
 /// ```ts
 /// const WINDOW_READINESS_BOUND_MS = 1000;
 /// ```
-pub const WINDOW_READINESS_BOUND: Duration = Duration::ZERO;
+pub const WINDOW_READINESS_BOUND: Duration = Duration::from_secs(1);
 
 /// How often the compositor timer checks the accessibility readiness probe.
 ///
@@ -379,6 +379,8 @@ pub fn schedule_mapped_focus(
     state: &mut Compositor,
     surface: WlSurface,
 ) {
+    focus_surface(state, surface);
+    return;
     let expected_title = read_surface_title(&surface);
     let excluded_bus_name = state
         .screen_reader
