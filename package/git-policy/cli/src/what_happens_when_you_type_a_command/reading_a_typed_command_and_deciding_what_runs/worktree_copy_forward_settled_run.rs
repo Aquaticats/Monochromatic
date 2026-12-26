@@ -347,12 +347,13 @@ fn names_only_this_worktree(
     {
         return true;
     }
-    if !word.contains(&b'/') && word.iter().any(|byte| return byte.is_ascii_uppercase()) {
-        if word.iter().all(|byte| {
+    if !word.contains(&b'/')
+        && word.iter().any(|byte| return byte.is_ascii_uppercase())
+        && word.iter().all(|byte| {
             return byte.is_ascii_uppercase() || byte.is_ascii_digit() || *byte == b'_';
-        }) {
-            return true;
-        }
+        })
+    {
+        return true;
     }
     let relative = Path::new(OsStr::from_bytes(word));
     return !relative.is_absolute()
@@ -912,10 +913,7 @@ mod linked_worktree_note_tests {
                 destination: destination.clone(),
                 insert_at: 4,
                 quiet: false,
-                target: match parsed.operands.get(1) {
-                    Some(word) => Some((*word).clone()),
-                    None => None,
-                },
+                target: parsed.operands.get(1).map(|word| return (*word).clone()),
                 checks_out_a_branch: parsed.new_branch.is_none() && !parsed.detach,
             });
             let mut typed_args: Vec<&str> = vec!["worktree", "add"];
@@ -943,7 +941,9 @@ mod linked_worktree_note_tests {
             let mut command_words: Vec<OsString> =
                 command.into_iter().map(OsString::from_vec).collect();
             let command_destination: usize = match read_add_request(command_words.as_slice()) {
-                Some(AddRequest::Create(parsed)) => parsed.operand_positions[0],
+                Some(AddRequest::Create(suggested_words_parsed)) => {
+                    suggested_words_parsed.operand_positions[0]
+                }
                 _ => panic!("the suggested command is a creation"),
             };
             command_words[command_destination] = OsString::from(second_text.as_str());
