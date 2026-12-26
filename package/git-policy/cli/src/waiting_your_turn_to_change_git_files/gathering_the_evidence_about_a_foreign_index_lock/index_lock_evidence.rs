@@ -535,33 +535,6 @@ pub(crate) struct HoldersWalk {
 pub const RESTART_MANAGER_TARGET_VARIABLE: &str = "CLI_GIT_RM_TARGET";
 
 /// What:
-///  The holder scan this program hands to every caller that takes one as a value,
-///  with the program's own variable name filled in.
-/// Why:
-///  A scan travels as a function value (`gather_with`,
-///  `Platform::scan`,
-///  `remove_if_unowned`),
-///  and the name of the variable the Windows route reads is the program's,
-///  so one named function here carries it and every value use names this function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theHolderScan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE);
-/// ```
-pub fn the_holder_scan_where_only_a_writer_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-    );
-}
-
-/// What:
 ///  The holder scan of the program for a question where only a writer of a lock counts,
 ///  with the program's own variable name filled in.
 /// Why:
