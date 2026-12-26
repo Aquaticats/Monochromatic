@@ -28,9 +28,14 @@ import { promisify, } from 'node:util';
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
  The generic `promisify(execFile)` form trips `strict-void-return`;
- `__promisify__` is the overload set Node attaches to `execFile`.
+ see `doc/troubleshooting/oxlint-promisify-void-return.md`.
  */
-const executeFile: typeof execFile.__promisify__ = promisify(execFile,);
+const promisifyExecFile: (original: typeof execFile,) => typeof execFile.__promisify__ = promisify;
+
+/**
+ `execFile` with a promise result, which never goes through a shell.
+ */
+const executeFile = promisifyExecFile(execFile,);
 
 //region Arguments
 
