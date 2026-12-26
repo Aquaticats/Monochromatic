@@ -41,11 +41,12 @@ const BUILD_TIMEOUT_MILLISECONDS = 300_000;
  Most the build with the script may take, as a multiple of the same build without it, timed in turns in one Gradle
  daemon while both stand-in sites serve at once.
 
- One and a half times the highest ratio measured on unchanged code, rounded up to a half.
- Measured 2026-12-25 on a rented Google Cloud machine size and spread are recorded beside this constant after the five
- runs of this test.
+ One and a half times the highest ratio measured on unchanged code, rounded up to a tenth.
+ Measured 2026-12-25 on a rented Google Cloud n2-standard-2 (2 vCPUs, 8 GiB, Node 26.15.1): five runs of this test
+ alone measured 0.97 to 1.03, the highest 1.03, so one and a half times it is 1.545, rounded up to 1.6.
+ The fastest turn was 1038 to 1098 ms with the script against 1022 to 1080 ms without it.
  */
-const MOST_TIMES_WITHOUT_SCRIPT = 2;
+const MOST_TIMES_WITHOUT_SCRIPT = 1.6;
 
 /**
  Share of the declared read timeout the build must wait at least before asking the second site, so a build that did not
