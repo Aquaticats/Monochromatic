@@ -11,6 +11,15 @@
 #[path = "decode_he_aac.rs"]
 pub(crate) mod he_aac;
 
+/// Reading a track's audio codec parameters.
+#[path = "decode_audio_params.rs"]
+mod audio_params;
+/// Pass the parameter readers on to callers at this module's path.
+pub(crate) use audio_params::{
+    audio_params_of,
+    audio_params_or_unsupported,
+};
+
 /// What:
 ///      `use std::fs::File;` brings the file-handle type into scope.
 ///  `File` is an owning handle to an open OS file;
@@ -60,7 +69,6 @@ use std::path::Path;
 /// import { AudioDecoder, AudioDecoderOptions } from "symphonia/codecs/audio";
 /// ```
 use symphonia::core::codecs::audio::{
-    AudioCodecParameters,
     AudioDecoder,
     AudioDecoderOptions,
 };
@@ -380,46 +388,6 @@ pub trait Source: Send {
         &mut self,
         secs: f64,
     ) -> Result<(), PlayerError>;
-}
-
-/// What:
-/// `audio_params_of` gives the audio codec parameters of a track,
-/// or nothing when the track carries none.
-/// Why:
-/// a track's parameters are an optional enum over audio,
-/// video and subtitles,
-/// and every reader here wants the audio variant or nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const audioParamsOf = (track: Track): AudioCodecParameters | null => track.codecParams?.audio() ?? null;
-/// ```
-pub(crate) fn audio_params_of(track: &Track) -> Option<&AudioCodecParameters> {
-    return match track.codec_params.as_ref() {
-        Some(params) => params.audio(),
-        None => None,
-    };
-}
-
-/// What:
-/// `audio_params_or_unsupported` gives the audio codec parameters of a track,
-/// or the unsupported error with this message.
-/// Why:
-/// a track without audio parameters cannot be decoded,
-/// and each caller names the step that found out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function audioParamsOrUnsupported(track: Track, message: string): AudioCodecParameters { ... throw new PlayerError.Unsupported(message) ... }
-/// ```
-pub(crate) fn audio_params_or_unsupported<'track>(
-    track: &'track Track,
-    message: &str,
-) -> Result<&'track AudioCodecParameters, PlayerError> {
-    return match audio_params_of(track) {
-        Some(params) => Ok(params),
-        None => Err(PlayerError::Unsupported(message.to_string())),
-    };
 }
 
 /// Test counter of audio file opens,
