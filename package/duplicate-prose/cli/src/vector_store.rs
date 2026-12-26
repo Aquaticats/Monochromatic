@@ -50,6 +50,33 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import the span type for how long SQLite may wait on a busy database.
+/// What:
+///     `std::time::Duration` is a length of time;
+///     its sibling `Instant` is a point on the monotonic clock.
+/// Why:
+///     The busy wait is one named span passed to SQLite's busy handler.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: number of milliseconds.
+/// ```
+use std::time::Duration;
+
+/// What:
+///     How long one connection waits when another process holds the database busy.
+/// Why:
+///     Several worktrees share the main checkout's database and two runs can meet;
+///     the brief says a busy database waits and goes on.
+///     The one-second score commit batch (`SCORE_COMMIT_BATCH_WAIT`) is the work another run
+///     usually holds the lock for,
+///     and sixty seconds bounds a stuck holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BUSY_WAIT_TIMEOUT_MS = 60_000;
+/// ```
+pub(crate) const BUSY_WAIT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// What:
 ///     The folder under the repository root that holds local duplicate-prose state.
@@ -213,6 +240,50 @@ fn ensure_supported_version(
 }
 
 /// What:
+///     Sets SQLite's busy timeout on one open connection.
+/// Why:
+///     A second run can find another run's transaction in progress;
+///     SQLite then retries instead of failing at once with a busy error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setBusyTimeout(connection: Connection): void { connection.busyTimeout(60_000); }
+/// ```
+fn set_busy_timeout(
+    connection: &Connection,
+    path: &Path,
+    command: &'static str,
+) -> Result<(), String> {
+    // `busy_timeout` installs SQLite's own retry handler for the named span.
+    return connection.busy_timeout(BUSY_WAIT_TIMEOUT).map_err(|error| {
+        return format!(
+            "{}: cannot set the database busy wait: {error}; check that the file is a usable SQLite database or move it aside, then run duplicate-prose {command} again",
+            path.display()
+        );
+    });
+}
+
+/// What:
+///     Answers whether SQLite refused because another connection holds a lock.
+/// Why:
+///     Only locked and busy refusals are retried;
+///     every other error stops at once with its message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isDatabaseBusy(error: Error): boolean { return error.code === SQLITE_BUSY || error.code === SQLITE_LOCKED; }
+/// ```
+fn is_database_busy(error: &rusqlite::Error) -> bool {
+    // `matches!` checks the error variant without opening a match expression.
+    return matches!(
+        error,
+        rusqlite::Error::SqliteFailure(failure, _message)
+            if failure.code == rusqlite::ErrorCode::DatabaseBusy
+                || failure.code == rusqlite::ErrorCode::DatabaseLocked
+    );
+}
+
+/// What:
 ///     Reads SQLite's `user_version` from one open connection.
 /// Why:
 ///     Both the read-only version check and the write connection need the same query.
@@ -326,6 +397,8 @@ impl VectorStore {
                 path.display()
             );
         })?;
+        // `set_busy_timeout` makes this read-only connection wait for another run's transaction.
+        set_busy_timeout(&connection, path, command)?;
         let version: i64 = schema_version(&connection, path, command)?;
         ensure_supported_version(path, version, command)?;
         return Ok(Some(VectorStore {
@@ -334,6 +407,51 @@ impl VectorStore {
             schema_version_value: version,
             command,
         }));
+    }
+
+    /// What:
+    ///     Retries one database open or setup call while SQLite reports that another process holds it busy.
+    /// Why:
+    ///     The busy timeout covers table statements but not `PRAGMA journal_mode = WAL`,
+    ///     which SQLite refuses at once with `database is locked` while another connection writes.
+    ///     Several worktrees share one database,
+    ///     so a run that meets another waits and goes on.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function retryWhileBusy<T>(attempt: () => T, path: string, command: string): T {
+    ///   const deadline = Date.now() + BUSY_WAIT_TIMEOUT_MS;
+    ///   for (;;) { try { return attempt(); } catch (error) { if (!isBusy(error) || Date.now() >= deadline) throw error; sleep(100); } }
+    /// }
+    /// ```
+    fn retry_while_busy<Attempt, Value>(
+        mut attempt: Attempt,
+        path: &Path,
+        command: &'static str,
+        what: &str,
+    ) -> Result<Value, String>
+    where
+        // `FnMut` lets the caller's closure build a fresh connection or statement on every try.
+        Attempt: FnMut() -> Result<Value, rusqlite::Error>,
+    {
+        // `Instant::now()` starts the retry deadline.
+        let deadline = std::time::Instant::now() + BUSY_WAIT_TIMEOUT;
+        loop {
+            match attempt() {
+                Ok(value) => return Ok(value),
+                Err(error) => {
+                    // `is_database_busy` recognizes SQLite's locked and busy codes.
+                    let busy: bool = is_database_busy(&error);
+                    if !busy || std::time::Instant::now() >= deadline {
+                        return Err(format!(
+                            "{}: {what}: {error}; check that the file is writable and not locked by a stuck process, then run duplicate-prose {command} again",
+                            path.display()
+                        ));
+                    }
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            }
+        }
     }
 
     /// What:
@@ -373,6 +491,8 @@ impl VectorStore {
                     path.display()
                 );
             })?;
+            // `set_busy_timeout` makes the read-only version check wait for another run's transaction.
+            set_busy_timeout(&read_only, path, command)?;
             let existing_version: i64 = schema_version(&read_only, path, command)?;
             ensure_supported_version(path, existing_version, command)?;
         }
@@ -389,44 +509,41 @@ impl VectorStore {
                 path.display()
             );
         })?;
+        // `set_busy_timeout` lets this writer wait when another process holds the database busy.
+        set_busy_timeout(&connection, path, command)?;
+        // `retry_while_busy` retries the journal setup because the pragma returns at once while another connection writes.
+        Self::retry_while_busy(
+            || {
+                // `PRAGMA journal_mode = WAL` needs the write lock, so it waits for the other process here.
+                let _mode: String =
+                    connection.query_row("PRAGMA journal_mode = WAL", [], |row| {
+                        return row.get::<_, String>(0);
+                    })?;
+                return Ok(());
+            },
+            path,
+            command,
+            "cannot set write-ahead logging",
+        )?;
         let version: i64 = schema_version(&connection, path, command)?;
         ensure_supported_version(path, version, command)?;
-        // Write-ahead logging plus synchronous=NORMAL: the disks here are often busy and each commit
-        // waits for the disk; the batched writer keeps at most a second's worth of answers in one
-        // transaction, so a power loss can cost a second of answers, worth a fraction of a cent.
-        connection
-            .query_row("PRAGMA journal_mode = WAL", [], |row| {
-                return row.get::<_, String>(0);
-            })
-            .map_err(|error| {
-                return format!(
-                    "{}: cannot set write-ahead logging: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
-                    path.display()
-                );
-            })?;
-        connection.execute_batch(JOURNAL_PRAGMAS).map_err(|error| {
-            return format!(
-                "{}: cannot set synchronous=NORMAL: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
-                path.display()
-            );
-        })?;
+        Self::retry_while_busy(
+            || return connection.execute_batch(JOURNAL_PRAGMAS),
+            path,
+            command,
+            "cannot set synchronous=NORMAL",
+        )?;
         if version == 0 {
             // `CREATE TABLE IF NOT EXISTS` creates the three version 2 tables on the first run.
-            connection.execute_batch(SCHEMA_SQL).map_err(|error| {
-                return format!(
-                    "{}: cannot create the database schema: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
-                    path.display()
-                );
-            })?;
-            // `pragma_update` writes SQLite's `user_version` to the schema version this build owns.
-            connection
-                .pragma_update(None, "user_version", SCHEMA_VERSION)
-                .map_err(|error| {
-                    return format!(
-                        "{}: cannot record the database schema version: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
-                        path.display()
-                    );
-                })?;
+            Self::retry_while_busy(
+                || {
+                    connection.execute_batch(SCHEMA_SQL)?;
+                    return connection.pragma_update(None, "user_version", SCHEMA_VERSION);
+                },
+                path,
+                command,
+                "cannot create the database schema",
+            )?;
         } else if version == 1 {
             // The migration and the new score table commit together, so a stop at any moment leaves version 1 whole.
             let transaction = connection.transaction().map_err(|error| {

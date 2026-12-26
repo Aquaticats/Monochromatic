@@ -172,16 +172,18 @@ pub(crate) fn identical_text_scores(hashes: &HashSet<[u8; 32]>) -> Vec<StoredSco
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planInstructed(storePath, index, pairs, includeUnknown): [number, number][]
+/// function planInstructed(storePath, index, pairs, threshold, command, includeUnknown): [number, number][]
 /// ```
 pub(crate) fn plan_instructed_reading(
     database_file: &std::path::Path,
     index: &PassageIndex,
     pairs: &[CandidatePair],
+    threshold: f64,
+    command: &'static str,
     include_unknown: bool,
 ) -> Result<Vec<(usize, usize)>, String> {
     // `open_existing_read_only` reads committed scores without writing the file.
-    let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, "score")?;
+    let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, command)?;
     match store.as_ref() {
         Some(open) => {
             let mut lite_lookup = open.prepare_score_lookup()?;
@@ -194,6 +196,7 @@ pub(crate) fn plan_instructed_reading(
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTED_MODEL,
                 RERANK_INSTRUCTION,
+                threshold,
                 include_unknown,
             );
         }
@@ -206,6 +209,7 @@ pub(crate) fn plan_instructed_reading(
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTED_MODEL,
                 RERANK_INSTRUCTION,
+                threshold,
                 include_unknown,
             );
         }
