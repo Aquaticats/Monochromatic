@@ -42,7 +42,6 @@ import {
   runWaylandElectronBoundaryTest,
   waitForListedWindow,
   waitForSuccessfulExit,
-  type WaylandFixturePlace,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -1149,9 +1148,9 @@ await describe({
           recordPath,
         } = await boundaryStandIn({ root: fixture.root, },);
         /**
-         The fixture place the steps received.
+         The home folder the steps received, empty before they ran.
          */
-        let seenPlace: WaylandFixturePlace | undefined;
+        let seenHomePath = '';
         await runWaylandElectronBoundaryTest({
           appDir,
           appEnvironment: async function appEnvironmentOfPlace(place,) {
@@ -1162,7 +1161,7 @@ await describe({
           packageRoot: fixture.root,
           statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
           steps: async function stepsOfPlace(place,) {
-            seenPlace = place;
+            seenHomePath = place.homePath;
             return [];
           },
         },);
@@ -1170,12 +1169,12 @@ await describe({
          What the stand-in was started with.
          */
         const started = JSON.parse(await readFile(recordPath, 'utf8',),) as StartedWith;
-        expect(seenPlace,).toBeDefined();
+        expect(seenHomePath,).not.toBe('',);
         expect(started.env
-          .HOME,).toBe(seenPlace?.homePath,);
+          .HOME,).toBe(seenHomePath,);
         expect(started.env
-          .ELECTRON_INFRA_TEST_APP_SETTING,).toBe(seenPlace?.homePath,);
-        expect(existsSync(seenPlace?.homePath ?? '',),).toBe(false,);
+          .ELECTRON_INFRA_TEST_APP_SETTING,).toBe(seenHomePath,);
+        expect(existsSync(seenHomePath,),).toBe(false,);
       },
     },),
     it({

@@ -302,7 +302,23 @@ export type WaylandFixturePlace = {
 export type WaylandPlaced<T> = T | ((place: WaylandFixturePlace,) => Promise<T> | T);
 
 /**
- Answers a placed value as it stands, or calls the function with the run's fixture place.
+ Whether a placed value is a function that makes it from the run's fixture place.
+
+ @param value - the value to check
+
+ @returns whether the value is that function
+
+ @example
+ ```ts
+ isFunctionOfPlace({ value: ({ homePath, }) => ({ APP_ROOT: homePath }) }); // true
+ ```
+ */
+function isFunctionOfPlace<T>({ value, }: { readonly value: WaylandPlaced<T>; },): value is (place: WaylandFixturePlace,) => Promise<T> | T {
+  return (typeof value) === 'function';
+}
+
+/**
+ Answers a placed value as it stands, or made by its function from the run's fixture place.
 
  @param value - the value, or a function that makes it from the fixture place
 
@@ -312,18 +328,18 @@ export type WaylandPlaced<T> = T | ((place: WaylandFixturePlace,) => Promise<T> 
 
  @example
  ```ts
- const env = await placedForFixture({ value: ({ homePath, }) => ({ APP_ROOT: homePath }), place });
+ const env = await valueOrMadeFromPlace({ value: ({ homePath, }) => ({ APP_ROOT: homePath }), place });
  ```
  */
-export async function placedForFixture<T>({
+export async function valueOrMadeFromPlace<T>({
   value,
   place,
 }: {
   readonly value: WaylandPlaced<T>;
   readonly place: WaylandFixturePlace;
 },): Promise<T> {
-  if ((typeof value) === 'function')
-    return await (value as (place: WaylandFixturePlace,) => Promise<T> | T)(place,);
+  if (isFunctionOfPlace({ value, },))
+    return await value(place,);
   return value;
 }
 

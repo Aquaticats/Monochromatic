@@ -35,9 +35,9 @@ import {
   defaultAppDir,
   defaultNestedWaylandBinary,
   defaultRepoRoot,
-  placedForFixture,
   type WaylandBoundaryFixture,
   type WaylandPlaced,
+  valueOrMadeFromPlace,
 } from './wayland-constants.js';
 import { assertPathAccessible, } from './wayland-control.js';
 import { emptyElectronWindowSource, } from './wayland-empty-electron-window.js';
@@ -224,14 +224,14 @@ export async function expectFirstUseWithinTimesOfAnEmptyWindow(
   /**
    Variables the app gets, made from the fixture when the caller gave a function.
    */
-  const resolvedAppEnvironment = await placedForFixture({
+  const resolvedAppEnvironment = await valueOrMadeFromPlace({
     place,
     value: appEnvironment,
   },);
   /**
    First use after the caller made it from the fixture.
    */
-  const resolvedFirstUse = await placedForFixture({
+  const resolvedFirstUse = await valueOrMadeFromPlace({
     place,
     value: firstUse,
   },);

@@ -24,9 +24,9 @@ import {
   defaultAppDir,
   defaultNestedWaylandBinary,
   defaultRepoRoot,
-  placedForFixture,
   socketReadyDeadlineMs,
   type WaylandPlaced,
+  valueOrMadeFromPlace,
   windowBoundaryPassedMark,
   windowEvidenceOfTestsFolder,
   windowReadyDeadlineMs,
@@ -335,14 +335,14 @@ export async function runWaylandElectronBoundaryTest(
   /**
    Variables the app gets, made from the fixture when the caller gave a function.
    */
-  const resolvedAppEnvironment = await placedForFixture({
+  const resolvedAppEnvironment = await valueOrMadeFromPlace({
     place,
     value: appEnvironment,
   },);
   /**
    Steps after the caller made them from the fixture.
    */
-  const resolvedSteps = await placedForFixture({
+  const resolvedSteps = await valueOrMadeFromPlace({
     place,
     value: steps,
   },);
