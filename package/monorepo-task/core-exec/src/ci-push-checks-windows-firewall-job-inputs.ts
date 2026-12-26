@@ -23,7 +23,7 @@ import {
 export const WINDOWS_FIREWALL_JOB_ID = 'windows-firewall-tests';
 
 /**
- The workflow that holds the job, of which only the job's own lines are read.
+ The workflow that holds the job.
  */
 export const PUSH_CHECKS_WORKFLOW_PATH = '.github/workflows/push-checks.yml';
 
@@ -279,28 +279,6 @@ export async function jobChangeOf({
     },);
   },);
   if (input !== undefined) return present(`${input} is part of the job`,);
-  if (paths.includes(PUSH_CHECKS_WORKFLOW_PATH,)) {
-    /**
-     The workflow at each end of the range.
-     */
-    const [before, after,] = await endsOf({
-      path: PUSH_CHECKS_WORKFLOW_PATH,
-      start,
-      headCommit,
-      textAt,
-    },);
-    /**
-     The job's lines at the start of the range, or nothing when they cannot be read, which counts as a change.
-     */
-    const blockBefore = jobBlockOf({
-      text: before,
-      job: WINDOWS_FIREWALL_JOB_ID,
-    },);
-    if ((blockBefore === '') || (blockBefore !== jobBlockOf({
-      text: after,
-      job: WINDOWS_FIREWALL_JOB_ID,
-    },))) return present(`${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own steps`,);
-  }
   if (paths.includes(TOOL_LOCK_PATH,)) {
     /**
      The tool lock at each end of the range.

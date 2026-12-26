@@ -41,6 +41,10 @@ import {
   type RecordState,
 } from './ci-push-checks-types.ts';
 import {
+  pathsForWorkflowJobOf,
+  workflowJobChangeOfRange,
+} from './ci-push-checks-what-a-workflow-change-reaches.ts';
+import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
   type RootBuildImpact,
@@ -116,6 +120,9 @@ function keptRedPackagesOf({
  @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
    a shared input
 
+ @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
+   which leaves that file a shared input
+
  @param lockImpact - what the range's change of the workspace lock reaches, or nothing when it was not read, which
    selects every package
 
@@ -136,6 +143,7 @@ export function selectOxlintPackages({
   lintable,
   rootBuild,
   jobFiles,
+  workflowJobChanged,
   lockImpact,
   toolLockChanged,
 }: {
@@ -145,6 +153,7 @@ export function selectOxlintPackages({
   readonly lintable?: LintableFolders;
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
   readonly lockImpact?: LockImpact;
   readonly toolLockChanged?: boolean;
 },): OxlintSelection {
@@ -160,9 +169,12 @@ export function selectOxlintPackages({
     ...(jobFiles === undefined ? {} : { jobFiles, }),
   },);
   if ((changed.start === WHOLE_TREE_START)
-    || pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
+    || pathsForWorkflowJobOf({
+      paths: pathsForSharedInputsOf({
+        paths,
+        rootBuildWasRead: rootBuild !== undefined,
+      },),
+      ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
     },)
       .some(function isShared(path: string,): boolean {
         return isAmongSharedPaths({
@@ -382,6 +394,17 @@ export async function decideOxlintCheck({
             headCommit,
             textAt,
           },);
+        /**
+         The workflow's part, read only when the range has both ends.
+         */
+        const workflowJob = (headCommit === undefined) || (textAt === undefined)
+          ? {}
+          : await workflowJobChangeOfRange({
+            changed,
+            checkId: OXLINT_PACKAGES_CHECK_ID,
+            headCommit,
+            textAt,
+          },);
         return selectOxlintPackages({
           changed,
           graph,
@@ -395,6 +418,7 @@ export async function decideOxlintCheck({
             changed,
             ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
           },)),
+          ...workflowJob,
           ...(lockImpact === undefined ? {} : { lockImpact, }),
           ...(toolLockChanged === undefined ? {} : { toolLockChanged, }),
         },);

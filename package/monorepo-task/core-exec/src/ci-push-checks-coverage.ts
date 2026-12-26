@@ -19,6 +19,7 @@ import {
   folderOfPattern,
   PATH_SEPARATOR,
 } from './ci-push-checks-paths.ts';
+import { pathsForWorkflowJobOf, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type {
   ChangedPaths,
   PushCheck,
@@ -108,6 +109,40 @@ export function patternsOfCheck({
   readonly graph: DependencyGraph;
 },): readonly string[] {
   /**
+   What the check itself reads and what the shared inputs select.
+   */
+  const parts = patternPartsOfCheck({
+    check,
+    graph,
+  },);
+  return [
+    ...parts.own,
+    ...parts.shared,
+  ];
+}
+
+/**
+ The check's own patterns and the shared inputs, kept apart so the workflow can be judged per job.
+
+ @param check - the check whose patterns are read
+
+ @param graph - the dependency graph its coverage closes over
+
+ @returns its own patterns and the shared inputs
+
+ @example
+ ```ts
+ patternPartsOfCheck({ check, graph });
+ ```
+ */
+function patternPartsOfCheck({
+  check,
+  graph,
+}: {
+  readonly check: PushCheck;
+  readonly graph: DependencyGraph;
+},): { readonly own: readonly string[]; readonly shared: readonly string[]; } {
+  /**
    Every folder the check reads: the ones its patterns name and the ones those declare.
    */
   const folders = coveredFoldersOf({
@@ -131,11 +166,13 @@ export function patternsOfCheck({
     .map(function asPattern(folder: string,): string {
       return `${folder}/`;
     },);
-  return [
-    ...check.reads,
-    ...fromGraph,
-    ...(check.sharedInputs ?? SHARED_INPUT_PATTERNS),
-  ];
+  return {
+    own: [
+      ...check.reads,
+      ...fromGraph,
+    ],
+    shared: check.sharedInputs ?? SHARED_INPUT_PATTERNS,
+  };
 }
 
 /**
@@ -168,6 +205,8 @@ export type CheckCoverage = {
 
  @param graph - the dependency graph its coverage closes over
 
+ @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read
+
  @returns the range's start, the first few paths that select the check, and how many do
 
  @example
@@ -179,25 +218,39 @@ export function coverageOf({
   check,
   changed,
   graph,
+  workflowJobChanged,
 }: {
   readonly check: PushCheck;
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
+  readonly workflowJobChanged?: boolean;
 },): CheckCoverage {
   /**
-   Every path pattern this check reads.
+   Every path pattern this check reads, its own and the shared ones kept apart.
    */
-  const patterns = patternsOfCheck({
+  const parts = patternPartsOfCheck({
     check,
     graph,
   },);
   /**
+   The changed paths the shared inputs still judge.
+   */
+  const sharedPaths = new Set(pathsForWorkflowJobOf({
+    paths: [...changed.paths,],
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+  },),);
+  /**
    Every changed path this check reads, in the order the range listed them.
    */
   const reads = [...changed.paths,].filter(function isRead(path: string,): boolean {
-    return check.wholeTree || anyPathMatches({
+    if (check.wholeTree) return true;
+    if (anyPathMatches({
       path,
-      patterns,
+      patterns: parts.own,
+    },)) return true;
+    return sharedPaths.has(path,) && anyPathMatches({
+      path,
+      patterns: parts.shared,
     },);
   },);
   return {
