@@ -52,12 +52,6 @@ export const RELEASED_PRODUCTS: readonly ReleasedProduct[] = [
     ],
     checkIds: ['music-player-android-app',],
   },
-  {
-    id: 'system-monitor',
-    title: 'system monitor',
-    crateRoots: ['package/system-monitor/app',],
-    checkIds: [],
-  },
 ];
 
 /**

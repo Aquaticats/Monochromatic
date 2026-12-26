@@ -11,6 +11,7 @@
 //! - `names_of_master_keys.rs`
 //! - `the_key.rs`
 //! - `master_keys.rs`
+//! - `the_folder_of_master_keys.rs`
 //! - `writing_a_file_in_one_step.rs`
 //! - `one_file_for_each_secret.rs`
 //! - `app_passwords.rs`
@@ -22,6 +23,7 @@
 //! export * from './names_of_master_keys';
 //! export * from './the_key';
 //! export * from './master_keys';
+//! export * from './the_folder_of_master_keys';
 //! export * from './writing_a_file_in_one_step';
 //! export * from './one_file_for_each_secret';
 //! export * from './app_passwords';
@@ -41,6 +43,9 @@ pub mod the_key;
 /// The master keys that somebody has at hand,
 /// each found by its name.
 pub mod master_keys;
+
+/// The folder with one file for each master key.
+pub mod the_folder_of_master_keys;
 
 /// Replaces a file so that a reader sees the old one or the new one and never a half.
 pub mod writing_a_file_in_one_step;

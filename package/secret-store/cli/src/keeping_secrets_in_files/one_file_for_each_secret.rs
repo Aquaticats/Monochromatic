@@ -337,7 +337,7 @@ impl fmt::Display for SecretProblem {
                 master,
             } => write!(
                 out,
-                "{name} is locked with the master key {master}, which is not on this computer, so it needs that master key or a new value"
+                "{name} is locked with the master key {master}, which this computer cannot open now; to see what to do, type: secret doctor"
             ),
             SecretProblem::Damaged {
                 name,
@@ -555,6 +555,103 @@ impl FolderOfSecrets {
         return match remember_the_folder(&path) {
             Ok(()) => Ok(()),
             Err(cause) => Err(file_problem("save the removal of", &path, cause)),
+        };
+    }
+
+    /// What:
+    /// Sets a secret whose master key is lost,
+    /// with another master key.
+    /// Why:
+    /// Its old file can never be opened again,
+    /// so nothing is lost when it goes.
+    /// If the computer stops before the old file is gone,
+    /// the secret has to be set again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async setInPlaceOfALostOne(name: SecretName, value: Uint8Array, key: KeyForWriting): Promise<SetResult>
+    /// ```
+    pub fn set_in_place_of_a_lost_one(
+        &self,
+        name: &SecretName,
+        value: &[u8],
+        key: &KeyForWriting,
+    ) -> Result<SetResult, SecretProblem> {
+        let Some((path, master)) = self.file_of(name)? else {
+            return self.set(name, value, key);
+        };
+        if master != key.master
+            && let Err(cause) = fs::remove_file(&path)
+        {
+            return Err(file_problem("remove", &path, cause));
+        }
+        self.set(name, value, key)?;
+        return Ok(SetResult::Changed);
+    }
+
+    /// What:
+    /// Gives the files of one master key the name of another one.
+    /// The answer is whose files these were.
+    /// Why:
+    /// A lost master key gets a new name,
+    /// because a new one takes over the old name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async callTheMasterKey(present: MasterKeyName, other: MasterKeyName): Promise<SecretName[]>
+    /// ```
+    pub fn call_the_master_key(
+        &self,
+        present: &MasterKeyName,
+        other: &MasterKeyName,
+    ) -> Result<Vec<SecretName>, SecretProblem> {
+        let mut renamed: Vec<SecretName> = Vec::new();
+        for (name, master) in self.what_is_there()?.locked_with {
+            if master != *present {
+                continue;
+            }
+            self.rename(&self.path_of(&name, present), &self.path_of(&name, other))?;
+            renamed.push(name);
+        }
+        return Ok(renamed);
+    }
+
+    /// What:
+    /// Adds the name of a master key to files that have none.
+    /// Why:
+    /// Older versions had a single key,
+    /// and called a file `GH_TOKEN.age`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async nameTheMasterKeyOfOlderFiles(master: MasterKeyName): Promise<void>
+    /// ```
+    pub fn name_the_master_key_of_older_files(
+        &self,
+        master: &MasterKeyName,
+    ) -> Result<(), SecretProblem> {
+        for file_name in self.what_is_there()?.other_files {
+            if let Some(text) = file_name.strip_suffix(ENDING)
+                && let Ok(name) = SecretName::from_text(text)
+            {
+                self.rename(&self.path.join(&file_name), &self.path_of(&name, master))?;
+            }
+        }
+        return Ok(());
+    }
+
+    /// Renames one file.
+    fn rename(
+        &self,
+        from: &Path,
+        to: &Path,
+    ) -> Result<(), SecretProblem> {
+        if let Err(cause) = fs::rename(from, to) {
+            return Err(file_problem("rename", from, cause));
+        }
+        return match remember_the_folder(to) {
+            Ok(()) => Ok(()),
+            Err(cause) => Err(file_problem("save the new name of", to, cause)),
         };
     }
 

@@ -70,6 +70,15 @@ None of this is code to ship.
 - The files that begin with `group-proof-` show that Linux itself says
   whether the installed `secret` command is asking,
   and that nobody can take control of it.
+- The files that begin with `computer-with-a-chip-` try the two master keys of 2026-12-26
+  in an emulated computer with a security chip and Secure Boot,
+  in a throwaway container.
+  `starts-and-restarts` turns it on and off,
+  clears the chip as a BIOS update can do,
+  and turns Secure Boot or the chip off.
+  `stages` is what a person then types,
+  with the helpers in the files that begin with `every-new-terminal-`.
+  In `output` the command `secret doctor` still has its old name `secret check`.
 - The files that begin with `every-new-terminal-` put the program of 2026-12-26 through fish,
   bash and zsh in a throwaway container with systemd,
   after the owner had used it for the first time.

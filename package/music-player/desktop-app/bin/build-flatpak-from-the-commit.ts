@@ -56,6 +56,12 @@ Folder of the player in the repository, from which the folders of its path depen
 const PLAYER_FOLDER = 'package/music-player/desktop-app';
 
 /**
+Folder of the TypeScript that writes the license notices, which no manifest names: `bin/third-party-notices.ts` runs it
+and the player's own tests read it, also inside the Flatpak runtime.
+*/
+const NOTICES_FOLDER = 'package/third-party-notices/core/src';
+
+/**
 One crate of `Cargo.lock` that comes from crates.io.
 */
 type LockedCrate = Readonly<{
@@ -82,8 +88,8 @@ function lockValue({ block, key, }: Readonly<{ block: string; key: string; }>,):
 }
 
 /**
-Finds the folders the player compiles from: its own and, one after another, those its manifests name by path,
-so a crate added to the repository needs no line here.
+Finds the folders the player and its tests need: its own and, one after another, those its manifests name by path,
+so a crate added to the repository needs no line here, and the shared notice writer.
 
 @param root - checkout
 
@@ -103,7 +109,7 @@ function sourceFolders({ root, commit, }: Readonly<{ root: string; commit: strin
         folders.add(posix.normalize(posix.join(folder, path,),),);
     }
   }
-  return [...folders,];
+  return [...folders, NOTICES_FOLDER,];
 }
 
 /**
