@@ -85,15 +85,13 @@ const MOST_CONTROL_SPREAD: f64 = 1.15;
 /// and a control whose own arms differ by at most one frame says something whatever the ratio says.
 const ONE_FRAME_MILLISECONDS: f64 = 1000.0 / 60.0;
 
-/// Which of the two bounds decided a measure.
+/// Which of the two bounds accepted a measure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DecidedBy {
     /// The one-frame allowance alone accepted it.
     OneFrame,
     /// The ratio bound alone accepted it.
     Ratio,
-    /// Both bounds refused it.
-    Both,
 }
 
 /// What the desktop player's speed test says about one measure.
@@ -103,7 +101,7 @@ enum SpeedVerdict {
     /// decided by the named bound.
     Within(DecidedBy),
     /// The build is over both bounds.
-    Over(DecidedBy),
+    Over,
     /// The control differed by more than one frame or a time was not measurable.
     SaysNothing,
 }
@@ -134,10 +132,9 @@ impl MeasureVerdict {
         let decision: &str = match self.verdict {
             SpeedVerdict::Within(DecidedBy::OneFrame) => "within, the one-frame allowance decided",
             SpeedVerdict::Within(DecidedBy::Ratio) => "within, the ratio bound decided",
-            SpeedVerdict::Over(DecidedBy::Both) => {
-                "over, both the one-frame allowance and the ratio bound decided"
+            SpeedVerdict::Over => {
+                "over, both the one-frame allowance and the ratio bound refused it"
             }
-            SpeedVerdict::Over(_) => "over",
             SpeedVerdict::SaysNothing => {
                 "says nothing, the control differs by more than one frame or a time was not measurable"
             }
@@ -194,7 +191,7 @@ fn judge_with_one_frame(
     } else if within_ratio {
         SpeedVerdict::Within(DecidedBy::Ratio)
     } else {
-        SpeedVerdict::Over(DecidedBy::Both)
+        SpeedVerdict::Over
     };
     return MeasureVerdict {
         verdict,
@@ -426,7 +423,7 @@ mod tests {
         let turns: Turns = turns_of([TEST_TWENTY_MS, TEST_FORTY_MS, TEST_TWENTY_MS, TEST_FORTY_MS]);
         assert_eq!(
             judge_with_one_frame(&turns, 0, &sides()).verdict,
-            SpeedVerdict::Over(DecidedBy::Both)
+            SpeedVerdict::Over
         );
     }
 
