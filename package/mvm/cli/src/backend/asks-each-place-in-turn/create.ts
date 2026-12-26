@@ -166,7 +166,7 @@ export async function createOverChain({
   /**
    Why a host computer may take this job as one only it offers, or empty text.
    */
-  const hostReason = hostJobReason({ ...(args.image === undefined ? {} : { image: args.image, }), },);
+  const hostReason = hostJobReason(args.image === undefined ? {} : { image: args.image, },);
   if (hostReason !== '') {
     /**
      What the host places answered for this special job.

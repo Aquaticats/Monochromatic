@@ -41,10 +41,13 @@ export const NO_PROVIDER_RECORD: unique symbol = Symbol('returned when no provid
 //region Types
 
 /**
- Provider a machine was made on within the auto chain.
+ A host computer the auto chain may make a machine on.
  */
 export type HostProviderName = 'hyper-v' | 'utm';
 
+/**
+ Provider a machine was made on within the auto chain.
+ */
 export type ProviderName =
   | 'aws'
     | 'beam'

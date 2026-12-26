@@ -27,6 +27,7 @@ import {
   createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   defaultHostPlaces,
+  GcloudCreateFailureError,
   hostJobReason,
   HOSTS_FILE_ENV,
   type Backend,
@@ -274,6 +275,21 @@ async function backendOf({
   return { backend, records, };
 }
 
+/**
+ Makes a cleanup disposable for the temporary folder of one case.
+
+ @param dir - folder to remove when the case ends
+
+ @returns a disposable that removes it
+ */
+function cleanupOf(dir: string,): { [Symbol.asyncDispose]: () => Promise<void> } {
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(dir, { force: true, recursive: true, },);
+    },
+  };
+}
+
 //endregion Fixtures
 
 await describe({
@@ -287,7 +303,7 @@ await describe({
          Disposable folder for records.
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
-        try {
+        await using _clean = cleanupOf(dir,);
           const chain = chainOf();
           const hosts = hostSeamOf({
             create: async function createOnMac(place,) {
@@ -334,10 +350,6 @@ await describe({
           },);
           expect(chain.utm.execs,).toHaveLength(1,);
           expect(chain.utm.execs[0]?.host,).toBe('mac-host',);
-        }
-        finally {
-          await rm(dir, { force: true, recursive: true, },);
-        }
       },
       timeout: 60_000,
     },),
@@ -348,7 +360,7 @@ await describe({
          Disposable folder for records.
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
-        try {
+        await using _clean = cleanupOf(dir,);
           const chain = chainOf();
           const hosts = {
             creates: [] as { readonly alias: string }[][],
@@ -385,10 +397,6 @@ await describe({
           expect(made.provider,).toBe('utm',);
           expect(made.notes?.join(' '),).toContain('host win-host was passed over for mac-2',);
           expect(made.notes?.join(' '),).toContain('more than half of it',);
-        }
-        finally {
-          await rm(dir, { force: true, recursive: true, },);
-        }
       },
       timeout: 60_000,
     },),
@@ -399,7 +407,7 @@ await describe({
          Disposable folder for records.
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
-        try {
+        await using _clean = cleanupOf(dir,);
           const chain = chainOf();
           /**
            Whether the host seam was asked anything.
@@ -484,10 +492,6 @@ await describe({
           expect(hostJobReason({ image: 'ubuntu', }),).toBe('',);
           expect(hostJobReason({ image: 'macos', }),).toBe('macOS',);
           expect(hostJobReason({ image: 'ubuntu-arm64', }),).toBe('Arm',);
-        }
-        finally {
-          await rm(dir, { force: true, recursive: true, },);
-        }
       },
       timeout: 60_000,
     },),
@@ -498,12 +502,8 @@ await describe({
          Disposable folder for records.
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
-        try {
+        await using _clean = cleanupOf(dir,);
           const chain = chainOf();
-          /**
-           Failure every cloud answers with when capacity is full.
-           */
-          const full = new Error('capacity: no room in this region',);
           const gcloudOffer = {
             memoryGiB: 8,
             model: 'SPOT' as const,
@@ -580,7 +580,7 @@ await describe({
               return { kvm: false, platform: 'linux', qemuImg: false, reason: 'no kvm', usable: false, virsh: false, };
             },
           },);
-          chain.gcloud.failCreate = full;
+          chain.gcloud.failCreate = new GcloudCreateFailureError({ kind: 'capacity', message: 'no room in this region', },);
           const made = await backend.create({
             name: 'over-1',
             vcpus: 2,
@@ -588,10 +588,6 @@ await describe({
           expect(made.provider,).toBe('hyper-v',);
           expect(made.notes?.join(' '),).toContain('every cloud and this workstation were full',);
           expect(chain.gcloud.created,).toHaveLength(1,);
-        }
-        finally {
-          await rm(dir, { force: true, recursive: true, },);
-        }
       },
       timeout: 60_000,
     },),
@@ -602,28 +598,27 @@ await describe({
          Disposable folder for the absent hosts file.
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
-        try {
-          /**
-           Prior hosts file setting.
-           */
-          const prior = process.env[HOSTS_FILE_ENV];
-          process.env[HOSTS_FILE_ENV] = join(dir, 'absent.jsonc',);
-          try {
-            const started = performance.now();
-            const places = await defaultHostPlaces.places();
-            expect(places,).toEqual([],);
-            expect(performance.now() - started,).toBeLessThan(1_000,);
-          }
-          finally {
-            if (prior === undefined)
-              Reflect.deleteProperty(process.env, HOSTS_FILE_ENV,);
+        await using _clean = cleanupOf(dir,);
+        /**
+         Prior hosts file setting, present or not.
+         */
+        const prior = {
+          present: process.env[HOSTS_FILE_ENV] !== undefined,
+          value: process.env[HOSTS_FILE_ENV] ?? '',
+        };
+        using _restore = {
+          [Symbol.dispose](): void {
+            if (prior.present)
+              process.env[HOSTS_FILE_ENV] = prior.value;
             else
-              process.env[HOSTS_FILE_ENV] = prior;
-          }
-        }
-        finally {
-          await rm(dir, { force: true, recursive: true, },);
-        }
+              Reflect.deleteProperty(process.env, HOSTS_FILE_ENV,);
+          },
+        };
+        process.env[HOSTS_FILE_ENV] = join(dir, 'absent.jsonc',);
+        const started = performance.now();
+        const places = await defaultHostPlaces.places();
+        expect(places,).toEqual([],);
+        expect(performance.now() - started,).toBeLessThan(1_000,);
       },
       timeout: 60_000,
     },),
@@ -634,7 +629,7 @@ await describe({
          Disposable folder for records.
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
-        try {
+        await using _clean = cleanupOf(dir,);
           const chain = chainOf();
           const hosts = hostSeamOf({
             create: async function refuse() {
@@ -649,26 +644,25 @@ await describe({
             hostPlaces: hosts.seam,
           },);
           /**
-           Failure the create threw.
+           Failure the create threw, or the sentinel when it did not throw.
            */
-          let refused: unknown;
-          try {
-            await backend.create({
-              image: 'macos',
-              memoryGiB: 2,
-              name: 'mac-3',
-              vcpus: 2,
-            },);
-          }
-          catch (error: unknown) {
-            refused = error;
-          }
+          const NOT_REFUSED = Symbol('the create did not throw');
+          const refused = await (async function refusal(): Promise<unknown> {
+            try {
+              await backend.create({
+                image: 'macos',
+                memoryGiB: 2,
+                name: 'mac-3',
+                vcpus: 2,
+              },);
+              return NOT_REFUSED;
+            }
+            catch (error: unknown) {
+              return error;
+            }
+          })();
           expect(String(refused,),).toContain('the macOS base is not on the Mac',);
           expect(chain.gcloud.created,).toHaveLength(0,);
-        }
-        finally {
-          await rm(dir, { force: true, recursive: true, },);
-        }
       },
       timeout: 60_000,
     },),

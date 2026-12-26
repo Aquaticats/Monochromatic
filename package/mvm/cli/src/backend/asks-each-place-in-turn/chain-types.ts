@@ -40,8 +40,10 @@ import type { HostPlaces } from './host-places.ts';
 /**
  The concrete backends the chain tries, in order.
  */
-export type ChainProviders = Readonly<Record<ProviderName, Backend>>
-  & Readonly<Partial<Record<HostProviderName, Backend>>>;
+export type ChainProviders = Readonly<Record<ProviderName, Backend>> & {
+  readonly 'hyper-v'?: Backend;
+  readonly utm?: Backend;
+};
 
 /**
  Every place of the chain present in these providers, in chain order.
@@ -52,13 +54,16 @@ export type ChainProviders = Readonly<Record<ProviderName, Backend>>
 
  @example
  ```ts
- chainPlaces(defaultProviders());
+ chainPlaces({ providers: defaultProviders() });
  ```
  */
-export function chainPlaces(
-  providers: ChainProviders,
+export function chainPlaces({
   includeHosts = true,
-): readonly ChainPlaceName[] {
+  providers,
+}: {
+  readonly providers: ChainProviders;
+  readonly includeHosts?: boolean;
+},): readonly ChainPlaceName[] {
   if (!includeHosts)
     return PROVIDER_NAMES;
   /**

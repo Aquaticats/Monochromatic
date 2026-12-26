@@ -79,7 +79,7 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
   /**
    Listings of all three providers.
    */
-  const listings = await listAllProviders(ctx.providers,);
+  const listings = await listAllProviders({ providers: ctx.providers, },);
   /**
    Joined failure sentences of any listing that failed.
    */
@@ -138,7 +138,7 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
   /**
    Places to ask, hosts included when the context holds them.
    */
-  const askedPlaces = chainPlaces(ctx.providers,);
+  const askedPlaces = chainPlaces({ providers: ctx.providers, },);
   /**
    Answers and failures of the providers, each kept apart.
    */

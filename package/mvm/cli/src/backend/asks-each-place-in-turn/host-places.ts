@@ -225,26 +225,26 @@ async function bounded<T, TMarker>({
   readonly work: () => Promise<T>;
 },): Promise<T | TMarker> {
   /**
-   Timer cleared when the work answers first.
+   Timer started for this bound, cleared when the work answers first.
    */
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      work(),
-      new Promise<TMarker>(function waitOut(resolve,) {
-        timer = setTimeout(
-          function timesUp() {
-            resolve(marker,);
-          },
-          ms,
-        );
-      },),
-    ],);
-  }
-  finally {
-    if (timer !== undefined)
-      clearTimeout(timer,);
-  }
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  using _clear = {
+    [Symbol.dispose](): void {
+      for (const timer of timers)
+        clearTimeout(timer,);
+    },
+  };
+  return await Promise.race([
+    work(),
+    new Promise<TMarker>(function waitOut(resolve,) {
+      timers.push(setTimeout(
+        function timesUp() {
+          resolve(marker,);
+        },
+        ms,
+      ),);
+    },),
+  ],);
 }
 
 //endregion Bounded wait

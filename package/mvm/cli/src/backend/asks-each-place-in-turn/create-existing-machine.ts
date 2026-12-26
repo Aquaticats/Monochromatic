@@ -183,7 +183,7 @@ export async function ensureNameIsFree({
   /**
    Listings of the cloud and local providers, which decide whether the name is held: a host that is off, asleep or unreachable is asked by its own create, never here.
    */
-  const listings = await listAllProviders(ctx.providers, false,);
+  const listings = await listAllProviders({ includeHosts: false, providers: ctx.providers, },);
   /**
    Joined failure sentences of any listing nothing can be decided from; a place
    that did not answer is said by its provider and does not stop the create.

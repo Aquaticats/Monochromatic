@@ -107,7 +107,7 @@ export async function destroyOverChain({
   /**
    Listings before any destroy.
    */
-  const before = await listAllProviders(ctx.providers,);
+  const before = await listAllProviders({ providers: ctx.providers, },);
   /**
    Sentences naming every failure, collected so every provider is tried.
    */
@@ -181,7 +181,7 @@ export async function destroyOverChain({
   /**
    Listings after the destroys, which confirm every provider agrees.
    */
-  const after = await listAllProviders(ctx.providers,);
+  const after = await listAllProviders({ providers: ctx.providers, },);
   for (const listing of after) {
     if (listing.failure !== '') {
       unread.push({
@@ -270,7 +270,7 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
   /**
    Places to sweep, hosts included when the context holds them.
    */
-  const askedPlaces = chainPlaces(ctx.providers,);
+  const askedPlaces = chainPlaces({ providers: ctx.providers, },);
   /**
    Every provider's sweep answer, kept apart.
    */
@@ -319,7 +319,7 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
   /**
    Listings after the sweeps, to remove stale records and catch leftovers.
    */
-  const listings = await listAllProviders(ctx.providers,);
+  const listings = await listAllProviders({ providers: ctx.providers, },);
   /**
    Joined listing failures.
    */

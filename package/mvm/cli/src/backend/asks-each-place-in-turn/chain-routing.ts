@@ -166,7 +166,7 @@ export async function routeFollowUp({
   /**
    Listings of every provider, asked when no record routes the call.
    */
-  const listings = await listAllProviders(ctx.providers,);
+  const listings = await listAllProviders({ providers: ctx.providers, },);
   /**
    Failure sentences of any provider listing.
    */

@@ -195,14 +195,19 @@ export async function listProvider({
 
  @example
  ```ts
- const listings = await listAllProviders(providers);
+ const listings = await listAllProviders({ providers });
  ```
  */
 export async function listAllProviders(
-  providers: ChainProviders,
-  includeHosts = true,
+  { includeHosts = true, providers, }: {
+    readonly providers: ChainProviders;
+    readonly includeHosts?: boolean;
+  },
 ): Promise<readonly ProviderListing[]> {
-  return await Promise.all(chainPlaces(providers, includeHosts,).map(function oneProvider(provider,) {
+  return await Promise.all(chainPlaces({
+    includeHosts,
+    providers,
+  },).map(function oneProvider(provider,) {
     /**
      Backend of this place.
      */
