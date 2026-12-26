@@ -357,7 +357,7 @@ hold({
   claim: 'a guest that returns no log leaves a FAIL row for its share and a failed summary',
   holds: mergedWithMissing.text.includes('FAIL')
     && mergedWithMissing.text.includes('zfs_add_guest::b (guest part-two did not finish: guest gone)',)
-    && mergedWithMissing.text.includes('1 tests run: 1 passed (0 slow), 1 failed',)
+    && mergedWithMissing.text.includes('2 tests run: 1 passed (0 slow), 1 failed',)
     && mergedWithMissing.failedNames.join(',',) === 'zfs_add_guest::b',
 },);
 

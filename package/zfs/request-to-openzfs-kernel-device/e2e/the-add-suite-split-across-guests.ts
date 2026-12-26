@@ -35,6 +35,20 @@ const UNKNOWN_TEST_SECONDS = 5;
  */
 const SLOW_TEST_SECONDS = 60;
 
+/**
+ Seconds without a change in a guest's nextest log before its share is cut off.
+ Three times the slowest measured add test, 94.4 s in the alpha.147 log and 95.7 s in the closed-hole log, so a test
+ that is still finishing is never cut off and a stalled run ends in about five minutes.
+ */
+export const ADD_SUITE_NO_PROGRESS_SECONDS = 300;
+
+/**
+ Milliseconds a guest share's transport may take before mvm exec is stopped.
+ Eleven times the measured largest share, 162.2 s from 648.351 s over four guests, so the in-guest no-progress bound acts
+ first on a stalled share and a share still finishing tests has room to finish.
+ */
+export const ADD_SUITE_TRANSPORT_LIMIT_MS = 1_800_000;
+
 //endregion Constants
 
 //region Assigning tests to guests
@@ -122,7 +136,7 @@ export function partitionAddSuiteTests({
     }
     const part = parts[lightest];
     if (part === undefined)
-      throw new Error("the add suite partition lost its guest list",);
+      throw new Error('the add suite partition lost its guest list',);
     part.push(name,);
     loads[lightest] = (loads[lightest] ?? 0) + weightOfTest(name,);
   }
@@ -172,6 +186,10 @@ export type AddSuitePartLog = {
    What kept this guest from returning a log, when {@link text} is `null`.
    */
   readonly failureReason?: string;
+  /**
+   Whether this guest's share was ended by its no-progress bound.
+   */
+  readonly cutOff?: boolean;
 };
 
 /**
@@ -181,6 +199,7 @@ export type MergedAddSuiteLog = {
   readonly text: string;
   readonly failedNames: readonly string[];
   readonly passedNames: readonly string[];
+  readonly neverRanNames: readonly string[];
 };
 
 /**
@@ -259,6 +278,7 @@ export function mergeAddSuiteLogs({
    Tests a guest or the account arm failed.
    */
   const failed = new Set<string>();
+  const neverRan = new Set<string>();
   for (const part of parts) {
     lines.push(`==== guest ${part.label} ====`,);
     if (part.text === null) {
@@ -269,6 +289,7 @@ export function mergeAddSuiteLogs({
       }
       continue;
     }
+    const seenInPart = new Set<string>();
     for (const line of part.text.split('\n',)) {
       if (/^─+$/u.test(line,) || /^\s*Summary \[/u.test(line,))
         continue;
@@ -279,6 +300,7 @@ export function mergeAddSuiteLogs({
       const name = resultNameOf(line,);
       if (name === null)
         continue;
+      seenInPart.add(name,);
       if (line.startsWith('        FAIL',) || line.trimStart().startsWith('FAIL',))
         failed.add(name,);
       else {
@@ -289,6 +311,12 @@ export function mergeAddSuiteLogs({
         const previous = passedSeconds.get(name,) ?? 0;
         if (seconds > previous)
           passedSeconds.set(name, seconds,);
+      }
+    }
+    if (part.cutOff === true) {
+      for (const name of part.assignedNames) {
+        if (!seenInPart.has(name,))
+          neverRan.add(name,);
       }
     }
   }
@@ -302,14 +330,17 @@ export function mergeAddSuiteLogs({
   /**
    Every expected test that neither failed nor missed a PASS row.
    */
+  const neverRanNames = expectedNames.filter(function neverRanOne(name: string,): boolean {
+    return neverRan.has(name,) && !failed.has(name,) && !passedSeconds.has(name,);
+  },);
   const passedNames = expectedNames.filter(function passedOne(name: string,): boolean {
-    return !failed.has(name,) && passedSeconds.has(name,);
+    return !failed.has(name,) && !neverRan.has(name,) && passedSeconds.has(name,);
   },);
   /**
-   Every expected test that failed or never produced a PASS row.
+   Every expected test that failed or never produced a PASS row, excluding tests a cut-off share never ran.
    */
   const failedNames = expectedNames.filter(function failedOne(name: string,): boolean {
-    return !passedNames.includes(name,);
+    return !passedNames.includes(name,) && !neverRanNames.includes(name,);
   },);
   /**
    How many passing tests nextest would count as slow.
@@ -318,13 +349,18 @@ export function mergeAddSuiteLogs({
     return (passedSeconds.get(name,) ?? 0) >= SLOW_TEST_SECONDS;
   },).length;
   lines.push('────────────',);
+  const runCount = expectedNames.length - neverRanNames.length;
+  const cutOffWords = (neverRanNames.length > 0)
+    ? `, cut off by the limit, ${neverRanNames.length} tests never ran`
+    : '';
   lines.push(
-    `     Summary [ ${elapsedSeconds.toFixed(3)}s] ${expectedNames.length} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed, 0 skipped`,
+    `     Summary [ ${elapsedSeconds.toFixed(3)}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped`,
   );
   return {
     text: `${lines.join('\n',)}\n`,
     failedNames,
     passedNames,
+    neverRanNames,
   };
 }
 

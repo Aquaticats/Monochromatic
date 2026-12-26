@@ -60,6 +60,8 @@ import {
   step10Teardown,
 } from './the-step-10-teardown-and-record.ts';
 import {
+  ADD_SUITE_NO_PROGRESS_SECONDS,
+  ADD_SUITE_TRANSPORT_LIMIT_MS,
   addSuiteFiltersetOf,
   addSuiteTestNamesFromListJson,
   mergeAddSuiteLogs,
@@ -306,12 +308,31 @@ async function runOneGuestShare({
           `export ${step10Environment(guestOptions)}`,
           'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
           'log=/root/step10-suite.log',
-          `if ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1; then status=0; else status=$?; fi`,
+          'marker=/root/step10-suite-cut-off',
+          'rm --force "$marker" "$log"',
+          `setsid ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1 &`,
+          'pid=$!',
+          'last=""',
+          'stalled=0',
+          'while kill -0 "$pid" 2>/dev/null; do',
+          '  current="$(stat --format="%s %Y" "$log" 2>/dev/null || printf "0 0")"',
+          '  if test "$current" = "$last"; then stalled=$((stalled + 10)); else stalled=0; last="$current"; fi',
+          `  if test "$stalled" -ge ${ADD_SUITE_NO_PROGRESS_SECONDS}; then`,
+          '    kill -TERM -- "-$pid" 2>/dev/null || true',
+          '    sleep 2',
+          '    kill -KILL -- "-$pid" 2>/dev/null || true',
+          `    printf 'CUT OFF BY THE LIMIT after %s s with no progress in the log; the bound is three times the slowest measured add test (94.4 s)\n' '${ADD_SUITE_NO_PROGRESS_SECONDS}' > "$marker"`,
+          '    break',
+          '  fi',
+          '  sleep 10',
+          'done',
+          'if wait "$pid"; then status=0; else status=$?; fi',
+          'if test -f "$marker"; then cat "$marker" >> "$log"; fi',
           'tail --lines=100 "$log"',
           'exit 0',
         ].join('\n',),
         log: 'step10-suite-command.log',
-        timeout: SUITE_TIMEOUT_MS,
+        timeout: ADD_SUITE_TRANSPORT_LIMIT_MS,
       },);
       timings.push(`${share.name} attempt ${attempt} suite ${secondsSince(suiteStart,)} s`,);
       /**
@@ -342,6 +363,10 @@ async function runOneGuestShare({
         localSuiteLog,
         'utf8',
       );
+      /**
+       Whether the guest's own no-progress bound cut this share off.
+       */
+      const cutOff = suiteText.includes('CUT OFF BY THE LIMIT',);
       /**
        The delegated account arm's own log text, when this guest runs it.
        */
@@ -400,7 +425,7 @@ async function runOneGuestShare({
       },);
       timings.push(`${share.name} attempt ${attempt} teardown ${secondsSince(teardownStart,)} s`,);
       const destroyStart = Date.now();
-      destroy({ options: guestOptions, },);
+      destroy(guestOptions,);
       machineMayExist = false;
       timings.push(`${share.name} attempt ${attempt} destroy ${secondsSince(destroyStart,)} s`,);
       return {
@@ -408,6 +433,7 @@ async function runOneGuestShare({
           label: share.name,
           assignedNames,
           text: suiteText,
+          ...(cutOff ? { cutOff: true, } : {}),
         },
         ...((accountText === undefined) ? {} : { accountText, }),
         timings,
@@ -417,7 +443,7 @@ async function runOneGuestShare({
       lastFailure = String(error,);
       if (machineMayExist) {
         try {
-          destroy({ options: guestOptions, },);
+          destroy(guestOptions,);
           timings.push(`${share.name} attempt ${attempt} destroy after failure ok`,);
         }
         catch (destroyFailure) {
@@ -600,7 +626,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    The guest that ran the delegated account arm, whose log says whether it passed.
    */
-  const accountResult = results.find(function hasAccount(result: GuestShareResult, index: number,): boolean {
+  const accountResult = results.find(function hasAccount(_result: GuestShareResult, index: number,): boolean {
     return shares[index]?.runsAccount === true;
   },);
   /**
@@ -665,6 +691,8 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     .join('\n',),);
   if (!archiveOutcome.ok)
     throw new Error(`the add suite archive build failed: ${String(archiveOutcome.error,)}; combined log in ${join(options.logDir, 'step10-suite.log')}`,);
+  if (merged.neverRanNames.length > 0)
+    throw new Error(`the add suite was cut off by the limit and ${merged.neverRanNames.length} tests never ran: ${merged.neverRanNames.join(', ')}; combined log in ${join(options.logDir, 'step10-suite.log')}`,);
   if (merged.failedNames.length > 0)
     throw new Error(`the add suite failed ${merged.failedNames.length} tests: ${merged.failedNames.join(', ')}; combined log in ${join(options.logDir, 'step10-suite.log')}`,);
 }

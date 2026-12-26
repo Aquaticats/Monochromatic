@@ -117,6 +117,8 @@ export async function buildAddTestsOnRentedMachine({
       'run-commit',
       '--name',
       machineName,
+      '--prefix',
+      machineName,
       ...options.backend
         .createMachineKindWords,
       '--vcpus',
