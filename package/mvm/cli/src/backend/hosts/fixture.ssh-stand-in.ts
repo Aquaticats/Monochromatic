@@ -229,6 +229,7 @@ type AliasWorld = {
   }[];
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
+  readonly windowsIsoSource?: string;
 };
 
 /**
@@ -356,6 +357,7 @@ async function readWorld({
     return {
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
+      ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
@@ -1154,6 +1156,225 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  if (script.includes('New-Item -ItemType Directory -Force -Path ')
+    && script.trim()
+      .startsWith('New-Item -ItemType Directory -Force -Path ',)
+    && script.trim()
+      .endsWith('| Out-Null',)) {
+    /**
+     Folder the script makes.
+     */
+    const folder = quotedAfter({
+      marker: 'New-Item -ItemType Directory -Force -Path ',
+      script,
+    },);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
+  if (script.includes('# mvm-windows-iso',)) {
+    /**
+     Path the evaluation ISO is kept at.
+     */
+    const isoPath = quotedAfter({
+      marker: '$mvmIso = ',
+      script,
+    },);
+    /**
+     Alias world this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (await pathStands(isoPath,)) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'ISO_PRESENT\n',
+      };
+    }
+    if (world.windowsIsoSource === undefined) {
+      return {
+        status: 1,
+        stderr: 'downloading the evaluation ISO failed with curl status 22\n',
+        stdout: '',
+      };
+    }
+    await mkdir(
+      isoPath.slice(
+        0,
+        Math.max(
+          isoPath.lastIndexOf('/'),
+          isoPath.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await copyFile(
+      world.windowsIsoSource,
+      isoPath,
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'ISO_DOWNLOADED\n',
+    };
+  }
+  if (script.includes('# mvm-windows-install',)) {
+    /**
+     Attempt folder the install script names.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
+      script,
+    },);
+    /**
+     Installation disk path the script names.
+     */
+    const diskPath = quotedAfter({
+      marker: 'New-VHD -Path ',
+      script,
+    },);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await writeFile(
+      diskPath,
+      'stand-in installed Windows base disk\n'.repeat(64,),
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'MACHINE_ID 11111111-2222-3333-4444-555555555555\n',
+    };
+  }
+  if (script.includes('# mvm-windows-bootkey',)) {
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'BOOTKEY_DONE\n',
+    };
+  }
+  if (script.includes('# mvm-windows-direct',)) {
+    /**
+     Password the caller handed on standard input.
+     */
+    const password = await readAllStdin();
+    /**
+     Password line without its ending.
+     */
+    const firstLine = password.split('\n',)[0] ?? '';
+    if (firstLine === '')
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'DIRECT_WAITING\n',
+      };
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'DIRECT_READY windows-stand-in\n',
+    };
+  }
+  if (script.includes('# mvm-windows-shutdown',)) {
+    await readAllStdin();
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'GUEST_OFF\n',
+    };
+  }
+  if (script.includes('# mvm-windows-finish',)) {
+    /**
+     Attempt folder the finish script names.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
+      script,
+    },);
+    /**
+     Final base path the finish script names.
+     */
+    const finalPath = quotedAfter({
+      marker: '-Destination ',
+      script,
+    },);
+    /**
+     Install disk path the finish script names.
+     */
+    const diskPath = quotedAfter({
+      marker: 'Move-Item -LiteralPath ',
+      script,
+    },);
+    await mkdir(
+      finalPath.slice(
+        0,
+        Math.max(
+          finalPath.lastIndexOf('/'),
+          finalPath.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await copyFile(
+      diskPath,
+      finalPath,
+    );
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `BASE_READY ${String((await stat(finalPath,)).size,)}\n`,
+    };
+  }
+  if (script.includes('# mvm-windows-credentials',)) {
+    /**
+     Password the caller handed on standard input.
+     */
+    const password = await readAllStdin();
+    /**
+     Credentials file path the script names.
+     */
+    const path = quotedAfter({
+      marker: '$mvmPath = ',
+      script,
+    },);
+    await mkdir(
+      path.slice(
+        0,
+        Math.max(
+          path.lastIndexOf('/'),
+          path.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      path,
+      JSON.stringify({ password: password.split('\n',)[0] ?? '', },),
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'CREDENTIALS_STORED\n',
+    };
+  }
   if (script.includes('# mvm-sandbox-request ',)) {
     return await runSandboxRequest({ script, });
   }

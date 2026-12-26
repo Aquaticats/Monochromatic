@@ -11,10 +11,7 @@
  */
 
 import { powerShellSingleQuoted, } from './maker-identity.ts';
-import {
-  HYPERV_WINDOWS_GUEST_USER,
-  HYPERV_WINDOWS_INSTALL_MACHINE_NAME,
-} from './windows-base-facts.ts';
+import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 
 //region Constants
 
@@ -472,8 +469,3 @@ export function parseWindowsBaseReadySize(stdout: string,): number {
   }
   throw new Error(`finishing the Windows base printed no byte count: ${stdout.trim()}`,);
 }
-
-/**
- Name the temporary install machine has on every host.
- */
-export const WINDOWS_INSTALL_MACHINE_NAME = HYPERV_WINDOWS_INSTALL_MACHINE_NAME;

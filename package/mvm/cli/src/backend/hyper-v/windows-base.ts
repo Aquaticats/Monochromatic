@@ -33,6 +33,7 @@ import { IMAGES, } from '../../registry.ts';
 import {
   baseFileNameAtWindows,
   HYPERV_WINDOWS_BASE_FILE_PREFIX,
+  HYPERV_WINDOWS_INSTALL_MACHINE_NAME,
   makeWindowsBasePassword,
   windowsBaseNeedsRenewal,
   windowsBaseRanOut,
@@ -469,7 +470,7 @@ export async function makeWindowsBase({
       diskPath,
       folder: installFolder,
       isoPath,
-      machineName: 'mvm-windows-base-install',
+      machineName: HYPERV_WINDOWS_INSTALL_MACHINE_NAME,
       memoryGiB: WINDOWS_INSTALL_MEMORY_GIB,
       vcpus: WINDOWS_INSTALL_VCPUS,
     },),
