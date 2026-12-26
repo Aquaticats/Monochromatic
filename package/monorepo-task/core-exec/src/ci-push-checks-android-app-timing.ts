@@ -30,7 +30,7 @@ const INIT_SCRIPT_LINES: readonly string[] = [
   '    arm = "baseline"',
   '}',
   '',
-  'def timingFile = new File(gradle.startParameter.projectDir, "build/gradle-task-timing-" + arm + ".log")',
+  'def timingFile = new File(gradle.startParameter.currentDir, "build/gradle-task-timing-" + arm + ".log")',
   'timingFile.parentFile.mkdirs()',
   'timingFile.text = ""',
   '',
