@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/type-guard-core",
-  "description": "Runtime type guards for untrusted values: the plain-record guard, the unknown-array guard, the errno-exception guard and the errno-code guards, built on @sindresorhus/is.",
+  "description": "Runtime type guards for untrusted values: the plain-record guard, the unknown-array guard, the errno-exception guard and the errno-code guards. They load no library.",
   "type": "module",
   "version": "0.0.10",
   "private": false,
@@ -13,9 +13,6 @@
     },
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
-  },
-  "dependencies": {
-    "@sindresorhus/is": "catalog:"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
