@@ -288,6 +288,52 @@ fn code_between_two_paragraphs_of_an_item_keeps_them_separate() {
 }
 
 /// What:
+///     Checks that code inside a tight list item separates the text before it from the text after it.
+/// Why:
+///     A runbook step without blank lines (text,
+///     a command,
+///     then what to expect) came out as one passage with "license:Enter" in the middle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('code inside a tight item separates its texts', () => { ... });
+/// ```
+#[test]
+fn code_inside_a_tight_item_separates_its_texts() {
+    let before: String = enough_words("tightbefore");
+    let after: String = enough_words("tightafter");
+    // No blank line stands anywhere, so the parser reports both texts directly inside the item.
+    let source: String = format!("- {before}\n  ```text\n  code\n  ```\n  {after}\n");
+    let found: Vec<Passage> = passages_of_markdown(source.as_str());
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].text, before);
+    assert_eq!(found[0].end_line, 1);
+    assert_eq!(found[1].text, after);
+    assert_eq!(found[1].start_line, 5);
+    assert_eq!(found[1].end_line, 5);
+}
+
+/// What:
+///     Checks that emphasis,
+///     code words and links inside a tight item do not split its text.
+/// Why:
+///     Only a block of its own ends a text;
+///     a link in the middle of a sentence must not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('inline marks inside a tight item keep one passage', () => { ... });
+/// ```
+#[test]
+fn inline_marks_inside_a_tight_item_keep_one_passage() {
+    let start: String = enough_words("inlinestart");
+    let source: String = format!("- {start} **bold** `word` [link](https://example.com) end\n");
+    let found: Vec<Passage> = passages_of_markdown(source.as_str());
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].text, format!("{start} bold word link end"));
+}
+
+/// What:
 ///     Checks that a nested list between two paragraphs of one item yields three passages.
 /// Why:
 ///     Each paragraph of the parent item and the nested item itself are separate passages.
