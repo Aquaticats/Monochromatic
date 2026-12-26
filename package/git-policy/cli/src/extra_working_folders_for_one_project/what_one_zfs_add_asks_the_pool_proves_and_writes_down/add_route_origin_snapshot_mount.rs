@@ -61,6 +61,15 @@ use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
 pub(crate) enum OriginSnapshotAccess {
     /// The root half mounted the snapshot read-only at this private path.
     Mounted(PathBuf),
+    /// The root half never answered and its mount could not be proved gone,
+    /// so the clone and snapshot are left to the commit service and Git's own checkout makes the worktree.
+    Unproved {
+        /// What was tried,
+        /// in plain words.
+        reason: String,
+        /// The full words for the record.
+        detail: String,
+    },
     /// The add goes on in the older way,
     /// with the short reason a person reads and the detail the record keeps.
     Today {
@@ -355,11 +364,19 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
         MountAskEnd::Today {
             reason,
             detail,
-            unmount_first,
+            unmount_first: true,
+        } => Ok(OriginSnapshotAccess::Unproved {
+            reason,
+            detail,
+        }),
+        MountAskEnd::Today {
+            reason,
+            detail,
+            unmount_first: false,
         } => Ok(OriginSnapshotAccess::Today {
             reason,
             detail,
-            unmount_first,
+            unmount_first: false,
         }),
     };
 }

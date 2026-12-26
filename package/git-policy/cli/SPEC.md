@@ -6642,6 +6642,11 @@ and every step reads the state a kill at the step before it leaves:
   removes the stale inventories,
   writes the record as soon as the clone is gone,
   and writes it again after clearing the snapshot.
+  A root half that never answers its mount request and whose unmount is not proved gone leaves the attempted clone and its origin snapshot standing:
+  the clone is set aside with its records for the commit service,
+  the worktree is made by Git's own checkout at the same slot,
+  and one line says why the add took longer and what is left for the service;
+  a late mount goes by the ordinary sweep because its record names an ended add.
 - The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,
   bounded by the protocol's provisional mount-request deadline,

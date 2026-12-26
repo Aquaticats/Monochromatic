@@ -19,6 +19,7 @@ the person's own `doctor` reads them),
 and takes the mount away by the recorded mount id without following a link,
 proves the request against the pool,
 answers it with a receipt,
+and when it never answers the add still gives the worktree through Git's own checkout while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
 and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").

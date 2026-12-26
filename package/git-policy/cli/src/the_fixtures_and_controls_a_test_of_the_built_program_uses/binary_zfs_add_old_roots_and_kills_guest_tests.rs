@@ -456,11 +456,11 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
     _restore.forget();
 }
 
-/// A root half that never answers leaves the attempted clone and snapshot standing
-/// and refuses without destroying them,
-/// since its mount cannot be proved gone.
+/// A root half that never answers finishes with Git's own checkout,
+/// leaving the attempted clone and snapshot standing for the commit service.
 #[test]
-fn a_root_half_that_never_answers_keeps_the_clone_and_snapshot_and_says_why() {
+fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the_clone_to_the_service()
+ {
     if !guest() {
         return;
     }
@@ -468,43 +468,45 @@ fn a_root_half_that_never_answers_keeps_the_clone_and_snapshot_and_says_why() {
     let _restore = fixture.shared_restore(Some("silent-root-half"));
     let name: &str = "silent-root-half";
     fixture.clear_the_slot(name);
+    let old_snapshot_name = Rc::new(RefCell::new(String::new()));
     let old_snapshot = Rc::new(RefCell::new(None));
     let old_clone = Rc::new(RefCell::new(None));
+    let seen_snapshot_name = Rc::clone(&old_snapshot_name);
     let seen_snapshot = Rc::clone(&old_snapshot);
     let seen_clone = Rc::clone(&old_clone);
     let output: Output = run_add_answering_origin_with(&fixture, name, &mut |_request| {
         let record: BindingRecord = fixture.binding(name).expect("the request left a binding");
+        *seen_snapshot_name.borrow_mut() = record.origin_snapshot.clone();
         *seen_snapshot.borrow_mut() = record.origin_snapshot_guid;
         *seen_clone.borrow_mut() = record.clone_guid;
     });
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
-        !output.status.success(),
-        "the add refuses when neither its mount nor its unmount is answered: {said}"
+        output.status.success(),
+        "the add with a silent root half still gives a worktree: {said}"
     );
     assert!(
-        said.contains("could not be taken away before going back to today's order")
-            && said.contains("Ways forward:"),
-        "the refusal says the mount was not proved gone and what to do: {said}"
-    );
-    let record: BindingRecord = fixture.binding(name).expect("the request left a binding");
-    assert_eq!(
-        record.origin_snapshot_guid,
-        *old_snapshot.borrow(),
-        "the unanswered attempt's snapshot was not destroyed"
-    );
-    assert_eq!(
-        record.clone_guid,
-        *old_clone.borrow(),
-        "the unanswered attempt's clone was not destroyed"
+        said.contains("takes longer") && said.contains("commit service"),
+        "one line says why it took longer and what is left for the service: {said}"
     );
     assert!(
-        fixture.snapshot_stands(record.origin_snapshot.as_str()),
-        "the snapshot stays for the next sweep"
+        fixture.slot(name).join(".git").is_file(),
+        "Git's own checkout made the worktree pointer"
+    );
+    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
+    assert!(
+        fixture.snapshot_stands(old_snapshot_name.borrow().as_str()),
+        "the unanswered attempt's snapshot stands for the next sweep"
     );
     assert!(
         fixture.dataset_stands(fixture.clone(name).as_str()),
-        "the clone stays for the next sweep"
+        "the unanswered attempt's clone stands for the commit service"
+    );
+    let clone_guid: String = fixture.dataset_guid(fixture.clone(name).as_str());
+    assert_eq!(
+        Some(clone_guid),
+        old_clone.borrow().map(|guid| guid.file_name().to_string()),
+        "the clone that stands is the unanswered attempt's own"
     );
     fixture.clear_the_slot(name);
     _restore.forget();

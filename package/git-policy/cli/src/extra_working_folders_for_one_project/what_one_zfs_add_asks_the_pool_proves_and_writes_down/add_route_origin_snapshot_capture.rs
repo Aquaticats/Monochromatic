@@ -215,23 +215,48 @@ pub(crate) fn fall_back_to_todays_order(
 /// Why:
 ///  The attempts loop calls one step for the pair,
 ///  so the decision between the new order and today's stays in one place.
+pub(crate) enum OriginSnapshotStepEnd {
+    /// The add goes on,
+    /// mounted or in today's order.
+    WentOn,
+    /// The root half never answered and its mount was not proved gone,
+    /// so the clone and snapshot are left to the commit service.
+    LeavingTheClone {
+        /// What was tried,
+        /// in plain words.
+        reason: String,
+        /// The full words for the record.
+        detail: String,
+    },
+}
+
 pub(crate) fn step_origin_snapshot_mount(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-) -> Result<(), StepRefusal> {
+) -> Result<OriginSnapshotStepEnd, StepRefusal> {
     let access: OriginSnapshotAccess = ask_for_the_origin_snapshot_mount(steps, record)?;
     return match access {
-        OriginSnapshotAccess::Mounted(_root) => Ok(()),
+        OriginSnapshotAccess::Mounted(_root) => Ok(OriginSnapshotStepEnd::WentOn),
+        OriginSnapshotAccess::Unproved {
+            reason,
+            detail,
+        } => Ok(OriginSnapshotStepEnd::LeavingTheClone {
+            reason,
+            detail,
+        }),
         OriginSnapshotAccess::Today {
             reason,
             detail,
             unmount_first,
-        } => fall_back_to_todays_order(
-            steps,
-            record,
-            reason.as_str(),
-            detail.as_str(),
-            unmount_first,
-        ),
+        } => {
+            fall_back_to_todays_order(
+                steps,
+                record,
+                reason.as_str(),
+                detail.as_str(),
+                unmount_first,
+            )?;
+            Ok(OriginSnapshotStepEnd::WentOn)
+        }
     };
 }
