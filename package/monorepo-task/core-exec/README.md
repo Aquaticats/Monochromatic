@@ -3882,6 +3882,12 @@ as long as the releases keep theirs.
   Mesa's EGL and OpenGL ES with its software rasterizer,
   `dbus-daemon` and a font,
   named for each such crate.
+- Mozilla's current Firefox package when a crate's `firefox` need is present and `PATH` has none,
+  because Ubuntu 26.04's own `firefox` package installs the snap and a Namespace container has no snapd.
+  `ci-push-checks-rust-tests-install-firefox.ts` compares Mozilla's signing key fingerprint before it writes the
+  repository source, then installs through APT from `packages.mozilla.org`
+  (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
+  ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
 - A private `XDG_RUNTIME_DIR` for the window tests,
   where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
@@ -3892,6 +3898,7 @@ as long as the releases keep theirs.
   repository tools,
   a lingering user manager,
   unprivileged user namespaces,
+  Firefox,
   a task that has to run first and another crate whose locked dependencies are fetched.
 - `skip_global_compinit=1` in `/etc/zsh/zshenv`,
   so that Ubuntu's global `zshrc` loads no completions:
