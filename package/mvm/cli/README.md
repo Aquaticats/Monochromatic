@@ -850,8 +850,8 @@ mvm --backend beam run-commit -- uname -a
 # Keep the job on a virtual machine when a virtual-machine need is declared
 mvm --backend auto run-commit --needs-vm kernel-modules -- uname -a
 
-# Give the worktree's template and fresh machine a round's two-letter prefix
-mvm --backend beam run-commit --prefix qd -- pnpm test
+# Name the worktree's template and fresh machine with words that say the work
+mvm --backend beam run-commit --prefix fix-lint -- pnpm test
 
 # Name the worktree's template explicitly
 mvm --backend beam run-commit --name build-box -- pnpm test
@@ -953,11 +953,21 @@ The template is a cache,
 never a place to keep results:
 a run that finds no room in one zone starts fresh in another.
 Bring files back with `--pull`.
-A run without `--name` derives the template name from the canonical path of the worktree:
-the same worktree finds its warm template again and another worktree never does,
-and the name is a twelve-character hash under `wt-` (or the two lowercase letters given with `--prefix`),
-showing no account or folder path.
-Every run makes a fresh ephemeral machine named under the same prefix with a random suffix and destroys it when the run ends,
+A run without `--name` derives the template name from the worktree's folder name (or its branch when the folder folds away to nothing):
+whole words,
+cut at a word boundary,
+then a short hash of the canonical path,
+so the same worktree finds its warm template again and another worktree never does,
+and the name shows no account,
+folder path,
+address or e-mail address.
+`--prefix` takes words of your own,
+or a round's two lowercase letters as before,
+to name the template and the ephemeral machine;
+a prefix with no letter or digit is refused with what is allowed.
+A newer mvm still finds a warm template an older mvm named with `wt-` or two letters and a hash,
+and an older mvm beside it does not remove a template the newer one made.
+Every run makes a fresh ephemeral machine named with the same words and a random suffix and destroys it when the run ends,
 on success,
 failure or a signal,
 so no machine stays alive between runs.

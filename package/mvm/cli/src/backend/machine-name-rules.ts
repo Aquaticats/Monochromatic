@@ -9,10 +9,11 @@ import { VM_PREFIX, } from '../config.ts';
 //region Shared DNS label helpers
 
 /**
- Maximum length of a single DNS label (RFC 1123); the full `mvm-<name>` machine
- name must fit within it.
+ Maximum length of a Beam machine or template name, `mvm-` included, in
+ lowercase letters, digits and hyphens, starting and ending with a letter or
+ digit (`https://docs.beam.cloud/v2/vm/configuration`, read on 2026-12-23).
  */
-const MAX_LABEL_LENGTH = 63;
+const MAX_BEAM_NAME_LENGTH = 24;
 
 /**
  Checks whether `c` is allowed in a hostname label body: ASCII alphanumeric or
@@ -62,9 +63,9 @@ export function validateBeamName(name: string,): void {
   if (name.length === 0) {
     throw new Error('invalid VM name: must not be empty',);
   }
-  if (fullName.length > MAX_LABEL_LENGTH) {
+  if (fullName.length > MAX_BEAM_NAME_LENGTH) {
     throw new Error(
-      `invalid VM name "${name}": machine name ${fullName} exceeds ${String(MAX_LABEL_LENGTH,)} characters`,
+      `invalid VM name "${name}": machine name ${fullName} exceeds ${String(MAX_BEAM_NAME_LENGTH,)} characters`,
     );
   }
   if (name.startsWith('-',) || name.endsWith('-',)) {
@@ -86,7 +87,10 @@ export function validateBeamName(name: string,): void {
 //region Google Cloud names
 
 /**
- Maximum length of a Compute Engine instance name, in characters.
+ Maximum length of a Compute Engine instance or disk name, `mvm-` included, in
+ lowercase letters, digits and hyphens, starting with a letter and ending with
+ a letter or digit (`https://cloud.google.com/compute/docs/instances/naming-rules`,
+ read on 2026-12-25).
  */
 const MAX_GCLOUD_NAME_LENGTH = 63;
 

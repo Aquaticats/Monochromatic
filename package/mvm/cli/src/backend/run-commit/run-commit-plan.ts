@@ -24,7 +24,9 @@ import {
 } from './commit-source.ts';
 import {
   ephemeralRunCommitMachineNameOf,
+  legacyWorktreeMachineNameOf,
   worktreeMachineNameOf,
+  worktreeWordsOfTemplateName,
 } from './run-commit-machine-name.ts';
 import {
   resultTargetsOf,
@@ -96,6 +98,10 @@ export type RunCommitPlan = {
    */
   readonly machineName: string;
   /**
+   Template name an older mvm gives this worktree, when the caller named no template.
+   */
+  readonly legacyTemplateName?: string;
+  /**
    Named result files and their host paths.
    */
   readonly results: readonly RunCommitResultTarget[];
@@ -165,11 +171,25 @@ export async function prepareRunCommitPlan({
   },);
   validateName(templateName,);
   /**
+   Template name of yesterday's mvm for this same worktree, found so a warm template still serves it.
+   */
+  const legacyTemplateName = (args.name === undefined)
+    ? await legacyWorktreeMachineNameOf({
+      root,
+      ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
+    },)
+    : undefined;
+  /**
+   Words the derived template name carries before its digest, which the machine name shares.
+   */
+  const worktreeWords = worktreeWordsOfTemplateName(templateName,);
+  /**
    Ephemeral machine name this run uses, never reused.
    */
-  const machineName = ephemeralRunCommitMachineNameOf(
-    (args.prefix === undefined) ? {} : { prefix: args.prefix, },
-  );
+  const machineName = ephemeralRunCommitMachineNameOf({
+    worktreeWords,
+    ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
+  },);
   validateName(machineName,);
   /**
    What the command line asks the guest preparation for.
@@ -216,6 +236,7 @@ export async function prepareRunCommitPlan({
   },);
   return {
     commandScript: runCommitCommandScriptOf({ words: args.words, },),
+    ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
     machineName,
     preparation: preparationLines,
     results,

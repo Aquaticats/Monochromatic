@@ -134,7 +134,7 @@ const pullOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
@@ -147,7 +147,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'NAME', },),
           {
             description:
-              message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
+              message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's folder or branch words and canonical path`,
           },
         ),
       ),
@@ -164,10 +164,10 @@ export const runCommitCmd: SubcommandParser = command(
       prefixOption: optional(
         option(
           '--prefix',
-          string({ metavar: 'LETTERS', },),
+          string({ metavar: 'WORDS', },),
           {
             description:
-              message`Two lowercase letters prefixed to the worktree-derived template name and the ephemeral machine name, such as a round's qd- prefix`,
+              message`Words naming the work of the template and ephemeral machine, such as fix-lint; a round's two letters such as qd still work, and omitted uses the worktree's folder or branch words; words with no letter or digit are refused`,
           },
         ),
       ),

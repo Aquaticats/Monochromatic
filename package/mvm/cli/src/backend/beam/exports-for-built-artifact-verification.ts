@@ -155,7 +155,10 @@ export {
 export {
   DEFAULT_RUN_COMMIT_PREFIX,
   ephemeralRunCommitMachineNameOf,
+  legacyWorktreeMachineNameOf,
+  MACHINE_NAME_MAX_CHARS,
   normaliseRunCommitPrefix,
+  TEMPLATE_NAME_MAX_CHARS,
   worktreeMachineNameOf,
 } from '../run-commit/run-commit-machine-name.ts';
 export {

@@ -482,10 +482,16 @@ function flagValueOf({ args, flag }: {
 
  @returns whether it has the prefix and 8 lowercase hexadecimal digits
  */
-function isEphemeralMachineName(name: string, prefix = 'mvm-wt-e',): boolean {
-  if ((!name.startsWith(prefix,)) || (name.length !== (prefix.length + 8)))
+function isEphemeralMachineName(name: string, prefix?: string,): boolean {
+  /**
+   Part before the random suffix marker and its eight hexadecimal digits.
+   */
+  const markerAt = name.lastIndexOf('-e',);
+  if ((markerAt <= 0) || (name.length !== (markerAt + 2 + 8)))
     return false;
-  for (const character of name.slice(prefix.length,)) {
+  if ((prefix !== undefined) && (name.slice(0, markerAt + 2) !== prefix))
+    return false;
+  for (const character of name.slice(markerAt + 2,)) {
     if (!'0123456789abcdef'.includes(character,))
       return false;
   }
@@ -501,10 +507,16 @@ function isEphemeralMachineName(name: string, prefix = 'mvm-wt-e',): boolean {
 
  @returns whether it has the prefix and 12 lowercase hexadecimal digits
  */
-function isWorktreeTemplateName(name: string, prefix = 'wt-',): boolean {
-  if ((!name.startsWith(prefix,)) || (name.length !== (prefix.length + 12)))
+function isWorktreeTemplateName(name: string, prefix?: string,): boolean {
+  /**
+   Where the eight hexadecimal digest characters start after a hyphen.
+   */
+  const markerAt = name.lastIndexOf('-',);
+  if ((markerAt <= 0) || (name.length !== (markerAt + 1 + 8)))
     return false;
-  for (const character of name.slice(prefix.length,)) {
+  if ((prefix !== undefined) && (!name.startsWith(prefix,)))
+    return false;
+  for (const character of name.slice(markerAt + 1,)) {
     if (!'0123456789abcdef'.includes(character,))
       return false;
   }
@@ -2109,14 +2121,14 @@ await describe({
              */
             const callsBeforeInvalid = calls.length;
             const invalid = await runCli({
-              args: ['run-commit', '--prefix', 'Q1', '--', 'true',],
+              args: ['run-commit', '--prefix', '!!', '--', 'true',],
               backendWords: ['--backend', 'beam',],
               env: cliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
               cwd: first.work,
             },);
             expect(invalid.exitCode,).toBe(1,);
-            expect(invalid.stderr,).toContain('exactly two lowercase letters',);
+            expect(invalid.stderr,).toContain('needs words of lowercase letters and digits',);
             expect(await beamCalls({ state, },),).toHaveLength(callsBeforeInvalid,);
           },
         },),

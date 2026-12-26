@@ -51,6 +51,10 @@ export type RunCommitCreateRequest = {
    */
   readonly needs?: readonly VirtualMachineNeed[];
   /**
+   Words naming the worktree that made the machine, for the provider record.
+   */
+  readonly worktree?: string;
+  /**
    Longest a quota wait may last, in seconds, or omitted for the provider's default.
    */
   readonly quotaWaitSeconds?: number;

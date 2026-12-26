@@ -183,6 +183,7 @@ export async function runCommitWithPorts({
    */
   const chosen = await chooseAttempt({
     attempts: recordedAttempts,
+    ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
     machineName: plan.machineName,
     passovers,
     rl,
@@ -221,7 +222,7 @@ export async function runCommitWithPorts({
       plan,
       port,
     },),
-    templateName: plan.templateName,
+    templateName: chosen.templateName,
   },);
 }
 

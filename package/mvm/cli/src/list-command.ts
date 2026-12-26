@@ -8,6 +8,7 @@
 
 import type { ReadonlyDeep, } from 'type-fest';
 
+import { createProviderRecordStore, } from './backend/provider-records.ts';
 import type { Backend, } from './backend/types.ts';
 import { IncompleteListingError, } from './incomplete-listing.ts';
 import type { VmInfo, } from './list.ts';
@@ -26,10 +27,12 @@ function showRows({
   vms,
   prefix,
   complete,
+  worktrees,
 }: {
   readonly vms: readonly VmInfo[];
   readonly prefix?: string;
   readonly complete: boolean;
+  readonly worktrees: ReadonlyMap<string, string>;
 },): void {
   /**
    This round's own machines and the count left out: a round that names its own
@@ -105,9 +108,17 @@ function showRows({
        remains the row's first word.
        */
       const provider = (vm.provider === undefined) ? '' : ` ${vm.provider}`;
+      /**
+       Worktree whose record names this machine, empty when no record of this computer names it.
+       */
+      const worktree = worktrees.get(vm.name,);
+      /**
+       Clause naming the worktree whose record names this machine, empty when none does.
+       */
+      const fromWorktree = (worktree === undefined) ? '' : `  made in ${worktree}`;
       console.log(
         `${vm.name
-          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${identifier}`,
+          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${fromWorktree}${identifier}`,
       );
     },);
     if (listing.leftOut > 0) {
@@ -145,11 +156,24 @@ export async function printListing({
    Keep the display filter identical on success and failure.
    */
   const filter = prefix === undefined ? {} : { prefix, };
+  /**
+   Worktree name each local provider record carries, by machine name.
+   */
+  const worktrees = new Map<string, string>();
+  for (const record of await createProviderRecordStore()
+    .list()) {
+    if (record.worktree !== undefined)
+      worktrees.set(
+        record.name,
+        record.worktree,
+      );
+  }
   try {
     showRows({
       vms: await backend.list(),
       ...filter,
       complete: true,
+      worktrees,
     },);
   }
   catch (error: unknown) {
@@ -159,6 +183,7 @@ export async function printListing({
       vms: error.machines,
       ...filter,
       complete: false,
+      worktrees,
     },);
     if (prefix !== undefined) {
       // A provider's detailed error can include another round's machine names.
