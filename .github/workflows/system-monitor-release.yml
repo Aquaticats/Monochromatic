@@ -138,7 +138,8 @@ jobs:
         # The runners are named, not ubuntu-latest: GitHub moves that label to Ubuntu 26.04 (glibc 2.43) in November
         # 2026, which would raise the glibc floor of every archive.
         # arch is the spelling of the asset names; machine is `uname -m`; needed is the exact sorted list of shared
-        # libraries in the dynamic section of the executable (INSTALL.txt names them).
+        # libraries in the dynamic section of the executable (INSTALL.txt names them). The arm64 executable names no
+        # dynamic loader there (trial run 51922346514); the loader is part of glibc, which the glibc floor covers.
         - arch: x64
           runner: ubuntu-24.04
           machine: x86_64
@@ -146,7 +147,7 @@ jobs:
         - arch: arm64
           runner: ubuntu-24.04-arm
           machine: aarch64
-          needed: ld-linux-aarch64.so.1 libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
+          needed: libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
     runs-on: ${{ matrix.runner }}
     # The x64 and arm64 release builds of the IDE took under 30 minutes; this app has no container images or runtime
     # folder to prepare, so the same room covers a cold build and the gates.
@@ -200,6 +201,12 @@ jobs:
     - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
+    # cargo-about reads the license of every crate; the notices task starts it by name.
+    - name: Install cargo-about at the version chromapm.lock.json names
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: cargo-about
+
     # The notices are written first, and the build embeds them; the gates below check --licenses prints the same bytes.
     - name: Write the license notices the program embeds
       run: pants --no-pantsd export-codegen //package/system-monitor/app:notices
@@ -232,10 +239,12 @@ jobs:
       run: node package/monorepo-task/core-exec/src/check-shared-libraries-and-glibc-floor.ts
 
     # The notices file is what the verified executable prints, compared byte for byte with the file the build embedded.
+    # It must also name the compiler this job built with, or it lists the licenses of another standard library.
     - name: Write and check the license notices
       env:
         NOTICES_FILE: ${{ runner.temp }}/system-monitor-assets/system-monitor-${{ needs.detect.outputs.version }}-third-party-licenses.txt
         COMPARE_WITH: package/system-monitor/app/target/THIRD-PARTY-LICENSES.txt
+        NOTICES_NAME_COMPILER: 'true'
       run: node package/monorepo-task/core-exec/src/write-license-notices-of-program.ts
 
     - name: Package (Linux tarball)

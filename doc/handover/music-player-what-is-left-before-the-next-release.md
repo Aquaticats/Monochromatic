@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 03:26 (UTC-05:00).
+State of 2026-12-26 03:32 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,7 +8,7 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 waits for a second run
+## Release 0.2.0 is on its second run
 
 The owner was told and the release branch merged on 2026-12-26 at 02:53.
 The first run,
@@ -17,22 +17,11 @@ published nothing:
 six jobs were red,
 none for a fault of the player.
 What it met is in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met".
-
-The mends are on `fix/music-player-desktop-app-tests-wait-until-the-next-song-is-read`,
-in their checks since 03:19
-(the Linux whole check,
-the whole suite on both Windows machines,
-the session bus without the system's file,
-the rest of the Alpine job).
-When they are green:
-
-1.  Merge the branch into main.
-2.  See that no release run is active and that the tag `music-player-v0.2.0` does not exist.
-3.  Start it once from main:
-    `gh workflow run music-player-release.yml --ref main --field dry-run=false`.
-    The version is on main already,
-    so no push starts it.
+"Failure modes a previous run met";
+the mends are on main since 03:29.
+The second run was started from main at 03:30:
+[51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
+Do not start another one while it runs.
 
 When the run has ended:
 

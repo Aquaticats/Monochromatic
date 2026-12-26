@@ -6,9 +6,6 @@
  @module
  */
 
-import type { Backend, } from '../types.ts';
-import { hostBackend, } from './host-backend.ts';
-
 export {
   HOSTS_FILE_ENV,
   HOST_BACKEND_KINDS,
@@ -133,9 +130,9 @@ export {
  The Hyper-V host backend.
  */
 export { hyperVBackend, } from '../hyper-v/operations.ts';
-/**
- The Windows Sandbox host backend.
- */
-export const windowsSandboxBackend: Backend = hostBackend({ backend: 'windows-sandbox', },);
 export { parser, } from '../../index-parsers.ts';
 export * from '../hyper-v/index.ts';
+export {
+  windowsSandboxBackend,
+} from '../windows-sandbox/index.ts';
+export * from '../windows-sandbox/index.ts';
