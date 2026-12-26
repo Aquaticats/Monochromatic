@@ -1,8 +1,7 @@
 //! What:
 //!  The record of an index update a landed batch still owes,
 //! written where the service and the person's next command read it in the worktree's own Git directory,
-//! the settlement of a delivered record whose index file is gone,
-//! and the repair that repeats the update for the entries the landing itself left.
+//! and the settlement of a delivered record whose index file is gone.
 //! Why:
 //!   A batch whose branch moved and whose index update did not finish is finished by a restart,
 //! and the journal's intent names the paths,
@@ -34,26 +33,22 @@
 //! settleDeliveredOrphanedRecords(git, gitDir); // a record whose index file is gone and whose branch holds the landing
 //! ```
 
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
-use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use std::path::{
     Path,
     PathBuf,
 };
 
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::SETTLED_EXTENSION;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::encode;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::SETTLED_EXTENSION;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::directory_of;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::encode;
 /// Check the directory entry itself even when it is a link.
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::index_entry_is_absent;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_and_unreadable_read_only;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::index_entry_is_absent;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_and_unreadable_read_only;
 /// Read a bounded plain file with its original path bytes.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::small_file_bytes;
 /// Check the return link with the same reader as repository discovery.
@@ -526,48 +521,6 @@ pub(crate) fn settle_delivered_orphaned_records(
 }
 
 //endregion
-
-/// What:
-///  What this commit does about a landed batch's owed index update,
-/// or the stop that ends the command when the repair it decided on cannot be made.
-/// Why:
-///   The repair returns a reason,
-/// and a commit that would otherwise record the content the landing replaced must not be made:
-/// the reason becomes the command's own message.
-/// This is the whole of the wiring between two files,
-/// so it is asked here rather than inlined.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// excludeOrStop(context, capture, indexes, mode, witness)
-/// ```
-pub fn exclude_or_stop(
-    context: &GitContext,
-    capture: &InvocationCapture,
-    indexes: &CaptureIndexes,
-    mode: TransactionMode,
-    captured: &crate::the_background_commit_helper::landing_commits::service_land_start::IndexWitness,
-) -> Result<(Vec<String>, Option<String>), TransactionStop> {
-    let mut note: Option<String> = None;
-    let repair: Result<Vec<String>, String> =
-        crate::the_background_commit_helper::landing_commits::owed_index_repair::exclude_with_note(
-            context,
-            capture.layout.repository_root.as_path(),
-            capture.layout.git_dir.as_path(),
-            capture.layout.real_index_path.as_path(),
-            match mode {
-                TransactionMode::Index => Some(indexes.commit_index.as_path()),
-                TransactionMode::ExplicitPath => None,
-            },
-            Some(indexes.captured_index.as_path()),
-            captured,
-            &mut note,
-        );
-    return match repair {
-        Ok(excluded) => Ok((excluded, note)),
-        Err(reason) => Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::failed(reason)),
-    };
-}
 
 /// The settlement's controls stay out of the release executable.
 #[cfg(test)]

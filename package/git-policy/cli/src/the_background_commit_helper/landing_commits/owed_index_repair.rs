@@ -57,7 +57,7 @@ use super::owed_index_repair_the_entries_it_reads::{
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
-use crate::the_background_commit_helper::landing_commits::owed_index_entries::{
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::{
     Entry,
     head_entries,
     index_entries,
@@ -68,7 +68,7 @@ use crate::the_background_commit_helper::landing_commits::owed_index_entries::{
     tree_entries,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_start::IndexWitness;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -91,7 +91,7 @@ fn names_of(
     if !owed.derived {
         return Ok(owed.paths.clone());
     }
-    let names: Vec<u8> = crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_paths::derived_names(
+    let names: Vec<u8> = crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names(
         git,
         repository,
         owed.old.as_str(),
@@ -173,7 +173,7 @@ pub fn exclude_with_note(
 ) -> Result<Vec<String>, String> {
     let mut left: Vec<String> = Vec::new();
     let (owed_records, unreadable): (Vec<Owed>, usize) =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_and_unreadable(git_dir);
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_and_unreadable(git_dir);
     // An obligation that cannot be read names no path, so nothing can be repaired for it: what is known is that a landed file could
     //  be recorded as deleted. The commit goes through with such a deletion left out, and says why.
     if unreadable > 0 {

@@ -138,10 +138,12 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     registered_worktrees,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::{
-    a_branch_builds_on_tip,
     candidates_landed_by_merge,
-    finished_branches,
     tip_of_branch,
+};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::{
+    a_branch_builds_on_tip,
+    finished_branches,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,

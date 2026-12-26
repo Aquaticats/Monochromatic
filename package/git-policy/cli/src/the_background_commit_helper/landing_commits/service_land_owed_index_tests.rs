@@ -53,7 +53,7 @@ fn owed_of(
     world: &World,
     seq: u64,
 ) -> PathBuf {
-    return crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
+    return crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
         world.repo.join(".git").as_path(),
         seq,
     );
@@ -67,12 +67,12 @@ fn real_index_of(world: &World) -> PathBuf {
 /// The one owed record the world's worktree holds.
 fn record_of(
     world: &World
-) -> crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed
-{
-    let records: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
-            world.repo.join(".git").as_path(),
-        );
+) -> crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
+    let records: Vec<
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed,
+    > = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
+        world.repo.join(".git").as_path(),
+    );
     assert_eq!(
         records.len(),
         1,
@@ -714,7 +714,7 @@ fn a_settled_record_is_forgotten_before_a_later_staging() {
     land_with_failed_index(&world, 1, &[landed]);
     // The installation the landing made is the last of its obligations: the index catches up, and the kill came before the record
     //  went. The person then stages a change of that path of their own.
-    crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::settle(
         world.repo.join(".git").as_path(),
         1,
     );
@@ -798,7 +798,7 @@ fn a_snapshot_older_than_the_live_index_is_left_out_after_another_command_remove
     // A commit copies the stale index here, and another command catches the live index up and settles the record.
     let commit_index: PathBuf = commit_index_of(&world);
     git(world.repo.as_path(), &["add", "one.txt"]);
-    crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::settle(
         world.repo.join(".git").as_path(),
         1,
     );
@@ -1378,7 +1378,7 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
     git(world.repo.as_path(), &["add", "one.txt"]);
     // The record is settled, so the record's own comparison cannot be what leaves the path out: only the check that the copied index
     //  is older than the live one can.
-    crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::settle(
         world.repo.join(".git").as_path(),
         1,
     );
@@ -1454,8 +1454,8 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
 /// with no record it compares nothing.
 fn keep_one_record(world: &World) {
     let commit: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-    let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+    let owed: crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
             seq: 99,
             repository: world.repo.clone(),
             git_dir: world.repo.join(".git"),
@@ -1465,9 +1465,9 @@ fn keep_one_record(world: &World) {
             new: commit,
             paths: vec![b"one.txt".to_vec()],
             derived: false,
-        corrections: Vec::new(),
+            corrections: Vec::new(),
         };
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed)
         .expect("an unrelated record");
 }
 
@@ -1599,8 +1599,8 @@ fn a_separate_git_directory_is_repaired_in_the_worktree() {
     );
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(journal.as_path()).expect("journal");
-    let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+    let owed: crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
             seq: 1,
             repository: work.clone(),
             git_dir: metadata.clone(),
@@ -1610,9 +1610,9 @@ fn a_separate_git_directory_is_repaired_in_the_worktree() {
             new: landed,
             paths: vec![b"f".to_vec()],
             derived: false,
-        corrections: Vec::new(),
+            corrections: Vec::new(),
         };
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed)
         .expect("the record");
     let commit_index: PathBuf = root.join("commit.index");
     std::fs::copy(index.as_path(), commit_index.as_path())
@@ -1865,13 +1865,14 @@ fn a_moved_worktree_is_repaired_where_it_now_stands() {
     let moved: PathBuf = world.root.join("moved");
     std::fs::create_dir_all(moved.as_path()).expect("moved");
     std::fs::copy(world.repo.join("one.txt"), moved.join("one.txt")).expect("the file");
-    let mut records: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
-            world.repo.join(".git").as_path(),
-        );
+    let mut records: Vec<
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed,
+    > = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
+        world.repo.join(".git").as_path(),
+    );
     assert_eq!(records.len(), 1);
     records[0].repository = world.root.join("gone-away");
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&records[0])
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&records[0])
         .expect("the record");
     let commit_index: PathBuf = commit_index_of(&world);
     let left: Vec<String> = exclude(&world, Some(commit_index.as_path()));
@@ -2078,15 +2079,16 @@ fn a_derived_record_of_a_moved_worktree_does_not_fail_the_commit() {
     let world: World = world("service-land-owed-derived-moved");
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
     land_with_failed_index(&world, 1, &[landed]);
-    let mut records: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
-            world.repo.join(".git").as_path(),
-        );
+    let mut records: Vec<
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed,
+    > = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
+        world.repo.join(".git").as_path(),
+    );
     assert_eq!(records.len(), 1);
     records[0].derived = true;
     records[0].paths = Vec::new();
     records[0].repository = world.root.join("gone-away");
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&records[0])
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&records[0])
         .expect("the record");
     let commit_index: PathBuf = commit_index_of(&world);
     let left: Vec<String> = exclude(&world, Some(commit_index.as_path()));
@@ -2120,8 +2122,8 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(&index).expect("the index's directory");
     std::fs::create_dir_all(journal.as_path()).expect("journal");
-    let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+    let owed: crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
             seq: 3,
             repository: worktree.clone(),
             git_dir: git_dir.clone(),
@@ -2131,12 +2133,15 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
             new: String::from("b".repeat(40)),
             paths: vec![b"caf\xe9.txt".to_vec()],
             derived: false,
-        corrections: Vec::new(),
+            corrections: Vec::new(),
         };
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed)
         .expect("the record");
-    let records: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(git_dir.as_path());
+    let records: Vec<
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed,
+    > = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
+        git_dir.as_path(),
+    );
     assert_eq!(records.len(), 1, "the record is read back");
     assert_eq!(
         records[0].repository.as_os_str().as_encoded_bytes(),
@@ -2175,8 +2180,8 @@ fn an_unrelated_record_never_changes_what_all_selected() {
     );
     // A record for a path of no interest, so the repair has work to do at all.
     let commit: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-    let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+    let owed: crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
             seq: 7,
             repository: world.repo.clone(),
             git_dir: world.repo.join(".git"),
@@ -2186,9 +2191,9 @@ fn an_unrelated_record_never_changes_what_all_selected() {
             new: commit,
             paths: vec![b"h".to_vec()],
             derived: false,
-        corrections: Vec::new(),
+            corrections: Vec::new(),
         };
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed)
         .expect("an unrelated record");
     // `git commit --all`: the copy is taken first, then both edits are staged into the command's index.
     let capture: PathBuf = world.root.join("capture.index");
@@ -2240,8 +2245,8 @@ fn an_unborn_branch_with_an_orphaned_record_still_commits() {
     git(repo.as_path(), &["add", "first.txt"]);
     let git_dir: PathBuf = repo.join(".git");
     let index: PathBuf = git_dir.join("index");
-    let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+    let owed: crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
             seq: 1,
             repository: repo.clone(),
             git_dir: git_dir.clone(),
@@ -2251,9 +2256,9 @@ fn an_unborn_branch_with_an_orphaned_record_still_commits() {
             new: "0".repeat(40),
             paths: vec![b"first.txt".to_vec()],
             derived: false,
-        corrections: Vec::new(),
+            corrections: Vec::new(),
         };
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed)
         .expect("the record a kill left");
     let left: Vec<String> = crate::the_background_commit_helper::landing_commits::owed_index_repair::exclude_what_a_landed_commit_left(
         &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
@@ -2288,9 +2293,9 @@ fn an_unreadable_record_leaves_the_landed_deletion_out_and_says_why() {
     )
     .expect("no read");
     let (found, unreadable): (
-        Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed>,
+        Vec<crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed>,
         usize,
-    ) = crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_and_unreadable(
+    ) = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_and_unreadable(
         world.repo.join(".git").as_path(),
     );
     assert!(found.is_empty(), "nothing can be read of it");
@@ -2393,13 +2398,14 @@ fn a_record_of_another_index_names_no_path_of_this_one() {
     let world: World = world("service-land-owed-other-index-names");
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
     land_with_failed_index(&world, 1, &[landed]);
-    let mut records: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
-            world.repo.join(".git").as_path(),
-        );
+    let mut records: Vec<
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed,
+    > = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
+        world.repo.join(".git").as_path(),
+    );
     assert_eq!(records.len(), 1);
     records[0].index = world.root.join("other.index");
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&records[0])
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&records[0])
         .expect("the record names another index");
     // The live index moves without this commit: the moved comparison runs, and the record is the only one that names one.txt.
     let capture: PathBuf = world.root.join("capture.index");
@@ -2433,15 +2439,16 @@ fn a_record_of_a_checkout_that_is_not_there_names_no_path_of_this_index() {
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
     land_with_failed_index(&world, 1, &[landed]);
     let path: PathBuf = owed_of(&world, 1);
-    let mut records: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
-            world.repo.join(".git").as_path(),
-        );
+    let mut records: Vec<
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed,
+    > = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
+        world.repo.join(".git").as_path(),
+    );
     assert_eq!(records.len(), 1);
     let gone: PathBuf = world.root.join("a-checkout-that-moved");
     records[0].repository = gone.clone();
     records[0].index = gone.join(".git").join("index");
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&records[0])
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&records[0])
         .expect("the record names a checkout that is gone");
     let before: Vec<u8> = std::fs::read(path.as_path()).expect("the record");
     let index_before: Vec<u8> = std::fs::read(real_index_of(&world)).expect("the live index");
@@ -2734,10 +2741,11 @@ fn a_batch_that_waits_for_the_index_lock_owes_nothing_yet() {
         base,
         "the batch has not landed while it waits"
     );
-    let owed: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
-            world.repo.join(".git").as_path(),
-        );
+    let owed: Vec<
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed,
+    > = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
+        world.repo.join(".git").as_path(),
+    );
     assert!(
         owed.is_empty(),
         "a batch that has not landed owes nothing, so nothing of it is read: {owed:?}"
@@ -2778,7 +2786,7 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("owed-record-named-pipe");
     let git_dir: PathBuf = root.join(".git");
     let directory: PathBuf =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of(git_dir.as_path());
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::directory_of(git_dir.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the owed folder");
     let record: PathBuf = directory.join("1.owed");
     crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
@@ -2789,7 +2797,7 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
     let inside: PathBuf = git_dir.clone();
     let answered =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
-            return crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_and_unreadable(
+            return crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_and_unreadable(
                 inside.as_path(),
             );
         });
@@ -2853,7 +2861,7 @@ fn a_landed_correction_reaches_the_worktree_and_leaves_no_path_behind() {
         "the index holds the landed entry: {index_entry}"
     );
     assert!(
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::records_of(
             world.repo.join(".git").as_path()
         )
         .is_empty(),

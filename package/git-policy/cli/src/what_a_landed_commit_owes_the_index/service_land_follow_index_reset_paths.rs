@@ -17,7 +17,7 @@
 //! const input = pathspecInput(derivedNames(git, repository, old, new)); // :(top,literal)<path> per name, NUL-separated
 //! ```
 
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_git_questions::{
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::{
     classify,
     run,
     run_awaiting,
@@ -74,12 +74,12 @@ fn is_not_empty_name(name: &&[u8]) -> bool {
 /// ```ts
 /// const topLiteralSpec = (path: string) => `:(top,literal)${path}`;
 /// ```
-pub(super) fn top_literal_spec(path: &String) -> String {
+pub(crate) fn top_literal_spec(path: &String) -> String {
     return format!(":(top,literal){path}");
 }
 
 /// The standard input of `reset --pathspec-from-file=- --pathspec-file-nul` for a list of NUL-separated names.
-pub(super) fn pathspec_input(names: &[u8]) -> Vec<u8> {
+pub(crate) fn pathspec_input(names: &[u8]) -> Vec<u8> {
     let mut input: Vec<u8> = Vec::new();
     for name in names.split(is_zero_byte).filter(is_not_empty_name) {
         input.extend(literal(name));

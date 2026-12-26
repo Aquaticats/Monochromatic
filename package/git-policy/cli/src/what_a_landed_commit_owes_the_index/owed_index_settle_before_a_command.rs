@@ -15,17 +15,17 @@
 //! updateTheWorktreeAfterALanding(git, repository, intent);
 //! ```
 
-use crate::the_background_commit_helper::landing_commits::owed_index_entries::Entry;
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_paths::derived_names;
-use crate::the_background_commit_helper::landing_commits::owed_index_entries::names_in;
-use crate::the_background_commit_helper::landing_commits::owed_index_entries::tree_entries;
-use crate::the_background_commit_helper::landing_commits::owed_index_entries::index_entries;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::{
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::Entry;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_in;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::index_entries;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::{
     Owed,
     records_and_unreadable,
 };
-use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::reset_entries;
-use crate::the_background_commit_helper::landing_commits::owed_index_update::settle;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::reset_entries;
+use crate::what_a_landed_commit_owes_the_index::owed_index_update::settle;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
@@ -34,7 +34,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitRequest,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::identity_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::identity_of;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::replace_worktree_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
 use std::path::{
@@ -92,14 +92,18 @@ fn update_correction_debt(
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Ok(false);
     }
-    let current: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(location.as_path(), crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::MAX_FIXED_BYTES as u64)
+    let current: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(location.as_path(), crate::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES as u64)
         .map_err(|error| format!("{} cannot be read: {error}", location.display()))?;
     let format = if debt.before_oid.len() == 64 {
         crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
     } else {
         crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
     };
-    let digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(current.as_slice(), format);
+    let digest: Vec<u8> =
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::blob_name::blob_name(
+            current.as_slice(),
+            format,
+        );
     let current_oid: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
     if current_oid == debt.after_oid {
         return Ok(true);

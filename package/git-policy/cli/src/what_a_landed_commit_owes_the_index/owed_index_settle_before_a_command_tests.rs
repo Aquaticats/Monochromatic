@@ -63,13 +63,9 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
             after_oid,
         }],
     };
+    assert!(crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&first).is_some());
     assert!(
-        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&first)
-            .is_some()
-    );
-    assert!(
-        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&second)
-            .is_some()
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&second).is_some()
     );
     let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let answer: Result<usize, String> = settle_owed_index_updates(
@@ -83,8 +79,22 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
         reason.contains("batch 1") && !reason.contains("batch 2"),
         "names the first record alone: {reason}"
     );
-    assert!(crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(git_dir.as_path(), 1).exists(), "the first record stays");
-    assert!(!crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(git_dir.as_path(), 2).exists(), "the second record is settled");
+    assert!(
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+            git_dir.as_path(),
+            1
+        )
+        .exists(),
+        "the first record stays"
+    );
+    assert!(
+        !crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+            git_dir.as_path(),
+            2
+        )
+        .exists(),
+        "the second record is settled"
+    );
     assert_eq!(
         std::fs::read(repo.join("b.txt")).expect("b file"),
         b"after\n",

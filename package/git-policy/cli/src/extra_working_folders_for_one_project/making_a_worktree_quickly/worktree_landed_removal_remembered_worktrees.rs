@@ -25,10 +25,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     OutcomeOfOne,
     record_examined,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::tip_of_branch;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::{
     a_branch_builds_on_tip,
     finished_branches,
-    tip_of_branch,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,

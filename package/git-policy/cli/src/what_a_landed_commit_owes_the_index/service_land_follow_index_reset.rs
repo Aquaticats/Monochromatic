@@ -19,15 +19,15 @@
 //! ```ts
 //! await resetEntriesAwaiting(git, repository, index, newCommit, names);
 //! ```
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_git_questions::classify;
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_paths::derived_names;
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_paths::derived_names_awaiting;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::classify;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_awaiting;
 
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_git_questions::{
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::{
     run,
     run_awaiting,
 };
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_paths::{
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::{
     pathspec_input,
     top_literal_spec,
 };
@@ -56,7 +56,7 @@ pub enum IndexPaths<'a> {
 }
 
 /// One try of the index update.
-pub(super) fn reset_once(
+pub(crate) fn reset_once(
     git: &GitContext,
     repository: &Path,
     new: &str,
@@ -72,7 +72,7 @@ pub(super) fn reset_once(
 
 /// One try of the index update,
 /// with its Git child awaited on the runtime.
-pub(super) async fn reset_once_awaiting(
+pub(crate) async fn reset_once_awaiting(
     git: &GitContext,
     repository: &Path,
     new: &str,

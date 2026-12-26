@@ -189,6 +189,11 @@
 //!   and the one request of the commit service.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
+//! - `sweeping_the_cut_off_adds_with_nothing_left.rs`:
+//!   what sweeps the records of cut-off adds whose clone,
+//!   snapshot,
+//!   registration,
+//!   mount and folder are all gone.
 //! - `unfinished_add_attempts.rs`:
 //!   the commit service's one try to settle each unfinished add.
 //!
@@ -196,6 +201,7 @@
 //! ```ts
 //! const finished = runAZfsAdd(realGit, args, overlay, facts); // null: the ordinary add
 //! ```
+
 /// The fill's order.
 pub mod add_fill;
 

@@ -71,10 +71,6 @@
 //!   the config read,
 //!   then `git maintenance run --auto`.
 //!
-//! - `owed_index_entries.rs`:
-//!   how the repair reads one entry of a tree or an index,
-//!   and the listings it compares.
-//!
 //! - `owed_index_repair_the_entries_it_reads.rs`:
 //!   what the repair reads about one path:
 //!   the entries in which the commit's own index differs from the live index,
@@ -133,18 +129,6 @@
 //! - `index_stat_refreshed_before_the_lock.rs`:
 //!   the stat data of the entries whose files moved under the live index,
 //!   learned before the landing takes the index lock and put into the index it installs.
-//!
-//! - `service_land_follow_index_reset_git_questions.rs`:
-//!   how one step of the index reset asks Git,
-//!   on a thread and on the runtime,
-//!   and what answer it stands for.
-//!
-//! - `service_land_follow_index_reset_paths.rs`:
-//!   the paths a reset installs,
-//!   as the bytes `git reset` reads them:
-//!   a pathspec that names one path from the top of the worktree,
-//!   a NUL-separated list of them,
-//!   and the names that differ between two commits.
 //!
 //! - `service_land_kept_commit.rs`:
 //!   the commit of a batch a recovery drops,
@@ -283,18 +267,9 @@
 //!   starts making the markers of the two batches after it,
 //!   and cleans up when the lock is refused.
 //!
-//! - `the_record_of_an_owed_index_update.rs`:
-//!   the index update one landed batch still owes:
-//!   its shape,
-//!   how a batch's intent becomes one,
-//!   and the records a Git directory holds.
-//!
 //! - `owed_index_record_report.rs`:
 //!   the lines `doctor` prints for those records,
 //!   and why they are written here rather than beside the report.
-//!
-//! - `service_land_follow_index_reset.rs`:
-//!   the answers service land follow index reset holds.
 //!
 //! - `owed_index_repair_the_commit_index_writes.rs`:
 //!   the writes the repair makes to the commit's own index.
@@ -302,12 +277,9 @@
 //! - `owed_index_repair.rs`:
 //!   the repair that repeats a landed batch's owed index update for the entries the landing left.
 //!
-//! - `owed_index_update.rs`:
-//!   the record of an index update a landed batch owes,
-//!   and the settlement of one whose named index file is gone and whose landing the branch already holds.
-//!
-//! - `owed_index_settle_before_a_command.rs`:
-//!   settles the worktree and index bytes a landed batch still owes before a later command reads them.
+//! - `owed_index_exclude_or_stop.rs`:
+//!   what a commit does about a landed batch's owed index update,
+//!   and the stop when the repair cannot be made.
 //!
 //! - `index_reset_file_names_and_checksums.rs`:
 //!   in-process index update:
@@ -618,18 +590,6 @@ pub mod index_stat_refreshed_before_the_lock;
 
 pub mod service_land_follow;
 
-/// How one step of the index reset asks Git,
-/// on a thread and on the runtime,
-/// and what answer it stands for.
-pub mod service_land_follow_index_reset_git_questions;
-
-/// The paths a reset installs,
-/// as the bytes `git reset` reads them:
-/// a pathspec that names one path from the top of the worktree,
-/// a NUL-separated list of them,
-/// and the names that differ between two commits.
-pub mod service_land_follow_index_reset_paths;
-
 /// What a landing does when its branch write is refused while the branch is still where the batch found it:
 /// the reference locks that stand,
 /// the bounded wait for a live holder,
@@ -639,16 +599,9 @@ pub mod service_land_reference_lock;
 /// The copy the service keeps of the conclusion state a landed commit removes.
 pub mod conclusion_state_copy;
 
-/// The index update one landed batch still owes:
-/// its shape,
-/// and how a batch's intent becomes one.
-pub mod the_record_of_an_owed_index_update;
-
-/// The record of an index update a landed batch owes.
-pub mod owed_index_update;
-
-/// Settles the worktree and index bytes a landed batch still owes before a later command reads them.
-pub mod owed_index_settle_before_a_command;
+/// What a commit does about a landed batch's owed index update,
+/// and the stop when its repair cannot be made.
+pub mod owed_index_exclude_or_stop;
 
 /// The lines `doctor` prints for the owed index records a worktree's Git directory holds,
 /// and what each record's own paths say about whether it can still be settled.
@@ -664,10 +617,6 @@ pub mod owed_index_repair_the_commit_index_writes;
 
 /// The repair that repeats a landed batch's owed index update for the entries the landing left.
 pub mod owed_index_repair;
-
-/// How the repair reads one entry of a tree or an index,
-/// and the listings it compares.
-pub mod owed_index_entries;
 
 pub mod service_land_start;
 

@@ -194,7 +194,7 @@ fn a_commit_whose_client_is_gone_is_not_made() {
         "no batch is left open"
     );
     assert!(
-        !crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
+        !crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
             world.repo.join(".git").as_path(),
             1
         )
@@ -247,7 +247,7 @@ fn a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_mad
         "the batch the wait took is given back"
     );
     assert!(
-        !crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
+        !crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
             world.repo.join(".git").as_path(),
             1
         )
