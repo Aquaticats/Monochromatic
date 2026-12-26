@@ -35,11 +35,11 @@ import {
   TRASH_TRACK_SECOND,
 } from './steps.ts';
 import {
-  emptySteps,
   licensesSteps,
   mainDeviceSteps,
   mediaCardSteps,
   playerAndSearchSteps,
+  playerSearchAndDeckOpenedSteps,
   templateNoneSteps,
   trashSteps,
 } from './steps-views.ts';
@@ -130,6 +130,39 @@ const SCHEMES_OF_THE_GALLERY = [
 ] as const;
 
 /**
+ The order the brief names for other-setup sessions: the setups whose screens changed most first.
+ */
+const OTHER_SETUP_ORDER: readonly AndroidSetupName[] = [
+  'fold-inner',
+  'fold-tabletop',
+  'phone-360',
+  'phone-landscape',
+];
+
+/**
+ Rank that `Array.prototype.indexOf` returns when the setup has no table entry.
+ */
+const MISSING_SETUP_RANK = -1;
+
+/**
+ Rank of a setup in the other-setup session order; setups outside the list sort after it.
+
+ @param setup - setup name to rank
+
+ @returns position in the retake order
+ */
+function setupOrderRank(setup: AndroidSetupName,): number {
+  /**
+   Position of the setup in the retake order, or the missing rank when it has no entry.
+   */
+  const rank = OTHER_SETUP_ORDER.indexOf(setup,);
+  if (rank === MISSING_SETUP_RANK)
+    return OTHER_SETUP_ORDER.length;
+  return rank;
+}
+
+
+/**
  Every session the Android capture runs, in order per device: the main device's every view in both schemes, then the
  player and Search on each other setup, then the two trash sessions, then the main device's two library states.
 
@@ -140,18 +173,15 @@ const SCHEMES_OF_THE_GALLERY = [
  session before them needs the pushed gallery library.
  */
 export const ANDROID_SESSIONS: readonly AndroidSession[] = [
-  ...SCHEMES_OF_THE_GALLERY.map(function mainDeviceOf(scheme,) {
-    return session({
-      label: `${MAIN_DEVICE_SETUP}-${scheme}`,
-      setup: MAIN_DEVICE_SETUP,
-      scheme,
-      library: 'gallery',
-      steps: mainDeviceSteps(),
-    },);
-  },),
   ...ANDROID_SETUPS.filter(function isAnOtherSetup(setup,): boolean {
     return setup !== MAIN_DEVICE_SETUP;
   },)
+    .toSorted(function bySetupOrder(
+      first,
+      second,
+    ): number {
+      return setupOrderRank(first,) - setupOrderRank(second,);
+    },)
     .flatMap(function ofSetup(setup,) {
       return SCHEMES_OF_THE_GALLERY.map(function ofScheme(scheme,) {
         return session({
@@ -164,10 +194,21 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
               ...playerAndSearchSteps(),
               ...licensesSteps(true,),
             ]
-            : playerAndSearchSteps(),
+            : setup === 'phone-landscape'
+              ? playerSearchAndDeckOpenedSteps()
+              : playerAndSearchSteps(),
         },);
       },);
     },),
+  ...SCHEMES_OF_THE_GALLERY.map(function mainDeviceOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: mainDeviceSteps(),
+    },);
+  },),
   ...SCHEMES_OF_THE_GALLERY.map(function modeOf(scheme,) {
     return session({
       label: `${MAIN_DEVICE_SETUP}-mode-${scheme}`,
@@ -182,14 +223,12 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
       ],
     },);
   },),
-  ...SCHEMES_OF_THE_GALLERY.map(function cardsOf(scheme,) {
-    return session({
-      label: `${MAIN_DEVICE_SETUP}-cards-${scheme}`,
-      setup: MAIN_DEVICE_SETUP,
-      scheme,
-      library: 'gallery',
-      steps: mediaCardSteps(),
-    },);
+  session({
+    label: `${MAIN_DEVICE_SETUP}-cards`,
+    setup: MAIN_DEVICE_SETUP,
+    scheme: 'light',
+    library: 'gallery',
+    steps: mediaCardSteps(),
   },),
   ...SCHEMES_OF_THE_GALLERY.map(function trashOf(scheme,) {
     return session({
@@ -215,15 +254,6 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
       scheme,
       library: 'loose',
       steps: templateNoneSteps(),
-    },);
-  },),
-  ...SCHEMES_OF_THE_GALLERY.map(function emptyOf(scheme,) {
-    return session({
-      label: `${MAIN_DEVICE_SETUP}-empty-${scheme}`,
-      setup: MAIN_DEVICE_SETUP,
-      scheme,
-      library: 'none',
-      steps: emptySteps(),
     },);
   },),
 ];

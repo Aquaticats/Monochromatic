@@ -524,9 +524,7 @@ fn replacing_paths_matches_a_fresh_index_on_a_generated_library() {
     let mut rng: Rng = Rng(0x5EED_1200_0000_0001);
     let count: usize = if cfg!(debug_assertions) { 120 } else { 300 };
     // Generate each track's relative path first so both libraries share the same names.
-    let relative_names: Vec<String> = (0..count)
-        .map(|_| return random_name(&mut rng))
-        .collect();
+    let relative_names: Vec<String> = (0..count).map(|_| return random_name(&mut rng)).collect();
     // Give every old path a distinct `Music/<position>/` prefix, so old and new path orders differ.
     let raw_names: Vec<String> = relative_names
         .iter()
@@ -539,12 +537,19 @@ fn replacing_paths_matches_a_fresh_index_on_a_generated_library() {
     // Warm the old single-character cache before swapping so stale answers would show.
     for character in ["a", "e", "c", "l", "1", "é"] {
         let warmed: SearchState = swapped.search(character);
-        assert_ne!(warmed, SearchState::Unavailable, "warming {character} answers from the index");
+        assert_ne!(
+            warmed,
+            SearchState::Unavailable,
+            "warming {character} answers from the index"
+        );
     }
     // Prepare the replacement off the index and apply it; every title survives the prefix strip.
     let replacement: Option<PathReplacement> = swapped.prepare_replacement(&relative_names);
     let prepared: PathReplacement = replacement.expect("stripping the prefix keeps every title");
-    assert!(swapped.apply_replacement(prepared), "the prepared replacement applies");
+    assert!(
+        swapped.apply_replacement(prepared),
+        "the prepared replacement applies"
+    );
     // Every display path must be the new relative name.
     for (position, name) in relative_names.iter().enumerate() {
         assert_eq!(swapped.path(position), name.as_str(), "path {position}");
@@ -645,8 +650,7 @@ fn replacing_paths_updates_folders_and_parent_context() {
 #[test]
 fn a_replacement_with_a_different_path_count_is_refused() {
     // Start from a two-track library whose old folder table has only `Music`.
-    let index: SearchIndex =
-        index_of(&strings(&["Music/Rock/song.flac", "Music/Pop/tune.flac"]));
+    let index: SearchIndex = index_of(&strings(&["Music/Rock/song.flac", "Music/Pop/tune.flac"]));
     // One path is too few for two tracks.
     let too_short: Vec<String> = strings(&["Rock/song.flac"]);
     assert!(
@@ -683,8 +687,7 @@ fn a_replacement_with_a_different_path_count_is_refused() {
 #[test]
 fn a_replacement_that_changes_a_title_is_refused() {
     // The first path's file name is empty, so the new path `Unfiled` would change its title.
-    let index: SearchIndex =
-        index_of(&strings(&["Music/Unfiled/", "Music/a/b.flac"]));
+    let index: SearchIndex = index_of(&strings(&["Music/Unfiled/", "Music/a/b.flac"]));
     let changed_title: Vec<String> = strings(&["Unfiled", "a/b.flac"]);
     assert!(
         index.prepare_replacement(&changed_title).is_none(),
@@ -761,7 +764,8 @@ fn replacing_paths_on_an_empty_index_is_accepted() {
     let mut index: SearchIndex = SearchIndex::new(5);
     let no_paths: Vec<String> = Vec::new();
     let replacement: Option<PathReplacement> = index.prepare_replacement(&no_paths);
-    let prepared: PathReplacement = replacement.expect("an empty library accepts an empty replacement");
+    let prepared: PathReplacement =
+        replacement.expect("an empty library accepts an empty replacement");
     assert!(index.apply_replacement(prepared), "the empty swap applies");
     assert_eq!(index.track_count(), 0);
     assert_eq!(index.path(0), "");

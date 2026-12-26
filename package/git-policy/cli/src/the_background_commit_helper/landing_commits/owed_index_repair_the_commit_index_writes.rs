@@ -14,6 +14,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+// Copies bytes by reading and writing so no block clone waits for a write round.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 use crate::the_background_commit_helper::landing_commits::owed_index_entries::{
     Entry,
     head_entries,
@@ -50,13 +52,13 @@ pub(super) fn set_to_head_with(
         return Ok(());
     }
     let kept: PathBuf = index.with_extension("before-head");
-    if let Err(error) = std::fs::copy(index, kept.as_path()) {
+    if let Err(error) = copy_file_bytes_by_reading_and_writing(index, kept.as_path()) {
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
         return Err(FailureCode::Unavailable);
     }
     let restored: Result<(), FailureCode> = set_to_head_unchecked(git, repository, index, paths);
     if restored.is_err()
-        && let Err(error) = std::fs::copy(kept.as_path(), index)
+        && let Err(error) = copy_file_bytes_by_reading_and_writing(kept.as_path(), index)
     {
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "servicePrepare",

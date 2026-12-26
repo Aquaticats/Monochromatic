@@ -358,6 +358,11 @@ export const defaultAssetTemplates: readonly string[] = [
 ];
 
 /**
+ Asset a GitHub release that holds the crate's source package is expected to hold.
+ */
+export const sourcePackageAssetTemplate: string = `${crateNamePlaceholder}-${versionPlaceholder}.crate`;
+
+/**
  Base of the crates.io API address of one crate.
  */
 export const cratesIoApiBase = 'https://crates.io/api/v1/crates';
@@ -367,6 +372,12 @@ export const cratesIoApiBase = 'https://crates.io/api/v1/crates';
  the cheapest way to learn whether a version can still be published.
  */
 export const cratesIoIndexBase = 'https://index.crates.io';
+
+/**
+ What curl's message says when the index holds no file for a crate, which is how it answers about a crate that never went
+ to crates.io.
+ */
+export const indexMissingAnswer = 'error: 404';
 
 /**
  Fewest hexadecimal characters accepted as a commit hash, the length Git itself abbreviates to.
@@ -379,6 +390,61 @@ export const minimumShaLength = 7;
 export const maximumShaLength = 40;
 
 //endregion Publish check defaults
+
+//region Yanking the older versions of a released crate
+
+/**
+ Name cargo knows crates.io by.
+ */
+export const cratesIoRegistryName = 'crates-io';
+
+/**
+ Looks at the crates.io index for the released version before the yank gives up. The index may be kept ten minutes by the
+ cache in front of it (`cache-control: public,max-age=600`, read 2026-12-25), which this many looks cover at the default
+ poll interval.
+ */
+export const indexLooks = 11;
+
+/**
+ What `cargo yank` prints when crates.io refuses a yank because the account made too many: the first for the answer of
+ crates.io itself, the second for the empty one of the cache in front of it. Both are the texts of cargo's
+ `crates/crates-io/lib.rs`, read 2026-12-25.
+ */
+export const yankLimitMarkers: readonly string[] = [
+  '(status 429 ',
+  'got 429',
+];
+
+/**
+ Words of that answer that stand before the time from which crates.io takes a yank again
+ (`src/util/errors/json.rs` of `rust-lang/crates.io`, read 2026-12-25).
+ */
+export const yankLimitTimeStart = 'Please try again after ';
+
+/**
+ Words of that answer that stand after the time.
+ */
+export const yankLimitTimeEnd = ' and see ';
+
+/**
+ Seconds after which crates.io gives an account back one yank once it used up its burst of a hundred
+ (`LimitedAction::YankUnyank` in `src/rate_limiter.rs` of `rust-lang/crates.io`, read 2026-12-25).
+ */
+export const secondsPerYank = 60;
+
+/**
+ Seconds waited past the time crates.io names, whose clock is not this computer's.
+ */
+export const yankWaitMarginSeconds = 5;
+
+/**
+ Most seconds the yanks of one release wait for crates.io altogether. The largest number of versions one crate had left
+ to yank was 40 (`monochromatic-git-policy-cli`, read on 2026-11-04), which takes 40 minutes at one a minute; the two
+ hours the yanks of that day were given cover it with the burst used up by other work.
+ */
+export const yankWaitLimitSeconds = 7_200;
+
+//endregion Yanking the older versions of a released crate
 
 //region Publish workflow detection
 
@@ -689,6 +755,22 @@ export const gzipArchiveExtension = '.tar.gz';
  Extension of an archive for Windows.
  */
 export const zipArchiveExtension = '.zip';
+
+/**
+ Extension of a crate's source package, the archive `cargo package` makes: a gzipped tar file with one folder in it,
+ `<crate>-<version>`.
+ */
+export const sourcePackageExtension = '.crate';
+
+/**
+ What stands for the target of a source package in the matrix of the build job, whose jobs and artifacts are named by it.
+ */
+export const sourcePackageTarget = 'source';
+
+/**
+ Runner that packs a source package. The package is the same from every machine, so the default one makes it.
+ */
+export const sourcePackageRunner = 'ubuntu-latest';
 
 /**
  What joins a crate name and a version into the name of its release tag, `<crate>-v<version>`.

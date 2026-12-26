@@ -8,16 +8,16 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::linux::dbus_step_bound::{
-    step,
     METHOD_TIMEOUT,
+    step,
 };
 use crate::linux::freedesktop::{
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH,
 };
+use crate::linux::poster::Poster;
 use crate::linux::private_bus::PrivateBus;
 use crate::linux::progress::ProgressNotification;
-use crate::linux::poster::Poster;
 use crate::what_every_system_shares::body_clicks::hear_body_clicks;
 use crate::what_every_system_shares::notice::{
     AfterPress,
@@ -102,10 +102,17 @@ fn a_click_on_a_notification_without_buttons_is_heard() {
     });
     let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
-    let shown = poster(&bus).post(&notice(Vec::new()), None).expect("posted");
-    assert_eq!(calls.lock().expect("not poisoned")[0].actions, vec!["default", "Open"]);
+    let shown = poster(&bus)
+        .post(&notice(Vec::new()), None)
+        .expect("posted");
+    assert_eq!(
+        calls.lock().expect("not poisoned")[0].actions,
+        vec!["default", "Open"]
+    );
     invoke(&service, shown.id(), "default");
-    clicks.recv_timeout(METHOD_TIMEOUT).expect("the click is heard");
+    clicks
+        .recv_timeout(METHOD_TIMEOUT)
+        .expect("the click is heard");
 }
 
 /// A click on the body presses no button,
@@ -132,7 +139,9 @@ fn a_click_on_the_body_presses_no_button() {
         )
         .expect("posted");
     invoke(&service, shown.id(), "default");
-    clicks.recv_timeout(METHOD_TIMEOUT).expect("the click is heard");
+    clicks
+        .recv_timeout(METHOD_TIMEOUT)
+        .expect("the click is heard");
     assert!(presses.try_recv().is_err(), "the click pressed no button");
 }
 
@@ -151,8 +160,11 @@ fn look() -> ProgressLook {
 /// An indicator on the private bus,
 /// with the channel its signals arrive on.
 fn indicator(
-    bus: &PrivateBus,
-) -> (ProgressNotification, mpsc::Receiver<crate::linux::progress::ProgressSignal>) {
+    bus: &PrivateBus
+) -> (
+    ProgressNotification,
+    mpsc::Receiver<crate::linux::progress::ProgressSignal>,
+) {
     let (sender, signals) = mpsc::channel();
     let address = bus.address.clone();
     let shown = ProgressNotification::on_bus(
@@ -194,9 +206,13 @@ fn a_click_on_the_progress_notification_is_heard_and_pauses_nothing() {
         vec!["pause", "Pause", "default", "Open"]
     );
     invoke(&service, 1, "default");
-    let signal = signals.recv_timeout(METHOD_TIMEOUT).expect("the signal arrives");
+    let signal = signals
+        .recv_timeout(METHOD_TIMEOUT)
+        .expect("the signal arrives");
     assert_eq!(shown.read(&signal), None);
-    clicks.recv_timeout(METHOD_TIMEOUT).expect("the click is heard");
+    clicks
+        .recv_timeout(METHOD_TIMEOUT)
+        .expect("the click is heard");
 }
 
 /// A failed job is withdrawn and says why in a notification of its own;
@@ -217,7 +233,11 @@ fn a_failed_job_without_a_job_view_says_why() {
     assert_eq!(*closed.lock().expect("not poisoned"), vec![1, 2]);
     assert_eq!(seen.len(), 3);
     assert_eq!(
-        (seen[2].replaces_id, seen[2].summary.as_str(), seen[2].body.as_str()),
+        (
+            seen[2].replaces_id,
+            seen[2].summary.as_str(),
+            seen[2].body.as_str()
+        ),
         (0, "Counting", "The disk is gone.")
     );
 }

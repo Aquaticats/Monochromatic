@@ -318,7 +318,9 @@ fn reads_return_while_the_writer_is_midway_through_a_long_fill() {
         // ```ts
         // atMiddleTx.send(undefined);
         // ```
-        at_middle_tx.send(()).expect("signal writer reached the middle");
+        at_middle_tx
+            .send(())
+            .expect("signal writer reached the middle");
         // What:     Block until the main thread releases the writer after the mid-fill read.
         // Why:      This keeps the writer inside the long fill while another thread reads.
         //
@@ -326,7 +328,9 @@ fn reads_return_while_the_writer_is_midway_through_a_long_fill() {
         // ```ts
         // await continueRx.receive();
         // ```
-        continue_rx.recv().expect("wait for the reader's mid-fill check");
+        continue_rx
+            .recv()
+            .expect("wait for the reader's mid-fill check");
         // What:     Record the remaining keys in the second slice.
         // Why:      The final check proves the fill finished after the mid-fill read.
         //
@@ -1321,20 +1325,7 @@ fn unity_and_tiny_positive_gains_round_trip_exactly() {
     // ```ts
     // const gains = [[1, 1.0], [2, f32FromBits(1)], [3, f32MinPositive]];
     // ```
-    let gains: [(usize, f32); 3] = [
-        (
-            1,
-            1.0,
-        ),
-        (
-            2,
-            f32::from_bits(1),
-        ),
-        (
-            3,
-            f32::MIN_POSITIVE,
-        ),
-    ];
+    let gains: [(usize, f32); 3] = [(1, 1.0), (2, f32::from_bits(1)), (3, f32::MIN_POSITIVE)];
     // What:     Walk each index and gain pair, store it, and read it back.
     // Why:      The test checks every value's exact bit pattern through the public reader.
     //
@@ -1620,7 +1611,10 @@ fn built_table_holds_only_the_reserved_bytes_per_track() {
     // ```ts
     // expect(held).toBeLessThanOrEqual(reserved);
     // ```
-    assert!(held <= reserved, "held {held} bytes exceeds reserved {reserved} bytes");
+    assert!(
+        held <= reserved,
+        "held {held} bytes exceeds reserved {reserved} bytes"
+    );
     // What:     Print the measured figure so a reader can quote the bytes per track.
     // Why:      The cache budget comment cites this measured size beside the share.
     //
@@ -1702,7 +1696,10 @@ fn adding_one_measurement_shares_every_unaffected_part() {
     // ```ts
     // expect(before.parts.length).toBeGreaterThan(1);
     // ```
-    assert!(before.parts.len() >= 2, "the fill must build at least two parts");
+    assert!(
+        before.parts.len() >= 2,
+        "the fill must build at least two parts"
+    );
     // What:     Insert key zero, which sorts before all filled keys and lands in the first part.
     // Why:      This is one new measurement that must copy only the affected part.
     //
@@ -2202,10 +2199,7 @@ fn a_startable_key_in_a_batch_evicts_a_non_startable_entry() {
     // ```ts
     // table.recordBatch([[key(6), 0.6], [key(5), 0.5]]);
     // ```
-    let batch: [(TrackGainKey, f32); 2] = [
-        (key_for_index(6), 0.6),
-        (key_for_index(5), 0.5),
-    ];
+    let batch: [(TrackGainKey, f32); 2] = [(key_for_index(6), 0.6), (key_for_index(5), 0.5)];
     // What:     Apply the two-entry batch in one write.
     // Why:      The startable key must still enter after the skipped non-startable key.
     //
@@ -2397,11 +2391,7 @@ fn a_batch_at_the_bound_keeps_startable_tracks_and_stops_non_startable_churn() {
     // ```ts
     // table.setStartableKeys([keyForIndex(1), keyForIndex(3), keyForIndex(10)]);
     // ```
-    table.set_startable_keys(&[
-        key_for_index(1),
-        key_for_index(3),
-        key_for_index(10),
-    ]);
+    table.set_startable_keys(&[key_for_index(1), key_for_index(3), key_for_index(10)]);
     // What:     Send a non-startable key nine and a startable key ten in one batch.
     // Why:      Key nine stops adding, while key ten evicts the first non-startable entry two.
     //
@@ -2409,10 +2399,7 @@ fn a_batch_at_the_bound_keeps_startable_tracks_and_stops_non_startable_churn() {
     // ```ts
     // table.recordBatch([[key(9), 0.9], [key(10), 1.0]]);
     // ```
-    let mixed_batch: [(TrackGainKey, f32); 2] = [
-        (key_for_index(9), 0.9),
-        (key_for_index(10), 1.0),
-    ];
+    let mixed_batch: [(TrackGainKey, f32); 2] = [(key_for_index(9), 0.9), (key_for_index(10), 1.0)];
     // What:     Apply the mixed batch in one write.
     // Why:      This checks the startable arrival still wins a non-startable slot.
     //
@@ -2557,10 +2544,7 @@ fn a_batch_replaces_existing_gains_and_an_empty_batch_changes_nothing() {
     // ```ts
     // table.recordBatch([[key, 0.25], [keyForIndex(2), 0.75]]);
     // ```
-    let batch: [(TrackGainKey, f32); 2] = [
-        (key, 0.25),
-        (key_for_index(2), 0.75),
-    ];
+    let batch: [(TrackGainKey, f32); 2] = [(key, 0.25), (key_for_index(2), 0.75)];
     // What:     Apply the two-pair batch.
     // Why:      The existing key is replaced and the absent key enters.
     //

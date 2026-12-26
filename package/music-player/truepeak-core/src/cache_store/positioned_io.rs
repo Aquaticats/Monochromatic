@@ -1,15 +1,15 @@
 //! Positioned file reads and directory fsync shared by the segment store (behind `service`).
 
+/// Import filesystem access for directory sync.
+use std::fs;
+/// Import I/O result and error types.
+use std::io;
 /// Import the positioned read extension on Unix targets.
 #[cfg(unix)]
 use std::os::unix::fs::FileExt;
 /// Import the positioned read extension on Windows targets.
 #[cfg(windows)]
 use std::os::windows::fs::FileExt;
-/// Import filesystem access for directory sync.
-use std::fs;
-/// Import I/O result and error types.
-use std::io;
 /// Import the path type used by directory sync.
 use std::path::Path;
 

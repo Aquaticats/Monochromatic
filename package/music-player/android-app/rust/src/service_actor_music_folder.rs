@@ -51,7 +51,8 @@ impl ActorState {
         uris: &[String],
     ) {
         for uri in uris {
-            self.gain_ranking.forget(&mut self.gain_table, track_gain_key(uri));
+            self.gain_ranking
+                .forget(&mut self.gain_table, track_gain_key(uri));
         }
     }
 }

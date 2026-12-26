@@ -141,16 +141,17 @@ use crate::sweep_report::{
 use std::sync::Arc;
 
 /// What:
-///      `use crate::sound_output::SoundOutput;`.
-///  What the controller asks of an output.
+///      `use monochromatic_sound_engine::SoundOutput;`.
+///  What the controller asks of an output,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `output` field and `new`'s parameter name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { SoundOutput } from "./sound_output";
+/// import type { SoundOutput } from "monochromatic-sound-engine";
 /// ```
-use crate::sound_output::SoundOutput;
+use monochromatic_sound_engine::SoundOutput;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -185,16 +186,17 @@ use crate::peak_swap::{
 use truepeak_core::LateGainChange;
 
 /// What:
-///      `use crate::playback_clock::PlaybackClock;`.
-///  The audible-position counters.
+///      `use monochromatic_sound_engine::PlaybackClock;`.
+///  The audible-position counters,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `clock` field and `Controller::new` name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlaybackClock } from "./playbackClock";
+/// import { PlaybackClock } from "monochromatic-sound-engine";
 /// ```
-use crate::playback_clock::PlaybackClock;
+use monochromatic_sound_engine::PlaybackClock;
 
 /// What:
 ///      `use crate::controller_audio::StagedTrack;`.
@@ -250,21 +252,17 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) on_update: Box<dyn Fn(Update) + Send>,
     /// What:
-    ///      `output: Option<Output>`.
-    ///  The PipeWire output,
-    ///  or `None` in silent mode.
+    ///      `keeper: OutputKeeper`.
+    ///  The sound output and the state to open it again,
+    ///  from the sound engine crate (`package/sound-engine/core-rust/src/output_keeper.rs`).
     /// Why:
-    ///       Reconfigured per track;
-    ///  absent if audio init failed.
+    ///       The controller reads the output through the keeper and asks it to reopen it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// output: Output | null;
+    /// keeper: OutputKeeper;
     /// ```
-    pub(crate) output: Option<Box<dyn SoundOutput>>,
-
-    /// What it takes to open an output again (`controller_lost_output.rs`).
-    pub(crate) keeper: crate::controller_lost_output::OutputKeeper,
+    pub(crate) keeper: monochromatic_sound_engine::OutputKeeper,
     /// What:
     ///      `queue: Queue`.
     ///  The play-queue model.
@@ -677,14 +675,13 @@ impl Controller {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { onUpdate, output, queue: new Queue(), source: null, producer: null,
+        // return { onUpdate, keeper: OutputKeeper.new(output), queue: new Queue(), source: null, producer: null,
         //          spec: null, playing: false, trackGain: 1, peaks,
         //          clock: new PlaybackClock(), staged: null, pending: [], pendingPos: 0 };
         // ```
         return Controller {
             on_update,
-            output,
-            keeper: Default::default(),
+            keeper: monochromatic_sound_engine::OutputKeeper::new(output),
             queue: Queue::new(),
             source_root: None,
             source_is_opened_songs: false,

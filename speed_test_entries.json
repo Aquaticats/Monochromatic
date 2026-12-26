@@ -191,9 +191,6 @@
       "reason": "its cost is the caller's: the speed test of package/secret-store/cli runs through it."
     }
   },
-  "package/doodle-widget/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/drive-answer/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
@@ -205,9 +202,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/electron-infra/app-counter": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/file-manager/variant-electron": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
@@ -458,12 +452,6 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/syllable-break-demo/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/terminal-recording/player-page": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/test-harness/core-diagnostic": {
     "covered-by": {
       "package": "package/test-harness/core",
@@ -512,9 +500,6 @@
   "package/upstream-fork/pify": {
     "nothing-takes-time": "it returns one proxy around a function or module, and each member read checks the selection rules and each call forwards once to the wrapped function and settles one promise with its callback, so no work of its own grows with an input's size."
   },
-  "package/windows-firewall/command-app": {
-    "test-still-to-be-written": "a command a person waits for on Windows; its speed test is still to be written."
-  },
   "package/windows-firewall/pop-up-app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
@@ -522,9 +507,6 @@
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/windows-firewall/windows-access-rust": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/zfs/request-to-openzfs-kernel-device": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   }
 }

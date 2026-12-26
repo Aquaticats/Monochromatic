@@ -28,5 +28,17 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_remove_hand_over_or_destroy_the_subvolume",
     "why": "It records and performs one worktree subvolume's destroy, handing it to the service or destroying it here, beside the ordered checks that call it."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_the_worktree_a_second_look_judges.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_remove_hand_over_the_worktree_a_second_look_judges",
+    "why": "It reads the path checks, registration, branch, pool, Git setup, held commits, creation and queued landing a service removal goes on with to its second look, or the verdict that ends it before the look."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_what_the_conditions_allow_before_the_hold.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_remove_what_the_conditions_allow_before_the_hold",
+    "why": "It answers the conditions a removal asks before it holds the worktree, and hands the registration, cut-off flag, destroy decision and foreign volumes on to the hold."
   }
 }

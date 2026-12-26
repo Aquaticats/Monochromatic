@@ -220,6 +220,28 @@ pub fn make_the_machine_beside<R: RemoteMachineProgramRunner>(
         report(listed.as_str());
         return Ok(false);
     }
+    return make_the_machine_after_a_listing(runner, chosen, backend, create_words, report);
+}
+
+/// What:
+///  `make_the_machine_after_a_listing` creates one machine when the call already read
+///  a prefix listing that named no machine of this round.
+/// Why:
+///  the gate's own listing that found only its gate machine lets its checks call create
+///  the second machine without asking the provider for the same listing a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeTheMachineAfterAListing(runner, chosen, backend, createWords, report): boolean
+/// ```
+pub fn make_the_machine_after_a_listing<R: RemoteMachineProgramRunner>(
+    runner: &mut R,
+    chosen: &GuestFacts,
+    backend: &GuestBackend,
+    create_words: Option<&[String]>,
+    report: &mut dyn FnMut(&str),
+) -> Result<bool, RemoteMachineCreateFailure> {
+    let backend_word: &str = kind_word(backend.kind);
     let making: String = format!(
         "git-policy rented machine: making '{}' on the {backend_word} backend",
         chosen.name

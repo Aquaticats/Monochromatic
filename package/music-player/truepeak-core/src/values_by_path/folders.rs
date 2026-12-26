@@ -2,29 +2,6 @@
 //! each kept once,
 //! and the table that finds one by its bytes.
 
-/// Import the standard library's randomly seeded hasher factory.
-/// What:
-///     `RandomState` makes hashers seeded differently in each process,
-///     as `HashMap` does.
-/// Why:
-///     A hostile facts file cannot pick folders that all land in one cell.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built into Map, so there is nothing to import.
-/// ```
-use std::collections::hash_map::RandomState;
-/// Import the hasher factory interface.
-/// What:
-///     `BuildHasher` makes a hasher.
-/// Why:
-///     `hash_one` hashes a folder's bytes with the map's seeded hasher.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built into Map, so there is nothing to import.
-/// ```
-use std::hash::BuildHasher;
 /// Import the table that finds a folder's place by its hash and the trait that lends a place's hash.
 /// What:
 ///     `PlacesByHash` holds places only,
@@ -62,6 +39,29 @@ use super::{
     bytes_of,
     narrow,
 };
+/// Import the standard library's randomly seeded hasher factory.
+/// What:
+///     `RandomState` makes hashers seeded differently in each process,
+///     as `HashMap` does.
+/// Why:
+///     A hostile facts file cannot pick folders that all land in one cell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built into Map, so there is nothing to import.
+/// ```
+use std::collections::hash_map::RandomState;
+/// Import the hasher factory interface.
+/// What:
+///     `BuildHasher` makes a hasher.
+/// Why:
+///     `hash_one` hashes a folder's bytes with the map's seeded hasher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built into Map, so there is nothing to import.
+/// ```
+use std::hash::BuildHasher;
 
 /// What:
 ///     `pub(super) struct HashOfFolders<'a>` lends the fields that hold folder parts,
@@ -109,7 +109,9 @@ impl HashOfPlace for HashOfFolders<'_> {
         &self,
         place: u32,
     ) -> u64 {
-        return self.seeds.hash_one(bytes_of(self.bytes, self.spans[place as usize]));
+        return self
+            .seeds
+            .hash_one(bytes_of(self.bytes, self.spans[place as usize]));
     }
 }
 
@@ -194,8 +196,16 @@ impl Folders {
         // const { bytes, spans, byHash } = this;
         // byHash.insert(place, hash, new HashOfFolders(seeds, bytes, spans));
         // ```
-        let Folders { bytes, spans, by_hash } = self;
-        let keys: HashOfFolders<'_> = HashOfFolders { seeds, bytes, spans };
+        let Folders {
+            bytes,
+            spans,
+            by_hash,
+        } = self;
+        let keys: HashOfFolders<'_> = HashOfFolders {
+            seeds,
+            bytes,
+            spans,
+        };
         by_hash.insert(place, hash, &keys);
         return place;
     }

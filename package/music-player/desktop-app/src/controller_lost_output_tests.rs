@@ -24,7 +24,13 @@ use sound_output_recovery::{
     TELL_AFTER,
 };
 
-use crate::audio_meter::MeterSnapshot;
+use monochromatic_sound_engine::{
+    Flow,
+    MeterSnapshot,
+    OpenSoundOutput,
+    OutputError,
+    SoundOutput,
+};
 use crate::command::{
     Command,
     Update,
@@ -32,11 +38,6 @@ use crate::command::{
 use crate::controller::Controller;
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
-use crate::sound_output::{
-    Flow,
-    OpenSoundOutput,
-    SoundOutput,
-};
 
 /// What the system's sound does,
 /// as the test sets it,
@@ -92,14 +93,14 @@ impl SoundOutput for Speaker {
         _rate: u32,
         _channels: u16,
         _capacity_frames: usize,
-    ) -> Result<(), PlayerError> {
+    ) -> Result<(), OutputError> {
         let mut room = self.room.lock().expect("the room is not poisoned");
         // Its own stream only: another output's stream is closed by that output.
         if room.playing_on.as_ref().is_some_and(|(_, stream)| return *stream == self.stream) {
             room.playing_on = None;
         }
         let Some(lent) = LentRing::borrow(ring) else {
-            return Err(PlayerError::Audio("the ring is away".to_string()));
+            return Err(OutputError::from(PlayerError::Audio("the ring is away".to_string())));
         };
         room.streams += 1;
         self.stream = room.streams;
@@ -226,7 +227,7 @@ impl Rig {
                 gate.recv().ok();
             }
             if !room.lock().expect("the room is not poisoned").device {
-                return Err(PlayerError::Audio("no device".to_string()));
+                return Err(OutputError::from(PlayerError::Audio("no device".to_string())));
             }
             return Ok(Box::new(Speaker { room: Arc::clone(&room), stream: 0 }) as Box<dyn SoundOutput>);
         });
@@ -262,7 +263,7 @@ impl Rig {
     /// the points in time are handed in,
     /// so the thread gets no time of its own between two turns.
     fn wait_for_the_close(&self) {
-        if self.controller.output.is_some() {
+        if self.controller.keeper.output().is_some() {
             return;
         }
         let deadline = Instant::now() + Duration::from_secs(10);

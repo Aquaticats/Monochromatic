@@ -106,7 +106,10 @@ impl Cache {
         // ```ts
         // const idsHeld = this.ids?.heldBytes() ?? 0;
         // ```
-        let ids_held: usize = self.ids.as_ref().map_or(0, |store| return store.held_bytes());
+        let ids_held: usize = self
+            .ids
+            .as_ref()
+            .map_or(0, |store| return store.held_bytes());
         // What:     Read whether the measurement store exists and the two figures its budget needs.
         // Why:      A locked generation has no store to resize, and the other cases use one consistent view.
         //
@@ -115,10 +118,7 @@ impl Cache {
         // const measure = this.measure;
         // ```
         let Some(measure_snapshot) = self.measure.as_ref().map(|measure| {
-            return (
-                measure.loaded_bytes(&[ARRAY_STAT]),
-                measure.held_bytes(),
-            );
+            return (measure.loaded_bytes(&[ARRAY_STAT]), measure.held_bytes());
         }) else {
             // What:     Return without changing anything when the generation is locked.
             // Why:      There are no open record stores to give the new sizes to.
@@ -170,10 +170,7 @@ impl Cache {
             // return [totalBudget - measureBudget, measureBudget];
             // ```
             let fair_ids: usize = self.split.ids_cache.saturating_add(self.split.sort_floor);
-            let ids_floor: usize = min_ids_cache
-                .max(ids_held)
-                .min(fair_ids)
-                .min(total_budget);
+            let ids_floor: usize = min_ids_cache.max(ids_held).min(fair_ids).min(total_budget);
             let measure_budget: usize = total_budget.saturating_sub(ids_floor);
             let ids_budget: usize = total_budget.saturating_sub(measure_budget);
             (ids_budget, measure_budget)
@@ -373,7 +370,10 @@ impl Cache {
         // ```ts
         // return this.measure?.heldBytes() ?? 0;
         // ```
-        return self.measure.as_ref().map_or(0, |store| return store.held_bytes());
+        return self
+            .measure
+            .as_ref()
+            .map_or(0, |store| return store.held_bytes());
     }
 
     /// What:
@@ -394,7 +394,10 @@ impl Cache {
         // ```ts
         // return [this.ids?.cacheBytes() ?? 0, this.measure?.cacheBytes() ?? 0];
         // ```
-        let ids_bytes: usize = self.ids.as_ref().map_or(0, |store| return store.cache_bytes());
+        let ids_bytes: usize = self
+            .ids
+            .as_ref()
+            .map_or(0, |store| return store.cache_bytes());
         let measure_bytes: usize = self
             .measure
             .as_ref()
@@ -449,7 +452,10 @@ impl Cache {
         // ```ts
         // return this.measure?.segments() ?? 0;
         // ```
-        return self.measure.as_ref().map_or(0, |store| return store.segments());
+        return self
+            .measure
+            .as_ref()
+            .map_or(0, |store| return store.segments());
     }
 
     /// What:

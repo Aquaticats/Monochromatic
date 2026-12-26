@@ -44,9 +44,10 @@ function sampleBashrc(): string {
     'git remote add origin "$HOME/Projects/example-origin.git"',
     'git push --quiet --set-upstream origin main >/dev/null 2>&1',
     'mkdir --parents "$HOME/Projects/example/.cache/chromapm-bin"',
-    'chmod u+x "$HOME/stand-in/gh.ts" "$HOME/stand-in/curl.ts"',
+    'chmod u+x "$HOME/stand-in/gh.ts" "$HOME/stand-in/curl.ts" "$HOME/stand-in/cargo.ts"',
     'ln --symbolic --force -- "$HOME/stand-in/gh.ts" "$HOME/Projects/example/.cache/chromapm-bin/gh"',
     'ln --symbolic --force -- "$HOME/stand-in/curl.ts" "$HOME/Projects/example/.cache/chromapm-bin/curl"',
+    'ln --symbolic --force -- "$HOME/stand-in/cargo.ts" "$HOME/Projects/example/.cache/chromapm-bin/cargo"',
     'crate-release-dispatch() {',
     '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" "$@"',
     '}',
@@ -78,6 +79,10 @@ const scenario: Scenario = {
     {
       path: 'stand-in/curl.ts',
       from: 'files/standin-curl.ts',
+    },
+    {
+      path: 'stand-in/cargo.ts',
+      from: 'files/standin-cargo.ts',
     },
     {
       path: 'Projects/example/pnpm-workspace.yaml',

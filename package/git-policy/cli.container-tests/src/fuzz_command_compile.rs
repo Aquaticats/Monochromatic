@@ -25,8 +25,11 @@ use crate::fuzz_command_process::{
 };
 /// Import the shared runner context.
 use crate::fuzz_command_runtime::FuzzCommandRuntime;
-/// Import the pair of image names.
-use crate::fuzz_options_images::FuzzImages;
+/// Import the build codegen unit count and the pair of image names.
+use crate::fuzz_options_images::{
+    BUILD_CODEGEN_UNITS,
+    FuzzImages,
+};
 /// Import the registered target table.
 use crate::fuzz_options_targets::TARGETS;
 /// Import filesystem creation for the copied binary folder and state file.
@@ -61,7 +64,7 @@ pub fn compiler_mount_arguments(compiler: &str) -> Vec<String> {
 /// ```ts
 /// const prefix = ['run', '--rm', ...buildLimits, ...compilerMount, buildImage, 'cargo'];
 /// await runCommand({ command: 'podman', args: [...prefix, 'nextest', 'run', '--lib', '--offline', '--locked'] });
-/// await runCommand({ command: 'podman', args: [...prefix, 'clippy', '--lib', '--offline', '--locked', '--', '-D', 'warnings'] });
+/// await runCommand({ command: 'podman', args: [...prefix, 'clippy', '--lib', '--offline', '--locked', '--no-deps', '--', '-D', 'warnings'] });
 /// ```
 pub fn prove_generator_controls(
     runtime: &mut FuzzCommandRuntime<'_>,
@@ -96,6 +99,7 @@ pub fn prove_generator_controls(
         String::from("--lib"),
         String::from("--offline"),
         String::from("--locked"),
+        String::from("--no-deps"),
         String::from("--"),
         String::from("-D"),
         String::from("warnings"),
@@ -240,6 +244,8 @@ pub fn compile_targets(
         String::from("x86_64-unknown-linux-gnu"),
         String::from("--target-dir"),
         String::from("/work/build"),
+        String::from("--codegen-units"),
+        BUILD_CODEGEN_UNITS.to_string(),
     ]);
     let container_id: String = create_container(runtime, arguments.as_slice())?;
     let body_result =

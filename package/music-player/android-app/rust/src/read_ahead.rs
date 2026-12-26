@@ -13,13 +13,6 @@
 //! the tracks being measured share what remains after both,
 //! and one that does not fit is read from its file as before.
 
-/// The package that reads a file ahead on a thread of its own.
-use monochromatic_file_read_ahead::{
-    Drive,
-    FEWEST_PIECES,
-    HeldFile,
-    PIECE_BYTES,
-};
 /// Import the identity of an open file and the list that finds a held one.
 /// What:
 ///     `FileIdentity` names a file by device,
@@ -38,6 +31,13 @@ use monochromatic_file_read_ahead::{
 use crate::read_ahead_held_file::{
     FileIdentity,
     register,
+};
+/// The package that reads a file ahead on a thread of its own.
+use monochromatic_file_read_ahead::{
+    Drive,
+    FEWEST_PIECES,
+    HeldFile,
+    PIECE_BYTES,
 };
 /// What:
 ///     `#[path = "read_ahead_memory.rs"] mod read_ahead_memory;` declares the child module that keeps the memory cap,
@@ -77,19 +77,18 @@ mod read_ahead_source;
 /// ```
 pub(crate) use self::read_ahead_memory::note_memory_limit;
 /// What:
-///     `pub(crate) use self::read_ahead_source::{HeldSource, for_measuring, reader_source};`
-///     brings the decoder's view and the measuring reader back into this module.
+///     `use self::read_ahead_memory::{list_heard, room_bytes};`
+///     brings the memory room and the heard-file list into the held-file code here.
 /// Why:
-///     Other modules still name them through `crate::read_ahead::...`.
+///     `ReadAhead` asks how much room there is and records each file read for what is heard.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { HeldSource, forMeasuring, readerSource } from "./read_ahead_source";
+/// import { listHeard, roomBytes } from "./read_ahead_memory";
 /// ```
-pub(crate) use self::read_ahead_source::{
-    HeldSource,
-    for_measuring,
-    reader_source,
+use self::read_ahead_memory::{
+    list_heard,
+    room_bytes,
 };
 /// What:
 ///     `#[cfg(test)] pub(crate) use self::read_ahead_source::hold_drive;`
@@ -104,18 +103,19 @@ pub(crate) use self::read_ahead_source::{
 #[cfg(test)]
 pub(crate) use self::read_ahead_source::hold_drive;
 /// What:
-///     `use self::read_ahead_memory::{list_heard, room_bytes};`
-///     brings the memory room and the heard-file list into the held-file code here.
+///     `pub(crate) use self::read_ahead_source::{HeldSource, for_measuring, reader_source};`
+///     brings the decoder's view and the measuring reader back into this module.
 /// Why:
-///     `ReadAhead` asks how much room there is and records each file read for what is heard.
+///     Other modules still name them through `crate::read_ahead::...`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { listHeard, roomBytes } from "./read_ahead_memory";
+/// export { HeldSource, forMeasuring, readerSource } from "./read_ahead_source";
 /// ```
-use self::read_ahead_memory::{
-    list_heard,
-    room_bytes,
+pub(crate) use self::read_ahead_source::{
+    HeldSource,
+    for_measuring,
+    reader_source,
 };
 /// What:
 ///     `use self::read_ahead_source::{source_of, start_held};`
@@ -409,7 +409,11 @@ impl ReadAhead {
             return false;
         }
         // The same next track is already held; the new descriptor is not read.
-        if self.next.as_ref().is_some_and(|kept| return kept.token == token) {
+        if self
+            .next
+            .as_ref()
+            .is_some_and(|kept| return kept.token == token)
+        {
             drop(drive);
             return true;
         }
@@ -456,7 +460,10 @@ impl ReadAhead {
     /// a whole next track holds no file and stays.
     /// Answers whether a whole next track remains held.
     pub(crate) fn let_go_of_unfinished_next(&mut self) -> bool {
-        let whole = self.next.as_ref().is_some_and(|kept| return kept.file.is_whole());
+        let whole = self
+            .next
+            .as_ref()
+            .is_some_and(|kept| return kept.file.is_whole());
         if whole {
             return true;
         }
@@ -466,7 +473,10 @@ impl ReadAhead {
 
     /// Whether every byte of the playing file is in memory.
     pub(crate) fn playing_is_whole(&self) -> bool {
-        return self.playing.as_ref().is_some_and(|kept| return kept.file.is_whole());
+        return self
+            .playing
+            .as_ref()
+            .is_some_and(|kept| return kept.file.is_whole());
     }
 
     /// A test's drive carrying the identity of a real open file.
@@ -489,7 +499,6 @@ impl ReadAhead {
         return [self.playing.as_ref(), self.next.as_ref()]
             .map(|slot| return slot.map(|kept| return (kept.token, kept.file.clone())));
     }
-
 }
 
 /// Tests with a real file and the real list of open files.

@@ -80,6 +80,12 @@ and fails when the page takes more than `mostTimes` times the empty page.
 For a built page the empty page is a local `file://` page in a temporary folder;
 for a served page it is served by a loopback HTTP server the helper starts on a free port and closes when the scope ends,
 so the control pays for the same way of loading.
+A page that reads a fixed remote address names it in `servedFolders`,
+a list of `urlPrefix`,
+`folder` and `contentType` entries,
+so its requests under those prefixes are answered from disk with no request on the network.
+A served request whose path would leave its folder is answered with a forbidden status and one whose file is missing
+with a not-found status.
 A file page may request its built folder and a served page its own loopback origin,
 beside the inline `data:` and `blob:` URLs a self-contained page carries:
 everything else is blocked and fails the test with its URL.
