@@ -140,7 +140,7 @@ impl Controller {
         match found {
             Some(index) => {
                 self.queue.restore_index_preserving_page(index);
-                self.playing = false;
+                self.audio.set_playing(false);
                 let loaded: bool = self.load_current();
                 if !loaded {
                     self.emit_no_track();

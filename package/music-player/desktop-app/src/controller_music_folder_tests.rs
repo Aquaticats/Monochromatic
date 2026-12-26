@@ -519,7 +519,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         |state| return state.queue.tracks().len() == 2 && state.source.is_some(),
         "the playing first library",
     );
-    assert!(controller.playing);
+    assert!(controller.audio.is_playing());
     let (entered_tx, entered_rx) = std::sync::mpsc::channel();
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     let release_guard = Arc::new(Mutex::new(release_rx));
@@ -987,7 +987,7 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
         Some(&saved),
         "the saved track was selected after the keystore answered"
     );
-    assert!(!controller.playing, "the restored track stays paused");
+    assert!(!controller.audio.is_playing(), "the restored track stays paused");
 }
 
 #[test]

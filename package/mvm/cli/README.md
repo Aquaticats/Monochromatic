@@ -1646,15 +1646,37 @@ zones,
 machine types,
 images and
 one machine,
-disk or region by name),
-and drives the `gcloud` command for
-writes,
+disk or region by name)
+and for the writes a `run-commit` and a `destroy` make:
+`compute instances create`,
+`compute instances delete` (with `--delete-disks=all`),
+`compute disks create`,
+`compute disks delete`,
+`compute disks update --update-labels`,
+and the matching creates and deletes of `mvm create` and `mvm destroy`;
+each operation answer is waited for by its own name through the zone's
+operations wait call,
+each write carries a random `requestId` UUID kept across retries of one wish,
+and `MVM_GCLOUD_COMMAND` names a stand-in command that every read and write
+goes through as before.
+Writes stay with the `gcloud` command when they are not one of those,
+with one line saying why:
+`instances stop`,
+`instances get-serial-port-output`,
+`images create` and `images delete`,
+`snapshots create` and `snapshots delete`,
+Cloud Router and NAT creates and deletes,
+and an `instances create` that asks for a custom machine type,
+accelerator,
+nested virtualization,
+snapshot boot,
+`--force`,
+guest OS features,
+or any flag this HTTPS path does not translate.
 SSH,
-file transfer and tunnels;
-anything a read cannot answer this way falls back to `gcloud` with one line
-saying why,
-and `MVM_GCLOUD_COMMAND` names a stand-in command that every read goes through
-as before.
+file transfer and tunnels always use `gcloud`.
+Anything a read or a write cannot answer over HTTPS falls back to `gcloud`
+with one line saying why.
 The project is `MVM_GCLOUD_PROJECT` when set,
 otherwise the `core/project` of `gcloud`'s active configuration file,
 never starting `gcloud` for it;
