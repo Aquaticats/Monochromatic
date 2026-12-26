@@ -27,7 +27,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     Holding,
     hold,
 };
-use crate::the_background_commit_helper::landing_commits::owed_index_update;
+use crate::what_a_landed_commit_owes_the_index::owed_index_update;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::recover;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::{
@@ -207,7 +207,9 @@ fn held_batch(world: &World) -> Held {
     // The landing writes the record of the index update it will owe before it moves the branch, so it is here whether or not the
     //  branch write was refused.
     owed_index_update::write(
-        &crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::of_intent(&intent),
+        &crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::of_intent(
+            &intent,
+        ),
     );
     let holding: Holding<'_> = Holding {
         journal: world.context.journal.as_path(),
@@ -281,10 +283,11 @@ fn a_restart_that_replayed_a_held_commit_keeps_the_index_update_it_owes() {
     hooks::fail_at("build-index");
     let reports: Vec<RecoveryReport> = recover(&world.context);
     hooks::clear_failures();
-    let owed: PathBuf = crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
-        world.repo.join(".git").as_path(),
-        SEQ,
-    );
+    let owed: PathBuf =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+            world.repo.join(".git").as_path(),
+            SEQ,
+        );
     let fresh: Option<Intent> = open_intent(&world);
     let said: String = format!("{reports:?}");
     assert!(

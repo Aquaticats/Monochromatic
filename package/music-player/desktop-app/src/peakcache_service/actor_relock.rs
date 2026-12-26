@@ -541,10 +541,11 @@ impl ActorState {
                 // ```ts
                 // const listing = this.listingOfPath(path);
                 // ```
-                let held_listing: Option<PrivacyCacheListed> = match self.pages.listed_of_path(&path) {
-                    Some(found) => Some(found.clone()),
-                    None => self.refreshed_listings.get(&path).cloned(),
-                };
+                let held_listing: Option<PrivacyCacheListed> =
+                    match self.pages.listed_of_path(&path) {
+                        Some(found) => Some(found.clone()),
+                        None => self.refreshed_listings.get(&path).cloned(),
+                    };
                 // What:     Skip a path with no held listing and drop its stale gain.
                 // Why:      statting just to renew locks is forbidden, and a vanished path has no lock row.
                 //
@@ -601,8 +602,7 @@ impl ActorState {
                 // ```
                 let is_opus: bool = ContentFormat::from_name(&listed.name) == ContentFormat::Opus;
                 let row_needs_lookup: bool = !was_known
-                    || (is_opus
-                        && (force_fresh || previous.is_some_and(row_content_missing)));
+                    || (is_opus && (force_fresh || previous.is_some_and(row_content_missing)));
                 // What:     Keep the previous content ID for a row that skips lookup.
                 // Why:      its snapshot keeps that content for the next change comparison.
                 //
@@ -634,11 +634,8 @@ impl ActorState {
                 });
                 job.fresh.push(force_fresh);
                 job.was_known.push(was_known);
-                job.contents.push(if row_needs_lookup {
-                    None
-                } else {
-                    kept_content
-                });
+                job.contents
+                    .push(if row_needs_lookup { None } else { kept_content });
             }
             // What:     Keep the job pending when more paths remain to gather.
             // Why:      the next slice must continue from the saved cursor.
@@ -729,7 +726,8 @@ impl ActorState {
             // ```ts
             // const cluster = this.clusterForPath(row.path, row.listed);
             // ```
-            let row_cluster: Option<u64> = self.cluster_for_path(&job.rows[index].path, &job.rows[index].listed);
+            let row_cluster: Option<u64> =
+                self.cluster_for_path(&job.rows[index].path, &job.rows[index].listed);
             job.lookup_next += 1;
             // What:     Mark a fresh row whose cluster cannot be derived.
             // Why:      a row the cache cannot key still rebuilds its folder's time locks from the listing.

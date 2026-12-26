@@ -26,18 +26,16 @@ pub use self::projection::view;
 
 /// Imports the playback mode that the view shows.
 use music_player::command::PlaybackMode;
+/// Imports the page index that the state caches.
+use music_player::page_index::PageIndex;
 /// Imports the menu actions the open track menu offers,
 /// which may leave out the trash entry.
 use music_player::track_menu::TrackMenuAction;
-/// Imports the page index that the state caches.
-use music_player::page_index::PageIndex;
 /// Imports the shared ownership type of the name list that the state shares.
 use std::sync::Arc;
 
 /// Imports the row and picker name types that the state caches.
-use crate::ui_screen_rows::{
-    ListRow,
-};
+use crate::ui_screen_rows::ListRow;
 /// Imports the scroll request that a view may carry.
 use crate::ui_screen_scroll::ScrollRequest;
 /// Imports the template editor state that the settings pages keep.
@@ -319,7 +317,9 @@ impl ScreenState {
     /// the transport and the mode group would look live and do nothing (the polish review finding EM2).
     pub fn deck_disabled(&self) -> bool {
         // Rows of a running walk have nothing for the transport until one of them is loaded.
-        return self.reading || self.names.is_empty() || (self.walked && self.track_name.is_empty());
+        return self.reading
+            || self.names.is_empty()
+            || (self.walked && self.track_name.is_empty());
     }
 
     /// What:
@@ -327,7 +327,10 @@ impl ScreenState {
     /// Why:
     /// a menu action runs on the song the menu was opened for,
     /// which the row number stops naming once another list arrives.
-    pub fn aim_menu(&mut self, index: Option<usize>) {
+    pub fn aim_menu(
+        &mut self,
+        index: Option<usize>,
+    ) {
         self.menu_song = match index {
             Some(row) => match (self.names.get(row), self.paths.get(row)) {
                 (Some(name), Some(path)) => Some((row, name.clone(), path.clone())),
@@ -384,9 +387,7 @@ pub struct ScreenView {
 }
 
 /// Page selection helpers live in `ui_screen_pages.rs` and keep their old paths here.
-pub use crate::ui_screen_pages::{
-    select_folder_label,
-};
+pub use crate::ui_screen_pages::select_folder_label;
 
 /// Unit tests of `ui_screen_view`,
 /// in the sidecar file `ui_screen_view_tests.rs`.

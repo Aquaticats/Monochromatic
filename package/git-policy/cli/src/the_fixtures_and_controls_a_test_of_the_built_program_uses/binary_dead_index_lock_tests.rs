@@ -35,6 +35,9 @@ use super::merge_isolation::{
 use super::merge_never_fails::hold_the_index_open_until_the_scan_sees_it;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+/// The bounded wait for a child this file has ended.
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::support_observation::{
     Observed,
     observe,
@@ -44,6 +47,9 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
+
+/// How long an ended child may take to be reaped before the test goes on.
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// The kernel's spelling of the computer's first process namespace.
 const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
@@ -197,8 +203,30 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         let lock: PathBuf = repo.join(".git/index.lock");
         let content: &[u8] = if kind == "content" { b"an index" } else { b"" };
         std::fs::write(&lock, content).expect("the lock");
+        let older_git: Option<std::process::Child> = (kind == "pid-file").then(|| {
+            let root: PathBuf = repo.parent().expect("fixture root").join("older-git");
+            std::fs::create_dir_all(root.as_path()).expect("older Git folder");
+            let program: PathBuf = root.join("git");
+            std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
+            let child = spawn_owned(
+                std::process::Command::new(program.as_path())
+                    .arg("30")
+                    .current_dir(repo.as_path())
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null()),
+            )
+            .expect("a Git of this repository");
+            std::thread::sleep(std::time::Duration::from_millis(80));
+            return child;
+        });
+        std::fs::write(&lock, content).expect("the lock");
         if kind == "pid-file" {
-            std::fs::write(repo.join(".git/index~pid.lock"), b"pid 4294967\n").expect("a PID file");
+            std::fs::write(
+                repo.join(".git/index~pid.lock"),
+                format!("pid {}\n", older_git.as_ref().expect("the older Git").id()),
+            )
+            .expect("a PID file");
         }
         let holder: Option<std::process::Child> = (kind == "held")
             .then(|| return hold_the_index_open_until_the_scan_sees_it(lock.as_path()));
@@ -211,6 +239,10 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
             // The test process's owner reaps it; an unbounded wait here would be one more wait to bound.
             running.kill().expect("the holder ends");
         }
+        if let Some(mut running) = older_git {
+            running.kill().expect("the older Git ends");
+            let _waited: std::io::Result<std::process::ExitStatus> = wait_within(running, PATIENCE);
+        }
         let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
         assert_eq!(added.code, Some(128), "{kind}: {said}");
         assert!(!said.contains(REMOVED), "{kind}: {said}");
@@ -221,6 +253,33 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         );
         remove_settled(&fixture);
     }
+}
+
+/// The state of 2026-12-25:
+/// an empty lock with no PID file that nobody living uses is removed,
+/// and the add stages.
+#[test]
+fn an_add_removes_a_dead_empty_lock_with_no_living_git_using_it() {
+    let fixture: Fixture = fixture("dead-lock-add-unowned");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("the lock a killed Git left");
+    let added =
+        run_in_the_first_process_namespace(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
+    let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
+    assert_eq!(added.code, Some(0), "{said}");
+    assert!(said.contains(REMOVED), "the removal is told: {said}");
+    assert!(!lock.exists(), "the lock is set aside");
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["diff", "--cached", "--name-only"]
+        ),
+        "added.txt\n"
+    );
+    remove_settled(&fixture);
 }
 
 /// A command in another process namespace,

@@ -309,10 +309,11 @@ run the real Git unchanged.
   and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
   entry about locks that cannot be proven stale):
   a commit,
-  a merge or a `git add` in the computer's first process and user namespaces that finds no process holding it removes it
-  and goes on,
-  and one it may not remove is waited for by a commit until the lock ceiling,
-   which then says which file it is and the command that removes it (`SPEC.md`,
+  a merge or a `git add` in the computer's first process and user namespaces that finds no living record naming it and
+  no live Git using this index holding it removes it and goes on,
+  and one it may not remove is waited for until the lock ceiling,
+  where a commit is held and not withdrawn,
+  and the words name the file and the command that removes it (`SPEC.md`,
   "Placement and its refusals").
   A killed service's lock with its whole marker is removed by the next landing only where a claim file can be placed;
   on such a file system the notice names the file to remove.
@@ -334,19 +335,36 @@ run the real Git unchanged.
   with one exception the owner chose (2026-11-07,
   "Service removes it"):
   an empty `index.lock` with no marker,
-  no Git lock PID file beside it and no process that a complete scan of every readable process finds with it open
+  no Git lock PID file naming a living process
+  (one that names nobody does not keep the lock),
+  no process that a complete scan of every readable process finds with it open,
+  and no live Git that uses this very index
   is removed,
   and what met it goes on:
   the service that waits for it lands the commit,
   and a forwarded command that writes the index (`git merge`,
   `git add` and the rest) asks the same proof once,
   before it waits or starts Git.
+  Only a live Git that uses this very index keeps the lock:
+  one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
+  or that holds the lock or a file directly in this Git directory open;
+  a Git of a linked worktree does not,
+  and neither does the commit service itself.
+  A descriptor keeps a lock only when it was opened for writing:
+  whoever makes a lock has it open for writing,
+  a reader of the lock is no holder,
+  and a descriptor record that cannot be read keeps nothing.
   A command that is already waiting does not ask again,
   because the proof reads every process's open files.
   The scan runs on Linux only,
   and its bound is `HOLDER_SCAN_TIME_BUDGET`;
   a scan that did not finish removes nothing.
-  The removal is journaled with the lock's device,
+  What cannot be read keeps nothing:
+  a process whose descriptors the scan may not read is counted as unreadable in the proof and does not keep the lock,
+  while a descriptor whose record names the lock and which the scan cannot identify still keeps it.
+  The removed lock and any PID file that named nobody are set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`,
+  and the removal is journaled with the lock's device,
   inode and size,
   and the person is told in the waiting notices,
   or by a forwarded command on its standard error.
@@ -362,7 +380,7 @@ run the real Git unchanged.
   and where it cannot read which namespaces it runs in,
   it leaves the lock.
   The service's removal for a commit does not ask this,
-  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file.
+  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
@@ -2223,7 +2241,23 @@ so which of the two branches was made from the other decides what landed:
    and that branch's own worktree is never removed;
 - a branch merged into the branch it was made from,
    directly or through branches made from one another,
-   has landed there;
+   has landed there,
+   whether Git writes a merge commit or only moves that branch forward;
+- a branch whose tip another working branch contains,
+   and which is neither the branch that received the merge nor collected by the same merge,
+   is still built on:
+   its worktree stays and the reason names that other branch;
+   a branch that holds only an earlier commit of it does not count,
+   nor does a branch whose work already landed on main or on the receiving branch,
+   nor any branch once main holds the tip,
+   since every branch made from main then contains it,
+   nor a branch the receiving branch was itself made from,
+   nor a branch that contains the merge commit of the landing as well,
+   since the work went on into both that way,
+   nor a branch merely made at the tip that no branch moved onto,
+   nor a branch created at the tip that moved on from it;
+   a branch moved onto the same tip keeps the worktree,
+   because Git records no owner of a commit;
 - the other way round,
    `git merge <base>` in a branch made from `<base>` only brings the branch up to date,
    so the base's worktree and branches made from the base beside it stay;
@@ -2262,6 +2296,9 @@ A landed worktree is removed provided all of these hold:
    because Git records no owner of a commit,
    and a landed worktree whose tip another branch's history passed through stays the same way,
    with the notice saying so;
+   a branch whose history contains the tip,
+   including one whose own tip has moved on past it,
+   keeps the worktree unless its work landed on main or on the receiving branch;
 - no commit only its own records name is left named by nothing,
    except that the lines of `FETCH_HEAD` proven to come from a network remote
    (`https://`,
@@ -2299,13 +2336,18 @@ A landed worktree is removed provided all of these hold:
    one with such a file stays and the reason names the branch and the files,
    and one whose files cannot be listed stays.
    The reason names the folder that was compared and why it was taken.
-   A file of a ZFS clone that differs keeps nothing when it stands as the add put it there
+   A file that differs keeps nothing when it stands as the add put it there
    and the compared checkout has a file at its path,
    which is what happens when that checkout's file was changed after the add.
-   It stands so when the change time of the file,
-   and of every folder between the worktree and the file,
-   is older than the snapshot the clone was made from,
-   and the pool confirms the clone and that snapshot.
+   For a ZFS clone that moment is the snapshot the clone was made from,
+   confirmed by the pool for the clone and that snapshot;
+   for an ordinary add it is the modification time of the record the add writes after its copy.
+   The file stands so when its own change time is older than that moment,
+   and no folder between the worktree and the file was moved into place after it:
+   a folder whose change time moved after the moment while its modification time stayed before keeps the worktree,
+   while a folder that gained or lost a name after the moment,
+   as a relink or a sibling file does,
+   leaves an untouched file as the add gave it.
    In every other case the worktree stays.
 - no merge,
    rebase,
@@ -2404,11 +2446,10 @@ the worktree it ran in and the registrations that stood when it began,
 wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
-examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
-A service that cannot see every program of the computer,
-such as one in a container,
-runs no such sweep
-(see [A commit service that cannot see every program removes nothing][cannot-see]).
+examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record,
+in a container or sandbox as outside one:
+only evidence that a program uses the folder keeps it
+(see [What the commit service's own removal keeps][cannot-see]).
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -2938,28 +2979,27 @@ or in a name a clear of it wrote,
 is treated as the wrapper's own,
 and nothing else in that Git directory is.
 
-## A commit service that cannot see every program removes nothing
+## What the commit service's own removal keeps
 
 The commit service removes a worktree or a leftover folder by itself
-only where it can tell whether any program of this computer works in it.
-It cannot when it runs in a user namespace or a process namespace of its own,
-which a sandbox or a container gives it,
-or when it cannot read the list of running programs.
-It then removes nothing and keeps the work queued,
-without using up its tries,
-and your next `git` command says once what waits and why.
+when it asks who works in the folder with the process table it can read.
+It asks that in a container or sandbox as outside one:
+a visible process working there keeps the folder,
+and is named in the reason;
+what it cannot see keeps nothing.
+A table it cannot read keeps the folder for a later pass.
 
-To let the work go on,
-make a commit in the repository from a terminal outside the sandbox or container,
-so the service there takes it.
-Or remove the worktree yourself with `git worktree remove`,
-or delete the leftover folder,
-when nothing there is yours.
+Everything else that protects work is asked in a container as outside:
+tracked changes,
+untracked and ignored files nothing proves are the wrapper's,
+a lock,
+a worktree registered inside,
+and the second look right before the removal.
 
 A `git worktree remove` you type inside a container works as it does anywhere else:
 you asked for it.
 
-[cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
+[cannot-see]: #what-the-commit-services-own-removal-keeps
 
 ## Folders without the write bit, and what cannot be deleted
 
@@ -3639,6 +3679,14 @@ A record counts as lately while it is younger than the time a finished record is
 `A_FINISHED_RECORD_IS_READ`.
 The exit status never depends on it.
 
+The commit service also removes finished work records from the queue's `done` folder
+once no reader of their kind still needs them:
+each kind's age is named with its reason in
+`src/the_background_commit_helper/after_commit_work_of_the_service/finished_work_records_that_go_in_time.rs`,
+a slice of a few thousand records at a time with a lowered disk priority,
+and a record settled in this boot is aged on the monotonic clock reading it carries,
+so a wall clock that steps forward removes nothing a command still waits for.
+
 The doctor also reports each push this worktree queued and no service has claimed,
 with the same words a command prints for it,
 read from the queue and its claims without waking a service,
@@ -3663,6 +3711,12 @@ The doctor also names each unfinished ZFS add that the commit service tried and 
 one line each on standard error,
 beginning `zfs: unfinished add:`,
 with the whole reason and the command that removes it.
+A cut-off add record whose clone,
+snapshot,
+registration,
+mount and folder are all gone is removed by itself with one line in the service journal;
+where that sweep cannot settle a record it writes its reason once,
+which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
 changes nothing,
 and the exit status never depends on it.
@@ -7098,9 +7152,9 @@ the worktree the merge ran in,
 and the registrations that stood when it began,
 and wakes the commit service;
 the merge returns as soon as the merge is complete.
-The service runs that sweep by itself
-(one that cannot see every program of the computer runs none:
-see [A commit service that cannot see every program removes nothing][cannot-see]):
+The service runs that sweep by itself,
+in a container or sandbox as outside one
+(see [What the commit service's own removal keeps][cannot-see]):
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
 its branch holds a commit of its own,
@@ -7662,10 +7716,14 @@ No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
 so the merge clears it on the commit service's proof of disuse
 (an empty lock with no marker,
-no Git lock PID file naming a process this table has,
-and no process a complete scan finds holding it) and goes on;
+no Git lock PID file naming a living process,
+no process a complete scan finds holding it,
+no live Git using this very index,
+and an unreadable process keeps nothing) and goes on;
 a lock that proof does not cover stays where it is,
 and so does one whose content is not empty.
+The removed lock and any PID file that named nobody are set aside in the common Git directory's
+`monochromatic-git-policy-cli/discarded/<stamp>` folder.
 A lock whose holder the wrapper's own record proves gone is cleared before the merge looks at it,
 by the pass the next section describes,
 so a merge does not wait for a process that a kill ended.
@@ -7816,7 +7874,7 @@ because that lock cannot release itself and nothing here may remove it.
 
 The pass runs before every wrapped command that may take a lock reaches Git,
 and again in the commit service before its landing waits for the index,
-so a commit is not withdrawn over a lock the wrapper can prove dead.
+so a commit is not held behind a lock the wrapper can prove dead.
 It reads the Git directories by their own entries,
 starts no Git and leaves the object store,
 logs,
@@ -8387,8 +8445,14 @@ hold until lock goes (Recommended)":
 the commit is written and kept on a side ref,
 the command exits `0`,
 says the branch has not moved yet and names the lock,
-and the next command that finds the lock gone moves the branch.
+and the branch moves once the lock is gone:
+while the worktree's service runs it settles the held record by itself,
+watching the lock and the branch,
+and a command in that worktree settles it otherwise.
 This is the answer to "Commits should never fail."
+The service makes no watch and looks at no lock while no held record stands,
+keeps itself alive while one stands,
+and retries a conflict or a state it cannot move only when the branch or a lock changed.
 No reference lock is removed,
 by this or by anything else,
 because no proof ties one to a Git that has ended.
@@ -8545,12 +8609,10 @@ because a command that resumes a commit cannot do what a command that makes one 
   which would have to be signed again by a program that may ask for a key,
   and no command starts a wait like that on its own.
 
-Nothing released such a commit's push:
-the command that made it had already ended,
-so no post-commit gate ran,
-and the line says so.
-The next commit or push from that branch carries the commit,
-and the held push notice says which commit waits for that.
+The service's settlement promotes the push record the landed commit owes and wakes the service's after-commit work,
+so the push goes out as after any landing.
+The command that made the commit had already ended when it was held,
+so no post-commit gate ran for it.
 
 One state still ends such a commit with `1`:
 the record of the hold cannot be written,
@@ -8718,11 +8780,10 @@ none is waited out or retried on the moved head yet:
   (a killed Git leaves one,
   and so does a live Git in another PID namespace,
   so the commit waits and the line says which number was read).
-  The commit is withdrawn,
-   kept on a side ref named in the message (`refs/cli-git/kept/<batch>`),
+  The commit is held and not withdrawn,
+  kept on a side ref named in the message,
   your staged changes stay staged,
-  and nothing lands later by itself;
-   run the commit again.
+  and the command names the lock and what it waits for.
 - The record of a held commit cannot be written,
   so a commit whose branch write a reference lock refuses cannot be made durable
   (see "A commit held behind a reference lock").
@@ -9613,13 +9674,14 @@ with `git log -1`,
 `git status` and the write named;
 the commit lands when the write returns.
 A lock holder is waited for until `LANDING_LOCK_CEILING` (1 minute),
+where a commit that meets a used lock is held and not withdrawn,
 the commit service's answer until `ANSWER_CEILING` (20 minutes),
 a start until `START_CEILING` (60 seconds),
 the service's hold for a forwarded `git add` until `SERVICE_HOLD_CEILING`
 (10 minutes),
 and a push whose connection is open and silent until `CONNECTED_PUSH_QUIET_WINDOW` (150 seconds,
 then the service's retry plan keeps it).
-At a bound on the commit path the request is withdrawn,
+At the other bounds on the commit path the request is withdrawn,
 the commit is kept on a side ref,
 and the command exits non-zero naming the blocker.
 A service that goes silent for five seconds is asked again.

@@ -15,9 +15,11 @@
 //! const received = await Promise.race([queue.next(), timeout(wait)]); // 'item' | 'timeout' | 'closed'
 //! ```
 
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use std::time::Duration;
 use tokio::sync::mpsc::UnboundedReceiver;
+#[cfg(test)]
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
+#[cfg(test)]
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// How a wait on a queue ended.
@@ -90,6 +92,7 @@ pub(crate) async fn receive_for_at_most_awaiting<Item>(
 /// ```ts
 /// const received = wait === undefined ? await next(queue) : await nextWithin(queue, wait);
 /// ```
+#[cfg(test)]
 pub(crate) fn receive_for_at_most<Item>(
     receiver: &mut UnboundedReceiver<Item>,
     wait: Option<Duration>,

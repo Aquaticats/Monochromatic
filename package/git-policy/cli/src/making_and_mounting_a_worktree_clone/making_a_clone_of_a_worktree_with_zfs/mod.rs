@@ -21,6 +21,8 @@
 //!   its publication and its reading.
 //! - `unfinished_add_record_names.rs`:
 //!   the file names of the records a settle of an unfinished add adds.
+//! - `add_route_stop_after_variable.rs`:
+//!   the variable that makes a control add die after one named step.
 //! - `add_capture_store.rs`:
 //!   where the capture and the proof marker live,
 //!   and how they are published.
@@ -100,6 +102,9 @@ pub mod add_capture_record_fields;
 
 /// The fill tree's digest record and its reading.
 pub mod add_fill_tree_store;
+
+/// The variable that makes a control add die after one named step.
+pub mod add_route_stop_after_variable;
 
 /// Where the capture and the proof's marker live.
 pub mod add_capture_store;
@@ -224,9 +229,10 @@ pub use add_route_gate::{
 
 pub use add_route_plan::{
     AddNames,
-    STOP_AFTER_VARIABLE,
     STOP_STEPS,
     Stops,
     name_the_add,
     request_of,
 };
+
+pub use add_route_stop_after_variable::STOP_AFTER_VARIABLE;

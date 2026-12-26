@@ -56,10 +56,6 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is asking for the origin snapshot to be mounted read-only and waiting for that mount",
     ),
     (
-        "zfsOriginSnapshotFallback",
-        "it is taking the capture before a new snapshot because the root half did not mount the origin snapshot",
-    ),
-    (
         "zfsCaptureFromSnapshot",
         "it is recording the source files from the mounted snapshot",
     ),
@@ -319,34 +315,3 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is handing the files the snapshot set aside to the commit service",
     ),
 ];
-
-/// What:
-///  The step of the add a person reads,
-/// in the words of what it does.
-/// Why:
-///   The step names are the timing record's,
-/// so each is said from the one table that holds the names and their words;
-/// a step of a later release that this table does not name is said as the add's own work rather than left unnamed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sentenceOf = (step) => step === undefined ? 'it is between two of its steps' : (STEP_SENTENCES.get(step) ?? 'the add is working in a step its timing record names');
-/// ```
-pub(crate) fn step_sentence(step: Option<&str>) -> String {
-    let Some(name) = step else {
-        return String::from("it is between two of its steps");
-    };
-    // A Git run is named by its own subcommand (`git read-tree`), so the name is the words: a name that
-    // starts with `git ` says which run it is without a sentence of its own in the table.
-    if let Some(run) = name.strip_prefix("git ")
-        && !run.is_empty()
-    {
-        return format!("it is in Git's own `{name}`");
-    }
-    for (stepped, sentence) in STEP_SENTENCES {
-        if *stepped == name {
-            return (*sentence).to_string();
-        }
-    }
-    return String::from("the add is working in a step its timing record names");
-}

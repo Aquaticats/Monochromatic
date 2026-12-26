@@ -47,7 +47,7 @@ use super::add_proof_shown_untouched::{
     show_the_mounted_copy_untouched,
     why_it_changed_since_it_was_shown,
 };
-use super::add_proof_clone_written_record::{
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::{
     ReadsWrittenSpace,
     say,
     written_space_when_made,

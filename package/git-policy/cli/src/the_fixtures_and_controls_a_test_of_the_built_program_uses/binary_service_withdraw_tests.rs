@@ -30,6 +30,7 @@ use super::commit::{
     git_text,
     remove_settled,
 };
+use crate::support_running_a_command_and_reading_the_answer::git;
 use super::service_commit::runtime_for;
 use super::service_landing_lock::{
     Held,
@@ -38,6 +39,10 @@ use super::service_landing_lock::{
     service_with_arguments,
 };
 use super::service_landing_selection::base_repository;
+use super::service_reference_lock::{
+    held_record_of,
+    wait_for,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
@@ -374,13 +379,14 @@ fn a_landing_that_starts_as_the_bound_passes_is_reported_as_landed() {
 }
 
 /// The service's own wait for a foreign lock reaches its ceiling before the client's:
-/// the landing is withdrawn before anything moved,
-/// the built commit is kept on a side ref that the message names,
-/// the person's staged changes stand,
-/// and the client ends with the error that names the foreign program and says what to run;
-/// a restart lands nothing.
+/// the commit is held,
+/// kept under its own record and named to the client,
+/// and nothing is withdrawn;
+/// when the foreign program lets go,
+/// a service that was started again meanwhile lands it by itself,
+/// once.
 #[test]
-fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_keeps_it() {
+fn a_foreign_lock_that_outlasts_the_service_ceiling_holds_the_commit_and_it_lands() {
     let fixture: Fixture = fixture("withdraw-service-ceiling");
     let repo: PathBuf = base_repository(&fixture);
     let name: String = format!("wd-lock-{}", std::process::id());
@@ -389,6 +395,41 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
         name.as_str(),
         QUIET_NOTICE_SECONDS,
         &["--lock-ceiling-millis", SERVICE_CEILING_MILLIS],
+    );
+    let remote: PathBuf = fixture.root.join("remote.git");
+    let remote_text: String = remote.to_string_lossy().into_owned();
+    assert!(
+        git(
+            &fixture,
+            fixture.root.as_path(),
+            &[
+                "init",
+                "--quiet",
+                "--bare",
+                "--initial-branch=main",
+                remote_text.as_str()
+            ]
+        )
+        .status
+        .success()
+    );
+    assert!(
+        git(
+            &fixture,
+            &repo,
+            &["remote", "add", "origin", remote_text.as_str()]
+        )
+        .status
+        .success()
+    );
+    assert!(
+        git(
+            &fixture,
+            &repo,
+            &["push", "--quiet", "--set-upstream", "origin", "main"]
+        )
+        .status
+        .success()
     );
     let base: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
         .trim()
@@ -401,30 +442,32 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
     )
     .join()
     .expect("client");
+    let (commit, words) = match answered {
+        Ok(Submitted::Held {
+            commit,
+            words,
+        }) => (commit, words),
+        other => panic!("the commit is held: {other:?} {notices}"),
+    };
     assert!(
-        matches!(answered, Err(ClientFailure::IndexInUse(_))),
-        "{answered:?} {notices}"
+        words.contains("is held") && words.contains("has not moved yet"),
+        "{words}"
     );
-    assert!(
-        notices.contains("refs/cli-git/kept/")
-            && notices.contains("still held")
-            && notices.contains("was not made"),
-        "{notices}"
-    );
-    let kept: String = git_text(
-        &fixture,
-        &repo,
-        &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept/"],
-    );
-    assert!(
-        kept.trim().starts_with("refs/cli-git/kept/"),
-        "the built commit is kept: {kept:?}"
-    );
+    assert!(notices.contains("still held"), "{notices}");
     assert_eq!(
-        git_text(&fixture, &repo, &["log", "-1", "--format=%s", kept.trim()]).trim(),
+        git_text(
+            &fixture,
+            &repo,
+            &["log", "-1", "--format=%s", commit.as_str()]
+        )
+        .trim(),
         "message of blocked"
     );
-    assert_eq!(open_batches(&fixture), 0);
+    assert_eq!(
+        held_record_of(repo.as_path()).new,
+        commit,
+        "the held record names the built commit"
+    );
     drop(service);
     let _restarted: Held =
         service_with_arguments(&fixture, name.as_str(), QUIET_NOTICE_SECONDS, &[]);
@@ -435,11 +478,72 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
         "{}",
         String::from_utf8_lossy(&held.stderr)
     );
-    std::thread::sleep(CLIENT_CEILING * 2);
+    wait_for("the held commit to land by itself", || {
+        return subjects_since(&fixture, &repo, base.as_str()) == "foreign\nmessage of blocked\n";
+    });
+    let blocked: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    wait_for(
+        "the landed held commit to reach the remote without a command",
+        || {
+            return std::fs::read_to_string(remote.join("refs/heads/main"))
+                .is_ok_and(|value| return value.trim() == blocked);
+        },
+    );
+    remove_settled(&fixture);
+}
+
+/// Two services of the worktree settle the held record when the lock goes:
+/// the commit lands once.
+#[test]
+fn two_services_settle_a_held_commit_once() {
+    let fixture: Fixture = fixture("withdraw-two-services");
+    let repo: PathBuf = base_repository(&fixture);
+    let first_name: String = format!("wd-two-a-{}", std::process::id());
+    let second_name: String = format!("wd-two-b-{}", std::process::id());
+    let service: Held = service_with_arguments(
+        &fixture,
+        first_name.as_str(),
+        QUIET_NOTICE_SECONDS,
+        &["--lock-ceiling-millis", SERVICE_CEILING_MILLIS],
+    );
+    let base: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    let (holder, release): (Child, PathBuf) = foreign_commit_until_released(&fixture, &repo, 0);
+    let request: CommitRequest = request_for(&fixture, &repo, "twice", "a.txt", "once\n");
+    let (answered, notices) = submit_on_a_thread(
+        config_for(&fixture, first_name.as_str(), SERVICE_ANSWER_PATIENCE),
+        request,
+    )
+    .join()
+    .expect("client");
+    assert!(
+        matches!(answered, Ok(Submitted::Held { .. })),
+        "the commit is held: {answered:?} {notices}"
+    );
+    drop(service);
+    let _one: Held =
+        service_with_arguments(&fixture, first_name.as_str(), QUIET_NOTICE_SECONDS, &[]);
+    let _two: Held =
+        service_with_arguments(&fixture, second_name.as_str(), QUIET_NOTICE_SECONDS, &[]);
+    std::thread::sleep(CLIENT_CEILING);
+    std::fs::write(&release, b"").expect("the foreign commit is told to let go");
+    let held: Output = output_within_patience(holder);
+    assert!(
+        held.status.success(),
+        "{}",
+        String::from_utf8_lossy(&held.stderr)
+    );
+    wait_for("the held commit to land once by two services", || {
+        return subjects_since(&fixture, &repo, base.as_str()) == "foreign\nmessage of twice\n";
+    });
+    std::thread::sleep(CLIENT_CEILING);
     assert_eq!(
         subjects_since(&fixture, &repo, base.as_str()),
-        "foreign\n",
-        "nothing landed by itself after the foreign program let go"
+        "foreign\nmessage of twice\n",
+        "the commit landed once"
     );
     remove_settled(&fixture);
 }

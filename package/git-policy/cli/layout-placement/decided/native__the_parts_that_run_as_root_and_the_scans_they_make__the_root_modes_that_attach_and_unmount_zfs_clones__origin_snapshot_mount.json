@@ -16,5 +16,47 @@
     "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
     "file": "origin_snapshot_mount_tests",
     "why": "The unit controls of the origin snapshot mount request and handler belong beside the files they prove."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_places.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_places",
+    "why": "It holds where one run keeps an origin snapshot mount's private folders and records and the constants its paths and mount attributes are named by."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_record.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_record",
+    "why": "It holds one record of an origin snapshot mount the handler made or began to make, its text and its reading."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_folders.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_folders",
+    "why": "It prepares and proves the root-owned folders and paths an origin snapshot mount uses."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_calls.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_calls",
+    "why": "It holds the kernel mount calls an origin snapshot mount makes and the release calls that answer them."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_proof.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_proof",
+    "why": "It proves one origin snapshot mount request against the pool and answers with a receipt."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_mount.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_mount",
+    "why": "It mounts one origin snapshot for a request, writes its record and answers with a receipt."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_answers.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_answers",
+    "why": "It answers and unmounts one origin snapshot mount request and removes its record."
   }
 }

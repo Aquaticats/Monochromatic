@@ -353,12 +353,6 @@
     "file": "add_proof_change_times_since_made",
     "why": "It asks whether any entry of a mounted clone changed since it was made, the question a settle of these steps puts before it compares trees."
   },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_clone_written_record.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_clone_written_record",
-    "why": "It records what a new clone counted as written and when it was made, which the settles of these steps read back."
-  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_shared_by_the_settle_and_the_comparison.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
@@ -370,12 +364,6 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_watching_every_folder",
     "why": "It walks a mounted clone on several threads, watching each folder and reading change times, which the proof refusal settles of these steps use."
-  },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_when_a_clone_was_made.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_when_a_clone_was_made",
-    "why": "It reads the clocks when a clone is made and says whether change times can still be compared with them, for the settles of these steps."
   },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_left_over_comparison_clone.rs": {
     "crate": "cli",

@@ -228,7 +228,9 @@ fn play_start_does_not_wait_for_pending_peak() {
     controller.peak_generation = 3;
     // What:     `controller.gain_change.start_track(48_000, 2, fallback_track_gain());`. Seed the fallback gain.
     // Why:      This is the state of a track whose measurement is still in flight.
-    controller.audio.start_track(48_000, 2, fallback_track_gain());
+    controller
+        .audio
+        .start_track(48_000, 2, fallback_track_gain());
     // What:     `let (sender, receiver) = mpsc::channel();`. Create a manual channel and keep the sender open.
     // Why:      The measurement stays pending when playback starts. The old start path blocked on it for one second.
     let (sender, receiver) = mpsc::channel();
@@ -258,7 +260,10 @@ fn play_start_does_not_wait_for_pending_peak() {
     );
     // What:     `assert!(approx_eq(controller.gain_change.current_gain(), fallback_track_gain()));`. Fallback gain stays in place.
     // Why:      Playback starts with the safe ceiling until the exact gain arrives.
-    assert!(approx_eq(controller.audio.current_gain(), fallback_track_gain()));
+    assert!(approx_eq(
+        controller.audio.current_gain(),
+        fallback_track_gain()
+    ));
     // What:     `assert!(controller.pending_peak.is_some());`. The measurement is still pending.
     // Why:      Nothing has been dropped; the engine loop will poll it.
     assert!(controller.pending_peak.is_some());
@@ -472,19 +477,25 @@ fn skipped_measurements_clear_only_the_matching_failure_and_never_change_gain() 
         }
         let original_gain = controller.audio.current_gain();
         let decision = test_decision(original_gain / 2.0);
-        sender.send(PeakGainResult {
-            generation: controller.peak_generation,
-            path: path.clone(),
-            fingerprint: Some(fingerprint),
-            gain: decision.gain,
-            decision,
-        }).expect("the measurement is still observed after skipping");
+        sender
+            .send(PeakGainResult {
+                generation: controller.peak_generation,
+                path: path.clone(),
+                fingerprint: Some(fingerprint),
+                gain: decision.gain,
+                decision,
+            })
+            .expect("the measurement is still observed after skipping");
         controller.retire_pending_peak();
         assert!(!controller.poll_pending_peak());
         assert!(controller.previous_peaks.is_empty());
         assert_eq!(controller.audio.current_gain(), original_gain);
         assert_eq!(
-            controller.reported_unplayable.lock().expect("history").contains_key(&path),
+            controller
+                .reported_unplayable
+                .lock()
+                .expect("history")
+                .contains_key(&path),
             !cleared,
         );
     }
@@ -497,9 +508,18 @@ fn skipped_measurements_clear_only_the_matching_failure_and_never_change_gain() 
 #[test]
 fn a_restore_page_nobody_waits_for_is_freed_on_another_thread() {
     let mut controller: Controller = test_controller();
-    let tracks: Vec<PathBuf> = (0..100).map(|track| return PathBuf::from(format!("/library/A/{track}.flac"))).collect();
-    let list = crate::prepared_track_list::PreparedList::prepare(tracks, Some(std::path::Path::new("/library")));
+    let tracks: Vec<PathBuf> = (0..100)
+        .map(|track| return PathBuf::from(format!("/library/A/{track}.flac")))
+        .collect();
+    let list = crate::prepared_track_list::PreparedList::prepare(
+        tracks,
+        Some(std::path::Path::new("/library")),
+    );
     let _before: u64 = crate::walked::taken();
     controller.on_restore_page(7, list);
-    assert_eq!(crate::walked::taken(), 0, "the page was let go of on the controller's thread");
+    assert_eq!(
+        crate::walked::taken(),
+        0,
+        "the page was let go of on the controller's thread"
+    );
 }

@@ -24,7 +24,10 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::write_plain_file;
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
+    ObjectId,
+    identity_of,
+};
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::{
     handle_path,
     plain_components,
@@ -119,6 +122,41 @@ pub fn read(
 }
 
 /// What:
+///  Whether the identity a manifest records for its trash names the directory a later reader opened,
+///  when the two reads may stand on different mounts of one filesystem.
+/// Why:
+///  The manifest names the trash directory as its device,
+///  inode and birth time,
+///  read when the leave-out created it in the clone mounted at the add's slot.
+///  The proof compares that name with the trash directory it opens after the add was cut off,
+///  when the clone stands at its slot again or is mounted at a private proof slot;
+///  ZFS gives each mount of a dataset another device number
+///  (`doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md`),
+///  so the recorded device differs although the inode and birth time stay the directory's own.
+///  Device decides only where neither read reports a birth time,
+///  as the fresh-copy comparison decides for the folders the trash holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sameTrash = (recorded, live) => recorded.inode === live.inode && (recorded.birth && live.birth ? sameBirth(recorded.birth, live.birth) : recorded.device === live.device);
+/// ```
+fn same_trash_object(
+    recorded: &ObjectId,
+    live: &ObjectId,
+) -> bool {
+    if recorded.inode != live.inode {
+        return false;
+    }
+    return match (recorded.birth, live.birth) {
+        (Some((left_seconds, left_nanos)), Some((right_seconds, right_nanos))) => {
+            left_seconds == right_seconds && left_nanos == right_nanos
+        }
+        (None, None) => recorded.device == live.device,
+        _ => false,
+    };
+}
+
+/// What:
 ///  The manifest the wrapper wrote inside `trash`,
 /// and the identity of the file that holds it,
 ///  or nothing when that file is not this trash's own.
@@ -155,7 +193,7 @@ pub fn its_own(
     }
     let text: String = String::from_utf8(bytes).ok()?;
     let manifest: TrashManifest = TrashManifest::decode(name, text.as_str()).ok()?;
-    if manifest.trash != identity_of(trash).ok()? {
+    if !same_trash_object(&manifest.trash, &identity_of(trash).ok()?) {
         return None;
     }
     return Some(OwnManifest {

@@ -56,7 +56,7 @@ use super::managed_lock_checks::check_managed_lock;
 use super::registration_checks::check_registration;
 use super::removal_plan_checks::PlanFileReading;
 /// The facts one gather answers.
-use super::route_checks::CloneFacts;
+use super::route_checks_facts::CloneFacts;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 /// One record's bytes,
 /// the plan writer and the property a removal's intent is written in.
@@ -97,10 +97,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     PoolVariables,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::whole_inventory;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
-    LiveRemovalReads,
-    RemovalPoolReads,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{LiveRemovalReads, RemovalPoolReads};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
 /// The scan root's handler makes of every mount namespace,

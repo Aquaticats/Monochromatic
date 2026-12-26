@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/the_identity_of_a_file_on_disk/file_identity.rs": {
+    "crate": "cli",
+    "folder": "the_identity_of_a_file_on_disk",
+    "file": "file_identity",
+    "why": "It reads the identity an unchanged file keeps on disk, which a replacement checks before writing."
+  }
+}

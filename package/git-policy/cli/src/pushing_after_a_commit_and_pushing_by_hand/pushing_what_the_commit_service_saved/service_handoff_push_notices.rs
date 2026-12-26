@@ -360,8 +360,11 @@ pub(super) fn settle_where_a_push_that_was_made_is_kept(
     if crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(done.as_path()).is_err() {
         return;
     }
-    let _settled: std::io::Result<()> =
-        std::fs::rename(state_directory(work_dir, state).join(name), done.join(name));
+    let from: PathBuf = state_directory(work_dir, state).join(name);
+    let settled: PathBuf = done.join(name);
+    if std::fs::rename(from, settled.as_path()).is_ok() {
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::stamp_a_record_settled_now(settled.as_path());
+    }
 }
 
 /// What:

@@ -135,7 +135,11 @@ fn draw(
             Kind::Error => crate::ui_overlays::show_error(app, &message),
             Kind::Notice => crate::ui_overlays::show_notice(app, &message),
             Kind::Undo => {
-                crate::ui_overlays::show_undo(app, &message, PathBuf::from("/nonexistent-library/a"));
+                crate::ui_overlays::show_undo(
+                    app,
+                    &message,
+                    PathBuf::from("/nonexistent-library/a"),
+                );
             }
         }
         rendered.wait(FADE_IN_MS);
@@ -147,7 +151,9 @@ fn draw(
             .next()
             .or_else(|| {
                 return ElementHandle::find_by_element_type_name(app, "TouchArea").find(|area| {
-                    return area.accessible_label().is_some_and(|label| return label.starts_with("Playback controls."));
+                    return area
+                        .accessible_label()
+                        .is_some_and(|label| return label.starts_with("Playback controls."));
                 });
             })
             .map(|button| return box_of(&button))
@@ -246,8 +252,12 @@ fn a_long_message_is_drawn_whole_and_clear_of_the_playback_buttons() {
                         text.3, drawn.needed
                     ));
                 }
-                if text.1 + TOLERANCE_PX < card.1 || text.1 + text.3 > card.1 + card.3 + TOLERANCE_PX {
-                    failures.push(format!("{case}: the text {text:?} leaves the card {card:?}"));
+                if text.1 + TOLERANCE_PX < card.1
+                    || text.1 + text.3 > card.1 + card.3 + TOLERANCE_PX
+                {
+                    failures.push(format!(
+                        "{case}: the text {text:?} leaves the card {card:?}"
+                    ));
                 }
                 // The dismiss control keeps the card's right padding, so no text pushed it aside.
                 let dismiss_end = drawn.dismiss.0 + drawn.dismiss.2;
@@ -265,10 +275,14 @@ fn a_long_message_is_drawn_whole_and_clear_of_the_playback_buttons() {
                     ));
                 }
                 if card.1 < 0.0 {
-                    failures.push(format!("{case}: the card starts at {} px, above the window", card.1));
+                    failures.push(format!(
+                        "{case}: the card starts at {} px, above the window",
+                        card.1
+                    ));
                 }
                 // The buttons are beside the card on the wide layout, and under it on the folded one.
-                if card.0 < play.0 + play.2 && play.0 < card.0 + card.2 && card.1 + card.3 > play.1 {
+                if card.0 < play.0 + play.2 && play.0 < card.0 + card.2 && card.1 + card.3 > play.1
+                {
                     failures.push(format!(
                         "{case}: the card ends at {} px and the playback buttons start at {} px",
                         card.1 + card.3,

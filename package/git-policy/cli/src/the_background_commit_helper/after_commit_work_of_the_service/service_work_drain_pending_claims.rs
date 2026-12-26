@@ -88,7 +88,6 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     slow_items_side_by_side,
 };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_awaited::requeue_expired_awaiting;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_removals_that_wait::hand_back_the_unjudged;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::{
     acceptable_awaiting,
     claim_batch_awaiting,
@@ -225,7 +224,6 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 //  come back for: the round names the pause itself, or the pushes waiting here wait for a wake nothing
                 //  sends, which is a wait with no bound.
                 look_again = Some(LOOK_AGAIN_AFTER_DEFERRING);
-                let _handed = hand_back_the_unjudged(held, work_dir.as_path()).await;
                 break;
             }
         };
@@ -252,9 +250,6 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             held.hold(item);
         }
         if claimed.is_empty() {
-            // Nothing is left to take, so what this round set aside as not this service's goes back to the queue now,
-            // and the round asks for no later look on its account.
-            let _handed = hand_back_the_unjudged(held, work_dir.as_path()).await;
             // What: the housekeeping still waiting in `pending` whose slice is spent.
             // Why:  the drain names them once and asks to be looked at again, leaving them untouched in `pending`.
             // In TS: `if (!claimOthers && otherKinds.length) { ... }`

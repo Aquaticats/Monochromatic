@@ -68,26 +68,6 @@
 //!   the checkout record's path,
 //!   the words and the version line.
 //!
-//! - `handler_mode_words.rs`:
-//!   the mode words,
-//!   the options each mode takes and the usage.
-//!
-//! - `handler_mode_argument_refusals.rs`:
-//!   why one invocation is not a mode,
-//!   and the words each cause answers.
-//!
-//! - `handler_mode_arguments_option_reads.rs`:
-//!   each mode's options read,
-//!   one mode at a time.
-//!
-//! - `handler_mode_arguments_write_boot_units_read.rs`:
-//!   the boot-units write's checkout and its two flags,
-//!   read in a file of their own.
-//!
-//! - `handler_mode_arguments.rs`:
-//!   the mode word's read,
-//!   and the words each mode takes.
-//!
 //! - `root_mode_caller.rs`:
 //!   the refusal a root mode answers a caller that is not root with.
 //!
@@ -394,6 +374,57 @@
 //! - `write_boot_units_mode.rs`:
 //!   the mode's own entry:
 //!   the record it reads and the files it writes or prints.
+//!
+//! - `origin_snapshot_mount_places.rs`:
+//!   where one run keeps an origin snapshot mount's private folders and records,
+//!   and the constants its paths and mount attributes are named by.
+//!
+//! - `origin_snapshot_mount_record.rs`:
+//!   one record of an origin snapshot mount the handler made or began to make,
+//!   its text and its reading.
+//!
+//! - `origin_snapshot_mount_folders.rs`:
+//!   the root-owned folders and paths an origin snapshot mount uses.
+//!
+//! - `origin_snapshot_mount_calls.rs`:
+//!   the kernel mount calls an origin snapshot mount makes.
+//!
+//! - `origin_snapshot_mount_request.rs`:
+//!   the grammar and reading of one add's origin snapshot mount request.
+//!
+//! - `handler_mode_words.rs`:
+//!   the mode words,
+//!   the options each mode takes and the usage.
+//!
+//! - `handler_mode_argument_refusals.rs`:
+//!   why one invocation is not a mode,
+//!   and the words each cause answers.
+//!
+//! - `handler_mode_arguments_option_reads.rs`:
+//!   each mode's options read,
+//!   one mode at a time.
+//!
+//! - `handler_mode_arguments_write_boot_units_read.rs`:
+//!   the boot-units write's checkout and its two flags,
+//!   read in a file of their own.
+//!
+//! - `handler_mode_arguments.rs`:
+//!   the mode word's read,
+//!   and the words each mode takes.
+//!
+//! - `origin_snapshot_mount_proof.rs`:
+//!   proving one origin snapshot mount request against the pool and answering with a receipt.
+//!
+//! - `origin_snapshot_mount_mount.rs`:
+//!   mounting one origin snapshot for a request.
+//!
+//! - `origin_snapshot_mount_answers.rs`:
+//!   answering and unmounting one origin snapshot mount request.
+//!
+//! - `origin_snapshot_mount_handler.rs`:
+//!   the root half's work on an add's origin snapshot mount request:
+//!   reconciling a mount left behind,
+//!   and the doctor's lines.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -751,12 +782,33 @@ pub mod holder_scan_mode;
 /// The administrator's adoption of a replacement parent folder.
 pub mod adopt_worktree_parent_mode;
 
-/// The root half's origin snapshot mount request,
-/// its proof and its take-away.
-pub(crate) mod origin_snapshot_mount_handler;
+/// Where one run keeps an origin snapshot mount's private folders and records.
+pub(crate) mod origin_snapshot_mount_places;
+
+/// One record of an origin snapshot mount the handler made or began to make.
+pub(crate) mod origin_snapshot_mount_record;
+
+/// The root-owned folders and paths an origin snapshot mount uses.
+pub(crate) mod origin_snapshot_mount_folders;
+
+/// The kernel mount calls an origin snapshot mount makes.
+pub(crate) mod origin_snapshot_mount_calls;
 
 /// The grammar and reading of one add's origin snapshot mount request.
 pub(crate) mod origin_snapshot_mount_request;
+
+/// Proving one origin snapshot mount request against the pool and answering with a receipt.
+pub(crate) mod origin_snapshot_mount_proof;
+
+/// Mounting one origin snapshot for a request.
+pub(crate) mod origin_snapshot_mount_mount;
+
+/// Answering and unmounting one origin snapshot mount request.
+pub(crate) mod origin_snapshot_mount_answers;
+
+/// The root half's origin snapshot mount request,
+/// its reconcile and the doctor's lines.
+pub(crate) mod origin_snapshot_mount_handler;
 
 /// What the checkout record holds,
 /// the field a later run finds different and why the mode recorded nothing.

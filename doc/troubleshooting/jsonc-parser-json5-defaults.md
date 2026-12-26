@@ -1113,6 +1113,13 @@ and the benchmark job.
 
 ### Text to post
 
+**Posted on 2026-12-25** as [dprint/jsonc-parser#95](https://github.com/dprint/jsonc-parser/issues/95),
+word for word.
+The maintainer merged a fix within the hour
+([dprint/jsonc-parser#96](https://github.com/dprint/jsonc-parser/pull/96)).
+It is not in a release yet;
+0.34.2 is still the newest.
+
 Checked on 2026-12-25:
 
 - The fault exists in 0.34.2,

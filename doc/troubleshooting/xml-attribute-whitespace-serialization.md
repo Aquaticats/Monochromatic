@@ -1365,6 +1365,9 @@ with no change to xmltree.
 
 ### Text to post for faassen/xot
 
+**Posted on 2026-12-26** as [faassen/xot#47](https://github.com/faassen/xot/issues/47),
+word for word.
+
 Checked on 2026-12-25:
 
 - The fault exists in 0.31.2,

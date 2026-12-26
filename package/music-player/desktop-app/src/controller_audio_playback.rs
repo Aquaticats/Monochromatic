@@ -34,18 +34,6 @@ use monochromatic_file_read_ahead::Readiness;
 use std::path::Path;
 
 /// What:
-///      `use monochromatic_sound_engine::MeterReporter` brings the once-a-second reporter for the output's counters
-///      from the sound engine crate (`package/sound-engine/core-rust`).
-/// Why:
-///      The engine loop owns one,
-///  and these methods feed it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MeterReporter } from "monochromatic-sound-engine";
-/// ```
-use monochromatic_sound_engine::MeterReporter;
-/// What:
 ///      `use crate::command::Update` brings the engine-to-window message enum.
 /// Why:
 ///      The position,
@@ -89,6 +77,18 @@ use crate::decode::AudioSpec;
 /// import { fileNameOf } from "./playback";
 /// ```
 use crate::playback::file_name_of;
+/// What:
+///      `use monochromatic_sound_engine::MeterReporter` brings the once-a-second reporter for the output's counters
+///      from the sound engine crate (`package/sound-engine/core-rust`).
+/// Why:
+///      The engine loop owns one,
+///  and these methods feed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MeterReporter } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::MeterReporter;
 /// What:
 ///      `impl Controller` with the four methods that announce the playing track,
 ///  seek,
@@ -557,7 +557,7 @@ impl Controller {
         // ```ts
         // let chunk; try { chunk = decoded; } catch (e) { console.error(e); this.beginTrackEnd(); return true; }
         // ```
-        let chunk = match decoded {
+        let mut chunk = match decoded {
             // What:     `Ok(c) => c`. The decoded samples.
             // Why:      Continue.
             //
@@ -598,7 +598,17 @@ impl Controller {
             return true;
         }
 
-        // What:     `let push = self.audio.push_chunk(chunk);` gains, clamps and pushes the decoded chunk,
+        // What:     `self.audio.level_chunk(&mut chunk);` applies the running level movement and the
+        //           hard clamp to the decoded chunk in place.
+        // Why:      Every desktop sample reaches the output through the level movement and the clamp,
+        //           applied by the caller before the ring receives it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.audio.levelChunk(chunk);
+        // ```
+        self.audio.level_chunk(&mut chunk);
+        // What:     `let push = self.audio.push_chunk(chunk);` pushes the leveled and clamped chunk,
         //           keeping the tail a full ring did not take as carryover.
         // Why:      Every sample reaches the output through the level movement and the clamp.
         //

@@ -1436,7 +1436,7 @@ fn the_releases_gatherer_answers_the_same_report() {
 /// expect(gathered.unread).toEqual([]);
 /// const route = { ...gathered.route, clones: [cloneFacts()] };
 /// ```
-fn route_facts() -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts{
+fn route_facts() -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::RouteFacts{
     let gathered: MachineRouteFacts = gather_the_machine_route_facts(common_directory().as_path())
         .expect("the machine's route facts");
     let unproved: Vec<String> = gathered
@@ -1448,7 +1448,7 @@ fn route_facts() -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_
         unproved.is_empty(),
         "the release's gatherer left checks unproved: {unproved:?}"
     );
-    let mut route: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts =
+    let mut route: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::RouteFacts =
         gathered.route;
     route.clones = vec![clone_facts(route.mounts.rows.as_slice())];
     return route;
@@ -1468,11 +1468,11 @@ fn route_facts() -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_
 /// ```
 fn the_helpers_route_facts(
     boot: &str
-) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts{
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::RouteFacts{
     let (installation, configuration, folders, wiring, readiness) = handler_facts();
     let mounts: MountCheckFacts = mount_facts();
     let cache: PathBuf = PathBuf::from(the_cache());
-    return git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts {
+    return git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::RouteFacts {
         device: device_facts(),
         abi: abi_facts(),
         pool: pool_facts(),
@@ -1533,7 +1533,7 @@ impl git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lo
 /// read through the route's own slot readings and pool replies.
 fn clone_facts(
     rows: &[git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts]
-) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::CloneFacts{
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
         blocked_removal_checks::BlockedRemovalFacts,
         clone_origin_checks::CloneOriginFacts,
@@ -1550,7 +1550,7 @@ fn clone_facts(
         holder_checks::NamespaceHold,
         removal_plan_checks::PlanFileReading,
         removal_plan_checks::RemovalPlanFacts,
-        route_checks::CloneFacts,
+        route_checks_facts::CloneFacts,
         staging_folder_checks::staging_binds,
     };
     use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::value_of;

@@ -41,7 +41,7 @@ use super::add_ask_the_commit_service::ask_the_commit_service;
 /// ```ts
 /// import { say } from './add_proof_clone_written_record';
 /// ```
-use super::add_proof_clone_written_record::say;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::say;
 /// Import the handing over of a second copy that will not go.
 /// What:
 ///  A comparison killed earlier may have left a second clone of the same origin snapshot.
