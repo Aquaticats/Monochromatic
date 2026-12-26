@@ -1419,7 +1419,7 @@ await describe({
          */
         const stdout = execFileSync(
           process.execPath,
-          [CLI_PATH, ...GCLOUD_WORDS, 'exec', 'dev', '--', 'true',],
+          [CLI_PATH, ...GCLOUD_WORDS, 'exec', 'dev', '--', 'uname', '-a',],
           {
             env: cliEnvironment({
               env: {
