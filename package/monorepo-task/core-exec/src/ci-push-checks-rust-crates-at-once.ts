@@ -239,6 +239,8 @@ export type BufferedCrateRun = {
 
  @param afterOutcomeOf - prints a crate's pass or failure line after its time is reported
 
+ @param aloneOf - whether a crate runs while no other crate runs
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -268,6 +270,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
   runCrate,
   measuredTimeOf,
   afterOutcomeOf,
+  aloneOf,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -290,6 +293,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
     readonly outcome: Omit<Outcome, 'milliseconds'>;
     readonly milliseconds: number;
   },) => void;
+  readonly aloneOf?: (folder: string,) => boolean;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly Outcome[]> {
@@ -337,6 +341,79 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
       clearInterval(progress,);
     },
   };
+  /**
+   Whether a crate runs while no other crate runs.
+   */
+  const runsAlone = aloneOf ?? function neverAlone(): boolean {
+    return false;
+  };
+  /**
+   How many crates hold a slot now.
+   */
+  let activeCount = 0;
+  /**
+   How many crates wait for their turn to run alone.
+   */
+  let waitingAloneCount = 0;
+  /**
+   Whether a crate runs alone now.
+   */
+  let aloneRunning = false;
+  /**
+   Resolves the crates waiting for their turn to start.
+   */
+  const turnWaiters: (() => void)[] = [];
+  /**
+   Wakes every crate waiting for a turn to start.
+   */
+  function wakeTurnWaiters(): void {
+    const waiting = turnWaiters.splice(
+      0,
+      turnWaiters.length,
+    );
+    for (const resolve of waiting) resolve();
+  }
+  /**
+   Waits until a condition holds.
+
+   @param condition - what the crate waits for
+
+   @example
+   ```ts
+   await waitForTurn(() => activeCount === 0);
+   ```
+   */
+  async function waitForTurn(condition: () => boolean,): Promise<void> {
+    /* oxlint-disable eslint/no-await-in-loop -- it waits for every running crate to finish before it may start. */
+    while (!condition()) {
+      await new Promise<void>(function waitForWake(resolve,) {
+        turnWaiters.push(resolve,);
+      },);
+    }
+    /* oxlint-enable eslint/no-await-in-loop */
+  }
+  /**
+   The outcome of a crate the deadline left unstarted.
+
+   @param folder - the crate folder
+
+   @returns its red outcome
+
+   @example
+   ```ts
+   notLookedAt({ folder: 'package/a/core' });
+   ```
+   */
+  function notLookedAt({ folder, }: { readonly folder: string; },): Outcome {
+    printError(`::error::${folder} was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,);
+    return {
+      ...notLookedAtOf(
+        folder,
+        CRATE_TIME_RAN_OUT_REASON,
+      ),
+      milliseconds: 0,
+    };
+  }
   return await runInBoundedPool({
     items: folders,
     atOnce,
@@ -344,16 +421,32 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
       folder: string,
       at: number,
     ): Promise<Outcome> {
-      if (now() >= deadline) {
-        printError(`::error::${folder} was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,);
-        return {
-          ...notLookedAtOf(
-            folder,
-            CRATE_TIME_RAN_OUT_REASON,
-          ),
-          milliseconds: 0,
-        };
+      if (now() >= deadline) return notLookedAt({ folder, },);
+      /**
+       Whether this crate must run while no other crate runs.
+       */
+      const isAlone = runsAlone(folder,);
+      if (isAlone) waitingAloneCount += 1;
+      await waitForTurn(isAlone
+        ? function aloneTurn(): boolean {
+          return (activeCount === 0) && !aloneRunning;
+        }
+        : function sharedTurn(): boolean {
+          return !aloneRunning && (waitingAloneCount === 0);
+        });
+      if (isAlone) {
+        waitingAloneCount -= 1;
+        if (now() >= deadline) {
+          wakeTurnWaiters();
+          return notLookedAt({ folder, },);
+        }
+        aloneRunning = true;
       }
+      else if (now() >= deadline) {
+        wakeTurnWaiters();
+        return notLookedAt({ folder, },);
+      }
+      activeCount += 1;
       /**
        When this crate started.
        */
@@ -405,6 +498,9 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
         },);
       }
       finally {
+        if (isAlone) aloneRunning = false;
+        activeCount -= 1;
+        wakeTurnWaiters();
         running.delete(folder,);
         print(`::group::${groupTitleOf({
           folder,

@@ -25,6 +25,11 @@ import {
 const CRATE_NEED_MARK = 'crates:';
 
 /**
+ The need that makes a crate's tests run while no other crate's tests run.
+ */
+export const RUNS_ALONE_NEED = 'runs-alone';
+
+/**
  What one leg needs of the runner.
  */
 export type CrateLegNeeds = {
@@ -102,6 +107,32 @@ export function otherCratesNeededBy({
 }
 
 /**
+ Whether one crate's tests must run while no other crate's tests run.
+
+ @param folder - the crate folder
+
+ @param needs - the needs data
+
+ @returns whether its entry names the runs-alone need
+
+ @example
+ ```ts
+ runsAloneOf({ folder: 'package/a/core-rust', needs: CRATE_TEST_RUNNER_NEEDS });
+ ```
+ */
+export function runsAloneOf({
+  folder,
+  needs,
+}: {
+  readonly folder: string;
+  readonly needs: readonly PackageRunnerNeed[];
+},): boolean {
+  return needs.some(function isOfCrate(need: PackageRunnerNeed,): boolean {
+    return (need.folder === folder) && need.needs.includes(RUNS_ALONE_NEED,);
+  },);
+}
+
+/**
  What the crates of one leg need of the runner: the Ubuntu packages their compile needs, which are the closure check's own,
  and what their tests need beyond that.
 
@@ -128,13 +159,13 @@ export function crateLegNeedsOf({
    */
   const testNeeds = legNeedsOf({
     folders,
-    // A crate to fetch is no need of the job's steps: the crate loop meets it.
+    // A crate to fetch and a crate that runs alone are no needs of the job's steps: the crate loop meets them.
     needs: needs.map(function withoutCrates(need: PackageRunnerNeed,): PackageRunnerNeed {
       return {
         ...need,
         needs: need.needs
           .filter(function isForTheJob(word: string,): boolean {
-            return !namesCrate(word,);
+            return !namesCrate(word,) && (word !== RUNS_ALONE_NEED);
           },),
       };
     },),

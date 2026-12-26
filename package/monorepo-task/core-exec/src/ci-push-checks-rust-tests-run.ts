@@ -23,6 +23,7 @@ import {
   otherCratesNeededBy,
   prerequisiteOf,
   prerequisiteTasksOf,
+  runsAloneOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
   neededStepsMetOnce,
@@ -508,6 +509,12 @@ export async function testCrates({
       listedMillisecondsOf: function listedOf(folder,) {
         return rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS;
       },
+    },
+    aloneOf: function runsAlone(folder,) {
+      return runsAloneOf({
+        folder,
+        needs,
+      },);
     },
     afterOutcomeOf: function announce({
       folder,

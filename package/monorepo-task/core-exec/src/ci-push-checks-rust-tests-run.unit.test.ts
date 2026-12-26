@@ -741,6 +741,93 @@ await describe({
             ],);
           },
         },),
+        it({
+          name: 'runs a crate whose needs name runs-alone while no other crate runs, and starts its neighbours after it ends',
+          fn: async () => {
+            /**
+             The shard's crate folders.
+             */
+            const folders = [
+              'package/a/core-rust',
+              'package/b/core-rust',
+              'package/c/core-rust',
+            ];
+            /**
+             The alone crate's folder.
+             */
+            const aloneFolder = folders[1];
+            /**
+             What started and ended, in order.
+             */
+            const events: string[] = [];
+            /**
+             How many crates run at once now.
+             */
+            let active = 0;
+            /**
+             The most crates running at once.
+             */
+            let mostActive = 0;
+            /**
+             What became of each crate.
+             */
+            const outcomes = await testCrates({
+              folders,
+              cwd: '/nowhere',
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              needs: [
+                {
+                  folder: aloneFolder,
+                  needs: ['runs-alone',],
+                  reason: 'fixture',
+                },
+              ],
+              runTest: async function runTest({ folder, },) {
+                active += 1;
+                mostActive = Math.max(mostActive, active,);
+                events.push(`start ${folder}`,);
+                if (folder === aloneFolder) {
+                  if (active !== 1) throw new Error(`${folder} ran beside ${String(active - 1,)} crate(s)`,);
+                }
+                await new Promise<void>(function wait(resolve) {
+                  setTimeout(resolve, folder === folders[0] ? 30 : 10,);
+                },);
+                active -= 1;
+                events.push(`end ${folder}`,);
+                return {
+                  status: 0,
+                  output: PASSING,
+                };
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(mostActive,).toBe(1,);
+            expect(events,).toEqual([
+              `start ${folders[0]}`,
+              `end ${folders[0]}`,
+              `start ${aloneFolder}`,
+              `end ${aloneFolder}`,
+              `start ${folders[2]}`,
+              `end ${folders[2]}`,
+            ],);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toEqual([
+              'passed',
+              'passed',
+              'passed',
+            ],);
+          },
+        },),
       ],
     },),
     describe({

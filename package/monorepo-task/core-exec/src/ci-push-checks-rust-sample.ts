@@ -16,6 +16,7 @@ import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.
 import { RUST_JOB_PREREQUISITES, } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { rustLintMillisecondsOf, } from './ci-push-checks-rust-lint-shards.ts';
+import { RUNS_ALONE_NEED, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { crateTestMillisecondsOf, } from './ci-push-checks-rust-tests-shards.ts';
 import { isRecord, } from './package-test-kinds-manifests.ts';
@@ -325,6 +326,7 @@ export function rustTestsSampleOf({
       'build-prerequisite',
       ...allRunnerNeedWays(),
       'crates:',
+      RUNS_ALONE_NEED,
     ],
     candidates: tested.keys(),
     waysOf: function waysOfTests(folder: string,): readonly string[] {
@@ -342,7 +344,7 @@ export function rustTestsSampleOf({
       for (const need of needs) {
         if (need.folder !== folder) continue;
         for (const word of need.needs) {
-          ways.add(word.startsWith('crates:',) ? 'crates:' : runnerNeedWayOf(word,),);
+          ways.add(word === RUNS_ALONE_NEED ? RUNS_ALONE_NEED : word.startsWith('crates:',) ? 'crates:' : runnerNeedWayOf(word,),);
         }
       }
       return ways.size === 0 ? ['plain',] : [...ways,];
