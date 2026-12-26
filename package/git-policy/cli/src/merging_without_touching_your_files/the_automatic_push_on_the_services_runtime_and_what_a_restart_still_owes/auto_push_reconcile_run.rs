@@ -259,8 +259,28 @@ impl Reconciling {
                 let first_tip: String = String::from_utf8_lossy(first.stdout.as_slice())
                     .trim()
                     .to_owned();
-                local_merge_in_remote = false;
-                let _ = (&first_tip, &second_tip);
+                let trees = run_query_awaiting(
+                    &self.git,
+                    &argv(&[
+                        "rev-parse",
+                        &format!("{local}^{{tree}}"),
+                        &format!("{remote_tip}^{{tree}}"),
+                    ]),
+                )
+                .await?;
+                let tree_lines: Vec<String> = String::from_utf8_lossy(trees.stdout.as_slice())
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| return !line.is_empty())
+                    .map(str::to_owned)
+                    .collect();
+                local_merge_in_remote = trees.code == Some(0)
+                    && tree_lines.len() == 2
+                    && tree_lines[0] == tree_lines[1]
+                    && is_ancestor_awaiting(&self.git, &first_tip, &remote_tip).await?
+                        == Some(true)
+                    && is_ancestor_awaiting(&self.git, &second_tip, &remote_tip).await?
+                        == Some(true);
             }
         }
         match (
@@ -291,6 +311,16 @@ impl Reconciling {
                     signal: None,
                     output: format!(
                         "{}{}/{short} already contains {local}; nothing to push.",
+                        wording.line_prefix, destination.remote
+                    ),
+                }))));
+            }
+            (Some(false), Some(false)) if local_merge_in_remote => {
+                return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
+                    exit_code: 0,
+                    signal: None,
+                    output: format!(
+                        "{}{}/{short} already contains the work of {local}; nothing to push.",
                         wording.line_prefix, destination.remote
                     ),
                 }))));
