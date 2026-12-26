@@ -107,7 +107,7 @@ function isPlainDecimal(text: string,): boolean {
  const plain = isProductVersion('0.1.21',); // true
  ```
  */
-function isProductVersion(version: string,): boolean {
+export function isProductVersion(version: string,): boolean {
   /**
    The version's dot-separated parts.
    */
