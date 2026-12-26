@@ -28,7 +28,8 @@ pub(super) fn prepare_base(places: &OriginSnapshotMountPlaces) -> Result<File, S
         ));
     }
     let records: PathBuf = places.records();
-    if let Err(refusal) = make_and_prove(records.as_path(), places.root_owner, RECORDS_FOLDER_MODE) {
+    if let Err(refusal) = make_and_prove(records.as_path(), places.root_owner, RECORDS_FOLDER_MODE)
+    {
         return Err(format!(
             "the origin snapshot mount record folder {} cannot be used ({refusal:?})",
             records.display()
@@ -100,9 +101,10 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    if let Err(error) =
-        rustix::fs::fchmod(&folder, rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE))
-    {
+    if let Err(error) = rustix::fs::fchmod(
+        &folder,
+        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
+    ) {
         return Err(format!(
             "the private snapshot folder `{name}` could not be made private ({error})"
         ));
@@ -117,7 +119,10 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    let base_owner: u32 = base.metadata().map_err(|error| return error.to_string())?.uid();
+    let base_owner: u32 = base
+        .metadata()
+        .map_err(|error| return error.to_string())?
+        .uid();
     if facts.uid() != base_owner || facts.mode() & 0o7777 != MOUNT_FOLDER_MODE {
         return Err(format!(
             "the private snapshot folder `{name}` is owner {} mode {:04o}, not owner {base_owner} mode {MOUNT_FOLDER_MODE:04o}",

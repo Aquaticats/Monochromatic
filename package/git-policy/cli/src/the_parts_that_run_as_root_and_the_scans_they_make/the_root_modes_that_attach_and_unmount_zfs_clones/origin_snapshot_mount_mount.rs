@@ -178,13 +178,18 @@ pub(super) fn mount_for_request(
                     .and_then(|point| return calls.mount_id(&point).ok());
                 match (live_id, open_standing_parent(&base, request.nonce.as_str())) {
                     (Some(expected), Ok(Some(parent))) => {
-                        if let Err((_errno, why)) = calls.unmount(&parent, MOUNT_POINT_NAME, expected) {
+                        if let Err((_errno, why)) =
+                            calls.unmount(&parent, MOUNT_POINT_NAME, expected)
+                        {
                             unmount_failed = Some(why);
                         }
                     }
                     (Some(_expected), Ok(None)) => {}
                     (Some(_expected), Err(why)) => unmount_failed = Some(why),
-                    (None, _) => unmount_failed = Some(String::from("the standing mount's id could not be read")),
+                    (None, _) => {
+                        unmount_failed =
+                            Some(String::from("the standing mount's id could not be read"))
+                    }
                 }
             }
             if let Some(why) = unmount_failed {

@@ -108,9 +108,11 @@ pub(super) fn receipt_look_of(
 /// The standing receipt read before a request is written,
 /// so a later look accepts only a receipt that differs from it.
 pub(super) fn standing_receipt_text(
-    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
+    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid
 ) -> Option<String> {
-    let path: PathBuf = origin_snapshot_receipts().directory().join(clone_guid.file_name());
+    let path: PathBuf = origin_snapshot_receipts()
+        .directory()
+        .join(clone_guid.file_name());
     return std::fs::read_to_string(path.as_path()).ok();
 }
 
@@ -120,7 +122,9 @@ pub(super) fn fresh_answer(
     previous_text: Option<&str>,
 ) -> ReceiptLook {
     return match look {
-        ReceiptLook::Answered(receipt) if previous_text == Some(receipt.text().as_str()) => ReceiptLook::None,
+        ReceiptLook::Answered(receipt) if previous_text == Some(receipt.text().as_str()) => {
+            ReceiptLook::None
+        }
         other => other,
     };
 }
@@ -151,7 +155,10 @@ pub(super) fn wait_for_the_receipt(
     let started: Instant = Instant::now();
     let mut last: ReceiptLook = ReceiptLook::None;
     while started.elapsed() < bound {
-        last = fresh_answer(look_at_the_receipt(clone_guid, nonce, operation), previous_text);
+        last = fresh_answer(
+            look_at_the_receipt(clone_guid, nonce, operation),
+            previous_text,
+        );
         if !matches!(last, ReceiptLook::None) {
             return last;
         }

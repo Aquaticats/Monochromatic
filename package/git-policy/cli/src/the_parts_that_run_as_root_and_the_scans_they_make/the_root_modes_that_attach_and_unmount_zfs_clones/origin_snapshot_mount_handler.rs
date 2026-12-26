@@ -85,7 +85,11 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
         };
         // What: one pass answers and reconciles one slot's origin snapshot under the slot's own claim.
         // Why:  a boot pass and an event pass can meet on one request; without the claim one removes the other's record or folder between its record write and mount.
-        let slot: &str = record.clone.rsplit('/').next().unwrap_or(record.clone.as_str());
+        let slot: &str = record
+            .clone
+            .rsplit('/')
+            .next()
+            .unwrap_or(record.clone.as_str());
         let Ok(_claim) = claims.claim(slot) else {
             continue;
         };
