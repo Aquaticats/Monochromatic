@@ -46,6 +46,10 @@ import {
   namedListOf,
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
+import {
+  CORE_EXEC_PACKAGE_FOLDER,
+  selectionWithSampleOf,
+} from './ci-push-checks-package-tests-sample.ts';
 import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
@@ -153,11 +157,20 @@ export function selectOxlintPackages({
       ?? false);
   },);
   /**
+   The changed files among the files the job runs, ordered.
+   */
+  const changedJobFiles = jobFiles === undefined
+    ? []
+    : orderedFoldersOf(jobFiles.filter(function isChanged(path: string,): boolean {
+      return paths.includes(path,);
+    },),);
+  /**
    The inputs that select every package.
    */
   const shared = sharedPatternsWithJobFiles({
     patterns: OXLINT_SHARED_INPUT_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
+    includeJobFiles: false,
   },);
   if (changed.start === WHOLE_TREE_START) {
     return {
@@ -240,23 +253,30 @@ export function selectOxlintPackages({
     ],
     graph,
   },);
-  return {
-    all: false,
-    packages: orderedFoldersOf([
-      ...keptRedPackagesOf({
-        redPackages,
-        ...(lintable === undefined ? {} : { lintable, }),
-      },),
-      ...[
-        ...reached,
-        ...(rootBuild?.listed ?? []),
-      ].filter(function canBeLinted(folder: string,): boolean {
-        return lintable?.linted
-          .has(folder,)
-          ?? true;
-      },),
-    ],),
-  };
+  /**
+   The packages the push reaches and keeps red, before the sample.
+   */
+  const reachedPackages = orderedFoldersOf([
+    ...keptRedPackagesOf({
+      redPackages,
+      ...(lintable === undefined ? {} : { lintable, }),
+    },),
+    ...[
+      ...reached,
+      ...(rootBuild?.listed ?? []),
+    ].filter(function canBeLinted(folder: string,): boolean {
+      return lintable?.linted
+        .has(folder,)
+        ?? true;
+    },),
+  ],);
+  return selectionWithSampleOf({
+    reachedPackages,
+    changedJobFiles,
+    ...(lintable?.sample === undefined ? {} : { profile: lintable.sample, }),
+    candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
+    runs: 'lint',
+  },);
 }
 
 /**

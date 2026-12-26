@@ -421,38 +421,34 @@ await describe({
       name: 'each check\'s selection',
       children: [
         it({
-          name: 'selects everything for a file the job runs, not for another of the folder, and for any without the files read',
+          name: 'selects everything for a file the job of closure runs, not for another of the folder, and leaves the other jobs to the sample',
           fn: async () => {
-            for (const selectsAll of [
-              lintsAll,
-              checksAll,
-            ]) {
-              expect(selectsAll({
-                path: RELEASE_PROGRAM,
-                jobFiles: [JOB_PROGRAM,],
-              },),).toBe(false,);
-              expect(selectsAll({ path: RELEASE_PROGRAM, },),).toBe(true,);
-              expect(selectsAll({
-                path: 'BUILD',
-                jobFiles: [JOB_PROGRAM,],
-              },),).toBe(true,);
-            }
-            expect(lintsAll({ path: JOB_PROGRAM, jobFiles: [JOB_PROGRAM,], },),).toBe(true,);
-            expect(checksAll({ path: JOB_PROGRAM, jobFiles: [JOB_PROGRAM,], },),).toBe(false,);
-            expect(selectClosurePackages({
-              changed: rangeOf({ paths: [JOB_PROGRAM,], },),
-              graph: {
-                folderOfName: new Map(),
-                declares: new Map(),
-              },
-              cargoFolders: new Set(['package/a/core',],),
-              redPackages: [],
+            expect(checksAll({
+              path: JOB_PROGRAM,
               jobFiles: [JOB_PROGRAM,],
-            },),).toStrictEqual({
-              all: false,
-              packages: ['package/a/core',],
-              note: `a program that runs the closure check changed: ${JOB_PROGRAM}; the sample adds 1 crate(s)`,
-            },);
+            },),).toBe(true,);
+            expect(checksAll({
+              path: RELEASE_PROGRAM,
+              jobFiles: [JOB_PROGRAM,],
+            },),).toBe(false,);
+            expect(checksAll({ path: RELEASE_PROGRAM, },),).toBe(true,);
+            expect(checksAll({
+              path: 'BUILD',
+              jobFiles: [JOB_PROGRAM,],
+            },),).toBe(true,);
+            expect(lintsAll({
+              path: JOB_PROGRAM,
+              jobFiles: [JOB_PROGRAM,],
+            },),).toBe(false,);
+            expect(lintsAll({
+              path: RELEASE_PROGRAM,
+              jobFiles: [JOB_PROGRAM,],
+            },),).toBe(false,);
+            expect(lintsAll({ path: RELEASE_PROGRAM, },),).toBe(true,);
+            expect(lintsAll({
+              path: 'BUILD',
+              jobFiles: [JOB_PROGRAM,],
+            },),).toBe(true,);
           },
         },),
         it({
@@ -566,7 +562,7 @@ await describe({
           },
         },),
         it({
-          name: 'selects the sample for a changed judging program of the Rust checks, everything for Oxlint, and core-exec and the sample for package-tests',
+          name: 'selects the sample for a changed judging program of the three checks, and every crate for closure',
           fn: async () => {
             /**
              One judging program of each check.
@@ -604,16 +600,13 @@ await describe({
               // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
               const jobFiles = await jobFilesOfCheck(id,);
               if (id === 'closure-rust') {
-                const sampled = selectClosurePackages({
+                expect(selectClosurePackages({
                   changed: rangeOf({ paths: [program,], },),
                   graph,
                   cargoFolders: new Set(['package/a/core',],),
                   redPackages: [],
                   jobFiles,
-                },);
-                expect(sampled.all,).toBe(false,);
-                expect(sampled.packages,).toStrictEqual(['package/a/core',],);
-                expect(sampled.note,).toContain(program,);
+                },).all,).toBe(true,);
                 expect(selectClosurePackages({
                   changed: rangeOf({ paths: [readOut,], },),
                   graph,
@@ -624,12 +617,24 @@ await describe({
                 continue;
               }
               if (id === 'oxlint-packages') {
-                expect(selectOxlintPackages({
+                /**
+                 What a change to the judging program selects.
+                 */
+                const selected = selectOxlintPackages({
                   changed: rangeOf({ paths: [program,], },),
                   graph,
                   redPackages: [],
                   jobFiles,
-                },).all,).toBe(true,);
+                  lintable: {
+                    linted: INPUTS.lintedFolders,
+                    present: new Set<string>(),
+                    sample: INPUTS.oxlintSample,
+                  },
+                },);
+                expect(selected.all,).toBe(false,);
+                expect(selected.packages,).toContain('package/monorepo-task/core-exec',);
+                expect(selected.packages.length,).toBeLessThan(INPUTS.lintedFolders.size,);
+                expect(selected.note,).toContain(program,);
                 expect(selectOxlintPackages({
                   changed: rangeOf({ paths: [readOut,], },),
                   graph,
@@ -638,28 +643,70 @@ await describe({
                 },).all,).toBe(false,);
                 continue;
               }
+              if (id === 'browser-tests') {
+                /**
+                 Every way the browser job tells suites apart.
+                 */
+                const allWays = [...new Set([...INPUTS.browserSuites.suiteKinds?.values() ?? [],].flat(),),];
+                /**
+                 The suites the sample chooses from.
+                 */
+                const candidates = new Set(INPUTS.browserSuites.tested.keys(),);
+                /**
+                 What a change to the judging program selects.
+                 */
+                // oxlint-disable-next-line eslint/no-await-in-loop -- one suite case at a time
+                const selected = await selectTestedPackages({
+                  changed: rangeOf({ paths: [program,], },),
+                  redPackages: [],
+                  graph,
+                  testable: {
+                    ...INPUTS.browserSuites,
+                    jobFiles,
+                    sampleProfile: {
+                      candidates,
+                      allWays,
+                      waysOf: function waysOfSuite(folder: string,): readonly string[] {
+                        return INPUTS.browserSuites.suiteKinds?.get(folder,) ?? allWays;
+                      },
+                      runs: 'browser tests',
+                    },
+                  },
+                  headCommit: HEAD,
+                  textAt: async function noText() {
+                    return '';
+                  },
+                  sharedInputPatterns: [],
+                },);
+                expect(selected.all,).toBe(false,);
+                expect(selected.packages.length,).toBeLessThan(INPUTS.browserSuites.tested.size,);
+                expect(selected.note,).toContain(program,);
+                expect(selected.note,).toContain('browser tests',);
+                // oxlint-disable-next-line eslint/no-await-in-loop -- one suite case at a time
+                expect((await selectTestedPackages({
+                  changed: rangeOf({ paths: [readOut,], },),
+                  redPackages: [],
+                  graph,
+                  testable: {
+                    ...INPUTS.browserSuites,
+                    jobFiles,
+                  },
+                  headCommit: HEAD,
+                  textAt: async function noText() {
+                    return '';
+                  },
+                  sharedInputPatterns: [],
+                },)).all,).toBe(false,);
+                continue;
+              }
               /**
                What can be tested or holds browser tests.
                */
-              const testable = id === 'package-tests'
-                ? INPUTS.testablePackages
-                : {
-                  ...INPUTS.browserSuites,
-                  jobFiles: [],
-                };
-              /**
-               The shared patterns the check uses.
-               */
-              const sharedInputPatterns = id === 'package-tests'
-                ? undefined
-                : sharedPatternsWithJobFiles({
-                  patterns: ['package/monorepo-task/',],
-                  jobFiles,
-                },);
+              const testable = INPUTS.testablePackages;
               /**
                What a change to the judging program selects.
                */
-              // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one package case at a time
               const selected = await selectTestedPackages({
                 changed: rangeOf({ paths: [program,], },),
                 redPackages: [],
@@ -669,16 +716,11 @@ await describe({
                 textAt: async function noText() {
                   return '';
                 },
-                ...(sharedInputPatterns === undefined ? {} : { sharedInputPatterns, }),
               },);
-              if (id === 'package-tests') {
-                expect(selected.all,).toBe(false,);
-                expect(selected.packages,).toContain('package/monorepo-task/core-exec',);
-                expect(selected.packages.length,).toBeLessThan(INPUTS.testablePackages.tested.size,);
-                expect(selected.note,).toContain(program,);
-                continue;
-              }
-              expect(selected.all,).toBe(true,);
+              expect(selected.all,).toBe(false,);
+              expect(selected.packages,).toContain('package/monorepo-task/core-exec',);
+              expect(selected.packages.length,).toBeLessThan(INPUTS.testablePackages.tested.size,);
+              expect(selected.note,).toContain(program,);
               // oxlint-disable-next-line eslint/no-await-in-loop -- the same check with a change the job does not run
               expect((await selectTestedPackages({
                 changed: rangeOf({ paths: [readOut,], },),
@@ -689,7 +731,6 @@ await describe({
                 textAt: async function noText() {
                   return '';
                 },
-                ...(sharedInputPatterns === undefined ? {} : { sharedInputPatterns, }),
               },)).all,).toBe(false,);
             }
           },

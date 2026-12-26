@@ -48,7 +48,7 @@ import {
 } from './ci-push-checks-rust-tests-check.ts';
 import { rustTestsShardMatrixOf, } from './ci-push-checks-rust-tests-shards.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
-import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import type { SampleProfile, TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
   decideWindowsFirewallCheck,
   WINDOWS_FIREWALL_CHECK_ID,
@@ -207,6 +207,7 @@ export function packagePlannerOf({
   rootImpactReaders,
   jobFilesReaders,
   buildTextOf,
+  oxlintSample,
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -228,6 +229,7 @@ export function packagePlannerOf({
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
   readonly buildTextOf?: (folder: string,) => string;
+  readonly oxlintSample?: SampleProfile;
 },): Absence<PackagePlanner> {
   /**
    This check's reader of the root `BUILD`, when it reads that file by its content.
@@ -269,6 +271,7 @@ export function packagePlannerOf({
             ? {}
             : {
               lintable: {
+                ...(oxlintSample === undefined ? {} : { sample: oxlintSample, }),
                 linted: lintedFolders,
                 present: new Set([
                   ...testable.present,

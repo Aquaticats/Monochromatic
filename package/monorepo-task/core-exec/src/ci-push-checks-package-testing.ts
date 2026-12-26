@@ -143,7 +143,6 @@ export {
 export {
   changedJobFilesOf,
   CORE_EXEC_PACKAGE_FOLDER,
-  jobProgramNoteOf,
   sampleTestRunWaysOf,
   sampleWaysOf,
   selectionWithSampleOf,

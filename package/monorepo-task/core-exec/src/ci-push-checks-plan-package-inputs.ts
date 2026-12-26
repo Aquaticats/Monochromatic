@@ -44,6 +44,8 @@ import {
   type CommitTextReader,
   type CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
+import type { SampleProfile, } from './ci-push-checks-package-tests-sample.ts';
+import { declaresTarget, } from './ci-push-checks-oxlint-program-helpers.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { jobFilesReadersOf, } from './ci-push-checks-job-files-of-the-other-checks.ts';
 import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
@@ -168,6 +170,7 @@ export async function packageInputsOf({
   readonly rootImpactReaders: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders: ReadonlyMap<string, JobFilesReader>;
   readonly buildTextOf: (folder: string,) => string;
+  readonly oxlintSample: SampleProfile;
 }> {
   /**
    Every package's `BUILD` file, by its folder.
@@ -333,6 +336,17 @@ export async function packageInputsOf({
     manifests,
   },);
   /**
+   The tracked files of each package folder.
+   */
+  const fileCounts = new Map<string, number>();
+  for (const path of jobResolution.paths) {
+    /**
+     The package folder the path sits in, when it sits in one.
+     */
+    const folder = folderOfPath(path,);
+    if (folder.present) fileCounts.set(folder.value, (fileCounts.get(folder.value,) ?? 0) + 1,);
+  }
+  /**
    What the package tests check can test, with the files its job runs.
    */
   const testablePackages: TestablePackages = {
@@ -403,5 +417,19 @@ export async function packageInputsOf({
     lintedFolders: new Set([...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
       return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
     },),),
+    oxlintSample: {
+      allWays: ['no-build', 'build:js', 'build',],
+      waysOf: function waysOfFolder(folder: string,): readonly string[] {
+        if (!buildFiles.has(folder,)) return [];
+        if (declaresTarget({ buildText: buildFiles.get(folder,) ?? '', targetName: 'build.js', },)) return ['build:js',];
+        return declaresTarget({ buildText: buildFiles.get(folder,) ?? '', targetName: 'build', },)
+          && (!cargoFoldersOf(cargoManifests,).has(folder,))
+          ? ['build',]
+          : ['no-build',];
+      },
+      costOf: function fileCountOf(folder: string,): number {
+        return fileCounts.get(folder,) ?? Number.POSITIVE_INFINITY;
+      },
+    },
   };
 }
