@@ -87,6 +87,8 @@ fn the_recorded_checks_are_the_targets_of_test_unit_and_the_type_check() {
         })
         .collect();
     expected.push(String::from("//package/git-policy/cli:lint.types"));
+    expected.push(String::from("//package/git-policy/cli.fuzz:lint.types"));
+    expected.push(String::from("//package/git-policy/cli.bench:lint.types"));
     assert_eq!(RECORDED_CHECK_TASKS, expected.as_slice());
 }
 
