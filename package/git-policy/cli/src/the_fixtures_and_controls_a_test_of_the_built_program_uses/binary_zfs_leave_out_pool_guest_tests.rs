@@ -64,10 +64,6 @@ use std::process::{
     Command,
     Output,
 };
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
-};
 
 /// The dataset leaf this control adds below the guest pool.
 const DATASET_LEAF: &str = "leave-outs-fixture";
