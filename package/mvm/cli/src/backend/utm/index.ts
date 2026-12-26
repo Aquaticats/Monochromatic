@@ -7,9 +7,7 @@
  */
 
 export { utmBackend, } from './utm-operations.ts';
-export {
-  posixQuote as utmPosixQuote,
-};
+export { posixQuote as utmPosixQuote, } from './utmctl.ts';
 export {
   macAddressFor,
   newUtmUuid,
