@@ -274,7 +274,6 @@ export async function runSandboxTask({
   }
   finally {
     for (const path of [
-      scriptPath,
       paths.statusPath,
       paths.stderrPath,
       paths.stdoutPath,

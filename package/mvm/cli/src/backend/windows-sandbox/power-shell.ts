@@ -101,8 +101,8 @@ export function hostPathJoin(folder: string, child: string,): string {
   /**
    Whether the folder is spelled with forward slashes only, as tests do.
    */
-  const usesForwardSlashes = folder.includes('/',) && (!folder.includes(String.raw`\`,));
-  return `${folder}${usesForwardSlashes ? '/' : String.raw`\`}${child}`;
+  const usesForwardSlashes = folder.includes('/',) && (!folder.includes('\\',));
+  return `${folder}${usesForwardSlashes ? '/' : '\\'}${child}`;
 }
 
 /**
@@ -142,7 +142,7 @@ export function windowsSandboxFolder({
  ```
  */
 export function winappPath(root: string,): string {
-  return hostPathJoin(hostPathJoin(root, 'winapp',,), 'winapp.exe',);
+  return hostPathJoin(hostPathJoin(root, 'winapp',), 'winapp.exe',);
 }
 
 /**
