@@ -63,14 +63,6 @@ public static class WinTool {
     return true;
   }
   public static void NotifyAssocChanged() { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); }
-  public static void Screenshot(string path) {
-    var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
-    using (var bmp = new System.Drawing.Bitmap(bounds.Width, bounds.Height))
-    using (var g = System.Drawing.Graphics.FromImage(bmp)) {
-      g.CopyFromScreen(bounds.Location, System.Drawing.Point.Empty, bounds.Size);
-      bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
-    }
-  }
 }
 
 public sealed class ProcTracker {
@@ -268,6 +260,18 @@ public static class ShellInvoke {
   }
 }
 "@
+function Screenshot([string]$path) {
+  $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  try {
+    $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+  } finally {
+    $g.Dispose()
+    $bmp.Dispose()
+  }
+}
 function Trace([string]$message) {
   $line = "$(Get-Date -Format 'HH:mm:ss.fff') $message"
   Write-Host $line
@@ -494,7 +498,7 @@ function Run-Case {
     if ($secondRows['line'] -match 'rows=(\d+)') { $secondRowsValue = [int]$Matches[1] }
   }
   $screenshot = "$OutDir\shots\$name.png"
-  [WinTool]::Screenshot($screenshot)
+  Screenshot $screenshot
   $result.invoke = $invokeResult
   $result.started = $started
   $result.newPids = ($newPids -join ',')
