@@ -27,9 +27,7 @@ const UNPARSED_TEXT: unique symbol = Symbol('note file text did not parse and wa
  Answer of parsing one note file: its note, or that the file is damaged and was
  named already.
  */
-export type ParsedHostNoteFile =
-  | WholeHostNoteFile
-  | DamagedHostNoteFile;
+export type ParsedHostNoteFile = WholeHostNoteFile | DamagedHostNoteFile;
 
 /**
  Whole note parsed from its file.

@@ -1786,7 +1786,7 @@ async function runPowerShellScript({
         catch (error: unknown) {
           if (!Error.isError(error,))
             throw error;
-          if (vanished && (catchesGone === false)) {
+          if (vanished && (!catchesGone)) {
             return {
               status: 1,
               stderr: `Exception calling "ReadAllBytes" with "1" argument(s): "Could not find file '${join(
@@ -1827,7 +1827,7 @@ async function runPowerShellScript({
     catch (error: unknown) {
       if (!Error.isError(error,))
         throw error;
-      if (legacyVanished && (legacyCatchesGone === false)) {
+      if (legacyVanished && (!legacyCatchesGone)) {
         return {
           status: 1,
           stderr: `Exception calling "ReadAllBytes" with "1" argument(s): "Could not find file '${legacy}'."`,
