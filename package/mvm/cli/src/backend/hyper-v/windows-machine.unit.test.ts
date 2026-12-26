@@ -453,9 +453,12 @@ await describe({
       name: 'parses exec markers, guest file facts, picture lines and markers',
       fn: async () => {
         const parsed = parseWindowsExecResult('MVM_EXIT 7\nMVM_OUT aGk=\nMVM_ERR ZXI=\n',);
-        expect(parsed?.exitCode,).toBe(7,);
-        expect(parsed?.stdout.toString('utf8',),).toBe('hi',);
-        expect(parsed?.stderr.toString('utf8',),).toBe('er',);
+        expect(parsed === NOT_WINDOWS_EXEC_RESULT,).toBe(false,);
+        if (parsed === NOT_WINDOWS_EXEC_RESULT)
+          throw new Error('expected markers');
+        expect(parsed.exitCode,).toBe(7,);
+        expect(parsed.stdout.toString('utf8',),).toBe('hi',);
+        expect(parsed.stderr.toString('utf8',),).toBe('er',);
         expect(parseWindowsExecResult('nothing\n',),).toBe(NOT_WINDOWS_EXEC_RESULT,);
         expect(parseWindowsGuestFileFacts('GUEST_SHA256 AB\nGUEST_SIZE 3\n',),).toEqual({
           sha256: 'ab',

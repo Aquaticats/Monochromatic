@@ -51,6 +51,8 @@ import { waitForWindowsMachineDirect, } from './windows-machine-wait.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+const MILLISECONDS_PER_SECOND = 1_000;
+
 
 //region Making one Windows machine
 

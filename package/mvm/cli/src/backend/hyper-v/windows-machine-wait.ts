@@ -9,6 +9,8 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
+const l = tagged({ tag: 'mvm', },);
+
 import { runHostPowerShell, } from './operations.ts';
 import { HYPERV_WINDOWS_DIRECT_MILLISECONDS, } from './windows-base-making.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
