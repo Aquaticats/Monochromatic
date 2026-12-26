@@ -133,13 +133,16 @@ const LINK_START: &str = "https://example.test/";
 ///     which the helper doubles until one run is long enough to time.
 ///     `usize` is the whole number type for lengths.
 /// Why:
-///     A link of a few bytes is too quick for the processor clock to see clearly.
+///     The helper's shortest trusted time is a quarter of a millisecond;
+///     in the debug test build a
+///     request of a 1024-byte link stayed under it through all six doublings,
+///     so the link starts at 64 KiB instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FIRST_LINK_LENGTH = 1024;
+/// const FIRST_LINK_LENGTH = 65536;
 /// ```
-const FIRST_LINK_LENGTH: usize = 1_024;
+const FIRST_LINK_LENGTH: usize = 64 * 1_024;
 
 /// What:
 ///     Builds the request whose link has `link_length` bytes and an empty write buffer.
