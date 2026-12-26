@@ -39,7 +39,12 @@ import { startRelay, } from './relay-session.ts';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const answer = await runInMachine({
+   alias: 'x13-win',
+   name: 'web-1',
+   note: readyNote,
+   remoteCommand: 'uname -a',
+ });
  ```
  */
 export async function runInMachine({
@@ -104,7 +109,7 @@ export async function runInMachine({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const run = await hyperVExec({ name: 'web-1', words: ['uname', '-a'] });
  ```
  */
 export async function hyperVExec({
@@ -178,7 +183,7 @@ function writeStdoutChunk(chunk: Buffer,): void {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const code = await hyperVStreamExec({ name: 'web-1', words: ['journalctl', '-f'] });
  ```
  */
 export async function hyperVStreamExec({

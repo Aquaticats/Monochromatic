@@ -109,7 +109,7 @@ async function stopRemoteRelay({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await using relay = await startRelay({ alias: 'x13-win', guestAddress: '172.24.16.42' });
  ```
  */
 export async function startRelay({

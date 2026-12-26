@@ -44,7 +44,10 @@ import {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const answer = await runPowerShell({
+   alias: 'x13-win',
+   script: "Write-Output 'ready'",
+ });
  ```
  */
 export async function runPowerShell({
@@ -86,7 +89,11 @@ export async function runPowerShell({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const found = await inspectCandidate({
+   alias: 'x13-win',
+   fileName: 'ubuntu-24.04-amd64-20260102T030405Z.vhdx',
+   folder: 'C:\\ProgramData\\mvm\\base',
+ });
  ```
  */
 export async function inspectCandidate({
@@ -169,7 +176,12 @@ export async function inspectCandidate({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ isWholeBase({
+   fileName: 'ubuntu-24.04-amd64.vhdx',
+   path: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+   recordPath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx.json',
+   size: 4096,
+ }); // false without a matching record
  ```
  */
 export function isWholeBase(found: FoundBase,): boolean {
@@ -198,7 +210,15 @@ export function isWholeBase(found: FoundBase,): boolean {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ isStaleBase({
+   now: new Date('2026-03-01T00:00:00Z'),
+   record: {
+     fileName: 'ubuntu-24.04-amd64.vhdx',
+     madeAt: '2026-01-01T00:00:00.000Z',
+     sha256: 'abc123',
+     size: 4096,
+   },
+ }); // true after 30 days
  ```
  */
 export function isStaleBase({
@@ -223,7 +243,10 @@ export function isStaleBase({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const bases = await listBaseCandidates({
+   alias: 'x13-win',
+   folder: 'C:\\ProgramData\\mvm\\base',
+ });
  ```
  */
 export async function listBaseCandidates({
@@ -273,7 +296,14 @@ export async function listBaseCandidates({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await removeBase({
+   alias: 'x13-win',
+   found: {
+     fileName: 'old.vhdx',
+     path: 'C:\\ProgramData\\mvm\\base\\old.vhdx',
+     recordPath: 'C:\\ProgramData\\mvm\\base\\old.vhdx.json',
+   },
+ });
  ```
  */
 export async function removeBase({
@@ -312,7 +342,10 @@ export async function removeBase({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const parents = await childParentPaths({
+   alias: 'x13-win',
+   root: 'C:\\ProgramData\\mvm',
+ });
  ```
  */
 export async function childParentPaths({
@@ -358,7 +391,10 @@ export async function childParentPaths({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const sha256 = await hashBaseOnHost({
+   alias: 'x13-win',
+   file: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+ });
  ```
  */
 export async function hashBaseOnHost({
@@ -392,7 +428,10 @@ export async function hashBaseOnHost({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await markReadOnlyOnHost({
+   alias: 'x13-win',
+   file: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+ });
  ```
  */
 export async function markReadOnlyOnHost({

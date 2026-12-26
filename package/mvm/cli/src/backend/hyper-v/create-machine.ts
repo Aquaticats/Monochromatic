@@ -84,7 +84,11 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const made = await createHyperVMachine({
+   name: 'web-1',
+   memoryGiB: 2,
+   vcpus: 2,
+ });
  ```
  */
 export async function createHyperVMachine({
@@ -346,7 +350,7 @@ export async function createHyperVMachine({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const notes = await hyperVNotesOnHost('x13-win');
  ```
  */
 export async function hyperVNotesOnHost(alias: string,): Promise<Awaited<ReturnType<typeof readHyperVNotes>>> {

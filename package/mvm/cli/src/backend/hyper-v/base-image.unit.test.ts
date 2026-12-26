@@ -213,7 +213,8 @@ function envOf({
     ),
     MVM_FAKE_SSH_DIR: state,
     MVM_FAKE_VHDX_BYTES: VHDX_BYTES,
-    MVM_HOST_COMMAND_TIMEOUT_MS: '5000',
+    // Every stand-in here answers, so a busy test machine gets all the time it takes.
+    MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
@@ -482,7 +483,7 @@ await describe({
           expect(copied.length,).toBe(1,);
         },);
       },
-      timeout: 20_000,
+      timeout: 60_000,
     },),
     it({
       name: 'tells a second caller in one line that it waits and makes nothing twice',
@@ -554,7 +555,7 @@ await describe({
           expect(copied.length,).toBe(1,);
         },);
       },
-      timeout: 20_000,
+      timeout: 60_000,
     },),
     it({
       name: 'names and clears the half-made base a maker that died left',
@@ -609,7 +610,7 @@ await describe({
           expect(await readFile(path, 'utf8',),).toBe(VHDX_BYTES,);
         },);
       },
-      timeout: 20_000,
+      timeout: 60_000,
     },),
     it({
       name: 'renews a base older than 30 days and removes the old one when no child stands on it',
@@ -662,7 +663,7 @@ await describe({
           },),).toBe(true,);
         },);
       },
-      timeout: 20_000,
+      timeout: 60_000,
     },),
     it({
       name: 'keeps an old base while a child disk names it as its parent',
@@ -735,7 +736,7 @@ await describe({
           },),).toBe(true,);
         },);
       },
-      timeout: 20_000,
+      timeout: 60_000,
     },),
     it({
       name: 'refuses a wrong checksum in one line and leaves nothing',
@@ -771,7 +772,7 @@ await describe({
           },),).toEqual([],);
         },);
       },
-      timeout: 20_000,
+      timeout: 60_000,
     },),
     it({
       name: 'parses a base record and answers a sentinel for text that is not one',

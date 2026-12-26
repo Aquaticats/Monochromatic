@@ -31,7 +31,11 @@ import { startRelay, } from './relay-session.ts';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const guestPath = await hyperVPushFile({
+   name: 'web-1',
+   hostPath: './app.tar.gz',
+   guestPath: '/tmp/app.tar.gz',
+ });
  ```
  */
 export async function hyperVPushFile({
@@ -126,7 +130,7 @@ export async function hyperVPushFile({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const bytes = await hyperVPullFile({ name: 'web-1', guestPath: '/var/log/auth.log' });
  ```
  */
 export async function hyperVPullFile({

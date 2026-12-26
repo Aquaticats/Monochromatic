@@ -72,7 +72,14 @@ const SSH_READY_POLL_MILLISECONDS = 1_000;
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await waitForHyperVSshReady({
+   alias: 'x13-win',
+   deadlineMs: Date.now() + 120_000,
+   folder: 'C:\\ProgramData\\mvm\\web-1',
+   machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123',
+   machineMac: '00155D0A1B2C',
+   name: 'web-1',
+ });
  ```
  */
 export async function waitForHyperVSshReady({

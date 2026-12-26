@@ -23,7 +23,7 @@ import { hyperVMachineKeyDir, } from './local-paths.ts';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const { host, note } = await readyNoteOf({ host: 'x13-win', name: 'web-1' });
  ```
  */
 export async function readyNoteOf({
@@ -71,7 +71,7 @@ export async function readyNoteOf({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const keyPath = machinePrivateKeyPath('web-1');
  ```
  */
 export function machinePrivateKeyPath(name: string,): string {
@@ -95,7 +95,11 @@ export function machinePrivateKeyPath(name: string,): string {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const address = await guestAddressOf({
+   alias: 'x13-win',
+   folder: 'C:\\ProgramData\\mvm\\web-1',
+   name: 'web-1',
+ });
  ```
  */
 export async function guestAddressOf({

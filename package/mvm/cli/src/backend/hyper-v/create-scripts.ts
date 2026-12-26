@@ -34,7 +34,15 @@ import { removeDeadlineTaskScript, } from './scheduled-task.ts';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const script = createMachineScript({
+   baseDiskPath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+   diskPath: 'C:\\ProgramData\\mvm\\web-1\\disk.vhdx',
+   folder: 'C:\\ProgramData\\mvm\\web-1',
+   machineName: 'mvm-web-1',
+   memoryGiB: 2,
+   seedPath: 'C:\\ProgramData\\mvm\\web-1\\seed.iso',
+   vcpus: 2,
+ });
  ```
  */
 export function createMachineScript({
@@ -89,7 +97,8 @@ export function createMachineScript({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ parseCreatedMachineId('MACHINE_ID 7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123\n');
+ // '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123'
  ```
  */
 export function parseCreatedMachineId(stdout: string,): string {
@@ -121,7 +130,7 @@ export function parseCreatedMachineId(stdout: string,): string {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ startMachineScript({ machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123' });
  ```
  */
 export function startMachineScript({ machineId, }: { readonly machineId: string; },): string {
@@ -150,7 +159,7 @@ export function startMachineScript({ machineId, }: { readonly machineId: string;
 
  @example
  ```ts
- // Called as shown in the module tests.
+ parseStartedMachineMac('STARTED 00155D0A1B2C\n'); // '00155D0A1B2C'
  ```
  */
 export function parseStartedMachineMac(stdout: string,): string {
@@ -184,7 +193,10 @@ export function parseStartedMachineMac(stdout: string,): string {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ deadlineDestroyScript({
+   folder: 'C:\\ProgramData\\mvm\\web-1',
+   machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123',
+ });
  ```
  */
 export function deadlineDestroyScript({

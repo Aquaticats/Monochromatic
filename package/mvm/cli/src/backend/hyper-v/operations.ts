@@ -78,7 +78,7 @@ export const HYPER_V_GUEST_SSH_COMMAND_ENV = 'MVM_HYPER_V_GUEST_SSH_COMMAND';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await hyperVHostAlias({ host: 'x13-win' }); // 'x13-win'
  ```
  */
 export async function hyperVHostAlias({ host, }: { readonly host?: string; } = {},): Promise<string> {
@@ -117,7 +117,10 @@ function ignoreProgressLine(): void {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const basePath = await hyperVBaseDiskPath({
+   alias: 'x13-win',
+   onLine: function say(line) { console.log(line); },
+ });
  ```
  */
 export async function hyperVBaseDiskPath({
@@ -173,7 +176,7 @@ export function hyperVMachineFolder({ name, }: { readonly name: string; },): str
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const encoded = powerShellEncodedCommand("Write-Output 'ready'");
  ```
  */
 export function powerShellEncodedCommand(script: string,): string {
@@ -199,7 +202,11 @@ export function powerShellEncodedCommand(script: string,): string {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const answer = await runHostPowerShell({
+   alias: 'x13-win',
+   deadlineMs: 30_000,
+   script: "Write-Output 'ready'",
+ });
  ```
  */
 export async function runHostPowerShell({
@@ -246,7 +253,7 @@ export async function runHostPowerShell({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const script = machineStatesScript({ notes: await readHyperVNotes('x13-win') });
  ```
  */
 export function machineStatesScript({ notes, }: { readonly notes: readonly HostNote[]; },): string {
@@ -284,7 +291,8 @@ export function machineStatesScript({ notes, }: { readonly notes: readonly HostN
 
  @example
  ```ts
- // Called as shown in the module tests.
+ parseMachineStates('STATE attempt-1 ended\n');
+ // [{ attempt: 'attempt-1', state: 'ended' }]
  ```
  */
 export function parseMachineStates(stdout: string,): readonly HostMachineStateAnswer[] {
@@ -347,7 +355,10 @@ export function parseMachineStates(stdout: string,): readonly HostMachineStateAn
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const states = await hyperVMachineStates({
+   alias: 'x13-win',
+   notes: await readHyperVNotes('x13-win'),
+ });
  ```
  */
 export async function hyperVMachineStates({
@@ -388,7 +399,7 @@ export async function hyperVMachineStates({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const outcome = await endHyperVMachine({ alias: 'x13-win', note: readyNote });
  ```
  */
 export async function endHyperVMachine({
@@ -584,7 +595,7 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const notes = await readHyperVNotes('x13-win');
  ```
  */
 export async function readHyperVNotes(alias: string,): Promise<readonly HostNote[]> {

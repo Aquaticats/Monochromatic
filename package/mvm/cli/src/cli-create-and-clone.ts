@@ -33,7 +33,11 @@ import { refuseScreenOnAClone, } from './screen-mode.ts';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await createOrClone({
+   args: { cmd: 'create', name: 'web-1' },
+   backend,
+   host: 'x13-win',
+ });
  ```
  */
 export async function createOrClone({

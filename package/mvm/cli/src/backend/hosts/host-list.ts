@@ -94,9 +94,6 @@ async function clearGoneNotes({
       alias: entry.alias,
       attempt: note.attempt,
       name: note.name,
-      notes: notes.filter(function stays(entryNote,) {
-        return !removed.has(entryNote.attempt,);
-      },),
       os,
     },);
     removed.add(note.attempt,);

@@ -20,7 +20,11 @@ import { runHostPowerShell, } from './operations.ts';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const script = guestAddressLookupScript({
+   folder: 'C:\\ProgramData\\mvm\\web-1',
+   machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123',
+   machineMac: '00155D0A1B2C',
+ });
  ```
  */
 export function guestAddressLookupScript({
@@ -79,7 +83,8 @@ export type GuestAddressLookup =
 
  @example
  ```ts
- // Called as shown in the module tests.
+ parseGuestAddressLookup('ADDRESS 172.24.16.42\n');
+ // { address: '172.24.16.42', state: 'address' }
  ```
  */
 export function parseGuestAddressLookup(stdout: string,): GuestAddressLookup {
@@ -125,7 +130,12 @@ export function parseGuestAddressLookup(stdout: string,): GuestAddressLookup {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const lookup = await findGuestAddress({
+   alias: 'x13-win',
+   folder: 'C:\\ProgramData\\mvm\\web-1',
+   machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123',
+   machineMac: '00155D0A1B2C',
+ });
  ```
  */
 export async function findGuestAddress({

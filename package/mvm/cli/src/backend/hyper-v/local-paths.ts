@@ -37,7 +37,7 @@ export function hyperVDataDir(): string {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const keyDir = hyperVMachineKeyDir('web-1');
  ```
  */
 export function hyperVMachineKeyDir(name: string,): string {

@@ -49,7 +49,10 @@ const l = tagged({ tag: 'mvm', },);
 
  @example
  ```ts
- // Called as shown in the module tests.
+ destroyMachineScript({
+   folder: 'C:\\ProgramData\\mvm\\web-1',
+   machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123',
+ });
  ```
  */
 export function destroyMachineScript({
@@ -114,7 +117,8 @@ export const NO_DESTROY_LEFTOVER: unique symbol = Symbol('the destroy script pro
 
  @example
  ```ts
- // Called as shown in the module tests.
+ parseDestroyOutcome('GONE\n'); // NO_DESTROY_LEFTOVER
+ parseDestroyOutcome('LEFT machine mvm-web-1\n'); // 'machine mvm-web-1'
  ```
  */
 export function parseDestroyOutcome(stdout: string,): string | typeof NO_DESTROY_LEFTOVER {
@@ -150,7 +154,7 @@ export function parseDestroyOutcome(stdout: string,): string | typeof NO_DESTROY
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await endOneNotedMachine({ alias: 'x13-win', note: readyNote });
  ```
  */
 export async function endOneNotedMachine({
@@ -220,7 +224,7 @@ export async function endOneNotedMachine({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await destroyHyperVMachine({ by: 'name', word: 'web-1' });
  ```
  */
 export async function destroyHyperVMachine({
@@ -284,7 +288,7 @@ export async function destroyHyperVMachine({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await destroyAllHyperVMachines();
  ```
  */
 export async function destroyAllHyperVMachines(): Promise<void> {

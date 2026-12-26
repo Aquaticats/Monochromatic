@@ -47,7 +47,8 @@ const PRIVATE_DIRECTORY_MODE = 0o700;
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const publicKey = await ensureMachineKeypair('web-1');
+ // 'ssh-ed25519 AAAA... mvm'
  ```
  */
 export async function ensureMachineKeypair(name: string,): Promise<string> {
@@ -126,7 +127,10 @@ export async function ensureMachineKeypair(name: string,): Promise<string> {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const seed = seedIsoBytes({
+   hostname: 'mvm-web-1',
+   publicKey: 'ssh-ed25519 AAAA... mvm',
+ });
  ```
  */
 export function seedIsoBytes({
@@ -205,7 +209,11 @@ export function seedIsoBytes({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await writeHostBinary({
+   alias: 'x13-win',
+   bytes: new Uint8Array([1, 2, 3]),
+   path: 'C:\\ProgramData\\mvm\\seed.iso',
+ });
  ```
  */
 export async function writeHostBinary({

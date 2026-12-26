@@ -60,7 +60,13 @@ import {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const basePath = await makeBase({
+   alias: 'x13-win',
+   cloudImage: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img',
+   folder: 'C:\\ProgramData\\mvm\\base',
+   now: new Date('2026-01-02T03:04:05.000Z'),
+   onLine: function say(line) { console.log(line); },
+ });
  ```
  */
 export async function makeBase({
@@ -229,7 +235,11 @@ export async function makeBase({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const whole = await clearHalfMade({
+   alias: 'x13-win',
+   folder: 'C:\\ProgramData\\mvm\\base',
+   onLine: function say(line) { console.log(line); },
+ });
  ```
  */
 export async function clearHalfMade({
@@ -333,7 +343,13 @@ export async function clearHalfMade({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await removeOldBases({
+   alias: 'x13-win',
+   fresh: 'ubuntu-24.04-amd64-20260102T030405Z.vhdx',
+   older: [],
+   onLine: function say(line) { console.log(line); },
+   root: 'C:\\ProgramData\\mvm',
+ });
  ```
  */
 export async function removeOldBases({

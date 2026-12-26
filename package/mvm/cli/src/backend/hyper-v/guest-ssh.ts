@@ -17,7 +17,7 @@ import type { HyperVRelay, } from './relay-session.ts';
 
  @example
  ```ts
- // Called as shown in the module tests.
+ guestSshCommand(); // ['ssh']
  ```
  */
 export function guestSshCommand(): readonly [
@@ -48,7 +48,8 @@ export function guestSshCommand(): readonly [
 
  @example
  ```ts
- // Called as shown in the module tests.
+ guestSshOptions({ alias: 'x13-win', port: 51234 });
+ // ['-o', 'ProxyCommand=...', '-o', 'BatchMode=yes', ...]
  ```
  */
 export function guestSshOptions({
@@ -152,7 +153,14 @@ export type GuestSshRunAnswer = {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const relay = await startRelay({ alias: 'x13-win', guestAddress: '172.24.16.42' });
+ const answer = await runGuestSsh({
+   alias: 'x13-win',
+   guestTarget: 'mvm@172.24.16.42',
+   keyPath: '/home/me/.local/share/mvm/hyper-v/web-1/id_ed25519',
+   relay,
+   remoteCommand: 'uname -a',
+ });
  ```
  */
 export async function runGuestSsh({
@@ -265,7 +273,7 @@ export async function runGuestSsh({
 
  @example
  ```ts
- // Called as shown in the module tests.
+ sshConnectionFailedText('Connection reset by 127.0.0.1 port 51234'); // true
  ```
  */
 export function sshConnectionFailedText(stderr: string,): boolean {
@@ -296,7 +304,7 @@ export function sshConnectionFailedText(stderr: string,): boolean {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ guestCommandLine({ words: ['uname', '-a'] }); // 'uname -a'
  ```
  */
 export function guestCommandLine({ words, }: { readonly words: readonly string[]; },): string {

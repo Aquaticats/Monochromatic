@@ -35,7 +35,7 @@ const RELAY_IDLE_EXIT_MILLISECONDS = 30_000;
 
  @example
  ```ts
- // Called as shown in the module tests.
+ const script = relayScript({ guestAddress: '172.24.16.42', guestPort: 22 });
  ```
  */
 export function relayScript({
@@ -215,7 +215,7 @@ function digitsOnly(text: string,): boolean {
 
  @example
  ```ts
- // Called as shown in the module tests.
+ parseRelayListening('RELAY_LISTENING 51234 4242\n'); // { port: 51234, pid: 4242 }
  ```
  */
 export function parseRelayListening(stdout: string,): RelayListening | typeof NO_RELAY_LISTENING {

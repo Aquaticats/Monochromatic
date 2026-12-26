@@ -64,7 +64,11 @@ function hostScpCommand(): readonly [
 
  @example
  ```ts
- // Called as shown in the module tests.
+ await uploadBaseFile({
+   alias: 'x13-win',
+   localPath: '/home/me/.cache/mvm/ubuntu-24.04-amd64.vhdx',
+   remotePath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+ });
  ```
  */
 export async function uploadBaseFile({
