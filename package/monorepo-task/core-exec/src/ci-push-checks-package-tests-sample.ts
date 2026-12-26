@@ -192,9 +192,17 @@ export function sampleTestRunWaysOf({
        The package chosen for this way so far.
        */
       const held = chosen.get(way,);
-      if ((held !== undefined)
-        && ((held.milliseconds < milliseconds)
-          || ((held.milliseconds === milliseconds) && (held.folder.localeCompare(folder,) <= 0)))) continue;
+      if (held !== undefined) {
+        /**
+         The folder and measured time the chosen package holds.
+         */
+        const {
+          folder: heldFolder,
+          milliseconds: heldMilliseconds,
+        } = held;
+        if ((heldMilliseconds < milliseconds)
+          || ((heldMilliseconds === milliseconds) && (heldFolder.localeCompare(folder,) <= 0))) continue;
+      }
       chosen.set(
         way,
         {
@@ -311,6 +319,9 @@ export function selectionWithTestSampleOf({
    What the sample adds beyond the packages the push reaches.
    */
   const alreadySelected = new Set(beforeSample,);
+  /**
+   The sample packages the packages before the sample did not already hold.
+   */
   const sampleAdded = sample.sample
     .filter(function isAdded(folder: string,): boolean {
       return !alreadySelected.has(folder,);

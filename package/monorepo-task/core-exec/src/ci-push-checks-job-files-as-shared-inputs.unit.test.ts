@@ -644,6 +644,7 @@ await describe({
               /**
                What a change to the judging program selects.
                */
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
               const selected = await selectTestedPackages({
                 changed: rangeOf({ paths: [program,], },),
                 redPackages: [],

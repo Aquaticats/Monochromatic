@@ -14,7 +14,6 @@ import {
   type OwnBuilds,
   type OwnBuildTarget,
   type PackageNeedsReader,
-  type PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { containerTestTaskNamesOf, } from './ci-push-checks-container-tests-targets.ts';
@@ -38,6 +37,7 @@ import {
   environmentNeededBy,
   stepsNeededBy,
   type NeededStep,
+  type PackageOwnBuild,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import type {

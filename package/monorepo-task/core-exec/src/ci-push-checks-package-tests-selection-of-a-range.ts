@@ -140,7 +140,10 @@ export async function selectTestedPackages({
     .filter(function isChanged(path: string,): boolean {
       return paths.includes(path,);
     },)
-    .toSorted(function byPath(left: string, right: string,): number {
+    .toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
       return left.localeCompare(right,);
     },);
   /**
@@ -194,10 +197,14 @@ export async function selectTestedPackages({
     };
   }
   /**
+   The lists this check followed.
+   */
+  const { readPaths: followedPaths, } = listChanges;
+  /**
    A changed list the job loaded that could not be read.
    */
   const unreadJobList = changedJobFiles.find(function isUnread(path: string,): boolean {
-    return isReadList(path,) && (!listChanges.readPaths.has(path,));
+    return isReadList(path,) && (!followedPaths.has(path,));
   },);
   if (unreadJobList !== undefined) {
     return {

@@ -842,7 +842,17 @@ await describe({
               expect(selection.packages.length,).toBeLessThan(TESTABLE.tested.size,);
               expect(selection.note,).toContain('a program that runs the tests changed',);
               expect(selection.note,).toContain(path,);
-              expect(selection.note,).toMatch(/the sample adds [0-9]+ package\(s\)/u,);
+              expect(selection.note,).toContain('; the sample adds ',);
+              /**
+               The text after the sample count label.
+               */
+              const sampleAddedText = selection.note.split('; the sample adds ')[1] ?? '';
+              /**
+               The sample count as a number.
+               */
+              const sampleAdded = Number.parseInt(sampleAddedText, 10,);
+              expect(Number.isNaN(sampleAdded,),).toBe(false,);
+              expect(sampleAddedText.endsWith(' package(s)',),).toBe(true,);
             }
             expect((await selectionOf({ paths: ['BUILD',], },)).all,).toBe(true,);
             /**
@@ -1361,35 +1371,46 @@ await describe({
 
              @param folder - the package folder
 
-             @param extra - the fields the case adds
+             @param unitTestTask - the unit test task, or an empty string
+
+             @param windowTestTask - its window test task, when the case adds one
 
              @returns the target
 
              @example
              ```ts
-             targetOf('package/a/core');
+             targetOf({ folder: 'package/a/core' });
              ```
              */
-            function targetOf(folder: string, extra: Partial<PackageTestTarget> = {},): PackageTestTarget {
+            function targetOf({
+              folder,
+              unitTestTask = `//${folder}:test:unit`,
+              windowTestTask,
+            }: {
+              readonly folder: string;
+              readonly unitTestTask?: string;
+              readonly windowTestTask?: string;
+            },): PackageTestTarget {
               return {
                 folder,
-                unitTestTask: `//${folder}:test:unit`,
+                unitTestTask,
                 typeCheckTask: '',
                 testTasks: [],
                 taskDependencyFolders: [],
                 tsconfigFolders: [],
                 outsideReads: [],
                 namedFileReads: [],
-                ...extra,
+                ...(windowTestTask === undefined ? {} : { windowTestTask, }),
               };
             }
             /**
              Three packages, one with a window test.
              */
             const tested = new Map([
-              ['package/a/core', targetOf('package/a/core',),],
-              ['package/b/core', targetOf('package/b/core',),],
-              ['package/window/app', targetOf('package/window/app', {
+              ['package/a/core', targetOf({ folder: 'package/a/core', },),],
+              ['package/b/core', targetOf({ folder: 'package/b/core', },),],
+              ['package/window/app', targetOf({
+                folder: 'package/window/app',
                 unitTestTask: '',
                 windowTestTask: '//package/window/app:test:wayland',
               },),],
@@ -1471,7 +1492,7 @@ await describe({
               .map(function changedWay([folder, target,]): readonly [string, PackageTestTarget] {
                 return [
                   folder,
-                  folder === 'package/window/app' ? targetOf(folder,) : target,
+                  folder === 'package/window/app' ? targetOf({ folder, },) : target,
                 ];
               },),);
             const third = sampleTestRunWaysOf({
@@ -1557,7 +1578,17 @@ await describe({
             expect(decision.run,).toBe(true,);
             expect(decision.reason,).toContain('a program that runs the tests changed',);
             expect(decision.reason,).toContain(jobFile,);
-            expect(decision.reason,).toMatch(/the sample adds [0-9]+ package\(s\)/u,);
+            expect(decision.reason,).toContain('; the sample adds ',);
+            /**
+             The text after the sample count label.
+             */
+            const sampleAddedText = decision.reason.split('; the sample adds ')[1] ?? '';
+            /**
+             The sample count as a number.
+             */
+            const sampleAdded = Number.parseInt(sampleAddedText, 10,);
+            expect(Number.isNaN(sampleAdded,),).toBe(false,);
+            expect(sampleAddedText.endsWith(' package(s)',),).toBe(true,);
             /**
              The packages the decision tests.
              */

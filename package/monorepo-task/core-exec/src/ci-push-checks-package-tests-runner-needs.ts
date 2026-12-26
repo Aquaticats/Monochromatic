@@ -29,6 +29,24 @@ export type PackageRunnerNeed = {
 };
 
 /**
+ A package the check does not build by its own `build` target before its tests.
+ */
+export type PackageOwnBuild = {
+  /**
+   The package folder.
+   */
+  readonly folder: string;
+  /**
+   What is built instead: its JavaScript build alone, or nothing.
+   */
+  readonly build: 'build.js' | 'none';
+  /**
+   Why the full build is not run.
+   */
+  readonly reason: string;
+};
+
+/**
  What one leg needs, sorted by kind.
  */
 export type LegNeeds = {
@@ -143,10 +161,16 @@ const ENVIRONMENT_NEED_MARK = 'env:';
  */
 export function runnerNeedWayOf(word: string,): string {
   if (FLAG_NEEDS.has(word,)) return word;
+  /**
+   The named need kind the word names, when it names one.
+   */
   const named = NAMED_NEEDS.find(function isKindOf([mark,],): boolean {
     return word.startsWith(mark,);
   },);
   if (named !== undefined) return named[0];
+  /**
+   The step need kind the word names, when it names one.
+   */
   const step = STEP_NEEDS.find(function isKindOf([mark,],): boolean {
     return word.startsWith(mark,);
   },);
