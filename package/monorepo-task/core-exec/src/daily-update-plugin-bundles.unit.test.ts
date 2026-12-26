@@ -44,7 +44,11 @@ import {
 /**
  One red push run of the update's commit with a job whose plugin-bundles step failed and a log without a build failure.
 
- @param options - the run number, job number and log text
+ @param runId - the run number
+
+ @param jobId - the job number
+
+ @param log - the job log
 
  @returns the `gh api` effect
 
@@ -69,7 +73,7 @@ function redRunApi({
     if ((apiMethodOf(request,) === 'GET') && path.includes(`/actions/runs/${String(runId,)}/jobs`))
       return jobsAnswer({ jobId, });
     if ((apiMethodOf(request,) === 'GET') && path.includes(`/actions/jobs/${String(jobId,)}/logs`)) return ok(log,);
-    return undefined;
+    return NOT_SCRIPTED_ANSWER;
   };
 }
 

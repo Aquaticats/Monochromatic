@@ -66,7 +66,7 @@ function redApiWithLog(log: string,): FixtureOptions['api'] {
       return runsAnswer([runEntry({ id: 3, }),],);
     if ((apiMethodOf(request,) === 'GET') && path.includes('/actions/runs/3/jobs')) return jobsAnswer({ jobId: 7, },);
     if ((apiMethodOf(request,) === 'GET') && path.includes('/actions/jobs/7/logs')) return ok(log,);
-    return undefined;
+    return NOT_SCRIPTED_ANSWER;
   };
 }
 
