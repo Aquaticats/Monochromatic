@@ -40,7 +40,7 @@ const PACKAGE_MANIFEST_FILE_NAME = 'package.json';
  ```
  */
 function isPackageManifestPath(path: string,): boolean {
-  return path === PACKAGE_MANIFEST_FILE_NAME || path.endsWith(`/${PACKAGE_MANIFEST_FILE_NAME}`,);
+  return (path === PACKAGE_MANIFEST_FILE_NAME) || path.endsWith(`/${PACKAGE_MANIFEST_FILE_NAME}`,);
 }
 
 /**
@@ -62,15 +62,20 @@ function withoutVersionOf(text: string,): Absence<string> {
      The parsed manifest.
      */
     const parsed: unknown = JSON.parse(text,);
+    if ((typeof parsed) !== 'object') return present(JSON.stringify(parsed,),);
+    if (parsed === null) return present(JSON.stringify(parsed,),);
+    if (Array.isArray(parsed,)) return present(JSON.stringify(parsed,),);
+    /**
+     The manifest entries other than the top-level version field.
+     */
+    const entries = Object.entries(parsed,)
+      .filter(function isNotVersion([key,],): boolean {
+        return key !== 'version';
+      },);
     /**
      The value compared with the other end's, with the top-level version field removed.
      */
-    const comparable = ((typeof parsed) === 'object') && (parsed !== null) && (!Array.isArray(parsed,))
-      ? Object.fromEntries(Object.entries(parsed,)
-        .filter(function isNotVersion([key,],): boolean {
-          return key !== 'version';
-        },),)
-      : parsed;
+    const comparable = Object.fromEntries(entries,);
     return present(JSON.stringify(comparable,),);
   }
   catch (error) {
@@ -111,7 +116,9 @@ export function manifestsDifferOnlyInVersion({
    The later manifest without its version.
    */
   const later = withoutVersionOf(after,);
-  return earlier.present && later.present && earlier.value === later.value;
+  if (!earlier.present) return false;
+  if (!later.present) return false;
+  return earlier.value === later.value;
 }
 
 //endregion Reading one manifest comparison
@@ -153,16 +160,17 @@ export async function versionOnlyPackageManifestPathsOfRange({
   const versionOnly = new Set<string>();
   if (manifestPaths.length === 0) return versionOnly;
   /**
-   The two ends of the range, read together for each manifest.
+   The two ends of each manifest, read together.
    */
-  const texts = await Promise.all(manifestPaths.map(async function endsOf(path: string,): Promise<readonly [
-    string,
-    readonly [string, string],
-  ]> {
+  const texts = await Promise.all(manifestPaths.map(async function endsOf(path: string,): Promise<{
+    readonly path: string;
+    readonly before: string;
+    readonly after: string;
+  }> {
     /**
      The manifest's text at both ends.
      */
-    const [before = '', after = '',] = await Promise.all([
+    const [before, after,] = await Promise.all([
       textAt({
         commit: changed.start,
         path,
@@ -172,9 +180,13 @@ export async function versionOnlyPackageManifestPathsOfRange({
         path,
       },),
     ],);
-    return [path, [before, after,],] as const;
+    return {
+      path,
+      before,
+      after,
+    };
   },),);
-  for (const [path, [before, after,],] of texts) {
+  for (const { path, before, after, } of texts) {
     if (manifestsDifferOnlyInVersion({
       before,
       after,

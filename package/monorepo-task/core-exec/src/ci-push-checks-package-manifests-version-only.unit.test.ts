@@ -16,7 +16,6 @@ import {
 import {
   manifestsDifferOnlyInVersion,
   type ChangedPaths,
-  type CommitTextReader,
   versionOnlyPackageManifestPathsOfRange,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
@@ -201,14 +200,17 @@ await describe({
               [`${RECORDED}:package/a/only/src/index.ts`]: 'before',
               [`${HEAD}:package/a/only/src/index.ts`]: 'after',
             };
-            const textAt: CommitTextReader = async function read({
+            async function textAt({
               commit,
               path,
+            }: {
+              readonly commit: string;
+              readonly path: string;
             },): Promise<string> {
               const text = texts[`${commit}:${path}`];
               if (text === undefined) throw new Error(`unexpected read of ${commit}:${path}`,);
               return text;
-            };
+            }
             expect(await versionOnlyPackageManifestPathsOfRange({
               changed: rangeOf([
                 'package.json',
@@ -226,9 +228,9 @@ await describe({
         it({
           name: 'reads nothing when the range changed no package manifest',
           fn: async () => {
-            const textAt: CommitTextReader = async function refuse() {
+            async function textAt(): Promise<string> {
               throw new Error('no manifest was changed, so no text may be read',);
-            };
+            }
             expect(await versionOnlyPackageManifestPathsOfRange({
               changed: rangeOf(['package/a/only/src/index.ts',],),
               headCommit: HEAD,

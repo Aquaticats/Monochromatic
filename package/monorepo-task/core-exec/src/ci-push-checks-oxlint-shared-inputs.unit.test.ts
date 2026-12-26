@@ -38,7 +38,7 @@ import {
   packageInputsOf,
   type CommitTextReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
-import recordedVersionOnlyRanges from './ci-push-checks-oxlint-version-only-ranges.data.json' with { type: 'json', };
+import recordedVersionOnlyRanges from './ci-push-checks-oxlint-version-only-ranges/fixture.json' with { type: 'json', };
 
 //region Fixtures
 
