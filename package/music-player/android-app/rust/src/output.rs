@@ -114,6 +114,20 @@ use ndk::audio::{
 };
 
 /// What:
+///      `use crate::engine::MILLIS_PER_SEC;`.
+///  The crate's one conversion factor from seconds to milliseconds,
+///  the same name the worker's duration conversion reads.
+/// Why:
+///       The latency math needs the factor,
+///       and one crate-visible owner keeps a change from reaching only one of the two sites.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MILLIS_PER_SEC } from './engine';
+/// ```
+use crate::engine::MILLIS_PER_SEC;
+
+/// What:
 ///      `const SAMPLE_RATE: i32 = 48_000;`.
 ///  A compile-time constant naming the requested sample rate (48 kHz,
 ///  a standard rate).
@@ -180,28 +194,6 @@ const CHANNELS: i32 = 2;
 /// const SETTLE_MS = 300; // settle time, in milliseconds
 /// ```
 const SETTLE: Duration = Duration::from_millis(300);
-
-/// What:
-///      `const MILLIS_PER_SEC: f64 = 1000.0;`.
-///  A constant conversion factor.
-///           `f64` is a 64-bit floating-point number (a "double").
-///  Sibling you might expect:
-///  `f32`,
-///  the 32-bit float;
-///  `f64` is the wider,
-///  more precise one and is Rust's DEFAULT float type.
-/// Why:
-///       The latency math divides a frame count by a sample rate (giving
-///           seconds) and multiplies by this to express the result in milliseconds.
-/// Why f64:
-///   We use `f64` (not `f32`) because the helper returns `f64` and Rust's default float literal is `f64`;
-///  the extra precision is free here and avoids mixing float widths in the division.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MILLIS_PER_SEC = 1000;
-/// ```
-const MILLIS_PER_SEC: f64 = 1000.0;
 
 /// What:
 ///      `pub fn measure_output_latency_ms() -> Option<f64>`.
