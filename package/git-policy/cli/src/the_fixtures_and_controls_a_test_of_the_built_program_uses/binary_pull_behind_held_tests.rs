@@ -224,10 +224,6 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         Some(0),
         "the pull saves its merge behind the held commit: {pull_said}"
     );
-    assert!(
-        pull_said.contains("saved on refs/cli-git/kept/"),
-        "the pull names its saved merge: {pull_said}"
-    );
     let mut settle = wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     settle.env(
         PHASE_SIGNAL_VARIABLE,

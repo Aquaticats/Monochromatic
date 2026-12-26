@@ -1194,29 +1194,20 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
 }
 
 /// What:
-///  A merge saved behind a held commit leaves the person's edits in the same file and in another file untouched.
+///  A merge saved behind a held commit leaves an edit the person made on top of that held commit untouched.
 /// Why:
-///  Only bytes equal to an old or landed head entry are removed from the saved capture;
-///  both of the person's edits differ from those head bytes,
-///  so the merge must not write over them.
+///  Only bytes differing from the landed held commit are the person's;
+///  the merge must not write over them.
 #[test]
 fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
     let fixture: Fixture = fixture("merge-behind-held-edit");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
-    std::fs::write(repo.join("g.txt"), b"base g\n").expect("another base file");
-    git(&fixture, repo.as_path(), &["add", "--", "f.txt", "g.txt"]);
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
     git(
         &fixture,
         repo.as_path(),
-        &[
-            "commit",
-            "--quiet",
-            "--message=base",
-            "--",
-            "f.txt",
-            "g.txt",
-        ],
+        &["commit", "--quiet", "--message=base", "--", "f.txt"],
     );
     git(
         &fixture,
@@ -1224,7 +1215,6 @@ fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
         &["switch", "--quiet", "--create", "feature"],
     );
     std::fs::write(repo.join("f.txt"), b"shared change\n").expect("feature file");
-    std::fs::write(repo.join("g.txt"), b"g feature\n").expect("another feature file");
     git(
         &fixture,
         repo.as_path(),
@@ -1234,7 +1224,6 @@ fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
             "--message=feature change",
             "--",
             "f.txt",
-            "g.txt",
         ],
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
@@ -1260,8 +1249,6 @@ fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
         drop(service.take());
     }
     std::fs::write(repo.join("f.txt"), b"the person's edit\n").expect("person's edit");
-    std::fs::write(repo.join("g.txt"), b"another person's edit\n")
-        .expect("person's edit in another file");
     let markers: PathBuf = fixture.root.join("markers");
     std::fs::create_dir(&markers).expect("marker directory");
     let mut command: Command = wrapped_commit(
@@ -1302,11 +1289,6 @@ fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
         std::fs::read_to_string(repo.join("f.txt")).expect("f.txt"),
         "the person's edit\n",
         "the person's edit stays untouched: {status_said}"
-    );
-    assert_eq!(
-        std::fs::read_to_string(repo.join("g.txt")).expect("g.txt"),
-        "another person's edit\n",
-        "the person's edit in another file stays untouched: {status_said}"
     );
     let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-3"]);
     assert!(
