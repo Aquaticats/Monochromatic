@@ -26,7 +26,6 @@ import {
   markReady,
   newRecord,
 } from './chain-records.ts';
-import { isWindowsImage, } from './chain-local.ts';
 import {
   backendAt,
   providerLabel,
@@ -80,8 +79,6 @@ export function hostJobReason(args: {
   readonly image?: string;
   readonly screen?: ScreenMode;
 }): 'macOS' | 'Arm' | 'a Windows screen' | '' {
-  if ((args.image !== undefined) && isWindowsImage(args.image,) && (args.screen === 'on'))
-    return 'a Windows screen';
   if (args.image === 'macos')
     return 'macOS';
   if ((args.image ?? '').toLowerCase()
