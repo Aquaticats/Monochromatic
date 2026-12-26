@@ -14,10 +14,10 @@ import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import { AwsSignInError, } from '../aws/failure.ts';
 import {
-  isProviderName,
+  isChainPlaceName,
+  isHostProviderName,
   NO_PROVIDER_RECORD,
-  PROVIDER_NAMES,
-  type ProviderName,
+  type ChainPlaceName,
 } from '../provider-records.ts';
 import type {
   Backend,
@@ -29,6 +29,8 @@ import type {
 } from '../types.ts';
 import {
   attemptMayStandSentence,
+  backendAt,
+  chainPlaces,
   discardFailedAttempt,
   everyPlaceAutoAsks,
   listAllProviders,
@@ -52,11 +54,6 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 //region Constants
-
-/**
- Every provider kind the chain sweeps, in chain order.
- */
-const CHAIN_PROVIDERS: readonly ProviderName[] = PROVIDER_NAMES;
 
 //endregion Constants
 
@@ -120,7 +117,7 @@ export async function destroyOverChain({
    failed, so what they are worth is decided once the destroys are done.
    */
   const unread: {
-    readonly provider: ProviderName;
+    readonly provider: ChainPlaceName;
     readonly sentence: string;
   }[] = [];
   /**
@@ -144,10 +141,27 @@ export async function destroyOverChain({
   },);
   for (const match of matches) {
     rl.info(`destroying ${VM_PREFIX}${name} on ${providerLabel(match.provider,)}`,);
+    /**
+     Backend of the place that lists the machine.
+     */
+    const matchBackend = backendAt({
+      place: match.provider,
+      providers: ctx.providers,
+    },);
+    if (matchBackend === undefined)
+      continue;
+    /**
+     Host alias the machine stands on, when it is a host place.
+     */
+    const matchHost = isHostProviderName(match.provider,)
+      ? ((record === NO_PROVIDER_RECORD ? undefined : record.host) ?? match.vm.region)
+      : undefined;
     try {
       // oxlint-disable-next-line no-await-in-loop -- one provider's destroy at a time, so a failure names its provider
-      await ctx.providers[match.provider]
-        .destroy({ word: name, },);
+      await matchBackend.destroy({
+        ...(matchHost === undefined ? {} : { host: matchHost, }),
+        word: name,
+      },);
     }
     catch (error: unknown) {
       failures.push(
@@ -209,7 +223,7 @@ export async function destroyOverChain({
   for (const listing of unread) {
     if ((record !== NO_PROVIDER_RECORD) && goneWhereRecorded
       && (recordedProvider !== undefined)
-      && isProviderName(recordedProvider,)
+      && isChainPlaceName(recordedProvider,)
       && (listing.provider !== recordedProvider)) {
       rl.warn(
         `${listing.sentence}. ${VM_PREFIX}${name} stood on ${providerLabel(recordedProvider,)} and is gone from there, so this destroy is done`,
@@ -254,17 +268,29 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
     l,
   },);
   /**
+   Places to sweep, hosts included when the context holds them.
+   */
+  const askedPlaces = chainPlaces(ctx.providers,);
+  /**
    Every provider's sweep answer, kept apart.
    */
-  const swept = await Promise.allSettled(CHAIN_PROVIDERS.map(function sweep(provider,) {
-    return ctx.providers[provider]
-      .destroyAll();
+  const swept = await Promise.allSettled(askedPlaces.map(function sweep(provider,) {
+    /**
+     Backend of this place.
+     */
+    const backend = backendAt({
+      place: provider,
+      providers: ctx.providers,
+    },);
+    if (backend === undefined)
+      return Promise.resolve();
+    return backend.destroyAll();
   },),);
   /**
    Failure sentences of providers whose sweep failed.
    */
   const failures: string[] = [];
-  CHAIN_PROVIDERS.forEach(function check(
+  askedPlaces.forEach(function check(
     provider,
     index,
   ) {

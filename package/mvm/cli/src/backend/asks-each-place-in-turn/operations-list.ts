@@ -14,10 +14,7 @@ import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import { AwsSignInError, } from '../aws/failure.ts';
-import {
-  PROVIDER_NAMES,
-  type ProviderName,
-} from '../provider-records.ts';
+import { isHostProviderName, } from '../provider-records.ts';
 import type {
   Backend,
   BackendKind,
@@ -29,6 +26,8 @@ import type {
 } from '../types.ts';
 import {
   attemptMayStandSentence,
+  backendAt,
+  chainPlaces,
   discardFailedAttempt,
   listAllProviders,
   listingFailuresSentence,
@@ -51,11 +50,6 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 //region Constants
-
-/**
- Every provider kind the chain sweeps, in chain order.
- */
-const CHAIN_PROVIDERS: readonly ProviderName[] = PROVIDER_NAMES;
 
 //endregion Constants
 
@@ -142,11 +136,23 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
  */
 export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<readonly Leftover[]> {
   /**
-   Answers and failures of the three providers, each kept apart.
+   Places to ask, hosts included when the context holds them.
    */
-  const answers = await Promise.allSettled(CHAIN_PROVIDERS.map(function ask(provider,) {
-    return ctx.providers[provider]
-      .leftovers();
+  const askedPlaces = chainPlaces(ctx.providers,);
+  /**
+   Answers and failures of the providers, each kept apart.
+   */
+  const answers = await Promise.allSettled(askedPlaces.map(function ask(provider,) {
+    /**
+     Backend of this place.
+     */
+    const backend = backendAt({
+      place: provider,
+      providers: ctx.providers,
+    },);
+    if (backend === undefined)
+      return Promise.resolve([]);
+    return backend.leftovers();
   },),);
   /**
    Failure sentences of providers that could not answer.
@@ -161,7 +167,7 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
    provider's template is kept apart from another provider's of the same name.
    */
   const seen = new Set<string>();
-  CHAIN_PROVIDERS.forEach(function collect(
+  askedPlaces.forEach(function collect(
     provider,
     index,
   ) {
@@ -172,6 +178,12 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
     if (answer === undefined)
       return;
     if (answer.status === 'rejected') {
+      if (isHostProviderName(provider,)
+        && Error.isError(answer.reason,)
+        && answer.reason.message.includes('no hosts file at ',)) {
+        l.info(`${providerLabel(provider,)} was left out of this leftovers listing: ${answer.reason.message}`,);
+        return;
+      }
       if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {
         /**
          One line saying why AWS was left out.

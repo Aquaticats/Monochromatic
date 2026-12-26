@@ -7,7 +7,7 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
-  isProviderName,
+  isChainPlaceName,
   NO_PROVIDER_RECORD,
   type ProviderRecord,
 } from '../provider-records.ts';
@@ -25,6 +25,7 @@ import {
   newRecord,
 } from './chain-records.ts';
 import {
+  backendAt,
   everyPlaceAutoAsks,
   providerLabel,
   validateNameAcrossChain,
@@ -81,10 +82,19 @@ export async function routeFollowUp({
      Provider the record names, when the chain reaches it.
      */
     const creatingProvider = creating.provider;
-    if (!isProviderName(creatingProvider,))
+    if (!isChainPlaceName(creatingProvider,))
       throw new Error(
         `the provider record of ${VM_PREFIX}${name} names ${creatingProvider}, which the auto provider does not reach; use \`mvm --backend ${creatingProvider}\``,
       );
+    /**
+     Backend the creating record names.
+     */
+    const creatingBackend = backendAt({
+      place: creatingProvider,
+      providers: ctx.providers,
+    },);
+    if (creatingBackend === undefined)
+      throw new Error(`the auto provider does not hold the ${creatingProvider} backend for ${VM_PREFIX}${name}`,);
     if (await ctx.records
       .ownerIsAlive(creating,)) {
       throw new Error(
@@ -95,7 +105,7 @@ export async function routeFollowUp({
      Listing of the provider record named.
      */
     const recordedListing = await listProvider({
-      backend: ctx.providers[creatingProvider],
+      backend: creatingBackend,
       provider: creatingProvider,
     },);
     /**
@@ -135,12 +145,21 @@ export async function routeFollowUp({
      Provider the record names, when the chain reaches it.
      */
     const { provider: recordedProvider, } = state.record;
-    if (!isProviderName(recordedProvider,))
+    if (!isChainPlaceName(recordedProvider,))
       throw new Error(
         `the provider record of ${VM_PREFIX}${name} names ${recordedProvider}, which the auto provider does not reach; use \`mvm --backend ${recordedProvider}\``,
       );
+    /**
+     Backend the record names.
+     */
+    const recordedBackend = backendAt({
+      place: recordedProvider,
+      providers: ctx.providers,
+    },);
+    if (recordedBackend === undefined)
+      throw new Error(`the auto provider does not hold the ${recordedProvider} backend for ${VM_PREFIX}${name}`,);
     return {
-      provider: ctx.providers[recordedProvider],
+      provider: recordedBackend,
       record: state.record,
     };
   }
@@ -205,8 +224,17 @@ export async function routeFollowUp({
   },);
   await ctx.records
     .writeReplacing(adopted,);
+  /**
+   Backend of the matched place.
+   */
+  const matchBackend = backendAt({
+    place: match.provider,
+    providers: ctx.providers,
+  },);
+  if (matchBackend === undefined)
+    throw new Error(`the auto provider does not hold the ${match.provider} backend for ${VM_PREFIX}${name}`,);
   return {
-    provider: ctx.providers[match.provider],
+    provider: matchBackend,
     record: {
       ...adopted,
       provider: match.provider,

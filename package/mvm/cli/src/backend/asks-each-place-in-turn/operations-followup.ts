@@ -78,7 +78,10 @@ export async function execOverChain({
   return await withGcloudPlacement({
     operation: async function runExec(): ReturnType<Backend['exec']> {
       return await routed.provider
-        .exec(args,);
+        .exec({
+          ...args,
+          ...((routed.record.host === undefined) ? {} : { host: routed.record.host, }),
+        },);
     },
     record: routed.record,
   },);
@@ -116,7 +119,10 @@ export async function pushOverChain({
   return await withGcloudPlacement({
     operation: async function runPush(): ReturnType<Backend['pushFile']> {
       return await routed.provider
-        .pushFile(args,);
+        .pushFile({
+          ...args,
+          ...((routed.record.host === undefined) ? {} : { host: routed.record.host, }),
+        },);
     },
     record: routed.record,
   },);
@@ -154,7 +160,10 @@ export async function pullOverChain({
   return await withGcloudPlacement({
     operation: async function runPull(): ReturnType<Backend['pullFile']> {
       return await routed.provider
-        .pullFile(args,);
+        .pullFile({
+          ...args,
+          ...((routed.record.host === undefined) ? {} : { host: routed.record.host, }),
+        },);
     },
     record: routed.record,
   },);

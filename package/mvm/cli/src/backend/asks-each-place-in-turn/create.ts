@@ -44,6 +44,10 @@ import {
   localOnlyReason,
   validateNameAcrossChain,
 } from './chain.ts';
+import {
+  hostJobReason,
+  tryHostPlaces,
+} from './host-places.ts';
 import type { VirtualContext, } from './chain-types.ts';
 
 /**
@@ -160,6 +164,27 @@ export async function createOverChain({
    */
   const notAboutRoom: string[] = [];
   /**
+   Why a host computer may take this job as one only it offers, or empty text.
+   */
+  const hostReason = hostJobReason({ ...(args.image === undefined ? {} : { image: args.image, }), },);
+  if (hostReason !== '') {
+    /**
+     What the host places answered for this special job.
+     */
+    const onHost = await tryHostPlaces({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      reason: hostReason,
+      refusals,
+      rl,
+    },);
+    if (onHost.kind === 'made')
+      return onHost.made;
+  }
+  /**
    What this workstation can be asked to do for this create.
    */
   const workstation = stepsOnThisWorkstation({
@@ -228,6 +253,23 @@ export async function createOverChain({
   const last = workstationLast ? await workstation.afterEveryOtherPlace() : local;
   if (last.kind === 'made')
     return workstation.madeHere(last.made,);
+  if (hostReason === '') {
+    /**
+     What the host places answered when every cloud and this workstation refused.
+     */
+    const onHost = await tryHostPlaces({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      reason: 'overflow',
+      refusals,
+      rl,
+    },);
+    if (onHost.kind === 'made')
+      return onHost.made;
+  }
   /**
    Whether every cloud offer refused for capacity or full quota while this
    workstation also had no room.

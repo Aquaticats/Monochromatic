@@ -8,6 +8,7 @@
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
+  isChainPlaceName,
   isProviderName,
   NO_PROVIDER_RECORD,
 } from '../provider-records.ts';
@@ -24,6 +25,7 @@ import {
 } from './chain-listings.ts';
 import { markReady, } from './chain-records.ts';
 import {
+  backendAt,
   providerLabel,
   type VirtualContext,
 } from './chain-types.ts';
@@ -79,7 +81,16 @@ export async function adoptOrClearCreatingRecord({
    Provider the record names, when the chain reaches it.
    */
   const recordProvider = record.provider;
-  if (!isProviderName(recordProvider,))
+  if (!isChainPlaceName(recordProvider,))
+    return NO_ADOPTED_MACHINE;
+  /**
+   Backend the crashed attempt chose.
+   */
+  const recordedBackend = backendAt({
+    place: recordProvider,
+    providers: ctx.providers,
+  },);
+  if (recordedBackend === undefined)
     return NO_ADOPTED_MACHINE;
   if (await ctx.records
     .ownerIsAlive(record,)) {
@@ -91,7 +102,7 @@ export async function adoptOrClearCreatingRecord({
    Listing of the provider the crashed attempt chose.
    */
   const recordedListing = await listProvider({
-    backend: ctx.providers[recordProvider],
+    backend: recordedBackend,
     provider: recordProvider,
   },);
   /**
@@ -170,9 +181,9 @@ export async function ensureNameIsFree({
   const before = await ctx.records
     .list();
   /**
-   Listings of every provider, which decide whether the name is held.
+   Listings of the cloud and local providers, which decide whether the name is held: a host that is off, asleep or unreachable is asked by its own create, never here.
    */
-  const listings = await listAllProviders(ctx.providers,);
+  const listings = await listAllProviders(ctx.providers, false,);
   /**
    Joined failure sentences of any listing nothing can be decided from; a place
    that did not answer is said by its provider and does not stop the create.
@@ -217,8 +228,13 @@ export async function ensureNameIsFree({
    Provider the record names, when the chain reaches it.
    */
   const recordProvider = record.provider;
-  if (!isProviderName(recordProvider,))
+  if (!isChainPlaceName(recordProvider,))
     return;
+  if (!isProviderName(recordProvider,)) {
+    if (record.state !== 'refused')
+      throw new Error(`${VM_PREFIX}${name} is already held on ${providerLabel(recordProvider,)}; nothing was created. Run \`mvm --backend auto destroy ${name}\` to end it if it is yours`,);
+    return;
+  }
   if ((record.state !== 'refused') && mayStandUnread({
     listings,
     provider: recordProvider,

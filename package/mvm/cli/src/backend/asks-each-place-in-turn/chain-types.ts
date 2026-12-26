@@ -21,7 +21,10 @@ import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
 import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import {
+  HOST_PROVIDER_NAMES,
   PROVIDER_NAMES,
+  type ChainPlaceName,
+  type HostProviderName,
   type ProviderName,
   type ProviderRecord,
   type ProviderRecordStore,
@@ -30,13 +33,63 @@ import type { RunCommitPort, } from '../run-commit/port.ts';
 import type { Backend, } from '../types.ts';
 import type { VirtualCreateRequest, } from './create-offers.ts';
 import type { OwnerNotificationOutcome } from './notify-owner.ts';
+import type { HostPlaces } from './host-places.ts';
 
 //region Types
 
 /**
  The concrete backends the chain tries, in order.
  */
-export type ChainProviders = Readonly<Record<ProviderName, Backend>>;
+export type ChainProviders = Readonly<Record<ProviderName, Backend>>
+  & Readonly<Partial<Record<HostProviderName, Backend>>>;
+
+/**
+ Every place of the chain present in these providers, in chain order.
+
+ @param providers - the chain's backends
+
+ @returns place names
+
+ @example
+ ```ts
+ chainPlaces(defaultProviders());
+ ```
+ */
+export function chainPlaces(
+  providers: ChainProviders,
+  includeHosts = true,
+): readonly ChainPlaceName[] {
+  if (!includeHosts)
+    return PROVIDER_NAMES;
+  /**
+   Host places present.
+   */
+  const hosts = HOST_PROVIDER_NAMES.filter(function present(name,) {
+    return providers[name] !== undefined;
+  },);
+  return [...PROVIDER_NAMES, ...hosts,];
+}
+
+/**
+ One place's backend, when the chain holds it.
+
+ @param providers - the chain's backends
+
+ @param place - place name
+
+ @returns the backend, or undefined for an absent host place
+ */
+export function backendAt({
+  place,
+  providers,
+}: {
+  readonly providers: ChainProviders;
+  readonly place: ChainPlaceName;
+},): Backend | undefined {
+  if ((place === 'hyper-v') || (place === 'utm'))
+    return providers[place];
+  return providers[place];
+}
 
 /**
  One desktop notification the owner receives when all three providers are full.
@@ -76,6 +129,7 @@ export type AsksEachPlaceInTurnDeps = {
     readonly prices: CloudRunPriceListRead;
   },) => Promise<readonly CloudRunPricedOffer[]>;
   readonly runCommitPorts?: ReadonlyMap<ProviderName, RunCommitPort>;
+  readonly hostPlaces?: HostPlaces;
 };
 
 /**
@@ -108,6 +162,7 @@ export type VirtualContext = {
     readonly prices: CloudRunPriceListRead;
   },) => Promise<readonly CloudRunPricedOffer[]>;
   readonly runCommitPorts: ReadonlyMap<ProviderName, RunCommitPort>;
+  readonly hostPlaces: HostPlaces;
 };
 
 /**
@@ -124,7 +179,7 @@ export type ProviderListing = {
    those places when they can be told.
    */
   readonly unread?: { readonly places?: readonly string[]; };
-  readonly provider: ProviderName;
+  readonly provider: ChainPlaceName;
   readonly machines: readonly VmInfo[];
   readonly failure: string;
 };
@@ -133,7 +188,7 @@ export type ProviderListing = {
  One match of a machine name on one provider.
  */
 export type MachineMatch = {
-  readonly provider: ProviderName;
+  readonly provider: ChainPlaceName;
   readonly vm: VmInfo;
 };
 
@@ -189,7 +244,11 @@ export function validateNameAcrossChain(name: string,): void {
  providerLabel('libvirt'); // 'local (libvirt)'
  ```
  */
-export function providerLabel(provider: ProviderName,): string {
+export function providerLabel(provider: ChainPlaceName,): string {
+  if (provider === 'hyper-v')
+    return 'Hyper-V (hyper-v)';
+  if (provider === 'utm')
+    return 'UTM (utm)';
   if (provider === 'libvirt')
     return 'local (libvirt)';
   if (provider === 'beam')
@@ -219,7 +278,7 @@ export function providerLabel(provider: ProviderName,): string {
  ```
  */
 export function everyPlaceAutoAsks(): string {
-  return PROVIDER_NAMES
+  return [...PROVIDER_NAMES, ...HOST_PROVIDER_NAMES,]
     .map(function labelOf(provider,) {
       return providerLabel(provider,);
     },)

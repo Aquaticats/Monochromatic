@@ -43,6 +43,8 @@ export const NO_PROVIDER_RECORD: unique symbol = Symbol('returned when no provid
 /**
  Provider a machine was made on within the auto chain.
  */
+export type HostProviderName = 'hyper-v' | 'utm';
+
 export type ProviderName =
   | 'aws'
     | 'beam'
@@ -53,10 +55,49 @@ export type ProviderName =
     | 'podman';
 
 /**
+ A place of the auto chain: a cloud or local provider, or a host computer.
+ */
+export type ChainPlaceName = ProviderName | HostProviderName;
+
+/**
+ Every host place of the auto chain.
+ */
+export const HOST_PROVIDER_NAMES: readonly HostProviderName[] = ['hyper-v', 'utm'];
+
+/**
+ Whether `value` names a host place.
+
+ @param value - candidate place word
+
+ @returns whether it is a {@link HostProviderName}
+ */
+export function isHostProviderName(value: string,): value is HostProviderName {
+  return HOST_PROVIDER_NAMES.some(function same(name,) {
+    return name === value;
+  },);
+}
+
+/**
+ Whether `value` names a place of the auto chain, cloud, local or host.
+
+ @param value - candidate place word
+
+ @returns whether it is a {@link ChainPlaceName}
+ */
+export function isChainPlaceName(value: string,): value is ChainPlaceName {
+  return isProviderName(value,) || isHostProviderName(value,);
+}
+
+/**
  Provider a machine record may name, including the rented backends outside the
  auto chain.
  */
-export type RecordProviderName = ProviderName | 'hetzner' | 'ovh';
+export type RecordProviderName =
+  | ProviderName
+  | 'hetzner'
+  | 'ovh'
+  | 'hyper-v'
+  | 'utm';
 
 /**
  Every provider a machine record may name that belongs to the virtual provider
@@ -79,6 +120,8 @@ export const RECORD_PROVIDER_NAMES: readonly RecordProviderName[] = [
   ...PROVIDER_NAMES,
   'hetzner',
   'ovh',
+  'hyper-v',
+  'utm',
 ];
 
 /**
@@ -186,6 +229,10 @@ export type ProviderRecord = {
    Provider's own name for the machine, such as `mvm-<name>`.
    */
   readonly providerName?: string;
+  /**
+   SSH alias of the host computer a host backend made the machine on.
+   */
+  readonly host?: string;
   /**
    Sentence written for the owner, such as an all-providers-full refusal.
    */
@@ -409,6 +456,9 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if (('worktree' in value) && ((typeof value.worktree) !== 'string')) {
     return false;
   }
+  if (('host' in value) && ((typeof value.host) !== 'string')) {
+    return false;
+  }
   if (
     (value.state !== 'creating') && (value.state !== 'ready')
       && (value.state !== 'refused')
@@ -467,6 +517,8 @@ export function recordText(record: ProviderRecord,): string {
     plain.computer = record.computer;
   if (record.worktree !== undefined)
     plain.worktree = record.worktree;
+  if (record.host !== undefined)
+    plain.host = record.host;
   return `${JSON.stringify(
     plain,
     null,

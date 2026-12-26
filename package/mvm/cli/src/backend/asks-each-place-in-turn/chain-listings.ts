@@ -15,10 +15,12 @@ import type { VmInfo, } from '../../list.ts';
 import type { Backend, } from '../types.ts';
 import { AwsSignInError, } from '../aws/failure.ts';
 import {
-  PROVIDER_NAMES,
-  type ProviderName,
+  isHostProviderName,
+  type ChainPlaceName,
 } from '../provider-records.ts';
 import {
+  backendAt,
+  chainPlaces,
   providerLabel,
   type ChainProviders,
   type MachineMatch,
@@ -79,7 +81,7 @@ export function mayStandUnread({
   place,
 }: {
   readonly listings: readonly ProviderListing[];
-  readonly provider: ProviderName;
+  readonly provider: ChainPlaceName;
   readonly place?: string;
 },): boolean {
   return listings.some(function leftItUnread(listing,) {
@@ -136,7 +138,7 @@ export async function listProvider({
   provider,
 }: {
   readonly backend: Backend;
-  readonly provider: ProviderName;
+  readonly provider: ChainPlaceName;
 },): Promise<ProviderListing> {
   try {
     return {
@@ -146,6 +148,20 @@ export async function listProvider({
     };
   }
   catch (error: unknown) {
+    if (isHostProviderName(provider,)
+      && Error.isError(error,)
+      && error.message.includes('no hosts file at ',)) {
+      tagged({
+        l,
+        tag: listProvider.name,
+      },)
+        .info(`${providerLabel(provider,)} was left out of this listing: ${error.message}`,);
+      return {
+        failure: '',
+        machines: [],
+        provider,
+      };
+    }
     if ((provider === 'aws') && (error instanceof AwsSignInError)) {
       tagged({
         l,
@@ -182,10 +198,26 @@ export async function listProvider({
  const listings = await listAllProviders(providers);
  ```
  */
-export async function listAllProviders(providers: ChainProviders,): Promise<readonly ProviderListing[]> {
-  return await Promise.all(PROVIDER_NAMES.map(function oneProvider(provider,) {
+export async function listAllProviders(
+  providers: ChainProviders,
+  includeHosts = true,
+): Promise<readonly ProviderListing[]> {
+  return await Promise.all(chainPlaces(providers, includeHosts,).map(function oneProvider(provider,) {
+    /**
+     Backend of this place.
+     */
+    const backend = backendAt({
+      place: provider,
+      providers,
+    },);
+    if (backend === undefined)
+      return Promise.resolve({
+        failure: '',
+        machines: [],
+        provider,
+      },);
     return listProvider({
-      backend: providers[provider],
+      backend,
       provider,
     },);
   },),);

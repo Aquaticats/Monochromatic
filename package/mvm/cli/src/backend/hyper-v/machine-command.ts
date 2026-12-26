@@ -134,10 +134,12 @@ export async function runInMachine({
  ```
  */
 export async function hyperVExec({
+  host,
   name,
   standardInput = 'end',
   words,
 }: {
+  readonly host?: string;
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
   readonly words: readonly string[];
@@ -148,7 +150,10 @@ export async function hyperVExec({
   const {
     alias,
     note,
-  } = await readyNoteOf({ name, },);
+  } = await readyNoteOf({
+    ...(host === undefined ? {} : { host, }),
+    name,
+  },);
   if (isWindowsMachineNote(note,)) {
     return await windowsMachineExec({
       alias,
@@ -217,10 +222,12 @@ function writeStdoutChunk(chunk: Buffer,): void {
  ```
  */
 export async function hyperVStreamExec({
+  host,
   name,
   signal,
   words,
 }: {
+  readonly host?: string;
   readonly name: string;
   readonly signal?: AbortSignal;
   readonly words: readonly string[];
@@ -231,7 +238,10 @@ export async function hyperVStreamExec({
   const {
     alias,
     note,
-  } = await readyNoteOf({ name, },);
+  } = await readyNoteOf({
+    ...(host === undefined ? {} : { host, }),
+    name,
+  },);
   if (signal !== undefined)
     signal.throwIfAborted();
   if (isWindowsMachineNote(note,)) {
