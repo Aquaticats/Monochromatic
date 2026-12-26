@@ -11,6 +11,11 @@ import { HYPER_V_GUEST_SSH_COMMAND_ENV, } from './operations.ts';
 import type { HyperVRelay, } from './relay-session.ts';
 
 /**
+ Exit status a shell reports for a command ended by `SIGINT`: 128 plus signal 2.
+ */
+const SIGINT_EXIT_STATUS = 130;
+
+/**
  The local command that runs `ssh` to a guest, from the environment or `ssh`.
 
  @returns executable followed by its leading arguments
@@ -149,6 +154,8 @@ export type GuestSshRunAnswer = {
 
  @param remoteCommand - remote shell command
 
+ @param signal - abort signal that stops the guest SSH client when the run is interrupted
+
  @returns exit code and both streams
 
  @example
@@ -172,6 +179,7 @@ export async function runGuestSsh({
   onStdout,
   relay,
   remoteCommand,
+  signal,
 }: {
   readonly alias: string;
   readonly guestTarget: string;
@@ -181,7 +189,15 @@ export async function runGuestSsh({
   readonly onStdout?: (chunk: Buffer,) => void;
   readonly relay: HyperVRelay;
   readonly remoteCommand: string;
+  readonly signal?: AbortSignal;
 },): Promise<GuestSshRunAnswer> {
+  if (signal?.aborted === true) {
+    return {
+      exitCode: SIGINT_EXIT_STATUS,
+      stderr: Buffer.alloc(0,),
+      stdout: Buffer.alloc(0,),
+    };
+  }
   /**
    Local ssh program and leading words.
    */
@@ -245,6 +261,10 @@ export async function runGuestSsh({
    Exit code and signal.
    */
   const ended = Promise.withResolvers<number>();
+  /**
+   Whether the abort signal killed the client before the guest answered.
+   */
+  const aborted = { flag: false, };
   child.once(
     'close',
     // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Node types ChildProcess close callback code as number | null
@@ -253,11 +273,27 @@ export async function runGuestSsh({
     },
   );
   /**
+   Kills the local SSH client when this run is interrupted, so its wait ends at once.
+   */
+  function stopOnAbort(): void {
+    aborted.flag = true;
+    child.kill('SIGKILL',);
+  }
+  signal?.addEventListener(
+    'abort',
+    stopOnAbort,
+    { once: true, },
+  );
+  /**
    What the child exited with.
    */
   const exitCode = await ended.promise;
+  signal?.removeEventListener(
+    'abort',
+    stopOnAbort,
+  );
   return {
-    exitCode,
+    exitCode: aborted.flag ? SIGINT_EXIT_STATUS : exitCode,
     stderr: Buffer.concat(stderr,),
     stdout: Buffer.concat(stdout,),
   };
