@@ -1009,9 +1009,11 @@ fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
             }
         }
         watch_for_the_word(None);
+        // The claim goes back before the record does: a command that looks between the two
+        // must still see the live try whose claim it just met, not a busy owner with no record.
+        drop(claim);
         let _removed: std::io::Result<()> =
             std::fs::remove_file(home_for_try.join("topic.attempt"));
-        drop(claim);
         return visited;
     });
     ready_rx.recv().expect("the try holds the claim");
