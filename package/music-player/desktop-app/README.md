@@ -2928,14 +2928,20 @@ A paused player stays paused.
   the device it was opened on is looked for;
   when the system no longer lists it,
   the player pauses.
-  Not yet tried on either system ("To try on Windows and macOS").
+  Tried on macOS with devices that were made and taken away on a runner
+  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-that-vanishes-on-a-mac-runner-2026-12-25.md)):
+  it pauses,
+  stays paused,
+  goes on when the default moves or `coreaudiod` restarts,
+  and Play goes on at the same place.
+  Not yet tried on Windows ("Still to try on Windows and macOS").
 
 A program that plays into a filter of its own,
 such as EasyEffects,
 stays linked to the filter when headphones behind it are pulled out,
 so the player is not told.
 
-#### To try on Windows and macOS
+#### Still to try on Windows and macOS
 
 On each,
 with a track playing and again while paused:
