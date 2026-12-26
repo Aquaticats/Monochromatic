@@ -26,6 +26,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ensureMacosBaseKey,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   MACOS_BASE_BUNDLE_ENV,
@@ -380,6 +381,48 @@ await describe({
           expect(guestCalls.some(function shutdown(line,) {
             return line.includes('shutdown',);
           },),).toBe(true,);
+        },);
+      },
+    },),
+    it({
+      name: 'treats only a missing local base secret file as not there',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await mkdir(join(world.state, 'utm-data', 'macos-base', 'guest_key',), { recursive: true, },);
+          let caught: unknown;
+          try {
+            await ensureMacosBaseKey({ alias: world.alias, baseBundle: world.baseBundle, },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(String(caught,),).toContain('EISDIR',);
+        },);
+      },
+    },),
+    it({
+      name: 'renews the local base copies when the base is another one',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Local copy of the base key.
+           */
+          const localKey = join(world.state, 'utm-data', 'macos-base', 'guest_key',);
+          await ensureMacosBaseKey({ alias: world.alias, baseBundle: world.baseBundle, },);
+          expect(await readFile(localKey, 'utf8',),).toBe(`${BASE_KEY_SECRET}\n`,);
+          /**
+           Another kept base with a new key.
+           */
+          const otherBase = join(world.state, 'other-base', 'base.utm',);
+          await mkdir(join(otherBase, 'Data',), { recursive: true, },);
+          await mkdir(join(world.state, 'other-base', 'access',), { recursive: true, },);
+          await writeFile(join(otherBase, 'config.plist',), 'OTHER-CONFIG\n',);
+          await writeFile(join(otherBase, 'Data', 'disk.img',), 'OTHER-DISK\n',);
+          await writeFile(join(world.state, 'other-base', 'access', 'guest_key',), 'OTHER-BASE-KEY\n', { mode: 0o600, },);
+          await ensureMacosBaseKey({ alias: world.alias, baseBundle: otherBase, },);
+          expect(await readFile(localKey, 'utf8',),).toBe('OTHER-BASE-KEY\n',);
         },);
       },
     },),
