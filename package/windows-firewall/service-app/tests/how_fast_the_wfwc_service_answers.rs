@@ -458,37 +458,37 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 ///     with half the digits,
 ///     and the whole-number types).
 /// Why:
-///     Placeholder before the five measurements on GitHub's Windows runner.
+///     Five measurements in one GitHub run (run 51879793218) gave control spreads
+///     1.004,
+///     1.018,
+///     1.020,
+///     1.015 and 1.013.
+///     The highest is 1.020 and 1.25 leaves room above it on a busy runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_SPREAD_OF_THE_EMPTY_PROGRAM = 1000;
+/// const MOST_SPREAD_OF_THE_EMPTY_PROGRAM = 1.25;
 /// ```
-const MOST_SPREAD_OF_THE_EMPTY_PROGRAM: f64 = 1000.0;
+const MOST_SPREAD_OF_THE_EMPTY_PROGRAM: f64 = 1.25;
 
 /// What:
 ///     Most processor cycles a service answer may use,
 ///     as a multiple of what the empty Rust program uses.
 /// Why:
-///     Placeholder before the five measurements on GitHub's Windows runner.
+///     Five measurements in one GitHub run (run 51879793218) gave ratios
+///     12.017,
+///     11.770,
+///     11.533,
+///     11.737 and 11.581.
+///     One and a half times the highest,
+///     12.017,
+///     is 18.0255.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_OF_AN_EMPTY_PROGRAM = 1000;
+/// const MOST_TIMES_OF_AN_EMPTY_PROGRAM = 18.0255;
 /// ```
-const MOST_TIMES_OF_AN_EMPTY_PROGRAM: f64 = 1000.0;
-
-/// What:
-///     The number of measurements the temporary run takes.
-/// Why:
-///     Five measurements come from one GitHub run,
-///     as the brief asks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MEASUREMENTS = 5;
-/// ```
-const MEASUREMENTS: usize = 5;
+const MOST_TIMES_OF_AN_EMPTY_PROGRAM: f64 = 18.0255;
 
 /// What:
 ///     The trusted folder under Program Files that holds the copied service and control during the test.
@@ -1149,7 +1149,7 @@ fn processor_cycles_of_an_empty_program(empty_program: &Path) -> Duration {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ServiceAndAnEmptyProgram = Record<string, never>;
+/// type ServiceAndAnEmptyProgram = { serviceProgram: string; emptyProgram: string };
 /// ```
 struct ServiceAndAnEmptyProgram {
     /// The copied service program the subject turns start.
@@ -1209,62 +1209,59 @@ impl TimeASide for ServiceAndAnEmptyProgram {
 /// ```
 #[test]
 fn a_service_answer_costs_little_beside_an_empty_rust_program() {
-    // What:     `for measurement in 0..MEASUREMENTS` takes five measurements in one run.
-    // Why:      The bound is set from five measurements on GitHub's Windows runner.
+    // What:     `SafeProgramFolder::new()` creates the trusted folder and copies both built programs into it.
+    //           Its value lives until the test ends and removes the folder on drop.
+    // Why:      The service refuses the checkout folder on `D:\`,
+    //           and no copied program or folder may be left behind.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let measurement = 0; measurement < MEASUREMENTS; measurement += 1) { ... }
+    // const safeFolder = SafeProgramFolder.new();
     // ```
     let safe_folder: SafeProgramFolder = SafeProgramFolder::new();
-    for measurement in 0..MEASUREMENTS {
-        // What:     `ServiceAndAnEmptyProgram` makes the value the comparison asks for turns.
-        //           `mut` lets the comparison time through it.
-        // Why:      Every measurement starts its own comparison.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const programs = new ServiceAndAnEmptyProgram();
-        // ```
-        let mut programs: ServiceAndAnEmptyProgram = ServiceAndAnEmptyProgram {
-            service_program: safe_folder.service_program.clone(),
-            empty_program: safe_folder.empty_program.clone(),
-        };
-        // What:     `compare_two_programs` runs the subject once and the control twice each round,
-        //           takes more rounds while the verdict is not `Within`,
-        //           and answers the judgement.
-        // Why:      Its report carries every counted turn, the ratio and the control's spread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const judged = compareTwoPrograms(programs, rounds, bounds);
-        // ```
-        let judged = compare_two_programs(
-            &mut programs,
-            Rounds {
-                warm_up: WARM_UP_ROUNDS,
-                at_least: COUNTED_ROUNDS,
-                at_most: COUNTED_ROUNDS_AT_MOST,
-            },
-            Bounds {
-                figure: Figure::Fastest,
-                most_times: MOST_TIMES_OF_AN_EMPTY_PROGRAM,
-                most_control_spread: MOST_SPREAD_OF_THE_EMPTY_PROGRAM,
-            },
-        );
-        // What:     `println!` writes one line naming the measurement and the judgement's report.
-        // Why:      The run's log keeps the numbers the final bound is set from.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.log(`MEASUREMENT ${measurement + 1} | ${judged.line(...)}`);
-        // ```
-        println!(
-            "MEASUREMENT {} | {}",
-            measurement + 1,
-            judged.line(
-                "SPEED wfwc-svc | first ReadState answer after start against an empty Rust program | processor cycles"
-            )
-        );
-    }
+    // What:     `ServiceAndAnEmptyProgram` makes the value the comparison asks for turns.
+    //           `mut` lets the comparison time through it.
+    // Why:      The shared comparison needs a value it can ask for each arm's turn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const programs = new ServiceAndAnEmptyProgram(safeFolder.serviceProgram, safeFolder.emptyProgram);
+    // ```
+    let mut programs: ServiceAndAnEmptyProgram = ServiceAndAnEmptyProgram {
+        service_program: safe_folder.service_program.clone(),
+        empty_program: safe_folder.empty_program.clone(),
+    };
+    // What:     `compare_two_programs` runs the subject once and the control twice each round,
+    //           takes more rounds while the verdict is not `Within`,
+    //           and answers the judgement.
+    // Why:      Its report carries every counted turn, the ratio and the control's spread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const judged = compareTwoPrograms(programs, rounds, bounds);
+    // ```
+    let judged = compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: WARM_UP_ROUNDS,
+            at_least: COUNTED_ROUNDS,
+            at_most: COUNTED_ROUNDS_AT_MOST,
+        },
+        Bounds {
+            figure: Figure::Fastest,
+            most_times: MOST_TIMES_OF_AN_EMPTY_PROGRAM,
+            most_control_spread: MOST_SPREAD_OF_THE_EMPTY_PROGRAM,
+        },
+    );
+    // What:     `.expect_within` prints the report line and stops the test unless the verdict is `Within`,
+    //           and also stops it when the run says nothing because the control differed from itself.
+    // Why:      A pass leaves every counted turn in the log, so the bound can be set again from those lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // judged.expectWithin('SPEED wfwc-svc | first ReadState answer after start against an empty Rust program | processor cycles');
+    // ```
+    judged.expect_within(
+        "SPEED wfwc-svc | first ReadState answer after start against an empty Rust program | processor cycles",
+    );
 }
