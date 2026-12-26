@@ -29,7 +29,9 @@ jobs:
         sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
         df -h /
         df -h /System/Volumes/Data
-        echo "runner.os=${{ runner.os }} runner.arch=${{ runner.arch }}"
+        echo "runner.os=${{ runner.os }} runner.arch=${{ runner.arch }} runner.environment=${{ runner.environment }}"
+        command -v cmake make ninja || true
+        ls -la /opt/homebrew/bin/ninja || true
 
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -57,7 +59,7 @@ jobs:
       with:
         platform: '{"os":"macos","arch":"arm64","target":"aarch64-apple-darwin","runner":"nscloud-macos-sequoia-arm64-6x14"}'
         dry_run: 'true'
-        save_cache: 'false'
+        save_cache: 'true'
       env:
         ARCH: arm64
         OS: macos
