@@ -66,6 +66,19 @@ pub(crate) fn list_file_owner(name: &str) -> Option<(String, SnapshotIdentity)> 
     ));
 }
 
+/// What:
+///  Whether one byte is an ASCII decimal digit or a lowercase hexadecimal letter.
+/// Why:
+///  A temporary list's name ends in 32 lowercase hexadecimal characters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLowercaseHexDigit = (byte: number) => (byte >= 0x30 && byte <= 0x39) || (byte >= 0x61 && byte <= 0x66);
+/// ```
+fn is_lowercase_hex_digit(byte: u8) -> bool {
+    return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+}
+
 /// Whether one name is the temporary file a kept-list write fills before its rename.
 pub(crate) fn is_leave_out_list_temp_name(name: &str) -> bool {
     let Some(hex) = name.strip_prefix(LEAVE_OUT_LIST_TEMP_PREFIX) else {
@@ -74,9 +87,7 @@ pub(crate) fn is_leave_out_list_temp_name(name: &str) -> bool {
     if hex.len() != LEAVE_OUT_LIST_TEMP_HEX_DIGITS {
         return false;
     }
-    return hex
-        .bytes()
-        .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+    return hex.bytes().all(is_lowercase_hex_digit);
 }
 
 /// Remove every kept leave-out list in `home` that belongs to one slot,

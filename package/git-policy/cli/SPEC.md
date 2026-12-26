@@ -7034,6 +7034,9 @@ A kept leave-out list of an earlier add sits beside its slot's binding record at
 keyed by the origin snapshot's GUID and creation transaction group.
 It records the folders the earlier full leave-out walk left out,
 how many folders it walked and how long it took.
+A removal takes the slot's lists away before its binding,
+so a slot never stands with a list alone,
+which the service's sweep would take for a cut-off add.
 A later add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of the recorded walk time;
 a refused `diff` permission makes it walk every folder and print one timing note.
 Asking needs the `diff` permission on the snapshots of the checkout dataset,
@@ -24273,8 +24276,18 @@ it is a release whose format this build does not read,
 a write whose tail a file system lost after the flush that promised it,
 or a person's edit.
 
-The records of a landing that published a commit are flushed by a background task of the service,
-and a batch it answered back because no task takes it is never retried:
+The records of a landing that published a commit are flushed by a background task of the service.
+Each waiting record holds an open file,
+so the records waiting for that task hold at most an eighth of the service's soft limit of open files
+(a queue that is empty takes any batch);
+without that bound a disk that stalls while commits land leaves no file to open,
+and the next landing is refused as `unavailable`
+(shown on 2026-12-26 with the syncs held:
+1,019 of 1,024 files open after 144 landings,
+"Too many open files (os error 24)").
+A batch the task answered back,
+because the queue is full or because no task takes it,
+is never retried:
 the landing's bytes then reach the disk only by the operating system's write-back,
 which a machine crash loses as it loses any write the page cache held.
 That is the same trade a service's own way out makes,

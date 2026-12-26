@@ -22,7 +22,6 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     live_owner_at_generation,
     take_claim,
 };
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
@@ -56,81 +55,7 @@ use std::path::{
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::add_record_names;
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slots_to_look_at;
 
-/// What:
-///  The two questions the pool is asked before a record may go:
-///  whether one named object is absent,
-///  and whether the pool answers at all.
-/// Why:
-///  A pool that cannot be asked is no proof that a clone or a snapshot is gone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface PoolLook { objectIsAbsent(name: string): boolean; poolIsReadable(): void; }
-/// ```
-pub(crate) trait PoolLook {
-    /// Whether the named dataset or snapshot is absent from the pool,
-    /// or the pool refused the read.
-    fn object_is_absent(
-        &self,
-        name: &str,
-    ) -> Result<bool, String>;
-    /// Whether the pool could be opened and read.
-    fn pool_is_readable(&self) -> Result<(), String>;
-}
-
-/// What:
-///  The release's answer to [`PoolLook`],
-///  through the kernel's ZFS device.
-/// Why:
-///  The commit service's sweep asks the real pool once,
-///  while the controls answer with a stand-in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class LivePoolLook implements PoolLook { ... }
-/// ```
-pub(crate) struct LivePoolLook {
-    /// The opened device,
-    /// or the refusal that kept it closed.
-    device: Result<OpenedDevice, String>,
-}
-
-impl LivePoolLook {
-    /// Open the kernel's ZFS device once for this sweep.
-    pub(crate) fn open() -> LivePoolLook {
-        return LivePoolLook {
-            device: OpenedDevice::open(),
-        };
-    }
-}
-
-impl PoolLook for LivePoolLook {
-    fn object_is_absent(
-        &self,
-        name: &str,
-    ) -> Result<bool, String> {
-        let device: &OpenedDevice = match &self.device {
-            Ok(device) => device,
-            Err(reason) => return Err(reason.clone()),
-        };
-        return match device.identity_of(name) {
-            Ok(_identity) => Ok(false),
-            Err(reason)
-                if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-            {
-                Ok(true)
-            }
-            Err(reason) => Err(reason),
-        };
-    }
-
-    fn pool_is_readable(&self) -> Result<(), String> {
-        return match &self.device {
-            Ok(_device) => Ok(()),
-            Err(reason) => Err(reason.clone()),
-        };
-    }
-}
+use super::sweeping_the_cut_off_adds_with_nothing_left_pool::PoolLook;
 
 /// Why a slot's record cannot go yet,
 /// naming the proof that is missing.
@@ -417,6 +342,25 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
     return lines;
 }
 
+/// What:
+///  The slot and claim generation a claim file name carries,
+///  or nothing when the name is no claim's.
+/// Why:
+///  A sweep removes temporary kept-list files only when no live claim stands beside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimSlotAndGeneration = (name: string) => { /* rsplitOnce('.claim.') and parse the generation */ };
+/// ```
+fn claim_slot_and_generation(name: &str) -> Option<(&str, u64)> {
+    let (slot, number) = name.rsplit_once(".claim.")?;
+    let generation: u64 = number.parse().ok()?;
+    if slot.is_empty() || generation == 0 {
+        return None;
+    }
+    return Some((slot, generation));
+}
+
 /// Remove temporary kept-list files left by killed writers,
 /// when no live claim stands in the record folder.
 /// Why:
@@ -439,13 +383,7 @@ fn remove_leave_out_list_temps_when_no_writer_lives(home: &Path) {
         if is_leave_out_list_temp_name(name.as_str()) {
             temps.push(entry.path());
         }
-        let Some((slot, generation)) = name.rsplit_once(".claim.").and_then(|(slot, number)| {
-            let generation: u64 = number.parse().ok()?;
-            if slot.is_empty() || generation == 0 {
-                return None;
-            }
-            return Some((slot, generation));
-        }) else {
+        let Some((slot, generation)) = claim_slot_and_generation(name.as_str()) else {
             continue;
         };
         let prefix: OsString = claim_prefix(slot);

@@ -1932,12 +1932,16 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
             Some("walk"),
             "pair {pair}: the full search walked"
         );
-        // The second add meets the worktree of the first one,
-        // so its list names that folder too.
+        // An add's list names the folder of every worktree that stands,
+        // its own among them,
+        // so the second list holds what the first one does and the second worktree.
         let mut expected: Vec<Vec<u8>> = relatives_of(&list_of_slot(&fixture, FIRST_SLOT));
         let full_left_out: usize = expected.len();
-        expected.push(format!(".claude/worktrees/{FIRST_SLOT}").into_bytes());
+        for slot in [FIRST_SLOT, SECOND_SLOT] {
+            expected.push(format!(".claude/worktrees/{slot}").into_bytes());
+        }
         expected.sort();
+        expected.dedup();
         print_measurement(pair, "full", &full_record, full_left_out);
         let listed: Output = fixture.run_add(SECOND_SLOT);
         assert!(
@@ -1959,9 +1963,9 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
         found.sort();
         assert!(
             found == expected,
-            "pair {pair}: the list-way add left out the same folders and the first add's worktree: {} found, {} expected",
-            found.len(),
-            expected.len()
+            "pair {pair}: the list-way add left out the same folders and both worktrees: only found {:?}, only expected {:?}",
+            only_in_the_first(found.as_slice(), expected.as_slice()),
+            only_in_the_first(expected.as_slice(), found.as_slice())
         );
         let full_entries: u64 = note_u64(&full_record, "leaveOutEntriesListed");
         let list_entries: u64 = note_u64(&list_record, "leaveOutEntriesListed");
@@ -1978,6 +1982,21 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
     remove_big_tree(&fixture);
     std::fs::write(exclude.as_path(), previous_exclude.as_bytes())
         .expect("the exclude is restored");
+}
+
+/// The folders of `first` that `second` lacks,
+/// as text for a failure's message.
+fn only_in_the_first(
+    first: &[Vec<u8>],
+    second: &[Vec<u8>],
+) -> Vec<String> {
+    let mut only: Vec<String> = Vec::new();
+    for folder in first {
+        if !second.contains(folder) {
+            only.push(String::from_utf8_lossy(folder.as_slice()).into_owned());
+        }
+    }
+    return only;
 }
 
 /// The folders one kept list names,
