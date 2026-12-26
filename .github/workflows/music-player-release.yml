@@ -30,6 +30,8 @@ name: music-player-release
 # - Every release is flagged as a pre-release: the project is under active development.
 # - Android is signed with the project release key from repository secrets. The secrets are read
 #   only in the Android job, and only on main; every other ref signs with a throwaway key.
+# - The Flatpak signing secret is passed to the build only on main; every other ref builds the single
+#   file without updates.
 # - Windows and macOS binaries are not signed with a developer identity.
 # - Caches: each build job except the Windows GNU one restores the cargo registry and the
 #   target directory (and the Android job the Gradle caches) under a key made of the runner, target, toolchain
@@ -201,6 +203,15 @@ jobs:
       with:
         product: music-player
 
+  # The desktop player's speed checks on a GitHub runner: its time limits now, and later the last release
+  # against this build taking turns (D184). A release and a dry run both run it, and publication needs it.
+  speed:
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/music-player-speed.yml
+
   # One workspace per native OS and CPU. A partial run omits the unselected action inputs.
   build-desktop:
     name: Desktop (${{ matrix.runner }})
@@ -293,6 +304,7 @@ jobs:
   build-flatpak:
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_flatpak == 'true' }}
+    environment: music-player-flatpak
     runs-on: ubuntu-24.04
     # Longest of 4 probe runs of this job's steps: 23 minutes (2026-12-24): 9 to 12 of them the build, up to 9 the tests.
     timeout-minutes: 45
@@ -322,10 +334,13 @@ jobs:
     # a screen the built program is started on.
     - name: Install Flatpak, its builder and a headless compositor
       env:
-        LIBRARIES: flatpak flatpak-builder librsvg2-common appstream-compose weston
+        LIBRARIES: flatpak flatpak-builder librsvg2-common appstream-compose weston gnupg
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
     - name: Build the Flatpak
+      env:
+        # Only main gets the project signing key; every other ref builds the single file without updates.
+        FLATPAK_GPG_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts build
 
     - name: Run the package's tests inside the Flatpak runtime
@@ -665,7 +680,7 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, tests, checksums, build-desktop, build-flatpak]
+    needs: [detect, tests, checksums, build-desktop, build-flatpak, speed]
     # The file list can be complete even when tests fail. Reject any failed dependency,
     # and allow a skipped desktop matrix or Flatpak job only for a rehearsal of selected platforms.
     if: >-
@@ -776,3 +791,40 @@ jobs:
         FLATPAK_WRITE_TOKEN: ${{ secrets.MUSIC_PLAYER_FLATPAK_WRITE_TOKEN }}
         FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-repository.ts
+
+  # The last job of a real release: once the release is public and the publishing to our own Flatpak repository has
+  # ended, well or not, it tries the public files as a stranger would (download, SHA256SUMS, attestations, Linux
+  # --version, Flatpak from our own repository, the help page and READMEs at the tag). A dry run publishes nothing, so
+  # this job is skipped. Its last lines say in plain words what is wrong and what to do; it cannot take the release back.
+  # The checks live in one tested program, package/monorepo-task/core-exec/src/music-player-release-public-check.ts.
+  verify-published:
+    needs: [detect, release, publish-flatpak]
+    if: ${{ !cancelled() && needs.detect.outputs.dry_run == 'false' && needs.release.result == 'success' && needs.publish-flatpak.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    # No run has measured this job yet; build-flatpak's longest of 4 probe runs was 23 minutes (2026-12-24), and this
+    # job downloads the release files and Flatpak runtime, so 60 minutes is a first bound under GitHub's 6-hour cap.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.detect.outputs.version }}
+      TAG: ${{ needs.detect.outputs.tag }}
+      REPO: ${{ github.repository }}
+    steps:
+    - name: Check out the step programs and the desktop fixtures
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: |
+          package/monorepo-task/core-exec/src
+          package/music-player/desktop-app/fixture
+
+    - name: Install Flatpak, a headless compositor and GnuPG
+      env:
+        LIBRARIES: flatpak weston dbus dbus-user-session gnupg ca-certificates curl
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    - name: Check the published release
+      run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts

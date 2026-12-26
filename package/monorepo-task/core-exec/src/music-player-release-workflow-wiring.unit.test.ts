@@ -376,7 +376,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'tests', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak',],);
+        },),).toEqual(['detect', 'tests', 'speed', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
       },
     },),
 
@@ -416,15 +416,28 @@ await describe({
 
     describe({
       name: 'the jobs with no matrix',
-      children: SWITCHED_JOBS.map(function single([job, switchName,]: readonly [string, string]) {
-        return it({
-          name: `${job} runs only when ${switchName} says so`,
-          fn: async function switched() {
-            expect(flattened(job,),)
-              .toContain(`needs.detect.outputs.${switchName} == 'true'`,);
+      children: [
+        ...SWITCHED_JOBS.map(function single([job, switchName,]: readonly [string, string]) {
+          return it({
+            name: `${job} runs only when ${switchName} says so`,
+            fn: async function switched() {
+              expect(flattened(job,),)
+                .toContain(`needs.detect.outputs.${switchName} == 'true'`,);
+            },
+          },);
+        },),
+        it({
+          name: 'gives the Flatpak signing secret only to main',
+          fn: async function flatpakSecretOnMain() {
+            expect(flattened('build-flatpak',),).toContain(
+              "FLATPAK_GPG_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              'FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+            );
           },
-        },);
-      },),
+        },),
+      ],
     },),
 
     //endregion The jobs with no matrix
@@ -504,11 +517,38 @@ await describe({
           name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, tests, checksums, build-desktop, build-flatpak]',);
+            expect(release,).toContain('needs: [detect, tests, checksums, build-desktop, build-flatpak, speed]',);
             expect(release,).toContain('!cancelled() && !failure()',);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +
                 "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain('if: ${{ needs.detect.outputs.should_build == \'true\' }}',);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
             );
           },
         },),
@@ -535,5 +575,41 @@ await describe({
     },),
 
     //endregion The two jobs that decide whether a release happens
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
   ],
 },);

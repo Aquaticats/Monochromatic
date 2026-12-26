@@ -148,22 +148,25 @@ use crate::voyage_api::{
 };
 
 /// What:
-///     One listed passage's small facts without its text.
+///     One listed passage with its text and the facts the search and the scoring need.
 /// Why:
-///     The search and scoring need the file id,
-///     line number,
-///     text hash and token estimate,
-///     but not the whole text in memory.
+///     A run asks about the texts it listed at its start.
+///     Other sessions edit files while it runs,
+///     so reading a text again later could find another one or none.
+///     All texts of the repository together are a fraction of the vectors' size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PassagePosition = { pathId: number; startLine: number; textSha256: Uint8Array; estimatedTokens: number };
+/// type PassagePosition = { pathId: number; startLine: number; text: string; textSha256: Uint8Array; estimatedTokens: number };
 /// ```
 pub(crate) struct PassagePosition {
     /// Index into `PassageIndex.paths` of the passage's file.
     pub path_id: usize,
     /// Inclusive 1-based first source line of the passage.
     pub start_line: usize,
+    /// The passage as it was listed,
+    /// which is what Voyage is asked about.
+    pub text: String,
     /// The 32-byte SHA-256 of the passage text,
     /// which keys its vector and every rerank score.
     pub text_sha256: [u8; 32],
@@ -178,11 +181,9 @@ pub(crate) struct PassagePosition {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PassageIndex = { repositoryRoot: string; neverComparedPairs: [string,string][]; paths: string[]; positions: PassagePosition[]; vectors: Vectors; vectorToPassage: number[] };
+/// type PassageIndex = { neverComparedPairs: [string,string][]; paths: string[]; positions: PassagePosition[]; vectors: Vectors; vectorToPassage: number[] };
 /// ```
 pub(crate) struct PassageIndex {
-    /// The checkout root used to read passage texts on demand.
-    pub repository_root: PathBuf,
     /// The checked never-compared file pairs from the settings file.
     pub never_compared_pairs: Vec<[String; 2]>,
     /// Repository-relative Markdown paths indexed by path id.
@@ -251,6 +252,8 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         positions.push(PassagePosition {
             path_id,
             start_line: passage.start_line,
+            // `.clone()` makes a copy of the text for the index, because the scan keeps the passage only for this call.
+            text: passage.text.clone(),
             text_sha256: text_hash,
             estimated_tokens: crate::voyage_api::estimated_tokens_for_text(passage.text.as_str()),
         });
@@ -263,7 +266,6 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         let vectors: Vectors = Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, 0)
             .map_err(|error| return format!("cannot build the vector collection: {error}; report this defect, then run duplicate-prose {command} again"))?;
         return Ok(PassageIndex {
-            repository_root: environment.repository_root,
             never_compared_pairs: environment.never_compared_pairs,
             paths,
             positions,
@@ -354,7 +356,6 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         vector_to_passage[row] = passage_index;
     }
     return Ok(PassageIndex {
-        repository_root: environment.repository_root,
         never_compared_pairs: environment.never_compared_pairs,
         paths,
         positions,

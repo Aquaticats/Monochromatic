@@ -20,8 +20,23 @@ The mends are on main,
 the last of them since 04:57.
 The third run was started from main at 04:58:
 [51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706).
-Do not start another one while it runs.
-If a job is red,
+State at 05:25:
+its push checks passed,
+the Android build starts,
+Windows x64 is due shortly after 06:00.
+The Mac job never started:
+GitHub had no free Mac and dropped it after 15 minutes.
+The unit `mp-release-mac-again` waits for the end of the run,
+then runs only the failed jobs again (`gh run rerun 51931393706 --failed`),
+up to eight times while no Mac is free,
+and stops when any other job is red.
+Its output is `mac-again.out` in the session's scratch folder `keep/release-0-2-0`.
+Without that unit,
+run that one command by hand once the run has ended.
+Do not start another run while this one is open,
+a dry run of the same workflow included:
+all of them share one queue.
+If another job is red,
 read every red job of the run and of its push checks,
 the Android ones too,
 before another run.
@@ -39,44 +54,40 @@ When the run has ended:
 
 ## Running
 
-Each is one branch;
-the session reads its whole difference before it lands,
-and all of them land after 0.2.0.
+The session reads the whole difference of a branch before it lands.
 
-- Windows notifications that are clicked:
-  `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`,
-  done,
-  read and tested.
-- The last song among a million on Android,
-  `perf/music-player-android-app-the-last-song-sooner-among-a-million-songs`,
-  done and read;
-  its check runs.
-- The single Flatpak file updates itself too,
-  `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`,
-  done and read.
-- The release times the new version against the last one,
-  `ci/music-player-the-release-times-the-new-version-against-the-last-one`,
-  with the test it runs,
-  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`
+Finished and on main since 05:30,
+for the release after 0.2.0
+(its changelog does not name them yet):
+
+- Windows notifications that are clicked.
+- The last song among a million on Android.
+- The single Flatpak file updates itself too.
+- The release tries its own public files
+  (job `verify-published`),
+  and the player's time limits are a job of the release
   ([D184](../../package/music-player/design/decisions.md)).
-- The release tries its own public files,
-  `ci/music-player-the-release-tries-its-own-public-files`.
+- The place in the song when a stick comes back under another letter,
+  and the USB stick cases that nobody had tried.
+
+Still being worked on,
+each on its own branch:
+
 - Alphas of the player come out of the release workflow,
   `feat/music-player-release-workflow-brings-out-alphas-without-the-long-gates`
-  ([D185](../../package/music-player/design/decisions.md)).
-  Lands as soon as it is done;
-  the first alpha may come before or after 0.2.0.
+  ([D185](../../package/music-player/design/decisions.md)):
+  built and read;
+  its own tests have not run yet,
+  and an alpha must save no Alpine cache.
+  The first alpha may come before or after 0.2.0.
+- The release times the new version against the last one,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
 - Why Windows refuses to eject a stick while its songs are measured,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
-- The USB stick cases that nobody had tried,
-  `test/music-player-desktop-app-the-usb-stick-cases-that-were-left-in-a-windows-guest`:
-  the audit page,
-  the program that stopped Windows from ejecting the stick,
-  and the cases with a paused song.
-- The place in the song when a stick comes back under another letter,
-  `fix/music-player-desktop-app-a-folder-back-under-another-path-opens-at-the-place-in-the-song`:
-  it was lost in the Windows guest,
-  which the README says it is not.
+- Why the second Windows build of a release takes 34 minutes,
+  `perf/music-player-release-the-second-build-on-the-windows-machine-takes-less`;
+  the two builds stay in one job
+  ([the grouping stays](../decision/music-player-releases.md)).
 
 ## On the owner's phone
 

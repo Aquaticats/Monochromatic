@@ -16,31 +16,42 @@
 //! export function buildPhaseTasks(index, directions, model, instruction): RerankTask[]
 //! ```
 
-/// Import the map that groups directions by query.
+/// Import the map that groups directions by query and the set of questions already planned.
 /// What:
 ///     `HashMap` keeps unique query keys with no order;
-///     its siblings `BTreeMap` keeps sorted order and `Vec` keeps duplicate entries.
+///     its sibling `BTreeMap` keeps sorted order.
+///     `HashSet` keeps unique values,
+///     and its `insert` answers whether a value is new.
 /// Why:
 ///     Grouping missing directions by query gives one request list per query passage.
+///     A text that stands in several files would otherwise be asked,
+///     and paid for,
+///     once for each of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: new Map<number, number[]>().
+/// // Built in: new Map<number, number[]>() and new Set<string>().
 /// ```
-use std::collections::HashMap;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 
 /// Import the rerank request limits.
 /// What:
 ///     `MAX_RERANK_DOCUMENTS_PER_REQUEST` is 1000 and `MAX_RERANK_TOKENS_PER_REQUEST` is 600000.
+///     `MAX_RERANK_QUERY_TOKENS` is 8000.
 /// Why:
-///     Splitting uses exactly the provider's per-request limits.
+///     Splitting uses exactly the provider's per-request limits,
+///     and a query over its own limit is marked to be shortened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MAX_RERANK_DOCUMENTS_PER_REQUEST, MAX_RERANK_TOKENS_PER_REQUEST } from './rerank_api.ts';
+/// import { MAX_RERANK_DOCUMENTS_PER_REQUEST, MAX_RERANK_QUERY_TOKENS, MAX_RERANK_TOKENS_PER_REQUEST } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_QUERY_TOKENS,
     MAX_RERANK_TOKENS_PER_REQUEST,
 };
 /// Import the stored-score lookup type.
@@ -72,7 +83,7 @@ use crate::scoring_index::{
 };
 /// Import the two reranker settings and the shared token estimator.
 /// What:
-///     `SECOND_MODEL_THRESHOLD` is 0.55 and `IDENTICAL_TEXT_SCORE` is 1,
+///     `SECOND_MODEL_THRESHOLD` is 0.65 and `IDENTICAL_TEXT_SCORE` is 1,
 ///     and `estimated_tokens_for_text` estimates the instruction's tokens.
 /// Why:
 ///     The direction plan applies the plan's threshold and never asks for equal-text pairs.
@@ -131,6 +142,8 @@ pub(crate) fn plan_lite_directions(
 ) -> Result<LitePlan, String> {
     // `Vec::new()` collects each missing (query, document) passage pair.
     let mut directions: Vec<(usize, usize)> = Vec::new();
+    // `HashSet` keeps each question once: which text is asked about which other one.
+    let mut planned: HashSet<([u8; 32], [u8; 32])> = HashSet::new();
     // `pairs_missing_lite` counts pairs whose first-model average is not fully stored.
     let mut pairs_missing_lite: usize = 0;
     for pair in pairs {
@@ -150,10 +163,11 @@ pub(crate) fn plan_lite_directions(
         };
         if forward.is_none() || backward.is_none() {
             pairs_missing_lite += 1;
-            if forward.is_none() {
+            // `insert` answers false for texts already planned, which stand in more than one file.
+            if forward.is_none() && planned.insert((first_hash, second_hash)) {
                 directions.push((pair.first, pair.second));
             }
-            if backward.is_none() {
+            if backward.is_none() && planned.insert((second_hash, first_hash)) {
                 directions.push((pair.second, pair.first));
             }
         }
@@ -186,6 +200,8 @@ pub(crate) fn plan_instructed_directions(
 ) -> Result<Vec<(usize, usize)>, String> {
     // `Vec::new()` collects each missing second-model direction.
     let mut directions: Vec<(usize, usize)> = Vec::new();
+    // `HashSet` keeps each question once: which text is asked about which other one.
+    let mut planned: HashSet<([u8; 32], [u8; 32])> = HashSet::new();
     for pair in pairs {
         let first_hash = index.positions[pair.first].text_sha256;
         let second_hash = index.positions[pair.second].text_sha256;
@@ -222,10 +238,11 @@ pub(crate) fn plan_instructed_directions(
             }
             None => None,
         };
-        if forward_instructed.is_none() {
+        // The same check as for the first model: one question for each two texts.
+        if forward_instructed.is_none() && planned.insert((first_hash, second_hash)) {
             directions.push((pair.first, pair.second));
         }
-        if backward_instructed.is_none() {
+        if backward_instructed.is_none() && planned.insert((second_hash, first_hash)) {
             directions.push((pair.second, pair.first));
         }
     }
@@ -241,7 +258,7 @@ pub(crate) fn plan_instructed_directions(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RerankTask = { model: string; instruction: string; queryPassage: number; documentPassages: number[] };
+/// type RerankTask = { model: string; instruction: string; queryPassage: number; documentPassages: number[]; shorten: boolean };
 /// ```
 pub(crate) struct RerankTask {
     /// The reranker model name for this request.
@@ -253,6 +270,9 @@ pub(crate) struct RerankTask {
     pub query_passage: usize,
     /// Passage indexes of the documents compared with the query.
     pub document_passages: Vec<usize>,
+    /// Whether Voyage may read only the first part of the query,
+    /// because the whole of it is longer than its rerankers take.
+    pub shorten: bool,
 }
 
 /// What:
@@ -385,6 +405,7 @@ pub(crate) fn build_phase_tasks(
                 instruction,
                 query_passage: query,
                 document_passages: documents[start..end].to_vec(),
+                shorten: query_tokens > MAX_RERANK_QUERY_TOKENS,
             });
         }
     }
