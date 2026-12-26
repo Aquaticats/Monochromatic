@@ -100,7 +100,7 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
             ))));
         }
     }
-    if install_entries_awaiting(
+    let installed: Installed = match install_entries_awaiting(
         place,
         root,
         changes,
@@ -109,9 +109,37 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
         intent.owner.transaction_id.as_str(),
         out,
     )
-    .await?
-        == Installed::IndexHeld
+    .await
     {
+        Ok(found) => found,
+        Err(refusal) => {
+            let now: Option<String> = resolve_commit_awaiting(place, root, target)
+                .await
+                .unwrap_or(None);
+            if let Some(head) = now.as_deref()
+                && head != intent.old_oid
+            {
+                if head == intent.new_oid {
+                    return Ok(Installed::Written);
+                }
+                let landed: bool = the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting(
+                    place, root, intent, head,
+                )
+                .await?;
+                if landed {
+                    let settled: MergeRecoveryAction =
+                        settle_moved_branch_awaiting(place, record, intent, head, true, out)
+                            .await?;
+                    if matches!(settled, MergeRecoveryAction::IndexHeld(_)) {
+                        return Ok(Installed::IndexHeld);
+                    }
+                    return Ok(Installed::Written);
+                }
+            }
+            return Err(refusal);
+        }
+    };
+    if installed == Installed::IndexHeld {
         // A merge that was already installed has nothing to defer: a command that went on would read it as another session's
         //  staged work, so it is stopped and told what is there.
         if installed_before {
