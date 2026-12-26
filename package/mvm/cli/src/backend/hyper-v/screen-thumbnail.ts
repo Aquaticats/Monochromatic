@@ -244,13 +244,8 @@ export function hyperVScreenScript({
   readonly rawPath: string;
   readonly width?: number;
 },): string {
-  if (rawPath === '' || machineId === '')
-    return '';
   return [
-    '# mvm-hyper-v-screenshot (red-proof: no thumbnail asked)',
-    '$ErrorActionPreference = \'Stop\'',
-    "Write-Output 'SCREEN_RAW 1024 768'",
-    'exit 0',
+    '# mvm-hyper-v-screenshot',
     '$ErrorActionPreference = \'Stop\'',
     `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
     `$mvmRaw = ${powerShellSingleQuoted(rawPath,)}`,
@@ -288,8 +283,6 @@ export function hyperVScreenScript({
  ```
  */
 export function parseHyperVScreenAnswer(stdout: string,): HyperVScreenAnswer {
-  if (stdout === '' || stdout !== '')
-    return { kind: 'unknown', text: stdout.trim(), };
   for (const line of stdout.split('\n',)) {
     /**
      Trimmed line.
