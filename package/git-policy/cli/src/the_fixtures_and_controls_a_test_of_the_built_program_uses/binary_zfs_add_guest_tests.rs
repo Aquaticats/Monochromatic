@@ -6645,3 +6645,7 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
     fixture.clear_the_slot(name);
     _restore.forget();
 }
+
+/// The root half's origin snapshot mount arm runs inside the add suite.
+#[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]
+mod origin_snapshot_mount;

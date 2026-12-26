@@ -45,6 +45,7 @@ export const splitArms = [
  The tests that exercise the live checkout while the guest's administrator owns it.
  */
 export const asRoot = [
+  'origin_snapshot_mount::the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_request',
   'the_add_makes_a_verified_clone_and_a_second_add_refuses',
   'an_add_goes_through_while_another_command_holds_the_index_lock',
   'a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes',

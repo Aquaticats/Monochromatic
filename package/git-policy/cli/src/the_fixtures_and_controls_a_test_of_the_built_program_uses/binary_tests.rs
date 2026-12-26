@@ -1552,12 +1552,6 @@ mod zfs_add_guest;
 mod zfs_add_large_files_guest;
 #[path = "binary_zfs_landed_untouched_ignored_file_guest_tests.rs"]
 mod zfs_landed_untouched_ignored_file_guest;
-/// The root half's origin snapshot mount in the throwaway guest:
-/// a real read-only private mount,
-/// its refusals,
-/// and the recovery sweeps.
-#[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]
-mod zfs_origin_snapshot_guest;
 #[path = "binary_zfs_sweep_guest_tests.rs"]
 mod zfs_sweep_guest;
 

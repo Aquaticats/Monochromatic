@@ -421,10 +421,10 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     let clone_guid: u64 = clone_identity.stats.dds_guid;
     let clone_guid_text: String = clone_guid.to_string();
 
-    super::zfs_sweep_guest::make_the_slot(checkout.as_path(), slot);
-    super::zfs_sweep_guest::write_passing_probe_record();
-    super::zfs_sweep_guest::prepare_the_store(checkout.as_path());
-    super::zfs_sweep_guest::write_configuration(
+    super::super::zfs_sweep_guest::make_the_slot(checkout.as_path(), slot);
+    super::super::zfs_sweep_guest::write_passing_probe_record();
+    super::super::zfs_sweep_guest::prepare_the_store(checkout.as_path());
+    super::super::zfs_sweep_guest::write_configuration(
         checkout.as_path(),
         Some(container.as_str()),
         Some(checkout_dataset.as_str()),
