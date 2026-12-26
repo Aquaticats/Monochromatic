@@ -153,6 +153,8 @@ function withWorkWording({
 
  @param livePeerEvidence - whether the current turn's transcript proves a live peer session
 
+ @param replySpeaksOfPeer - whether the final message speaks of another session
+
  @returns action with a reason that names why, for the verdict log
 
  @example
@@ -167,12 +169,14 @@ export function primaryAction(
     backgroundTasks,
     questionAlreadyAsked = false,
     livePeerEvidence = false,
+    replySpeaksOfPeer = false,
   }: {
     readonly verdict: SituationVerdict;
     readonly host?: StopHost;
     readonly backgroundTasks: readonly BackgroundTask[];
     readonly questionAlreadyAsked?: boolean;
     readonly livePeerEvidence?: boolean;
+    readonly replySpeaksOfPeer?: boolean;
   },
 ): SituationAction {
   if (verdict.probability < ACT_PROBABILITY) {
@@ -228,6 +232,7 @@ export function primaryAction(
       backgroundTasks,
       questionAlreadyAsked,
       livePeerEvidence,
+      replySpeaksOfPeer,
     },),
   },);
 }

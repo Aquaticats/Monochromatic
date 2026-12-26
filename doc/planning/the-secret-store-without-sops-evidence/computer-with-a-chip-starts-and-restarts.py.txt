@@ -1,0 +1,66 @@
+import os, shutil, subprocess, sys, time
+W = '/work'; os.makedirs(W + '/chip', exist_ok=True)
+def find(*parts):
+    for folder, _, files in os.walk('/firmware'):
+        for f in sorted(files):
+            if all(p in f for p in parts): return os.path.join(folder, f)
+    raise SystemExit('no firmware %r' % (parts,))
+CODE = find('CODE_4M', 'secboot', 'qcow2'); ON = find('VARS_4M', 'secboot', 'qcow2'); OFF = [os.path.join(d, f) for d, _, fs in os.walk('/firmware') for f in fs if 'VARS_4M' in f and 'secboot' not in f and f.endswith('qcow2')][0]
+print(CODE, ON, OFF, flush=True)
+subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', W + '/id'], check=True)
+public = open(W + '/id.pub').read().strip()
+hashed = subprocess.run(['openssl', 'passwd', '-6', 'made-up-password'], capture_output=True, text=True).stdout.strip()
+os.makedirs(W + '/seed')
+open(W + '/seed/meta-data', 'w').write('instance-id: trial\nlocal-hostname: trial\n')
+open(W + '/seed/user-data', 'w').write('#cloud-config\nusers:\n  - name: helper\n    uid: 2000\n    sudo: "ALL=(ALL) NOPASSWD:ALL"\n    ssh_authorized_keys: ["%s"]\n  - name: you\n    uid: 1000\n    shell: /bin/bash\n    lock_passwd: false\n    passwd: "%s"\n    sudo: "ALL=(ALL) ALL"\n' % (public, hashed))
+subprocess.run(['xorriso', '-as', 'mkisofs', '-quiet', '-volid', 'cidata', '-joliet', '-rock', '-output', W + '/seed.iso', W + '/seed'], check=True)
+subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-F', 'qcow2', '-b', '/firmware/system.qcow2', W + '/disk.qcow2', '20G'], check=True)
+shutil.copy(ON, W + '/vars-on.qcow2'); shutil.copy(OFF, W + '/vars-off.qcow2')
+SSH = ['-i', W + '/id', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'LogLevel=ERROR', '-o', 'ConnectTimeout=5']
+def ssh(command, timeout=240):
+    r = subprocess.run(['/usr/sbin/ssh'] + SSH + ['-p', '2222', 'helper@127.0.0.1', command], capture_output=True, text=True, timeout=timeout)
+    return r.returncode, r.stdout + r.stderr
+running = []
+def boot(vars_file, with_chip=True):
+    chip = subprocess.Popen(['sleep', '100000']) if not with_chip else subprocess.Popen(['chip-emulator', 'socket', '--tpm2', '--tpmstate', 'dir=' + W + '/chip', '--ctrl', 'type=unixio,path=' + W + '/chip.sock', '--terminate'], stdout=open(W + '/chip.log', 'a'), stderr=subprocess.STDOUT)
+    time.sleep(1)
+    computer = subprocess.Popen(['computer-emulator', '-L', '/usr/share/qemu', '-vga', 'none', '-machine', 'q35,smm=on,accel=kvm', '-cpu', 'host', '-smp', '3', '-m', '3072', '-display', 'none', '-serial', 'file:' + W + '/serial.log', '-monitor', 'none',
+        '-global', 'driver=cfi.pflash01,property=secure,value=on', '-drive', 'if=pflash,unit=0,format=qcow2,readonly=on,file=' + CODE, '-drive', 'if=pflash,unit=1,format=qcow2,file=' + W + '/' + vars_file,
+        *(['-chardev', 'socket,id=chip,path=' + W + '/chip.sock', '-tpmdev', 'emulator,id=tpm0,chardev=chip', '-device', 'tpm-crb,tpmdev=tpm0'] if with_chip else []),
+        '-drive', 'if=virtio,format=qcow2,file=' + W + '/disk.qcow2', '-drive', 'if=virtio,format=raw,readonly=on,file=' + W + '/seed.iso', '-netdev', 'user,id=n,hostfwd=tcp:127.0.0.1:2222-:22', '-device', 'virtio-net-pci,netdev=n', '-device', 'virtio-rng-pci'], stdout=open(W + '/computer.log', 'a'), stderr=subprocess.STDOUT)
+    running[:] = [computer, chip]
+    began = time.time()
+    while time.time() - began < 240:
+        if computer.poll() is not None: print('the computer ended', open(W + '/computer.log').read()[-1500:]); raise SystemExit(3)
+        try:
+            if ssh('systemctl is-system-running --wait > /dev/null; true', 60)[0] == 0: print('--- started after %d s' % (time.time() - began), flush=True); return
+        except subprocess.TimeoutExpired: pass
+        time.sleep(2)
+    print(open(W + '/serial.log', errors='replace').read()[-3000:]); raise SystemExit(4)
+def off():
+    ssh('sudo systemctl poweroff', 30); running[0].wait(120)
+    if running[1].args[0] == 'sleep': running[1].kill()
+    running[1].wait(30)
+def stage(name, title):
+    print('\n================ ' + title, flush=True); print(ssh('cd /opt/trial && sudo python3 stages.py ' + name)[1], flush=True)
+def clear_the_chip():
+    shutil.rmtree(W + '/chip'); os.makedirs(W + '/chip'); print('--- the chip was cleared, as a BIOS update can do', flush=True)
+boot('vars-on.qcow2')
+ssh('sudo mkdir --parents /opt/trial && sudo chmod 777 /opt/trial')
+subprocess.run(['/usr/sbin/scp'] + SSH + ['-P', '2222', '/guest/helpers.py', '/guest/drive.py', '/guest/stages.py', '/guest/secret', 'helper@127.0.0.1:/opt/trial/'], check=True)
+ssh('chmod 755 /opt/trial /opt/trial/secret')
+stage('install', 'installation with Secure Boot'); off()
+boot('vars-on.qcow2'); stage('look', 'after an ordinary restart'); stage('before', 'the command before a BIOS update'); off(); clear_the_chip()
+boot('vars-on.qcow2'); stage('look', 'after the BIOS update'); off()
+boot('vars-on.qcow2'); stage('look', 'and one more restart'); off(); clear_the_chip()
+boot('vars-on.qcow2'); stage('look', 'after a BIOS update without the command'); stage('after', 'the way out'); off()
+boot('vars-off.qcow2'); stage('look', 'Secure Boot was turned off'); off()
+boot('vars-on.qcow2'); stage('look', 'and turned on again'); stage('bios', 'locked to the BIOS as well'); off()
+boot('vars-on.qcow2'); stage('look', 'after a restart with that'); off()
+boot('vars-on.qcow2', False); stage('look', 'the chip was turned off in the BIOS'); off()
+boot('vars-on.qcow2'); stage('look', 'and turned on again'); off()
+boot('vars-off.qcow2'); stage('anew', 'a new installation without Secure Boot'); off()
+boot('vars-on.qcow2'); stage('look', 'Secure Boot was turned on afterwards'); stage('tighter', 'so the installation asks now'); off()
+boot('vars-on.qcow2'); stage('look', 'after one more restart'); off()
+boot('vars-on.qcow2', False); stage('anew', 'a new installation without a chip'); off()
+print('=== everything was tried', flush=True)

@@ -138,7 +138,7 @@ has many built in logics too to deal with a single embedding model's unreliabili
     so only changed text costs again.
 3.  Take each passage's five nearest neighbours.
 4.  Score those pairs with `rerank-3-lite`,
-    and score what is left from 0.55 up again with `rerank-2.5` and the instruction.
+    and score what is left from 0.65 up again with `rerank-2.5` and the instruction.
 5.  Report in two ways,
     as slopo does.
     A report on everything shows only pairs from 0.8 up.
@@ -233,6 +233,63 @@ so common tools can open and search the file.
   It suits a finished set of vectors:
   adding one changes the header,
   and it has nowhere to look up a text.
+
+### Which score decides
+
+**Written by Claude**,
+measured on 2026-12-26 with the 108 judged pairs.
+The averaged score of `rerank-2.5`,
+asked with the instruction,
+decides what is shown.
+The score of `rerank-3-lite` only picks what the second model reads.
+
+- The report on everything shows pairs from 0.72 up.
+  Of the 84 judged pairs that come from the repository it shows 18,
+  15 of them real,
+  and finds 15 of the 22 real ones.
+  Of the twelve hand-made rewordings it finds eight.
+  With `rerank-3-lite` from 0.8 up it would be 14 of 16,
+  14 of 22,
+  and one of twelve.
+- The check of a change shows pairs from 0.62 up:
+  29 pairs,
+  20 of them real,
+  and eleven of the twelve rewordings.
+
+The judged pairs were drawn in equal numbers from each band of scores,
+and low bands hold far more pairs,
+so the share of false pairs in real use will be higher than this near the cut-off.
+Claude judged one of these pairs differently on two readings,
+which shows how firm the labels are.
+
+### Which pairs the second model reads
+
+The owner chose on 2026-12-26 that `rerank-2.5` reads the pairs `rerank-3-lite` gives 0.65 or more.
+The first value was 0.55.
+In the test with 5000 passages under 5 percent of the pairs passed it;
+in the whole repository 42 percent did,
+measured on the first 39 percent of the pairs,
+because nearest neighbours lie much closer among 95000 passages.
+That made the first full run dearer than the 3 US dollars the owner had been told.
+
+- From 0.65 up 23 percent of the pairs pass.
+- All 26 judged pairs the report shows pass it,
+  and 28 of the 31 real ones the check of a change shows.
+  The check looks at few passages,
+  so it can use the lower value.
+
+### First real run
+
+On 2026-12-26 `duplicate-prose embed` gave all 95065 different texts of the repository a vector:
+98 requests,
+6879783 tokens,
+0.83 US dollars at list price,
+533 seconds.
+The file took 446 MB,
+because the table was declared `WITHOUT ROWID` and each row spilled into a page of its own.
+An ordinary table with an index takes 136 MB,
+measured with rows of the same size;
+the next schema version changes to it.
 
 ## Open
 

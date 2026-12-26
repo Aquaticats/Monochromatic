@@ -164,10 +164,30 @@ fn start_again(
     });
     let deadline = Instant::now() + PROMPT;
     while !found(&again) {
-        assert!(Instant::now() < deadline, "{what}");
+        assert!(
+            Instant::now() < deadline,
+            "{what}; {}",
+            place_and_levels(&again)
+        );
         turn(&mut again);
     }
     return again;
+}
+
+/// What the controller holds of the place and the levels,
+/// for the sentence of a test that waited for them in vain.
+fn place_and_levels(controller: &Controller) -> String {
+    let songs = controller.queue.tracks();
+    let mut levels: usize = 0;
+    for song in songs {
+        levels += usize::from(controller.known_gain(song).is_some());
+    }
+    return format!(
+        "place {:?}, levels of {levels} of {} songs, the session holds a place: {}",
+        controller.queue.current_path(),
+        songs.len(),
+        crate::session::Session::load().last_place.is_some()
+    );
 }
 
 /// Start again with hooks only the folder's worker holds once the folder is shown,
@@ -472,6 +492,13 @@ fn a_second_start_while_the_first_still_ends_works_and_undoes_nothing() {
         .iter()
         .map(|song| return rig.root().join(song))
         .collect();
+    // The controller and the folder's worker hold the hooks; what is left after the quit is the worker.
+    let first_worker: Weak<DesktopTestHooks> = Arc::downgrade(
+        rig.controller
+            .music_folder_test_hooks
+            .as_ref()
+            .expect("the drive's hooks"),
+    );
     switch.quitting.store(true, Ordering::Release);
     rig.controller.handle_command(Command::SelectIndex(1));
     let Rig {
@@ -492,6 +519,7 @@ fn a_second_start_while_the_first_still_ends_works_and_undoes_nothing() {
     quit(second);
     // The first copy's worker is let go and writes what it held, which is older.
     switch.gate.release();
+    worker_ended(&first_worker);
     let third = start_again(
         &tree,
         "the second one's place or a level was undone",
@@ -503,6 +531,77 @@ fn a_second_start_while_the_first_still_ends_works_and_undoes_nothing() {
         },
     );
     quit(third);
+}
+
+// The folder shows the older place alone: the first copy's write came late, the second one's is still on its way.
+#[test]
+fn an_older_place_that_comes_late_does_not_win_while_the_newer_one_is_on_its_way() {
+    let (mut rig, switch) = measured_rig("quit-older-late", Drive::Never);
+    let songs: Vec<PathBuf> = SONGS
+        .iter()
+        .map(|song| return rig.root().join(song))
+        .collect();
+    let first_worker: Weak<DesktopTestHooks> = Arc::downgrade(
+        rig.controller
+            .music_folder_test_hooks
+            .as_ref()
+            .expect("the drive's hooks"),
+    );
+    switch.quitting.store(true, Ordering::Release);
+    rig.controller.handle_command(Command::SelectIndex(1));
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
+    quit(controller);
+    let gate: Arc<Gate> = Arc::default();
+    let (mut second, second_worker) = start_again_watched(
+        &tree,
+        holding_the_place(&gate),
+        "the second start did not find the first one's place",
+        |seen| {
+            return seen.queue.current_path() == Some(&songs[1]);
+        },
+    );
+    second.handle_command(Command::SelectIndex(0));
+    quit(second);
+    assert!(
+        second_worker.strong_count() > 0,
+        "the newer place is still on its way"
+    );
+    switch.gate.release();
+    worker_ended(&first_worker);
+    let third = start_again(&tree, "the older place won or a level was lost", |seen| {
+        return seen.queue.current_path() == Some(&songs[0])
+            && songs
+                .iter()
+                .all(|song| return seen.known_gain(song).is_some());
+    });
+    gate.release();
+    worker_ended(&second_worker);
+    quit(third);
+}
+
+/// A drive that answers everything at once but the writing of the place,
+/// which waits until `gate` opens.
+fn holding_the_place(gate: &Arc<Gate>) -> Arc<DesktopTestHooks> {
+    let held_new = Arc::clone(gate);
+    let held_append = Arc::clone(gate);
+    let wait_for_a_place = |held: Arc<Gate>| {
+        return move |path: &Path| {
+            if path.to_string_lossy().contains("listening") {
+                held.wait();
+            }
+            return Ok(());
+        };
+    };
+    return Arc::new(DesktopTestHooks {
+        on_open_read: None,
+        before_append: Some(Box::new(wait_for_a_place(held_append))),
+        before_new_file: Some(Box::new(wait_for_a_place(held_new))),
+        on_cache_operation: None,
+    });
 }
 
 // The order behind a once seen failure of the test of the place: a quit returned while its write of the folder was
@@ -520,25 +619,14 @@ fn a_place_still_on_its_way_to_the_folder_at_a_quit_is_in_the_session() {
     } = rig;
     quit(controller);
     let gate: Arc<Gate> = Arc::default();
-    let held_new = Arc::clone(&gate);
-    let held_append = Arc::clone(&gate);
-    let wait_for_a_place = |held: Arc<Gate>| {
-        return move |path: &Path| {
-            if path.to_string_lossy().contains("listening") {
-                held.wait();
-            }
-            return Ok(());
-        };
-    };
-    let slow = Arc::new(DesktopTestHooks {
-        on_open_read: None,
-        before_append: Some(Box::new(wait_for_a_place(held_append))),
-        before_new_file: Some(Box::new(wait_for_a_place(held_new))),
-        on_cache_operation: None,
-    });
-    let (again, worker) = start_again_watched(&tree, slow, "the place did not come back", |seen| {
-        return seen.queue.current_path() == Some(&song);
-    });
+    let (again, worker) = start_again_watched(
+        &tree,
+        holding_the_place(&gate),
+        "the place did not come back",
+        |seen| {
+            return seen.queue.current_path() == Some(&song);
+        },
+    );
     quit(again);
     assert!(worker.strong_count() > 0, "the write is still on its way");
     assert!(

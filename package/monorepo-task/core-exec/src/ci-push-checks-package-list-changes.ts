@@ -1,11 +1,6 @@
 /**
  What a change of a list with one entry for each package or task reaches: the packages its changed entries name.
 
- Both versions of the list are loaded as the module they are, which Node does without a build, because a list is data and
- imports nothing when it runs. An entry is compared as a whole but for its `reason`, which only a person reads, and the
- order of entries does not count. Whatever this cannot follow leaves the file among the shared inputs, which choose every
- package: a list that does not load, one that holds more than data, and a changed entry that names no package.
-
  A list of measured times only divides work over machines and says nothing of a package, so its change reaches none.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
@@ -13,9 +8,11 @@
  @module
  */
 
-import { stripTypeScriptTypes, } from 'node:module';
-
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
+import {
+  changedFoldersOfLinterConfigTexts,
+  changedFoldersOfListTexts,
+} from './ci-push-checks-package-list-texts.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -24,10 +21,15 @@ import {
   type CommitTextReader,
 } from './ci-push-checks-types.ts';
 
+export {
+  changedFoldersOfLinterConfigTexts,
+  changedFoldersOfListTexts,
+} from './ci-push-checks-package-list-texts.ts';
+
 //region Which lists are read
 
 /**
- The lists the four package-by-package jobs load whose entries name packages or tasks.
+ The lists the jobs load whose entries name packages, tasks or crates.
  */
 export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.data.ts',
@@ -36,7 +38,15 @@ export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-exemptions.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-runner-needs.data.ts',
+  'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',
+  'package/crate-release/cli/releasable-crates.json',
 ];
+
+/**
+ The name of a linter configuration, whose blocks name package files.
+ */
+const LINTER_CONFIGURATION_NAME = 'monochromatic-lint.config.jsonc';
 
 /**
  How the name of a list of measured times ends.
@@ -55,6 +65,10 @@ export type PackageListChanges = {
    The package folders their changed entries name.
    */
   readonly listed: readonly string[];
+  /**
+   The package folders each followed list's changed entries name, by path.
+   */
+  readonly foldersByPath: ReadonlyMap<string, readonly string[]>;
 };
 
 /**
@@ -69,240 +83,15 @@ export type PackageListChanges = {
  isReadList('package/monorepo-task/core-exec/src/ci-push-checks-fuzz.data.ts'); // true
  ```
  */
-function isReadList(path: string,): boolean {
-  return PACKAGE_LIST_DATA_PATHS.includes(path,) || path.endsWith(MEASURED_TIMES_END,);
+export function isReadList(path: string,): boolean {
+  return PACKAGE_LIST_DATA_PATHS.includes(path,)
+    || path.endsWith(MEASURED_TIMES_END,)
+    || (path === LINTER_CONFIGURATION_NAME)
+    || path.endsWith(`/${LINTER_CONFIGURATION_NAME}`,);
 }
 
 //endregion Which lists are read
 
-//region Comparing two versions of one list
-
-/**
- The key of an entry's words for a person.
- */
-const REASON_KEY = 'reason';
-
-/**
- How many leading parts of a path name a package folder, as in `package/a/core`.
- */
-const PACKAGE_FOLDER_PARTS = 3;
-
-/**
- The characters that make a path a pattern over several packages.
- */
-const PATTERN_CHARACTERS: readonly string[] = [
-  '*',
-  '?',
-  '{',
-];
-
-/**
- Whether a value is an object as a literal writes it, and not one with a class of its own.
-
- @param value - the value
-
- @returns whether it is one
-
- @example
- ```ts
- isPlainObject({}); // true
- ```
- */
-function isPlainObject(value: unknown,): value is object {
-  return ((typeof value) === 'object')
-    && (value !== null)
-    && (Object.getPrototypeOf(value,) === Object.prototype);
-}
-
-/**
- What of one value is compared: nothing of an entry's reason, and everything else as it is.
-
- @param key - the key the value stands at
-
- @param value - the value
-
- @returns the value to compare
-
- @throws TypeError for what JSON would drop without a word: a function, a symbol, or an object with a class of its own,
-   such as a map
-
- @example
- ```ts
- comparedValueOf({ key: 'reason', value: 'why' }); // undefined
- ```
- */
-function comparedValueOf({
-  key,
-  value,
-}: {
-  readonly key: string;
-  readonly value: unknown;
-},): unknown {
-  if (key === REASON_KEY) return undefined;
-  if (((typeof value) === 'function') || ((typeof value) === 'symbol')) throw new TypeError(`${key} holds no data`,);
-  if (((typeof value) !== 'object') || (value === null)) return value;
-  if (Array.isArray(value,) || isPlainObject(value,)) return value;
-  throw new TypeError(`${key} holds more than data`,);
-}
-
-/**
- The entries of one exported list: an array's items, a record's keys with their values, or the one value it is.
-
- @param list - the exported value
-
- @returns its entries
-
- @example
- ```ts
- itemsOf({ 'package/a/core': ['zig'] }); // [['package/a/core', ['zig']]]
- ```
- */
-function itemsOf(list: unknown,): readonly unknown[] {
-  if (Array.isArray(list,)) return list;
-  if (isPlainObject(list,)) return Object.entries(list,);
-  return [list,];
-}
-
-/**
- Every entry one version of a list holds, each as JSON with the name of the export it stands in.
-
- @param text - the module's text
-
- @returns the entries
-
- @throws Error when the text does not load or holds more than data
-
- @example
- ```ts
- await entriesOf("export const A = [{ folder: 'package/a/core' }];"); // a set of '["A",{"folder":"package/a/core"}]'
- ```
- */
-async function entriesOf(text: string,): Promise<ReadonlySet<string>> {
-  /**
-   The list as a module of its own.
-   */
-  const loaded: unknown = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`);
-  if (((typeof loaded) !== 'object') || (loaded === null)) throw new TypeError('the list did not load as a module',);
-  return new Set(Object.entries(loaded,)
-    .flatMap(function entriesOfExport([
-      name,
-      list,
-    ]: readonly [
-      string,
-      unknown,
-    ],): readonly string[] {
-      return itemsOf(list,)
-        .map(function textOfItem(item: unknown,): string {
-          return JSON.stringify(
-            [
-              name,
-              item,
-            ],
-            function leaveReasonsOut(
-              key: string,
-              value: unknown,
-            ): unknown {
-              return comparedValueOf({
-                key,
-                value,
-              },);
-            },
-          );
-        },);
-    },),);
-}
-
-/**
- The package folders one entry names, in a folder, a path or a task's address.
-
- @param entry - the entry as JSON
-
- @returns each folder, and for a longer path that path too, since a package can lie inside another
-
- @example
- ```ts
- foldersNamedIn('["A",{"tasks":["//package/a/core:test.unit"]}]'); // ['package/a/core', 'package/a/core']
- ```
- */
-function foldersNamedIn(entry: string,): readonly string[] {
-  return entry.split('"',)
-    .flatMap(function foldersOfPiece(piece: string,): readonly string[] {
-      /**
-       The piece without an address's slashes and task.
-       */
-      const [path = '',] = (piece.startsWith('//',) ? piece.slice('//'.length,) : piece).split(':',);
-      if (!path.startsWith('package/',)) return [];
-      /**
-       The path's parts.
-       */
-      const parts = path.split('/',);
-      /**
-       The parts that name a package folder.
-       */
-      const folderParts = parts.slice(
-        0,
-        PACKAGE_FOLDER_PARTS,
-      );
-      return [
-        path,
-        folderParts.join('/',),
-      ];
-    },);
-}
-
-/**
- The package folders named by the entries that only one of two versions of a list holds.
-
- @param before - the list at the start of the range
-
- @param after - the list at the commit under test
-
- @returns each folder once, or nothing when a version does not load or a changed entry names no package
-
- @example
- ```ts
- await changedFoldersOfListTexts({ before: 'export const A = [];', after: "export const A = ['package/a/core'];" });
- ```
- */
-export async function changedFoldersOfListTexts({
-  before,
-  after,
-}: {
-  readonly before: string;
-  readonly after: string;
-},): Promise<Absence<readonly string[]>> {
-  try {
-    /**
-     The entries of both versions.
-     */
-    const [
-      earlier,
-      later,
-    ] = await Promise.all([
-      entriesOf(before,),
-      entriesOf(after,),
-    ],);
-    /**
-     What each entry that only one version holds names.
-     */
-    const named = [...earlier.symmetricDifference(later,),].map(foldersNamedIn,);
-    if (named.some(function isUnclear(folders: readonly string[],): boolean {
-      return (folders.length === 0) || folders.some(function isPattern(folder: string,): boolean {
-        return PATTERN_CHARACTERS.some(function isInIt(character: string,): boolean {
-          return folder.includes(character,);
-        },);
-      },);
-    },)) return NOTHING_FOUND;
-    return present([...new Set(named.flat(),),],);
-  }
-  catch (error) {
-    // A list that does not load counts as changed for every package.
-    void String(error,);
-    return NOTHING_FOUND;
-  }
-}
-
-//endregion Comparing two versions of one list
 
 //region Reading one range's lists
 
@@ -321,6 +110,8 @@ export async function changedFoldersOfListTexts({
 
  @param textAt - reads one file at one commit
 
+ @param linterConfigurationRule - the one linter rule whose configuration changes count, left out for every block
+
  @returns the lists that no longer choose every package, and the folders they name
 
  @example
@@ -335,6 +126,7 @@ export async function packageListChangesAmongShared({
   start,
   headCommit,
   textAt,
+  linterConfigurationRule,
 }: {
   readonly paths: readonly string[];
   readonly sharedPatterns: readonly string[];
@@ -342,21 +134,19 @@ export async function packageListChangesAmongShared({
   readonly start: string;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly linterConfigurationRule?: string;
 },): Promise<PackageListChanges> {
   if (start === WHOLE_TREE_START) return {
     readPaths: new Set(),
     listed: [],
+    foldersByPath: new Map(),
   };
   /**
    The changed lists this check's job loads.
    */
   const changedLists = paths.filter(function isLoadedList(path: string,): boolean {
     return isReadList(path,)
-      && (jobFiles.includes(path,) || sharedPatterns.includes(path,))
-      && isAmongSharedPaths({
-        path,
-        patterns: sharedPatterns,
-      },);
+      && (jobFiles.includes(path,) || sharedPatterns.includes(path,));
   },);
   /**
    What each of them names, or nothing for one that could not be followed.
@@ -388,11 +178,24 @@ export async function packageListChangesAmongShared({
     return {
       path,
       folders: (before === '') || (after === '')
-        ? NOTHING_FOUND
-        : await changedFoldersOfListTexts({
-          before,
-          after,
-        },),
+        // A list a job file names that one side lacks is a new or removed program file, which the job-file sample
+        // covers; a list in a shared pattern that one side lacks keeps every package.
+        ? ((jobFiles.includes(path,) && (!isAmongSharedPaths({
+          path,
+          patterns: sharedPatterns,
+        },)))
+          ? present([],)
+          : NOTHING_FOUND)
+        : (path === LINTER_CONFIGURATION_NAME) || path.endsWith(`/${LINTER_CONFIGURATION_NAME}`,)
+          ? changedFoldersOfLinterConfigTexts({
+            before,
+            after,
+            ...(linterConfigurationRule === undefined ? {} : { rule: linterConfigurationRule, }),
+          },)
+          : await changedFoldersOfListTexts({
+            before,
+            after,
+          },),
     };
   },),);
   /**
@@ -423,6 +226,23 @@ export async function packageListChangesAmongShared({
         return folders;
       },),),
     ],
+    foldersByPath: new Map(followed.map(function entryOf(
+      {
+        path,
+        folders,
+      }: {
+        readonly path: string;
+        readonly folders: readonly string[];
+      },
+    ): readonly [
+      string,
+      readonly string[],
+    ] {
+      return [
+        path,
+        folders,
+      ];
+    },),),
   };
 }
 

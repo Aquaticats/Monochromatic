@@ -2035,6 +2035,23 @@ no reviewer from another vendor has read it.
   no carry and no check run,
   so its commit shows no status from this workflow;
   the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
+- A newer commit of a pull request ends the run of the older one:
+  each of its runs looks at all the request changes and leaves no record,
+  so the older run says nothing the newer does not.
+- A download of the repository that stays under 1 MB each second for a minute is ended and started again,
+  three times at most,
+  because one crawling connection held a machine for 11 minutes where others needed 39 seconds.
+  On a connection that is always slow all three tries end with "Operation too slow" and the job is red.
+  Let it take as long as it needs with
+  `gh workflow run push-checks.yml --ref <branch> --field no-enforce-download-speed=true`,
+  or for every run,
+  pushes and pull requests included,
+  with `gh variable set NO_ENFORCE_DOWNLOAD_SPEED --body true`.
+  The jobs `plan`,
+  `quick`,
+  `windows-firewall-tests` and `status` have no such limit:
+  they ask for their files after the fetch,
+  which the checkout action tries only once.
 - A run started by hand has a group of its own since 2026-12-25,
   so several on one branch work at the same time:
   each was asked for its own checks,
@@ -2618,8 +2635,9 @@ and the task folder whose job files `ci-push-checks-job-files-as-shared-inputs.t
 The two lock files and every changed `package.json` are read by their content:
 a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
 a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed,
-and a changed `package.json` whose two texts differ only in their top-level `version` value selects nothing,
-as neither a shared input nor its own package and dependents.
+a changed `package.json` whose two texts differ only in their top-level `version` value selects nothing,
+as neither a shared input nor its own package and dependents,
+and a changed `CHANGELOG.md` selects nothing.
 Any other difference in a manifest,
 a new or removed manifest,
 and one that cannot be parsed stay changes.
@@ -2895,8 +2913,9 @@ A crate's window test runs in the Rust tests check instead.
   and imports with `type: 'text'` (`src/ci-push-checks-package-tests-import-graph.ts`).
   A changed package itself is always selected,
   also when only a test file or a text file changed in it,
-  except a `package.json` whose only change is its top-level `version`,
-  which selects no package.
+  except a `package.json` whose only change is its top-level `version`
+  and a `CHANGELOG.md`,
+  which select no package.
   A file that names another package's path in text,
   including a built path or a folder,
   selects the package that holds that text alone and is not followed to that package's users;
@@ -2928,8 +2947,33 @@ A crate's window test runs in the Rust tests check instead.
   A red package that no longer declares a test or a type check target stays red;
   one that left the tree,
   that another check now runs or that an exemption names is let go.
+- `package/monorepo-task/core-exec`,
+  whatever else the push reaches,
+  and one package for each way the tests run,
+  when a
+  file the job itself runs changes.
+  The sample chooses,
+  from the commit under test,
+  the tested package of each way with the least measured time
+  (`src/ci-push-checks-package-tests-sample.ts`).
+  The ways are what `src/ci-push-checks-package-tests-one-package.ts` and the runner needs tell apart:
+  type check,
+  unit test,
+  window test,
+  other test task and no unit test task,
+  and each kind of need the runner's needs separate:
+  user manager,
+  user namespaces,
+  system node,
+  rust toolchain,
+  rust component,
+  tool,
+  Ubuntu package,
+  Pants task,
+  container image,
+  LFS files and environment variable.
+  The plan's reason line names the changed program and says how many packages the sample adds.
 - Every testable package when a change reaches them all:
-  a file the job itself runs,
   `BUILD` and `pants.toml`,
   which Pants reads for every target it runs,
   the compiler options of `package/config/typescript/`,
@@ -2954,6 +2998,10 @@ resolved through each workspace package's `exports`;
 no whole source folder of another package is taken.
 The steps that only read out the job's result,
 record its state or upload an artifact count for nothing.
+A change to one of them is no longer one that selects every package:
+it selects `package/monorepo-task/core-exec`,
+whatever else the push reaches,
+and the sample described under "What a push selects".
 The rest of the package that holds most of them,
 `package/monorepo-task/core-exec`,
 is tested like any other package.
@@ -5571,7 +5619,12 @@ mostly in lists that name one package's files.
 The package tests,
 the browser tests,
 the Oxlint package check and the closure rule check read what a change of it reaches instead of selecting everything,
-in `src/ci-push-checks-what-a-root-build-change-reaches.ts`:
+in `src/ci-push-checks-what-a-root-build-change-reaches.ts`.
+Every fixed check with a Pants task reads the file the same way,
+as a change of the targets its task reaches;
+a fixed check that runs no task counts no target,
+and a file that cannot be read counts whole,
+as `src/ci-push-checks-fixed-check-coverage.ts` does:
 
 - Every package when a target the job itself runs changed,
   directly or through another target of the root:
@@ -5666,6 +5719,19 @@ one that holds more than data,
 and a changed entry that names no package choose every package.
 A list of measured times (`*-times.data.json`) chooses nobody,
 because it only divides the packages over machines.
+The lists include `rust-tests-runner-needs.data.ts`,
+the two records of `rust-ubuntu-packages.ts`,
+and the crate release registry `releasable-crates.json`.
+For a fixed check a changed list counts only when a changed entry names a package that check runs,
+and a changed layout block of `monochromatic-lint.config.jsonc` counts only for a check that runs the linter and its
+package;
+a file that cannot be read or compared counts whole,
+as `src/ci-push-checks-fixed-check-coverage.ts` decides.
+`rust-tests` does not name `rust-ubuntu-packages.ts` as a shared input,
+so its selection is unchanged;
+`rust-lint` reads it by entries through the same comparison.
+The closure rule reads only the configuration blocks that set `rust/avoidable-closure`,
+so a renamed layout block selects no crate.
 
 The check catalogue,
 `src/ci-push-checks-catalogue.data.ts`,
@@ -5712,6 +5778,9 @@ What it reads is the union of three things:
   the pnpm hook files,
   the root `BUILD` and `sandbox-deps.json` among them.
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
+  `monochromatic-lint.config.jsonc` and `rust-catalog.toml` are not shared inputs:
+  the linter configuration is read by the checks that run the linter and by the linter's own tests,
+  and the Rust dependency catalog only by `rust-frozen-lockfile`'s own reads.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
@@ -5730,6 +5799,21 @@ What it reads is the union of three things:
   and `rust-lint` reads its own shared inputs (see "The Rust lint check").
   `rust-tests` selects no crate for them
   (see "The Rust tests check").
+
+A changed `package.json` whose two texts differ only in their top-level `version` value and a changed `CHANGELOG.md`
+select no check and no package,
+read by `src/ci-push-checks-ignored-range-changes.ts` once per range.
+Fixed checks apply that to their coverage and the package-by-package checks to their selections;
+the always-running,
+whole-tree checks are untouched,
+so the repository lint still reads a changed changelog as Markdown and the forbidden-strings scan still walks it.
+`env-local-json-host` stays selected by a version-only change of `package/search-fetch/cli/package.json` or
+`package/search-fetch/mcp/package.json`,
+because its steps run the search-fetch tests that compare those manifests' versions with the server identity and the
+commands' `--version` output;
+every other manifest in its range is ignored.
+`src/ci-push-checks-version-and-changelog-only-changes.unit.test.ts` holds each check kind and the recorded range of
+the last version pull request to that rule.
 
 A change of `.github/workflows/push-checks.yml` is judged per check.
 The check's job comes from the `job` of its `CHECK_CATALOGUE` entry.

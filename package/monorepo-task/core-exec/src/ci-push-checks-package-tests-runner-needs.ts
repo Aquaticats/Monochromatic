@@ -29,6 +29,24 @@ export type PackageRunnerNeed = {
 };
 
 /**
+ A package the check does not build by its own `build` target before its tests.
+ */
+export type PackageOwnBuild = {
+  /**
+   The package folder.
+   */
+  readonly folder: string;
+  /**
+   What is built instead: its JavaScript build alone, or nothing.
+   */
+  readonly build: 'build.js' | 'none';
+  /**
+   Why the full build is not run.
+   */
+  readonly reason: string;
+};
+
+/**
  What one leg needs, sorted by kind.
  */
 export type LegNeeds = {
@@ -125,6 +143,65 @@ const STEP_NEEDS = [
  The mark of a need that is a variable in the environment of the package's own tests, and of nothing else the job runs.
  */
 const ENVIRONMENT_NEED_MARK = 'env:';
+
+/**
+ The way of running one need asks for, as the runner needs tell needs apart: a flag's own name, the mark before a named
+ tool, component or Ubuntu package, the mark before a step, or the environment variable mark.
+
+ @param word - the need
+
+ @returns the way
+
+ @throws When the word is of no known kind
+
+ @example
+ ```ts
+ runnerNeedWayOf('image:docker.io/library/node:26-slim'); // 'image:'
+ ```
+ */
+export function runnerNeedWayOf(word: string,): string {
+  if (FLAG_NEEDS.has(word,)) return word;
+  /**
+   The named need kind the word names, when it names one.
+   */
+  const named = NAMED_NEEDS.find(function isKindOf([mark,],): boolean {
+    return word.startsWith(mark,);
+  },);
+  if (named !== undefined) return named[0];
+  /**
+   The step need kind the word names, when it names one.
+   */
+  const step = STEP_NEEDS.find(function isKindOf([mark,],): boolean {
+    return word.startsWith(mark,);
+  },);
+  if (step !== undefined) return step[0];
+  if (word.startsWith(ENVIRONMENT_NEED_MARK,)) return ENVIRONMENT_NEED_MARK;
+  throw new Error(`a runner need is of no known kind: ${word}`,);
+}
+
+/**
+ Every way the runner needs tell needs apart, taken from the lists that tell them apart, so a kind added there is a way a
+ sample needs a package for at once.
+
+ @returns each way once
+
+ @example
+ ```ts
+ allRunnerNeedWays().includes('image:'); // true
+ ```
+ */
+export function allRunnerNeedWays(): readonly string[] {
+  return [
+    ...FLAG_NEEDS.keys(),
+    ...NAMED_NEEDS.map(function markOf([mark,],): string {
+      return mark;
+    },),
+    ...STEP_NEEDS.map(function markOf([mark,],): string {
+      return mark;
+    },),
+    ENVIRONMENT_NEED_MARK,
+  ];
+}
 
 /**
  One thing the test loop does before a package's tests.

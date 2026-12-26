@@ -30,6 +30,7 @@ import {
 } from './host-list.ts';
 import type {
   HostAskMachineStates,
+  HostEndMachine,
 } from './host-machine.ts';
 
 //region Refusals
@@ -71,9 +72,38 @@ export function refuseHostBackendOperation({
  */
 export type HostBackendOperations = {
   /**
+   Makes one machine on a host, when this backend implements creating.
+   */
+  readonly create?: Backend['create'];
+  /**
+   Ends one machine by its word, when this backend implements destroy.
+   */
+  readonly destroy?: Backend['destroy'];
+  /**
+   Ends every machine this backend made, when it implements destroy all.
+   */
+  readonly destroyAll?: Backend['destroyAll'];
+  /**
+   Runs a command in a named machine, when this backend implements exec.
+   */
+  readonly exec?: Backend['exec'];
+  /**
    One question per host for the state of every machine its notes name.
    */
   readonly machineStates?: HostAskMachineStates;
+  /**
+   Ends a machine one ready note names whose identifier the host no longer
+   lists, so the listing can remove its note once nothing remains.
+   */
+  readonly endMachine?: HostEndMachine;
+  /**
+   Copies a file out of a named machine, when this backend implements pull.
+   */
+  readonly pullFile?: Backend['pullFile'];
+  /**
+   Copies a file into a named machine, when this backend implements push.
+   */
+  readonly pushFile?: Backend['pushFile'];
 };
 
 /**
@@ -106,17 +136,23 @@ export function hostBackend({
       },);
     },
     create: async function create(args,): Promise<CreatedMachine> {
+      if (operations.create !== undefined)
+        return await operations.create(args,);
       await hostsForBackend({
         backend,
         ...(args.host === undefined ? {} : { host: args.host, }),
       },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'make a machine',
         ...(args.host === undefined ? {} : { host: args.host, }),
       },);
     },
-    destroy: async function destroy(_args: DestroyTarget,): Promise<void> {
+    destroy: async function destroy(args: DestroyTarget,): Promise<void> {
+      if (operations.destroy !== undefined) {
+        await operations.destroy(args,);
+        return;
+      }
       await hostsForBackend({ backend, },);
       refuseHostBackendOperation({
         backend,
@@ -124,15 +160,21 @@ export function hostBackend({
       },);
     },
     destroyAll: async function destroyAll(): Promise<void> {
+      if (operations.destroyAll !== undefined) {
+        await operations.destroyAll();
+        return;
+      }
       await hostsForBackend({ backend, },);
       refuseHostBackendOperation({
         backend,
         what: 'end machines',
       },);
     },
-    exec: async function exec(_args,): Promise<ExecResult> {
+    exec: async function exec(args,): Promise<ExecResult> {
+      if (operations.exec !== undefined)
+        return await operations.exec(args,);
       await hostsForBackend({ backend, },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'run a command in a machine',
       },);
@@ -147,19 +189,24 @@ export function hostBackend({
       return await listOnHosts({
         backend,
         ...(operations.machineStates === undefined ? {} : { askStates: operations.machineStates, }),
+        ...(operations.endMachine === undefined ? {} : { endMachine: operations.endMachine, }),
         ...(args?.host === undefined ? {} : { host: args.host, }),
       },);
     },
-    pullFile: async function pullFile(_args,): Promise<Buffer> {
+    pullFile: async function pullFile(args,): Promise<Buffer> {
+      if (operations.pullFile !== undefined)
+        return await operations.pullFile(args,);
       await hostsForBackend({ backend, },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'copy a file out of a machine',
       },);
     },
-    pushFile: async function pushFile(_args,): Promise<string> {
+    pushFile: async function pushFile(args,): Promise<string> {
+      if (operations.pushFile !== undefined)
+        return await operations.pushFile(args,);
       await hostsForBackend({ backend, },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'copy a file into a machine',
       },);

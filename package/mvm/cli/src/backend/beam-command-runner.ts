@@ -14,13 +14,15 @@ import type { Readable, } from 'node:stream';
 import { pipeline, } from 'node:stream/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
+import nanoSpawn from 'nano-spawn';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   ExecutableNotFoundError,
   isMissingExecutable,
 } from '../spawn-errors.ts';
+import { runCommandKeepingItsOutput, } from './running-a-command-keeping-its-output.ts';
+import { beamFailureAnswer, } from './beam-failure-answer.ts';
 import { excerptOfCommandOutput, } from './command-output-excerpt.ts';
 import {
   BEAM_REMEDY,
@@ -405,49 +407,6 @@ function beamWords({
 }
 
 /**
- Turns a nano-spawn failure into a Beam answer, keeping the exit status and both
- streams, or throws when the executable itself could not be started.
-
- @param error - rejection from nano-spawn
-
- @param executable - the configured executable, named when it is missing
-
- @returns the answer the failed command gave
-
- @throws {@link ExecutableNotFoundError} when the executable is missing
-
- @example
- ```ts
- const answer = failureAnswer({ error, executable: 'beam' });
- ```
- */
-function failureAnswer({
-  error,
-  executable,
-}: {
-  readonly error: unknown;
-  readonly executable: string;
-},): BeamAnswer {
-  if (isMissingExecutable(error,)) {
-    throw new ExecutableNotFoundError({
-      cause: error,
-      executable,
-      remedy: BEAM_REMEDY,
-    },);
-  }
-  if (error instanceof SubprocessError) {
-    return {
-      stderr: error.stderr,
-      stdout: error.stdout,
-      ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
-      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
-      timedOut: error.isCanceled,
-    };
-  }
-  throw error;
-}
-
-/**
  Runs the `beam` command once with `--no-input --json`, captures both streams,
  and bounds the wait with a deadline and an optional abort signal.
 
@@ -498,8 +457,6 @@ export async function runBeam({
    Command mvm runs for Beam, read at call time.
    */
   const [executable, ...leading] = beamCommand();
-  // The deadline is an abort signal of this call's own, not nano-spawn's `timeout`: nano-spawn's `isCanceled` tells of
-  // an abort signal alone, so a command that `timeout` ended read as one nothing had stopped.
   /**
    What may end the command before it ends by itself: the caller's signal and the deadline.
    */
@@ -507,6 +464,42 @@ export async function runBeam({
     ...((signal === undefined) ? [] : [signal,]),
     ...((deadlineMs === undefined) ? [] : [AbortSignal.timeout(deadlineMs,),]),
   ];
+  if (stdinStream === undefined) {
+    try {
+      /**
+       What the command answered, with both streams kept byte for byte.
+       */
+      const answer = await runCommandKeepingItsOutput({
+        args: [...beamWords({
+          args,
+          leading,
+        },),],
+        ...(cwd === undefined ? {} : { cwd, }),
+        executable,
+        forwardStdin,
+        ...(input === undefined ? {} : { input, }),
+        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
+      },);
+      return {
+        stderr: answer.stderr,
+        stdout: answer.stdout,
+        ...(answer.status === undefined ? {} : { status: answer.status, }),
+        ...(answer.signalName === undefined ? {} : { signalName: answer.signalName, }),
+        timedOut: answer.timedOut,
+      };
+    }
+    catch (error: unknown) {
+      if (isMissingExecutable(error,)) {
+        throw new ExecutableNotFoundError({
+          cause: error,
+          executable,
+          remedy: BEAM_REMEDY,
+        },);
+      }
+      throw error;
+    }
+  }
   /**
    The standard input option the command is started with, one source of input only.
    A stream is piped into the child's own standard input because only a stream
@@ -514,14 +507,10 @@ export async function runBeam({
    */
   const stdinOption = forwardStdin
     ? { stdin: 'inherit' as const, }
-    : stdinStream !== undefined
-      ? { stdin: 'pipe' as const, }
-      : input !== undefined
-        ? { input: input.toString('utf8',), }
-        : { stdin: 'ignore' as const, };
+    : { stdin: 'pipe' as const, };
   try {
     /**
-     Subprocess promise, awaited once its input stream is attached when there is one.
+     Subprocess promise, awaited once its input stream is attached.
      */
     const subprocess = nanoSpawn(
       executable,
@@ -539,25 +528,23 @@ export async function runBeam({
     /**
      Failure of the input stream's pipe, or null when it piped cleanly.
      */
-    const pipeFailurePromise = stdinStream === undefined
-      ? Promise.resolve(null,)
-      : (async function pipeInput(): Promise<unknown> {
-        try {
-          /**
-           Child process, whose spawn refusal `subprocess` already reported.
-           */
-          const child = await subprocess.nodeChildProcess;
-          if (child.stdin !== null)
-            await pipeline(
-              stdinStream,
-              child.stdin,
-            );
-          return null;
-        }
-        catch (error: unknown) {
-          return error;
-        }
-      })();
+    const pipeFailurePromise = (async function pipeInput(): Promise<unknown> {
+      try {
+        /**
+         Child process, whose spawn refusal `subprocess` already reported.
+         */
+        const child = await subprocess.nodeChildProcess;
+        if (child.stdin !== null)
+          await pipeline(
+            stdinStream,
+            child.stdin,
+          );
+        return null;
+      }
+      catch (error: unknown) {
+        return error;
+      }
+    })();
     /**
      What the successful command printed.
      */
@@ -580,7 +567,7 @@ export async function runBeam({
     };
   }
   catch (error: unknown) {
-    return failureAnswer({
+    return beamFailureAnswer({
       error,
       executable,
     },);

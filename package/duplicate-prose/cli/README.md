@@ -2,22 +2,78 @@
 
 Finds prose in tracked Markdown that says the same thing twice.
 
-This crate holds step 1 only:
-`duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line.
-Comparison,
-embeddings and reports are not built yet.
+This crate lists passages,
+embeds them,
+scores their nearest pairs with Voyage's rerankers,
+and reports groups of passages that say the same thing:
+
+- `duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line.
+- `duplicate-prose embed` leaves a Voyage vector for each passage in one SQLite file.
+- `duplicate-prose score` scores the five nearest neighbours of each passage with `rerank-3-lite`
+  and scores pairs from 0.65 up again with `rerank-2.5` and the plan's instruction.
+- `duplicate-prose report` prints groups of passages whose stored `rerank-2.5` average says they state the same idea.
 
 ## Run
 
-Run from the repository root:
+Build from the repository root:
 
 ```bash
 # Monochromatic/
 pants --no-pantsd export-codegen //package/duplicate-prose/cli:build
-./package/duplicate-prose/cli/target/release/duplicate-prose passages
 ```
 
-Each output line is one JSON object:
+Run the built program from any folder inside the checkout.
+It finds the checkout root by itself,
+and reads the settings file,
+`git ls-files` and `file-enforcer outputs` from that root.
+
+In a new terminal,
+the stand-in for `DUPLICATE_PROSE_VOYAGE_API_KEY` is already set,
+so run:
+
+```bash
+./package/duplicate-prose/cli/target/release/duplicate-prose embed
+./package/duplicate-prose/cli/target/release/duplicate-prose score
+./package/duplicate-prose/cli/target/release/duplicate-prose report
+```
+
+In an older terminal or from an agent,
+start it through the `secret` command:
+
+```bash
+secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose embed
+secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose score
+```
+
+The report reads only stored answers and needs no key.
+
+To see the estimates without a key or a request:
+
+```bash
+./package/duplicate-prose/cli/target/release/duplicate-prose embed --estimate
+./package/duplicate-prose/cli/target/release/duplicate-prose score --estimate
+```
+
+The embed estimate prints how many distinct passage texts have no vector,
+an estimated token count (one token per four Unicode characters,
+at least one per text),
+and the estimated US dollars from the model's table price.
+The score estimate prints the candidate pair count,
+the equal-text pair count,
+the pairs without a `rerank-3-lite` score,
+and estimated tokens and dollars for `rerank-3-lite`.
+It also prints the upper bound for `rerank-2.5` if every pair reached the threshold.
+The real token count in each answer's `usage.total_tokens` is what the cost row stores.
+The end of a real run prints the tokens and US dollars spent in that run.
+
+If `DUPLICATE_PROSE_VOYAGE_API_KEY` is missing,
+the error names both starts for the command that ran:
+`duplicate-prose embed` or `duplicate-prose score` in a new terminal,
+and `secret run -- duplicate-prose embed` or `secret run -- duplicate-prose score`.
+
+## Passages
+
+Each `passages` output line is one JSON object:
 
 ```json
 {"path":"AGENTS.md","startLine":1,"endLine":2,"text":"..."}
@@ -27,8 +83,11 @@ Each output line is one JSON object:
 - `startLine` and `endLine` are inclusive 1-based source line numbers.
 - `text` joins the passage's source line breaks with single spaces and collapses every whitespace run to one space.
 
-A passage is one paragraph or one list item;
-a nested list item is its own passage.
+A passage is one paragraph,
+inside a list item or not.
+In an item without blank lines (a tight list) each stretch of text between blocks is one passage,
+so text before a code block and text after it are two.
+A nested list item is a passage of its own.
 Headings,
 fenced and indented code,
 HTML comments,
@@ -36,11 +95,16 @@ front matter and link definitions are not passages.
 Passages under twelve words are dropped;
 the count is the named setting `MINIMUM_PASSAGE_WORDS` in `src/passages.rs`.
 
-Only Git-tracked `.md` and `.mdx` files are read.
+Only Git-tracked `.md` and `.mdx` files are read,
+and tracked symbolic links are left out.
 Files are read one at a time and each passage prints as soon as it is found.
+A tracked file deleted from the working tree is skipped with one line on standard error;
+a file that exists but cannot be read or is not UTF-8 stops the command.
 A file counts as generated when `file-enforcer outputs` prints a line with `"type":"outputs"`,
 `"code":"generated-path"` and `"wholeFile":true`;
 those files are left out.
+Generated mirrors such as `.claude/skills` and `.factory/skills` are left to that generated list,
+so `.agents/skills` originals are scanned without their copies.
 If `file-enforcer outputs` is missing or fails,
 the command stops with an error naming the command;
 it never scans without the list.
@@ -63,9 +127,261 @@ It holds two arrays and each entry carries a comment with its reason:
   The first pair is `AGENTS.md` with `doc/philosophy/agents.md`,
   because the second explains the first.
 
-The `passages` command reads and checks this file:
+The commands read and check this file:
 a malformed settings file,
-an invalid pattern or a pair naming a path that is not a tracked Markdown file stops the run before any passage prints.
+an invalid pattern or a pair naming a path that is not a tracked Markdown file
+stops the run before any passage is printed,
+embedded or scored.
+
+## Vector database
+
+Everything paid for is kept in one SQLite file in the main checkout,
+and every worktree of the repository uses that same file:
+
+```text
+<main checkout>/.duplicate-prose.local.dir/index.sqlite
+```
+
+The checkout is found by walking up from the current folder to the nearest folder holding `.git`.
+In a linked worktree `.git` is a file that leads to the main checkout.
+A submodule keeps a database of its own.
+The repository's `.gitignore` ignores the folder through the `*.local.*` pattern;
+`git check-ignore -v .duplicate-prose.local.dir/index.sqlite` names `.gitignore` on 2026-12-26.
+SQLite is compiled into the binary,
+so no system SQLite library is needed.
+
+The schema carries `PRAGMA user_version = 2` and has three ordinary rowid tables:
+
+- `vectors(id, model, text_sha256, vector)` with `UNIQUE (model, text_sha256)`:
+  one row per embedded text,
+  where `text_sha256` is the 32-byte SHA-256 of the passage text and `vector` is a 1024-byte blob.
+  Each number is divided by the vector's largest absolute number,
+  multiplied by 127 and rounded half away from zero by
+  `monochromatic-nearest-vectors`'s `Vectors::add_f32` and `bytes_of`,
+  which the neighbour search reads as `sqlite-vec` `int8` bytes.
+  An ordinary rowid table keeps a vector at about 1.4 bytes per width byte;
+  the version 1 `WITHOUT ROWID` table took about 4.6 bytes per width byte.
+- `requests(id, requested_at, model, text_count, tokens, us_dollars)`:
+  one row per paid request with its ISO 8601 time,
+  model,
+  number of texts (documents for a rerank request),
+  tokens and US dollars.
+- `rerank_scores(id, model, instruction, query_sha256, document_sha256, score)`
+  with `UNIQUE (model, instruction, query_sha256, document_sha256)`:
+  one directional reranker score keyed by model,
+  instruction,
+  query text hash and document text hash.
+  The two directions under one model and instruction are that model's average,
+  so both averages are kept.
+
+A database whose `user_version` is newer than this build's is refused before any write
+and left byte for byte as it was.
+A version 1 file is upgraded in place:
+the vectors move into the version 2 table,
+the score table is created,
+every vector and cost row stays,
+and `VACUUM` gives the freed pages back.
+The upgrade transaction commits before `VACUUM`,
+so a run ended at any moment keeps every paid row.
+
+The writing connection uses `PRAGMA journal_mode = WAL` and `synchronous = NORMAL`.
+The disks here are often busy and each SQLite commit waits for the disk;
+`score` gathers the answers of several requests in one transaction at most one second
+(`SCORE_COMMIT_BATCH_WAIT` in `src/scoring_settings.rs`),
+so a power loss costs at most a second of answers,
+worth a fraction of a cent.
+`embed` still commits each answer before sending the next request.
+
+A text is sent for embedding only when its model and SHA-256 have no stored vector,
+and two passages with the same text send one text.
+Passages are read one at a time and only one answer's vectors are held in memory.
+
+## Score
+
+`duplicate-prose score` reads every listed passage and rebuilds
+`monochromatic-nearest-vectors`'s byte collection from the stored `voyage-4-large` vectors.
+Vectors are held as bytes,
+and the texts stay in memory from the moment they are listed,
+so a file that somebody edits or deletes during the run neither stops it nor changes what is asked.
+The next run finds the edited text.
+Two texts are asked about each other once,
+in however many files they stand.
+A text without a stored vector is embedded first,
+so `score` needs no `embed` run before it.
+The command reads the files once,
+at its start,
+and embeds and compares that one list.
+
+Each passage takes its five nearest neighbours
+(`NEAREST_NEIGHBOURS_PER_PASSAGE` in `src/scoring_settings.rs`,
+from the accepted plan).
+The search uses four threads by default
+(`DEFAULT_SEARCH_THREADS`,
+from the plan);
+`--threads` changes it.
+A passage is never compared with another passage of the same file,
+nor with a passage of a file that `neverComparedPairs` pairs with its own.
+Both directions of a neighbour answer are deduplicated into one unordered pair.
+
+Two passages with the same text in different files are a pair without asking Voyage:
+their score is 1 (`IDENTICAL_TEXT_SCORE`),
+stored for both model rows with no request and no cost row.
+
+Every other pair is sent to `rerank-3-lite` in both directions and averaged:
+
+- Endpoint:
+  `https://api.voyageai.com/v1/rerank`.
+- One passage is `query` and the passages compared with it are `documents`.
+- `truncation` is `false`,
+  except for a passage longer than the 8000 tokens Voyage's rerankers read of a query:
+  that one is asked with `true`,
+  and its first part decides.
+- Each passed direction is a stored score under `rerank-3-lite` and the empty instruction.
+
+A pair whose average is 0.65 or more
+(`SECOND_MODEL_THRESHOLD`,
+from the plan)
+is scored again by `rerank-2.5` in both directions and averaged,
+with this text in front of the query:
+
+```text
+Relevant means that the document states the same idea or gives the same instruction as the text, in any wording, so that one of the two could be deleted. A document that only shares the topic is not relevant.
+Text: 
+```
+
+A score is found by model,
+instruction and the SHA-256 of both texts,
+in the direction asked.
+It stays when files move and is asked again only when a text changes.
+A pair's stored directions are its two model averages,
+so a resumed run asks only the directions that are still missing.
+
+Twelve requests run at once by default
+(`DEFAULT_REQUESTS_AT_ONCE`,
+from the measured 5024 requests in 38 seconds without a refusal);
+`--requests-at-once` changes it.
+A failed connection,
+connection reset or timeout is retried like a 5xx answer,
+for `embed` too,
+so one lost connection does not end a run with thousands of requests.
+
+## Report
+
+`duplicate-prose report` prints groups of passages that say the same thing.
+It lists the passages as they are now and looks their texts up in the stored scores,
+so it needs no key,
+asks Voyage nothing and searches nothing again.
+What `duplicate-prose score` has not compared yet is counted in the second line,
+and the rest is shown:
+in a repository that several people edit there is nearly always a new paragraph without a score.
+It never changes a file and exits with success however many groups it finds.
+
+The deciding score is the averaged `rerank-2.5` score with the plan's instruction.
+A pair is reported from `0.72` up
+(`REPORT_THRESHOLD` in `src/report_settings.rs`,
+from the plan's "Which score decides" section);
+`--from` changes it for one run.
+Two passages with the same text in different files are reported with score `1` without asking Voyage.
+A passage joins a group only when its pairs with at least half of the passages already in the group are reported ones,
+so a chain of neighbouring pairs cannot chain unrelated passages into one group.
+A pair whose passages do not come into one group this way gets a group of its own,
+so a passage can stand in several groups and no pair is lost.
+A group keeps its highest pair score.
+Groups are ordered by their highest score plus a small bonus per folder step
+(`FOLDER_DISTANCE_BONUS` in `src/report_settings.rs`),
+so between groups with nearly the same score the one whose files lie further apart comes first.
+
+A person dismisses a group in `duplicate-prose.ignore.txt` at the repository root,
+one identifier per line,
+with `#` before the reason:
+
+```text
+duplicate-prose.ignore.txt
+0123456789ab # this pair is deliberate
+```
+
+A dismissal without a reason is an error,
+because a bare identifier tells the next reader nothing.
+The identifier is twelve hexadecimal digits hashed from the group's paths and texts
+(`GROUP_ID_HEX_DIGITS` in `src/report_settings.rs`);
+moving a passage within its file keeps it dismissed,
+while changing its text or path brings the group back.
+Dismissed identifiers that match no group any more are named so the file can be cleaned.
+
+Optional path arguments,
+a file or a folder or several of either,
+limit the report to groups with a passage in one of those paths.
+A path outside the checkout or missing stops the run with an error naming it.
+
+For people the report prints a first line with the group,
+passage and file counts and the dismissed group count,
+then each visible group's identifier and score,
+and each passage as `path:line` with at most 300 characters of text
+(`REPORT_PASSAGE_TEXT_CHARS` in `src/report_settings.rs`).
+By default it prints the twenty highest groups
+(`DEFAULT_REPORT_LIMIT` in `src/report_settings.rs`)
+and then one line saying how many groups remain and how to see them with `--all` or `--limit <n>`.
+`--json` prints the same summary and groups as JSON lines with the whole passage texts;
+when groups remain,
+its last line gives the remaining count and options.
+The summary counts the visible groups in the report scope,
+passages and distinct files,
+and the dismissed count says how many selected groups were left out by the dismissal file.
+
+## Limits, prices and retries
+
+The model price table is `MODEL_PRICES` in `src/voyage_api.rs`,
+all from `https://docs.voyageai.com/docs/pricing`,
+read on 2026-12-26:
+
+- `voyage-4-large`:
+  0.12 US dollars per million tokens.
+- `rerank-3-lite`:
+  0.02 US dollars per million tokens.
+- `rerank-2.5`:
+  0.05 US dollars per million tokens.
+- A model without a price row stops with an error naming the model.
+
+Voyage's limits for one `voyage-4-large` request are 1000 texts and 120000 tokens
+(`https://docs.voyageai.com/docs/embeddings`,
+read on 2026-12-26).
+Requests are batched under both limits,
+and a refusal as too large is sent again in two halves.
+A single text that is refused is asked once more in the shortened form,
+and stops the run with its path and line when even that is refused.
+
+Voyage's limits for one rerank request are 1000 documents and 600000 tokens,
+counted as query tokens times documents plus the tokens of all documents,
+and 8000 tokens for the query
+(`https://docs.voyageai.com/docs/reranker`,
+read on 2026-12-26).
+Rerank requests are split under both limits,
+and a too-large refusal splits the documents in two halves.
+
+A 5xx answer is retried up to five attempts with waits that start at 200 ms and double.
+A 429 only slows the run:
+the tool waits as long as the answer asks,
+or 200 ms doubling up to 15 seconds,
+and gives up after five minutes of waiting for one request
+(`RATE_LIMIT_PATIENCE` in `src/voyage_refusals.rs`),
+because Voyage counts its limits per minute
+(`https://docs.voyageai.com/docs/rate-limits`,
+read on 2026-12-26).
+A connection refused,
+reset or timed out is retried with the same attempts and waits.
+Other refusals stop with the HTTP status and what to do.
+When Voyage answers 401 or 403,
+the message gives the status and leaves the answer text out.
+
+For tests and a stand-in server:
+
+- `DUPLICATE_PROSE_VOYAGE_ENDPOINT` overrides the default embeddings address.
+- `DUPLICATE_PROSE_VOYAGE_RERANK_ENDPOINT` overrides the default rerank address.
+
+Unset,
+the real Voyage addresses are used.
+`ureq` 3.6 uses the features `rustls` and `platform-verifier` with `RootCerts::PlatformVerifier`,
+so `secret`'s `SSL_CERT_FILE` certificate and `HTTPS_PROXY` are used.
 
 ## Test
 
@@ -74,7 +390,8 @@ an invalid pattern or a pair naming a path that is not a tracked Markdown file s
 pants --no-pantsd export-codegen //package/duplicate-prose/cli:test
 ```
 
-The tests cover every named Markdown block kind,
+The command tests cover every named Markdown block kind,
+paragraphs of loose list items,
 non-ASCII text,
 a file without a final line break,
 an empty file,
@@ -82,15 +399,91 @@ a pattern matching nothing,
 a broken settings file,
 a missing or failing `file-enforcer outputs` stand-in,
 whole-file generated paths,
+agent skills and their generated copies,
+a nested starting folder,
+deleted and unreadable tracked files,
+symbolic links,
 untracked files and the pair check.
 The command tests use a stand-in program for `file-enforcer outputs`,
 because its output lines are the fixed contract named above.
 
-## Not built yet
+The embedding and scoring steps are tested against a loopback server the tests start.
+That server is a stand-in built from Voyage's documented request and answer shape and error-code descriptions,
+not from a recorded Voyage answer.
+The embedding tests cover:
 
-Steps 2 to 6 of `doc/planning/finding-prose-that-says-the-same-thing-twice.md` are not in this crate yet:
-Voyage embeddings with a text-hash cache,
-nearest-neighbour search,
-reranking,
-grouped reports and dismissed groups.
+- a stored text is not sent again,
+  and request rows record time,
+  model,
+  text count,
+  tokens and dollars;
+- two passages with the same text are sent once;
+- the process ended between two answers keeps the first answer and resumes with the rest;
+- an answer with a wrong count or width is refused and stores nothing;
+- a 401 prints the status without the key or the answer text;
+- a missing key names both ways to start the tool;
+- a 429 is retried after the first wait,
+  measured against the named wait constant;
+- waits after a rate limit outlast a minute and end after five;
+- a lost connection is retried like a 5xx;
+- a too-large refusal is split into halves;
+- `--estimate` prints the missing count and cost without a key or database;
+- a database made by a newer schema version is refused and left unchanged;
+- the per-passage hash and token estimate grow linearly with the text count.
+
+The scoring tests cover:
+
+- both directions are asked and averaged;
+- a stored score is not asked again after a file moves;
+- a changed text is asked again;
+- the same file and a configured never-compared pair are left out;
+- equal texts cost no request and leave score 1 for both models;
+- only pairs from 0.65 up reach `rerank-2.5`,
+  with the instruction in front of the query;
+- the process ended in the middle keeps its committed answers and resumes the rest;
+- scores returned in another order are stored by document index;
+- the cost of both models is recorded with their own prices;
+- a text without a vector is embedded by the same run,
+  and an estimate says what that would cost;
+- a version 1 database is upgraded in place and keeps its vectors and cost rows;
+- `--estimate` prints both models' estimates without a key or a schema change;
+- a linked worktree finds the database of its main checkout;
+- a file edited or deleted during the run does not stop it;
+- a passage longer than Voyage reads of a query is shortened and stops nothing;
+- a stored vector takes fewer than twice its width in database bytes;
+- grouping directions into requests grows linearly with the direction count.
+
+The report tests cover:
+
+- three passages joined through one middle passage form one group;
+- a chain of neighbouring pairs does not become one group of four,
+  and its last pair still gets a group;
+- paths limit the report to groups with a passage in them;
+- the default twenty-group limit,
+  the more line,
+  `--all` and `--limit`;
+- two groups with nearly the same score put the far-apart files first;
+- a dismissed group stays hidden,
+  stays hidden after lines are added in front of its passage,
+  and returns after its text or a path changes;
+- a dismissal without a reason fails,
+  and a dismissal matching no group is named;
+- passages and pairs without a score are counted and the rest is shown;
+- grouping time grows linearly with the number of pairs;
+- a text that stands in several files is printed once,
+  and its other places name the first one;
+- the default `0.72` cut-off and `--from`;
+- equal texts in different files are reported;
+- plain text cuts long non-ASCII text without breaking a character,
+  and `--json` keeps whole texts.
+
+## Status
+
 No release of this crate is out.
+The check of a change from the plan is not built yet.
+
+Status:
+unapproved and non-final;
+this README was updated in the run that built the report step,
+its tests passed against fixture databases,
+and real Voyage and `secret run` were not invoked in this run.

@@ -4,9 +4,14 @@
 
 package dev.monochromatic.musicplayer
 
+import android.app.Application
 import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.TrackSignatures
+import java.lang.ref.WeakReference
+import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -16,6 +21,9 @@ import org.robolectric.Shadows.shadowOf
 
 /** Songs in the invented listing. */
 private const val SONGS: Int = 100_000
+
+/** Milliseconds between two looks at what the controller shows. */
+private const val BETWEEN_LOOKS_MS: Long = 5L
 
 /**
  * The most live heap one song may take after a device listing: 100 bytes were counted, and the rest is room for a
@@ -71,6 +79,51 @@ class MediaIndexListingHeapTest {
         val perSong: Long = bytesPerSong(::scanTheDevice)
         println("heap a device listing holds per song: $perSong bytes")
         assertTrue("a device listing holds $perSong bytes a song", perSong <= DEVICE_BYTES_PER_SONG_CEILING)
+    }
+
+    // What:     `WeakReference(list)` points at a list without keeping it: once nothing else holds the list, a
+    //           collection takes it and `.get()` answers `null`.
+    // Why:      on a slow computer the app shows a part of the songs while the rest still come, and how large that
+    //           part is depends on the clock. The scan held the last such part until its answer went, which made the
+    //           count of bytes a song swing between 99 and 125. This asks for the part itself, so no clock decides.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shown = new WeakRef(listShownHalfWay); await scan(); await gc(); expect(shown.deref()).toBeUndefined();
+    // ```
+    /** A list shown while the songs still came is let go once the whole one stands. */
+    @Test
+    fun aListShownWhileTheSongsStillCameIsNotHeldBesideTheWholeOne() {
+        installListing(0 until SONGS)
+        /** The controller and Search the listing goes to. */
+        val into = ListedScan(PlayerController(FakeAudioEngine()), SearchHost(), answer = null, library = null)
+        /** The part of the songs that was shown last, pointed at and not kept. */
+        var shown: WeakReference<PackedTracks>? = null
+        /** Songs handed on so far. */
+        var handed = 0
+        /** What the finished listing leaves, the source's own answer among it. */
+        val whole: ListedScan = scanListing(into) { onBatch ->
+            MediaStoreSource.query(ApplicationProvider.getApplicationContext<Application>().contentResolver) { batch ->
+                onBatch(batch)
+                handed += batch.size
+                // Half way the listing stands still until every song so far is shown.
+                while (shown == null && handed >= SONGS / 2) {
+                    /** The list the controller shows now. */
+                    val now: PackedTracks? = (into.controller.urisSnapshot() as? PackedUris)?.packed
+                    if (now != null && now.size == handed) {
+                        shown = WeakReference(now)
+                    } else {
+                        delay(BETWEEN_LOOKS_MS)
+                    }
+                }
+            }
+        }
+        assertEquals(SONGS, whole.controller.urisSnapshot().size)
+        // Counting collects first.
+        liveHeapBytes()
+        assertNull("the part of the list that was shown on the way is still held", shown!!.get())
+        assertEquals(SONGS, whole.answer!!.size)
+        whole.search.close()
     }
 
     /** The chosen folder's listing from the media index keeps no second list. */

@@ -1,0 +1,44 @@
+{
+  "native/what_a_landed_commit_owes_the_index/owed_index_settle_before_a_command.rs": {
+    "crate": "cli",
+    "folder": "what_a_landed_commit_owes_the_index",
+    "file": "owed_index_settle_before_a_command",
+    "why": "It settles the worktree and index bytes a landed batch still owes before a later command, such as a merge, reads them."
+  },
+  "native/what_a_landed_commit_owes_the_index/owed_index_entries.rs": {
+    "crate": "cli",
+    "folder": "what_a_landed_commit_owes_the_index",
+    "file": "owed_index_entries",
+    "why": "It reads the entries of a tree or an index and the listings they compare, which the owed index update needs."
+  },
+  "native/what_a_landed_commit_owes_the_index/the_record_of_an_owed_index_update.rs": {
+    "crate": "cli",
+    "folder": "what_a_landed_commit_owes_the_index",
+    "file": "the_record_of_an_owed_index_update",
+    "why": "It holds the record of the index update one landed batch still owes and how a batch's intent becomes one."
+  },
+  "native/what_a_landed_commit_owes_the_index/owed_index_update.rs": {
+    "crate": "cli",
+    "folder": "what_a_landed_commit_owes_the_index",
+    "file": "owed_index_update",
+    "why": "It writes and settles the record of an index update a landed batch still owes."
+  },
+  "native/what_a_landed_commit_owes_the_index/service_land_follow_index_reset_paths.rs": {
+    "crate": "cli",
+    "folder": "what_a_landed_commit_owes_the_index",
+    "file": "service_land_follow_index_reset_paths",
+    "why": "It builds the paths a git reset installs, as the bytes Git reads them."
+  },
+  "native/what_a_landed_commit_owes_the_index/service_land_follow_index_reset.rs": {
+    "crate": "cli",
+    "folder": "what_a_landed_commit_owes_the_index",
+    "file": "service_land_follow_index_reset",
+    "why": "It resets the index entries of a landing's paths, with a synchronous and an awaited face."
+  },
+  "native/what_a_landed_commit_owes_the_index/service_land_follow_index_reset_git_questions.rs": {
+    "crate": "cli",
+    "folder": "what_a_landed_commit_owes_the_index",
+    "file": "service_land_follow_index_reset_git_questions",
+    "why": "It asks Git the one question an index reset step runs and classifies its answer."
+  }
+}

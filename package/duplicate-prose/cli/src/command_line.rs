@@ -1,13 +1,12 @@
 //! What:
 //!     Defines the command-line surface of `duplicate-prose`.
 //! Why:
-//!     Version 1 has one subcommand,
-//!     `passages`,
-//!     and its help text states what the command prints.
+//!     This version has `passages` to print the listed passages and `embed` to store a Voyage vector for each.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // duplicate-prose passages
+//! // duplicate-prose embed [--estimate]
 //! ```
 
 /// Import the argument parser and its derive macros.
@@ -18,7 +17,8 @@
 /// version and help text.
 ///     Its sibling `Arg` describes a single option instead of a whole command.
 /// Why:
-///     The binary needs `passages` as a named subcommand and a help screen that explains it.
+///     The binary needs `passages`,
+/// `embed` and `score` as named subcommands and a help screen that explains them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,6 +27,22 @@
 use clap::{
     Parser,
     Subcommand,
+};
+/// Import the default thread and concurrency settings for the score subcommand.
+/// What:
+///     `DEFAULT_SEARCH_THREADS` is four and `DEFAULT_REQUESTS_AT_ONCE` is twelve;
+///     their siblings are the plan's threshold and neighbour count.
+/// Why:
+///     The option defaults come from the named settings instead of repeated literals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_REQUESTS_AT_ONCE, DEFAULT_SEARCH_THREADS } from './scoring_settings.ts';
+/// ```
+use monochromatic_duplicate_prose::{
+    DEFAULT_REPORT_FROM,
+    DEFAULT_REQUESTS_AT_ONCE,
+    DEFAULT_SEARCH_THREADS,
 };
 
 /// What:
@@ -54,12 +70,12 @@ pub(crate) struct Cli {
 /// What:
 ///     The subcommands accepted by this version of `duplicate-prose`.
 /// Why:
-///     Step 1 prints passages;
-///     later steps add comparison commands beside this one.
+///     `passages` prints the listed passages and `embed` stores their Voyage vectors;
+///     later steps add comparison commands beside these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Command = { name: 'passages' };
+/// type Command = { name: 'passages' } | { name: 'embed'; estimate: boolean };
 /// ```
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
@@ -67,4 +83,44 @@ pub(crate) enum Command {
     /// startLine,
     /// endLine and text.
     Passages,
+    /// Store a Voyage vector for every passage text that has none in `.duplicate-prose.local.dir/index.sqlite`.
+    Embed {
+        /// Print the missing-text count,
+        /// estimated tokens and estimated dollars,
+        /// then stop without reading a key or sending a request.
+        #[arg(long)]
+        estimate: bool,
+    },
+    /// Score the nearest passage pairs with Voyage's rerankers and store every answer in `.duplicate-prose.local.dir/index.sqlite`.
+    Score {
+        /// Print the pair counts and estimated tokens and dollars,
+        /// then stop without reading a key or sending a request.
+        #[arg(long)]
+        estimate: bool,
+        /// How many worker threads the nearest neighbour search uses.
+        #[arg(long, default_value_t = DEFAULT_SEARCH_THREADS)]
+        threads: usize,
+        /// How many rerank requests may run at once.
+        #[arg(long, default_value_t = DEFAULT_REQUESTS_AT_ONCE)]
+        requests_at_once: usize,
+    },
+    /// Print the groups of passages that say the same thing,
+    /// leaving out groups dismissed in `duplicate-prose.ignore.txt`.
+    Report {
+        /// Print each group as one JSON line with whole passage texts instead of plain text.
+        #[arg(long)]
+        json: bool,
+        /// The averaged rerank score a pair must reach,
+        /// defaulting to the plan's report threshold.
+        #[arg(long, default_value_t = DEFAULT_REPORT_FROM)]
+        from: f64,
+        /// Print every matching group instead of the first twenty.
+        #[arg(long)]
+        all: bool,
+        /// Print at most this many highest groups instead of twenty.
+        #[arg(long, conflicts_with = "all")]
+        limit: Option<usize>,
+        /// Files or folders whose passages must be in a reported group.
+        paths: Vec<String>,
+    },
 }

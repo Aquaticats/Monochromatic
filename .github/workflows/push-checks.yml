@@ -45,6 +45,14 @@ on:
         required: false
         type: string
         default: ''
+      no-enforce-download-speed:
+        description: >-
+          Lets the download of the repository take as long as it needs, for a connection that is always slow. Without it a
+          download under 1 MB each second for a minute is ended and tried again, three times at most. For runs nobody starts
+          by hand, set the repository variable NO_ENFORCE_DOWNLOAD_SPEED to true.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
 # actions: read lets the plan read this workflow's own past runs for each check's last passing commit and the scan read
@@ -70,9 +78,13 @@ concurrency:
 # One connection to GitHub can crawl through the whole download of the repository: in run 51904811099 one Rust test
 # machine took 674 seconds for the 228 MB that nine others had in at most 39, about 6 MB each second. Git ends a transfer
 # that stays under this many bytes each second for this many seconds, and the checkout action then starts it again, three
-# times at most. A job whose checkout has `filter` or `sparse-checkout` turns the limit off with a zero.
+# times at most. A job whose checkout has `filter` or `sparse-checkout` turns the limit off with a zero, and the two that
+# download every file that way set it for a first try and start over without it.
+# A connection that is always slower than that would end each of its three tries with "Operation too slow" and never have
+# the repository: the input no-enforce-download-speed of a run started by hand, or the repository variable
+# NO_ENFORCE_DOWNLOAD_SPEED set to true for every run, turns the limit off.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
@@ -397,10 +409,23 @@ jobs:
       check-windows-firewall-tests-reason: ${{ steps.plan.outputs.check-windows-firewall-tests-reason }}
     steps:
       - name: Check out this commit
+        id: checkout
+        continue-on-error: true
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        env:
+# The files come in one download after the fetch, which the action tries only once: in run 51928558014 one crawled for
+# 654 seconds. The limit ends it after a minute, and the next step starts over without one.
+          GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
         with:
 # A partial clone: the plan reads file contents, never a blob of a commit it does not hold, and the fetch below
 # brings the commits its ranges are measured against.
+          filter: blob:none
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check out this commit again after a failed download
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
           filter: blob:none
           fetch-depth: 1
           persist-credentials: false
@@ -581,10 +606,23 @@ jobs:
       plugin-bundles-outcome: ${{ steps.plugin-bundles.outcome }}
     steps:
       - name: Check out this commit
+        id: checkout
+        continue-on-error: true
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        env:
+# The files come in one download after the fetch, which the action tries only once: in run 51928558014 one crawled for
+# 654 seconds. The limit ends it after a minute, and the next step starts over without one.
+          GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
         with:
 # A partial clone: the quick checks read file contents, never a blob of a commit they do not hold, and the fetch
 # below brings the commits their ranges are measured against.
+          filter: blob:none
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check out this commit again after a failed download
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
           filter: blob:none
           fetch-depth: 1
           persist-credentials: false

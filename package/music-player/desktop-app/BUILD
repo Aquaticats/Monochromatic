@@ -680,6 +680,7 @@ adhoc_tool(
         "../../parallel-work-within-a-budget/core-rust/src/**",
         "../../disposable-test-folders/core-rust/src/**",
         "../../../.github/workflows/music-player-release.yml",
+        "../../monorepo-task/core-exec/src/music-player-flatpak-repository-files.ts",
     ],
     extra_env_vars=[
         "PATH",
@@ -687,6 +688,8 @@ adhoc_tool(
         "CARGO_HOME",
         "RUSTUP_HOME",
         "FLATPAK_USER_DIR",
+        "FLATPAK_GPG_PRIVATE_KEY",
+        "FLATPAK_REPOSITORY_URL",
         "XDG_RUNTIME_DIR",
     ],
     timeout=3600,

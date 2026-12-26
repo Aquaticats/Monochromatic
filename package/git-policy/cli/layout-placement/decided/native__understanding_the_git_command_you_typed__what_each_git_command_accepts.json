@@ -16,5 +16,11 @@
     "folder": "what_each_git_command_accepts",
     "file": "command_fetch",
     "why": "It holds the option tables of git fetch and git pull, beside those of the other commands in this folder."
+  },
+  "native/understanding_the_git_command_you_typed/what_each_git_command_accepts/asks_for_help.rs": {
+    "crate": "cli",
+    "folder": "what_each_git_command_accepts",
+    "file": "asks_for_help",
+    "why": "It answers whether a typed command asks Git for a help page, which both the merge round and the command reader ask."
   }
 }

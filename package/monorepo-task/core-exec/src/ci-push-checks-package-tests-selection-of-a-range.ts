@@ -1,6 +1,6 @@
 /**
- Selecting the packages one range tests from the changed files, the file import graph, the declared reads and the
- package edges the graph cannot see.
+ Selecting the packages one range tests from the changed files, the file import graph, the declared reads, the package
+ edges the graph cannot see, and the sample of ways the tests run when a program that runs them changed.
 
  Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
 
@@ -15,11 +15,9 @@ import {
   narrowedFoldersOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
 import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
-import {
-  lockImpactOfRange,
-  testToolLockChangesOfRange,
-} from './ci-push-checks-package-tests-lock-changes.ts';
+import { lockImpactOfRange, } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
   keptRedPackagesOf,
   readersOf,
@@ -28,23 +26,18 @@ import {
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   PNPM_LOCK_PATH,
   sharedPatternsOfPackageTests,
-  TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
+import { selectionWithTestSampleOf, } from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import { reasonForEveryPackageOf, } from './ci-push-checks-package-tests-what-calls-for-every-package.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 import {
   changedFoldersOf,
   isAmongSharedPaths,
   orderedFoldersOf,
-  sharedPathsAmong,
   withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
-import {
-  namedListOf,
-  sharedInputsChangedOf,
-} from './ci-push-checks-reason-lists.ts';
-import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -52,10 +45,7 @@ import {
   type CommitTextsReader,
 } from './ci-push-checks-types.ts';
 import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
-import {
-  pathsForSharedInputsOf,
-  type RootBuildImpact,
-} from './ci-push-checks-what-a-root-build-change-reaches.ts';
+import type { RootBuildImpact, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 /**
  The packages one range tests: the changed ones, those whose resolved dependencies changed, every package that depends on
@@ -122,9 +112,11 @@ export async function selectTestedPackages({
   readonly everyPackageAction?: string;
 },): Promise<PackageSelection> {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without a changelog no test reads.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !isChangelogPath(path,);
+  },);
   /**
    What a change of the check catalogue reaches, when the range changed it and it was read by content.
    */
@@ -134,12 +126,18 @@ export async function selectTestedPackages({
     textAt,
   },);
   /**
+   The changed files the job itself runs, ordered.
+   */
+  const changedJobFiles = orderedFoldersOf(testable.jobFiles
+    .filter(function isChanged(path: string,): boolean {
+      return paths.includes(path,);
+    },),);
+  /**
    The inputs that select every package's tests.
    */
   const shared = sharedPatternsOfPackageTests({
     sharedInputPatterns,
     testable,
-    catalogueWasRead: catalogue.retasked !== undefined,
     rootInputsShared,
   },);
   /**
@@ -160,51 +158,25 @@ export async function selectTestedPackages({
     };
   }
   /**
-   The changed paths that matched the shared inputs of every package's tests, without the lists read by their entries.
+   Why the range calls for every package, or nothing.
    */
-  const sharedChanged = sharedPathsAmong({
-    paths: pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
-    },),
-    patterns: shared,
-  },)
-    .filter(function isStillShared(path: string,): boolean {
-      return !listChanges.readPaths
-        .has(path,);
-    },);
-  if (sharedChanged.length > 0) {
+  const everyPackageReason = await reasonForEveryPackageOf({
+    changed,
+    catalogueWasRead: catalogue.retasked !== undefined,
+    changedJobFiles,
+    followedLists: listChanges.readPaths,
+    shared,
+    ...(rootBuild === undefined ? {} : { rootBuild, }),
+    headCommit,
+    textAt,
+    everyPackageAction,
+  },);
+  if (everyPackageReason !== '') {
     return {
       all: true,
       packages: [],
-      reason: `${sharedInputsChangedOf(sharedChanged,)}, so it ${everyPackageAction}`,
+      reason: everyPackageReason,
     };
-  }
-  if (rootBuild?.all === true) {
-    return {
-      all: true,
-      packages: [],
-      reason: `${rootBuild.reason}, so it ${everyPackageAction}`,
-    };
-  }
-  if (paths.includes(TOOL_LOCK_PATH,)) {
-    /**
-     What the range's change of the tool lock did to the tools that run the tests.
-     */
-    const toolChange = await testToolLockChangesOfRange({
-      start: changed.start,
-      headCommit,
-      textAt,
-    },);
-    if (toolLockChangeMovesRows(toolChange,)) {
-      return {
-        all: true,
-        packages: [],
-        reason: toolChange.readable
-          ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(toolChange.rows,)} that run the tests, so it ${everyPackageAction}`
-          : `${TOOL_LOCK_PATH} could not be read as a tool lock, so it ${everyPackageAction}`,
-      };
-    }
   }
   /**
    What the range's change of the workspace's lock reaches, when it changed the lock.
@@ -326,30 +298,42 @@ export async function selectTestedPackages({
           },),
       }),
     },);
+  /**
+   The packages the push reaches and keeps red, before the sample.
+   */
+  const reachedPackages = orderedFoldersOf([
+    ...[
+      ...reached,
+      ...readersOf({
+        paths: relevantPaths,
+        tested: testable.tested,
+        named: importGraph !== undefined,
+      },),
+      ...(rootBuild?.listed ?? []),
+      ...content.listed,
+      ...listChanges.listed,
+      ...(catalogue.retasked ?? []),
+    ].filter(function isTested(folder: string,): boolean {
+      return testable.tested
+        .has(folder,);
+    },),
+    ...keptRedPackagesOf({
+      redPackages,
+      testable,
+      graph,
+    },),
+  ],);
+  if (changedJobFiles.length === 0) return {
+    all: false,
+    packages: reachedPackages,
+  };
   return {
     all: false,
-    packages: orderedFoldersOf([
-      ...[
-        ...reached,
-        ...readersOf({
-          paths: relevantPaths,
-          tested: testable.tested,
-          named: importGraph !== undefined,
-        },),
-        ...(rootBuild?.listed ?? []),
-        ...content.listed,
-        ...listChanges.listed,
-        ...(catalogue.retasked ?? []),
-      ].filter(function isTested(folder: string,): boolean {
-        return testable.tested
-          .has(folder,);
-      },),
-      ...keptRedPackagesOf({
-        redPackages,
-        testable,
-        graph,
-      },),
-    ],),
+    ...selectionWithTestSampleOf({
+      reachedPackages,
+      changedJobFiles,
+      tested: testable.tested,
+    },),
   };
 }
 

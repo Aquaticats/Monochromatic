@@ -167,6 +167,16 @@ impl DriveWithAHeldFolder {
         self.released.1.notify_all();
     }
 
+    /// Whether a folder of the tree is held back.
+    fn holds_a_folder(&self) -> bool {
+        for held in &self.held {
+            if self.tree.folders.contains_key(held) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// Questions asked so far.
     fn asked(&self) -> usize {
         return self
@@ -214,7 +224,21 @@ impl BatchListener for OnTheHeldDrive {
             drive: self.drive.clone(),
             abandoned: self.abandoned.clone(),
             heard: self.heard.clone(),
-            silent_after: Duration::from_millis(50),
+            // What:     a drive that holds no folder back is not silent within the time of a test.
+            // Why:      a busy machine wakes a question of 10 ms after 50 ms and more
+            //           (GitHub's Mac, release run 51922051945, 2026-12-26).
+            //           Taken for silent, it lets the walk ask one more folder beside it,
+            //           and the test counts folders the walk was right to ask.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // silentAfter: drive.holdsAFolder() ? 50 : 60_000,
+            // ```
+            silent_after: if self.drive.holds_a_folder() {
+                Duration::from_millis(50)
+            } else {
+                Duration::from_secs(60)
+            },
         };
     }
 
@@ -264,12 +288,13 @@ fn walk_on_a_thread(mut listener: OnTheHeldDrive) -> std::sync::mpsc::Receiver<V
 }
 
 /// Wait until `condition` holds,
-/// for ten seconds at most.
+/// until the wait counts as a hang.
 fn wait_until(
     what: &str,
     condition: impl Fn() -> bool,
 ) {
-    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(10);
+    let deadline: std::time::Instant =
+        std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while !condition() {
         assert!(
             std::time::Instant::now() < deadline,
@@ -301,7 +326,7 @@ fn a_silent_folder_holds_up_no_other_folder() {
     );
     drive.release();
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
@@ -320,7 +345,7 @@ fn a_closed_folder_is_asked_nothing_more_and_leaves_no_asker() {
     wait_until("the silent folder is asked", || return drive.asked() == 1);
     abandoned.store(true, Ordering::Release);
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends while the drive is silent");
     assert!(found.is_empty());
     drive.release();
@@ -446,7 +471,7 @@ fn songs_found_before_a_folder_that_does_not_answer_are_listed() {
     assert_eq!(rows_reported(&batches), all[..3]);
     drive.release();
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, all);
     assert_eq!(
@@ -473,7 +498,7 @@ fn songs_found_after_a_batch_are_listed_while_a_later_folder_does_not_answer() {
     assert_eq!(rows_reported(&batches), all[..7]);
     drive.release();
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, all);
     assert_eq!(rows_reported(&batches), all);
@@ -762,7 +787,7 @@ fn a_quit_while_folders_are_walked_starts_no_next_folder() {
     crate::sweep_gate::SweepGate::shared().close();
     asked_drive.release();
     let _found: Vec<PathBuf> = done
-        .recv_timeout(Duration::from_secs(20))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends after the quit");
     assert_eq!(
         asked_drive.asked(),

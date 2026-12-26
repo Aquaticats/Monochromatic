@@ -176,6 +176,22 @@ impl<'a> Lineage<'a> {
     }
 
     /// What:
+    ///  Whether `reference` is the branch the main checkout holds.
+    /// Why:
+    ///  A fast-forward onto the main branch is a landing even when the receiver's tip is the merged tip.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lineage.isMainBranch('refs/heads/main')
+    /// ```
+    pub(crate) fn is_main_branch(
+        &self,
+        reference: &str,
+    ) -> bool {
+        return self.main_branch.as_deref() == Some(reference);
+    }
+
+    /// What:
     ///  Whether a merge that brought `merged` into `receiving` landed `merged`'s work.
     ///  Both are full reference names.
     /// Why:
@@ -198,8 +214,7 @@ impl<'a> Lineage<'a> {
         // its reflog names no local branch it was made from, and a branch is not merged into itself.
         // What: `as_deref` views the owned name, if there is one, as borrowed text.
         // Why:  compare it with the other name without copying.
-        return made_from(&self.reflogs, merged, receiving)
-            || self.main_branch.as_deref() == Some(receiving);
+        return made_from(&self.reflogs, merged, receiving) || self.is_main_branch(receiving);
     }
 
     /// What:

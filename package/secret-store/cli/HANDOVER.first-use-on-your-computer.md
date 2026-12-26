@@ -26,8 +26,9 @@ All of it is typed in `~/Monochromatic`.
 
 1.  `pants --no-pantsd export-codegen //package/secret-store/cli:build` ends without an error.
 2.  `./package/secret-store/cli/target/release/secret install` shows `secret is installed for` and your name.
-3.  `secret set TRIAL_KEY` asks for a value.
-    Type `made-up-value`,
+3.  `secret set TRIAL_KEY` asks whether you could simply get it again.
+    Type `y`,
+    then `made-up-value`,
     confirm with `sudo`,
     and it shows `TRIAL_KEY was added.`
 4.  `secret rules` opens an editor.
@@ -76,6 +77,8 @@ TODO
     ./package/secret-store/cli/target/release/secret install
     ```
 
+    On a computer with a security chip and Secure Boot it first asks `How tightly?`.
+    Press **Enter** for the recommended answer.
     It shows `secret is installed for` and your name.
     Then it shows a list of your shells.
     Press **Ctrl+C** there for now,
@@ -90,6 +93,8 @@ TODO
     secret set TRIAL_KEY
     ```
 
+    It shows `If this computer were gone, could you simply get a new TRIAL_KEY? (y or n)`.
+    Type `y` and press **Enter**.
     It shows `New value for TRIAL_KEY, which is not shown:`.
 3.  Type `made-up-value` and press **Enter**.
     It shows `(13 characters)`,
@@ -154,7 +159,7 @@ TODO
 Status:
 TODO
 
-- `secret check` in the secret shell shows `Everything is in order.`,
+- `secret doctor` in the secret shell shows `Everything is in order.`,
   or only the line about `sudo`.
 - If it shows a line that starts with `PATH:`,
   another program could put a false `secret` in front of the real one.
@@ -169,9 +174,11 @@ TODO
 - To use a real key next,
   do steps 2 to 7 with its name and its sites.
   `README.md` beside this file says what rules can hold.
-- Keep a copy of the key that opens everything,
-  outside of this computer.
-  `sudo cat ~/.config/secret/key` shows it.
+- As soon as you answer `n` for a secret,
+  keep a copy of the master key `with-a-copy` outside of this computer.
+  `secret key` shows it.
+- Before you update the BIOS,
+  type `secret before-bios-update`.
 
 ## Restore
 
@@ -189,7 +196,7 @@ TODO
 
     It shows `secret is uninstalled for` and your name.
     Your secrets,
-    the rules and the key stay in `~/.config/secret`.
+    the rules and the master keys stay in `~/.config/secret`.
 3.  Delete those as well,
     if you do not want to keep them.
     They cannot be brought back.

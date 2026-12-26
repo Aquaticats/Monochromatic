@@ -6418,3 +6418,99 @@ apart from what the app has done inside
 the folder read to its end).
 An inner figure stands with what a person cannot do until then,
 and never in a changelog on its own.
+
+### D184. A time decides nothing in the ordinary tests (2026-12-26T03:55:00-05:00)
+
+The owner,
+on a release that three red tests had stopped:
+"Why would we run timing-dependent tests on machines whose load aren't predictable?"
+And on speed tests in a workflow of their own:
+"gh CI can run multiple jobs one after another in a workflow,
+why not fold that in a release workflow so everything runs on gh?"
+
+There was no reason.
+The release runs the whole suite on every system,
+and tests with a time limit had become part of that suite.
+
+- A test that takes a time prints it in the ordinary suite and fails for nothing else than a wrong result.
+  What does not depend on the machine is counted instead,
+  such as the songs a turn goes through.
+- Speed is a job of its own in the release workflow,
+  as it is for async-prompt:
+  a machine for itself,
+  where the last release and the new one take turns,
+  so what else the machine does falls on both.
+  A slower one is not released.
+- What is tried after a release is out,
+  its files,
+  their attestations and the Flatpak from the repository of our own,
+  is the last job of the same workflow.
+
+**Written by Claude:**
+the limits themselves stay and hold in a release build;
+the two jobs come with the release after 0.2.0,
+which does not wait for them.
+A test that is not about time and still needs another thread to be quick is a faulty test and is mended,
+wherever it runs.
+
+### D185. Alphas come out without being asked about (2026-12-26T04:22:00-05:00)
+
+The owner:
+"I'm granting you standing authorization to release alphas."
+And a moment later,
+on hearing that the player's release workflow refuses them:
+"Music player should have set up alpha releases too.
+So fix the workflow."
+
+An alpha is a version that ends in `-alpha.N`,
+as for the crates of this repository.
+The owner's standing rule for them is of 2026-11-11:
+"make the release pipeline avoid running any extra work for alphas",
+and before it "Alphas don't even have to resolve all flakes"
+([what an alpha release leaves out](../../crate-release/cli/README.md#what-an-alpha-release-leaves-out)).
+
+A version without that ending is not covered:
+the owner is told before it starts,
+as for 0.2.0.
+
+**Written by Claude,**
+none of it said by the owner:
+
+- The first sentence was read as the music player and the packages taken out of it.
+  The owner then made it a rule for everything:
+  `AGENTS.md` rule `ALR`,
+  an alpha release on GitHub is pre-authorized.
+- The workflow learns them at once and not after 0.2.0.
+  0.2.0 is not out yet,
+  so the first alpha may be one of 0.2.0 itself:
+  whichever is ready first comes out first.
+- An alpha of the player builds and signs every file,
+  and waits for no push check,
+  no test suite and no speed comparison.
+- An alpha does not go into the Flatpak repository,
+  so nobody who installed the player from there gets one by an update.
+  It stands on GitHub beside its other files.
+- Android updates an app only to a higher number,
+  so the number that is made from the version gets room for the alphas.
+
+### D186. The Mac file of a release is built on a Namespace machine (2026-12-26T06:20:00-05:00)
+
+GitHub had no free Mac twice while 0.2.0 was built,
+and dropped the job after 15 minutes each time.
+The owner has a plan at Namespace,
+a company that rents machines for GitHub jobs.
+Asked where the Mac file of a release should be built from now on,
+the owner chose "Namespace for every release"
+over "Only alphas and test runs there" and "Stay on GitHub".
+
+What the question said beside it:
+the job holds no key and only reads our public code,
+the file people download is then built on the machine of a second company,
+one job of 13 minutes takes about 780 of the plan's 250,000 units a month,
+and 0.2.0 stays as it is.
+
+**Written by Claude:**
+the machine has the same macOS as before (15),
+so the file stays what it was;
+everything else of a release stays on GitHub.
+It lands once a trial has built the file there and its tests are green.

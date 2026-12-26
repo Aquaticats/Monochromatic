@@ -131,13 +131,21 @@ export {
   type PackageTestTarget,
 } from './ci-push-checks-package-tests-targets.ts';
 export {
+  allRunnerNeedWays,
   environmentNeededBy,
   legNeedsOf,
+  runnerNeedWayOf,
   stepsNeededBy,
   type LegNeeds,
   type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
+export {
+  CORE_EXEC_PACKAGE_FOLDER,
+  jobProgramNoteOf,
+  sampleTestRunWaysOf,
+  type TestRunSample,
+} from './ci-push-checks-package-tests-sample.ts';
 export {
   addressOf,
   closureInputsOf,
@@ -151,12 +159,12 @@ export { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 export {
   ownBuildsOf,
   type OwnBuildTarget,
-  type PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 export {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
+export type { PackageOwnBuild, } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
   actionFilesUsedBy,
   importClosureOf,

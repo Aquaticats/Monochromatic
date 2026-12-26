@@ -610,8 +610,9 @@ fn a_lock_a_gone_git_left_does_not_end_a_merge() {
         let ended: Ended = run_acting_on_line(&mut command, "no longer runs", &mut || {});
         assert_eq!(ended.code, Some(0), "staged={staged}: {}", ended.stderr);
         assert!(
-            ended.stderr.contains("the merge clears that lock"),
-            "the line says what a merge does with it: {}",
+            ended.stderr.contains("removed the empty index lock")
+                && ended.stderr.contains("the command goes on"),
+            "the line says what became of the lock and that the merge goes on: {}",
             ended.stderr
         );
         assert!(
@@ -1360,7 +1361,7 @@ pub(super) fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> std::pr
         std::process::Command::new("sh")
             .args([
                 "-c",
-                "exec 3<\"$0\"; exec sleep 30",
+                "exec 3<>\"$0\"; exec sleep 30",
                 lock.to_str().expect("a UTF-8 lock path"),
             ])
             .stdin(Stdio::null())
@@ -1389,7 +1390,7 @@ fn the_scan_sees(
     else {
         return false;
     };
-    let seen = git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan(
+    let seen = git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts(
         lock,
         metadata.device,
         metadata.inode,

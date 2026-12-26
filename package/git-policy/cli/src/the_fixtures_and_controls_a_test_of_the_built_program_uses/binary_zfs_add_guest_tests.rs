@@ -1048,7 +1048,7 @@ impl Fixture {
     }
 
     /// Run one `zfs` command and require success.
-    fn zfs_ok(
+    pub(super) fn zfs_ok(
         &self,
         arguments: &[&str],
     ) {
