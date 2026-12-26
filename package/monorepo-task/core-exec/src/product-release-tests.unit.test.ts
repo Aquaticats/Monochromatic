@@ -439,7 +439,7 @@ await describe({
             /**
              The expression that picks the tests job's machine.
              */
-            const testsRunsOn = (typeof tests['runs-on'] === 'string') ? tests['runs-on'] : '';
+            const testsRunsOn = ((typeof tests['runs-on']) === 'string') ? tests['runs-on'] : '';
             expect(testsRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
             expect(testsRunsOn,).toContain("'ubuntu-latest'",);
             expect(testsRunsOn,).toContain('nscloud-ubuntu-24.04-amd64-16x32-with-features',);
@@ -448,7 +448,7 @@ await describe({
             /**
              The expression that picks a build leg's machine.
              */
-            const buildRunsOn = (typeof build['runs-on'] === 'string') ? build['runs-on'] : '';
+            const buildRunsOn = ((typeof build['runs-on']) === 'string') ? build['runs-on'] : '';
             expect(buildRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
             expect(buildRunsOn,).toContain('matrix.runner',);
             expect(buildRunsOn,).toContain('matrix.namespaceRunner',);
@@ -473,7 +473,7 @@ await describe({
               /**
                The labels the Namespace machine asks for, read from its JSON text.
                */
-              const namespaceLabels: unknown = (typeof namespaceText === 'string') ? JSON.parse(namespaceText,) : null;
+              const namespaceLabels: unknown = ((typeof namespaceText) === 'string') ? JSON.parse(namespaceText,) : null;
               expect(namespaceLabels,).toStrictEqual([
                 `nscloud-ubuntu-24.04-${namespaceArch}-16x32-with-features`,
                 'namespace-features:container.privileged=true',

@@ -70,7 +70,8 @@ await runStep(async function freeRunnerDiskSpace(): Promise<void> {
     _folder,
     at,
   ): boolean {
-    return presence[at]?.status === 'fulfilled';
+    const outcome = presence[at];
+    return (outcome !== undefined) && (outcome.status === 'fulfilled');
   },);
   for (const folder of folders) {
     if (!present.includes(folder,)) say(`free-runner-disk-space: ${folder} is not on this machine, so it is left alone.`,);
