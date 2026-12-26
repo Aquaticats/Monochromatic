@@ -6,7 +6,10 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
   OXLINT_ALL_PACKAGES,
@@ -342,6 +345,7 @@ export async function decideOxlintCheck({
   jobFilesFrom,
   headCommit,
   textAt,
+  textsAt,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -353,6 +357,7 @@ export async function decideOxlintCheck({
   readonly jobFilesFrom?: JobFilesReader;
   readonly headCommit?: string;
   readonly textAt?: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -404,6 +409,7 @@ export async function decideOxlintCheck({
             changed,
             headCommit,
             textAt,
+            ...(textsAt === undefined ? {} : { textsAt, }),
           },);
         return selectOxlintPackages({
           changed,

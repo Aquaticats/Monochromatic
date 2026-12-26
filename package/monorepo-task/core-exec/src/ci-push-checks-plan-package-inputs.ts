@@ -5,7 +5,6 @@
  @module
  */
 
-import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { isPlaywrightTestPath, } from './ci-push-checks-browser-tests-kinds.ts';
 import {
   browserSuitesOf,
@@ -27,6 +26,7 @@ import {
   fileTextOf,
   fileTextsOf,
 } from './ci-push-checks-git-file-texts.ts';
+import { commitTextReadersOf, } from './ci-push-checks-commit-text-readers.ts';
 import { importGraphReaderOf, } from './ci-push-checks-import-graph-reader.ts';
 import { jobFileResolutionOf, } from './ci-push-checks-job-files-import-closure.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
@@ -42,6 +42,7 @@ import {
 import {
   PACKAGE_TESTS_CHECK_ID,
   type CommitTextReader,
+  type CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { jobFilesReadersOf, } from './ci-push-checks-job-files-of-the-other-checks.ts';
@@ -62,10 +63,7 @@ import {
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
-import type {
-  ProgramRunner,
-  PushCheck,
-} from './ci-push-checks-types.ts';
+import type { ProgramRunner, } from './ci-push-checks-types.ts';
 
 /**
  The file that declares a package's tasks.
@@ -114,77 +112,12 @@ function isSuiteTestFile(path: string,): boolean {
       .present;
 }
 
-/**
- The task one catalogue check runs, or none for a check whose job runs its own steps.
+import { OTHER_CHECKS_TASKS, } from './ci-push-checks-other-checks-tasks.ts';
 
- @param check - one check of the catalogue
-
- @returns its task, when it names one
-
- @example
- ```ts
- tasksOfCheck(check); // ['//package/logger/core:build']
- ```
- */
-function tasksOfCheck(check: PushCheck,): readonly string[] {
-  return check.task === undefined ? [] : [check.task,];
-}
-
-/**
-/**
- The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name,
- each with the check whose step runs it: the logger fuzz check and the toml-edit fuzz check. A publish to the private
- registry asks that check's record whether the type check passed.
- */
-export const CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS: ReadonlyMap<string, string> = new Map([
-  [
-    '//package/logger/core.fuzz:lint:types',
-    'logger-fuzz',
-  ],
-  [
-    '//package/toml-edit/core:lint:types',
-    'toml-edit-fuzz',
-  ],
-  [
-    '//package/toml-edit/core.conformance:lint:types',
-    'toml-edit-fuzz',
-  ],
-  [
-    '//package/toml-edit/core.fuzz:lint:types',
-    'toml-edit-fuzz',
-  ],
-],);
-
-/**
- The test tasks a job runs among its own steps, which the catalogue does not name: the logger and toml-edit fuzz checks
- and the host-evidence checks in the workflow, the Kotlin linter's publish workflow and the pnpr configuration drift
- check.
- */
-const TEST_TASKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
-  '//package/logger/core:test:burst-capacity',
-  '//package/logger/core.fuzz:fuzz',
-  '//package/logger/core.fuzz:fuzz:coverage',
-  '//package/toml-edit/core.conformance:test:conformance',
-  '//package/toml-edit/core.fuzz:fuzz:coverage',
-  '//package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host',
-  '//package/test-harness/core-matrix:test',
-  '//package/search-fetch/pi-plugin:verify:extension',
-  '//package/linter/kotlin:verify:publication',
-  '//package/config/pnpr:check:config',
-];
-
-/**
- The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the ones other
- jobs' steps run, and the Android app's host checks, whose list is its own.
- */
-export const OTHER_CHECKS_TASKS: readonly string[] = [
-  ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
-  ...CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS.keys(),
-  ...TEST_TASKS_RUN_AMONG_OTHER_STEPS,
-  ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
-    return hostCheck.task;
-  },),
-];
+export {
+  CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS,
+  OTHER_CHECKS_TASKS,
+} from './ci-push-checks-other-checks-tasks.ts';
 
 /**
  What one run's package-by-package checks read beside its manifests.
@@ -229,6 +162,7 @@ export async function packageInputsOf({
   readonly testableContainerTasks: TestableContainerTasks;
   readonly testableFuzzTasks: TestableFuzzTasks;
   readonly textAt: CommitTextReader;
+  readonly textsAt: CommitTextsReader;
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
   readonly lintedFolders: ReadonlySet<string>;
@@ -373,36 +307,15 @@ export async function packageInputsOf({
     return folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '';
   }
   /**
-   Reads one file at one commit.
-
-   @param commit - the commit
-
-   @param path - the file
-
-   @returns the file as that commit holds it, or an empty text when it holds no such file
-
-   @example
-   ```ts
-   await textAt({ commit: head, path: 'BUILD' });
-   ```
+   The readers of one file or many files at one commit, which the checks compare ranges by.
    */
-  async function textAt({
-    commit: at,
-    path,
-  }: {
-    readonly commit: string;
-    readonly path: string;
-  },): Promise<string> {
-    /**
-     The file there, when there is one.
-     */
-    const text = await fileTextOf({
-      runner,
-      commit: at,
-      path,
-    },);
-    return text.present ? text.value : '';
-  }
+  const {
+    textAt,
+    textsAt,
+  } = commitTextReadersOf({
+    runner,
+    commit,
+  },);
   /**
    The folder of each workspace package by name, which the programs a job runs import some by.
    */
@@ -462,6 +375,7 @@ export async function packageInputsOf({
     },),
     testablePackages,
     textAt,
+    textsAt,
     jobFilesReaders: jobFilesReadersOf({
       lintedFolders: [...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
         return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
