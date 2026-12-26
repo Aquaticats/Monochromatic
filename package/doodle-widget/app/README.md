@@ -23,6 +23,11 @@ and inlines everything (HTML via h-html,
 CSS via h-css,
 JavaScript) into a single `dist/final/index.html` file.
 
+The PDF writer library is bundled on its own and embedded as inert JSON text in
+a second script data block.
+The page loads it on the first PDF export,
+so opening the page and drawing on it neither parses nor runs the PDF writer.
+
 For SVG backgrounds,
 the SVG is rendered as a `pointer-events: none` overlay
 above the canvas so that SVG strokes visually sit on top of doodle strokes.
@@ -147,4 +152,4 @@ and `src/client/export-text-position.unit.test.ts` proves a placed annotation
 reaches finite coordinates in the SVG,
 PNG and PDF export paths.
 `src/client/background.unit.test.ts` covers sanitizing uploaded SVG markup,
-and `src/page.unit.test.ts` covers the script-data escaping of embedded backgrounds.
+and `src/page.unit.test.ts` covers the script-data escaping of embedded backgrounds and of the PDF exporter source.

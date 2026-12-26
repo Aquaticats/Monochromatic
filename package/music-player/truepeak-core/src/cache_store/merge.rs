@@ -1,11 +1,7 @@
 //! Streaming merge of size-tiered segments for a segment store (behind `service`).
 
-/// Import the store and segment types this module extends.
-use super::{
-    Seg,
-    Store,
-    CHUNK,
-};
+/// Import the positioned read helper.
+use super::read_exact_at;
 /// Import segment naming and chunk helpers.
 use super::segment_format::{
     build_seg_cipher,
@@ -19,8 +15,12 @@ use super::segment_format::{
 };
 /// Import the streaming level writer.
 use super::segment_writer::LevelWriter;
-/// Import the positioned read helper.
-use super::read_exact_at;
+/// Import the store and segment types this module extends.
+use super::{
+    CHUNK,
+    Seg,
+    Store,
+};
 
 /// Import the set type tracking segments removed by a merge.
 use std::collections::HashSet;
@@ -94,7 +94,8 @@ impl Store {
                 inputs[idx].chunk_index = chunk_idx;
                 inputs[idx].pos = 0;
             }
-            let mut writer = LevelWriter::new(&self.dir, new_id, self.cfg.family, arr_idx, 0, rec_len)?;
+            let mut writer =
+                LevelWriter::new(&self.dir, new_id, self.cfg.family, arr_idx, 0, rec_len)?;
             loop {
                 let mut best_idx: Option<usize> = None;
                 for (idx, inp) in inputs.iter().enumerate() {
@@ -144,7 +145,9 @@ impl Store {
         for (arr_idx, arr_levels) in levels.iter().enumerate() {
             let mut arr_files: Vec<fs::File> = Vec::with_capacity(arr_levels.len());
             for lvl_idx in 0..arr_levels.len() {
-                arr_files.push(fs::File::open(seg_file(&self.dir, new_id, arr_idx, lvl_idx))?);
+                arr_files.push(fs::File::open(seg_file(
+                    &self.dir, new_id, arr_idx, lvl_idx,
+                ))?);
             }
             files.push(arr_files);
         }
@@ -208,14 +211,15 @@ impl Store {
         let plain_len = chunk_plain_len(seg.levels[array][0], rec_len, *chunk_idx);
         let step = (records_per_chunk(rec_len) * rec_len + 16) as u64;
         buf.resize(plain_len + 16, 0);
-        let loaded: io::Result<()> = read_exact_at(&seg.files[array][0], buf, *chunk_idx * step).and_then(|()| {
-            return decrypt_chunk_in_place(
-                &seg.cipher,
-                chunk_nonce(self.cfg.family, array, 0, *chunk_idx),
-                buf,
-                plain_len,
-            );
-        });
+        let loaded: io::Result<()> = read_exact_at(&seg.files[array][0], buf, *chunk_idx * step)
+            .and_then(|()| {
+                return decrypt_chunk_in_place(
+                    &seg.cipher,
+                    chunk_nonce(self.cfg.family, array, 0, *chunk_idx),
+                    buf,
+                    plain_len,
+                );
+            });
         // What:     `InvalidData` is how a failed authentication is reported; remember which input it was.
         // Why:      `save` drops that segment instead of failing this merge forever.
         //

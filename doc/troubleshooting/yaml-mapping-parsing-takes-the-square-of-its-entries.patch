@@ -1,0 +1,48 @@
+diff --git a/src/compose/resolve-block-map.ts b/src/compose/resolve-block-map.ts
+index f750be2..6db3397 100644
+--- a/src/compose/resolve-block-map.ts
++++ b/src/compose/resolve-block-map.ts
+@@ -76,7 +76,7 @@ export function resolveBlockMap(
+     if (ctx.schema.compat) flowIndentCheck(bm.indent, key, onError)
+     ctx.atKey = false
+ 
+-    if (map.has(keyNode))
++    if (map.values.has(ctx.schema.mapKey(keyNode)))
+       onError(keyStart, 'DUPLICATE_KEY', 'Map keys must be unique')
+ 
+     // value properties
+@@ -124,7 +124,7 @@ export function resolveBlockMap(
+           else keyNode.comment = valueProps.comment
+           keyNode.range![2] = valueProps.end
+         }
+-        map.add(keyNode)
++        map.values.set(ctx.schema.mapKey(keyNode), keyNode)
+       } else {
+         const pair = new Pair(keyNode, valueNode)
+         if (ctx.options.keepSourceTokens) pair.srcToken = collItem
+@@ -143,7 +143,7 @@ export function resolveBlockMap(
+         else keyNode.comment = valueProps.comment
+       }
+       if (map instanceof YAMLSet) {
+-        map.add(keyNode)
++        map.values.set(ctx.schema.mapKey(keyNode), keyNode)
+       } else {
+         const pair = new Pair(keyNode)
+         if (ctx.options.keepSourceTokens) pair.srcToken = collItem
+diff --git a/src/compose/resolve-flow-collection.ts b/src/compose/resolve-flow-collection.ts
+index 3ebc173..f0df3ad 100644
+--- a/src/compose/resolve-flow-collection.ts
++++ b/src/compose/resolve-flow-collection.ts
+@@ -195,9 +195,10 @@ export function resolveFlowCollection(
+       if (ctx.options.keepSourceTokens) pair.srcToken = collItem
+       if (isMap) {
+         const map = coll as YAMLMap | YAMLSet
+-        if (map.has(keyNode))
++        if (map.values.has(ctx.schema.mapKey(keyNode)))
+           onError(keyStart, 'DUPLICATE_KEY', 'Map keys must be unique')
+-        if (map instanceof YAMLSet) map.add(keyNode)
++        if (map instanceof YAMLSet)
++          map.values.set(ctx.schema.mapKey(keyNode), keyNode)
+         else map.set(pair)
+       } else {
+         const map = new YAMLMap(ctx.schema)

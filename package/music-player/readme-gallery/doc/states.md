@@ -266,6 +266,10 @@ and `library` is the same screen on the main device.
   views `library` (main device) and `player` (the 360 dp phone,
   the phone in landscape,
   the Fold's inner display and the Fold in tabletop posture).
+  On the phone in landscape,
+  the gallery's short window,
+  the deck is a round button over the list (D162) until it is pressed;
+  view `player` shows that round button with the track playing and view `deck-opened` shows the deck opened from it.
 - The `wrapped` view on the cover display shows the long folder and title sharing two lines.
 - The paused deck,
   whose centre control reads "Play" instead of "Pause" (`TransportDeck.kt`,
@@ -280,12 +284,13 @@ and `library` is the same screen on the main device.
   view `menu`.
 - The folder picker over the track list:
   view `folders`.
-- The first-run pane's three states (`core/FirstRunState.kt`):
+- The first-run states (`core/FirstRunState.kt`):
   the device library with the music permission refused,
   the device library with no audio,
-  and a chosen folder with no audio:
-  view `empty` shows the refused state;
-  the other two are excluded below.
+  and a chosen folder with no audio.
+  The first-run pane (`FirstRunPane.kt`) no longer exists:
+  the app opens into the player and shows the message where the tracks would be (`TrackListPlaceholder.kt`),
+  so the `empty` view is removed and none of the three states has a view.
 
 ### The pages and the Settings list
 
@@ -309,10 +314,15 @@ and `library` is the same screen on the main device.
   which the owner's exclusion of loading indicators covers,
   and the second is a fault,
   which the gallery does not plant for the reason the error messages give.
-- The `settings` view shows templates,
+- The `settings` view shows the notice that the player reads Android's media library,
+  templates,
   playback,
-  Invert theme under Appearance and Licenses under About.
+  Invert theme under Appearance,
+  Memory for track levels under Memory,
+  and Permissions above Licenses under About.
   Android follows the device's text size.
+- The `permissions` view shows the Permissions page on the cover display,
+  with an entry for each permission a person can give or take and its Allowed or Not allowed state (D152).
 - The template editor page,
   which a Settings row opens:
   view `template-none` shows it over loose files.
@@ -360,8 +370,11 @@ View `trash` shows the overlay with its Undo action.
 Both card views are cropped to the card's own rectangle,
 which the platform reports as one accessibility node whose description reads `<track> is playing from <app>`;
 everything else on the shade or the lock screen is the platform's and is not kept.
-The platform chooses the card background.
-Light and dark captures can both show a dark card.
+The platform chooses the card background,
+so the gallery takes one capture per surface,
+in the light scheme,
+which can already show a dark card;
+the two dark-scheme captures were unlinked and are no longer taken.
 
 - The notification shade,
   the lock screen and the status and navigation bars as whole surfaces,

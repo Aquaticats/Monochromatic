@@ -1,29 +1,5 @@
 //! Payload decoding and the bounds-checked cursor for the appended-record file.
 
-/// Import the decision vocabulary decoded from fact records.
-/// What:
-///     `DecisionKind` is the three-way tag for a full short scan,
-///     a probe estimate,
-///     or a full exact scan.
-/// Why:
-///     The stored kind byte maps back to the shared enum.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { DecisionKind } from "../decision";
-/// ```
-use crate::decision::DecisionKind;
-/// Import the cache identity stored beside a measurement.
-/// What:
-///     `CacheIdentity` is the four-part measurement identity decoded from 28 bytes.
-/// Why:
-///     A fact yields the same identity type the private cache uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CacheIdentity } from "../policy";
-/// ```
-use crate::policy::CacheIdentity;
 /// Import the payload bound checked before path allocation.
 /// What:
 ///     `MAX_RECORD_PAYLOAD_BYTES` is the greatest decoded payload and path length.
@@ -64,6 +40,30 @@ use super::types::{
     Record,
     TrackFact,
 };
+/// Import the decision vocabulary decoded from fact records.
+/// What:
+///     `DecisionKind` is the three-way tag for a full short scan,
+///     a probe estimate,
+///     or a full exact scan.
+/// Why:
+///     The stored kind byte maps back to the shared enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DecisionKind } from "../decision";
+/// ```
+use crate::decision::DecisionKind;
+/// Import the cache identity stored beside a measurement.
+/// What:
+///     `CacheIdentity` is the four-part measurement identity decoded from 28 bytes.
+/// Why:
+///     A fact yields the same identity type the private cache uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CacheIdentity } from "../policy";
+/// ```
+use crate::policy::CacheIdentity;
 
 /// What:
 ///     `fn decode_decision_kind(code: u8) -> Option<DecisionKind>` reads the stored kind byte.

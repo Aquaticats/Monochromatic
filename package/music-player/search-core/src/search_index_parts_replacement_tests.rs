@@ -20,6 +20,7 @@ use super::{
     prepare_replace_library,
     prepare_replace_paths,
 };
+use crate::scale_library_tests;
 use crate::search_index::SearchIndex;
 use crate::search_index_batch::prepare_batch;
 use crate::search_index_parts::{
@@ -30,7 +31,6 @@ use crate::search_results::SearchState;
 use crate::search_results::oracle::oracle_search_library;
 use crate::track::Track;
 use crate::track_entries::file_name_of;
-use crate::scale_library_tests;
 
 // What: The desktop feed's batch size, used for the 100-part layout.
 // Why: One of the two app batch sizes the round compares.
@@ -75,13 +75,17 @@ fn generated_names(count: usize) -> Vec<String> {
         if position % 97 == 0 {
             names.push(format!("Root {position:07} {title}.flac"));
         } else if folder == "Café" && position % 2 == 0 {
-            names.push(format!("./Unfiled {position:07}/Album {album:02}/{title}.flac"));
+            names.push(format!(
+                "./Unfiled {position:07}/Album {album:02}/{title}.flac"
+            ));
         } else if folder == "藍月" && position % 2 == 0 {
             names.push(format!("./Unfiled/Dot {position:07} {title}.flac"));
         } else if folder == "Kaleidoscope" && position % 3 == 0 {
             names.push(format!("Unfiled/Real {position:07} {title}.flac"));
         } else {
-            names.push(format!("{folder}/Album {album:02}/{position:07} {title}.flac"));
+            names.push(format!(
+                "{folder}/Album {album:02}/{position:07} {title}.flac"
+            ));
         }
     }
     return names;
@@ -126,7 +130,8 @@ fn fill_parts_in_generation(
         let wanted: usize = sizes[size_index % sizes.len()];
         assert!(wanted > 0, "batch sizes must be positive");
         let end: usize = (position + wanted).min(names.len());
-        let accepted: bool = parts.append(generation, position, prepare_batch(&names[position..end]));
+        let accepted: bool =
+            parts.append(generation, position, prepare_batch(&names[position..end]));
         assert!(
             accepted,
             "append at {position} with generation {generation} and expected count {position} must be accepted"
@@ -240,9 +245,21 @@ fn append_refuses_a_stale_generation_and_leaves_the_library_as_it_was() {
         !parts.append(5, 1, prepare_batch(&stray)),
         "a stale count in the current generation is refused"
     );
-    assert_eq!(parts.generation(), 5, "a refused append keeps the generation");
-    assert_eq!(parts.track_count(), 2, "a refused append keeps the track count");
-    assert_eq!(parts.search("two"), before, "a refused append keeps the search answer");
+    assert_eq!(
+        parts.generation(),
+        5,
+        "a refused append keeps the generation"
+    );
+    assert_eq!(
+        parts.track_count(),
+        2,
+        "a refused append keeps the track count"
+    );
+    assert_eq!(
+        parts.search("two"),
+        before,
+        "a refused append keeps the search answer"
+    );
     assert_eq!(
         parts.search("three"),
         SearchState::NoMatch("three".to_string()),
@@ -275,8 +292,16 @@ fn replace_library_matches_fresh_index_and_oracle_across_part_cuts() {
             parts.replace_library(9, &new_names),
             "{label}: replacing the library publishes"
         );
-        assert_eq!(parts.generation(), 9, "{label}: the new generation is published");
-        assert_eq!(parts.track_count(), new_names.len(), "{label}: the new track count");
+        assert_eq!(
+            parts.generation(),
+            9,
+            "{label}: the new generation is published"
+        );
+        assert_eq!(
+            parts.track_count(),
+            new_names.len(),
+            "{label}: the new track count"
+        );
         for query in GENERATED_QUERIES {
             assert_parts_equal(&parts, &whole_new, &new_tracks, query, label);
         }
@@ -316,7 +341,10 @@ fn a_search_during_replace_library_sees_the_old_or_new_library_whole() {
     let new_whole: SearchIndex = whole_index_of(&new_names);
     let old_state: SearchState = old_whole.search("track");
     let new_state: SearchState = new_whole.search("track");
-    assert_ne!(old_state, new_state, "the two libraries answer the query differently");
+    assert_ne!(
+        old_state, new_state,
+        "the two libraries answer the query differently"
+    );
     let parts: SearchIndexParts = SearchIndexParts::new(1);
     fill_parts(&parts, &old_names, &[300]);
     let (ready_tx, ready_rx) = mpsc::channel::<()>();
@@ -383,7 +411,11 @@ fn clear_publishes_an_empty_library_under_the_generation_given() {
         let parts: SearchIndexParts = SearchIndexParts::new(1);
         fill_parts(&parts, &names, &sizes);
         assert!(parts.clear(77), "{label}: clear publishes");
-        assert_eq!(parts.generation(), 77, "{label}: the generation given is published");
+        assert_eq!(
+            parts.generation(),
+            77,
+            "{label}: the generation given is published"
+        );
         assert_eq!(parts.track_count(), 0, "{label}: no track remains");
         let whole: SearchIndex = SearchIndex::new(77);
         for query in GENERATED_QUERIES {
@@ -416,8 +448,16 @@ fn path_swap_matches_fresh_index_and_oracle_across_part_cuts_and_folder_moves() 
             parts.replace_paths(1, &new_names),
             "{label}: the path swap publishes"
         );
-        assert_eq!(parts.generation(), 1, "{label}: a path swap keeps the generation");
-        assert_eq!(parts.track_count(), new_names.len(), "{label}: a path swap keeps the track count");
+        assert_eq!(
+            parts.generation(),
+            1,
+            "{label}: a path swap keeps the generation"
+        );
+        assert_eq!(
+            parts.track_count(),
+            new_names.len(),
+            "{label}: a path swap keeps the track count"
+        );
         for query in moved_folder_queries() {
             assert_parts_equal(&parts, &whole_new, &new_tracks, &query, label);
         }
@@ -452,7 +492,13 @@ fn path_swap_crossing_part_boundaries_matches_fresh_index_and_oracle() {
             "a swap across part boundaries publishes"
         );
         for query in ["alpha", "beta", "gamma", "a", "b", "c", "d", "e", "flac"] {
-            assert_parts_equal(&parts, &whole_new, &new_tracks, query, "crossing part boundaries");
+            assert_parts_equal(
+                &parts,
+                &whole_new,
+                &new_tracks,
+                query,
+                "crossing part boundaries",
+            );
         }
     }
 }
@@ -491,12 +537,19 @@ fn path_swap_refuses_a_stale_generation_another_count_and_a_changed_title() {
         "a changed title is refused"
     );
     assert_eq!(parts.generation(), 4, "refusals keep the generation");
-    assert_eq!(parts.track_count(), old_names.len(), "refusals keep the track count");
+    assert_eq!(
+        parts.track_count(),
+        old_names.len(),
+        "refusals keep the track count"
+    );
     let after_states: Vec<SearchState> = ["alpha", "unfiled", "moved00", "kal", "qzxjvk"]
         .iter()
         .map(|query| return parts.search(query))
         .collect();
-    assert_eq!(after_states, before_states, "refusals keep every search answer");
+    assert_eq!(
+        after_states, before_states,
+        "refusals keep every search answer"
+    );
     assert!(
         parts.replace_paths(4, &new_names),
         "the valid swap is accepted after the refusals"
@@ -519,7 +572,10 @@ fn path_swap_on_an_empty_library_is_accepted() {
     assert_eq!(parts.track_count(), 0);
     assert_eq!(parts.search("cam"), SearchState::EmptyInventory);
     let one_path: Vec<String> = vec!["A/one.flac".to_string()];
-    assert!(!parts.replace_paths(5, &one_path), "one path for no tracks is refused");
+    assert!(
+        !parts.replace_paths(5, &one_path),
+        "one path for no tracks is refused"
+    );
 }
 
 // What: A swapped part shares its titles and buckets with the part it replaces instead of copying them.
@@ -531,7 +587,10 @@ fn path_swap_shares_titles_and_buckets_with_the_replaced_part() {
     let parts: SearchIndexParts = SearchIndexParts::new(1);
     fill_parts(&parts, &old_names, &[1, 17, 3, 40]);
     let old_snapshot = Arc::clone(&*parts.snapshot.load());
-    assert!(parts.replace_paths(1, &new_names), "the path swap publishes");
+    assert!(
+        parts.replace_paths(1, &new_names),
+        "the path swap publishes"
+    );
     let new_snapshot = Arc::clone(&*parts.snapshot.load());
     assert_eq!(
         new_snapshot.parts.len(),
@@ -634,7 +693,11 @@ fn prepared_write(
 
 // What: Races two writers prepared against one snapshot and asserts exactly one publishes its whole library.
 // Why: Every writer must compare with the snapshot it read, so two simultaneous writers leave one refused.
-fn assert_writer_pair_publishes_one(kind_first: WriterKind, kind_second: WriterKind, label: &str) {
+fn assert_writer_pair_publishes_one(
+    kind_first: WriterKind,
+    kind_second: WriterKind,
+    label: &str,
+) {
     let base_names: Vec<String> = vec![
         "Alpha/a.flac".to_string(),
         "Alpha/b.flac".to_string(),
@@ -695,14 +758,10 @@ fn assert_writer_pair_publishes_one(kind_first: WriterKind, kind_second: WriterK
     );
     let winner_whole: SearchIndex = whole_index_of(winner_names);
     let winner_tracks: Vec<Track> = tracks_of(winner_names);
-    for query in ["alpha", "beta", "gamma", "appended", "replaced", "swapped", "track", "a"] {
-        assert_parts_equal(
-            &parts,
-            &winner_whole,
-            &winner_tracks,
-            query,
-            label,
-        );
+    for query in [
+        "alpha", "beta", "gamma", "appended", "replaced", "swapped", "track", "a",
+    ] {
+        assert_parts_equal(&parts, &winner_whole, &winner_tracks, query, label);
     }
 }
 
@@ -853,7 +912,11 @@ fn path_swap_against_whole_index_at_one_million_tracks() {
     for chunk in names.chunks(ANDROID_BATCH) {
         whole.append(prepare_batch(chunk));
     }
-    assert_eq!(whole.track_count(), names.len(), "the whole index holds every name");
+    assert_eq!(
+        whole.track_count(),
+        names.len(),
+        "the whole index holds every name"
+    );
     // Build the parts layouts the round measures: 16 parts and 100 parts.
     let parts16: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     let mut position: usize = 0;
@@ -873,8 +936,16 @@ fn path_swap_against_whole_index_at_one_million_tracks() {
         );
         position += chunk.len();
     }
-    assert_eq!(parts16.track_count(), names.len(), "16 parts holds every name");
-    assert_eq!(parts100.track_count(), names.len(), "100 parts holds every name");
+    assert_eq!(
+        parts16.track_count(),
+        names.len(),
+        "16 parts holds every name"
+    );
+    assert_eq!(
+        parts100.track_count(),
+        names.len(),
+        "100 parts holds every name"
+    );
     let rounds: usize = 6;
     let rotations: [[usize; 3]; 3] = [[0, 1, 2], [2, 0, 1], [1, 2, 0]];
     for round in 0..rounds {
@@ -889,7 +960,10 @@ fn path_swap_against_whole_index_at_one_million_tracks() {
                         .prepare_replacement(target)
                         .expect("the swapped names keep every title");
                     let both_heap: usize = old_heap + replacement.heap_bytes();
-                    assert!(whole.apply_replacement(replacement), "the whole index swap applies");
+                    assert!(
+                        whole.apply_replacement(replacement),
+                        "the whole index swap applies"
+                    );
                     let elapsed: Duration = started.elapsed();
                     let after_heap: usize = whole.heap_bytes();
                     black_box(&whole);
@@ -900,8 +974,13 @@ fn path_swap_against_whole_index_at_one_million_tracks() {
                     );
                 }
                 1 | 2 => {
-                    let parts: &SearchIndexParts = if arm_index == 1 { &parts16 } else { &parts100 };
-                    let label: &str = if arm_index == 1 { "parts16" } else { "parts100" };
+                    let parts: &SearchIndexParts =
+                        if arm_index == 1 { &parts16 } else { &parts100 };
+                    let label: &str = if arm_index == 1 {
+                        "parts16"
+                    } else {
+                        "parts100"
+                    };
                     let started: Instant = Instant::now();
                     let read = Arc::clone(&*parts.snapshot.load());
                     let old_heap: usize = read.heap_bytes();
@@ -930,7 +1009,15 @@ fn path_swap_against_whole_index_at_one_million_tracks() {
     // All three arms end on the same library; compare a few queries once after the timed rounds.
     for query in ["k", "ka", "kal", "Beltekli", "qzxjvk"] {
         let expected: SearchState = whole.search(query);
-        assert_eq!(parts16.search(query), expected, "16 parts matches the whole index for {query:?}");
-        assert_eq!(parts100.search(query), expected, "100 parts matches the whole index for {query:?}");
+        assert_eq!(
+            parts16.search(query),
+            expected,
+            "16 parts matches the whole index for {query:?}"
+        );
+        assert_eq!(
+            parts100.search(query),
+            expected,
+            "100 parts matches the whole index for {query:?}"
+        );
     }
 }

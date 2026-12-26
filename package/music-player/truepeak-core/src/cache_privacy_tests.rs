@@ -178,7 +178,8 @@ fn flac_head(
     let mut info: [u8; 34] = [0_u8; 34];
     info[0..2].copy_from_slice(&4096_u16.to_be_bytes());
     info[2..4].copy_from_slice(&4096_u16.to_be_bytes());
-    let packed: u64 = (44_100_u64 << 44) | (1_u64 << 41) | (15_u64 << 36) | (total_samples & 0xF_FFFF_FFFF);
+    let packed: u64 =
+        (44_100_u64 << 44) | (1_u64 << 41) | (15_u64 << 36) | (total_samples & 0xF_FFFF_FFFF);
     info[10..18].copy_from_slice(&packed.to_be_bytes());
     info[18..34].copy_from_slice(&md5);
     head.extend_from_slice(&info);
@@ -218,9 +219,21 @@ fn synthetic_library(
                 for p in 0..20_u32 {
                     let payload_len = 1500 + track as usize + seed as usize;
                     let fill = (seed * 7 + album * 31 + track * 7 + p) as u8;
-                    f.extend(ogg_page(0, 960 * (i64::from(p) + 1), serial, 2 + p, &vec![fill; payload_len]));
+                    f.extend(ogg_page(
+                        0,
+                        960 * (i64::from(p) + 1),
+                        serial,
+                        2 + p,
+                        &vec![fill; payload_len],
+                    ));
                 }
-                f.extend(ogg_page(4, 960 * 21, serial, 22, &[album as u8, track as u8, seed as u8]));
+                f.extend(ogg_page(
+                    4,
+                    960 * 21,
+                    serial,
+                    22,
+                    &[album as u8, track as u8, seed as u8],
+                ));
                 f
             } else {
                 let mut md5: [u8; 16] = [0_u8; 16];
@@ -320,8 +333,9 @@ fn open_in_library(
         let track = match found_track {
             Some(existing) => existing,
             None => {
-                let (cid, _) = cache_content::content_id(&files[idx], Format::from_name(&view[idx].name))
-                    .expect("content id");
+                let (cid, _) =
+                    cache_content::content_id(&files[idx], Format::from_name(&view[idx].name))
+                        .expect("content id");
                 library.resolve(view, &clusters, idx, cid).expect("resolve")
             }
         };
@@ -376,14 +390,29 @@ fn budget_caps_match_spec() {
     assert_eq!(cache_budget::cap_for(16 << 30), cache_budget::CAP_MAX);
     assert_eq!(cache_budget::cap_for(64 << 30), cache_budget::CAP_MAX);
     let split = cache_budget::split(16 << 20);
-    assert!(split.ids_cache + split.measure_cache + split.locks_cache + split.sort_floor + split.unsaved + split.gain_table <= (16 << 20));
+    assert!(
+        split.ids_cache
+            + split.measure_cache
+            + split.locks_cache
+            + split.sort_floor
+            + split.unsaved
+            + split.gain_table
+            <= (16 << 20)
+    );
 }
 
 #[test]
 fn non_opus_ogg_skips_wasted_tail_reads() {
-    let mut vorbis = ogg_page(2, 0, 77, 0, b"\x01vorbis\x00\x00\x00\x00\x02\x44\xac\x00\x00");
+    let mut vorbis = ogg_page(
+        2,
+        0,
+        77,
+        0,
+        b"\x01vorbis\x00\x00\x00\x00\x02\x44\xac\x00\x00",
+    );
     vorbis.extend(vec![0x55_u8; 200_000]);
-    let (_, reads) = cache_content::content_id(&MemFile(vorbis), Format::Opus).expect("content id succeeds");
+    let (_, reads) =
+        cache_content::content_id(&MemFile(vorbis), Format::Opus).expect("content id succeeds");
     // 1 head read checking OpusHead, then 2 raw reads (head + tail). Zero wasted Opus tail reads.
     assert_eq!(reads, 3);
 }
@@ -394,7 +423,8 @@ fn opus_and_flac_content_ids_survive_tag_edits() {
     flac_a.extend(vec![1_u8; 100_000]);
     let mut flac_b = flac_head([9; 16], 1_000_000);
     flac_b.extend(vec![2_u8; 150_000]);
-    let (id_a, reads_a) = cache_content::content_id(&MemFile(flac_a), Format::Flac).expect("flac a");
+    let (id_a, reads_a) =
+        cache_content::content_id(&MemFile(flac_a), Format::Flac).expect("flac a");
     let (id_b, _) = cache_content::content_id(&MemFile(flac_b), Format::Flac).expect("flac b");
     assert_eq!(reads_a, 1);
     assert_eq!(id_a, id_b);
@@ -475,22 +505,17 @@ fn store_saves_merges_spills_and_handles_equal_ids() {
         return (id, t);
     });
     store
-        .batch_until(
-            0,
-            &mut iter,
-            &mut |_, _| return false,
-            &mut |tag, recs| {
-                let matched = recs.iter().any(|raw| {
-                    let stored = u64::from_le_bytes([
-                        raw[8], raw[9], raw[10], raw[11], raw[12], raw[13], raw[14], raw[15],
-                    ]);
-                    return stored == tag;
-                });
-                if matched {
-                    found[tag as usize] = true;
-                }
-            },
-        )
+        .batch_until(0, &mut iter, &mut |_, _| return false, &mut |tag, recs| {
+            let matched = recs.iter().any(|raw| {
+                let stored = u64::from_le_bytes([
+                    raw[8], raw[9], raw[10], raw[11], raw[12], raw[13], raw[14], raw[15],
+                ]);
+                return stored == tag;
+            });
+            if matched {
+                found[tag as usize] = true;
+            }
+        })
         .expect("batch ok");
     assert!(found.iter().all(|ok| return *ok));
     assert!(store.stats.temp_bytes > 0);
@@ -549,7 +574,9 @@ fn a_wide_page_prefetches_only_the_folders_on_screen() {
     // ```
     for index in 0..view.len() {
         let content: u128 = (index + 1) as u128;
-        cache.resolve(&view, &clusters, index, content).expect("row resolves");
+        cache
+            .resolve(&view, &clusters, index, content)
+            .expect("row resolves");
         cache.put_measurement(
             &view,
             &clusters,
@@ -571,7 +598,8 @@ fn a_wide_page_prefetches_only_the_folders_on_screen() {
     // cold.setReadSize(512 << 10);
     // const [found, wholePage] = cold.lookupWithFit(view.slice(0, 20), clusters.slice(0, 20));
     // ```
-    let mut cold = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("cold cache opens");
+    let mut cold =
+        Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("cold cache opens");
     cold.unlock(&view, Some(Some(secret)), &mut |_| return None)
         .expect("cold cache unlocks");
     cold.set_read_size(512 << 10);
@@ -589,7 +617,9 @@ fn a_wide_page_prefetches_only_the_folders_on_screen() {
     // assert.equal(wholePage, false);
     // ```
     assert!(
-        found.iter().all(|item| return item.is_some_and(|track| return track.measured.is_some())),
+        found
+            .iter()
+            .all(|item| return item.is_some_and(|track| return track.measured.is_some())),
         "every screen row was measured"
     );
     assert!(!whole_page, "the wide page did not fit one read");
@@ -638,7 +668,9 @@ fn prefetch_range_reads_largest_segment_not_tiny_last_hit() {
     // Set last_hit to the tiny segment via a point lookup.
     let mut out: Vec<Vec<u8>> = Vec::new();
     store
-        .get_until(0, prefix + 999, &mut out, &mut |recs| return !recs.is_empty())
+        .get_until(0, prefix + 999, &mut out, &mut |recs| {
+            return !recs.is_empty();
+        })
         .expect("point lookup ok");
     assert_eq!(out.len(), 1);
     store.drop_cache();
@@ -649,7 +681,10 @@ fn prefetch_range_reads_largest_segment_not_tiny_last_hit() {
     assert!(!too_wide);
     let read_delta = store.stats.read_bytes - before_bytes;
     // Must have read the large 500-row segment (~23 KB), not stopped after the 1-row segment (~63 B).
-    assert!(read_delta > 10_000, "expected large segment read, got {read_delta} bytes");
+    assert!(
+        read_delta > 10_000,
+        "expected large segment read, got {read_delta} bytes"
+    );
 }
 
 #[test]
@@ -664,7 +699,9 @@ fn unchanged_reopen_writes_zero_bytes_and_fat_shift_opens() {
     let mut cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open");
     let opened = cache
         .unlock(&view, None, &mut |idx| {
-            return cache_content::content_id(&files[idx], Format::Opus).ok().map(|pair| return pair.0);
+            return cache_content::content_id(&files[idx], Format::Opus)
+                .ok()
+                .map(|pair| return pair.0);
         })
         .expect("unlock");
     assert_eq!(opened, Opened::New);
@@ -673,9 +710,17 @@ fn unchanged_reopen_writes_zero_bytes_and_fat_shift_opens() {
     let fresh: Vec<bool> = lookup.iter().map(|t| return t.is_none()).collect();
     let mut contents: Vec<Option<u128>> = vec![None; view.len()];
     for idx in 0..view.len() {
-        let (cid, _) = cache_content::content_id(&files[idx], Format::from_name(&view[idx].name)).expect("cid");
+        let (cid, _) = cache_content::content_id(&files[idx], Format::from_name(&view[idx].name))
+            .expect("cid");
         cache.resolve(&view, &clusters, idx, cid).expect("resolve");
-        cache.put_measurement(&view, &clusters, idx, cid, decision_sample(DecisionKind::FullScanExact, 0.8), 0);
+        cache.put_measurement(
+            &view,
+            &clusters,
+            idx,
+            cid,
+            decision_sample(DecisionKind::FullScanExact, 0.8),
+            0,
+        );
         contents[idx] = Some(cid);
     }
     cache.save().expect("save");
@@ -689,11 +734,19 @@ fn unchanged_reopen_writes_zero_bytes_and_fat_shift_opens() {
         item.mtime_ns += 3_600_000_000_000;
         item.btime_ns = item.btime_ns.map(|b| return b + 3_600_000_000_000);
     }
-    let reopened_state = reopened.unlock(&shifted, None, &mut |_| return None).expect("unlock shifted");
+    let reopened_state = reopened
+        .unlock(&shifted, None, &mut |_| return None)
+        .expect("unlock shifted");
     assert_eq!(reopened_state, Opened::TimeLock);
     let shifted_clusters = reopened.clusters(&shifted);
-    let shifted_lookup = reopened.lookup(&shifted, &shifted_clusters).expect("lookup shifted");
-    assert!(shifted_lookup.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
+    let shifted_lookup = reopened
+        .lookup(&shifted, &shifted_clusters)
+        .expect("lookup shifted");
+    assert!(
+        shifted_lookup
+            .iter()
+            .all(|item| return item.is_some_and(|t| return t.measured.is_some()))
+    );
     reopened.save().expect("save empty");
     assert_eq!(tree_state(scratch.path()), before);
 }
@@ -708,7 +761,9 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     let mut lib1 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib1");
     let u1 = lib1
         .unlock(&a_view, Answer::Unreachable, &mut |idx| {
-            return cache_content::content_id(&a_files[idx], Format::Opus).ok().map(|p| return p.0);
+            return cache_content::content_id(&a_files[idx], Format::Opus)
+                .ok()
+                .map(|p| return p.0);
         })
         .expect("u1");
     assert_eq!(u1.opened, Opened::New);
@@ -716,15 +771,29 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     let fresh1: Vec<bool> = found1.iter().map(|t| return t.is_none()).collect();
     let mut c1: Vec<Option<u128>> = vec![None; a_view.len()];
     for idx in 0..a_view.len() {
-        let (cid, _) = cache_content::content_id(&a_files[idx], Format::from_name(&a_view[idx].name)).expect("cid");
+        let (cid, _) =
+            cache_content::content_id(&a_files[idx], Format::from_name(&a_view[idx].name))
+                .expect("cid");
         lib1.resolve(&a_view, &cl1, idx, cid).expect("resolve");
-        lib1.put_measurement(&a_view, &cl1, idx, cid, decision_sample(DecisionKind::FullScanExact, 0.75), 0);
+        lib1.put_measurement(
+            &a_view,
+            &cl1,
+            idx,
+            cid,
+            decision_sample(DecisionKind::FullScanExact, 0.75),
+            0,
+        );
         c1[idx] = Some(cid);
     }
     lib1.save().expect("save1");
     lib1.relock(&a_view, &fresh1, &c1).expect("relock1");
-    let sealed = lib1.seal_session_selected(b"Album 0/00 Track 1.opus").expect("seal");
-    assert_eq!(lib1.open_session_selected(&sealed).as_deref(), Some(b"Album 0/00 Track 1.opus".as_slice()));
+    let sealed = lib1
+        .seal_session_selected(b"Album 0/00 Track 1.opus")
+        .expect("seal");
+    assert_eq!(
+        lib1.open_session_selected(&sealed).as_deref(),
+        Some(b"Album 0/00 Track 1.opus".as_slice())
+    );
     drop(lib1);
     let first_generation = generation_names(scratch.path())[0].clone();
     let old_first_generation_tree = tree_state(&scratch.path().join(&first_generation));
@@ -733,7 +802,9 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     let mut lib2 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib2");
     let u2 = lib2
         .unlock(&b_view, Answer::Unreachable, &mut |idx| {
-            return cache_content::content_id(&b_files[idx], Format::Opus).ok().map(|p| return p.0);
+            return cache_content::content_id(&b_files[idx], Format::Opus)
+                .ok()
+                .map(|p| return p.0);
         })
         .expect("u2");
     assert_eq!(u2.opened, Opened::New);
@@ -742,25 +813,49 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     let fresh2: Vec<bool> = found2.iter().map(|t| return t.is_none()).collect();
     let mut c2: Vec<Option<u128>> = vec![None; b_view.len()];
     for idx in 0..b_view.len() {
-        let (cid, _) = cache_content::content_id(&b_files[idx], Format::from_name(&b_view[idx].name)).expect("cid");
+        let (cid, _) =
+            cache_content::content_id(&b_files[idx], Format::from_name(&b_view[idx].name))
+                .expect("cid");
         lib2.resolve(&b_view, &cl2, idx, cid).expect("resolve");
-        lib2.put_measurement(&b_view, &cl2, idx, cid, decision_sample(DecisionKind::FullScanExact, 0.65), 0);
+        lib2.put_measurement(
+            &b_view,
+            &cl2,
+            idx,
+            cid,
+            decision_sample(DecisionKind::FullScanExact, 0.65),
+            0,
+        );
         c2[idx] = Some(cid);
     }
     lib2.save().expect("save2");
     lib2.relock(&b_view, &fresh2, &c2).expect("relock2");
     drop(lib2);
-    assert_eq!(generation_names(scratch.path()).len(), 2, "new generation beside the old one");
-    assert_eq!(tree_state(&scratch.path().join(&first_generation)), old_first_generation_tree);
+    assert_eq!(
+        generation_names(scratch.path()).len(),
+        2,
+        "new generation beside the old one"
+    );
+    assert_eq!(
+        tree_state(&scratch.path().join(&first_generation)),
+        old_first_generation_tree
+    );
 
     // Third launch opens both via time locks (b opens gen 2, a opens gen 1), chains them, and copies folder A rows into gen 2.
     let mut lib3 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib3");
-    let u3_b = lib3.unlock(&b_view, Answer::Unreachable, &mut |_| return None).expect("u3 b");
+    let u3_b = lib3
+        .unlock(&b_view, Answer::Unreachable, &mut |_| return None)
+        .expect("u3 b");
     assert_eq!(u3_b.opened, Opened::TimeLock);
-    let u3_a = lib3.unlock(&a_view, Answer::Unreachable, &mut |_| return None).expect("u3 a");
+    let u3_a = lib3
+        .unlock(&a_view, Answer::Unreachable, &mut |_| return None)
+        .expect("u3 a");
     assert!(u3_a.previous_open);
     let (res_a, _) = lib3.lookup_page(&a_view).expect("lookup a");
-    assert!(res_a.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
+    assert!(
+        res_a
+            .iter()
+            .all(|item| return item.is_some_and(|t| return t.measured.is_some()))
+    );
     assert_eq!(lib3.copied, a_view.len() as u64);
     assert!(lib3.open_session_selected(&sealed).is_some());
     assert!(lib3.opaque_ref(XxHash3_128::oneshot(b"track")).is_some());
@@ -769,10 +864,16 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
 
     // Fourth launch opens gen 2 via b_view, follows chain to gen 1, and finds A already copied into gen 2.
     let mut lib4 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib4");
-    let u4 = lib4.unlock(&b_view, Answer::Unreachable, &mut |_| return None).expect("u4");
+    let u4 = lib4
+        .unlock(&b_view, Answer::Unreachable, &mut |_| return None)
+        .expect("u4");
     assert!(u4.previous_open);
     let (res_a4, _) = lib4.lookup_page(&a_view).expect("lookup a4");
-    assert!(res_a4.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
+    assert!(
+        res_a4
+            .iter()
+            .all(|item| return item.is_some_and(|t| return t.measured.is_some()))
+    );
     assert_eq!(lib4.copied, 0);
 }
 
@@ -799,17 +900,23 @@ fn android_media_library_then_folder_picker_and_back() {
         })
         .collect();
 
-    let mut media_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open media");
-    let opened = media_cache.unlock(&media, None, &mut |_| return None).expect("unlock media");
+    let mut media_cache =
+        Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open media");
+    let opened = media_cache
+        .unlock(&media, None, &mut |_| return None)
+        .expect("unlock media");
     assert_eq!(opened, Opened::New);
     let secret = media_cache.secret().expect("media secret");
     let media_clusters = media_cache.clusters(&media);
-    let found = media_cache.lookup(&media, &media_clusters).expect("lookup media");
+    let found = media_cache
+        .lookup(&media, &media_clusters)
+        .expect("lookup media");
     let mut contents: Vec<Option<u128>> = vec![None; media.len()];
     for (idx, track) in found.into_iter().enumerate() {
         assert!(track.is_none());
         let (content, _) =
-            cache_content::content_id(&files[idx], Format::from_name(&media[idx].name)).expect("media cid");
+            cache_content::content_id(&files[idx], Format::from_name(&media[idx].name))
+                .expect("media cid");
         media_cache
             .resolve(&media, &media_clusters, idx, content)
             .expect("resolve media");
@@ -832,7 +939,8 @@ fn android_media_library_then_folder_picker_and_back() {
         .expect("relock media");
     drop(media_cache);
 
-    let mut picker_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open picker");
+    let mut picker_cache =
+        Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open picker");
     let picker_opened = picker_cache
         .unlock(&picker, Some(Some(secret)), &mut |_| return None)
         .expect("unlock picker");
@@ -842,7 +950,9 @@ fn android_media_library_then_folder_picker_and_back() {
         "the media library's locks use whole seconds, so the keystore opens the picker view"
     );
     let picker_clusters = picker_cache.clusters(&picker);
-    let picker_found = picker_cache.lookup(&picker, &picker_clusters).expect("lookup picker");
+    let picker_found = picker_cache
+        .lookup(&picker, &picker_clusters)
+        .expect("lookup picker");
     let mut picker_contents: Vec<Option<u128>> = vec![None; picker.len()];
     let mut picker_measured = 0;
     for (idx, picker_track) in picker_found.into_iter().enumerate() {
@@ -861,7 +971,11 @@ fn android_media_library_then_folder_picker_and_back() {
             picker_measured += 1;
         }
     }
-    assert_eq!(picker_measured, media.len() / 2, "only the unmeasured half is measured");
+    assert_eq!(
+        picker_measured,
+        media.len() / 2,
+        "only the unmeasured half is measured"
+    );
     picker_cache.save().expect("save picker");
     let picker_fresh: Vec<bool> = vec![false; picker.len()];
     picker_cache
@@ -869,18 +983,19 @@ fn android_media_library_then_folder_picker_and_back() {
         .expect("relock picker");
     drop(picker_cache);
 
-    let mut back_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open back");
+    let mut back_cache =
+        Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open back");
     let back_opened = back_cache
         .unlock(&media, None, &mut |_| return None)
         .expect("unlock back");
     assert_eq!(back_opened, Opened::TimeLock);
     let back_clusters = back_cache.clusters(&media);
-    let back_found = back_cache.lookup(&media, &back_clusters).expect("lookup back");
-    assert!(
-        back_found
-            .iter()
-            .all(|track| return track.is_some_and(|found_track| return found_track.measured.is_some()))
-    );
+    let back_found = back_cache
+        .lookup(&media, &back_clusters)
+        .expect("lookup back");
+    assert!(back_found.iter().all(|track| {
+        return track.is_some_and(|found_track| return found_track.measured.is_some());
+    }));
 }
 
 /// A keystore answer holding another secret is never used on an existing store.
@@ -914,7 +1029,8 @@ fn keystore_item_holding_another_secret_is_never_used() {
     let first_name = generation_names(root)[0].clone();
     let old_tree = tree_state(&root.join(&first_name));
     let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
-    let (u2, _measured2) = open_in_library(&mut lib2, &moved_view, &moved_files, Answer::Opened(other));
+    let (u2, _measured2) =
+        open_in_library(&mut lib2, &moved_view, &moved_files, Answer::Opened(other));
     assert_eq!(u2.opened, Opened::New);
     assert_eq!(tree_state(&root.join(&first_name)), old_tree);
     let k2 = u2.reseal.expect("second secret to reseal");
@@ -954,7 +1070,11 @@ fn keyring_waiting_on_the_person_starts_nothing_and_deletes_nothing() {
     let (u2, measured2) = open_in_library(&mut lib2, &moved_view, &moved_files, Answer::NeedsYou);
     assert_eq!(u2.opened, Opened::Waiting);
     assert_eq!(measured2, 0);
-    assert_eq!(tree_state(root), before, "nothing written, nothing deleted, no new generation");
+    assert_eq!(
+        tree_state(root),
+        before,
+        "nothing written, nothing deleted, no new generation"
+    );
 }
 
 /// A lost keystore item with a lock that opens the store needs only a reseal.
@@ -983,7 +1103,10 @@ fn lost_keystore_item_with_a_lock_that_opens_needs_only_a_reseal() {
 
     let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
     let (u2, measured2) = open_in_library(&mut lib2, &a_view, &a_files, Answer::Lost);
-    assert_eq!((u2.opened, measured2, u2.reseal), (Opened::TimeLock, 0, Some(k)));
+    assert_eq!(
+        (u2.opened, measured2, u2.reseal),
+        (Opened::TimeLock, 0, Some(k))
+    );
     assert_eq!(generation_names(root).len(), 1);
     drop(lib2);
 
@@ -1022,7 +1145,10 @@ fn keystore_coming_back_with_the_previous_secret_opens_the_previous_store() {
 
     let mut lib3 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib3");
     let (u3, _measured3) = open_in_library(&mut lib3, &b_view, &b_files, Answer::Opened(k1));
-    assert_eq!((u3.opened, u3.previous_open, u3.reseal), (Opened::TimeLock, true, Some(k2)));
+    assert_eq!(
+        (u3.opened, u3.previous_open, u3.reseal),
+        (Opened::TimeLock, true, Some(k2))
+    );
 }
 
 /// At most two cache generations are retained.
@@ -1044,11 +1170,16 @@ fn at_most_two_generations() {
     for seed in 1..=4_u32 {
         let (view, files) = synthetic_library(seed, 0, true);
         let mut library = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("library");
-        let (unlocked, _measured) = open_in_library(&mut library, &view, &files, Answer::Unreachable);
+        let (unlocked, _measured) =
+            open_in_library(&mut library, &view, &files, Answer::Unreachable);
         assert_eq!(unlocked.opened, Opened::New);
         drop(library);
     }
-    assert_eq!(generation_names(root).len(), 2, "the oldest goes when a third would start");
+    assert_eq!(
+        generation_names(root).len(),
+        2,
+        "the oldest goes when a third would start"
+    );
 }
 
 /// Build one listed-file record for the pass-through comparison test.
@@ -1067,7 +1198,10 @@ fn listed_row(
     name: &str,
 ) -> Listed {
     return Listed {
-        folder: folder.iter().map(|part| return (*part).to_string()).collect(),
+        folder: folder
+            .iter()
+            .map(|part| return (*part).to_string())
+            .collect(),
         name: name.to_string(),
         size: 1,
         mtime_ns: 1,
@@ -1101,7 +1235,10 @@ fn pass_through_folder_matches_full_build_skips() {
     let all_groups = crate::cache_flow::groups(&view);
     let skipped = crate::cache_flow::pass_through(&view, &all_groups);
     for (folder, indices) in &all_groups {
-        let files: Vec<Listed> = indices.iter().map(|idx| return view[*idx].clone()).collect();
+        let files: Vec<Listed> = indices
+            .iter()
+            .map(|idx| return view[*idx].clone())
+            .collect();
         assert_eq!(
             crate::cache_flow::pass_through_folder(folder, &files),
             skipped.contains(folder),
@@ -1163,7 +1300,11 @@ fn listing_locks_open_a_folder_and_after_listing_skips_time_locks() {
         Opened::New,
         "the after-listing fallback did not retry the time locks"
     );
-    assert_eq!(lib3.generations(), 2, "a new generation sits beside the old store");
+    assert_eq!(
+        lib3.generations(),
+        2,
+        "a new generation sits beside the old store"
+    );
 }
 
 /// What:
@@ -1217,7 +1358,8 @@ fn seeded_cache(
     let clusters: Vec<u64> = seed.clusters(&view);
     for idx in 0..view.len() {
         let content: u128 = (idx as u128) + 1;
-        seed.resolve(&view, &clusters, idx, content).expect("row resolves");
+        seed.resolve(&view, &clusters, idx, content)
+            .expect("row resolves");
         seed.put_measurement(
             &view,
             &clusters,
@@ -1254,7 +1396,9 @@ fn preload_holds_every_stat_record_with_no_later_reads() {
     let outcome = cache.preload().expect("preload succeeds");
     assert_eq!(outcome, PreloadOutcome::AllHeld);
     let reads_after_preload = cache.store_reads();
-    let (found, _whole) = cache.lookup_with_fit(&view, &clusters).expect("lookup succeeds");
+    let (found, _whole) = cache
+        .lookup_with_fit(&view, &clusters)
+        .expect("lookup succeeds");
     assert!(
         found
             .iter()
@@ -1512,13 +1656,22 @@ fn second_preload_after_save_reads_only_the_new_part() {
     assert_eq!(outcome, PreloadOutcome::AllHeld);
     let delta_calls = store.stats.read_calls - old_calls;
     let delta_bytes = store.stats.read_bytes - old_bytes;
-    assert_eq!(delta_calls, 1, "second preload reads only the new segment file");
+    assert_eq!(
+        delta_calls, 1,
+        "second preload reads only the new segment file"
+    );
     assert!(
         delta_bytes >= (10 * rec_len) as u64,
         "the new records were read"
     );
-    assert!(delta_bytes < old_bytes, "the old records were not read again");
-    assert!(store.held_bytes() > held_old, "new chunks joined old chunks");
+    assert!(
+        delta_bytes < old_bytes,
+        "the old records were not read again"
+    );
+    assert!(
+        store.held_bytes() > held_old,
+        "new chunks joined old chunks"
+    );
     let reads_before = store.stats.read_calls;
     let mut out_new: Vec<Vec<u8>> = Vec::new();
     store
@@ -1599,8 +1752,14 @@ fn preload_after_merge_frees_gone_chunks_and_holds_the_merged_part() {
         rec.resize(rec_len, 0xAB);
         tiny_b.extend(rec);
     }
-    store.save(&[tiny_b]).expect("second tiny segment saves and merges");
-    assert_eq!(store.segments(), 2, "the big segment survived the tiny-tier merge");
+    store
+        .save(&[tiny_b])
+        .expect("second tiny segment saves and merges");
+    assert_eq!(
+        store.segments(),
+        2,
+        "the big segment survived the tiny-tier merge"
+    );
     assert_eq!(
         store.held_bytes(),
         held_big,
@@ -1614,7 +1773,10 @@ fn preload_after_merge_frees_gone_chunks_and_holds_the_merged_part() {
     );
     let delta_calls = store.stats.read_calls - calls_after_merge;
     let delta_bytes = store.stats.read_bytes - bytes_after_merge;
-    assert_eq!(delta_calls, 1, "second preload reads only the merged tiny segment");
+    assert_eq!(
+        delta_calls, 1,
+        "second preload reads only the merged tiny segment"
+    );
     assert!(
         delta_bytes >= (20 * rec_len) as u64,
         "the merged tiny records were read"
@@ -1628,7 +1790,9 @@ fn preload_after_merge_frees_gone_chunks_and_holds_the_merged_part() {
     assert_eq!(out_big.len(), 1);
     let mut out_merged: Vec<Vec<u8>> = Vec::new();
     store
-        .get_until(0, 1015, &mut out_merged, &mut |recs| return !recs.is_empty())
+        .get_until(0, 1015, &mut out_merged, &mut |recs| {
+            return !recs.is_empty();
+        })
         .expect("merged record lookup ok");
     assert_eq!(out_merged.len(), 1);
     assert_eq!(
@@ -1684,13 +1848,16 @@ fn preload_slices_are_bounded_by_the_read_size_with_lookups_between() {
     assert_eq!(outcome, PreloadOutcome::AllHeld);
     assert!(calls > 2, "the fixture needed several slices");
     let before_final = cache.store_reads();
-    let (all, _) = cache.lookup_with_fit(&view, &clusters).expect("final lookup ok");
+    let (all, _) = cache
+        .lookup_with_fit(&view, &clusters)
+        .expect("final lookup ok");
     assert!(
         all.iter()
             .all(|item| return item.is_some_and(|track| return track.measured.is_some()))
     );
     assert_eq!(
-        cache.store_reads(), before_final,
+        cache.store_reads(),
+        before_final,
         "held records read no file"
     );
 }
@@ -1710,8 +1877,8 @@ fn preload_slices_are_bounded_by_the_read_size_with_lookups_between() {
 #[test]
 fn preload_answers_all_held_on_an_empty_store_and_locked_on_a_locked_cache() {
     let locked_scratch = ScratchDir::new("preload-locked");
-    let mut locked = Cache::open(locked_scratch.path(), TEST_ID, 16 << 20, 4 << 20)
-        .expect("locked cache opens");
+    let mut locked =
+        Cache::open(locked_scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("locked cache opens");
     assert_eq!(
         locked.preload().expect("locked preload ok"),
         PreloadOutcome::Locked
@@ -1719,8 +1886,8 @@ fn preload_answers_all_held_on_an_empty_store_and_locked_on_a_locked_cache() {
     assert_eq!(locked.store_reads(), (0, 0, 0));
     let empty_scratch = ScratchDir::new("preload-empty");
     let secret: Key = [0x44_u8; 32];
-    let mut empty = Cache::open(empty_scratch.path(), TEST_ID, 16 << 20, 4 << 20)
-        .expect("empty cache opens");
+    let mut empty =
+        Cache::open(empty_scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("empty cache opens");
     empty
         .unlock(&[], Some(Some(secret)), &mut |_| return None)
         .expect("empty cache unlocks");
@@ -1780,5 +1947,9 @@ fn opening_deletes_other_identity_measure_directories() {
         .flatten()
         .map(|entry| return entry.file_name().to_string_lossy().to_string())
         .collect();
-    assert_eq!(names, vec![mine], "only the current identity directory remains");
+    assert_eq!(
+        names,
+        vec![mine],
+        "only the current identity directory remains"
+    );
 }

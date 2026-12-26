@@ -5,31 +5,39 @@
 
 /// Import the actor state and its view payload types from the parent module.
 use super::*;
-/// Import the owned file type used by the test's local opener.
-use std::fs::File;
 /// Import the filesystem helpers that write synthetic Opus files into the scratch folder.
 use std::fs;
+/// Import the owned file type used by the test's local opener.
+use std::fs::File;
 /// Import path types for the scratch folder and synthetic files.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import shared ownership for the test opener.
+use std::sync::Arc;
 /// Import atomic counting for how many files the Opus unlock read.
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-/// Import shared ownership for the test opener.
-use std::sync::Arc;
 
+/// Import the actor construction identity and view opener trait.
+use crate::service_run::android_identity;
+use crate::service_views::{
+    FileOpener,
+    SharedFileOpener,
+    ViewPayload,
+};
 /// Import the shared cache's content-ID,
 /// file reader,
 /// and lock constants.
 use truepeak_core::{
     ContentFormat,
     FileReadAt,
-    PrivacyCacheListed,
     PrivacyCacheLibrary,
+    PrivacyCacheListed,
+    cache_flow::Opened,
     cache_locks::{
         EXTRA,
         K,
@@ -37,15 +45,7 @@ use truepeak_core::{
         L_SUB,
         OPUS_TRY_LOCKS,
     },
-    cache_flow::Opened,
     content_id,
-};
-/// Import the actor construction identity and view opener trait.
-use crate::service_run::android_identity;
-use crate::service_views::{
-    FileOpener,
-    SharedFileOpener,
-    ViewPayload,
 };
 
 /// Number of synthetic tracks in the one-album test view.
@@ -208,7 +208,13 @@ fn opus_bytes(track: u32) -> Vec<u8> {
     bytes.extend(ogg_page(0, 0, serial, 1, b"OpusTags"));
     for page in 0..4_u32 {
         let payload: Vec<u8> = vec![(track * 11 + page) as u8; 1500 + track as usize];
-        bytes.extend(ogg_page(0, 960 * (i64::from(page) + 1), serial, 2 + page, &payload));
+        bytes.extend(ogg_page(
+            0,
+            960 * (i64::from(page) + 1),
+            serial,
+            2 + page,
+            &payload,
+        ));
     }
     bytes.extend(ogg_page(4, 960 * 5, serial, 6, &[track as u8, 7]));
     return bytes;
@@ -485,8 +491,12 @@ fn prepare_large_store(
         // ```ts
         // const album = buildAlbum(scratch.path(), name, perFolder, folder * perFolder);
         // ```
-        let (mut album_listed, mut album_uris) =
-            build_album(scratch.path(), &name, per_folder, (folder * per_folder) as u32);
+        let (mut album_listed, mut album_uris) = build_album(
+            scratch.path(),
+            &name,
+            per_folder,
+            (folder * per_folder) as u32,
+        );
         view.append(&mut album_listed);
         uris.append(&mut album_uris);
     }
@@ -759,13 +769,12 @@ fn a_rescan_with_three_new_files_opens_at_most_those_three() {
     // ```ts
     // const [newListed, newUris] = buildAlbum(scratch.path(), 'New Album', NEW_TRACKS, LARGE_FOLDERS * LARGE_TRACKS_PER_FOLDER);
     // ```
-    let (new_listed, new_uris) =
-        build_album(
-            scratch.path(),
-            "New Album",
-            NEW_TRACKS,
-            (LARGE_FOLDERS * LARGE_TRACKS_PER_FOLDER) as u32,
-        );
+    let (new_listed, new_uris) = build_album(
+        scratch.path(),
+        "New Album",
+        NEW_TRACKS,
+        (LARGE_FOLDERS * LARGE_TRACKS_PER_FOLDER) as u32,
+    );
     // What:     Join the cached rows and the three new rows into the rescanned view.
     // Why:      Android registers the whole rescan as one unit view.
     //
@@ -830,7 +839,11 @@ fn a_rescan_with_three_new_files_opens_at_most_those_three() {
     // ```ts
     // measureView(actor, newListed, newUris); actor.flush(); actor.finishView(UNIT);
     // ```
-    measure_view(&mut actor, &rescan_view[view.len()..], &rescan_uris[uris.len()..]);
+    measure_view(
+        &mut actor,
+        &rescan_view[view.len()..],
+        &rescan_uris[uris.len()..],
+    );
     actor.flush();
     let _ = actor.finish_view(UNIT);
     // What:     Check that measuring the new files opened no music file through the view opener either.
@@ -977,7 +990,10 @@ fn an_opus_lock_fallback_gives_up_after_a_small_sample() {
     // ```
     let bound = OPUS_TRY_LOCKS * LOCK_CANDIDATES;
     let opened = opener.opens.load(Ordering::SeqCst);
-    assert!(opened > 0, "the fallback read candidate files before giving up");
+    assert!(
+        opened > 0,
+        "the fallback read candidate files before giving up"
+    );
     assert!(
         opened <= bound,
         "a giving-up Opus lock fallback opens at most the capped sample of files"
@@ -1058,8 +1074,12 @@ fn a_rescan_takes_cached_contents_from_records_for_the_locks() {
     // ```ts
     // const [newListed, newUris] = buildAlbum(scratch.path(), 'New Album', 1, CANDIDATE_ALBUM_TRACKS);
     // ```
-    let (new_listed, new_uris) =
-        build_album(scratch.path(), "New Album", 1, CANDIDATE_ALBUM_TRACKS as u32);
+    let (new_listed, new_uris) = build_album(
+        scratch.path(),
+        "New Album",
+        1,
+        CANDIDATE_ALBUM_TRACKS as u32,
+    );
     // What:     Join the cached rows and the one new row into the rescanned view.
     // Why:      The rescan renews root locks with the cached members' contents known.
     //

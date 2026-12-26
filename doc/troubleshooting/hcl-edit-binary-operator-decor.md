@@ -26,9 +26,14 @@ where the earlier research had already recorded the joined `&&` condition
 (`doc/planning/monorepo-manager-route-research/stack-declarative-config.md`,
 "HCL in Rust") without a cause.
 
-Status 2026-09-17:
-unchanged at upstream `HEAD` `f7b17594f8d738343508f87dc9a24018e7fbeb8d` (2026-09-06),
-reproduced there and in the published crate `hcl-edit` 0.9.7.
+**Fixed in `hcl-edit` 0.10.1**,
+released on 2026-12-04,
+by [martinohmann/hcl-rs#588](https://github.com/martinohmann/hcl-rs/pull/588).
+The maintainer found it independently,
+and the change is the one call this page had prototyped.
+Checked on 2026-12-25:
+the cases of this page come back unchanged from 0.10.1 and from `main` at `36c6e81`.
+The rest of this page describes 0.9.7.
 
 ## Symptom
 
@@ -273,6 +278,9 @@ the meow configuration draft written for this research hits it on two of its exp
 
 ## Verified workarounds
 
+- Use `hcl-edit` 0.10.1 or later.
+  Tradeoff:
+  indented heredocs still lose text there ([that fault](hcl-edit-heredoc-dedent.md)).
 - Compare before writing.
    Parse,
   print,
@@ -415,79 +423,8 @@ both runs in the bounded container:
    with no failures.
 - The five-case harness in section `Prototype fix and verification` reported `identical=true` for all five cases after the change.
 
-### Draft issue
+### Nothing to post
 
-~~~md
-Title: [bug]: comments and newlines around binary operators are lost on round trip
-
-Labels: bug
-
-### Description of the bug
-
-`parse_body` followed by `to_string` replaces everything the author wrote around a binary
-operator with a single space. Comments next to the operator are deleted, and multi-line
-conditions are joined onto one line. No error is returned and the result still parses.
-
-```rust
-let input = "x = (1 /* keep me */ + 2)\n";
-let body = hcl_edit::parser::parse_body(input).unwrap();
-assert_eq!(body.to_string(), input); // fails: "x = (1 + 2)\n"
-```
-
-More cases, all of which change:
-
-```hcl
-x = (1 + /* after the operator */ 2)
-y = [
-  for p in ["x", "y"] : p
-  if p != ""
-  && p != "z" # trailing comment
-  && length(p) > 0
-]
-z = (
-  true
-  || false
-)
-```
-
-### Root cause
-
-`BinaryOp::despan` (crates/hcl-edit/src/expr/operation.rs) converts the node decor and both
-operands but not `self.operator`, which is a `Decorated<BinaryOperator>` whose decor the parser
-filled with spans in `binary_ops` (crates/hcl-edit/src/parser/expr.rs). A `RawString` still in the
-`Spanned` variant prints `encode_with_default`'s default, and `impl Encode for BinaryOp` passes
-`BOTH_SPACE_DECOR`, so the original bytes are replaced by one space on each side.
-`Traversal::despan` and `ObjectItem::despan` do walk their sub-nodes, so this looks like an
-oversight rather than a design choice.
-
-### Suggested fix
-
-```diff
---- a/crates/hcl-edit/src/expr/operation.rs
-+++ b/crates/hcl-edit/src/expr/operation.rs
-@@
--use crate::{Decor, Decorated, Spanned};
-+use crate::{Decor, Decorate, Decorated, Spanned};
-@@ impl BinaryOp {
-     pub(crate) fn despan(&mut self, input: &str) {
-         self.decor.despan(input);
-         self.lhs_expr.despan(input);
-+        self.operator.decor_mut().despan(input);
-         self.rhs_expr.despan(input);
-     }
-```
-
-Suggested regression inputs for `parser::tests::roundtrip_expr`:
-
-```rust
-"(1 /* before */ + /* after */ 2)",
-"(\n  true\n  || false\n)",
-"[for p in xs : p\n  if p != \"\"\n  && p != \"z\" # trailing\n  && length(p) > 0\n]",
-```
-
-With the three inputs and without the fix, `cargo test -p hcl-edit --lib` fails in
-`parser::tests::roundtrip_expr`; with the fix, `cargo test --workspace` passes.
-
-This report was prepared with AI assistance; the reproduction, the source trace, the patch, and
-the test runs above were executed and checked before filing.
-~~~
+The fault is gone from the newest release,
+so there is no report to file.
+Issue [550](https://github.com/Aquaticats/Monochromatic/issues/550) was closed with that on 2026-12-25.

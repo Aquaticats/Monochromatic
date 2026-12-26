@@ -678,6 +678,10 @@ fn a_refresh_asked_while_a_drive_answers_runs_once_when_it_ends() {
     rig.turn_until("the wanted refresh did not drop the gone song", |controller| {
         return controller.queue.names().to_vec() == vec!["b.flac".to_string()];
     });
+    // The song leaves with the answer of its own drive.
+    // The other drive is asked on a thread of its own,
+    // which may not have begun by then.
+    rig.settle_opened_asks();
     let seen = asked.lock().expect("asked log").clone();
     let a_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("one/a.flac")).count();
     let b_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/b.flac")).count();

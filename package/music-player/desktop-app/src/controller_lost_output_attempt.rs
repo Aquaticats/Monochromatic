@@ -15,7 +15,7 @@ use std::thread::Thread;
 use sound_output_recovery::RingHome;
 
 /// The output as the controller sees it.
-use crate::sound_output::{
+use monochromatic_sound_engine::{
     OpenSoundOutput,
     SoundOutput,
 };

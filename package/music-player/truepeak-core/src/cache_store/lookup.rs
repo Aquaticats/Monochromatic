@@ -1,18 +1,18 @@
 //! Point and batched lookups across a segment store's segments (behind `service`).
 
-/// Import the store type and lookup cursor types this module extends.
-use super::{
-    Broken,
-    Cursor,
-    ENTRY_LEN,
-    Store,
-};
 /// Import segment helpers for record ids and files.
 use super::segment_format::{
     rec_id,
     records_per_chunk,
     seg_file,
     wrap_broken,
+};
+/// Import the store type and lookup cursor types this module extends.
+use super::{
+    Broken,
+    Cursor,
+    ENTRY_LEN,
+    Store,
 };
 
 /// Import filesystem helpers for bucket files.
@@ -93,7 +93,10 @@ impl Store {
         let mut order: Vec<usize> = (0..self.segs.len()).collect();
         order.sort_by_key(|seg_idx| {
             let seg = &self.segs[*seg_idx];
-            return (Some(seg.id) != hint, std::cmp::Reverse(seg.levels[array][0]));
+            return (
+                Some(seg.id) != hint,
+                std::cmp::Reverse(seg.levels[array][0]),
+            );
         });
         for seg_index in order {
             let found_before = out.len();
@@ -140,8 +143,8 @@ impl Store {
                 }
                 break;
             }
-            let chunk_count = self.segs[seg_index].levels[array][0]
-                .div_ceil(records_per_chunk(rec_len) as u64);
+            let chunk_count =
+                self.segs[seg_index].levels[array][0].div_ceil(records_per_chunk(rec_len) as u64);
             loop {
                 let key = match self.load_chunk(seg_index, array, 0, chunk_idx) {
                     Ok(k) => k,
@@ -222,8 +225,11 @@ impl Store {
         let mut stack: Vec<(PathBuf, u128, u128, u64)> = Vec::new();
         let mut cursors: Option<Vec<Cursor>> = None;
         let head = std::mem::take(&mut pairs);
-        let mut src = head.into_iter().chain(std::iter::from_fn(|| return items.next()));
-        let first_parts = self.split_buckets(&tmp_dir, &mut serial, &mut src, 0, 1_u128 << 64, fan)?;
+        let mut src = head
+            .into_iter()
+            .chain(std::iter::from_fn(|| return items.next()));
+        let first_parts =
+            self.split_buckets(&tmp_dir, &mut serial, &mut src, 0, 1_u128 << 64, fan)?;
         for part in first_parts.into_iter().rev() {
             stack.push(part);
         }
@@ -264,7 +270,8 @@ impl Store {
                     ]);
                     return Some((id, tag));
                 });
-                let sub_parts = self.split_buckets(&tmp_dir, &mut serial, &mut iter, lo, hi, fan)?;
+                let sub_parts =
+                    self.split_buckets(&tmp_dir, &mut serial, &mut iter, lo, hi, fan)?;
                 self.stats.temp_bytes += count * 16;
                 fs::remove_file(&path)?;
                 for part in sub_parts.into_iter().rev() {
@@ -275,5 +282,4 @@ impl Store {
         fs::remove_dir(&tmp_dir)?;
         return Ok(());
     }
-
 }

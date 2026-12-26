@@ -1163,9 +1163,9 @@ Stop the app between trials that change a drive's state.
   the exact permissions and contents of `.Trashes` on each format,
   the error and hang times of a pulled or cut-off volume,
   and the materialization behavior of a provider are all trial results and not assumed here.
-- An open question for the owner:
-  should measuring on a cloud folder that holds dataless files stay "everything in the background",
-  or only local files and the track about to play (the last point in the section **Network drives and cloud folders whose files are present only by name**)?
+- Files that are only in the cloud are measured like all others:
+  the owner decided it
+  ([D165](../../package/music-player/design/decisions.md#d165-files-that-are-only-in-the-cloud-are-measured-like-all-others-2026-12-24t200224-0500)).
 - Every behavior claim about the player rests on the code in this worktree,
   not on a run of the macOS build;
   the app's macOS bundle and signing were not built here.

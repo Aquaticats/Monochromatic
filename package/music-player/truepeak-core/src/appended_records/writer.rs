@@ -428,7 +428,9 @@ pub fn verify_read_back(
         // if (!recordsEqual(expectedRecord, record)) { mismatch = `record ${index} differs`; return; }
         // ```
         if expected_record != &record {
-            mismatch = Some(format!("read back record {index} differs from what was written"));
+            mismatch = Some(format!(
+                "read back record {index} differs from what was written"
+            ));
             return;
         }
         index += 1;

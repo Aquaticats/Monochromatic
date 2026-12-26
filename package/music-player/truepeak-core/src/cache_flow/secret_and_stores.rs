@@ -71,7 +71,10 @@ impl Cache {
         key: &Key,
     ) -> bool {
         match fs::read(self.root.join("check")) {
-            Ok(bytes) => return whole_check(&bytes).is_none_or(|expected| return expected == cache_derive::secret_check(key)),
+            Ok(bytes) => {
+                return whole_check(&bytes)
+                    .is_none_or(|expected| return expected == cache_derive::secret_check(key));
+            }
             Err(_) => return true,
         }
     }
@@ -131,7 +134,11 @@ impl Cache {
     /// Reads done by the size+name store alone (for measuring).
     pub fn ids_reads(&self) -> (u64, u64, u64) {
         return match self.ids.as_ref() {
-            Some(store) => (store.stats.read_calls, store.stats.read_bytes, store.stats.seeks),
+            Some(store) => (
+                store.stats.read_calls,
+                store.stats.read_bytes,
+                store.stats.seeks,
+            ),
             None => (0, 0, 0),
         };
     }
@@ -176,7 +183,10 @@ impl Cache {
         // ```ts
         // for (const store of [ids, measure]) if (store) { calls += store.stats.readCalls; bytes += store.stats.readBytes; seeks += store.stats.seeks; }
         // ```
-        for store in [self.ids.as_ref(), self.measure.as_ref()].into_iter().flatten() {
+        for store in [self.ids.as_ref(), self.measure.as_ref()]
+            .into_iter()
+            .flatten()
+        {
             calls += store.stats.read_calls;
             bytes += store.stats.read_bytes;
             seeks += store.stats.seeks;
@@ -248,5 +258,4 @@ impl Cache {
         self.units = None;
         return Ok(());
     }
-
 }

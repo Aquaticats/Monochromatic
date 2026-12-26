@@ -10,19 +10,40 @@
 //! and well below what the layouts before it took.
 #![cfg(feature = "service")]
 
-use std::alloc::{GlobalAlloc, Layout, System};
+use std::alloc::{
+    GlobalAlloc,
+    Layout,
+    System,
+};
 use std::ffi::OsStr;
 use std::io;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 use truepeak_core::appended_records::{
-    FileKind, Record, RecordFile, TrackFact, file_name, write_new_file_unforced,
+    FileKind,
+    Record,
+    RecordFile,
+    TrackFact,
+    file_name,
+    write_new_file_unforced,
 };
-use truepeak_core::facts_of_a_library::{FolderLook, ObservedFile};
+use truepeak_core::facts_of_a_library::{
+    FolderLook,
+    ObservedFile,
+};
 use truepeak_core::music_folder_library::{
-    AppFolder, CacheFileEntry, CacheFolder, MusicFolderLibrary,
+    AppFolder,
+    CacheFileEntry,
+    CacheFolder,
+    MusicFolderLibrary,
 };
-use truepeak_core::{CacheIdentity, DecisionKind};
+use truepeak_core::{
+    CacheIdentity,
+    DecisionKind,
+};
 
 /// Tracks of the made library.
 const TRACKS: usize = 100_000;
@@ -59,7 +80,10 @@ struct Counting;
 
 // SAFETY: every call goes to the system allocator unchanged; only counters are added.
 unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+    unsafe fn alloc(
+        &self,
+        layout: Layout,
+    ) -> *mut u8 {
         // SAFETY: the caller's layout is passed on as it came.
         let made = unsafe { System.alloc(layout) };
         if !made.is_null() {
@@ -69,7 +93,11 @@ unsafe impl GlobalAlloc for Counting {
         return made;
     }
 
-    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
+    unsafe fn dealloc(
+        &self,
+        pointer: *mut u8,
+        layout: Layout,
+    ) {
         // SAFETY: the pointer came from `alloc` above with this layout.
         unsafe { System.dealloc(pointer, layout) };
         LIVE.fetch_sub(layout.size(), Ordering::Relaxed);
@@ -95,14 +123,24 @@ impl CacheFolder for Folder {
         let mut out = Vec::new();
         for entry in std::fs::read_dir(&self.0)? {
             let found = entry?;
-            out.push(CacheFileEntry { name: found.file_name(), size: found.metadata()?.len(), modified_nanos: 1 });
+            out.push(CacheFileEntry {
+                name: found.file_name(),
+                size: found.metadata()?.len(),
+                modified_nanos: 1,
+            });
         }
         return Ok(out);
     }
-    fn open_for_read(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
+    fn open_for_read(
+        &self,
+        name: &OsStr,
+    ) -> io::Result<Box<dyn RecordFile>> {
         return Ok(Box::new(std::fs::File::open(self.0.join(name))?));
     }
-    fn open_for_append(&self, _name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
+    fn open_for_append(
+        &self,
+        _name: &OsStr,
+    ) -> io::Result<Box<dyn RecordFile>> {
         return Err(io::Error::other("this test writes nothing"));
     }
     fn create_new_file(
@@ -112,7 +150,10 @@ impl CacheFolder for Folder {
     ) -> io::Result<()> {
         return Err(io::Error::other("this test writes nothing"));
     }
-    fn delete(&self, _name: &OsStr) -> io::Result<()> {
+    fn delete(
+        &self,
+        _name: &OsStr,
+    ) -> io::Result<()> {
         return Ok(());
     }
 }
@@ -121,13 +162,23 @@ impl CacheFolder for Folder {
 struct App;
 
 impl AppFolder for App {
-    fn read_note(&self, _key: &str) -> io::Result<Option<Vec<u8>>> {
+    fn read_note(
+        &self,
+        _key: &str,
+    ) -> io::Result<Option<Vec<u8>>> {
         return Ok(None);
     }
-    fn write_note(&self, _key: &str, _bytes: &[u8]) -> io::Result<()> {
+    fn write_note(
+        &self,
+        _key: &str,
+        _bytes: &[u8],
+    ) -> io::Result<()> {
         return Ok(());
     }
-    fn delete_note(&self, _key: &str) -> io::Result<()> {
+    fn delete_note(
+        &self,
+        _key: &str,
+    ) -> io::Result<()> {
         return Ok(());
     }
     fn writer_number(&self) -> u64 {
@@ -143,19 +194,31 @@ impl AppFolder for App {
 fn path(index: usize) -> Vec<u8> {
     let folder = index / TRACKS_OF_A_FOLDER;
     let track = index % TRACKS_OF_A_FOLDER;
-    return format!("Artist {:05}/Album {folder:05} of it/{track:02} Title {index:07}.flac", folder / 10).into_bytes();
+    return format!(
+        "Artist {:05}/Album {folder:05} of it/{track:02} Title {index:07}.flac",
+        folder / 10
+    )
+    .into_bytes();
 }
 
 /// The file of one made track as a look sees it.
 fn observed(index: usize) -> ObservedFile {
-    return ObservedFile { path: path(index), size: 1000 + index as u64, time_nanos: 1_700_000_000_123_456_789 };
+    return ObservedFile {
+        path: path(index),
+        size: 1000 + index as u64,
+        time_nanos: 1_700_000_000_123_456_789,
+    };
 }
 
 /// Writes the facts file of the made library:
 /// measured records with every value present,
 /// as a measured library holds them,
 /// each marked gone on `gone_since_day` when one is given.
-fn write_facts(dir: &std::path::Path, identity: CacheIdentity, gone_since_day: Option<u32>) {
+fn write_facts(
+    dir: &std::path::Path,
+    identity: CacheIdentity,
+    gone_since_day: Option<u32>,
+) {
     let records: Vec<Record> = (0..TRACKS)
         .map(|index| {
             let file = observed(index);
@@ -185,14 +248,21 @@ fn write_facts(dir: &std::path::Path, identity: CacheIdentity, gone_since_day: O
 
 #[test]
 fn a_library_of_many_tracks_takes_few_bytes_for_each() {
-    let identity = CacheIdentity { policy_id: 1, meter_id: 2, decoder_stack_id: 3, schema_version: 4 };
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("facts-stay-small-{}", std::process::id()));
+    let identity = CacheIdentity {
+        policy_id: 1,
+        meter_id: 2,
+        decoder_stack_id: 3,
+        schema_version: 4,
+    };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("facts-stay-small-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("make the fixture folder");
     // The same records marked gone: the app is handed an empty list, so only the reading is counted.
     write_facts(&dir, identity, Some(1));
     let before_gone = start_counting();
     let (gone_library, gone_answer) =
-        MusicFolderLibrary::open(Box::new(Folder(dir.clone())), Box::new(App), identity).expect("open");
+        MusicFolderLibrary::open(Box::new(Folder(dir.clone())), Box::new(App), identity)
+            .expect("open");
     let read_alone = (PEAK.load(Ordering::Relaxed) - before_gone) / TRACKS;
     assert!(gone_answer.launch_list.is_empty());
     drop(gone_answer);
@@ -201,7 +271,8 @@ fn a_library_of_many_tracks_takes_few_bytes_for_each() {
     write_facts(&dir, identity, None);
     let before_read = start_counting();
     let (mut library, answer) =
-        MusicFolderLibrary::open(Box::new(Folder(dir.clone())), Box::new(App), identity).expect("open");
+        MusicFolderLibrary::open(Box::new(Folder(dir.clone())), Box::new(App), identity)
+            .expect("open");
     let read_peak = (PEAK.load(Ordering::Relaxed) - before_read) / TRACKS;
     assert_eq!(answer.launch_list.len(), TRACKS);
     drop(answer);
@@ -218,7 +289,8 @@ fn a_library_of_many_tracks_takes_few_bytes_for_each() {
     assert_eq!(report.known.len(), TRACKS);
     assert!(report.records_to_add.is_empty());
 
-    std::fs::remove_file(dir.join(file_name(FileKind::Facts, 1, 1))).expect("remove the facts file");
+    std::fs::remove_file(dir.join(file_name(FileKind::Facts, 1, 1)))
+        .expect("remove the facts file");
     std::fs::remove_dir(&dir).expect("remove the fixture folder");
     println!(
         "bytes for each track: held {held}, peak of the reading alone {read_alone}, with the launch list {read_peak}, peak of the look {look_peak}"
@@ -227,7 +299,10 @@ fn a_library_of_many_tracks_takes_few_bytes_for_each() {
         read_alone <= READ_ALONE_LIMIT,
         "reading the facts file alone took {read_alone} bytes for each track at once, more than {READ_ALONE_LIMIT}"
     );
-    assert!(held <= HELD_LIMIT, "the opened library keeps {held} bytes for each track, more than {HELD_LIMIT}");
+    assert!(
+        held <= HELD_LIMIT,
+        "the opened library keeps {held} bytes for each track, more than {HELD_LIMIT}"
+    );
     assert!(
         read_peak <= READ_PEAK_LIMIT,
         "reading the facts file took {read_peak} bytes for each track at once, more than {READ_PEAK_LIMIT}"
