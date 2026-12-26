@@ -17276,6 +17276,8 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  At a command's start the held commits of its worktree are settled before saved merges are made again,
+  so one command after a lock goes lands the held commit and then the saved merge.
   Before a merge reads the branch,
   the held commits of that worktree are settled in their order by the settlement of held commits;
   while an earlier held commit of the merged branch still waits for a lock,
@@ -20598,6 +20600,10 @@ the landing settles the held commits of its worktree in batch order,
 and a new commit of a branch whose earlier held commit still waits for a lock is held at once behind it,
 with the same locks named and without trying the branch write or spending `REFERENCE_LOCK_WAIT`;
 a held commit that conflicts or cannot be moved stands in nobody's way.
+An amend of the commit that is itself held replaces that held record:
+the amended commit takes the parents of the held commit,
+the old held record and its references go,
+and the history holds the amended commit once without the old held commit beside it.
 The branch and the index move together:
 when another program takes the index lock after the look,
 the commit waits for that lock too.
@@ -20642,7 +20648,9 @@ The settlement reads the branch and moves it by one compare-and-swap,
 with the side reference removed in the same transaction.
 Every round reads the batch's record again after it reads the branch,
 because another settlement of the same record rewrites that record before it moves the branch:
-a decision taken from the value read before that rewrite would put one held change on the branch twice
+a decision taken from the value read before that rewrite would put one held change on the branch twice,
+and a replayed commit's id is written in that record before the branch moves,
+so a settlement that finds that id on the branch finishes it once instead of landing it again
 (`src/the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle.rs`).
 A record a kill leaves after its batch landed on a branch that moved names the commit the batch started with,
 while the branch names the commit made from it:
