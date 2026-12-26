@@ -24,18 +24,6 @@
 /// // Built in: const queue: Task[] = []; queue.unshift(...).
 /// ```
 use std::collections::VecDeque;
-/// Import the path type for reading passage texts on demand.
-/// What:
-///     `Path` borrows the checkout root;
-///     its sibling `PathBuf` owns one.
-/// Why:
-///     Each worker reads only the texts its current request asks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: string paths.
-/// ```
-use std::path::Path;
 /// Import the channel,
 /// mutex,
 /// condition and atomic types shared between threads.
@@ -122,17 +110,15 @@ use crate::rerank_api::RerankClient;
 /// import type { RerankAnswerRecord, StoredScore } from './rerank_store.ts';
 /// ```
 use crate::rerank_store::StoredScore;
-/// Import the loaded passage texts reader and the passage index.
 /// What:
-///     `load_passage_texts` reads the current text of each requested passage,
-///     and `PassageIndex` holds positions,
-///     hashes and token estimates.
+///     `PassageIndex` holds every listed passage with its text,
+///     hash and token estimate.
 /// Why:
-///     Workers need the texts only for their current request and the hashes for the score keys.
+///     Workers borrow the texts of their request from it and take the hashes as keys of the scores.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { loadPassageTexts, type PassageIndex } from './scoring_index.ts';
+/// import type { PassageIndex } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::PassageIndex;
 /// Import the request task and the named commit batch wait.
@@ -316,8 +302,7 @@ impl RerankRunner {
         // `Mutex::new(None)` holds the first worker error for reporting after joins.
         let first_error: Mutex<Option<String>> = Mutex::new(None);
         let worker_count: usize = usize::min(self.requests_at_once, task_count);
-        let root: &Path = index.repository_root.as_path();
-        // `thread::scope` lets workers borrow the index and root without cloning them.
+        // `thread::scope` lets workers borrow the index without cloning it.
         thread::scope(|scope| {
             // `Vec::new()` collects one join handle per worker.
             let mut handles = Vec::new();
@@ -329,7 +314,7 @@ impl RerankRunner {
                 let key = self.key.clone();
                 handles.push(scope.spawn(move || -> Result<(), String> {
                     let client: RerankClient = RerankClient::new(endpoint, "score");
-                    return worker_loop(client, key, sender_ref, queue_ref, stop_ref, index, root);
+                    return worker_loop(client, key, sender_ref, queue_ref, stop_ref, index);
                 }));
             }
             for handle in handles {

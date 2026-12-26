@@ -95,6 +95,21 @@ use sha2::{
     Digest,
     Sha256,
 };
+/// Import the set that remembers which questions were asked.
+/// What:
+///     `HashSet` from the standard library keeps each value once and has no order;
+///     `insert` answers whether the value is new.
+/// Why:
+///     The equal-text test must notice a pair of texts that is asked,
+///     and paid for,
+///     a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import.
+/// const asked = new Set<string>();
+/// ```
+use std::collections::HashSet;
 /// Import the owned OS string type for PATH values.
 /// What:
 ///     `OsString` owns a `PATH` value without forcing UTF-8.
@@ -1466,7 +1481,9 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
 /// What:
 ///     Checks equal texts in different files cost no request and leave score 1 for both models.
 /// Why:
-///     The brief fixes score 1 for equal texts without asking Voyage.
+///     The brief fixes score 1 for equal texts without asking Voyage,
+///     and a text that stands in two files is asked against a third text once,
+///     not once for each file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1497,9 +1514,15 @@ fn equal_texts_cost_nothing() {
     );
     expect_success(&output);
     let requests: Vec<RecordedRequest> = server.recorded_requests();
+    // `HashSet` keeps every question that was paid for, so a second time shows up.
+    let mut asked: HashSet<(String, String)> = HashSet::new();
     for request in requests.iter() {
         let query: String = request.query_text();
         for document in request.document_texts() {
+            assert!(
+                asked.insert((query.clone(), document.clone())),
+                "asked and paid twice: {query} against {document}"
+            );
             assert!(
                 !(query == shared && document == shared),
                 "equal texts were asked: {request:?}"
@@ -1520,7 +1543,64 @@ fn equal_texts_cost_nothing() {
             return row.get::<_, i64>(0);
         })
         .expect("count request rows");
-    assert_eq!(cost_rows, 3);
+    // One request asks the shared text against the other one, and one asks the other way round.
+    assert_eq!(cost_rows, 2);
+}
+
+/// What:
+///     Checks a file that is edited while scores are being asked does not stop the run.
+/// Why:
+///     Other sessions edit documents in the same checkout all the time,
+///     and a run over the whole repository takes minutes.
+///     It scores the texts it listed at its start,
+///     and the next run finds the edited text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a file edited during the run does not stop it', () => { ... });
+/// ```
+#[test]
+fn a_file_edited_during_the_run_does_not_stop_it() {
+    let first: String = passage_text("editedfirst");
+    let second: String = passage_text("editedsecond");
+    let fixture: Fixture = fixture_with(
+        "edited-during-run",
+        &[
+            ("first.md", &format!("{first}\n")),
+            ("second.md", &format!("{second}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(&[(&first, vector.clone()), (&second, vector)], None);
+    let edited: [PathBuf; 2] = [
+        fixture.repo.join("first.md"),
+        fixture.repo.join("second.md"),
+    ];
+    // The server changes one file and deletes the other before it answers the first request.
+    let server: TestServer = TestServer::start(move |request, index, _control| {
+        if index == 0 {
+            fs::write(&edited[0], "Somebody else wrote this in the meantime.\n")
+                .expect("edit a file");
+            fs::remove_file(&edited[1]).expect("delete a file");
+        }
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    let requests: Vec<RecordedRequest> = server.recorded_requests();
+    assert_eq!(requests.len(), 2);
+    for request in requests.iter() {
+        let query: String = request.query_text();
+        assert!(
+            query == first || query == second,
+            "unexpected text: {query}"
+        );
+    }
 }
 
 /// What:
