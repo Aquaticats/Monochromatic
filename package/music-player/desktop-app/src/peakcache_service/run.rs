@@ -5,6 +5,13 @@ use std::path::PathBuf;
 /// Import shared ownership for the actor queues.
 use std::sync::Arc;
 
+/// Import the shared quiet keystore source and retry clock types.
+use super::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 /// Import the cache identity,
 /// library,
 /// and budget types shared with `truepeak-core`.
@@ -12,13 +19,6 @@ use truepeak_core::{
     CacheIdentity,
     GainsOfTracksHeldInMemory,
     PrivacyCacheLibrary,
-};
-/// Import the shared callback the actor uses to report keystore notice events.
-use crate::peakcache_events::KeystoreNoticeSink;
-/// Import the shared quiet keystore source and retry clock types.
-use super::keystore_retry::{
-    KeystoreSource,
-    RetryClock,
 };
 
 /// Import the actor state from the sibling module.
@@ -115,9 +115,14 @@ pub(super) fn run(
             actor.relock_wants_work(),
         );
         // `take` empties the `Option` and hands out what was in it, so the store is opened once.
-        if work.needs_the_store() && let Some(store_root) = unopened.take() {
+        if work.needs_the_store()
+            && let Some(store_root) = unopened.take()
+        {
             actor.library = open_library(store_root, identity, actor.memory_cap, transient_now);
-            tracing::info!(degraded = actor.library.is_none(), "encrypted peak cache store opened");
+            tracing::info!(
+                degraded = actor.library.is_none(),
+                "encrypted peak cache store opened"
+            );
         }
         match work {
             NextWork::Read(request) => match request {
@@ -321,7 +326,10 @@ pub(super) fn run(
             }
             NextWork::RelockUnit(paths) => actor.start_relock_unit(paths),
             NextWork::RelockSlice => actor.run_relock_slice(),
-            NextWork::WriteBarrier { save, reply } => actor.answer_barrier(save, reply),
+            NextWork::WriteBarrier {
+                save,
+                reply,
+            } => actor.answer_barrier(save, reply),
             NextWork::SaveTick => actor.flush(),
             NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {

@@ -183,7 +183,6 @@ use crate::peak_swap::{
 /// ```
 use monochromatic_sound_engine::PlaybackClock;
 
-
 /// What:
 ///      `use crate::queue::Queue;`.
 ///  The pure play-queue model.
@@ -284,7 +283,8 @@ pub(crate) struct Controller {
     /// if any.
     /// Why:
     /// its answers arrive from asking threads one by one and are applied on the controller thread.
-    pub(crate) opened_songs_refresh: Option<crate::controller_opened_songs_asking::OpenedSongsRefresh>,
+    pub(crate) opened_songs_refresh:
+        Option<crate::controller_opened_songs_asking::OpenedSongsRefresh>,
     /// Whether each folder holding an opened song may be written,
     /// as the drive's own thread answered;
     /// absent until it has.
@@ -563,7 +563,8 @@ pub(crate) struct Controller {
     pub(crate) music_folder_test_paths: Option<(PathBuf, PathBuf)>,
     /// Test-only hooks for the cache folder operations.
     #[cfg(test)]
-    pub(crate) music_folder_test_hooks: Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
+    pub(crate) music_folder_test_hooks:
+        Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
     /// Test-only stand-in for the mount points,
     /// asking and wait of named paths.
     #[cfg(test)]
@@ -777,7 +778,8 @@ impl Controller {
                 // this.gainChange.startTrack(spec.rate, spec.channels, fallbackTrackGain());
                 // this.pendingPeak = prepareTrackGain(path, this.peaks, generation, Worker.current);
                 // ```
-                self.audio.start_track(spec.rate, spec.channels, fallback_track_gain());
+                self.audio
+                    .start_track(spec.rate, spec.channels, fallback_track_gain());
                 if self.music_folder_start.library.is_some()
                     && self.music_folder_start.folder_writable.is_none()
                 {
@@ -963,7 +965,6 @@ impl Controller {
         // ```
         return self.handle_peak_status(status) || published_start_decision;
     }
-
 }
 
 /// What:
