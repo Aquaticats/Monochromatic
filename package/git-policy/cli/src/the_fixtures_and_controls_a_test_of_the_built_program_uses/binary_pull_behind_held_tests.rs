@@ -262,6 +262,7 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         &[
             "push",
             "--quiet",
+            "--force",
             "origin",
             &format!("{landed}:refs/heads/main"),
         ],
