@@ -69,6 +69,11 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::hand_over_the_finished_merges;
 /// Whether a typed command asks Git for a help page and so moves nothing.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::asks_for_help::asks_for_help;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HELD_LOCK_POLL_FIRST;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{
@@ -236,6 +241,43 @@ fn worktree_directories(identity: &WorktreeIdentity) -> Option<(&Path, &Path, &P
 }
 
 /// What:
+///  Wait while a held commit whose reference lock is gone is being landed by another program,
+///  before a saved merge is made again or installed.
+/// Why:
+///  The service lands the held commit as soon as the lock goes;
+///  a saved merge made or installed before that
+///  names a head the branch has left,
+///  and its install meets the files the held commit is still writing.
+///  A lock that still stands is not waited for:
+///  the saved merge waits behind it with the held commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (heldLandingInAnotherProcess()) await sleep(HELD_LOCK_POLL_FIRST);
+/// ```
+fn wait_for_a_held_commit_being_landed(
+    context: &GitContext,
+    git_dir: &Path,
+) {
+    let began: std::time::Instant = std::time::Instant::now();
+    loop {
+        let (settled, _damaged) = held_commit_settle::all(context, git_dir, Clearing::Never);
+        let mut being_landed: bool = false;
+        for (held, outcome) in &settled {
+            if matches!(outcome, Settled::WaitsForLocks(_))
+                && !held.locks.iter().any(|lock| lock.exists())
+            {
+                being_landed = true;
+            }
+        }
+        if !being_landed || began.elapsed() >= MERGE_LOCK_CEILING {
+            return;
+        }
+        std::thread::sleep(HELD_LOCK_POLL_FIRST);
+    }
+}
+
+/// What:
 ///  Settle the isolated merges of the worktree whose process died.
 /// Why:
 ///   A merge killed between Git's checkout update and the branch move leaves the checkout half done,
@@ -281,6 +323,7 @@ fn settle_merges(
     if !merge_intents_to_recover(git_dir)? && !any_kept_copy(git_dir) {
         return Ok(());
     }
+    wait_for_a_held_commit_being_landed(context, git_dir);
     let place: RecoveryPlace = RecoveryPlace {
         git: context.clone(),
         cwd: PathBuf::from("."),

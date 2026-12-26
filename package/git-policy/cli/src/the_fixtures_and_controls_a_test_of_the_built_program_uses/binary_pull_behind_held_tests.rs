@@ -230,10 +230,10 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         .stderr(std::process::Stdio::piped());
     let settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
         .expect("the settling command starts");
-    let began = std::time::Instant::now();
+    let owed_began = std::time::Instant::now();
     while !markers_owed.join("merge-push-owed.reached").exists() {
         assert!(
-            began.elapsed() < std::time::Duration::from_secs(60),
+            owed_began.elapsed() < std::time::Duration::from_secs(60),
             "the settle reaches the push it owes"
         );
         std::thread::sleep(std::time::Duration::from_millis(20));

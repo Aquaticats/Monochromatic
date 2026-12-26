@@ -20,6 +20,6 @@
 /// ```ts
 /// const isMergeRecordName = (name) => name.endsWith('.json') && !name.startsWith('.') && !name.includes('.claim');
 /// ```
-pub fn is_merge_record_name(name: &str) -> bool {
+pub(crate) fn is_merge_record_name(name: &str) -> bool {
     return name.ends_with(".json") && !name.starts_with('.') && !name.contains(".claim");
 }

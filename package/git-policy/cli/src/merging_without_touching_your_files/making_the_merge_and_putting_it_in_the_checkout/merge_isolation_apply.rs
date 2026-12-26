@@ -48,6 +48,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_before_writing::another_installs_or_the_record;
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_stops::{
     a_clear_that_met_newer_bytes,
+    a_round_that_met_a_moved_branch,
     the_end_of_a_failed_step,
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply_clear_and_restore::clear;
@@ -143,9 +144,15 @@ pub fn apply(
             session,
             &intent,
         ) {
-            return Err(Bail::Again(String::from(
+            let place: RecoveryPlace =
+                RecoveryPlace::settling(&session.context, git_dir, root);
+            return Err(a_round_that_met_a_moved_branch(
+                &place,
+                record.as_path(),
+                &intent,
+                reference.as_str(),
                 "the branch moved while the merge waited behind a held commit",
-            )));
+            ));
         }
         return save_for_a_later_finish(
             session,

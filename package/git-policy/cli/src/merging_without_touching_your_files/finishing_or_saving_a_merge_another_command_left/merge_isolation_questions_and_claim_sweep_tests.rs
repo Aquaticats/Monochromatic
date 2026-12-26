@@ -122,10 +122,11 @@ async fn a_begun_landed_merge_keeps_its_record_and_side_ref() {
 }
 
 /// What:
-///  A landed merge over uncommitted carried work is landed for carrying and pushing,
-///  while the stricter question refuses to drop its record.
+///  A landed merge over uncommitted carried work is landed for carrying,
+///  while the stricter question refuses to drop its record;
+///  no push is owed where the settings name no remote to push to.
 #[tokio::test]
-async fn landed_over_carried_work_owes_a_push_but_its_record_does_not_go() {
+async fn landed_over_carried_work_is_landed_without_a_push_where_no_remote_is_named() {
     let world: World = world("landed-over-carried-work-owes-a-push");
     let head: String = another_merge(&world);
     git(
@@ -197,9 +198,9 @@ async fn landed_over_carried_work_owes_a_push_but_its_record_does_not_go() {
     let count: usize = std::fs::read_dir(pending.as_path())
         .map(|entries| return entries.flatten().count())
         .unwrap_or(0);
-    assert!(
-        count > 0,
-        "a landed merge over carried work owes a push record"
+    assert_eq!(
+        count, 0,
+        "a landed merge over carried work owes no push where no remote is named"
     );
 }
 
