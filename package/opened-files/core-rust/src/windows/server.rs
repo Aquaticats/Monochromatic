@@ -4,6 +4,91 @@
 //! gathers paths that arrive together
 //! and hands them to the program as one open.
 
+/// Imports the pending path gather.
+/// What:
+///     `Gather` holds paths received in one burst and decides when to deliver them.
+/// Why:
+///     The server loop receives paths into it and delivers one sorted list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Gather } from "./gather";
+/// ```
+use super::gather::Gather;
+/// Imports the pipe address type.
+/// What:
+///     `PipeAddress` holds the pipe's full Win32 name and its SDDL permission list.
+/// Why:
+///     The owner creates the pipe under that name and security descriptor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PipeAddress } from './pipe_identity';
+/// ```
+use super::pipe_identity::PipeAddress;
+/// Imports the pipe handle,
+/// event,
+/// failure,
+/// wait and I/O helpers.
+/// What:
+///     `OwnedHandle` owns the listening pipe;
+///     `OwnedEvent` owns its wait event;
+///     `PipeFailure` names failed requests;
+///     `WaitResult` names wait outcomes;
+///     `win32_code` reads Win32 codes;
+///     `read_exact_pipe` and `write_all_pipe` are the bounded I/O calls.
+/// Why:
+///     The server shares the same bounded overlapped primitives as the client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ... } from './pipe_io';
+/// ```
+use super::pipe_io::{
+    OwnedEvent,
+    OwnedHandle,
+    WaitResult,
+    cancel_and_complete,
+    remaining_millis,
+    wait_on_event_or_stop,
+    win32_code,
+};
+/// Imports the one-client serving routine.
+/// What:
+///     `serve_connected` reads one client's request,
+///     feeds the gather or the delivery,
+///     and answers it before the bound.
+/// Why:
+///     The pipe loop delegates each accepted connection to that file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { serveConnected } from './serve_client';
+/// ```
+use super::serve_client::serve_connected;
+/// Imports what one received open says.
+/// What:
+///     `Opened` holds the paths and activation token of one open.
+/// Why:
+///     A gathered batch becomes one `Opened` with no activation token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Opened } from '../lib';
+/// ```
+use crate::Opened;
+/// Imports the shared delivery queue and callback.
+/// What:
+///     `DeliveryState` stores opens before the program's callback exists,
+///     then hands every open to it in arrival order.
+/// Why:
+///     The server thread pushes each gathered batch of paths into the same state the holder owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from '../delivery';
+/// ```
+use crate::delivery::DeliveryState;
 /// Imports the owned path type and its sorting helper.
 /// What:
 ///     `PathBuf` is an owned file path;
@@ -50,91 +135,6 @@ use std::sync::Arc;
 /// type Duration = number; type Instant = number;
 /// ```
 use std::time::Duration;
-/// Imports the shared delivery queue and callback.
-/// What:
-///     `DeliveryState` stores opens before the program's callback exists,
-///     then hands every open to it in arrival order.
-/// Why:
-///     The server thread pushes each gathered batch of paths into the same state the holder owns.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from '../delivery';
-/// ```
-use crate::delivery::DeliveryState;
-/// Imports what one received open says.
-/// What:
-///     `Opened` holds the paths and activation token of one open.
-/// Why:
-///     A gathered batch becomes one `Opened` with no activation token.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Opened } from '../lib';
-/// ```
-use crate::Opened;
-/// Imports the pipe address type.
-/// What:
-///     `PipeAddress` holds the pipe's full Win32 name and its SDDL permission list.
-/// Why:
-///     The owner creates the pipe under that name and security descriptor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { PipeAddress } from './pipe_identity';
-/// ```
-use super::pipe_identity::PipeAddress;
-/// Imports the pipe handle,
-/// event,
-/// failure,
-/// wait and I/O helpers.
-/// What:
-///     `OwnedHandle` owns the listening pipe;
-///     `OwnedEvent` owns its wait event;
-///     `PipeFailure` names failed requests;
-///     `WaitResult` names wait outcomes;
-///     `win32_code` reads Win32 codes;
-///     `read_exact_pipe` and `write_all_pipe` are the bounded I/O calls.
-/// Why:
-///     The server shares the same bounded overlapped primitives as the client.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ... } from './pipe_io';
-/// ```
-use super::pipe_io::{
-    OwnedEvent,
-    OwnedHandle,
-    WaitResult,
-    cancel_and_complete,
-    remaining_millis,
-    wait_on_event_or_stop,
-    win32_code,
-};
-/// Imports the pending path gather.
-/// What:
-///     `Gather` holds paths received in one burst and decides when to deliver them.
-/// Why:
-///     The server loop receives paths into it and delivers one sorted list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Gather } from "./gather";
-/// ```
-use super::gather::Gather;
-/// Imports the one-client serving routine.
-/// What:
-///     `serve_connected` reads one client's request,
-///     feeds the gather or the delivery,
-///     and answers it before the bound.
-/// Why:
-///     The pipe loop delegates each accepted connection to that file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { serveConnected } from './serve_client';
-/// ```
-use super::serve_client::serve_connected;
 /// Imports the Win32 handle and memory-freeing calls.
 /// What:
 ///     `HANDLE` is a Win32 handle;
@@ -205,6 +205,21 @@ use windows::Win32::Storage::FileSystem::{
     FILE_FLAG_OVERLAPPED,
     PIPE_ACCESS_DUPLEX,
 };
+/// Imports the overlapped control block and its completion call.
+/// What:
+///     `OVERLAPPED` carries one pending connect;
+///     `GetOverlappedResult` reads its final result.
+/// Why:
+///     A pending client connect is kept across gather timeouts without cancelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 overlapped connect helpers.
+/// ```
+use windows::Win32::System::IO::{
+    GetOverlappedResult,
+    OVERLAPPED,
+};
 /// Imports the pipe calls and mode flags.
 /// What:
 ///     `CreateNamedPipeW` makes the listening pipe;
@@ -228,21 +243,6 @@ use windows::Win32::System::Pipes::{
     PIPE_REJECT_REMOTE_CLIENTS,
     PIPE_TYPE_BYTE,
     PIPE_WAIT,
-};
-/// Imports the overlapped control block and its completion call.
-/// What:
-///     `OVERLAPPED` carries one pending connect;
-///     `GetOverlappedResult` reads its final result.
-/// Why:
-///     A pending client connect is kept across gather timeouts without cancelling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 overlapped connect helpers.
-/// ```
-use windows::Win32::System::IO::{
-    GetOverlappedResult,
-    OVERLAPPED,
 };
 /// Imports the Win32 event,
 /// wait and stop calls.
@@ -346,7 +346,9 @@ pub(crate) enum CreatePipeFailure {
 /// ```ts
 /// function createListeningPipe(address: PipeAddress): OwnedHandle
 /// ```
-pub(crate) fn create_listening_pipe(address: &PipeAddress) -> Result<OwnedHandle, CreatePipeFailure> {
+pub(crate) fn create_listening_pipe(
+    address: &PipeAddress
+) -> Result<OwnedHandle, CreatePipeFailure> {
     // What:     `descriptor` receives the security descriptor built from the SDDL permission list.
     // Why:      `CreateNamedPipeW` takes the DACL through security attributes.
     //
@@ -509,7 +511,9 @@ pub(crate) fn create_listening_pipe(address: &PipeAddress) -> Result<OwnedHandle
                 // ```ts
                 // return { kind: 'other', reason: `cannot create the pipe: Windows error ${code}` };
                 // ```
-                Err(CreatePipeFailure::Other(format!("cannot create the pipe: Windows error {code}")))
+                Err(CreatePipeFailure::Other(format!(
+                    "cannot create the pipe: Windows error {code}"
+                )))
             }
         }
     };
@@ -618,7 +622,10 @@ pub(crate) fn serve(
             // ```ts
             // console.debug(`delivered ${files} files`);
             // ```
-            tracing::debug!(files, "the running player took gathered paths from a later start");
+            tracing::debug!(
+                files,
+                "the running player took gathered paths from a later start"
+            );
             continue;
         }
         // What:     `match pending_connect.as_ref()` splits waiting for an existing connect from starting a new one.
@@ -687,7 +694,14 @@ pub(crate) fn serve(
                             // ```ts
                             // serveConnected(pipe, event, delivery, gather, bound, stopEvent);
                             // ```
-                            serve_connected(&pipe, &event, &mut gather, &delivery, bound, stop_event);
+                            serve_connected(
+                                &pipe,
+                                &event,
+                                &mut gather,
+                                &delivery,
+                                bound,
+                                stop_event,
+                            );
                         }
                         Err(error) => {
                             // What:     Logs a connect that completed with an error and resets the instance.

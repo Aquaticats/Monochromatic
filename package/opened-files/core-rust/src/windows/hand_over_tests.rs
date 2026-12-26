@@ -1,6 +1,17 @@
 //! Tests of the Windows named-pipe hand-over,
 //! the per-start bound and the gathering of a burst.
 
+/// Imports the path sorter for the expected gathered order.
+/// What:
+///     `sort_paths` orders paths by case-folded UTF-16 units.
+/// Why:
+///     The twenty-song test compares against the same deterministic order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sortPaths } from './wire';
+/// ```
+use super::wire::sort_paths;
 /// Imports the Windows platform entry point and client helper under test.
 /// What:
 ///     `hand_over_or_serve` decides a start as owner,
@@ -17,17 +28,28 @@ use super::{
     client,
     hand_over_or_serve,
 };
-/// Imports the path sorter for the expected gathered order.
+/// Imports what one delivered open carries.
 /// What:
-///     `sort_paths` orders paths by case-folded UTF-16 units.
+///     `Opened` holds paths and the activation token.
 /// Why:
-///     The twenty-song test compares against the same deterministic order.
+///     The owner's callback receives `Opened` values to compare.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { sortPaths } from './wire';
+/// import type { Opened } from '../lib';
 /// ```
-use super::wire::sort_paths;
+use crate::Opened;
+/// Imports the crate's step bound.
+/// What:
+///     `STEP_BOUND` is the three-second longest step a start waits.
+/// Why:
+///     Normal tests give a later start the crate's own bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STEP_BOUND } from '../lib';
+/// ```
+use crate::STEP_BOUND;
 /// Imports the crate's start outcome type.
 /// What:
 ///     `Started` is `HandedOver`,
@@ -40,17 +62,6 @@ use super::wire::sort_paths;
 /// import { Started } from '../lib';
 /// ```
 use crate::Started;
-/// Imports what one delivered open carries.
-/// What:
-///     `Opened` holds paths and the activation token.
-/// Why:
-///     The owner's callback receives `Opened` values to compare.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Opened } from '../lib';
-/// ```
-use crate::Opened;
 /// Imports the owned string,
 /// wide-string builder and path type for exact UTF-16 fixtures.
 /// What:
@@ -66,18 +77,7 @@ use crate::Opened;
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
-/// Imports thread spawning and joining for concurrent later starts.
-/// What:
-///     `thread::spawn` starts a barrier-free later start;
-///     `JoinHandle::join` waits for it to finish.
-/// Why:
-///     Twenty later starts run at once against one owner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Promise.all of twenty handOverOrServe calls.
-/// ```
-use std::thread;
+use std::sync::Mutex;
 /// Imports the one-byte message channel and its sender wrapper.
 /// What:
 ///     `mpsc::channel` delivers opened batches from the pipe thread to the test;
@@ -93,7 +93,18 @@ use std::sync::mpsc::{
     self,
     Receiver,
 };
-use std::sync::Mutex;
+/// Imports thread spawning and joining for concurrent later starts.
+/// What:
+///     `thread::spawn` starts a barrier-free later start;
+///     `JoinHandle::join` waits for it to finish.
+/// Why:
+///     Twenty later starts run at once against one owner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Promise.all of twenty handOverOrServe calls.
+/// ```
+use std::thread;
 /// Imports the duration and monotonic time types.
 /// What:
 ///     `Duration` is a length of time;
@@ -109,17 +120,6 @@ use std::time::{
     Duration,
     Instant,
 };
-/// Imports the crate's step bound.
-/// What:
-///     `STEP_BOUND` is the three-second longest step a start waits.
-/// Why:
-///     Normal tests give a later start the crate's own bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { STEP_BOUND } from '../lib';
-/// ```
-use crate::STEP_BOUND;
 
 /// What:
 ///     `test_app_id` makes a fresh application id for one test run.
@@ -149,7 +149,10 @@ fn test_app_id(label: &str) -> String {
     // ```ts
     // return `dev.monochromatic.test.${label}.${process.pid}.${stamp}`;
     // ```
-    return format!("dev.monochromatic.test.{label}.{}.{stamp}", std::process::id());
+    return format!(
+        "dev.monochromatic.test.{label}.{}.{stamp}",
+        std::process::id()
+    );
 }
 
 /// What:
@@ -193,7 +196,9 @@ fn receive_into(holder: &super::Holder) -> Receiver<Opened> {
         // ```ts
         // const sender = sharedSender.lock();
         // ```
-        let locked_sender = shared_sender.lock().expect("the test receiver lock is healthy");
+        let locked_sender = shared_sender
+            .lock()
+            .expect("the test receiver lock is healthy");
         // What:     Sends the opened batch to the test thread.
         // Why:      The test asserts on its paths and count.
         //
@@ -231,7 +236,9 @@ fn surrogate_path() -> PathBuf {
     // const units = [67, 58, 92, 0xd800, 97, 0xdc00];
     // ```
     let units: Vec<u16> = vec![
-        u16::from(b'C'), u16::from(b':'), u16::from(b'\\'),
+        u16::from(b'C'),
+        u16::from(b':'),
+        u16::from(b'\\'),
         0xD800,
         u16::from(b'a'),
         0xDC00,
@@ -280,11 +287,12 @@ fn the_first_start_serves_and_a_later_start_hands_its_paths_to_it() {
     // const startedOwner = handOverOrServe(appId, [initial], STEP_BOUND);
     // const owner = startedOwner.kind === 'holding' ? startedOwner.holder : panic();
     // ```
-    let owner: super::Holder = match hand_over_or_serve(&app_id, std::slice::from_ref(&initial), false, STEP_BOUND) {
-        Started::Holding(holder) => holder,
-        Started::HandedOver => panic!("the first start must not be handed over"),
-        Started::Alone => panic!("the first start must own the pipe"),
-    };
+    let owner: super::Holder =
+        match hand_over_or_serve(&app_id, std::slice::from_ref(&initial), false, STEP_BOUND) {
+            Started::Holding(holder) => holder,
+            Started::HandedOver => panic!("the first start must not be handed over"),
+            Started::Alone => panic!("the first start must own the pipe"),
+        };
     // What:     `receiver` receives the owner's delivered batches.
     // Why:      The test checks the exact paths and their order.
     //
@@ -378,7 +386,10 @@ fn the_first_start_serves_and_a_later_start_hands_its_paths_to_it() {
     assert_eq!(opened.activation_token, None);
     // What:     Asserts the later start's start-playing flag reached the owner.
     // Why:      The Windows request carries the flag with its paths.
-    assert!(opened.start_playing, "the later start's start-playing reaches the owner");
+    assert!(
+        opened.start_playing,
+        "the later start's start-playing reaches the owner"
+    );
 }
 
 #[test]
@@ -522,7 +533,9 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
         // ```ts
         // leaveReceiver.lock().receive();
         // ```
-        let locked_leave = shared_leave_receiver.lock().expect("the test leave lock is healthy");
+        let locked_leave = shared_leave_receiver
+            .lock()
+            .expect("the test leave lock is healthy");
         let _ = locked_leave.recv();
     });
     // What:     Waits until the owner's callback has blocked.
@@ -592,7 +605,10 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
         elapsed >= bound.saturating_sub(Duration::from_millis(50)),
         "the wait respected the bound: {elapsed:?}"
     );
-    assert!(elapsed < bound + Duration::from_secs(2), "the wait ended near the bound: {elapsed:?}");
+    assert!(
+        elapsed < bound + Duration::from_secs(2),
+        "the wait ended near the bound: {elapsed:?}"
+    );
     // What:     Unblocks the owner callback by dropping the leave sender.
     // Why:      The holder's drop joins the server thread.
     //
@@ -687,7 +703,8 @@ fn twenty_songs_opened_together_arrive_as_one_list_in_a_sensible_order() {
             // ```ts
             // const answer = handOverOrServe(appIdForThread, [path], STEP_BOUND);
             // ```
-            let answer: Started = hand_over_or_serve(&app_id_for_thread, &[path], false, STEP_BOUND);
+            let answer: Started =
+                hand_over_or_serve(&app_id_for_thread, &[path], false, STEP_BOUND);
             // What:     Asserts the later start handed its song over.
             // Why:      No second player starts among the twenty.
             //
@@ -724,7 +741,9 @@ fn twenty_songs_opened_together_arrive_as_one_list_in_a_sensible_order() {
         // ```ts
         // await handle;
         // ```
-        handle.join().expect("a later start thread ends without panicking");
+        handle
+            .join()
+            .expect("a later start thread ends without panicking");
     }
     // What:     `opened` is the one combined open.
     // Why:      Its list must hold all twenty songs.
@@ -809,7 +828,10 @@ fn a_later_start_gives_the_running_player_the_right_to_come_forward() {
     // ```ts
     // expect(target).toBe(process.pid);
     // ```
-    assert_eq!(result.expect("the foreground right is granted"), std::process::id());
+    assert_eq!(
+        result.expect("the foreground right is granted"),
+        std::process::id()
+    );
     drop(handle);
     drop(owner);
 }
@@ -854,8 +876,14 @@ fn a_client_that_waits_before_reading_its_answer_still_gets_it() {
     // ```
     std::thread::sleep(Duration::from_millis(250));
     let mut answer: [u8; 1] = [0u8; 1];
-    super::pipe_io::read_exact_pipe(handle.raw(), event.raw(), &mut answer, Instant::now() + STEP_BOUND, None)
-        .expect("the client reads the answer after waiting");
+    super::pipe_io::read_exact_pipe(
+        handle.raw(),
+        event.raw(),
+        &mut answer,
+        Instant::now() + STEP_BOUND,
+        None,
+    )
+    .expect("the client reads the answer after waiting");
     assert_eq!(answer[0], super::wire::ACCEPTED_BYTE);
     drop(handle);
     drop(owner);
@@ -872,8 +900,8 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
     // ```
     let app_id: String = test_app_id("instant-close");
     let address = super::pipe_identity::address_of(&app_id).expect("the pipe address is built");
-    let pipe = super::server::create_listening_pipe(&address)
-        .expect("the listening pipe is created");
+    let pipe =
+        super::server::create_listening_pipe(&address).expect("the listening pipe is created");
     // What:     `early` is the client that connects and drops its handle at once.
     // Why:      Its close before the server's first ConnectNamedPipe leaves the broken state.
     //
@@ -892,7 +920,9 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
     let (sender, receiver) = mpsc::channel::<Opened>();
     let shared_sender = Mutex::new(sender);
     delivery.deliver_to(move |opened| {
-        let locked_sender = shared_sender.lock().expect("the test receiver lock is healthy");
+        let locked_sender = shared_sender
+            .lock()
+            .expect("the test receiver lock is healthy");
         let _ = locked_sender.send(opened);
     });
     // What:     `stop_raw` carries the stop handle's value to the server thread.
@@ -917,8 +947,12 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
     });
     std::thread::sleep(Duration::from_millis(100));
     let song = PathBuf::from("C:\\Music\\next.flac");
-    let answer: Started = hand_over_or_serve(&app_id, std::slice::from_ref(&song), false, STEP_BOUND);
-    assert!(matches!(answer, Started::HandedOver), "the next start is served");
+    let answer: Started =
+        hand_over_or_serve(&app_id, std::slice::from_ref(&song), false, STEP_BOUND);
+    assert!(
+        matches!(answer, Started::HandedOver),
+        "the next start is served"
+    );
     let opened: Opened = receiver
         .recv_timeout(Duration::from_secs(5))
         .expect("the owner receives the next start's path");

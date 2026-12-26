@@ -1,17 +1,18 @@
 //! Tests of the extra lists queued while the first drop is handed over.
 //! Every queued selection reaches the running holder in order.
 
-/// Imports the channel that receives the holder's opens.
+/// Imports the path and duration types.
 /// What:
-///     `mpsc` carries delivered opens from the holder's callback to this test.
+///     `PathBuf` is an owned path;
+/// `Duration` is a length of time.
 /// Why:
-///     The test compares the lists the running player would receive.
+///     The fixture lists hold paths and the hand-over waits a bounded time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [sender, receiver] = messageChannel<Opened>();
+/// type PathBuf = string; type Duration = number;
 /// ```
-use std::sync::mpsc;
+use std::path::PathBuf;
 /// Imports the mutex and shared owner.
 /// What:
 ///     `Mutex` makes the receive sender shareable;
@@ -25,46 +26,19 @@ use std::sync::mpsc;
 /// // Built in: shared references and one-at-a-time access.
 /// ```
 use std::sync::Mutex;
-/// Imports the path and duration types.
+/// Imports the channel that receives the holder's opens.
 /// What:
-///     `PathBuf` is an owned path;
-/// `Duration` is a length of time.
+///     `mpsc` carries delivered opens from the holder's callback to this test.
 /// Why:
-///     The fixture lists hold paths and the hand-over waits a bounded time.
+///     The test compares the lists the running player would receive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PathBuf = string; type Duration = number;
+/// const [sender, receiver] = messageChannel<Opened>();
 /// ```
-use std::path::PathBuf;
+use std::sync::mpsc;
 use std::time::Duration;
 
-/// Imports the crate's step bound and outcome.
-/// What:
-///     `STEP_BOUND` is the three-second pipe bound;
-/// `Started` says which start decision happened.
-/// Why:
-///     The test starts a real holder through the crate's entry point.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Started, STEP_BOUND } from '../lib';
-/// ```
-use crate::{
-    Started,
-    STEP_BOUND,
-};
-/// Imports what one delivered open carries.
-/// What:
-///     `Opened` holds paths and the activation token.
-/// Why:
-///     The test asserts the holder receives each list unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Opened } from '../lib';
-/// ```
-use crate::Opened;
 /// Imports the pipe address builder.
 /// What:
 ///     `address_of` gives the holder's pipe name and permission list.
@@ -90,6 +64,32 @@ use super::pipe_identity;
 use super::{
     drain_extra_lists,
     hand_over_extra_lists,
+};
+/// Imports what one delivered open carries.
+/// What:
+///     `Opened` holds paths and the activation token.
+/// Why:
+///     The test asserts the holder receives each list unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Opened } from '../lib';
+/// ```
+use crate::Opened;
+/// Imports the crate's step bound and outcome.
+/// What:
+///     `STEP_BOUND` is the three-second pipe bound;
+/// `Started` says which start decision happened.
+/// Why:
+///     The test starts a real holder through the crate's entry point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Started, STEP_BOUND } from '../lib';
+/// ```
+use crate::{
+    STEP_BOUND,
+    Started,
 };
 
 /// What:
@@ -185,7 +185,9 @@ fn a_second_drop_queued_during_handover_is_also_handed_over_in_order() {
         // ```ts
         // const locked = sharedSender.lock();
         // ```
-        let locked = shared_sender.lock().expect("the test sender lock is healthy");
+        let locked = shared_sender
+            .lock()
+            .expect("the test sender lock is healthy");
         // What:     Sends the open to the test.
         // Why:      The test checks it arrived.
         //

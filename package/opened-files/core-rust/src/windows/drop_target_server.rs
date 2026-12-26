@@ -8,54 +8,6 @@
 //! the player's window,
 //! engine and pipe thread never wait for COM on this thread.
 
-/// Imports the channel that reports the thread's start result.
-/// What:
-///     `mpsc::channel` carries one `Result<u32, String>` from the new thread to its starter.
-/// Why:
-///     The starter must know the thread id before it can post the stop message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const [ready, started] = messageChannel<Result<number, string>>();
-/// ```
-use std::sync::mpsc;
-/// Imports the length of time.
-/// What:
-///     `Duration` is a length of time.
-/// Why:
-///     The readiness wait takes its bound as a duration.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Duration = number;
-/// ```
-use std::time::Duration;
-/// Imports the thread builder and join handle.
-/// What:
-///     `thread::Builder` names and spawns the COM thread;
-///     `JoinHandle` joins it on stop.
-/// Why:
-///     The class object must be revoked and COM uninitialized before the thread ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from 'node:worker_threads';
-/// ```
-use std::thread::{
-    self,
-    JoinHandle,
-};
-/// Imports the crate's step bound.
-/// What:
-///     `STEP_BOUND` is the three-second longest wait for one COM or pipe step.
-/// Why:
-///     A thread that fails to register reports within a bounded wait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { STEP_BOUND } from '../lib';
-/// ```
-use crate::STEP_BOUND;
 /// Imports the class factory and class id.
 /// What:
 ///     `DropTargetClassFactory` builds one drop target object per COM request;
@@ -71,6 +23,68 @@ use super::drop_target::{
     DROP_TARGET_CLASS_GUID,
     DropDeliver,
     DropTargetClassFactory,
+};
+/// Imports the crate's step bound.
+/// What:
+///     `STEP_BOUND` is the three-second longest wait for one COM or pipe step.
+/// Why:
+///     A thread that fails to register reports within a bounded wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STEP_BOUND } from '../lib';
+/// ```
+use crate::STEP_BOUND;
+/// Imports the channel that reports the thread's start result.
+/// What:
+///     `mpsc::channel` carries one `Result<u32, String>` from the new thread to its starter.
+/// Why:
+///     The starter must know the thread id before it can post the stop message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [ready, started] = messageChannel<Result<number, string>>();
+/// ```
+use std::sync::mpsc;
+/// Imports the thread builder and join handle.
+/// What:
+///     `thread::Builder` names and spawns the COM thread;
+///     `JoinHandle` joins it on stop.
+/// Why:
+///     The class object must be revoked and COM uninitialized before the thread ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:worker_threads';
+/// ```
+use std::thread::{
+    self,
+    JoinHandle,
+};
+/// Imports the length of time.
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     The readiness wait takes its bound as a duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number;
+/// ```
+use std::time::Duration;
+/// Imports the message parameter wrapper types.
+/// What:
+///     `WPARAM` and `LPARAM` are the integer arguments of a thread message.
+/// Why:
+///     `PostThreadMessageW` takes them even for `WM_QUIT` with zero values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WParam = number; type LParam = number;
+/// ```
+use windows::Win32::Foundation::{
+    LPARAM,
+    WPARAM,
 };
 /// Imports the COM initialization and class-object calls.
 /// What:
@@ -100,6 +114,17 @@ use windows::Win32::System::Com::{
     IClassFactory,
     REGCLS_MULTIPLEUSE,
 };
+/// Imports the thread id call.
+/// What:
+///     `GetCurrentThreadId` names the calling thread.
+/// Why:
+///     The stopping thread posts `WM_QUIT` to that exact thread id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 thread id call.
+/// ```
+use windows::Win32::System::Threading::GetCurrentThreadId;
 /// Imports the message-loop calls that dispatch COM requests on an STA thread.
 /// What:
 ///     `GetMessageW` waits for one thread message;
@@ -124,31 +149,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
     PostThreadMessageW,
     TranslateMessage,
     WM_QUIT,
-};
-/// Imports the thread id call.
-/// What:
-///     `GetCurrentThreadId` names the calling thread.
-/// Why:
-///     The stopping thread posts `WM_QUIT` to that exact thread id.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 thread id call.
-/// ```
-use windows::Win32::System::Threading::GetCurrentThreadId;
-/// Imports the message parameter wrapper types.
-/// What:
-///     `WPARAM` and `LPARAM` are the integer arguments of a thread message.
-/// Why:
-///     `PostThreadMessageW` takes them even for `WM_QUIT` with zero values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WParam = number; type LParam = number;
-/// ```
-use windows::Win32::Foundation::{
-    LPARAM,
-    WPARAM,
 };
 /// Imports the Win32 boolean.
 /// What:
@@ -343,7 +343,9 @@ fn wait_for_registration(
             // ```ts
             // console.warn("the drop target thread did not register within the bound");
             // ```
-            tracing::warn!("the drop target thread did not register within the bound; leaving it to revoke its class");
+            tracing::warn!(
+                "the drop target thread did not register within the bound; leaving it to revoke its class"
+            );
             // What:     Returns the timeout reason without joining the silent thread.
             // Why:      Joining would wait for the very thread that did not answer.
             //
@@ -351,7 +353,9 @@ fn wait_for_registration(
             // ```ts
             // return new Error("the drop target thread did not register within the step bound");
             // ```
-            return Err("the drop target thread did not register within the step bound".to_string());
+            return Err(
+                "the drop target thread did not register within the step bound".to_string(),
+            );
         }
         Err(mpsc::RecvTimeoutError::Disconnected) => {
             // What:     Joins a thread whose report channel closed without a message.
@@ -402,10 +406,8 @@ fn serve_class(
     // const initialized = coInitializeEx(null, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     // ```
     // SAFETY: this thread initializes COM once and uninitializes it at the end.
-    let initialized = unsafe {
-        CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)
-    }
-    .ok();
+    let initialized =
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) }.ok();
     if let Err(error) = initialized {
         // What:     Reports the COM initialization failure to the starter.
         // Why:      No class object can be registered without COM on this thread.
@@ -679,9 +681,7 @@ impl DropTargetServer {
         // postThreadMessageW(this.threadId, WM_QUIT, 0, 0);
         // ```
         // SAFETY: the thread id belongs to this live server thread.
-        let posted = unsafe {
-            PostThreadMessageW(self.thread_id, WM_QUIT, WPARAM(0), LPARAM(0))
-        };
+        let posted = unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, WPARAM(0), LPARAM(0)) };
         if let Err(error) = posted {
             // What:     Logs that the quit message did not reach the COM thread.
             // Why:      The join below still reports whether the thread ended.

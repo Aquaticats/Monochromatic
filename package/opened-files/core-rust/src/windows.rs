@@ -16,6 +16,32 @@
 //! so Explorer starting one process for each selected song delivers one list in a stable case-insensitive path order,
 //! up to twenty songs.
 
+/// Imports the shared queue and callback of received opens.
+/// What:
+///     `DeliveryState` stores opens until the program registers its callback.
+/// Why:
+///     The pipe thread queues opens in the same state the holder hands to the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from '../delivery';
+/// ```
+use crate::delivery::DeliveryState;
+/// Imports what one received open says and what became of a start.
+/// What:
+///     `Opened` holds the paths and activation token;
+///     `Started` has the three start outcomes.
+/// Why:
+///     Windows builds `Opened` and returns `Started` through the shared interface.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Opened, Started } from '../lib';
+/// ```
+use crate::{
+    Opened,
+    Started,
+};
 /// Imports the owned path type.
 /// What:
 ///     `PathBuf` is an owned file path,
@@ -75,32 +101,6 @@ use std::time::{
     Duration,
     Instant,
 };
-/// Imports the shared queue and callback of received opens.
-/// What:
-///     `DeliveryState` stores opens until the program registers its callback.
-/// Why:
-///     The pipe thread queues opens in the same state the holder hands to the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from '../delivery';
-/// ```
-use crate::delivery::DeliveryState;
-/// Imports what one received open says and what became of a start.
-/// What:
-///     `Opened` holds the paths and activation token;
-///     `Started` has the three start outcomes.
-/// Why:
-///     Windows builds `Opened` and returns `Started` through the shared interface.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Opened, Started } from '../lib';
-/// ```
-use crate::{
-    Opened,
-    Started,
-};
 /// Imports the Win32 event signalling call.
 /// What:
 ///     `SetEvent` signals an event handle.
@@ -140,22 +140,22 @@ mod drop_target;
 mod drop_target_paths;
 /// The dedicated COM apartment thread serving the drop target class.
 mod drop_target_server;
-/// Starting the running holder's drop target class beside its start.
-mod holder_drop_target;
 /// What a -Embedding COM start does while it waits for its first drop.
 mod embedding_start;
 /// The pending path gather of one burst.
 mod gather;
+/// Starting the running holder's drop target class beside its start.
+mod holder_drop_target;
 /// The pipe name and its per-person permission list.
 mod pipe_identity;
 /// Overlapped pipe I/O,
 /// handles and events.
 mod pipe_io;
+/// Serving one connected later-start client.
+mod serve_client;
 /// The owner's listening pipe,
 /// its clients and path gathering.
 mod server;
-/// Serving one connected later-start client.
-mod serve_client;
 /// The UTF-16 request format and the gathered path order.
 mod wire;
 
@@ -417,7 +417,8 @@ impl Holder {
             // ```ts
             // const slot = lockRecovering(this.state.join);
             // ```
-            let mut slot: MutexGuard<'_, Option<JoinHandle<()>>> = lock_recovering(&self.state.join);
+            let mut slot: MutexGuard<'_, Option<JoinHandle<()>>> =
+                lock_recovering(&self.state.join);
             // What:     `slot.take()` leaves nothing behind and yields the handle.
             // Why:      A second release must not join it again.
             //
@@ -557,7 +558,9 @@ pub(crate) fn holder_from_pipe(
             // ```ts
             // return new Error(`the Windows pipe stop event could not be created: ${reason}`);
             // ```
-            return Err(format!("the Windows pipe stop event could not be created: {reason}"));
+            return Err(format!(
+                "the Windows pipe stop event could not be created: {reason}"
+            ));
         }
     };
     // What:     `event` is the auto-reset event for the listening pipe's overlapped connects.
@@ -577,7 +580,9 @@ pub(crate) fn holder_from_pipe(
             // ```ts
             // return new Error(`the Windows pipe wait event could not be created: ${reason}`);
             // ```
-            return Err(format!("the Windows pipe wait event could not be created: {reason}"));
+            return Err(format!(
+                "the Windows pipe wait event could not be created: {reason}"
+            ));
         }
     };
     // What:     `stop_raw` is the stop-event handle as an integer the server thread can carry.
@@ -853,6 +858,15 @@ pub(crate) fn hand_over_or_serve(
     }
 }
 
+/// The hand-over,
+/// gathering and bound tests.
+#[cfg(test)]
+#[path = "windows/hand_over_tests.rs"]
+mod hand_over_tests;
+/// The pipe name and permission list tests.
+#[cfg(test)]
+#[path = "windows/pipe_identity_tests.rs"]
+mod pipe_identity_tests;
 /// Tests of the Windows pipe wire format,
 /// its identity and its hand-over rules live in sidecar files.
 ///
@@ -863,12 +877,3 @@ pub(crate) fn hand_over_or_serve(
 #[cfg(test)]
 #[path = "windows/wire_tests.rs"]
 mod wire_tests;
-/// The pipe name and permission list tests.
-#[cfg(test)]
-#[path = "windows/pipe_identity_tests.rs"]
-mod pipe_identity_tests;
-/// The hand-over,
-/// gathering and bound tests.
-#[cfg(test)]
-#[path = "windows/hand_over_tests.rs"]
-mod hand_over_tests;

@@ -1,60 +1,6 @@
 //! Tests of a drop target server that registers after the holder released its name.
 //! The late server is stopped instead of stored.
 
-/// Imports the shared owner and mutex.
-/// What:
-///     `Arc` shares the holder state;
-/// `Mutex` guards the slot and join fields.
-/// Why:
-///     The test builds a holder state of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: shared references and locks.
-/// ```
-use std::sync::{
-    Arc,
-    Mutex,
-};
-/// Imports the thread spawner.
-/// What:
-///     `thread::spawn` makes a finished join handle to hand the fake server.
-/// Why:
-///     The fake server's stop joins that thread and counts the stop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from 'node:worker_threads';
-/// ```
-use std::thread;
-/// Imports the delivery queue.
-/// What:
-///     `DeliveryState` is the holder's open queue.
-/// Why:
-///     The holder state needs one to be constructed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from '../delivery';
-/// ```
-use crate::delivery::DeliveryState;
-/// Imports the helpers under test.
-/// What:
-///     `attach` stores or stops a server;
-/// `new_slot` makes an empty slot;
-///     `take_for_release` marks the holder released.
-/// Why:
-///     The test checks the released holder stops a late server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { attach, newSlot, takeForRelease } from './holder_drop_target';
-/// ```
-use super::{
-    attach,
-    new_slot,
-    take_for_release,
-};
 /// Imports the server handle and its stop counter.
 /// What:
 ///     `DropTargetServer` is the class server;
@@ -83,9 +29,63 @@ use super::super::drop_target_server::{
 /// import { HolderState, pipe_io } from '../windows';
 /// ```
 use super::super::{
-    pipe_io,
     HolderState,
+    pipe_io,
 };
+/// Imports the helpers under test.
+/// What:
+///     `attach` stores or stops a server;
+/// `new_slot` makes an empty slot;
+///     `take_for_release` marks the holder released.
+/// Why:
+///     The test checks the released holder stops a late server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { attach, newSlot, takeForRelease } from './holder_drop_target';
+/// ```
+use super::{
+    attach,
+    new_slot,
+    take_for_release,
+};
+/// Imports the delivery queue.
+/// What:
+///     `DeliveryState` is the holder's open queue.
+/// Why:
+///     The holder state needs one to be constructed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from '../delivery';
+/// ```
+use crate::delivery::DeliveryState;
+/// Imports the shared owner and mutex.
+/// What:
+///     `Arc` shares the holder state;
+/// `Mutex` guards the slot and join fields.
+/// Why:
+///     The test builds a holder state of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: shared references and locks.
+/// ```
+use std::sync::{
+    Arc,
+    Mutex,
+};
+/// Imports the thread spawner.
+/// What:
+///     `thread::spawn` makes a finished join handle to hand the fake server.
+/// Why:
+///     The fake server's stop joins that thread and counts the stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:worker_threads';
+/// ```
+use std::thread;
 
 /// What:
 ///     `a_server_that_registers_after_the_holder_released_is_stopped` releases a holder,
@@ -141,8 +141,8 @@ fn a_server_that_registers_after_the_holder_released_is_stopped() {
     // ```ts
     // const before = STOPPED_SERVER_COUNT.load();
     // ```
-    let before: usize = drop_target_server::STOPPED_SERVER_COUNT
-        .load(std::sync::atomic::Ordering::SeqCst);
+    let before: usize =
+        drop_target_server::STOPPED_SERVER_COUNT.load(std::sync::atomic::Ordering::SeqCst);
     // What:     `server` is a class server handle around an already finished thread.
     // Why:      Its stop joins the thread and counts the stop without COM.
     //
@@ -166,8 +166,8 @@ fn a_server_that_registers_after_the_holder_released_is_stopped() {
     // ```ts
     // assert(STOPPED_SERVER_COUNT.load() === before + 1);
     // ```
-    let after: usize = drop_target_server::STOPPED_SERVER_COUNT
-        .load(std::sync::atomic::Ordering::SeqCst);
+    let after: usize =
+        drop_target_server::STOPPED_SERVER_COUNT.load(std::sync::atomic::Ordering::SeqCst);
     assert_eq!(
         after,
         before.saturating_add(1),

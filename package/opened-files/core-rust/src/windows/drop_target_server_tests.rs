@@ -144,8 +144,14 @@ fn a_thread_that_does_not_answer_does_not_hold_the_start() {
     // const elapsed = started.elapsed();
     // ```
     let elapsed = started.elapsed();
-    assert!(outcome.is_err(), "a silent thread must make the readiness wait fail");
-    assert!(elapsed < Duration::from_secs(5), "the readiness wait must not join the silent thread");
+    assert!(
+        outcome.is_err(),
+        "a silent thread must make the readiness wait fail"
+    );
+    assert!(
+        elapsed < Duration::from_secs(5),
+        "the readiness wait must not join the silent thread"
+    );
     // What:     `already_finished` checks the thread has not ended yet.
     // Why:      It is still blocked on the release signal, so a join would have hung.
     //
@@ -154,7 +160,10 @@ fn a_thread_that_does_not_answer_does_not_hold_the_start() {
     // assert(finishedReceiver.tryReceive() is empty);
     // ```
     let already_finished = finished_receiver.try_recv();
-    assert!(already_finished.is_err(), "the readiness wait must leave the silent thread running");
+    assert!(
+        already_finished.is_err(),
+        "the readiness wait must leave the silent thread running"
+    );
     // What:     Releases the silent thread.
     // Why:      It can then observe its failed send and end.
     //

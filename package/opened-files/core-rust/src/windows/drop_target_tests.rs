@@ -13,6 +13,22 @@
 /// type OsString = string;
 /// ```
 use std::ffi::OsString;
+/// Imports the manual-drop wrapper for the medium's optional release object.
+/// What:
+///     `ManuallyDrop` keeps the value's bytes without running its destructor;
+///     `size_of` measures the DROPFILES header in bytes.
+/// Why:
+///     `STGMEDIUM` stores its optional COM owner in `ManuallyDrop`,
+///     and the test writes the DROPFILES header of that measured size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native struct memory layout helpers.
+/// ```
+use std::mem::{
+    ManuallyDrop,
+    size_of,
+};
 /// Imports the UTF-16 extension methods on Windows strings.
 /// What:
 ///     `OsStrExt::encode_wide` reads a path's exact UTF-16 units;
@@ -70,44 +86,7 @@ use std::sync::mpsc;
 /// type Duration = number;
 /// ```
 use std::time::Duration;
-/// Imports the manual-drop wrapper for the medium's optional release object.
-/// What:
-///     `ManuallyDrop` keeps the value's bytes without running its destructor;
-///     `size_of` measures the DROPFILES header in bytes.
-/// Why:
-///     `STGMEDIUM` stores its optional COM owner in `ManuallyDrop`,
-///     and the test writes the DROPFILES header of that measured size.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native struct memory layout helpers.
-/// ```
-use std::mem::{
-    ManuallyDrop,
-    size_of,
-};
 
-/// Imports the COM interface implementation attribute and core types.
-/// What:
-///     `implement` generates the COM vtable for the fake data object;
-///     `Ref` is the borrowed COM interface argument wrapper;
-///     `BOOL` is Win32's 32-bit boolean;
-///     `Error` is the Windows failure value;
-///     `HRESULT` is the COM result code.
-/// Why:
-///     The tests implement `IDataObject` in process so `Drop` receives a real COM interface.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native COM support types.
-/// ```
-use windows_core::{
-    implement,
-    BOOL,
-    Error,
-    HRESULT,
-    Ref,
-};
 /// Imports the Win32 error codes and point structures.
 /// What:
 ///     `E_NOTIMPL` refuses unused data-object methods;
@@ -218,6 +197,27 @@ use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 /// type DropFiles = { pFiles: number; pt: Point; fNC: number; fWide: number };
 /// ```
 use windows::Win32::UI::Shell::DROPFILES;
+/// Imports the COM interface implementation attribute and core types.
+/// What:
+///     `implement` generates the COM vtable for the fake data object;
+///     `Ref` is the borrowed COM interface argument wrapper;
+///     `BOOL` is Win32's 32-bit boolean;
+///     `Error` is the Windows failure value;
+///     `HRESULT` is the COM result code.
+/// Why:
+///     The tests implement `IDataObject` in process so `Drop` receives a real COM interface.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native COM support types.
+/// ```
+use windows_core::{
+    BOOL,
+    Error,
+    HRESULT,
+    Ref,
+    implement,
+};
 
 /// Imports the drop target under test and its delivery callback type.
 /// What:
@@ -233,6 +233,13 @@ use windows::Win32::UI::Shell::DROPFILES;
 use super::{
     DropDeliver,
     DropTarget,
+};
+#[path = "drop_target_test_paths.rs"]
+mod test_paths;
+use test_paths::{
+    path_from_units,
+    units_of,
+    utf16,
 };
 
 /// What:
@@ -385,7 +392,10 @@ fn build_hdrop(paths: &[Vec<u16>]) -> windows_core::Result<STGMEDIUM> {
     // ```
     let header: DROPFILES = DROPFILES {
         pFiles: u32::try_from(header_size).unwrap_or(u32::MAX),
-        pt: POINT { x: 0, y: 0 },
+        pt: POINT {
+            x: 0,
+            y: 0,
+        },
         fNC: BOOL(0),
         fWide: BOOL(1),
     };
@@ -463,7 +473,9 @@ fn build_hdrop(paths: &[Vec<u16>]) -> windows_core::Result<STGMEDIUM> {
     // ```
     return Ok(STGMEDIUM {
         tymed: u32::try_from(TYMED_HGLOBAL.0).unwrap_or(0),
-        u: STGMEDIUM_0 { hGlobal: handle },
+        u: STGMEDIUM_0 {
+            hGlobal: handle,
+        },
         pUnkForRelease: ManuallyDrop::new(None),
     });
 }
@@ -488,7 +500,10 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// getData(formatRef) { check format; return buildHdrop(this.paths); }
     /// ```
-    fn GetData(&self, pformatetcin: *const FORMATETC) -> windows_core::Result<STGMEDIUM> {
+    fn GetData(
+        &self,
+        pformatetcin: *const FORMATETC,
+    ) -> windows_core::Result<STGMEDIUM> {
         if pformatetcin.is_null() {
             // What:     Refuses a null format description.
             // Why:      There is no requested format to read.
@@ -519,7 +534,10 @@ impl IDataObject_Impl for FakeDropData_Impl {
             // ```ts
             // throw E_NOTIMPL;
             // ```
-            return Err(Error::new(E_NOTIMPL, "this fake data object holds only CF_HDROP"));
+            return Err(Error::new(
+                E_NOTIMPL,
+                "this fake data object holds only CF_HDROP",
+            ));
         }
         // What:     Returns the freshly allocated path block.
         // Why:      The target releases this medium after copying its paths.
@@ -564,7 +582,10 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// queryGetData(formatRef) { return format.cfFormat === CF_HDROP ? S_OK : E_NOTIMPL; }
     /// ```
-    fn QueryGetData(&self, pformatetc: *const FORMATETC) -> HRESULT {
+    fn QueryGetData(
+        &self,
+        pformatetc: *const FORMATETC,
+    ) -> HRESULT {
         if pformatetc.is_null() {
             // What:     Returns E_POINTER for a null format pointer.
             // Why:      No format is present to test.
@@ -662,7 +683,10 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// enumFormatEtc(direction) { throw E_NOTIMPL; }
     /// ```
-    fn EnumFormatEtc(&self, _dwdirection: u32) -> windows_core::Result<IEnumFORMATETC> {
+    fn EnumFormatEtc(
+        &self,
+        _dwdirection: u32,
+    ) -> windows_core::Result<IEnumFORMATETC> {
         // What:     Returns E_NOTIMPL.
         // Why:      The test has no format enumerator.
         //
@@ -707,7 +731,10 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// dUnadvise(connection) { throw E_NOTIMPL; }
     /// ```
-    fn DUnadvise(&self, _dwconnection: u32) -> windows_core::Result<()> {
+    fn DUnadvise(
+        &self,
+        _dwconnection: u32,
+    ) -> windows_core::Result<()> {
         // What:     Returns E_NOTIMPL.
         // Why:      There is no advise connection to remove.
         //
@@ -737,75 +764,6 @@ impl IDataObject_Impl for FakeDropData_Impl {
         // ```
         return Err(Error::new(E_NOTIMPL, "EnumDAdvise is not implemented"));
     }
-}
-
-/// What:
-///     `path_from_units` builds one path from exact UTF-16 code units.
-///     `units` is a borrowed slice of those units.
-/// Why:
-///     Test fixtures with lone surrogates cannot be written as UTF-8 strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pathFromUnits(units: number[]): string { return String.fromCharCode(...units); }
-/// ```
-fn path_from_units(units: &[u16]) -> PathBuf {
-    // What:     `text` is the operating-system string built from the units.
-    // Why:      `PathBuf` wraps an owned `OsString`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = String.fromCharCode(...units);
-    // ```
-    let text: OsString = OsString::from_wide(units);
-    // What:     Returns the owned path.
-    // Why:      The drop target's result is a list of owned paths.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return text;
-    // ```
-    return PathBuf::from(text);
-}
-
-/// What:
-///     `units_of` gives one path's exact UTF-16 code units.
-/// Why:
-///     Comparing units proves lone surrogates were not replaced.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unitsOf(path: string): number[] { return Array.from(path, c => c.charCodeAt(0)); }
-/// ```
-fn units_of(path: &Path) -> Vec<u16> {
-    // What:     Collects the path's wide units.
-    // Why:      The exact unit list is compared with the input.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [...path].map((c) => c.charCodeAt(0));
-    // ```
-    return path.as_os_str().encode_wide().collect();
-}
-
-/// What:
-///     `utf16` encodes a Rust string as UTF-16 units for a fixture path.
-/// Why:
-///     The fake data object takes units rather than text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const utf16 = (text: string): number[] => Array.from(text, c => c.charCodeAt(0));
-/// ```
-fn utf16(text: &str) -> Vec<u16> {
-    // What:     Returns the text's UTF-16 code units.
-    // Why:      Every fixture path is built in the same unit form.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Array.from(text, (c) => c.charCodeAt(0));
-    // ```
-    return text.encode_utf16().collect();
 }
 
 /// What:
@@ -853,7 +811,9 @@ fn drop_once(paths: Vec<Vec<u16>>) -> Vec<PathBuf> {
         // ```ts
         // const locked = sharedSender.lock();
         // ```
-        let locked = shared_sender.lock().expect("the test sender lock is healthy");
+        let locked = shared_sender
+            .lock()
+            .expect("the test sender lock is healthy");
         // What:     Sends the delivered list to the test.
         // Why:      The test compares the exact paths.
         //
@@ -870,7 +830,10 @@ fn drop_once(paths: Vec<Vec<u16>>) -> Vec<PathBuf> {
     // ```ts
     // const target: IDropTarget = new DropTarget(deliver);
     // ```
-    let target: IDropTarget = DropTarget { deliver }.into();
+    let target: IDropTarget = DropTarget {
+        deliver,
+    }
+    .into();
     // What:     `data` is a COM data object holding the fixture paths.
     // Why:      Drop reads its CF_HDROP medium exactly as it reads Explorer's.
     //
@@ -878,7 +841,10 @@ fn drop_once(paths: Vec<Vec<u16>>) -> Vec<PathBuf> {
     // ```ts
     // const data: IDataObject = new FakeDropData(paths);
     // ```
-    let data: IDataObject = FakeDropData { paths }.into();
+    let data: IDataObject = FakeDropData {
+        paths,
+    }
+    .into();
     // What:     `effect` starts as a copy effect and receives Drop's answer.
     // Why:      The test checks the target answered DROPEFFECT_COPY.
     //
@@ -899,7 +865,10 @@ fn drop_once(paths: Vec<Vec<u16>>) -> Vec<PathBuf> {
         target.Drop(
             &data,
             MODIFIERKEYS_FLAGS(0),
-            POINTL { x: 0, y: 0 },
+            POINTL {
+                x: 0,
+                y: 0,
+            },
             &mut effect,
         )
     };
@@ -1069,7 +1038,10 @@ fn a_dropped_path_over_260_characters_arrives_whole() {
         units.push(u16::from(b'a'));
     }
     units.extend(utf16("\\long.flac"));
-    assert!(units.len() > 260, "the fixture path exceeds the legacy path limit");
+    assert!(
+        units.len() > 260,
+        "the fixture path exceeds the legacy path limit"
+    );
     // What:     `delivered` is the one path Drop handed on.
     // Why:      It must keep every unit.
     //

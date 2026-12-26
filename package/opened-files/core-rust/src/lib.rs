@@ -96,6 +96,22 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 /// What:
+///     `not_linux` holds the stand-in for every other system.
+/// Why:
+///     The crate must compile on the systems without a bus,
+///     AppKit or a Windows named pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as notLinux from "./not_linux"; // other systems
+/// ```
+#[cfg(all(
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
+mod not_linux;
+/// What:
 ///     `windows` holds the Windows implementation,
 ///     which serves a named pipe for a later start of the same person's session.
 /// Why:
@@ -108,18 +124,6 @@ mod macos;
 /// ```
 #[cfg(target_os = "windows")]
 mod windows;
-/// What:
-///     `not_linux` holds the stand-in for every other system.
-/// Why:
-///     The crate must compile on the systems without a bus,
-///     AppKit or a Windows named pipe.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import * as notLinux from "./not_linux"; // other systems
-/// ```
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
-mod not_linux;
 
 /// What:
 ///     `platform` names whichever of `linux`,
@@ -136,12 +140,16 @@ use linux as platform;
 /// The same name on macOS.
 #[cfg(target_os = "macos")]
 use macos as platform;
+/// The same name on every other system.
+#[cfg(all(
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
+use not_linux as platform;
 /// The same name on Windows.
 #[cfg(target_os = "windows")]
 use windows as platform;
-/// The same name on every other system.
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
-use not_linux as platform;
 
 /// What:
 ///     `install_macos_open_handler` adds the AppKit delegate method that receives Finder's
@@ -344,6 +352,11 @@ pub fn hand_over_or_serve(
 /// ```ts
 /// // if (!isLinux && !isMacos && !isWindows && isTest) import './lib_tests';
 /// ```
-#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
+#[cfg(all(
+    test,
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
 #[path = "lib_tests.rs"]
 mod tests;

@@ -6,6 +6,18 @@
 //! a count of paths,
 //! then for each path its count of UTF-16 units and those units.
 
+/// Imports the ordering answer of a path comparison.
+/// What:
+///     `Ordering` says whether one value is less than,
+///     equal to or greater than another.
+/// Why:
+///     Sorting gathered paths returns this from each comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Ordering = -1 | 0 | 1;
+/// ```
+use std::cmp::Ordering;
 /// Imports the owned operating-system string type.
 /// What:
 ///     `OsString` is an owned operating-system string,
@@ -49,19 +61,19 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Imports the ordering answer of a path comparison.
+
+/// Imports the named-pipe handle and event types.
 /// What:
-///     `Ordering` says whether one value is less than,
-///     equal to or greater than another.
+///     `HANDLE` names one Win32 kernel handle;
+///     `OwnedHandle` and `OwnedEvent` close their handle on drop.
 /// Why:
-///     Sorting gathered paths returns this from each comparison.
+///     The reader and writer take the pipe handle and event their overlapped calls wait on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Ordering = -1 | 0 | 1;
+/// // Native Win32 handle and event wrappers.
 /// ```
-use std::cmp::Ordering;
-
+use super::pipe_io::OwnedEvent;
 /// Imports the bounded reader and writer of the pipe.
 /// What:
 ///     `read_exact_pipe` fills a buffer before a deadline;
@@ -79,18 +91,6 @@ use super::pipe_io::{
     read_exact_pipe,
     write_all_pipe,
 };
-/// Imports the named-pipe handle and event types.
-/// What:
-///     `HANDLE` names one Win32 kernel handle;
-///     `OwnedHandle` and `OwnedEvent` close their handle on drop.
-/// Why:
-///     The reader and writer take the pipe handle and event their overlapped calls wait on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 handle and event wrappers.
-/// ```
-use super::pipe_io::OwnedEvent;
 /// Imports the Win32 handle type the pipe calls take.
 /// What:
 ///     `HANDLE` is Win32's opaque pointer type for a kernel object.
@@ -594,13 +594,7 @@ pub(crate) fn read_request(
     // const flags = new Uint8Array(1);
     // ```
     let mut flags: [u8; 1] = [0u8; 1];
-    read_exact_pipe(
-        handle,
-        event.raw(),
-        &mut flags,
-        deadline,
-        Some(stop_event),
-    )?;
+    read_exact_pipe(handle, event.raw(), &mut flags, deadline, Some(stop_event))?;
     // What:     `header` receives the four-byte path count.
     // Why:      The decoder needs the rest of the request after it.
     //
@@ -616,13 +610,7 @@ pub(crate) fn read_request(
     // ```ts
     // await readExactPipe(pipe, header, deadline, stopEvent);
     // ```
-    read_exact_pipe(
-        handle,
-        event.raw(),
-        &mut header,
-        deadline,
-        Some(stop_event),
-    )?;
+    read_exact_pipe(handle, event.raw(), &mut header, deadline, Some(stop_event))?;
     // What:     `bytes` starts as the flags byte and then the header's bytes.
     // Why:      The decoder receives one contiguous request buffer.
     //
@@ -663,13 +651,7 @@ pub(crate) fn read_request(
         // ```ts
         // await readExactPipe(pipe, length, deadline, stopEvent);
         // ```
-        read_exact_pipe(
-            handle,
-            event.raw(),
-            &mut length,
-            deadline,
-            Some(stop_event),
-        )?;
+        read_exact_pipe(handle, event.raw(), &mut length, deadline, Some(stop_event))?;
         // What:     `unit_count` is the decoded little-endian length.
         // Why:      It bounds the body read.
         //
@@ -722,13 +704,7 @@ pub(crate) fn read_request(
         // ```ts
         // await readExactPipe(pipe, body, deadline, stopEvent);
         // ```
-        read_exact_pipe(
-            handle,
-            event.raw(),
-            &mut body,
-            deadline,
-            Some(stop_event),
-        )?;
+        read_exact_pipe(handle, event.raw(), &mut body, deadline, Some(stop_event))?;
         // What:     Appends the length field and its body to the request buffer.
         // Why:      `decode_request` parses one whole request.
         //

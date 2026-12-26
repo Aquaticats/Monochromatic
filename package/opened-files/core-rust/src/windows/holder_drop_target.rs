@@ -30,15 +30,6 @@ use std::sync::{
 /// ```
 use std::thread;
 
-/// Imports the shared delivery queue and open value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from '../delivery';
-/// import { Opened } from '../lib';
-/// ```
-use crate::delivery::DeliveryState;
-use crate::Opened;
 /// Imports the drop callback and class server.
 ///
 /// In TS you'd write (pseudocode):
@@ -47,11 +38,20 @@ use crate::Opened;
 /// import * as drop_target_server from './drop_target_server';
 /// ```
 use super::{
+    HolderState,
     drop_target,
     drop_target_server,
     lock_recovering,
-    HolderState,
 };
+use crate::Opened;
+/// Imports the shared delivery queue and open value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from '../delivery';
+/// import { Opened } from '../lib';
+/// ```
+use crate::delivery::DeliveryState;
 
 /// What:
 ///     `DropTargetSlot` holds the drop target class server and whether registration began or the holder released.
@@ -133,8 +133,7 @@ fn register_drop_target(state: Arc<HolderState>) {
                 // ```ts
                 // const slot = lockRecovering(state.dropTarget);
                 // ```
-                let mut slot: MutexGuard<'_, DropTargetSlot> =
-                    lock_recovering(&state.drop_target);
+                let mut slot: MutexGuard<'_, DropTargetSlot> = lock_recovering(&state.drop_target);
                 if slot.released {
                     // What:     Returns the server to stop outside the lock.
                     // Why:      The holder gave its name up while registration ran.
@@ -166,7 +165,9 @@ fn register_drop_target(state: Arc<HolderState>) {
                 // console.info('a late drop target server was stopped after the holder released its name');
                 // ```
                 old_server.stop();
-                tracing::info!("a late drop target server was stopped after the holder released its name");
+                tracing::info!(
+                    "a late drop target server was stopped after the holder released its name"
+                );
             } else {
                 // What:     Logs that the running player now serves the drop target class.
                 // Why:      The outcome is logged from the registration thread.
@@ -191,197 +192,195 @@ fn register_drop_target(state: Arc<HolderState>) {
     }
 }
 
-
-    /// What:
-    ///     `serve_drop_target` starts registering this running player as the COM local server
-    ///     on a thread beside the start and returns at once.
-    ///     The registration thread logs its outcome and stores the server on this holder.
-    ///     A second call does nothing when registration already began.
-    /// Why:
-    ///     Explorer reaches the running player directly when it serves the class;
-    ///     no start may wait for registration before its window comes.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// serveDropTarget(): void {
-    ///   const slot = lockRecovering(this.state.dropTarget);
-    ///   if (slot.started) return;
-    ///   slot.started = true;
-    ///   spawnThread('opened-files-drop-target-start', () => registerDropTarget(this.state));
-    /// }
-    /// ```
+/// What:
+///     `serve_drop_target` starts registering this running player as the COM local server
+///     on a thread beside the start and returns at once.
+///     The registration thread logs its outcome and stores the server on this holder.
+///     A second call does nothing when registration already began.
+/// Why:
+///     Explorer reaches the running player directly when it serves the class;
+///     no start may wait for registration before its window comes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serveDropTarget(): void {
+///   const slot = lockRecovering(this.state.dropTarget);
+///   if (slot.started) return;
+///   slot.started = true;
+///   spawnThread('opened-files-drop-target-start', () => registerDropTarget(this.state));
+/// }
+/// ```
 pub(crate) fn serve(state: &Arc<HolderState>) {
-        // What:     `slot` guards the one drop-target registration slot.
-        // Why:      A running player asks for the class server once.
+    // What:     `slot` guards the one drop-target registration slot.
+    // Why:      A running player asks for the class server once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slot = lockRecovering(this.state.dropTarget);
+    // ```
+    let mut slot: MutexGuard<'_, DropTargetSlot> = lock_recovering(&state.drop_target);
+    if slot.started {
+        // What:     Returns when registration already started.
+        // Why:      Calling this twice must not register a second class object.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const slot = lockRecovering(this.state.dropTarget);
+        // return;
         // ```
-        let mut slot: MutexGuard<'_, DropTargetSlot> = lock_recovering(&state.drop_target);
-        if slot.started {
-            // What:     Returns when registration already started.
-            // Why:      Calling this twice must not register a second class object.
+        return;
+    }
+    // What:     Marks registration as started before the thread spawns.
+    // Why:      A second call sees it and does not spawn a duplicate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // slot.started = true;
+    // ```
+    slot.started = true;
+    // What:     Releases the slot lock before spawning.
+    // Why:      The new thread locks the same slot to store its server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Let go of the lock.
+    // ```
+    drop(slot);
+    // What:     `state` keeps the holder state for the spawn failure reset.
+    // Why:      The thread gets its own shared owner of the same state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = this.state;
+    // ```
+    let holder_state: Arc<HolderState> = Arc::clone(state);
+    // What:     `thread_state` is the second owner the registration thread receives.
+    // Why:      The closure must own its reference to outlive this call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadState = state;
+    // ```
+    let thread_state: Arc<HolderState> = Arc::clone(&holder_state);
+    // What:     `spawned` starts the registration thread.
+    // Why:      The player's start goes on to build its window without waiting for the class.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spawned = spawnThread('opened-files-drop-target-start', () => registerDropTarget(threadState));
+    // ```
+    let spawned = thread::Builder::new()
+        .name("opened-files-drop-target-start".to_string())
+        .spawn(move || {
+            register_drop_target(thread_state);
+        });
+    if let Err(error) = spawned {
+        // What:     Logs that the registration thread could not start.
+        // Why:      The player runs without serving the class and the cause stays visible.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.warn(`could not start the drop target registration thread: ${error.message}`);
+        // ```
+        tracing::warn!(%error, "could not start the drop target registration thread");
+        // What:     `reset` guards the slot to clear the started flag.
+        // Why:      No registration thread exists to store a server.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reset = lockRecovering(state.dropTarget);
+        // ```
+        let mut reset: MutexGuard<'_, DropTargetSlot> = lock_recovering(&holder_state.drop_target);
+        if !reset.released {
+            // What:     Clears the started flag when the holder still lives.
+            // Why:      A later call may start registration again after a failed spawn.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return;
+            // reset.started = false;
             // ```
-            return;
-        }
-        // What:     Marks registration as started before the thread spawns.
-        // Why:      A second call sees it and does not spawn a duplicate.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // slot.started = true;
-        // ```
-        slot.started = true;
-        // What:     Releases the slot lock before spawning.
-        // Why:      The new thread locks the same slot to store its server.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // Let go of the lock.
-        // ```
-        drop(slot);
-        // What:     `state` keeps the holder state for the spawn failure reset.
-        // Why:      The thread gets its own shared owner of the same state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const state = this.state;
-        // ```
-        let holder_state: Arc<HolderState> = Arc::clone(state);
-        // What:     `thread_state` is the second owner the registration thread receives.
-        // Why:      The closure must own its reference to outlive this call.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const threadState = state;
-        // ```
-        let thread_state: Arc<HolderState> = Arc::clone(&holder_state);
-        // What:     `spawned` starts the registration thread.
-        // Why:      The player's start goes on to build its window without waiting for the class.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const spawned = spawnThread('opened-files-drop-target-start', () => registerDropTarget(threadState));
-        // ```
-        let spawned = thread::Builder::new()
-            .name("opened-files-drop-target-start".to_string())
-            .spawn(move || {
-                register_drop_target(thread_state);
-            });
-        if let Err(error) = spawned {
-            // What:     Logs that the registration thread could not start.
-            // Why:      The player runs without serving the class and the cause stays visible.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.warn(`could not start the drop target registration thread: ${error.message}`);
-            // ```
-            tracing::warn!(%error, "could not start the drop target registration thread");
-            // What:     `reset` guards the slot to clear the started flag.
-            // Why:      No registration thread exists to store a server.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const reset = lockRecovering(state.dropTarget);
-            // ```
-            let mut reset: MutexGuard<'_, DropTargetSlot> =
-                lock_recovering(&holder_state.drop_target);
-            if !reset.released {
-                // What:     Clears the started flag when the holder still lives.
-                // Why:      A later call may start registration again after a failed spawn.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // reset.started = false;
-                // ```
-                reset.started = false;
-            }
+            reset.started = false;
         }
     }
+}
 
-
-    /// What:
-    ///     `attach_drop_target` stores an already-running class server on this holder,
-    ///     stopping any earlier one or the new one when the holder already released.
-    ///     `server` is the server to keep until `release_name`.
-    /// Why:
-    ///     A -Embedding start already serves the class when it becomes the holder;
-    ///     it must not open a second class object.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// attachDropTarget(server: DropTargetServer): void {
-    ///   const slot = lockRecovering(this.state.dropTarget);
-    ///   const old = slot.server; slot.server = slot.released ? null : server;
-    ///   if (old) old.stop();
-    ///   if (slot.released) server.stop();
-    /// }
-    /// ```
-pub(crate) fn attach(state: &Arc<HolderState>, server: drop_target_server::DropTargetServer) {
-        // What:     `to_stop` collects every server to stop after the lock is released.
-        // Why:      Stopping joins a thread and must not hold the slot lock.
+/// What:
+///     `attach_drop_target` stores an already-running class server on this holder,
+///     stopping any earlier one or the new one when the holder already released.
+///     `server` is the server to keep until `release_name`.
+/// Why:
+///     A -Embedding start already serves the class when it becomes the holder;
+///     it must not open a second class object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// attachDropTarget(server: DropTargetServer): void {
+///   const slot = lockRecovering(this.state.dropTarget);
+///   const old = slot.server; slot.server = slot.released ? null : server;
+///   if (old) old.stop();
+///   if (slot.released) server.stop();
+/// }
+/// ```
+pub(crate) fn attach(
+    state: &Arc<HolderState>,
+    server: drop_target_server::DropTargetServer,
+) {
+    // What:     `to_stop` collects every server to stop after the lock is released.
+    // Why:      Stopping joins a thread and must not hold the slot lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const toStop: DropTargetServer[] = [];
+    // ```
+    let mut to_stop: Vec<drop_target_server::DropTargetServer> = Vec::new();
+    // What:     `slot` guards the drop-target server field.
+    // Why:      One holder owns one class server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slot = lockRecovering(this.state.dropTarget);
+    // ```
+    let mut slot: MutexGuard<'_, DropTargetSlot> = lock_recovering(&state.drop_target);
+    if let Some(old_server) = slot.server.take() {
+        // What:     Schedules any earlier server for stopping.
+        // Why:      Only the newly attached registration should remain.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const toStop: DropTargetServer[] = [];
+        // toStop.push(old);
         // ```
-        let mut to_stop: Vec<drop_target_server::DropTargetServer> = Vec::new();
-        // What:     `slot` guards the drop-target server field.
-        // Why:      One holder owns one class server.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const slot = lockRecovering(this.state.dropTarget);
-        // ```
-        let mut slot: MutexGuard<'_, DropTargetSlot> = lock_recovering(&state.drop_target);
-        if let Some(old_server) = slot.server.take() {
-            // What:     Schedules any earlier server for stopping.
-            // Why:      Only the newly attached registration should remain.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // toStop.push(old);
-            // ```
-            to_stop.push(old_server);
-        }
-        if slot.released {
-            // What:     Schedules the new server for stopping when the holder released.
-            // Why:      A late server must not stay registered after the name was given up.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // toStop.push(server);
-            // ```
-            to_stop.push(server);
-        } else {
-            // What:     Stores the adopted class server.
-            // Why:      `release_name` will stop it on quit.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // slot.server = server;
-            // ```
-            slot.server = Some(server);
-        }
-        drop(slot);
-        // What:     `for old_server in to_stop` stops each server outside the lock.
-        // Why:      Joining a server thread runs without blocking the holder's lock.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const old of toStop) old.stop();
-        // ```
-        for old_server in to_stop {
-            old_server.stop();
-        }
+        to_stop.push(old_server);
     }
-
-
+    if slot.released {
+        // What:     Schedules the new server for stopping when the holder released.
+        // Why:      A late server must not stay registered after the name was given up.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // toStop.push(server);
+        // ```
+        to_stop.push(server);
+    } else {
+        // What:     Stores the adopted class server.
+        // Why:      `release_name` will stop it on quit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // slot.server = server;
+        // ```
+        slot.server = Some(server);
+    }
+    drop(slot);
+    // What:     `for old_server in to_stop` stops each server outside the lock.
+    // Why:      Joining a server thread runs without blocking the holder's lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const old of toStop) old.stop();
+    // ```
+    for old_server in to_stop {
+        old_server.stop();
+    }
+}
 
 /// What:
 ///     `take_for_release` marks the drop target slot released and takes any server out of it.
@@ -397,7 +396,7 @@ pub(crate) fn attach(state: &Arc<HolderState>, server: drop_target_server::DropT
 /// }
 /// ```
 pub(crate) fn take_for_release(
-    state: &Arc<HolderState>,
+    state: &Arc<HolderState>
 ) -> Option<drop_target_server::DropTargetServer> {
     // What:     `slot` guards the released flag and the server option for this take.
     // Why:      A late registration thread sees the same released flag under this lock.

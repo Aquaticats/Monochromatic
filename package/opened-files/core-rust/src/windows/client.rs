@@ -6,31 +6,6 @@
 //! waits for the one-byte answer before the same deadline,
 //! and reports whether the running player took them.
 
-/// Imports the deadline type and the longest wait for a busy pipe.
-/// What:
-///     `Duration` is a length of time;
-///     `Instant` is a monotonic time point.
-/// Why:
-///     One deadline bounds connecting,
-/// sending and waiting for the answer together.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Duration = number; type Instant = number;
-/// ```
-use std::time::Instant;
-/// Imports the owned path type.
-/// What:
-///     `PathBuf` is an owned file path,
-///     the sibling of the borrowed `Path`.
-/// Why:
-///     The later start sends its borrowed list of paths as a request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string;
-/// ```
-use std::path::PathBuf;
 /// Imports the pipe address type.
 /// What:
 ///     `PipeAddress` holds the pipe's full Win32 name and its SDDL permission list.
@@ -42,6 +17,17 @@ use std::path::PathBuf;
 /// import type { PipeAddress } from './pipe_identity';
 /// ```
 use super::pipe_identity::PipeAddress;
+/// Imports the bounded reader for the one-byte answer.
+/// What:
+///     `read_exact_pipe` fills a buffer before a deadline.
+/// Why:
+///     The client waits for the running player's one-byte yes or refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readExactPipe } from '../pipe_io';
+/// ```
+use super::pipe_io::read_exact_pipe;
 /// Imports the pipe event,
 /// handle and remaining-time helpers.
 /// What:
@@ -64,17 +50,6 @@ use super::pipe_io::{
     remaining_millis,
     win32_code,
 };
-/// Imports the bounded reader for the one-byte answer.
-/// What:
-///     `read_exact_pipe` fills a buffer before a deadline.
-/// Why:
-///     The client waits for the running player's one-byte yes or refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readExactPipe } from '../pipe_io';
-/// ```
-use super::pipe_io::read_exact_pipe;
 /// Imports the request writer and the answer byte constant.
 /// What:
 ///     `write_request` sends the paths;
@@ -90,6 +65,31 @@ use super::wire::{
     ACCEPTED_BYTE,
     write_request,
 };
+/// Imports the owned path type.
+/// What:
+///     `PathBuf` is an owned file path,
+///     the sibling of the borrowed `Path`.
+/// Why:
+///     The later start sends its borrowed list of paths as a request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string;
+/// ```
+use std::path::PathBuf;
+/// Imports the deadline type and the longest wait for a busy pipe.
+/// What:
+///     `Duration` is a length of time;
+///     `Instant` is a monotonic time point.
+/// Why:
+///     One deadline bounds connecting,
+/// sending and waiting for the answer together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; type Instant = number;
+/// ```
+use std::time::Instant;
 /// Imports the generic read and write rights.
 /// What:
 ///     `GENERIC_READ` and `GENERIC_WRITE` request read and write access.
@@ -333,7 +333,9 @@ pub(crate) fn try_connect(
                     // ```ts
                     // return { kind: 'failed', reason: error.message };
                     // ```
-                    return ConnectOutcome::Failed(format!("cannot open the running player's pipe: {error}"));
+                    return ConnectOutcome::Failed(format!(
+                        "cannot open the running player's pipe: {error}"
+                    ));
                 }
             }
         }
@@ -357,12 +359,7 @@ pub(crate) fn try_connect(
         // waitNamedPipe(wideName, Math.min(left, WAIT_CHUNK_MILLIS));
         // ```
         // SAFETY: the UTF-16 name outlives the call and the wait is bounded.
-        let _ = unsafe {
-            WaitNamedPipeW(
-                PCWSTR(wide_name.as_ptr()),
-                left.min(WAIT_CHUNK_MILLIS),
-            )
-        };
+        let _ = unsafe { WaitNamedPipeW(PCWSTR(wide_name.as_ptr()), left.min(WAIT_CHUNK_MILLIS)) };
     }
 }
 
@@ -401,8 +398,9 @@ pub(crate) fn give_foreground_right(handle: &OwnedHandle) -> Result<u32, String>
     // allowSetForegroundWindow(serverPid);
     // ```
     // SAFETY: the call takes one integer and has no pointer preconditions.
-    unsafe { AllowSetForegroundWindow(server_pid) }
-        .map_err(|error| return format!("cannot give the running player the foreground right: {error}"))?;
+    unsafe { AllowSetForegroundWindow(server_pid) }.map_err(|error| {
+        return format!("cannot give the running player the foreground right: {error}");
+    })?;
     // What:     Returns the server process id given the right.
     // Why:      Tests can check that the pipe's own process received it.
     //
@@ -476,7 +474,15 @@ pub(crate) fn send_to_owner(
     // ```ts
     // writeRequest(handle.raw(), event, paths, startPlaying, deadline, null);
     // ```
-    match write_request(handle.raw(), &event, paths, start_playing, complete, deadline, None) {
+    match write_request(
+        handle.raw(),
+        &event,
+        paths,
+        start_playing,
+        complete,
+        deadline,
+        None,
+    ) {
         Ok(()) => {}
         Err(failure) => {
             // What:     Logs why the request did not reach the owner.
@@ -506,13 +512,7 @@ pub(crate) fn send_to_owner(
     // ```ts
     // readExactPipe(handle.raw(), event, answer, deadline, null);
     // ```
-    match read_exact_pipe(
-        handle.raw(),
-        event.raw(),
-        &mut answer,
-        deadline,
-        None,
-    ) {
+    match read_exact_pipe(handle.raw(), event.raw(), &mut answer, deadline, None) {
         Ok(()) => {}
         Err(failure) => {
             // What:     Logs why no answer came and gives up the hand-over.
@@ -655,5 +655,5 @@ pub(crate) fn try_hand_over(
             );
             OwnerAnswer::Alone
         }
-    }
+    };
 }

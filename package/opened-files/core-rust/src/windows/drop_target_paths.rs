@@ -238,7 +238,8 @@ fn paths_from_hdrop(hdrop: HDROP) -> Result<Vec<PathBuf>, String> {
         // ```ts
         // const buffer = new Uint16Array(length + 1);
         // ```
-        let mut buffer: Vec<u16> = vec![0u16; usize::try_from(length).unwrap_or(0).saturating_add(1)];
+        let mut buffer: Vec<u16> =
+            vec![0u16; usize::try_from(length).unwrap_or(0).saturating_add(1)];
         // What:     `copied` is the number of UTF-16 units copied without the terminator.
         // Why:      Truncating the buffer to that count drops only the terminator.
         //
@@ -264,7 +265,9 @@ fn paths_from_hdrop(hdrop: HDROP) -> Result<Vec<PathBuf>, String> {
             // ```ts
             // throw new Error('Windows returned more path units than its own length reported');
             // ```
-            return Err("Windows returned more path units than its own length reported".to_string());
+            return Err(
+                "Windows returned more path units than its own length reported".to_string(),
+            );
         }
         // What:     Keeps exactly the copied UTF-16 units.
         // Why:      The terminator is not part of the path.

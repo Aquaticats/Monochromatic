@@ -51,6 +51,37 @@ use std::sync::Arc;
 /// import { pathsFromDataObject } from './drop_target_paths';
 /// ```
 use super::drop_target_paths::paths_from_data_object;
+/// Imports the point structure and Win32 error codes.
+/// What:
+///     `POINTL` is a 32-bit point in screen coordinates;
+///     `CLASS_E_NOAGGREGATION` refuses a request to aggregate the object;
+///     `E_FAIL` is the generic failure code for an unreadable drop;
+///     `E_POINTER` is the null-output-pointer failure code.
+/// Why:
+///     Explorer passes a drop point,
+/// and the class factory and drop methods need precise COM failure codes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native POINTL and HRESULT constants.
+/// ```
+use windows::Win32::Foundation::{
+    CLASS_E_NOAGGREGATION,
+    E_FAIL,
+    E_POINTER,
+    POINTL,
+};
+/// Imports the COM data-object interface.
+/// What:
+///     `IDataObject` is the object whose `CF_HDROP` data holds the selected paths.
+/// Why:
+///     `IDropTarget::Drop` receives one `IDataObject` holding the whole selection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface IDataObject { getData(format: FormatEtc): StgMedium; }
+/// ```
+use windows::Win32::System::Com::IDataObject;
 /// Imports the COM class-factory interface and its implementation trait.
 /// What:
 ///     `IClassFactory` is the COM object that builds one target per request;
@@ -66,17 +97,6 @@ use windows::Win32::System::Com::{
     IClassFactory,
     IClassFactory_Impl,
 };
-/// Imports the COM data-object interface.
-/// What:
-///     `IDataObject` is the object whose `CF_HDROP` data holds the selected paths.
-/// Why:
-///     `IDropTarget::Drop` receives one `IDataObject` holding the whole selection.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface IDataObject { getData(format: FormatEtc): StgMedium; }
-/// ```
-use windows::Win32::System::Com::IDataObject;
 /// Imports the drop-target interface and drop effect type.
 /// What:
 ///     `IDropTarget` is COM's drop interface with `DragEnter`,
@@ -110,26 +130,6 @@ use windows::Win32::System::Ole::{
 /// type ModifierKeysFlags = number;
 /// ```
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
-/// Imports the point structure and Win32 error codes.
-/// What:
-///     `POINTL` is a 32-bit point in screen coordinates;
-///     `CLASS_E_NOAGGREGATION` refuses a request to aggregate the object;
-///     `E_FAIL` is the generic failure code for an unreadable drop;
-///     `E_POINTER` is the null-output-pointer failure code.
-/// Why:
-///     Explorer passes a drop point,
-/// and the class factory and drop methods need precise COM failure codes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native POINTL and HRESULT constants.
-/// ```
-use windows::Win32::Foundation::{
-    CLASS_E_NOAGGREGATION,
-    E_FAIL,
-    E_POINTER,
-    POINTL,
-};
 /// Imports the COM base interface and core helpers.
 /// What:
 ///     `IUnknown` is every COM object's base interface;
@@ -147,13 +147,13 @@ use windows::Win32::Foundation::{
 /// import type { GUID } from 'windows';
 /// ```
 use windows_core::{
-    implement,
+    BOOL,
     Error,
     GUID,
-    Interface,
     IUnknown,
+    Interface,
     Ref,
-    BOOL,
+    implement,
 };
 
 /// What:
@@ -470,7 +470,9 @@ impl DropTargetClassFactory {
         // ```ts
         // return { deliver };
         // ```
-        return DropTargetClassFactory { deliver };
+        return DropTargetClassFactory {
+            deliver,
+        };
     }
 }
 
@@ -564,7 +566,10 @@ impl IClassFactory_Impl for DropTargetClassFactory_Impl {
     /// ```ts
     /// lockServer(flock: boolean) { return; }
     /// ```
-    fn LockServer(&self, _flock: BOOL) -> windows_core::Result<()> {
+    fn LockServer(
+        &self,
+        _flock: BOOL,
+    ) -> windows_core::Result<()> {
         // What:     Returns success without holding a separate reference count.
         // Why:      The process lives while the player runs or until the -Embedding wait ends.
         //

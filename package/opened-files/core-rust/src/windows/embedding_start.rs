@@ -8,17 +8,13 @@
 //! No path here sorts or gathers the list Explorer gave:
 //! it is handed on as one complete list.
 
-/// Imports the message channel that carries the first drop.
-/// What:
-///     `mpsc::channel` carries the first dropped path list from the COM thread to this start.
-/// Why:
-///     The main thread waits for that list or for the wait time to pass.
+/// Imports the owned path type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [firstSender, firstReceiver] = messageChannel<string[]>();
+/// type PathBuf = string;
 /// ```
-use std::sync::mpsc;
+use std::path::PathBuf;
 /// Imports the mutex that makes the first-drop sender callable through `Fn`.
 /// What:
 ///     `Mutex` gives exclusive access to the one-shot sender and its option.
@@ -30,6 +26,17 @@ use std::sync::mpsc;
 /// // Built in: the callback closure holds the sender.
 /// ```
 use std::sync::Mutex;
+/// Imports the message channel that carries the first drop.
+/// What:
+///     `mpsc::channel` carries the first dropped path list from the COM thread to this start.
+/// Why:
+///     The main thread waits for that list or for the wait time to pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [firstSender, firstReceiver] = messageChannel<string[]>();
+/// ```
+use std::sync::mpsc;
 /// Imports the shared owner,
 /// lock guard and callable callback type.
 /// What:
@@ -62,29 +69,7 @@ use std::time::{
     Duration,
     Instant,
 };
-/// Imports the owned path type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string;
-/// ```
-use std::path::PathBuf;
 
-/// Imports the shared delivery queue and what one open carries.
-/// What:
-///     `DeliveryState` stores the first dropped list until the player registers its callback;
-///     `Opened` holds the paths,
-///     the absent activation token and the start-playing flag.
-/// Why:
-///     The -Embedding start becomes the holder with this same delivery queue.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from '../delivery';
-/// import { Opened } from '../lib';
-/// ```
-use crate::delivery::DeliveryState;
-use crate::Opened;
 /// Imports the pipe client hand-over and its answer type.
 /// What:
 ///     `client::try_hand_over` sends a complete path list to the running holder;
@@ -154,6 +139,21 @@ use super::{
     Holder,
     holder_from_pipe,
 };
+use crate::Opened;
+/// Imports the shared delivery queue and what one open carries.
+/// What:
+///     `DeliveryState` stores the first dropped list until the player registers its callback;
+///     `Opened` holds the paths,
+///     the absent activation token and the start-playing flag.
+/// Why:
+///     The -Embedding start becomes the holder with this same delivery queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from '../delivery';
+/// import { Opened } from '../lib';
+/// ```
+use crate::delivery::DeliveryState;
 
 /// What:
 ///     `EMBEDDING_WAIT` is how long a `-Embedding` server waits for COM to call `Drop`
@@ -453,13 +453,8 @@ pub fn run_embedding_start(
     // ```ts
     // const answer = tryHandOver(address, paths, false, true, deadline);
     // ```
-    let answer: client::OwnerAnswer = client::try_hand_over(
-        &address,
-        &paths,
-        false,
-        true,
-        deadline,
-    );
+    let answer: client::OwnerAnswer =
+        client::try_hand_over(&address, &paths, false, true, deadline);
     match answer {
         client::OwnerAnswer::HandedOver => {
             // What:     Stops this process's class server.
@@ -477,8 +472,7 @@ pub fn run_embedding_start(
             // ```ts
             // handOverQueuedExtras(address, extraLists, bound);
             // ```
-            let extra_handed: usize =
-                hand_over_queued_extras(&address, &extra_lists, bound);
+            let extra_handed: usize = hand_over_queued_extras(&address, &extra_lists, bound);
             // What:     Logs the complete list hand-over.
             // Why:      The trial and a bug report see the running player took all paths in one call.
             //
@@ -613,13 +607,8 @@ pub fn run_embedding_start(
             // ```ts
             // const retried = tryHandOver(address, paths, false, true, deadline);
             // ```
-            let retried: client::OwnerAnswer = client::try_hand_over(
-                &address,
-                &paths,
-                false,
-                true,
-                deadline,
-            );
+            let retried: client::OwnerAnswer =
+                client::try_hand_over(&address, &paths, false, true, deadline);
             match retried {
                 client::OwnerAnswer::HandedOver => {
                     // What:     Stops this class server after the raced hand-over succeeded.

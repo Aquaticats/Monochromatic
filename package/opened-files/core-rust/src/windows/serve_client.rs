@@ -45,20 +45,6 @@ use std::time::{
     Instant,
 };
 
-/// Imports the delivery queue and the open value.
-/// What:
-///     `DeliveryState` receives a complete dropped list directly;
-///     `Opened` carries its paths and start-playing flag.
-/// Why:
-///     A complete list skips the gather and goes straight to the program's callback or queue.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from '../delivery';
-/// import { Opened } from '../lib';
-/// ```
-use crate::delivery::DeliveryState;
-use crate::Opened;
 /// Imports the pending path gather.
 /// What:
 ///     `Gather` holds ordinary starts' paths until their quiet window ends.
@@ -109,6 +95,20 @@ use super::wire::{
     ACCEPTED_BYTE,
     read_request,
 };
+use crate::Opened;
+/// Imports the delivery queue and the open value.
+/// What:
+///     `DeliveryState` receives a complete dropped list directly;
+///     `Opened` carries its paths and start-playing flag.
+/// Why:
+///     A complete list skips the gather and goes straight to the program's callback or queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from '../delivery';
+/// import { Opened } from '../lib';
+/// ```
+use crate::delivery::DeliveryState;
 /// Imports the Win32 handle type and the pipe disconnect call.
 /// What:
 ///     `HANDLE` is Win32's opaque kernel-handle value;
@@ -202,7 +202,10 @@ pub(crate) fn serve_connected(
                 // ```ts
                 // console.debug(`delivered ${files} dropped files directly`);
                 // ```
-                tracing::debug!(files, "the running player took a complete dropped list directly");
+                tracing::debug!(
+                    files,
+                    "the running player took a complete dropped list directly"
+                );
             } else {
                 // What:     Adds the ordinary start's paths and playing flag to the pending burst.
                 // Why:      Command-line starts still combine within the quiet window and sort.
@@ -228,13 +231,9 @@ pub(crate) fn serve_connected(
             // ```ts
             // writeAllPipe(pipe.raw(), event.raw(), answer, deadline, stopEvent);
             // ```
-            if let Err(failure) = write_all_pipe(
-                pipe.raw(),
-                event.raw(),
-                &answer,
-                deadline,
-                Some(stop_event),
-            ) {
+            if let Err(failure) =
+                write_all_pipe(pipe.raw(), event.raw(), &answer, deadline, Some(stop_event))
+            {
                 // What:     Logs that the answer did not reach the later start.
                 // Why:      The paths already joined the gather; the client will start alone.
                 //
@@ -251,7 +250,10 @@ pub(crate) fn serve_connected(
             // ```ts
             // console.debug(`accepted ${files} files from a later start`);
             // ```
-            tracing::debug!(files, "a later start handed its paths to the running player");
+            tracing::debug!(
+                files,
+                "a later start handed its paths to the running player"
+            );
         }
         Err(PipeFailure::Failed(reason)) => {
             // What:     Logs the malformed request.
