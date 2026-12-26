@@ -2,12 +2,21 @@
 //! so no setting of the machine is read or changed.
 
 /// Slint's preference and the testing backend's way to set it.
-use i_slint_backend_testing::{MotionPreference, set_motion_preference};
+use i_slint_backend_testing::{
+    MotionPreference,
+    set_motion_preference,
+};
 
 /// What is under test.
-use super::{keep_small_animations, slint_asks_for_less};
+use super::{
+    keep_small_animations,
+    slint_asks_for_less,
+};
 /// Time that passes only when the test says so.
-use crate::ui_test_support::{advance, fresh_window_at};
+use crate::ui_test_support::{
+    advance,
+    fresh_window_at,
+};
 
 #[test]
 fn slint_is_put_back_whenever_it_is_told_to_drop_animations() {
@@ -20,6 +29,9 @@ fn slint_is_put_back_whenever_it_is_told_to_drop_animations() {
     for _ in 0..2 {
         set_motion_preference(MotionPreference::Reduced);
         advance(1);
-        assert!(!slint_asks_for_less(), "put back at the event loop's next round");
+        assert!(
+            !slint_asks_for_less(),
+            "put back at the event loop's next round"
+        );
     }
 }

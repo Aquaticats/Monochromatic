@@ -18,6 +18,33 @@
 //! const noticeText = (notice: KeystoreNotice): string => ...;
 //! ```
 
+/// Import the screen state whose selected page's rows are classified.
+/// What:
+///     `ScreenState` holds the paths,
+/// measures and unplayable marks the window currently has.
+/// Why:
+///     the rows on the selected page are the ones a waiting or measuring notice is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScreenState } from "./ui_screen_view";
+/// ```
+use crate::ui_screen_view::ScreenState;
+/// Import the result of the system's unlock prompt,
+/// which the failure wording reads.
+use music_player::peakcache::keystore::KeystorePromptResult;
+/// Import the answer variant that means the keystore gave the library secret.
+/// What:
+///     `KeystoreAnswer` is the four-way keystore answer,
+/// whose `Opened` variant carries the secret.
+/// Why:
+///     an `Opened` answer means the sealed store can be read from this moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeystoreAnswer } from "truepeak-core";
+/// ```
+use truepeak_core::KeystoreAnswer as Answer;
 /// Import the decision type,
 /// notice names,
 /// events and screen-row states from the shared crate.
@@ -40,33 +67,6 @@ use truepeak_core::{
     KeystoreNoticeEvent,
     KeystoreScreenRows,
 };
-/// Import the answer variant that means the keystore gave the library secret.
-/// What:
-///     `KeystoreAnswer` is the four-way keystore answer,
-/// whose `Opened` variant carries the secret.
-/// Why:
-///     an `Opened` answer means the sealed store can be read from this moment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { KeystoreAnswer } from "truepeak-core";
-/// ```
-use truepeak_core::KeystoreAnswer as Answer;
-/// Import the result of the system's unlock prompt,
-/// which the failure wording reads.
-use music_player::peakcache::keystore::KeystorePromptResult;
-/// Import the screen state whose selected page's rows are classified.
-/// What:
-///     `ScreenState` holds the paths,
-/// measures and unplayable marks the window currently has.
-/// Why:
-///     the rows on the selected page are the ones a waiting or measuring notice is about.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScreenState } from "./ui_screen_view";
-/// ```
-use crate::ui_screen_view::ScreenState;
 
 /// What:
 ///     `AppKeystoreNotices` holds one launch's shared decider plus the app facts that classify rows.
@@ -356,8 +356,7 @@ pub(crate) fn unlock_failure_text(outcome: KeystorePromptResult) -> Option<Strin
     // `match` picks by the kind of outcome.
     return match outcome {
         // `Some` is the present case; `|` means either pattern.
-        KeystorePromptResult::Dismissed
-        | KeystorePromptResult::Answered(Answer::NeedsYou) => {
+        KeystorePromptResult::Dismissed | KeystorePromptResult::Answered(Answer::NeedsYou) => {
             Some(format!("Your {word} is still locked"))
         }
         KeystorePromptResult::Answered(Answer::Unreachable) => {
@@ -397,9 +396,7 @@ pub(crate) fn notice_text(notice: KeystoreNotice) -> String {
                 "Measuring again: your {word} isn't answering, so earlier results can't be read yet"
             )
         }
-        KeystoreNotice::LastTrackNotReopened => {
-            "The last track couldn't be reopened".to_string()
-        }
+        KeystoreNotice::LastTrackNotReopened => "The last track couldn't be reopened".to_string(),
         KeystoreNotice::NoKeyring => {
             #[cfg(target_os = "windows")]
             {

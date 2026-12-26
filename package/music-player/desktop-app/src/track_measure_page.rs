@@ -17,7 +17,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// Imports the measure that each entry holds and the map of them.
-use crate::track_measure::{Measures, TrackMeasure};
+use crate::track_measure::{
+    Measures,
+    TrackMeasure,
+};
 
 /// What:
 ///      `pub fn apply_measures(current: &mut Measures, updates: &[(PathBuf, TrackMeasure)])`.

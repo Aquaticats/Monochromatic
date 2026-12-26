@@ -49,16 +49,6 @@ use std::time::Duration;
 /// ```
 use slint::ComponentHandle;
 /// What:
-///     `LogicalPosition` and `LogicalSize` are a point and a size in the window's own units.
-/// Why:
-///     Presses and window sizes are given in them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Point = { x: number; y: number };
-/// ```
-use slint::{LogicalPosition, LogicalSize};
-/// What:
 ///     `WindowEvent` is what a window system tells a window,
 ///     and `PointerEventButton` names a mouse button.
 /// Why:
@@ -68,7 +58,23 @@ use slint::{LogicalPosition, LogicalSize};
 /// ```ts
 /// type WindowEvent = PointerEvent | WheelEvent;
 /// ```
-use slint::platform::{PointerEventButton, WindowEvent};
+use slint::platform::{
+    PointerEventButton,
+    WindowEvent,
+};
+/// What:
+///     `LogicalPosition` and `LogicalSize` are a point and a size in the window's own units.
+/// Why:
+///     Presses and window sizes are given in them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Point = { x: number; y: number };
+/// ```
+use slint::{
+    LogicalPosition,
+    LogicalSize,
+};
 
 /// What:
 ///     `use crate::DeckAsAButtonWindow` imports the harness window Slint generated.
@@ -85,7 +91,12 @@ use crate::DeckAsAButtonWindow;
 /// the smallest,
 /// the one of the owner's report,
 /// and two more.
-const SIZES: [(f32, f32); 4] = [(360.0, 360.0), (370.0, 427.0), (480.0, 400.0), (900.0, 360.0)];
+const SIZES: [(f32, f32); 4] = [
+    (360.0, 360.0),
+    (370.0, 427.0),
+    (480.0, 400.0),
+    (900.0, 360.0),
+];
 /// The button's diameter (D162).
 const BUTTON: f32 = 56.0;
 /// How far the component floats the button from the edges,
@@ -144,7 +155,10 @@ fn shape(window: &DeckAsAButtonWindow) -> Shape {
 }
 
 /// Builds the harness window at one size on the testing backend.
-fn window_at(width: f32, height: f32) -> DeckAsAButtonWindow {
+fn window_at(
+    width: f32,
+    height: f32,
+) -> DeckAsAButtonWindow {
     crate::ui_test_support::keep_records_in_scratch();
     // What:     `thread_local!` declares a value each thread has its own of; `Cell<bool>` changes while shared.
     // Why:      The testing backend installs once per thread.
@@ -172,7 +186,9 @@ fn window_at(width: f32, height: f32) -> DeckAsAButtonWindow {
     // `&` is not needed: the window hands its own handle to the wiring.
     crate::ui_deck_labels::wire_deck_labels(window.global::<crate::DeckLabels>());
     window.window().set_size(LogicalSize::new(width, height));
-    window.show().expect("the window shows on the testing backend");
+    window
+        .show()
+        .expect("the window shows on the testing backend");
     slint::platform::update_timers_and_animations();
     return window;
 }
@@ -196,7 +212,11 @@ fn pass(milliseconds: u64) {
 /// ```ts
 /// function sample(window: DeckAsAButtonWindow, open: boolean, milliseconds: number): Shape[]
 /// ```
-fn sample(window: &DeckAsAButtonWindow, open: bool, milliseconds: u64) -> Vec<Shape> {
+fn sample(
+    window: &DeckAsAButtonWindow,
+    open: bool,
+    milliseconds: u64,
+) -> Vec<Shape> {
     window.set_open(open);
     let mut shapes: Vec<Shape> = vec![shape(window)];
     for _ in 0..milliseconds {
@@ -207,7 +227,10 @@ fn sample(window: &DeckAsAButtonWindow, open: bool, milliseconds: u64) -> Vec<Sh
 }
 
 /// Whether two lengths agree to a hundredth of a pixel.
-fn near(one: f32, other: f32) -> bool {
+fn near(
+    one: f32,
+    other: f32,
+) -> bool {
     return (one - other).abs() < 0.01;
 }
 
@@ -224,17 +247,46 @@ fn starts_at_the_button_ends_at_the_card_and_comes_back() {
     for (width, height) in SIZES {
         let window = window_at(width, height);
         let closed = shape(&window);
-        assert!(near(closed.x, width - EDGE - BUTTON / 2.0) && near(closed.y, height - EDGE - BUTTON / 2.0), "{closed:?}");
-        assert!(near(closed.r, BUTTON / 2.0) && closed.face == 1.0, "{closed:?}");
-        let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
+        assert!(
+            near(closed.x, width - EDGE - BUTTON / 2.0)
+                && near(closed.y, height - EDGE - BUTTON / 2.0),
+            "{closed:?}"
+        );
+        assert!(
+            near(closed.r, BUTTON / 2.0) && closed.face == 1.0,
+            "{closed:?}"
+        );
+        let open = *sample(&window, true, SETTLED_MS)
+            .last()
+            .expect("a last shape");
         let middle = height - open.card_h / 2.0;
-        assert!(near(open.x, width / 2.0) && near(open.y, middle), "{width}x{height} {open:?}");
-        assert!(near(open.card_x, 0.0) && near(open.card_w, width) && near(open.card_y, height - open.card_h), "{open:?}");
-        assert!(near(open.r, (open.card_w / 2.0).hypot(open.card_h / 2.0)), "{open:?}");
-        assert_eq!(window.get_card_fits(), open.card_h < height, "{width}x{height}: the card knows whether the whole deck shows {open:?}");
+        assert!(
+            near(open.x, width / 2.0) && near(open.y, middle),
+            "{width}x{height} {open:?}"
+        );
+        assert!(
+            near(open.card_x, 0.0)
+                && near(open.card_w, width)
+                && near(open.card_y, height - open.card_h),
+            "{open:?}"
+        );
+        assert!(
+            near(open.r, (open.card_w / 2.0).hypot(open.card_h / 2.0)),
+            "{open:?}"
+        );
+        assert_eq!(
+            window.get_card_fits(),
+            open.card_h < height,
+            "{width}x{height}: the card knows whether the whole deck shows {open:?}"
+        );
         assert!(open.face == 0.0 && open.card_h > 0.0, "{open:?}");
-        let again = *sample(&window, false, SETTLED_MS).last().expect("a last shape");
-        assert!(near(again.x, closed.x) && near(again.y, closed.y) && near(again.r, closed.r), "{again:?}");
+        let again = *sample(&window, false, SETTLED_MS)
+            .last()
+            .expect("a last shape");
+        assert!(
+            near(again.x, closed.x) && near(again.y, closed.y) && near(again.r, closed.r),
+            "{again:?}"
+        );
         assert!(again.face == 1.0, "{again:?}");
     }
 }
@@ -250,12 +302,22 @@ fn keeps_the_card_in_the_window_and_the_centre_on_the_arc() {
         let foot = opening.last().expect("a last shape").y;
         let closing = sample(&window, false, SETTLED_MS);
         for now in opening.iter().chain(closing.iter()) {
-            assert!(now.card_x >= -0.01 && now.card_y >= -0.01, "{width}x{height} {now:?}");
-            assert!(now.card_x + now.card_w <= width + 0.01 && now.card_y + now.card_h <= height + 0.01, "{width}x{height} {now:?}");
+            assert!(
+                now.card_x >= -0.01 && now.card_y >= -0.01,
+                "{width}x{height} {now:?}"
+            );
+            assert!(
+                now.card_x + now.card_w <= width + 0.01 && now.card_y + now.card_h <= height + 0.01,
+                "{width}x{height} {now:?}"
+            );
             // The ellipse's centre is straight above or below the start and level with the end.
             let across = (now.x - closed.x) / (width / 2.0 - closed.x);
             let down = (now.y - closed.y) / (foot - closed.y);
-            assert!(((across - 1.0).powi(2) + (down).powi(2) - 1.0).abs() < 0.001 || ((across).powi(2) + (down - 1.0).powi(2) - 1.0).abs() < 0.001, "{width}x{height} across {across} down {down}");
+            assert!(
+                ((across - 1.0).powi(2) + (down).powi(2) - 1.0).abs() < 0.001
+                    || ((across).powi(2) + (down - 1.0).powi(2) - 1.0).abs() < 0.001,
+                "{width}x{height} across {across} down {down}"
+            );
         }
     }
 }
@@ -271,17 +333,33 @@ fn never_jumps() {
         let mut shapes = sample(&window, true, 150);
         let half_way = *shapes.last().expect("a last shape");
         let foot = height - half_way.card_h / 2.0;
-        assert!(half_way.x < closed.x - 1.0 && half_way.x > width / 2.0 + 1.0, "the turn is taken half-way: {half_way:?}");
+        assert!(
+            half_way.x < closed.x - 1.0 && half_way.x > width / 2.0 + 1.0,
+            "the turn is taken half-way: {half_way:?}"
+        );
         shapes.extend(sample(&window, false, 100));
         shapes.extend(sample(&window, true, SETTLED_MS));
         shapes.extend(sample(&window, false, SETTLED_MS));
         let open_radius = shapes.iter().map(|now| return now.r).fold(0.0, f32::max);
         for pair in shapes.windows(2) {
             let (before, after) = (pair[0], pair[1]);
-            assert!((after.x - before.x).abs() <= (closed.x - width / 2.0).abs() * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
-            assert!((after.y - before.y).abs() <= (closed.y - foot).abs() * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
-            assert!((after.r - before.r).abs() <= (open_radius - closed.r) * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
-            assert!((after.face - before.face).abs() <= 1.0 * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
+            assert!(
+                (after.x - before.x).abs()
+                    <= (closed.x - width / 2.0).abs() * STEEPEST_SHARE_PER_MS,
+                "{before:?} {after:?}"
+            );
+            assert!(
+                (after.y - before.y).abs() <= (closed.y - foot).abs() * STEEPEST_SHARE_PER_MS,
+                "{before:?} {after:?}"
+            );
+            assert!(
+                (after.r - before.r).abs() <= (open_radius - closed.r) * STEEPEST_SHARE_PER_MS,
+                "{before:?} {after:?}"
+            );
+            assert!(
+                (after.face - before.face).abs() <= 1.0 * STEEPEST_SHARE_PER_MS,
+                "{before:?} {after:?}"
+            );
         }
     }
 }
@@ -313,17 +391,30 @@ fn does_not_lay_the_deck_out_anew_while_it_travels() {
     // Count the deck's heading plans, which measure its texts.
     let plans: Rc<Cell<u32>> = Rc::new(Cell::new(0));
     let counted = Rc::clone(&plans);
-    window.global::<crate::DeckLabels>().on_heading(move |folder, title, _, _, _, _, _| {
-        counted.set(counted.get() + 1);
-        let _ = (folder, title);
-        return crate::HeadingPlan::default();
-    });
+    window
+        .global::<crate::DeckLabels>()
+        .on_heading(move |folder, title, _, _, _, _, _| {
+            counted.set(counted.get() + 1);
+            let _ = (folder, title);
+            return crate::HeadingPlan::default();
+        });
     let first = sample(&window, true, SETTLED_MS);
     let after_first = plans.get();
-    let again = [sample(&window, false, SETTLED_MS), sample(&window, true, SETTLED_MS)].concat();
-    assert_eq!(plans.get(), after_first, "the heading was planned again while the card travelled");
+    let again = [
+        sample(&window, false, SETTLED_MS),
+        sample(&window, true, SETTLED_MS),
+    ]
+    .concat();
+    assert_eq!(
+        plans.get(),
+        after_first,
+        "the heading was planned again while the card travelled"
+    );
     for now in first.iter().chain(again.iter()) {
-        assert!(near(now.card_w, first[0].card_w) && near(now.card_h, first[0].card_h), "{now:?}");
+        assert!(
+            near(now.card_w, first[0].card_w) && near(now.card_h, first[0].card_h),
+            "{now:?}"
+        );
     }
 }
 

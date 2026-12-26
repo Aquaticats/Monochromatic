@@ -4,6 +4,7 @@
 // places, and a missed copy only showed up when the task ran. The gpu arguments and the clippy config path live here for
 // the same reason. The pure argv builder is tested in run-bounded.test.ts with node:test.
 import type { ExecFileSyncOptions } from 'node:child_process';
+import { resolve } from 'node:path';
 import { execFileProcess } from './async-child-process.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import type { ContainerBounds } from './container-bounds.ts';
@@ -116,6 +117,12 @@ export function boundedArguments({
     'label=disable',
     '--volume',
     `${workDirectory}:/work`,
+    // Cargo resolves the test-only path dependencies of the package through these relative paths, which reach outside
+    // /work. They are mounted read-only at the same relative places so metadata, fetch and builds can read them.
+    '--volume',
+    `${resolve(workDirectory, '../../nested-wayland-session/starting-a-program-in-a-test-rust')}:/nested-wayland-session/starting-a-program-in-a-test-rust:ro`,
+    '--volume',
+    `${resolve(workDirectory, '../../speed-comparison-in-turns/core-rust')}:/speed-comparison-in-turns/core-rust:ro`,
     '--volume',
     'ide-cargo:/cargo',
     // The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.

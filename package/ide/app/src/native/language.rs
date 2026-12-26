@@ -267,6 +267,9 @@ pub(super) struct Language {
     /// Why language support is unavailable,
     ///  once it is.
     failure: Option<String>,
+    /// Starts the worker after the first picture begins when it was not started before the window;
+    ///  `Option<Box<dyn FnOnce() -> Result<LanguageWorker>>>` is that start or nothing.
+    start_after_first_frame: Option<Box<dyn FnOnce() -> Result<LanguageWorker>>>,
     /// Canonical project root,
     ///  for location labels.
     root: PathBuf,
@@ -334,12 +337,24 @@ impl LanguageBinding {
 /// Why:
 ///  A worker that failed to start leaves every other feature working;
 ///  the reason is shown
-///      when the user asks for a language feature.
+///      when the user asks for a language feature;
+///  tests and other callers that already hold a worker bind it here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function bind(window, source, navigation, root: string, worker: LanguageWorker | Error): LanguageBinding
 /// ```
+/// What:
+///  Only tests and test support bind a worker they started themselves;
+///  the production window uses `bind_after_first_frame`.
+/// Why:
+///  Keeping this out of the binary leaves no unused binding function in a release build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // if (import.meta.env.TEST) export function bind(...) {}
+/// ```
+#[cfg(test)]
 pub(super) fn bind(
     window: &AppWindow,
     source: &Rc<RefCell<State>>,
@@ -347,23 +362,84 @@ pub(super) fn bind(
     root: &Path,
     worker: Result<LanguageWorker>,
 ) -> LanguageBinding {
-    // What: `match` unpacks the started handle (`Ok`) or the start error (`Err`).
-    // Why: Both are valid starting points; only the second records a failure to explain later.
+    return bind_with_worker(window, source, navigation, root, Some(worker), None);
+}
+
+/// What:
+///  Bind the language callbacks and start polling,
+///  with the worker started after the first picture begins.
+///  `start` is the call that starts it then.
+/// Why:
+///  Starting the worker before the first picture builds the language registry and asks the toolchain,
+///  which does more than the first picture needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bindAfterFirstFrame(window, source, navigation, root: string, start: () => LanguageWorker): LanguageBinding
+/// ```
+pub(super) fn bind_after_first_frame(
+    window: &AppWindow,
+    source: &Rc<RefCell<State>>,
+    navigation: &Rc<RefCell<Navigation>>,
+    root: &Path,
+    start: impl FnOnce() -> Result<LanguageWorker> + 'static,
+) -> LanguageBinding {
+    // What: `Some(Box::new(start))` tucks the deferred start into the language state; `None` is the initial worker.
+    // Why: The timer checks the first picture and starts the worker once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [handle, failure] = worker instanceof Error ? [undefined, worker.message] : [worker, undefined];
+    // return bindWithWorker(window, source, navigation, root, undefined, start);
+    // ```
+    return bind_with_worker(
+        window,
+        source,
+        navigation,
+        root,
+        None,
+        Some(Box::new(start)),
+    );
+}
+
+/// What:
+///  Bind the language callbacks and polling timer with an optional started worker and optional deferred start.
+///  `Option<Result<LanguageWorker>>` is the started worker or nothing,
+///  and the boxed call is the deferred start or nothing.
+/// Why:
+///  Both the ordinary bind and the deferred bind share every callback and the timer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bindWithWorker(window, source, navigation, root: string, worker: Result<LanguageWorker> | undefined, start: (() => LanguageWorker) | undefined): LanguageBinding
+/// ```
+fn bind_with_worker(
+    window: &AppWindow,
+    source: &Rc<RefCell<State>>,
+    navigation: &Rc<RefCell<Navigation>>,
+    root: &Path,
+    worker: Option<Result<LanguageWorker>>,
+    start_after_first_frame: Option<Box<dyn FnOnce() -> Result<LanguageWorker>>>,
+) -> LanguageBinding {
+    // What: `match` unpacks the started handle (`Some(Ok)`), the start error (`Some(Err)`) or no worker yet (`None`).
+    // Why: A failure records its reason for later; a deferred worker waits for the first picture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let handle; let failure;
+    // if (worker?.ok) handle = worker.value; else if (worker) { log(worker.error); failure = String(worker.error); }
     // ```
     let (handle, failure) = match worker {
-        Ok(started) => (Some(started), None),
-        Err(error) => {
+        Some(Ok(started)) => (Some(started), None),
+        Some(Err(error)) => {
             tracing::error!(?error, "language support is unavailable for this window");
             (None, Some(format!("{error:#}")))
         }
+        None => (None, None),
     };
     let language = Rc::new(RefCell::new(Language {
         worker: handle,
         failure,
+        start_after_first_frame,
         root: root.to_path_buf(),
         synced: None,
         reopen: false,
@@ -390,6 +466,27 @@ pub(super) fn bind(
             tracing::debug!("skipped a language tick while a callback held the state");
             return;
         };
+        // What: Without a worker, start the deferred one once the first frame has begun hidden and its picture was handed over.
+        // Why: The language registry and toolchain question do more than the first picture needs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (language.startAfterFirstFrame && source.gpu.shownOffset() !== undefined) {
+        //   const start = language.startAfterFirstFrame; language.startAfterFirstFrame = undefined;
+        //   try { language.worker = start(); } catch (error) { language.failure = String(error); }
+        // }
+        // ```
+        // When the first frame has drawn, take the deferred start once and run it.
+        let first_frame_drawn = tick_source.borrow().gpu.shown_offset().is_some();
+        if first_frame_drawn && let Some(start) = current.start_after_first_frame.take() {
+            match start() {
+                Ok(started) => current.worker = Some(started),
+                Err(error) => {
+                    tracing::error!(?error, "language support is unavailable for this window");
+                    current.failure = Some(format!("{error:#}"));
+                }
+            }
+        }
         poll::tick(&active, &tick_source, &tick_navigation, &mut current);
     });
     return LanguageBinding {

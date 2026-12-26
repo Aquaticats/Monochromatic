@@ -15,8 +15,16 @@ fn the_field_list_fits_at_both_ends_of_the_text_size_range() {
             let headlines = elements(&app, "TemplateEditor::headline");
             let inserts = elements(&app, "TemplateEditor::insert-text");
             assert!(rows.len() >= 7, "the field rows are drawn ({context})");
-            assert_eq!(rows.len(), headlines.len(), "one headline per row ({context})");
-            assert_eq!(rows.len(), inserts.len(), "one insert call per row ({context})");
+            assert_eq!(
+                rows.len(),
+                headlines.len(),
+                "one headline per row ({context})"
+            );
+            assert_eq!(
+                rows.len(),
+                inserts.len(),
+                "one insert call per row ({context})"
+            );
             for ((row, headline), insert) in rows.iter().zip(&headlines).zip(&inserts) {
                 let row_box = box_of(row);
                 let headline_box = box_of(headline);
