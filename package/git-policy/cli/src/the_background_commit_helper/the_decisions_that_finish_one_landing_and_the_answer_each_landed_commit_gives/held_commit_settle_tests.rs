@@ -993,7 +993,12 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
                     let _ = let_go_wait.recv_timeout(Wait::from_secs(20));
                 }),
             );
+            // This one stands for a settlement of an earlier release, which moves the branch without the index lock.
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::fail_at(
+                "held-waits-for-the-index-lock",
+            );
             let settled: Settled = one(&inside, &record, Clearing::Never);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear_failures();
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
             *second_result.lock().expect("the second result") = Some(settled);
             let _ = done_sender.send(());
