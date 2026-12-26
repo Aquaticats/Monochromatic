@@ -313,6 +313,68 @@ track and position stay in the session,
 and the folder opens paused when it is back.
 A folder that has not answered for two seconds gets "The folder “Music” is not answering yet.
 It opens by itself when its drive answers."
+A song whose file does not answer is waited for on the player's thread,
+and a newer command that changes what is to be heard or a quit ends that wait at once (`src/drive_wait.rs`).
+The one table is `what_a_command_ends` in `src/drive_wait_watching.rs`:
+an opening is ended by `OpenRoot`,
+`OpenNamed`,
+`OpenNamedWithSavedSettings`,
+`Restore`,
+`RestoreWhenThere`,
+`RestoreDefault`,
+`Next`,
+`Prev`,
+`SelectIndex`,
+`PressRow`,
+`TogglePlay`,
+`Pause` and `Quit`;
+a seek is ended by all of these and `Seek`;
+`Play` ends nothing,
+and `Seek` does not end an opening.
+The wait is ended and the wish counted before the command is queued,
+so an awake engine cannot take the new command first and have it cancelled afterwards.
+The count of such sent wishes lets the two-second watchdog end a wait the engine has not yet begun when a newer wish is already queued silently,
+without telling the window;
+an opening that hangs with no newer wish still gets the notice.
+A song given up that way is dropped without a message and is never marked unplayable;
+after `Pause` or `TogglePlay` ended the opening,
+the song stays selected and paused,
+and `Play` opens it again.
+Playback mode,
+page,
+page scope,
+visible tracks,
+rescans,
+source changes,
+a lost front window,
+sweep reports and keystore retries wait their turn and do not end a wait;
+when the opening is quick they apply after it.
+A slow drive has no time limit:
+when nothing newer is asked,
+the song plays when its pieces answer.
+After two seconds without an answer the window shows the folder's existing notice
+"The folder “name” is not answering yet.
+It opens by itself when its drive answers.",
+naming the folder of the waiting song,
+with a long name cut in the middle.
+A hang while the next song is fetched or staged does not hold the playing song:
+when the next song's first two pieces are not held yet,
+the decoder stays before the drain and the next turns ask again,
+waking when the held file has news,
+while the sound ring still holds frames to play;
+the ring drains only when it holds no frames,
+or when the next song is known to fail.
+A file shorter than two pieces counts as ready once it is whole.
+A ready held next song is checked for a replacement through `drive_call`,
+so a replaced next song is read anew and a hanging drive does not hold the thread.
+Opening a song on a thread of its own would move the whole open,
+install,
+queue cursor and playback state
+off the engine thread,
+with asynchronous answers for every failure and cancellation,
+ordering against later commands,
+and tests for every path that opens a track;
+that was not built.
 A folder that is there but empty,
 while a position or a track is saved in it,
 counts as not there,
@@ -659,13 +721,26 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`
-and started with `flatpak run dev.monochromatic.musicplayer`.
-The runtime comes from Flathub.
-A single file brings no updates:
+Installed from the player's own repository it is updated by `flatpak update`:
+
+```sh
+flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
+```
+
+A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`.
+It brings no updates:
 install the file of a newer release over it.
+Both start with `flatpak run dev.monochromatic.musicplayer`,
+and the runtime comes from Flathub.
 The installation gives the player the Music folder permission from the start,
 and the manifest lets it ask the system about drives so an eject lets go of them.
+
+Each release adds its build to the repository
+([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
+The two description files
+[`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
+[`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
+hold a placeholder where the release step puts the public signing key before the upload.
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the unsigned repository folder `dist/flatpak/repo`
@@ -716,6 +791,27 @@ the player copies into that same trash itself
 ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)),
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
+
+A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine
+with `Xvfb` and `SLINT_BACKEND=software`
+([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
+A second start with no song or one song goes to the running player in 18 to 105 ms;
+two starts at the same moment or while the first is still starting leave one player;
+a start right after `SIGKILL` takes over;
+and MPRIS play,
+pause and next work inside the sandbox.
+One `Open` with up to 200 songs from the desktop entry Exec line works:
+20 songs in 86 ms and 200 songs in 225 ms,
+with the first named song playing.
+`gio open` with many files sends one single-URI `Open` per file;
+rapid calls stalled one holder because a read-ahead thread waited for the document portal's FUSE filesystem to answer the first piece of a lent song
+([the portal trial](../../../doc/troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md)).
+The player ends that wait separately;
+a standalone reader did not hang the portal in 200 rounds each outside and inside the sandbox.
+**Written by Claude**:
+the session says `gio open` with many files stays as it is,
+since that is how that command works.
+The native player beside the Flatpak one was not measured.
 
 ## Alpine Linux
 
@@ -990,8 +1086,17 @@ What still waits for the drive:
 
 - Opening a track waits for the pieces its start needs,
   on the player's thread,
-  as before.
-- A seek to a place that is not in memory yet waits for that place.
+  as before;
+  a newer command that changes what is to be heard or a quit ends that wait at once,
+  silently,
+  and the held file lets go after its one unanswered read returns.
+- A seek to a place that is not in memory yet waits for that place,
+  and the same newer commands end that wait with a `WouldBlock` read and leave the file usable;
+  `Interrupted` would make symphonia's `read_exact` retry in a loop at once.
+- A freshness question about an already held file runs on a helper thread,
+  so the same newer commands end its wait too.
+- Staging the next song waits on nothing:
+  it opens the next file only when the pieces its start needs are already held.
 - An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens
@@ -2979,7 +3084,24 @@ A paused player stays paused.
   stays paused,
   goes on when the default moves or `coreaudiod` restarts,
   and Play goes on at the same place.
-  Not yet tried on Windows ("Still to try on Windows and macOS").
+  On Windows the audio service Audiosrv is identified by its process id when the output opens
+  and once more when a loss is judged:
+  a missing device while that process changed or the service is not running was not pulled out,
+  so the music goes on when the output is back.
+  An unreadable device list is unknown and pauses nothing on every system.
+  Windows opens the concrete default endpoint by its own id and follows a later default change
+  through Windows' own notification;
+  when that notification cannot be registered,
+  the player logs one warning and goes on without it.
+  After an output is lost,
+  the player waits a second before it opens another,
+  and just before opening asks once more whether the old device is still listed;
+  a headset pulled in that second pauses instead of playing on another output.
+  Tried on Windows in a guest
+  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)):
+  a service restart while playing and while paused and a default change while playing and while paused
+  kept the music going with no message;
+  quitting while the audio service is stopped ends the program within a fraction of a second.
 
 A program that plays into a filter of its own,
 such as EasyEffects,

@@ -21,22 +21,22 @@ use slint::{
     LogicalPosition,
 };
 
-/// Imports the view builder and help address under test.
-use music_player::folder_write_notice::{
-    help_page_url,
-    notice_view,
-};
-/// Imports the decision type the tests turn into the Settings line.
-use music_player::folder_write_failure::{
-    FolderWriteFailureNotice,
-    FolderWriteFailureSituation,
-};
 /// Imports the window under test.
 use crate::AppWindow;
 /// Imports the helpers that build a window and settle layouts.
 use crate::ui_test_support::{
     fresh_window_at,
     settle,
+};
+/// Imports the decision type the tests turn into the Settings line.
+use music_player::folder_write_failure::{
+    FolderWriteFailureNotice,
+    FolderWriteFailureSituation,
+};
+/// Imports the view builder and help address under test.
+use music_player::folder_write_notice::{
+    help_page_url,
+    notice_view,
 };
 
 thread_local! {
@@ -176,7 +176,9 @@ fn click_center(
 /// ```ts
 /// function viewFor(situation: FolderWriteFailureSituation) { return noticeView({ situation, text: situation.text("") }); }
 /// ```
-fn view_for(situation: FolderWriteFailureSituation) -> music_player::folder_write_notice::FolderWriteNoticeView {
+fn view_for(
+    situation: FolderWriteFailureSituation
+) -> music_player::folder_write_notice::FolderWriteNoticeView {
     // What:     `situation.text("")` fills the design text with no system reason.
     // Why:      the tests show a real decided notice.
     //
@@ -212,8 +214,10 @@ fn window_with_settings(
     // ```ts
     // const [app] = freshWindowAt(width, height);
     // ```
-    let (app, _host): (AppWindow, std::rc::Rc<crate::ui_test_support::RecordingHost>) =
-        fresh_window_at(width, height);
+    let (app, _host): (
+        AppWindow,
+        std::rc::Rc<crate::ui_test_support::RecordingHost>,
+    ) = fresh_window_at(width, height);
     // What:     `wire` registers the Settings line's Learn more callback on this window.
     // Why:      the tests click the real control and read the recorded help address.
     //
@@ -318,7 +322,10 @@ fn the_settings_line_learn_more_action_is_at_least_48_by_48() {
     let view = view_for(FolderWriteFailureSituation::SharedFolder);
     let app = window_with_settings(443.0, 900.0);
     show_line(&app, &view);
-    let settings_learn: Box = box_of(&element(&app, "FolderWriteNoticeSettingsLine::line-learn-touch"));
+    let settings_learn: Box = box_of(&element(
+        &app,
+        "FolderWriteNoticeSettingsLine::line-learn-touch",
+    ));
     assert!(
         settings_learn.2 >= MIN_TARGET_PX && settings_learn.3 >= MIN_TARGET_PX,
         "the Settings Learn more target is {} by {}, under {MIN_TARGET_PX}",

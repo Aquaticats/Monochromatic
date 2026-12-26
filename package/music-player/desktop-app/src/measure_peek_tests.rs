@@ -49,7 +49,10 @@ fn unmeasured_track_gets_its_header_length_and_no_peak() {
 #[test]
 fn a_quit_starts_no_header_read_of_the_list() {
     let path = fixture("tone.wav");
-    assert!(crate::duration_probe::probe_duration_secs(&path).is_some(), "the control reads the header before the quit");
+    assert!(
+        crate::duration_probe::probe_duration_secs(&path).is_some(),
+        "the control reads the header before the quit"
+    );
     // What: close the shared gate, the quit sign every measuring read checks.
     // Why: the header probe must stop before it opens the file.
     //
@@ -59,8 +62,16 @@ fn a_quit_starts_no_header_read_of_the_list() {
     // ```
     crate::sweep_gate::SweepGate::shared().close();
     let counted_before: u64 = crate::files_on_the_drive::counted_so_far();
-    assert_eq!(crate::duration_probe::probe_duration_secs(&path), None, "a header was read after the quit");
-    assert_eq!(crate::files_on_the_drive::counted_so_far(), counted_before, "a file was opened after the quit");
+    assert_eq!(
+        crate::duration_probe::probe_duration_secs(&path),
+        None,
+        "a header was read after the quit"
+    );
+    assert_eq!(
+        crate::files_on_the_drive::counted_so_far(),
+        counted_before,
+        "a file was opened after the quit"
+    );
 }
 
 #[test]

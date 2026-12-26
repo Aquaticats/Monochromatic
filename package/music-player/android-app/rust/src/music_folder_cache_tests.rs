@@ -21,6 +21,7 @@ use std::time::Duration;
 
 use truepeak_core::appended_records::{
     FileKind,
+    ListeningState,
     Record,
     RecordFile,
     TrackFact,
@@ -103,6 +104,42 @@ struct StandInState {
     faults: Vec<(Fault, bool)>,
     error_once: Option<(Fault, fn() -> io::Error)>,
     clock: i128,
+    opens_read: usize,
+    opens_append: usize,
+    opens_create: usize,
+    closes_read: usize,
+    closes_append: usize,
+    closes_create: usize,
+}
+
+/// What one folder was asked to open and closed,
+/// at a moment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct OpenCounts {
+    /// Opens for reading.
+    reads: usize,
+    /// Opens for appending.
+    appends: usize,
+    /// New files created and opened.
+    creates: usize,
+    /// Read handles dropped and closed.
+    read_closes: usize,
+    /// Append handles dropped and closed.
+    append_closes: usize,
+    /// Created handles dropped and closed.
+    create_closes: usize,
+}
+
+/// Which opening a memory file handle came from,
+/// so its close counts there.
+#[derive(Clone, Copy)]
+enum HandleKind {
+    /// Opened for reading.
+    Read,
+    /// Opened for appending.
+    Append,
+    /// Created new.
+    Create,
 }
 
 #[derive(Clone)]
@@ -114,6 +151,7 @@ struct MemFile {
     state: Arc<Mutex<StandInState>>,
     name: String,
     is_new: bool,
+    kind: HandleKind,
 }
 
 impl StandIn {
@@ -128,8 +166,36 @@ impl StandIn {
                 faults: Vec::new(),
                 error_once: None,
                 clock: 1,
+                opens_read: 0,
+                opens_append: 0,
+                opens_create: 0,
+                closes_read: 0,
+                closes_append: 0,
+                closes_create: 0,
             })),
         };
+    }
+
+    fn open_counts(&self) -> OpenCounts {
+        let guard = self.state.lock().expect("state");
+        return OpenCounts {
+            reads: guard.opens_read,
+            appends: guard.opens_append,
+            creates: guard.opens_create,
+            read_closes: guard.closes_read,
+            append_closes: guard.closes_append,
+            create_closes: guard.closes_create,
+        };
+    }
+
+    fn reset_open_counts(&self) {
+        let mut guard = self.state.lock().expect("state");
+        guard.opens_read = 0;
+        guard.opens_append = 0;
+        guard.opens_create = 0;
+        guard.closes_read = 0;
+        guard.closes_append = 0;
+        guard.closes_create = 0;
     }
 
     fn fail_once(
@@ -231,15 +297,17 @@ impl FolderOps for StandIn {
         name: &str,
     ) -> io::Result<Box<dyn RecordFile>> {
         self.maybe(Fault::OpenRead)?;
-        let guard = self.state.lock().expect("state");
+        let mut guard = self.state.lock().expect("state");
         if !guard.files.contains_key(name) {
             return Err(io::Error::new(io::ErrorKind::NotFound, "no such file"));
         }
+        guard.opens_read += 1;
         drop(guard);
         return Ok(Box::new(MemFile {
             state: Arc::clone(&self.state),
             name: name.to_owned(),
             is_new: false,
+            kind: HandleKind::Read,
         }));
     }
 
@@ -247,7 +315,19 @@ impl FolderOps for StandIn {
         &self,
         name: &str,
     ) -> io::Result<Box<dyn RecordFile>> {
-        return self.open_read_handle(name);
+        self.maybe(Fault::OpenRead)?;
+        let mut guard = self.state.lock().expect("state");
+        if !guard.files.contains_key(name) {
+            return Err(io::Error::new(io::ErrorKind::NotFound, "no such file"));
+        }
+        guard.opens_append += 1;
+        drop(guard);
+        return Ok(Box::new(MemFile {
+            state: Arc::clone(&self.state),
+            name: name.to_owned(),
+            is_new: false,
+            kind: HandleKind::Append,
+        }));
     }
 
     fn create_file_handle(
@@ -261,11 +341,13 @@ impl FolderOps for StandIn {
         }
         guard.files.insert(name.to_owned(), Vec::new());
         guard.clock += 1;
+        guard.opens_create += 1;
         drop(guard);
         return Ok(Box::new(MemFile {
             state: Arc::clone(&self.state),
             name: name.to_owned(),
             is_new: true,
+            kind: HandleKind::Create,
         }));
     }
 
@@ -343,6 +425,18 @@ impl FolderOps for StandIn {
         guard.writer_number = number;
         guard.take_new_calls += 1;
         return Ok(number);
+    }
+}
+
+/// Counts the close of one opened handle when it drops.
+impl Drop for MemFile {
+    fn drop(&mut self) {
+        let mut guard = self.state.lock().expect("state");
+        match self.kind {
+            HandleKind::Read => guard.closes_read += 1,
+            HandleKind::Append => guard.closes_append += 1,
+            HandleKind::Create => guard.closes_create += 1,
+        }
     }
 }
 
@@ -1285,6 +1379,41 @@ fn closing_writes_what_waits() {
     assert_eq!(answer.levels.len(), 1);
 }
 
+/// A flush asked inside the half-minute wait writes the waiting levels at once.
+#[test]
+fn a_flush_writes_levels_that_wait_inside_the_half_minute_wait() {
+    let ops = StandIn::new(7);
+    let time: i128 = 1_766_500_123_000_000_000;
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(vec![observed(b"A/1.flac", 10, time)]), 10);
+    assert!(report(&worker).problem.is_none());
+    worker.record_measured(measured("A/1.flac", 10, time, 0.4));
+    worker.send_flush();
+    let flushed = report(&worker);
+    assert_eq!(flushed.written, 1, "the flush writes at once");
+    close_and_finish(worker);
+    assert_eq!(open_library(&ops).1.levels.len(), 1);
+}
+
+/// Closing the folder inside the half-minute wait writes its waiting levels at once.
+#[test]
+fn closing_writes_levels_that_wait_inside_the_half_minute_wait() {
+    let ops = StandIn::new(7);
+    let time: i128 = 1_766_500_123_000_000_000;
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(vec![observed(b"A/1.flac", 10, time)]), 10);
+    assert!(report(&worker).problem.is_none());
+    worker.record_measured(measured("A/1.flac", 10, time, 0.4));
+    close_and_finish(worker);
+    assert_eq!(
+        open_library(&ops).1.levels.len(),
+        1,
+        "the close writes what waited inside the half minute"
+    );
+}
+
 /// The app applies an answer as changes.
 /// An answer about the last track and position carries no row,
 /// so it costs nothing and takes no level away.
@@ -1733,6 +1862,130 @@ fn an_unreadable_file_of_another_device_stops_no_writing() {
     assert_eq!(answer.written, 1, "its own file is written");
     assert!(levels_of(&answer).is_empty(), "nothing could be taken over");
     close_and_finish(worker);
+}
+
+/// How many measured levels one write carries in the opening-count test:
+/// one record and enough records to cross an ordinary buffer.
+const WRITE_RECORD_COUNTS: [usize; 2] = [1, 64];
+
+/// A write of levels opens the facts file for appending once and closes that handle once.
+#[test]
+fn a_write_of_levels_opens_the_file_for_appending_once_however_many_records() {
+    let time: i128 = 1_700_000_000_000_000_000;
+    for count in WRITE_RECORD_COUNTS {
+        let ops = StandIn::new(7);
+        let files: Vec<ObservedFile> = (0..count)
+            .map(|number| {
+                return observed(format!("A/{number:04}.flac").as_bytes(), 10, time);
+            })
+            .collect();
+        let (mut library, _) = open_library(&ops);
+        library.apply_look(&look(files.clone()), 10);
+        assert!(library.flush_facts().failure.is_none());
+        ops.reset_open_counts();
+        for file in &files {
+            assert!(
+                library
+                    .record_measurement(file, decision(0.5), Some(11))
+                    .is_some()
+            );
+        }
+        let flushed = library.flush_facts();
+        assert!(flushed.failure.is_none());
+        assert_eq!(flushed.written.len(), count);
+        let counts = ops.open_counts();
+        assert_eq!(
+            counts.appends, 1,
+            "one opening for appending for {count} records"
+        );
+        assert_eq!(
+            counts.append_closes, 1,
+            "one close for the append opening for {count} records"
+        );
+        assert_eq!(counts.creates, 0, "an append creates no file");
+    }
+}
+
+/// Reading the tail record of the own facts file opens that file once and closes it once.
+#[test]
+fn a_read_of_the_last_record_opens_the_file_once() {
+    let ops = StandIn::new(7);
+    seed_facts(
+        &ops,
+        vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)],
+        0.4,
+    );
+    ops.reset_open_counts();
+    let (_library, answer) = open_library(&ops);
+    assert_eq!(answer.levels.len(), 1);
+    let counts = ops.open_counts();
+    assert_eq!(counts.reads, 1, "one opening for reading");
+    assert_eq!(counts.read_closes, 1, "one close for the read opening");
+}
+
+/// Appending a second listening state opens its file for appending once and closes it once.
+#[test]
+fn writing_the_listening_state_appends_through_one_open_and_close() {
+    let ops = StandIn::new(7);
+    let (mut library, _) = open_library(&ops);
+    let first = ListeningState {
+        path: b"A/1.flac".to_vec(),
+        position_secs: 1.0,
+        written_at_nanos: 1_700_000_000_000_000_000,
+    };
+    assert!(library.write_listening_state(first).failure.is_none());
+    ops.reset_open_counts();
+    let second = ListeningState {
+        path: b"A/1.flac".to_vec(),
+        position_secs: 2.0,
+        written_at_nanos: 1_700_000_001_000_000_000,
+    };
+    let written = library.write_listening_state(second);
+    assert!(written.failure.is_none());
+    assert_eq!(written.written.len(), 1);
+    let counts = ops.open_counts();
+    assert_eq!(counts.appends, 1, "one opening for appending");
+    assert_eq!(counts.append_closes, 1, "one close for the append opening");
+    assert_eq!(counts.creates, 0, "an append creates no file");
+}
+
+/// A new listening-state file is created and opened once,
+/// then closed once before the rename.
+#[test]
+fn writing_a_new_listening_state_file_opens_the_created_handle_once() {
+    let ops = StandIn::new(7);
+    let (mut library, _) = open_library(&ops);
+    ops.reset_open_counts();
+    let state = ListeningState {
+        path: b"A/1.flac".to_vec(),
+        position_secs: 1.0,
+        written_at_nanos: 1_700_000_000_000_000_000,
+    };
+    let written = library.write_listening_state(state);
+    assert!(written.failure.is_none());
+    let counts = ops.open_counts();
+    assert_eq!(counts.creates, 1, "one created file handle");
+    assert_eq!(counts.create_closes, 1, "one close for the created handle");
+    assert_eq!(counts.appends, 0, "a new file is not appended to");
+}
+
+/// A new facts file is created and opened once,
+/// then closed once before the rename.
+#[test]
+fn writing_a_new_facts_file_opens_the_created_handle_once() {
+    let ops = StandIn::new(7);
+    let (mut library, _) = open_library(&ops);
+    library.apply_look(
+        &look(vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)]),
+        10,
+    );
+    ops.reset_open_counts();
+    let flushed = library.flush_facts();
+    assert!(flushed.failure.is_none());
+    let counts = ops.open_counts();
+    assert_eq!(counts.creates, 1, "one created file handle");
+    assert_eq!(counts.create_closes, 1, "one close for the created handle");
+    assert_eq!(counts.appends, 0, "a new file is not appended to");
 }
 
 /// Measures 5,000 invented tracks in batches,

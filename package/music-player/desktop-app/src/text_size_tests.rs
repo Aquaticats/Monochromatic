@@ -263,9 +263,5 @@ fn the_summary_says_default_or_custom_and_the_spoken_summary_names_each_size() {
     );
     let changed = TextSizes::default().with(TextElement::TrackTitle, MAX_TEXT_SIZE_PX);
     assert_eq!(changed.summary(), "Custom sizes");
-    assert!(
-        changed
-            .spoken_summary()
-            .ends_with("Track titles 32 pixels")
-    );
+    assert!(changed.spoken_summary().ends_with("Track titles 32 pixels"));
 }

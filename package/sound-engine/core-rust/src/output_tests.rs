@@ -63,4 +63,5 @@ fn output_error_prints_the_message_it_was_given() {
 fn take_pulled_out_defaults_to_false() {
     let mut output = SilentOutput;
     assert!(!output.take_pulled_out());
+    assert!(output.old_output_gone_check().is_none());
 }

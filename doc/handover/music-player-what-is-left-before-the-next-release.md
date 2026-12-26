@@ -1,6 +1,6 @@
-# Music player: what is left before the next release
+# Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-25 22:40 (UTC-05:00).
+State of 2026-12-26 02:56 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,75 +8,59 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## What the release waits for
+## Release 0.2.0 is on its way
 
-D178 names four pieces that are tried together first.
-Three are on main (many songs at once from Explorer,
-a folder read only once at a start,
-the README pictures).
-The fourth is the trial with a million songs on Android:
+The owner was told and the release branch merged on 2026-12-26 at 02:53;
+the run is [51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737).
+Do not start a second one:
+a failed job is started again in that run
+([the runbook](../runbook/release-the-music-player.md)).
+Everything D178 names,
+and the song that never answers,
+is on main and tried;
+the last records are
+[a drive that gives no answer in the running player](../audit/music-player-desktop-app-a-song-that-never-answers-in-the-running-player-2026-12-26.md)
+and the third trial in
+[the plan for a million songs](../../package/music-player/design/plan-a-million-tracks-on-android.md).
 
-- Every mend from the first trial is on main since 2026-12-25 22:32.
-- The second trial runs on a rented emulator:
-  first reading,
-  five starts after the program was killed,
-  a look for one new song.
-  It must show that no start runs out of memory (256 MB of heap),
-  how long the whole list takes to appear and how long the window ever stands still.
-- Its figures go into
-  [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md).
+When the run has ended:
 
-Then the four are tried together,
-the owner is told once more in the session,
-and the release starts (version 0.2.0 in `desktop-app/Cargo.toml` and `android-app/rust/Cargo.toml`).
-The version is **Written by Claude**;
-the owner was told and did not object.
+- the public downloads and their attestations,
+  as the runbook says;
+- the Flatpak installed from the repository of our own on a rented machine
+  ([its runbook](../runbook/music-player-flatpak-repository.md));
+- the address of the help page that the app opens;
+- `package/music-player/README.md` names 0.2.0 instead of 0.1.21;
+- the release's record in the runbook;
+- the released file on the owner's phone.
 
 ## Running
 
 Each is one branch;
 the session reads its whole difference before it lands.
 
-- Windows sound:
-  `test/music-player-desktop-app-headphones-and-a-usb-stick-in-a-windows-guest`.
-  A restarted sound service no longer pauses,
-  and sound is back after about a second.
-  Left:
-  the headset pulled and plugged in again,
-  quitting while the sound service is stopped,
-  suite and Clippy on Windows.
 - Windows notifications that are clicked:
-  `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`.
-- Flatpak,
-  second start and media keys:
-  `test/music-player-desktop-app-a-second-start-inside-the-flatpak`.
-  Twenty songs in one call arrive and nothing plays;
-  the cause is looked for.
-- Flatpak,
-  the repository of our own at Cloudflare (D181):
-  `feat/music-player-the-flatpak-repository-at-cloudflare`.
-  Afterwards the session makes the storage,
-  the program in front of it,
-  the signing key with its encrypted backup and the secrets of the release environment.
+  `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`,
+  its last round.
   The release does not wait for it.
-- Android's sound worker onto the shared producer of samples:
-  `refactor/music-player-android-app-the-sound-worker-uses-the-shared-ring-producer`.
-- The measuring bench without avoidable closures:
-  `refactor/music-player-truepeak-core-bench-without-avoidable-closures`.
+- The last song among a million on Android,
+  `perf/music-player-android-app-the-last-song-sooner-among-a-million-songs`:
+  it comes back 24 s to 26 s after a restart,
+  long after the first songs stand there.
+  Lands after 0.2.0.
+- The single Flatpak file updates itself too,
+  `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`.
+  Lands after 0.2.0.
 
-## Next
+## On the owner's phone
 
-- Four README pictures of Android again
-  (Search on the opened Fold in light and dark,
-  the opened deck on a phone held sideways in light and dark),
-  as soon as the trial gives the machine with a graphics card back.
-- Format `package/music-player/desktop-app` with one command after the open desktop branches landed.
-  The files that would pass the line limit are split already.
+The owner allows trials at any time.
+The state of main of 2026-12-26 02:15 is installed and plays without a dropout.
 
-## Waits for the owner's phone
-
-- Songs measured in a minute while it charges.
-- The time to read the music folder before and after four folders are asked at once.
+- One write of levels opens its file once and comes at most every half minute.
+  What that saves there is measured with `measure-9.sh` in the session's folder
+  the next time songs are measured;
+  at the moment every song is.
 
 ## Not before
 
@@ -87,6 +71,9 @@ the session reads its whole difference before it lands.
 
 ## Seen and left
 
+- A read that the Flatpak's document portal never answered,
+  once in the running player and not in 800 rounds without it:
+  [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
 - Windows tests under Wine are with the session that keeps the checks at GitHub.
 - A file that opens in a file manager with `gio open` and several names comes one name a call,
   so only the last song stays:

@@ -45,7 +45,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlanReport = { view: View; owners: Map<string, string>; removedDirectories: [string, string][]; warnings: Diagnostic[]; errors: Diagnostic[]; rules: [string, string][] };
+/// type PlanReport = { view: View; owners: Map<string, string>; wholeFiles: Map<string, boolean>; removedDirectories: [string, string][]; warnings: Diagnostic[]; errors: Diagnostic[]; rules: [string, string][] };
 /// ```
 #[derive(Debug)]
 pub struct PlanReport {
@@ -54,6 +54,8 @@ pub struct PlanReport {
     pub view: View,
     /// Path to the id of the last rule that planned it.
     pub owners: BTreeMap<String, String>,
+    /// Path to whether its owning rule writes the whole file content.
+    pub whole_files: BTreeMap<String, bool>,
     /// Directories rules want removed,
     /// with the rule id.
     pub removed_directories: Vec<(String, String)>,
@@ -140,6 +142,30 @@ fn effect_path(effect: &CachedEffect) -> &str {
 }
 
 /// What:
+///  Record that the rule at `index` owns `path` and whether it writes the whole file.
+/// Why:
+///  `explain` and `outputs` read this one map,
+/// and a later rule that owns the same path takes over the entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordOwner(report, rules, index, path): void { report.owners.set(path, rules[index].id()); report.wholeFiles.set(path, rules[index].wholeFile()); }
+/// ```
+fn record_owner(
+    report: &mut PlanReport,
+    rules: &[Box<dyn Rule>],
+    index: usize,
+    path: &str,
+) {
+    report
+        .owners
+        .insert(path.to_string(), rules[index].id().to_string());
+    report
+        .whole_files
+        .insert(path.to_string(), rules[index].whole_file());
+}
+
+/// What:
 ///  Record one written path,
 /// rejecting a second non-composing writer.
 /// Why:
@@ -172,9 +198,7 @@ fn record_writer(
     if !earlier.contains(&index) {
         earlier.push(index);
     }
-    report
-        .owners
-        .insert(path.to_string(), rules[index].id().to_string());
+    record_owner(report, rules, index, path);
 }
 
 /// What:
@@ -200,6 +224,7 @@ pub(crate) fn plan_run_with_cache(
     let mut report = PlanReport {
         view,
         owners: BTreeMap::new(),
+        whole_files: BTreeMap::new(),
         removed_directories: Vec::new(),
         warnings: Vec::new(),
         errors: Vec::new(),
@@ -217,6 +242,9 @@ pub(crate) fn plan_run_with_cache(
             .view
             .take_valid_cached_rule(index, rule.id(), rule.kind())
         {
+            for declared in &cached_rule.outputs {
+                record_owner(&mut report, rules, index, declared);
+            }
             for effect in &cached_rule.effects {
                 let path = effect_path(effect).to_string();
                 record_writer(&mut report, rules, &mut writers, index, &path);
@@ -261,6 +289,9 @@ pub(crate) fn plan_run_with_cache(
             scoped_errors.push(error.clone().with_rule(rule.id()));
         }
         report.errors.extend(scoped_errors.iter().cloned());
+        for declared in &rule_plan.outputs {
+            record_owner(&mut report, rules, index, declared);
+        }
         let mut effects: Vec<CachedEffect> = Vec::new();
         let mut apply_failed = false;
         for change in &rule_plan.changes {
@@ -328,6 +359,7 @@ pub(crate) fn plan_run_with_cache(
                 CachedRule {
                     id: rule.id().to_string(),
                     kind: rule.kind().to_string(),
+                    outputs: rule_plan.outputs.clone(),
                     effects,
                     warnings: rule_plan.warnings.clone(),
                     errors: scoped_errors,

@@ -4,8 +4,8 @@
 
 The installed command works on your own computer,
 with your own shell and your own programs.
-Until now it has only run in virtual machines,
-with made-up keys.
+The owner did these steps on 2026-12-26 with a real key and a real program,
+and [what that changed](../../../doc/decision/secret-store-first-version.md) is recorded.
 
 What was tried instead of asking you:
 the whole installation,
@@ -28,6 +28,7 @@ All of it is typed in `~/Monochromatic`.
 2.  `./package/secret-store/cli/target/release/secret install` shows `secret is installed for` and your name.
 3.  `secret set TRIAL_KEY` asks for a value.
     Type `made-up-value`,
+    confirm with `sudo`,
     and it shows `TRIAL_KEY was added.`
 4.  `secret rules` opens an editor.
     Paste the rules from "Steps".
@@ -87,7 +88,9 @@ TODO
 
     It shows `New value for TRIAL_KEY, which is not shown:`.
 3.  Type `made-up-value` and press **Enter**.
-    It shows `(13 characters)` and `TRIAL_KEY was added.`
+    It shows `(13 characters)`,
+    `sudo` asks you to confirm,
+    and then it shows `TRIAL_KEY was added.`
 4.  Open the rules.
 
     ```sh
@@ -149,6 +152,9 @@ TODO
 
 - `secret check` in the secret shell shows `Everything is in order.`,
   or only the line about `sudo`.
+- If it shows a line that starts with `PATH:`,
+  another program could put a false `secret` in front of the real one.
+  Add the line that it names.
 - If it shows `is no stand-in in this shell`,
   a file that your shell reads when it starts sets the same variable.
   Programs then get the value from there.

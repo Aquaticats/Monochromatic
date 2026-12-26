@@ -1,0 +1,6 @@
+{
+  "package/mvm/cli": {
+    "src/an-update-renews-the-cachyos-images.unit.test.ts": 324000,
+    "src/run-commit.unit.test.ts": 320000
+  }
+}

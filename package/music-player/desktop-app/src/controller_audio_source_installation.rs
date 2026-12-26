@@ -35,8 +35,6 @@ use std::path::{
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
-/// Import the shared keystore notice event type the folder open reports.
-use truepeak_core::KeystoreNoticeEvent;
 /// What:
 ///      `use crate::controller::Controller` brings the state struct these methods are added to.
 /// Why:
@@ -60,6 +58,8 @@ use crate::controller::Controller;
 /// import { Source } from "./decode";
 /// ```
 use crate::decode::Source;
+/// Import the shared keystore notice event type the folder open reports.
+use truepeak_core::KeystoreNoticeEvent;
 /// What:
 ///      `impl Controller` with the five methods that install a Source Root,
 ///  walk it into the queue and hand a decoder to the output.
@@ -76,15 +76,43 @@ impl Controller {
     /// Opens the decoder of the track that is about to be heard,
     /// over its file held in memory.
     /// Called on the player's thread;
-    /// it waits for the pieces the start needs and no others.
+    /// it waits for the pieces the start needs and no others,
+    /// and a newer command can end that wait without marking the song broken.
     pub(crate) fn open_heard(
         &mut self,
         path: &Path,
     ) -> Result<Box<dyn Source>, crate::error::PlayerError> {
-        let held = self.read_ahead.play(path);
+        self.open_given_up = false;
+        let ticket = self.drive_wait.begin_opening(path);
+        if !self.drive_wait.still_wanted(ticket) {
+            let _ = self.drive_wait.finish(ticket);
+            self.open_given_up = true;
+            return Err(crate::drive_wait::wait_ended_error());
+        }
+        let Some(held) = self
+            .read_ahead
+            .play_checked(path, Some((&self.drive_wait, ticket)))
+        else {
+            let _ = self.drive_wait.finish(ticket);
+            self.open_given_up = true;
+            return Err(crate::drive_wait::wait_ended_error());
+        };
         // `std::thread::current()` is this thread; a piece that arrives wakes it.
         held.wake_on_news(std::thread::current());
-        return crate::decode::open_heard(path, held);
+        if !self.drive_wait.attach_opening(ticket, &held) {
+            let _ = self.drive_wait.finish(ticket);
+            self.read_ahead.forget_if_spent(path);
+            self.open_given_up = true;
+            return Err(crate::drive_wait::wait_ended_error());
+        }
+        let opened = crate::decode::open_heard_interruptible(path, held);
+        let cancelled: bool = self.drive_wait.finish(ticket);
+        if cancelled {
+            self.read_ahead.forget_if_spent(path);
+            self.open_given_up = true;
+            return Err(crate::drive_wait::wait_ended_error());
+        }
+        return opened;
     }
 
     /// What:
@@ -179,8 +207,9 @@ impl Controller {
         self.the_source_is_a_folder_now();
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
-            let mut reported =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            let mut reported = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            );
             reported.clear();
         }
         // What:     `self.rewatch_source_root();`. Point the file watcher at the new root so
@@ -227,6 +256,7 @@ impl Controller {
     /// loadCurrent(): boolean { ... }
     /// ```
     pub(crate) fn load_current(&mut self) -> bool {
+        self.open_given_up = false;
         // What:     `let max_attempts = self.queue.len();`. How many opens to try before
         //           giving up.
         // Why:      `advance` now ALWAYS loops its scope (no end-of-queue `None`), so a queue
@@ -326,6 +356,11 @@ impl Controller {
                 // ```ts
                 // catch (e) { ... }
                 // ```
+                Err(e) if crate::drive_wait::is_wait_ended(&e) => {
+                    // A newer command won; its own command does the next work.
+                    self.open_given_up = true;
+                    return false;
+                }
                 Err(e) => {
                     // What:     `tracing::warn!(path = %path.display(), error = %e, "cannot open
                     //           file");`. Log the failure as a structured event; `%` formats the
@@ -459,10 +494,14 @@ impl Controller {
         // ```
         self.audio.clear_staged();
         self.staged_path = None;
+        self.waiting_for_next = false;
+        // The song is open and stands at its start; who wants another place in it asks for that after this.
+        self.place_to_reach = None;
 
         // What:     `self.loaded_file = Some((path, fingerprint))`. Remember which file the decoder was opened on.
         // Why:      A rescan compares it with the file on disk, so a paused track whose file was replaced is loaded again (D113).
-        match crate::peakcache::fingerprint(path) {
+        let version: Option<u64> = self.fingerprint_of_held_or_file(path);
+        match version {
             Some(key) => self.loaded_file = Some((path.to_path_buf(), key)),
             None => self.loaded_file = None,
         }

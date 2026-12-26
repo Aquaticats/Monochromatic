@@ -19,22 +19,22 @@ use std::sync::mpsc::{
 use crate::command::PlaybackMode;
 /// Imports the engine-to-window message enum these methods emit.
 use crate::command::Update;
-/// Imports the shared keystore notice event type these methods emit.
-use truepeak_core::KeystoreNoticeEvent;
 /// Imports the controller state struct these methods extend.
 use crate::controller::Controller;
-/// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
-#[path = "restore_walk.rs"]
-mod restore_walk;
-/// Declares the finish methods and late-notice state in the sibling file.
-#[path = "controller_restore_finish.rs"]
-mod restore_finish;
-/// Declares the cached-restore methods in the sibling file.
-#[path = "controller_restore_cached.rs"]
-mod restore_cached;
+/// Imports the shared keystore notice event type these methods emit.
+use truepeak_core::KeystoreNoticeEvent;
 /// Declares the keystore and lock answer methods in the sibling file.
 #[path = "controller_restore_answers.rs"]
 mod restore_answers;
+/// Declares the cached-restore methods in the sibling file.
+#[path = "controller_restore_cached.rs"]
+mod restore_cached;
+/// Declares the finish methods and late-notice state in the sibling file.
+#[path = "controller_restore_finish.rs"]
+mod restore_finish;
+/// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
+#[path = "restore_walk.rs"]
+mod restore_walk;
 /// Re-exports the late-notice wait state kept by the controller between restore polls.
 /// What:
 ///     `RestoreNoticeWait` holds a finished restore's identifier and worker-event receiver.
@@ -57,6 +57,8 @@ pub(crate) use self::restore_finish::RestoreNoticeWait;
 /// export type RestoreEvent = { kind: "keystore"; ... } | { kind: "walkDone"; ... };
 /// ```
 pub(crate) use self::restore_walk::RestoreEvent;
+/// Re-export the background keystore opener for the cached start.
+pub(crate) use self::restore_walk::spawn_keystore_open as spawn_cached_keystore_open;
 /// Imports the background restore worker functions.
 /// What:
 ///     `spawn_keystore_open` starts the keystore and lock waiter threads,
@@ -72,8 +74,6 @@ use self::restore_walk::{
     spawn_keystore_open,
     spawn_restore_walk,
 };
-/// Re-export the background keystore opener for the cached start.
-pub(crate) use self::restore_walk::spawn_keystore_open as spawn_cached_keystore_open;
 
 /// State of one running restore attempt.
 pub(crate) struct RestoreRun {
@@ -105,7 +105,10 @@ pub(crate) struct RestoreRun {
 /// Restore methods added to `Controller`.
 impl Controller {
     /// Checks whether the newest restore attempt has this identifier.
-    fn restore_matches(&self, id: u64) -> bool {
+    fn restore_matches(
+        &self,
+        id: u64,
+    ) -> bool {
         return match self.restore_run.as_ref() {
             Some(run) => run.id == id,
             None => false,
@@ -121,12 +124,7 @@ impl Controller {
         position: f64,
         playback_mode: PlaybackMode,
     ) {
-        if self.start_restore_with_cache(
-            root.clone(),
-            selected.clone(),
-            position,
-            playback_mode,
-        ) {
+        if self.start_restore_with_cache(root.clone(), selected.clone(), position, playback_mode) {
             return;
         }
         self.begin_restore_now(root, selected, position, playback_mode);
@@ -161,8 +159,9 @@ impl Controller {
         self.source_root = Some(root.clone());
         self.the_source_is_a_folder_now();
         {
-            let mut reported =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            let mut reported = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            );
             reported.clear();
         }
         self.queue.set_display_root(Some(root.clone()));
@@ -324,7 +323,11 @@ impl Controller {
         self.emit_source_root();
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));
         self.audio.set_playing(false);
+        self.note_the_place_to_reach(position);
         let loaded: bool = self.load_current();
+        if self.open_given_up {
+            return;
+        }
         if !loaded {
             self.emit_no_track();
         }

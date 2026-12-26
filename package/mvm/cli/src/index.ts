@@ -14,6 +14,7 @@
 
 export * from './agent-command.ts';
 export * from './backend/hosts/index.ts';
+export * from './backend/utm/index.ts';
 /**
  Hetzner API paging and action reads, exposed for built-artifact verification.
 
@@ -590,7 +591,4 @@ export * from './shut-down-a-windows-bake-machine.ts';
 
  @internal
  */
-export {
-  virsh,
-  VIRSH_DEADLINE_MS,
-} from './virsh.ts';
+export * from './virsh-exports.ts';

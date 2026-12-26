@@ -103,7 +103,9 @@ where
                 Ok(output) => Ok(output),
                 Err(error) => Err(OutputError::from(error)),
             },
-            None => Err(OutputError::from(PlayerError::Audio("the test's output was already asked for".to_string()))),
+            None => Err(OutputError::from(PlayerError::Audio(
+                "the test's output was already asked for".to_string(),
+            ))),
         };
     });
     return (leave_the_thread_as_it_is, open);
@@ -160,5 +162,18 @@ impl SoundOutput for crate::output::Output {
     /// Ask the backend.
     fn take_pulled_out(&mut self) -> bool {
         return crate::output::Output::take_pulled_out(self);
+    }
+
+    /// Whether the old output's device is gone,
+    /// asked right before the next output opens.
+    fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
+        #[cfg(target_os = "windows")]
+        {
+            return crate::output::Output::old_output_gone_check(self);
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            return None;
+        }
     }
 }

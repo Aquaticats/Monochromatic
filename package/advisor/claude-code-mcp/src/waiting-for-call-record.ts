@@ -16,6 +16,10 @@ import {
   findStartedCallInCandidate,
   type LocatedCallRecord,
 } from './finding-call-record.ts';
+import {
+  findScriptCandidatesAcrossCandidates,
+  type LocatedScriptCandidate,
+} from './finding-script-call-candidates.ts';
 import type {
   SearchBoundNote,
   TranscriptRecordReader,
@@ -40,6 +44,31 @@ type DirectWaitOutcome =
     | Readonly<{
     /**
      The wait bound elapsed without a matching record.
+     */
+      readonly kind: 'timed-out';
+    /**
+     Files whose earlier bytes were not read because the tail search bound was reached.
+     */
+      readonly boundNotes: readonly SearchBoundNote[];
+    }>;
+
+/**
+ Outcome of waiting for running advisor script candidates across main and subagent transcripts.
+ */
+type ScriptCandidatesWaitOutcome =
+  | Readonly<{
+    /**
+     At least one running script candidate appeared within the wait bound.
+     */
+    readonly kind: 'found';
+    /**
+     All running script candidates found in search order.
+     */
+    readonly candidates: readonly LocatedScriptCandidate[];
+  }>
+    | Readonly<{
+    /**
+     The wait bound elapsed without a running script candidate.
      */
       readonly kind: 'timed-out';
     /**
@@ -226,6 +255,96 @@ async function waitForCallRecord({
 }
 
 /**
+ Polls the main session files and every direct subagent transcript until at
+ least one running advisor script candidate is on disk, or until the wait bound
+ elapses.
+
+ @param candidates - candidate root files, newest modification time first
+
+ @param reader - cached transcript record reader
+
+ @param waitLimitMs - maximum milliseconds to wait
+
+ @param pollIntervalMs - milliseconds between polls
+
+ @param logger - logger receiving wait diagnostics
+
+ @returns running script candidates or timeout with bound notes
+
+ @example
+ ```ts
+ await waitForScriptCallCandidates({ candidates, reader, waitLimitMs: 5000, pollIntervalMs: 25, logger });
+ ```
+ */
+async function waitForScriptCallCandidates({
+  candidates,
+  reader,
+  waitLimitMs,
+  pollIntervalMs,
+  logger,
+}: {
+  readonly candidates: readonly SessionRootCandidate[];
+  readonly reader: TranscriptRecordReader;
+  readonly waitLimitMs: number;
+  readonly pollIntervalMs: number;
+  readonly logger: Logger;
+},): Promise<ScriptCandidatesWaitOutcome> {
+  /**
+   Logger tagged for this bounded script-candidate wait.
+   */
+  const log = tagged({
+    l: logger,
+    tag: waitForScriptCallCandidates.name,
+  },);
+  /**
+   Time the wait must not pass without a match.
+   */
+  const deadlineAtMs = Date.now() + waitLimitMs;
+  /**
+   Files whose earlier bytes were not read because the tail search bound was reached.
+   */
+  const boundNotes = new Map<string, SearchBoundNote>();
+  for (;;) {
+    /**
+     Search result for this poll.
+     */
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- each poll must finish before the next so candidates return at once. */
+    const outcome = await findScriptCandidatesAcrossCandidates({
+      candidates,
+      reader,
+      logger: log,
+    },);
+    if (outcome.kind === 'found') {
+      return {
+        kind: 'found',
+        candidates: outcome.candidates,
+      };
+    }
+    for (const note of outcome.boundNotes) {
+      boundNotes.set(
+        note.transcriptPath,
+        note,
+      );
+    }
+    /**
+     Milliseconds left before the wait bound.
+     */
+    const remainingMs = deadlineAtMs - Date.now();
+    if (remainingMs <= 0) break;
+    log.debug(`waiting up to ${remainingMs} ms more for a running advisor script candidate`,);
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- one sleep between two polls keeps the wait bounded and non-spinning. */
+    await wait(sleepBeforeNextPoll({
+      pollIntervalMs,
+      remainingMs,
+    },),);
+  }
+  return {
+    kind: 'timed-out',
+    boundNotes: [...boundNotes.values(),],
+  };
+}
+
+/**
  Polls the active root session file until the newest `call-started` record has
  its complete assistant record, or until the wait bound elapses.
 
@@ -350,6 +469,7 @@ function activeCandidateOf({ candidates, }: {
 
 export type {
   DirectWaitOutcome,
+  ScriptCandidatesWaitOutcome,
   ScriptWaitOutcome,
 };
 
@@ -357,5 +477,6 @@ export {
   activeCandidateOf,
   sleepBeforeNextPoll,
   waitForCallRecord,
+  waitForScriptCallCandidates,
   waitForStartedCallRecord,
 };

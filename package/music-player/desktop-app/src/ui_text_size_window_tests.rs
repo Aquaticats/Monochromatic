@@ -154,8 +154,7 @@ fn settings_at(width: f32) -> AppWindow {
 /// most tests start on the page itself.
 fn page_at(width: f32) -> AppWindow {
     let app = settings_at(width);
-    labelled(&app, "Text size")
-        .invoke_accessible_default_action();
+    labelled(&app, "Text size").invoke_accessible_default_action();
     settle();
     advance(160);
     return app;
@@ -261,10 +260,7 @@ fn click_center(
 ) {
     let origin = element.absolute_position();
     let size = element.size();
-    let position = LogicalPosition::new(
-        origin.x + size.width / 2.0,
-        origin.y + size.height / 2.0,
-    );
+    let position = LogicalPosition::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0);
     app.window().dispatch_event(WindowEvent::PointerPressed {
         button: PointerEventButton::Left,
         position,
@@ -355,7 +351,10 @@ fn tab_to_number(
             return label;
         }
     }
-    panic!("Tab never reached the field of row {index}, focus is {:?}", focus_label(app));
+    panic!(
+        "Tab never reached the field of row {index}, focus is {:?}",
+        focus_label(app)
+    );
 }
 
 /// What:
@@ -386,34 +385,65 @@ fn show_sizes(
 fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
     let app = settings_at(WIDE_WIDTH);
     let summary = app.get_text_size_summary().to_string();
-    assert_eq!(summary, "Default sizes", "the list row says the sizes are the defaults");
+    assert_eq!(
+        summary, "Default sizes",
+        "the list row says the sizes are the defaults"
+    );
     let spoken = app.get_text_size_spoken().to_string();
-    assert!(spoken.contains("Pane titles 20 pixels"), "the row speaks each name, got {spoken:?}");
-    assert!(spoken.contains("Track titles 14 pixels"), "the row speaks the last size, got {spoken:?}");
+    assert!(
+        spoken.contains("Pane titles 20 pixels"),
+        "the row speaks each name, got {spoken:?}"
+    );
+    assert!(
+        spoken.contains("Track titles 14 pixels"),
+        "the row speaks the last size, got {spoken:?}"
+    );
     assert_eq!(app.get_route(), Route::Settings.to_int());
     assert!(has_type(&app, "SettingsPage"), "the wide list is mounted");
     assert!(!has_type(&app, "TextSizePage"), "the page starts closed");
     let text_size_row = labelled(&app, "Text size");
-    assert_eq!(text_size_row.accessible_role(), Some(AccessibleRole::Button));
-    assert!(!text_size_row.accessible_checked().unwrap_or(false), "no row is selected until its page opens");
+    assert_eq!(
+        text_size_row.accessible_role(),
+        Some(AccessibleRole::Button)
+    );
+    assert!(
+        !text_size_row.accessible_checked().unwrap_or(false),
+        "no row is selected until its page opens"
+    );
 
     text_size_row.invoke_accessible_default_action();
     settle();
 
     assert_eq!(app.get_route(), Route::TextSize.to_int());
-    assert!(has_type(&app, "SettingsPage"), "the wide list stays mounted");
+    assert!(
+        has_type(&app, "SettingsPage"),
+        "the wide list stays mounted"
+    );
     assert!(has_type(&app, "TextSizePage"), "the page is mounted");
-    assert_eq!(ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(), 0, "the wide form has no Back control");
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(),
+        0,
+        "the wide form has no Back control"
+    );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the Text size page is mounted");
-    assert!(page.absolute_position().x > 0.0, "the page sits in the right pane, got x {}", page.absolute_position().x);
+    assert!(
+        page.absolute_position().x > 0.0,
+        "the page sits in the right pane, got x {}",
+        page.absolute_position().x
+    );
     let selected = labelled(&app, "Text size");
-    assert!(selected.accessible_checked().unwrap_or(false), "the row is marked selected at the list side");
+    assert!(
+        selected.accessible_checked().unwrap_or(false),
+        "the row is marked selected at the list side"
+    );
     for element in TextElement::ALL {
         let label = number_label(element, element.default_px());
         assert_eq!(
-            number_of(&app, element, element.default_px()).accessible_label().as_deref(),
+            number_of(&app, element, element.default_px())
+                .accessible_label()
+                .as_deref(),
             Some(label.as_str())
         );
     }
@@ -433,18 +463,27 @@ fn the_narrow_page_has_back_and_returns_focus_to_the_text_size_row() {
     tap(&app, "Up");
     assert_eq!(focus_label(&app), "settings-list");
     let text_size_row = labelled(&app, "Text size");
-    text_size_row
-        .invoke_accessible_default_action();
+    text_size_row.invoke_accessible_default_action();
     settle();
     assert_eq!(app.get_route(), Route::TextSize.to_int());
-    assert!(!has_type(&app, "SettingsPage"), "the narrow page replaces the list");
+    assert!(
+        !has_type(&app, "SettingsPage"),
+        "the narrow page replaces the list"
+    );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the page is mounted");
     assert_eq!(page.absolute_position().x, 0.0);
     let back = labelled(&app, "Back");
-    assert_eq!(back.absolute_position().x, 16.0, "Back sits 16 px from the page edge");
-    assert!(back.size().width >= 48.0 && back.size().height >= 48.0, "Back is a 48 px target");
+    assert_eq!(
+        back.absolute_position().x,
+        16.0,
+        "Back sits 16 px from the page edge"
+    );
+    assert!(
+        back.size().width >= 48.0 && back.size().height >= 48.0,
+        "Back is a 48 px target"
+    );
 
     back.invoke_accessible_default_action();
     settle();
@@ -489,19 +528,33 @@ fn escape_leaves_the_narrow_page_and_closes_the_wide_settings() {
 fn the_page_follows_a_width_change_between_its_two_forms() {
     let app = page_at(NARROW_WIDTH);
     assert!(labelled(&app, "Back").size().width >= 48.0);
-    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    app.window().set_size(slint::PhysicalSize::new(
+        WIDE_WIDTH as u32,
+        WINDOW_HEIGHT as u32,
+    ));
     settle();
     settle();
     assert_eq!(app.get_route(), Route::TextSize.to_int());
     assert!(has_type(&app, "SettingsPage"));
-    assert_eq!(ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(), 0, "the wide form removes the Back control");
-    assert!(labelled(&app, "Text size").accessible_checked().unwrap_or(false));
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(),
+        0,
+        "the wide form removes the Back control"
+    );
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_checked()
+            .unwrap_or(false)
+    );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the page stays mounted");
     assert!(page.absolute_position().x > 0.0);
 
-    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    app.window().set_size(slint::PhysicalSize::new(
+        NARROW_WIDTH as u32,
+        WINDOW_HEIGHT as u32,
+    ));
     settle();
     settle();
     assert_eq!(app.get_route(), Route::TextSize.to_int());
@@ -528,13 +581,24 @@ fn a_size_change_shows_at_once_in_the_page_and_the_list_beside_it() {
             .unwrap_or_default()
             .contains("Pane titles 20 pixels")
     );
-    labelled(&app, "Larger Pane titles")
-        .invoke_accessible_default_action();
+    labelled(&app, "Larger Pane titles").invoke_accessible_default_action();
     settle();
-    assert_eq!(number_of(&app, row(0), 21).accessible_value().as_deref(), Some("21 pixels"));
-    let summary = labelled(&app, "Text size").accessible_description().unwrap_or_default();
-    assert!(summary.contains("Pane titles 21 pixels"), "the list row speaks the new value at once, got {summary:?}");
-    assert_eq!(app.get_text_size_summary(), "Custom sizes", "the list row says the sizes are custom at once");
+    assert_eq!(
+        number_of(&app, row(0), 21).accessible_value().as_deref(),
+        Some("21 pixels")
+    );
+    let summary = labelled(&app, "Text size")
+        .accessible_description()
+        .unwrap_or_default();
+    assert!(
+        summary.contains("Pane titles 21 pixels"),
+        "the list row speaks the new value at once, got {summary:?}"
+    );
+    assert_eq!(
+        app.get_text_size_summary(),
+        "Custom sizes",
+        "the list row says the sizes are custom at once"
+    );
 }
 
 /// What:
@@ -549,8 +613,16 @@ fn selecting_a_template_row_while_the_text_size_page_is_open_returns_to_its_edit
     assert_eq!(app.get_route(), Route::Settings.to_int());
     assert!(!has_type(&app, "TextSizePage"));
     assert!(has_type(&app, "TemplateEditor"));
-    assert!(!labelled(&app, "Text size").accessible_checked().unwrap_or(false));
-    assert!(elements(&app, "SettingsPage::row-touch")[0].accessible_checked().unwrap_or(false));
+    assert!(
+        !labelled(&app, "Text size")
+            .accessible_checked()
+            .unwrap_or(false)
+    );
+    assert!(
+        elements(&app, "SettingsPage::row-touch")[0]
+            .accessible_checked()
+            .unwrap_or(false)
+    );
 }
 
 /// What:
@@ -564,10 +636,17 @@ fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_appli
     click_number(&app, row(0), 20);
     assert_eq!(focus_label(&app), "text-size-0-field");
     type_text(&app, "15");
-    assert_eq!(sizes().get(TextElement::PaneTitle), 20, "typing waits for Enter");
+    assert_eq!(
+        sizes().get(TextElement::PaneTitle),
+        20,
+        "typing waits for Enter"
+    );
     tap(&app, "Enter");
     assert_eq!(sizes().get(TextElement::PaneTitle), 15);
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::PaneTitle, 15)]);
+    assert_eq!(
+        saves(),
+        vec![TextSizes::default().with(TextElement::PaneTitle, 15)]
+    );
     assert_eq!(focus_label(&app), "text-size-0-number");
     assert_eq!(app.get_text_size_summary(), "Custom sizes");
     assert!(
@@ -593,7 +672,10 @@ fn tab_to_the_number_starts_typing_and_enter_on_a_number_starts_typing_too() {
     type_text(&enter_app, "25");
     tap(&enter_app, "Enter");
     assert_eq!(sizes().get(TextElement::PaneTitle), 25);
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::PaneTitle, 25)]);
+    assert_eq!(
+        saves(),
+        vec![TextSizes::default().with(TextElement::PaneTitle, 25)]
+    );
 
     let tab_app = page_at(WIDE_WIDTH);
     assert_eq!(tab_to_number(&tab_app, 1), "text-size-1-field");
@@ -603,7 +685,10 @@ fn tab_to_the_number_starts_typing_and_enter_on_a_number_starts_typing_too() {
         sizes(),
         TextSizes::default().with(TextElement::GroupHeading, 23)
     );
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::GroupHeading, 23)]);
+    assert_eq!(
+        saves(),
+        vec![TextSizes::default().with(TextElement::GroupHeading, 23)]
+    );
 }
 
 /// What:
@@ -617,8 +702,14 @@ fn leaving_the_field_applies_the_typed_number() {
     click_number(&app, row(3), 14);
     type_text(&app, "18");
     tap(&app, "Tab");
-    assert_eq!(sizes(), TextSizes::default().with(TextElement::TrackTitle, 18));
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 18)]);
+    assert_eq!(
+        sizes(),
+        TextSizes::default().with(TextElement::TrackTitle, 18)
+    );
+    assert_eq!(
+        saves(),
+        vec![TextSizes::default().with(TextElement::TrackTitle, 18)]
+    );
     assert_ne!(focus_label(&app), "text-size-3-field");
 }
 
@@ -658,8 +749,17 @@ fn a_number_out_of_range_becomes_the_nearest_allowed_one() {
     type_text(&app, "0");
     tap(&app, "Enter");
     assert_eq!(sizes().get(TextElement::TrackTitle), 10);
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 32), TextSizes::default().with(TextElement::TrackTitle, 10)]);
-    assert_eq!(number_of(&app, row(3), 10).accessible_value().as_deref(), Some("10 pixels"));
+    assert_eq!(
+        saves(),
+        vec![
+            TextSizes::default().with(TextElement::TrackTitle, 32),
+            TextSizes::default().with(TextElement::TrackTitle, 10)
+        ]
+    );
+    assert_eq!(
+        number_of(&app, row(3), 10).accessible_value().as_deref(),
+        Some("10 pixels")
+    );
 }
 
 /// What:
@@ -696,13 +796,19 @@ fn only_digits_get_in_and_pasted_text_is_filtered() {
     type_text(&app, "27");
     tap(&app, "Enter");
     assert_eq!(sizes().get(TextElement::TrackTitle), 27);
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 27)]);
+    assert_eq!(
+        saves(),
+        vec![TextSizes::default().with(TextElement::TrackTitle, 27)]
+    );
 
     click_number(&app, row(3), 27);
     type_text(&app, "2x7");
     tap(&app, "Enter");
     assert_eq!(sizes().get(TextElement::TrackTitle), 27);
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 27)]);
+    assert_eq!(
+        saves(),
+        vec![TextSizes::default().with(TextElement::TrackTitle, 27)]
+    );
 }
 
 /// What:
@@ -716,15 +822,20 @@ fn buttons_after_typing_step_from_the_typed_value() {
     type_text(&app, "20");
     tap(&app, "Enter");
     assert_eq!(sizes().get(TextElement::TrackTitle), 20);
-    labelled(&app, "Larger Track titles")
-        .invoke_accessible_default_action();
+    labelled(&app, "Larger Track titles").invoke_accessible_default_action();
     settle();
     assert_eq!(sizes().get(TextElement::TrackTitle), 21);
-    labelled(&app, "Smaller Track titles")
-        .invoke_accessible_default_action();
+    labelled(&app, "Smaller Track titles").invoke_accessible_default_action();
     settle();
     assert_eq!(sizes().get(TextElement::TrackTitle), 20);
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 20), TextSizes::default().with(TextElement::TrackTitle, 21), TextSizes::default().with(TextElement::TrackTitle, 20)]);
+    assert_eq!(
+        saves(),
+        vec![
+            TextSizes::default().with(TextElement::TrackTitle, 20),
+            TextSizes::default().with(TextElement::TrackTitle, 21),
+            TextSizes::default().with(TextElement::TrackTitle, 20)
+        ]
+    );
 }
 
 /// What:
@@ -737,11 +848,13 @@ fn clicking_a_button_while_typing_applies_the_typed_number_and_steps_it() {
     let app = page_at(WIDE_WIDTH);
     click_number(&app, row(3), 14);
     type_text(&app, "20");
-    labelled(&app, "Larger Track titles")
-        .invoke_accessible_default_action();
+    labelled(&app, "Larger Track titles").invoke_accessible_default_action();
     settle();
     assert_eq!(sizes().get(TextElement::TrackTitle), 21);
-    assert_eq!(saves().last().copied(), Some(TextSizes::default().with(TextElement::TrackTitle, 21)));
+    assert_eq!(
+        saves().last().copied(),
+        Some(TextSizes::default().with(TextElement::TrackTitle, 21))
+    );
 }
 
 /// What:
@@ -754,8 +867,7 @@ fn typing_does_not_fire_player_shortcuts() {
     let (app, host) = window_with_host_at(WIDE_WIDTH);
     open_settings(&app);
     settle();
-    labelled(&app, "Text size")
-        .invoke_accessible_default_action();
+    labelled(&app, "Text size").invoke_accessible_default_action();
     settle();
     advance(16);
     click_number(&app, row(3), 14);
@@ -766,7 +878,11 @@ fn typing_does_not_fire_player_shortcuts() {
     type_text(&app, "15x");
     tap(&app, "Escape");
     assert_eq!(app.get_route(), Route::TextSize.to_int());
-    assert!(host.sent_texts().is_empty(), "typing sent no player command, got {:?}", host.sent_texts());
+    assert!(
+        host.sent_texts().is_empty(),
+        "typing sent no player command, got {:?}",
+        host.sent_texts()
+    );
 }
 
 /// What:
@@ -781,7 +897,10 @@ fn the_focused_number_announces_its_name_and_value() {
     assert_eq!(focus_label(&app), "text-size-0-number");
     let number = number_of(&app, row(0), 20);
     assert_eq!(number.accessible_role(), Some(AccessibleRole::Spinbox));
-    assert_eq!(number.accessible_label().as_deref(), Some("Pane titles, 20 pixels"));
+    assert_eq!(
+        number.accessible_label().as_deref(),
+        Some("Pane titles, 20 pixels")
+    );
     assert_eq!(number.accessible_value().as_deref(), Some("20 pixels"));
     assert_eq!(focus_label(&app), "text-size-0-number");
     for element in [row(1), row(2), row(3)] {
@@ -801,18 +920,21 @@ fn the_focused_number_announces_its_name_and_value() {
 fn reset_puts_all_four_back_and_does_nothing_at_the_defaults() {
     let app = page_at(WIDE_WIDTH);
     let reset = labelled(&app, "Reset text sizes");
-    assert!(reset.absolute_position().y > labelled(&app, "Track titles, 14 pixels").absolute_position().y);
+    assert!(
+        reset.absolute_position().y
+            > labelled(&app, "Track titles, 14 pixels")
+                .absolute_position()
+                .y
+    );
     reset.invoke_accessible_default_action();
     assert!(saves().is_empty(), "Reset at the defaults changes nothing");
     show_sizes(&app, all_at(27));
-    labelled(&app, "Reset text sizes")
-        .invoke_accessible_default_action();
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
     settle();
     assert_eq!(sizes(), TextSizes::default());
     assert_eq!(saves(), vec![TextSizes::default()]);
     show_sizes(&app, all_at(27));
-    labelled(&app, "Reset text sizes")
-        .invoke_accessible_default_action();
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
     settle();
     assert_eq!(saves(), vec![TextSizes::default(), TextSizes::default()]);
 }
@@ -834,8 +956,7 @@ fn a_button_at_the_end_is_disabled_and_steps_nothing() {
     assert!(minus_action.absolute_position().x >= 0.0);
 
     show_sizes(&app, all_at(32));
-    labelled(&app, "Larger Track titles")
-        .invoke_accessible_default_action();
+    labelled(&app, "Larger Track titles").invoke_accessible_default_action();
     settle();
     assert!(saves().is_empty());
 }
@@ -890,8 +1011,14 @@ fn a_saved_typed_size_is_the_same_record_as_a_button_change() {
     click_number(&app, row(2), 14);
     type_text(&app, "17");
     tap(&app, "Enter");
-    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::FolderName, 17)]);
-    assert_eq!(number_of(&app, row(2), 17).accessible_label().as_deref(), Some("Folder names, 17 pixels"));
+    assert_eq!(
+        saves(),
+        vec![TextSizes::default().with(TextElement::FolderName, 17)]
+    );
+    assert_eq!(
+        number_of(&app, row(2), 17).accessible_label().as_deref(),
+        Some("Folder names, 17 pixels")
+    );
     assert_eq!(app.get_text_size_summary(), "Custom sizes");
     assert!(
         labelled(&app, "Text size")
@@ -929,9 +1056,18 @@ fn the_window_starts_at_the_default_sizes_and_saves_nothing() {
     assert!(app.get_text_sizes_default());
     assert_eq!(app.get_text_size_summary(), "Default sizes");
     assert!(app.get_text_size_spoken().contains("Pane titles 20 pixels"));
-    assert!(app.get_text_size_spoken().contains("Group heading letter 20 pixels"));
-    assert!(app.get_text_size_spoken().contains("Folder names 14 pixels"));
-    assert!(app.get_text_size_spoken().contains("Track titles 14 pixels"));
+    assert!(
+        app.get_text_size_spoken()
+            .contains("Group heading letter 20 pixels")
+    );
+    assert!(
+        app.get_text_size_spoken()
+            .contains("Folder names 14 pixels")
+    );
+    assert!(
+        app.get_text_size_spoken()
+            .contains("Track titles 14 pixels")
+    );
     assert!(saves().is_empty());
 }
 
@@ -944,12 +1080,14 @@ fn each_button_moves_only_its_own_element() {
     for element in TextElement::ALL {
         let app = page_at(WIDE_WIDTH);
         let default = element.default_px();
-        labelled(&app, &format!("Larger {}", element.label()))
-            .invoke_accessible_default_action();
+        labelled(&app, &format!("Larger {}", element.label())).invoke_accessible_default_action();
         settle();
-        assert_eq!(sizes(), TextSizes::default().with(element, default + 1), "{element:?} plus");
-        labelled(&app, &format!("Smaller {}", element.label()))
-            .invoke_accessible_default_action();
+        assert_eq!(
+            sizes(),
+            TextSizes::default().with(element, default + 1),
+            "{element:?} plus"
+        );
+        labelled(&app, &format!("Smaller {}", element.label())).invoke_accessible_default_action();
         settle();
         assert_eq!(sizes(), TextSizes::default(), "{element:?} back");
     }
@@ -988,11 +1126,17 @@ fn every_text_size_target_is_at_least_48_by_48_px_in_both_forms() {
             }
         }
         let (x, _y, reset_width, reset_height) = box_of(&labelled(&app, "Reset text sizes"));
-        assert!(reset_width >= 48.0 && reset_height >= 48.0, "Reset is a 48 px target at width {width}");
+        assert!(
+            reset_width >= 48.0 && reset_height >= 48.0,
+            "Reset is a 48 px target at width {width}"
+        );
         assert!(x >= page_box.0 && x + reset_width <= page_box.0 + page_box.2 + 0.5);
         if width < 600.0 {
             let (back_x, _back_y, back_width, back_height) = box_of(&labelled(&app, "Back"));
-            assert!(back_width >= 48.0 && back_height >= 48.0, "Back is a 48 px target");
+            assert!(
+                back_width >= 48.0 && back_height >= 48.0,
+                "Back is a 48 px target"
+            );
             assert!(back_x >= 0.0 && back_x + back_width <= 600.0);
         }
     }
@@ -1010,33 +1154,57 @@ fn the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size() {
         let app = page_at(width);
         let snapshot = || -> Vec<(String, (f32, f32, f32, f32))> {
             let mut boxes: Vec<(String, (f32, f32, f32, f32))> = Vec::new();
-            for (index, handle) in ElementHandle::find_by_element_type_name(&app, "NumberStepper").enumerate() {
+            for (index, handle) in
+                ElementHandle::find_by_element_type_name(&app, "NumberStepper").enumerate()
+            {
                 boxes.push((format!("stepper-{index}"), box_of(&handle)));
             }
-            boxes.push(("reset".to_owned(), box_of(&labelled(&app, "Reset text sizes"))));
+            boxes.push((
+                "reset".to_owned(),
+                box_of(&labelled(&app, "Reset text sizes")),
+            ));
             return boxes;
         };
         let default_boxes = snapshot();
-        let steppers: Vec<ElementHandle> = ElementHandle::find_by_element_type_name(&app, "NumberStepper").collect();
+        let steppers: Vec<ElementHandle> =
+            ElementHandle::find_by_element_type_name(&app, "NumberStepper").collect();
         assert_eq!(steppers.len(), 4);
         let row_width = box_of(&steppers[0]).2;
         let row_x = box_of(&steppers[0]).0;
         for stepper in &steppers {
             let (x, _y, stepper_width, height) = box_of(stepper);
-            assert_eq!((stepper_width, height), (row_width, 48.0), "each row has the same stepper cell at width {width}");
-            assert_eq!(x, row_x, "the four steppers share one column at width {width}");
-            assert_eq!(stepper_width, 156.0, "two 48 px buttons and the 60 px number cell");
+            assert_eq!(
+                (stepper_width, height),
+                (row_width, 48.0),
+                "each row has the same stepper cell at width {width}"
+            );
+            assert_eq!(
+                x, row_x,
+                "the four steppers share one column at width {width}"
+            );
+            assert_eq!(
+                stepper_width, 156.0,
+                "two 48 px buttons and the 60 px number cell"
+            );
         }
         assert_eq!(default_boxes, snapshot(), "no move at the defaults");
         for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
             show_sizes(&app, all_at(px));
-            assert_eq!(default_boxes, snapshot(), "no move at {px} px in width {width}");
+            assert_eq!(
+                default_boxes,
+                snapshot(),
+                "no move at {px} px in width {width}"
+            );
         }
         show_sizes(&app, TextSizes::default());
         let before_draft = snapshot();
         click_number(&app, row(3), 14);
         type_text(&app, "1");
-        assert_eq!(before_draft, snapshot(), "typing a digit moves nothing at width {width}");
+        assert_eq!(
+            before_draft,
+            snapshot(),
+            "typing a digit moves nothing at width {width}"
+        );
         tap(&app, "Escape");
     }
 }
@@ -1064,8 +1232,12 @@ fn nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window() {
             .expect("the page is mounted");
         let page_box = box_of(&page);
         assert_eq!(page_box.0, 0.0);
-        assert!(page_box.2 <= 360.5, "the page stays inside the 360 px window");
-        let rows: Vec<ElementHandle> = ElementHandle::find_by_element_type_name(&app, "TextSizeRow").collect();
+        assert!(
+            page_box.2 <= 360.5,
+            "the page stays inside the 360 px window"
+        );
+        let rows: Vec<ElementHandle> =
+            ElementHandle::find_by_element_type_name(&app, "TextSizeRow").collect();
         assert_eq!(rows.len(), 4, "four rows at {px} px");
         let labels = elements(&app, "TextSizeRow::label-line");
         let controls = elements(&app, "TextSizeRow::controls");
@@ -1076,22 +1248,51 @@ fn nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window() {
             let (row_x, row_y, row_width, row_height) = box_of(&rows[index]);
             let (label_x, label_y, label_width, label_height) = box_of(&labels[index]);
             let (control_x, control_y, control_width, control_height) = box_of(&controls[index]);
-            assert!(row_x >= page_box.0 && row_x + row_width <= page_box.0 + page_box.2 + 0.5, "row {index} inside the page at {px} px");
-            assert!(row_y >= previous_bottom - 0.5, "row {index} starts after the previous row at {px} px");
-            previous_bottom = row_y + row_height;
-            assert!(label_x >= row_x && label_x + label_width <= row_x + row_width + 0.5, "label {index} inside its row at {px} px");
-            assert!(label_y >= row_y && label_y + label_height <= row_y + row_height + 0.5, "label {index} inside its row height at {px} px");
-            assert!(control_x >= row_x && control_x + control_width <= row_x + row_width + 0.5, "controls {index} inside the row at {px} px");
-            assert!(control_y >= row_y && control_y + control_height <= row_y + row_height + 0.5, "controls {index} inside the row height at {px} px");
             assert!(
-                label_y + label_height <= control_y + 0.01 || label_x + label_width <= control_x + 0.01,
+                row_x >= page_box.0 && row_x + row_width <= page_box.0 + page_box.2 + 0.5,
+                "row {index} inside the page at {px} px"
+            );
+            assert!(
+                row_y >= previous_bottom - 0.5,
+                "row {index} starts after the previous row at {px} px"
+            );
+            previous_bottom = row_y + row_height;
+            assert!(
+                label_x >= row_x && label_x + label_width <= row_x + row_width + 0.5,
+                "label {index} inside its row at {px} px"
+            );
+            assert!(
+                label_y >= row_y && label_y + label_height <= row_y + row_height + 0.5,
+                "label {index} inside its row height at {px} px"
+            );
+            assert!(
+                control_x >= row_x && control_x + control_width <= row_x + row_width + 0.5,
+                "controls {index} inside the row at {px} px"
+            );
+            assert!(
+                control_y >= row_y && control_y + control_height <= row_y + row_height + 0.5,
+                "controls {index} inside the row height at {px} px"
+            );
+            assert!(
+                label_y + label_height <= control_y + 0.01
+                    || label_x + label_width <= control_x + 0.01,
                 "label {index} meets its controls at {px} px: label {label_x},{label_y} {label_width}x{label_height}, controls {control_x},{control_y} {control_width}x{control_height}"
             );
         }
-        let (reset_x, reset_y, reset_width, reset_height) = box_of(&labelled(&app, "Reset text sizes"));
-        assert!(reset_y >= previous_bottom - 0.5, "Reset starts after the last row at {px} px");
-        assert!(reset_x >= page_box.0 && reset_x + reset_width <= page_box.0 + page_box.2 + 0.5, "Reset stays inside the page at {px} px");
-        assert!(reset_y + reset_height <= page_box.1 + page_box.3 + 0.5, "Reset stays inside the page height at {px} px");
+        let (reset_x, reset_y, reset_width, reset_height) =
+            box_of(&labelled(&app, "Reset text sizes"));
+        assert!(
+            reset_y >= previous_bottom - 0.5,
+            "Reset starts after the last row at {px} px"
+        );
+        assert!(
+            reset_x >= page_box.0 && reset_x + reset_width <= page_box.0 + page_box.2 + 0.5,
+            "Reset stays inside the page at {px} px"
+        );
+        assert!(
+            reset_y + reset_height <= page_box.1 + page_box.3 + 0.5,
+            "Reset stays inside the page height at {px} px"
+        );
     }
 }
 
@@ -1224,7 +1425,10 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
-    crate::ui_screen::apply_update(&app, &music_player::command::Update::Library(paths.clone().into()));
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::Library(paths.clone().into()),
+    );
     crate::ui_screen::apply_update(&app, &music_player::command::Update::Queue(names.into()));
     update_state(|state| {
         for path in &paths {
@@ -1420,7 +1624,11 @@ fn reset_text_sizes_while_typing_holds_after_the_field_is_left() {
     assert_eq!(sizes(), TextSizes::default(), "the reset put all four back");
     tap(&app, "Tab");
     settle();
-    assert_eq!(sizes(), TextSizes::default(), "leaving the field after the reset keeps the reset");
+    assert_eq!(
+        sizes(),
+        TextSizes::default(),
+        "leaving the field after the reset keeps the reset"
+    );
     show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, 15));
     click_number(&app, row(3), 15);
     type_text(&app, "29");
@@ -1428,7 +1636,11 @@ fn reset_text_sizes_while_typing_holds_after_the_field_is_left() {
     settle();
     tap(&app, "Enter");
     settle();
-    assert_eq!(sizes(), TextSizes::default(), "Enter after the reset keeps the reset");
+    assert_eq!(
+        sizes(),
+        TextSizes::default(),
+        "Enter after the reset keeps the reset"
+    );
 }
 
 /// The Back arrow pressed while typing applies the typed number and clears editing.
@@ -1444,8 +1656,15 @@ fn the_back_arrow_while_typing_applies_the_number() {
     click_center(&app, &back);
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
-    assert_eq!(sizes().get(TextElement::PaneTitle), 25, "Back applied what was typed");
-    assert!(!app.get_number_editing(), "leaving the page cleared number editing");
+    assert_eq!(
+        sizes().get(TextElement::PaneTitle),
+        25,
+        "Back applied what was typed"
+    );
+    assert!(
+        !app.get_number_editing(),
+        "leaving the page cleared number editing"
+    );
 }
 
 /// Escape leaves the page after its Back arrow was pressed while typing.
@@ -1465,7 +1684,11 @@ fn escape_leaves_the_page_after_the_back_arrow_was_pressed_while_typing() {
     assert_eq!(app.get_route(), Route::TextSize.to_int());
     tap(&app, "Escape");
     settle();
-    assert_eq!(app.get_route(), Route::Settings.to_int(), "Escape left the page on its first press");
+    assert_eq!(
+        app.get_route(),
+        Route::Settings.to_int(),
+        "Escape left the page on its first press"
+    );
 }
 
 /// The Settings Back arrow pressed while typing applies the typed number.
@@ -1481,8 +1704,15 @@ fn the_settings_back_arrow_while_typing_applies_the_number() {
     click_center(&app, &back);
     settle();
     assert_eq!(app.get_route(), Route::Player.to_int());
-    assert_eq!(sizes().get(TextElement::TrackTitle), 18, "the wide Back arrow applied what was typed");
-    assert!(!app.get_number_editing(), "closing Settings cleared number editing");
+    assert_eq!(
+        sizes().get(TextElement::TrackTitle),
+        18,
+        "the wide Back arrow applied what was typed"
+    );
+    assert!(
+        !app.get_number_editing(),
+        "closing Settings cleared number editing"
+    );
 }
 
 /// A width change while typing keeps the draft until Back applies it,
@@ -1495,18 +1725,32 @@ fn a_width_change_while_typing_keeps_the_draft_and_escape_after_back() {
     let app = page_at(NARROW_WIDTH);
     click_number(&app, row(0), 20);
     type_text(&app, "25");
-    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    app.window().set_size(slint::PhysicalSize::new(
+        WIDE_WIDTH as u32,
+        WINDOW_HEIGHT as u32,
+    ));
     settle();
     settle();
     advance(160);
-    assert_eq!(app.get_route(), Route::TextSize.to_int(), "the page stays open across the widening");
-    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    assert_eq!(
+        app.get_route(),
+        Route::TextSize.to_int(),
+        "the page stays open across the widening"
+    );
+    app.window().set_size(slint::PhysicalSize::new(
+        NARROW_WIDTH as u32,
+        WINDOW_HEIGHT as u32,
+    ));
     settle();
     settle();
     click_center(&app, &labelled(&app, "Back"));
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
-    assert_eq!(sizes().get(TextElement::PaneTitle), 25, "the typed size survived the width changes and was applied by Back");
+    assert_eq!(
+        sizes().get(TextElement::PaneTitle),
+        25,
+        "the typed size survived the width changes and was applied by Back"
+    );
     assert!(!app.get_number_editing(), "number editing was cleared");
     tap(&app, "Enter");
     settle();
@@ -1514,7 +1758,11 @@ fn a_width_change_while_typing_keeps_the_draft_and_escape_after_back() {
     assert_eq!(app.get_route(), Route::TextSize.to_int());
     tap(&app, "Escape");
     settle();
-    assert_eq!(app.get_route(), Route::Settings.to_int(), "Escape left the page after Back");
+    assert_eq!(
+        app.get_route(),
+        Route::Settings.to_int(),
+        "Escape left the page after Back"
+    );
     tap(&app, "Enter");
     settle();
     advance(160);
@@ -1524,16 +1772,26 @@ fn a_width_change_while_typing_keeps_the_draft_and_escape_after_back() {
     type_text(&app, "29");
     labelled(&app, "Reset text sizes").invoke_accessible_default_action();
     settle();
-    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    app.window().set_size(slint::PhysicalSize::new(
+        WIDE_WIDTH as u32,
+        WINDOW_HEIGHT as u32,
+    ));
     settle();
     settle();
     advance(160);
-    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    app.window().set_size(slint::PhysicalSize::new(
+        NARROW_WIDTH as u32,
+        WINDOW_HEIGHT as u32,
+    ));
     settle();
     settle();
     tap(&app, "Tab");
     settle();
-    assert_eq!(sizes(), TextSizes::default(), "the reset held across the width changes and leaving the field");
+    assert_eq!(
+        sizes(),
+        TextSizes::default(),
+        "the reset held across the width changes and leaving the field"
+    );
 }
 
 //endregion

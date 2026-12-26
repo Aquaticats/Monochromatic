@@ -251,7 +251,10 @@ fn a_file_marked_unplayable_loses_its_mark_when_a_measured_peak_arrives_for_it()
     let (app, _host) = fresh_window_at(850.0, 900.0);
     load_library(&app);
     let path = PathBuf::from("/nonexistent-library").join(crate::ui_test_support::LIBRARY[2]);
-    crate::ui_screen::apply_update(&app, &Update::Unplayable(std::sync::Arc::new(vec![path.clone()])));
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::Unplayable(std::sync::Arc::new(vec![path.clone()])),
+    );
     settle();
     let marked = |window: &crate::AppWindow| {
         return window
@@ -270,7 +273,11 @@ fn a_file_marked_unplayable_loses_its_mark_when_a_measured_peak_arrives_for_it()
     crate::ui_screen::apply_update(&app, &Update::CachedMeasures(vec![(path.clone(), measure)]));
     i_slint_backend_testing::mock_elapsed_time(crate::ui_screen_throttle::PROJECT_INTERVAL);
     settle();
-    assert_eq!(marked(&app), 1, "last run's peak cannot clear the current decoder failure");
+    assert_eq!(
+        marked(&app),
+        1,
+        "last run's peak cannot clear the current decoder failure"
+    );
     crate::ui_screen::apply_update(&app, &Update::Measures(vec![(path, measure)]));
     i_slint_backend_testing::mock_elapsed_time(crate::ui_screen_throttle::PROJECT_INTERVAL);
     settle();

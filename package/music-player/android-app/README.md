@@ -511,8 +511,19 @@ and already holds the hidden `.monochromatic-music-player` folder,
 or the opened folder itself;
 grants of other providers are never compared as paths,
 and the chosen folder is read from `LibraryRoot.rememberedRoot` rather than inferred from the grant list.
-Provider calls obtain a detached descriptor for one read or write at a time
-and close it on every path;
+**Written by Claude:**
+each read or append asks the provider for one detached descriptor and keeps it in the returned record-file handle until that handle drops,
+so one append of levels opens the file once and closes it once however many records it holds,
+and the shared logic keeps no handle for the folder's life.
+The store remembers the document id of each cache file it found or made until the folder changes or a provider call shows it is gone,
+so one child lookup serves a file name.
+A new file is written through one created handle,
+closed,
+then renamed;
+Android's provider still asks for a media scan at creation,
+at the close of a writable handle and around the rename,
+and the hidden cache folder has no `.nomedia` file because its dot name already marks it hidden.
+The wait between facts writes while measuring is at least half a minute (see [the facts file on a cloud drive](../design/plan-the-levels-file-on-a-cloud-drive.md)).
 renames refuse an existing target,
 and any provider-chosen different name removes the new file.
 `music_folder_cache_folders.rs` implements the traits and the temporary-name write protocol;
@@ -586,6 +597,12 @@ The path from a launch to the first level:
 A track that starts before step five starts as it does without a level.
 
 Only the opening answers with the whole list.
+The folder's last place is answered by the first run that can name its track,
+without waiting for the later runs of a long list:
+the very first where addresses follow paths,
+and the first after the kept list stands where they do not.
+A missing place waits for the last run.
+A place that arrives before the kept list stands selects its song once the list holds it.
 An answer to a look or to a flush of measured levels carries the rows of the tracks whose facts changed since the one before,
 and a row with nothing in it says that nothing about its track counts any longer.
 An answer about a written last place carries no row.
@@ -2506,8 +2523,14 @@ and one thread measures at `THREAD_PRIORITY_LOWEST` (nice 19).
 On the owner's Pixel 6 the lowest priority was kept on the four small cores:
 130.9 songs a minute at default priority with 4 threads,
 55.5 at the lowest with 4,
-96.7 at the lowest with 8;
-nice 9 on the phone was not measured yet.
+96.7 at the lowest with 8.
+At nice 9 with 4 threads on 2026-12-26,
+charging,
+with the forty-sample meter (D182):
+113 songs a minute with the player in front and 67 with the screen off,
+where the system gave the threads more processor time and got less done with it;
+42 with one thread at the lowest priority while another app was in front.
+No sound was missing beside it.
 Both jobs measure with one thread while Android reports thermal status `THERMAL_STATUS_MODERATE` or above,
 and with the count that the phone state allows otherwise (`severalMayMeasure` in `PlayerInFront.kt`;
 Android before 10 reports no thermal status).

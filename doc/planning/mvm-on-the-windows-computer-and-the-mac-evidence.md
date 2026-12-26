@@ -1356,6 +1356,9 @@ ssh -i <key> <guest-user>@<guest-address> "echo READY; exit 7"
   `uname -m` printed `aarch64`.
 - The guest address came from `utmctl ip-address <uuid>`;
   that command printed `started, <guest-address>`.
+  (On 2026-12-26 it printed the address alone,
+  so the state word came from the command beside it in this probe;
+  `mvm` reads the address alone.)
 - The direct `vfkit` trial never reached SSH.
 
 ### Run a command with both streams and its status on Linux on the Mac
@@ -1796,6 +1799,45 @@ it was not built or measured.
 - More than two macOS guests cannot run at once,
   by both Apple's licence and the Virtualization framework limit;
   two were never run together here.
+
+### One macOS machine through `mvm`, 2026-12-26T00:09:51-05:00
+
+`mvm --backend utm --host m1 create mac-trial --image macos --memory 4 --vcpus 2`
+built and signed the helper on the Mac below `/Volumes/MacData/mvm/macos-helper`,
+copied the kept base with `cp -c -R`,
+gave the copy its own identity,
+started it with the helper,
+found its lease in the Mac's DHCP leases,
+installed the machine's own key,
+and answered after 20 s.
+An earlier attempt refused before making anything because the memory check saw
+6.6 GiB programs could have and 4 GiB is more than half,
+as the design says.
+`exec mac-trial -- 'echo READY; uname -m; exit 7'` printed `READY`,
+`arm64`,
+and returned status 7 in 2 s.
+`push` of a text file took 3 s,
+`pull` back took 2 s,
+and `cmp` found the two files equal.
+The first SSH call printed OpenSSH's host-key warning with the guest address;
+`LogLevel=ERROR` was added to the macOS guest's ssh options afterwards.
+`destroy mac-trial` attempted `sudo shutdown -h now` in the guest,
+then asked the helper to stop it,
+which reached the forced stop,
+removed the attempt folder and the note,
+and answered after 11 s.
+Afterwards `/Volumes/MacData/mvm` held only the kept Linux base folder,
+the helper folder (`macos-helper`,
+its binary and its source),
+an empty `notes.json`,
+and no helper process ran.
+The stand-in tests carry the same create,
+run,
+file round trip,
+end,
+delete-after,
+and clean-up of a cut-off create,
+and check the base's files keep their bytes and modification times.
 
 [differencing-disks]: <https://learn.microsoft.com/en-us/previous-versions/tn-archive/cc720381(v=ws.10)>
 

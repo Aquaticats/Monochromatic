@@ -793,6 +793,9 @@ end byte index 16 is not a char boundary; it is inside 'é' (bytes 15..17 of str
 
 ### Text to post
 
+**Posted on 2026-12-26** as [spyoungtech/json-five-rs#28](https://github.com/spyoungtech/json-five-rs/issues/28),
+word for word.
+
 Checked on 2026-12-25:
 
 - Both faults exist in 0.3.1,

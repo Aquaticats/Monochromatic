@@ -80,6 +80,24 @@
       },
     },
   },
+  // The system monitor's two crates are new and follow both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF).
+  // The name does not begin with `layout-`, for the reason beside the crate that lets programs take turns.
+  {
+    "name": "folder-and-file-order-of-system-monitor",
+    "files": [
+      "package/system-monitor/core-rust/**/*.rs",
+      "package/system-monitor/app/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The notification C library's one source folder follows both layout rules from the start
   // (AGENTS.md rules LYD, LYL and LYF).
   {

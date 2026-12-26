@@ -15,6 +15,12 @@
  */
 
 import {
+  type BasicCredentialResult,
+  describeMissingCredential,
+  parseBasicCredential,
+  sharedSecretDecision,
+} from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
+import {
   type Logger,
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
@@ -23,73 +29,11 @@ import {
   type ClientLookup,
   findClient,
 } from './clients.ts';
-import {
-  type BasicCredentialResult,
-  checkClientRow,
-  constantTimeEqual,
-  parseBasicCredential,
-} from './client-tokens.ts';
+import { checkClientRow, } from './client-tokens.ts';
 import type {
   IndexDatabase,
   WorkerEnv,
 } from './store.ts';
-
-/**
- Parameters for {@link sharedSecretDecision}.
- */
-type SharedSecretDecisionParams = {
-  /**
-   Password half of the request's Basic credential.
-   */
-  readonly password: string;
-  /**
-   Configured shared secret; absent once the change-over completes.
-   */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- an unset Worker secret arrives as undefined, and this function's answer is what tells the two states apart
-  readonly secret: string | undefined;
-};
-
-/**
- How the request stands against the shared secret.
- - `absent`: no secret is configured, so the per-machine path is the only one left.
- - `blank`: a secret was stored empty, which refuses that way in rather than matching
-   an empty password.
- - `match`: the password is the secret.
- - `mismatch`: a secret is configured and the password is not it.
- */
-export type SharedSecretDecision = 'absent' | 'blank' | 'match' | 'mismatch';
-
-/**
- Compare the presented password against the configured shared secret.
-
- @param password - password half of the request's Basic credential
-
- @param secret - configured shared secret
-
- @returns how the request stands against the shared secret
-
- @example
- ```ts
- sharedSecretDecision({ password: 's3cr3t', secret: 's3cr3t' }) === 'match';
- ```
- */
-function sharedSecretDecision({
-  password,
-  secret,
-}: SharedSecretDecisionParams,): SharedSecretDecision {
-  if (secret === undefined) {
-    return 'absent';
-  }
-  if (secret.trim() === '') {
-    return 'blank';
-  }
-  return constantTimeEqual({
-    left: password,
-    right: secret,
-  },)
-    ? 'match'
-    : 'mismatch';
-}
 
 /**
  Parameters for {@link perMachineDecision}.
@@ -351,36 +295,4 @@ export async function authorized({
     password: credential.password,
     l: al,
   },);
-}
-
-/**
- Parameters for {@link describeMissingCredential}.
- */
-type DescribeMissingCredentialParams = {
-  /**
-   Why no Basic credential was decoded.
-   */
-  readonly kind: Exclude<BasicCredentialResult['kind'], 'credential'>;
-};
-
-/**
- Say why a request carried no Basic credential, naming nothing the caller sent.
-
- @param kind - why no Basic credential was decoded
-
- @returns a phrase for the log line
-
- @example
- ```ts
- describeMissingCredential({ kind: 'absent' }); // 'no Authorization header was sent'
- ```
- */
-function describeMissingCredential({ kind, }: DescribeMissingCredentialParams,): string {
-  if (kind === 'absent') {
-    return 'no Authorization header was sent';
-  }
-  if (kind === 'other-scheme') {
-    return 'the Authorization header does not carry the Basic scheme';
-  }
-  return 'the Basic credential is not valid base64';
 }

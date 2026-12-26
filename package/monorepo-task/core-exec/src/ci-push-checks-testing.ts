@@ -136,6 +136,10 @@ export {
   oxlintLockImpactOfRange,
   oxlintToolLockChanged,
 } from './ci-push-checks-oxlint-shared-inputs.ts';
+export {
+  manifestsDifferOnlyInVersion,
+  versionOnlyPackageManifestPathsOfRange,
+} from './ci-push-checks-package-manifests-version-only.ts';
 export { OXLINT_MEASURED_RANGES, } from './ci-push-checks-oxlint-measured-ranges.data.ts';
 export {
   mergeOxlintRecordStates,

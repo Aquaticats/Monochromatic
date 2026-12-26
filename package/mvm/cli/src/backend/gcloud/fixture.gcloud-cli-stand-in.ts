@@ -2118,6 +2118,15 @@ async function createInstance({
     newInstance.accelerators = accelerators;
   newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
   if ((attachedDiskName !== '')
+    && (!(world.disks ?? []).some(function sameDisk(disk,) {
+      return (disk.name === attachedDiskName) && (disk.zone === zone);
+    },))) {
+    // Words of the HTTP 400 Compute Engine answered on 2026-12-26, recorded in the incident where a
+    // kept template disk went with the leftover machine removed before the instance create.
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Invalid value for field 'resource.disks[0].source': 'projects/${project}/zones/${zone}/disks/${attachedDiskName}'. The referenced disk resource cannot be found.`,);
+    return;
+  }
+  if ((attachedDiskName !== '')
     && ((world.attachedDiskNames ?? []).includes(attachedDiskName,))) {
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - The disk resource ${attachedDiskName} is already attached to another instance`,);
     return;
@@ -3105,16 +3114,16 @@ const argv = process.argv
 await pauseStandIn();
 await record(argv,);
 /**
- The world the case wrote.
+ The world the case wrote, as it stood when this invocation began.
  */
-const world = await readWorld();
+const worldAtStart = await readWorld();
 /**
  This invocation's words as one line, which the holds are matched against.
  */
 const commandLine = argv.join(' ',);
-if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalledOnce ?? '',)) {
+if (((worldAtStart.signalledOnce ?? '') !== '') && commandLine.includes(worldAtStart.signalledOnce ?? '',)) {
   await writeWorld({
-    ...world,
+    ...worldAtStart,
     signalledOnce: '',
   },);
   process.kill(
@@ -3122,8 +3131,17 @@ if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalled
     'SIGKILL',
   );
 }
-if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,))
+/**
+ Whether the case holds this invocation until it says go.
+ */
+const heldFirst = (worldAtStart.holdBefore !== undefined) && commandLine.includes(worldAtStart.holdBefore,);
+if (heldFirst)
   await heldUntilReleased(stateDirectory,);
+/**
+ The world this invocation answers from: read again after a hold, because the
+ case may have changed it meanwhile.
+ */
+const world = heldFirst ? await readWorld() : worldAtStart;
 /**
  Project this invocation runs in.
  */

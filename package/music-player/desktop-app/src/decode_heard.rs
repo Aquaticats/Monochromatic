@@ -19,15 +19,16 @@ use super::{
 };
 /// The app's error type.
 use crate::error::PlayerError;
-/// The path type that is borrowed.
-use std::path::Path;
 /// The held file,
 /// the size of its pieces and how ready it is.
 use monochromatic_file_read_ahead::{
     HeldFile,
+    HeldReader,
     PIECE_BYTES,
     Readiness,
 };
+/// The path type that is borrowed.
+use std::path::Path;
 /// Import the settings of symphonia's stream.
 /// What:
 ///     `symphonia` is the Rust audio decoding library this player is built on.
@@ -45,20 +46,47 @@ use symphonia::core::io::MediaSourceStreamOptions;
 /// Opens the track that is heard from its held file,
 /// which reads ahead of the place.
 /// The answer says through `readiness` whether its next sound waits for the drive.
+#[cfg(test)]
 pub(crate) fn open_heard(
     path: &Path,
+    held: HeldFile,
+) -> Result<Box<dyn Source>, PlayerError> {
+    let reader = held.leading_reader();
+    return open_heard_with_reader(path, reader, held);
+}
+
+/// Opens the track that is heard from its held file,
+/// whose wait for a missing piece a newer command can end.
+pub(crate) fn open_heard_interruptible(
+    path: &Path,
+    held: HeldFile,
+) -> Result<Box<dyn Source>, PlayerError> {
+    let reader = held.leading_reader_that_can_be_interrupted();
+    return open_heard_with_reader(path, reader, held);
+}
+
+/// Opens the track over `reader`,
+/// keeping `held` for readiness.
+fn open_heard_with_reader(
+    path: &Path,
+    reader: HeldReader,
     held: HeldFile,
 ) -> Result<Box<dyn Source>, PlayerError> {
     // Opening the heard track counts as an opening of an audio file, like `open`.
     #[cfg(test)]
     super::AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let reader = held.leading_reader();
     // The size is known once the file is open; a file that does not open fails here as `File::open` does.
     reader.size()?;
     // `inner` is the decoder over the held bytes; `?` hands its error on.
-    let inner = open_from(path, super::recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(reader))))?;
+    let inner = open_from(
+        path,
+        super::recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(reader))),
+    )?;
     // `Box::new(...)` puts the record on the heap; `Ok(...)` is the success variant.
-    return Ok(Box::new(HeardSource { inner, held }));
+    return Ok(Box::new(HeardSource {
+        inner,
+        held,
+    }));
 }
 
 /// A decoder over a held file,

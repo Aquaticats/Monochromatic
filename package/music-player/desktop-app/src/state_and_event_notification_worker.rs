@@ -40,21 +40,6 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 /// What:
-///     `Poster` is one line to the notification server;
-///     `Shown` is a notification that is up.
-/// Why:
-///     It connects on first use,
-///     forgets a failed connection and warns once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Poster, type Shown } from 'monochromatic-desktop-notification';
-/// ```
-use monochromatic_desktop_notification::{
-    Poster,
-    Shown,
-};
-/// What:
 ///     `OnPress` is the function a button press calls.
 /// Why:
 ///     The Unlock button calls the app back.
@@ -64,17 +49,13 @@ use monochromatic_desktop_notification::{
 /// import type { OnPress } from 'monochromatic-desktop-notification';
 /// ```
 use monochromatic_desktop_notification::OnPress;
-/// What:
-///     `on_press`,
-///     which makes such a function of a closure.
-/// Why:
-///     A local of the same name holds the result here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { onPress as pressOf } from 'monochromatic-desktop-notification';
-/// ```
-use monochromatic_desktop_notification::on_press as press_of;
+/// The expiries of the specification,
+/// named for this notifier's tests.
+#[cfg(all(test, target_os = "linux"))]
+pub(super) use monochromatic_desktop_notification::linux::{
+    EXPIRY_NEVER,
+    EXPIRY_SERVER_DEFAULT,
+};
 /// What:
 ///     The words for how a notification is shown.
 /// Why:
@@ -92,12 +73,31 @@ use monochromatic_desktop_notification::notice::{
     Sound,
     Urgency,
 };
-/// The expiries of the specification,
-/// named for this notifier's tests.
-#[cfg(all(test, target_os = "linux"))]
-pub(super) use monochromatic_desktop_notification::linux::{
-    EXPIRY_NEVER,
-    EXPIRY_SERVER_DEFAULT,
+/// What:
+///     `on_press`,
+///     which makes such a function of a closure.
+/// Why:
+///     A local of the same name holds the result here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { onPress as pressOf } from 'monochromatic-desktop-notification';
+/// ```
+use monochromatic_desktop_notification::on_press as press_of;
+/// What:
+///     `Poster` is one line to the notification server;
+///     `Shown` is a notification that is up.
+/// Why:
+///     It connects on first use,
+///     forgets a failed connection and warns once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Poster, type Shown } from 'monochromatic-desktop-notification';
+/// ```
+use monochromatic_desktop_notification::{
+    Poster,
+    Shown,
 };
 
 /// What:
@@ -322,12 +322,19 @@ impl Worker {
         crate::windows_notification_registration::register_before_a_notification();
         match self.line.post(&notice, on_press) {
             Ok(up) => {
-                tracing::info!(id = up.id(), lasting, "notification about a state of the player posted");
+                tracing::info!(
+                    id = up.id(),
+                    lasting,
+                    "notification about a state of the player posted"
+                );
                 // `Some` is the present case.
                 return Some(up);
             }
             Err(error) => {
-                self.line.failed("notification about a state of the player could not be posted", &error);
+                self.line.failed(
+                    "notification about a state of the player could not be posted",
+                    &error,
+                );
                 // Every message that reached no one is named here; `%` writes the text as it reads.
                 tracing::info!(title = %words.title, "message not shown: no notification server took it");
                 return None;

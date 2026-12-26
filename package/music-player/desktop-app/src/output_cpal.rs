@@ -98,6 +98,16 @@ use std::sync::Arc;
 use std::thread::Thread;
 
 /// What:
+///     `HostTrait` gives `default_output_device` on the systems that do not use Windows' own reads.
+/// Why:
+///     The Windows branch picks the concrete endpoint through `output_cpal_windows.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HostTrait } from "cpal";
+/// ```
+use cpal::traits::HostTrait;
+/// What:
 ///      `use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};`.
 ///  These are TRAITS
 ///           (interfaces):
@@ -116,7 +126,6 @@ use std::thread::Thread;
 /// ```
 use cpal::traits::{
     DeviceTrait,
-    HostTrait,
     StreamTrait,
 };
 
@@ -158,9 +167,6 @@ use cpal::{
 /// ```
 use ringbuf::traits::Consumer;
 
-/// The kinds of report a stream's error callback gets.
-use cpal::ErrorKind;
-
 /// The read end of the sample ring,
 /// on loan,
 /// and the slot it returns to.
@@ -169,6 +175,10 @@ use sound_output_recovery::{
     RingHome,
 };
 
+/// Imports the error type that the output returns on failure.
+use crate::error::PlayerError;
+/// How a stream stands.
+use monochromatic_sound_engine::Flow;
 /// What:
 ///      `use crate::error::PlayerError;`.
 ///  Our one app-wide error type.
@@ -180,10 +190,6 @@ use sound_output_recovery::{
 /// import { PlayerError } from "./error";
 /// ```
 use monochromatic_sound_engine::MeterSnapshot;
-/// Imports the error type that the output returns on failure.
-use crate::error::PlayerError;
-/// How a stream stands.
-use monochromatic_sound_engine::Flow;
 
 /// What:
 ///      `pub const FILL_FRAMES_FLOOR: usize = 2_048;`.
@@ -206,105 +212,6 @@ use monochromatic_sound_engine::Flow;
 pub const FILL_FRAMES_FLOOR: usize = 2_048;
 
 /// What:
-///     `matches!` answers whether the value is one of the listed forms;
-///     `!` negates it.
-///     A glitch,
-///     a refused real-time priority and a change the system followed by itself
-///     (macOS moving its default-output stream) leave the stream playing;
-///     every other report ends it.
-/// Why:
-///     Windows ends the stream when the default device changes (`StreamInvalidated`) or goes
-///     (`DeviceNotAvailable`),
-///     macOS pauses it when no device is left,
-///     ALSA stops its thread;
-///     each needs a new stream.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const endsStream = (kind: ErrorKind): boolean => !["xrun", "realtimeDenied", "deviceChanged"].includes(kind);
-/// ```
-fn ends_stream(kind: ErrorKind) -> bool {
-    return !matches!(kind, ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged);
-}
-
-/// What an error that may mean a pull-out leaves for the engine's thread to look into.
-/// What:
-///     `u8` is a small whole number (not `u32`):
-/// the three states fit,
-/// and an atomic of it exists.
-/// Why:
-///     The error callback runs on the sound system's thread and may only note what it saw.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NOTHING = 0, ROUTE_ENDED = 1, DEVICE_NOT_AVAILABLE = 2;
-/// ```
-const NOTHING: u8 = 0;
-/// The stream or its route ended or changed.
-const ROUTE_ENDED: u8 = 1;
-/// The device itself is not available.
-const DEVICE_NOT_AVAILABLE: u8 = 2;
-
-/// What:
-///     `Option<u8>` is "a note or nothing".
-/// Why:
-///     Dropouts and refused priorities leave the device where it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noteFor(kind: ErrorKind): number | undefined
-/// ```
-fn note_for(kind: ErrorKind) -> Option<u8> {
-    // What:     `match` picks by the variant; `|` is "or", `_` every other one.
-    //           `Some(x)` is "there is one", `None` "there is none".
-    // Why:      Three kinds can follow a pulled plug.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // switch (kind) { ... }
-    // ```
-    return match kind {
-        ErrorKind::DeviceNotAvailable => Some(DEVICE_NOT_AVAILABLE),
-        ErrorKind::StreamInvalidated | ErrorKind::DeviceChanged => Some(ROUTE_ENDED),
-        _ => None,
-    };
-}
-
-/// Whether the output a stream was opened on was pulled out.
-/// Where a device's name outlives it (ALSA's `default`),
-/// only the error can say;
-/// elsewhere the device is gone when the system no longer lists it.
-/// What:
-///     `Option<&str>` is a borrowed text or nothing;
-/// `&[String]` a borrowed list of owned texts.
-/// Why:
-///     A pure function of what was seen,
-/// so it is tested without a device.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pulledOut(note: number, namesOutlive: boolean, openedOn: string | undefined, present: string[]): boolean
-/// ```
-fn pulled_out(
-    note: u8,
-    names_outlive_devices: bool,
-    opened_on: Option<&str>,
-    present: &[String],
-) -> bool {
-    if names_outlive_devices {
-        return note == DEVICE_NOT_AVAILABLE;
-    }
-    // What:     `is_some_and` asks only when there is a name; `.iter().any(...)` is TS's `.some(...)`.
-    // Why:      An unknown name proves nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return openedOn !== undefined && !present.includes(openedOn);
-    // ```
-    return opened_on.is_some_and(|old| return !present.iter().any(|name| return name == old));
-}
-
-/// What:
 ///     `Option<String>` is an owned text or nothing.
 ///     `.ok()?` turns an error into nothing and leaves.
 ///     `.id()` asks the device for its lasting name,
@@ -316,8 +223,15 @@ fn pulled_out(
 /// ```ts
 /// function defaultOutputName(): string | undefined
 /// ```
+#[cfg(not(target_os = "windows"))]
 fn default_output_name() -> Option<String> {
-    return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
+    return Some(
+        cpal::default_host()
+            .default_output_device()?
+            .id()
+            .ok()?
+            .to_string(),
+    );
 }
 
 /// What:
@@ -351,6 +265,16 @@ pub struct Output {
     /// What the stream was opened on,
     /// by its lasting name.
     opened_on: Option<String>,
+    /// The Windows Audio service when the stream was opened.
+    #[cfg(target_os = "windows")]
+    opened_service: Option<AudioService>,
+    /// Set by Windows' notification callback when the default output moved.
+    #[cfg(target_os = "windows")]
+    default_changed: Arc<AtomicBool>,
+    /// The registered default-change callback;
+    /// unregisters when the output drops.
+    #[cfg(target_os = "windows")]
+    _default_watch: Option<windows::DefaultWatch>,
     /// What the error callback noted;
     /// the stream is silent until it is looked into.
     noted: Arc<AtomicU8>,
@@ -469,6 +393,28 @@ impl Output {
         // const device = host.defaultOutputDevice();
         // if (!device) throw new PlayerError("audio: no default output device");
         // ```
+        #[cfg(target_os = "windows")]
+        let (device, default_changed, default_watch) = {
+            let default_changed = Arc::new(AtomicBool::new(false));
+            match windows::watch_default(worker.clone(), Arc::clone(&default_changed)) {
+                Some(default_watch) => {
+                    let device = windows::default_output_device(&host).ok_or_else(|| {
+                        return PlayerError::Audio("no default output device".to_string());
+                    })?;
+                    (device, default_changed, Some(default_watch))
+                }
+                None => {
+                    tracing::warn!(
+                        "the default output watch was not registered; a changed default is noticed only when the stream ends"
+                    );
+                    let device = host.default_output_device().ok_or_else(|| {
+                        return PlayerError::Audio("no default output device".to_string());
+                    })?;
+                    (device, default_changed, None)
+                }
+            }
+        };
+        #[cfg(not(target_os = "windows"))]
         let device = host
             .default_output_device()
             .ok_or_else(|| return PlayerError::Audio("no default output device".to_string()))?;
@@ -498,6 +444,12 @@ impl Output {
         // ```
         return Ok(Output {
             opened_on: None,
+            #[cfg(target_os = "windows")]
+            opened_service: None,
+            #[cfg(target_os = "windows")]
+            default_changed,
+            #[cfg(target_os = "windows")]
+            _default_watch: default_watch,
             noted: Arc::new(AtomicU8::new(NOTHING)),
             device,
             stream: None,
@@ -540,7 +492,9 @@ impl Output {
 
         // The stream just closed has sent the read end home; each stream gets a fresh lost flag.
         let Some(mut lent) = LentRing::borrow(ring) else {
-            return Err(PlayerError::Audio("the last output has not given the sample ring back".to_string()));
+            return Err(PlayerError::Audio(
+                "the last output has not given the sample ring back".to_string(),
+            ));
         };
         self.lost = Arc::new(AtomicBool::new(false));
         let lost = Arc::clone(&self.lost);
@@ -548,7 +502,19 @@ impl Output {
         self.noted = Arc::new(AtomicU8::new(NOTHING));
         let noted = Arc::clone(&self.noted);
         let silenced = Arc::clone(&self.noted);
-        self.opened_on = default_output_name();
+        #[cfg(target_os = "windows")]
+        {
+            self.opened_on = self.device.id().ok().map(|id| return id.id().to_string());
+            self.opened_service = windows::audio_service();
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            self.opened_on = default_output_name();
+        }
+        tracing::info!(
+            device = self.opened_on.as_deref().unwrap_or(""),
+            "the sound output opens on this device"
+        );
 
         // What:     `let config = StreamConfig { channels, sample_rate: rate, buffer_size: BufferSize::Default };`.
         //           Build the stream description. `channels` is field shorthand (the `u16`
@@ -648,7 +614,8 @@ impl Output {
                     // ```ts
                     // const isPlaying = Atomics.load(playingFlag, 0) !== 0;
                     // ```
-                    let is_playing = playing.load(Ordering::Relaxed) && silenced.load(Ordering::Acquire) == NOTHING;
+                    let is_playing = playing.load(Ordering::Relaxed)
+                        && silenced.load(Ordering::Acquire) == NOTHING;
 
                     // What:     `let got = if is_playing { consumer.pop_slice(data) } else { 0 };`.
                     //           When playing, `pop_slice(data)` pops up to `data.len()`
@@ -839,26 +806,54 @@ impl Output {
     /// Whether the output was just found to be pulled out;
     /// the stream stays silent from then on.
     pub fn take_pulled_out(&mut self) -> bool {
+        // What:     `load` reads Windows' default-change notice without writing while all is well.
+        // Why:      A concrete endpoint stream does not follow the default by itself,
+        //           so Windows' own notice ends this stream and opens the new default.
+        #[cfg(target_os = "windows")]
+        if self.default_changed.load(Ordering::Acquire) {
+            self.default_changed.store(false, Ordering::Release);
+            self.lost.store(true, Ordering::Release);
+            self.noted.store(ROUTE_ENDED, Ordering::Release);
+        }
         let note = self.noted.load(Ordering::Acquire);
         if note == NOTHING {
             return false;
         }
-        // What:     `output_devices()` lists what can play now; `.filter_map(...)` keeps the names that can be read,
-        //           `.collect()` gathers them into a list. `.map(...).unwrap_or_default()` gives an empty list on error.
-        // Why:      The old device is looked for among them.
+        // What:     The active output endpoints' names now, or nothing when they cannot be read.
+        // Why:      The old device is looked for among them;
+        //           an unreadable list is unknown and pauses nothing.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const present = host.outputDevices().flatMap((device) => device.id() ?? []);
+        // const present = listOutputNames(); // string[] | undefined
         // ```
-        let present: Vec<String> = cpal::default_host()
-            .output_devices()
-            .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect())
-            .unwrap_or_default();
-        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), &present);
+        #[cfg(target_os = "windows")]
+        let present = windows::output_ids();
+        #[cfg(not(target_os = "windows"))]
+        let present: Option<Vec<String>> =
+            cpal::default_host().output_devices().ok().map(|devices| {
+                return devices
+                    .filter_map(|device| return device.id().ok().map(|id| return id.to_string()))
+                    .collect();
+            });
+        let device_gone = pulled_out(
+            note,
+            cfg!(target_os = "linux"),
+            self.opened_on.as_deref(),
+            present.as_deref(),
+        );
+        // What:     Compares the service's process id read when the stream opened with one read now.
+        // Why:      A device gone while the audio service restarted or stopped was not pulled out.
+        #[cfg(target_os = "windows")]
+        let pulled =
+            device_gone && !service_restarted(self.opened_service, windows::audio_service());
+        #[cfg(not(target_os = "windows"))]
+        let pulled = device_gone;
         if pulled {
             self.playing.store(false, Ordering::Release);
-        } else {
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
             // A system that moved the stream itself (CoreAudio) now plays on the new default.
             self.opened_on = default_output_name();
         }
@@ -873,9 +868,39 @@ impl Output {
         return Flow::Flowing;
     }
 
+    /// Builds a check that asks again right before the next output opens
+    /// whether this output's device is still listed.
+    /// None on systems that do not need it.
+    pub fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
+        #[cfg(target_os = "windows")]
+        {
+            let opened_on = self.opened_on.clone()?;
+            let opened_service = self.opened_service;
+            return Some(Box::new(move || {
+                let present = windows::output_ids();
+                let gone = pulled_out(
+                    DEVICE_NOT_AVAILABLE,
+                    false,
+                    Some(opened_on.as_str()),
+                    present.as_deref(),
+                );
+                return gone && !service_restarted(opened_service, windows::audio_service());
+            }));
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            return None;
+        }
+    }
+
     /// Whether the system ended the stream,
     /// so no more samples are taken.
     pub fn is_lost(&self) -> bool {
+        // Windows' default-change notice ends a concrete endpoint stream too.
+        #[cfg(target_os = "windows")]
+        if self.default_changed.load(Ordering::Acquire) {
+            return true;
+        }
         return self.lost.load(Ordering::Acquire);
     }
 
@@ -895,6 +920,56 @@ impl Output {
         return MeterSnapshot::default();
     }
 }
+
+/// What:
+///     `#[path = "output_cpal_windows.rs"] mod windows;` loads the Windows-only reads and notification.
+/// Why:
+///     The concrete default endpoint,
+///     the service's process id and Windows' own default-change
+///     notice need the Win32 bindings,
+///     which only Windows builds have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as windows from "./output_cpal_windows";
+/// ```
+#[cfg(target_os = "windows")]
+#[path = "output_cpal_windows.rs"]
+mod windows;
+
+/// What:
+///     `#[path = "output_cpal_judging.rs"] mod judging;` holds the pure judging rules.
+/// Why:
+///     They need no device and are tested without one.
+///     This module re-exports them to the output and the Windows helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from "./output_cpal_judging";
+/// ```
+#[path = "output_cpal_judging.rs"]
+mod judging;
+/// The note code for an unavailable device,
+/// used on Windows and by the tests.
+#[cfg(any(target_os = "windows", test))]
+use judging::DEVICE_NOT_AVAILABLE;
+/// The Windows judging rules,
+/// re-exported for the Windows helpers and their tests.
+#[cfg(any(target_os = "windows", test))]
+use judging::{
+    AudioService,
+    default_output_changed,
+    service_restarted,
+};
+/// The judging rules that hold on every system,
+/// re-exported for this module.
+use judging::{
+    NOTHING,
+    ROUTE_ENDED,
+    ends_stream,
+    note_for,
+    pulled_out,
+};
 
 /// Which reports end a stream.
 #[cfg(test)]

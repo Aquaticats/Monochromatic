@@ -110,6 +110,39 @@ const WORLD_FILE = 'world.json';
 const LOADED_MODULE_MARKER = 'MVM-LOADED-MODULE ';
 
 /**
+ Most files of this package's source a command that only prints help or refuses
+ an option may load. Measured 2026-12-26 before a lazy load: 161 files; after: 43.
+ */
+const MOST_MODULES_A_HELP_ANSWER_LOADS = 60;
+
+/**
+ Module paths a command line that only answers help or a refusal must not load.
+ */
+const MODULES_NO_HELP_ANSWER_LOADS: readonly string[] = [
+  '/windows-dev-tools-template-background-bake.ts',
+  '/branch-scan.ts',
+  '/run-command.ts',
+  '/leftover-removal.ts',
+  '/destroy-command.ts',
+  '/run-commit-command.ts',
+];
+
+/**
+ Files of this package's own source whose loaded URLs a child wrote.
+
+ @param stderr - standard error the child wrote, marker lines and all
+
+ @returns count of loaded files under this package's `src`
+ */
+function modulesLoadedFromPackageSource(stderr: string,): number {
+  return stderr.split('\n',)
+    .filter(function isOwnSource(line,) {
+      return line.startsWith(LOADED_MODULE_MARKER,)
+        && line.includes('/package/mvm/cli/src/',);
+    },).length;
+}
+
+/**
  Status of a child that ended without an exit status.
  */
 const NO_EXIT_STATUS: unique symbol = Symbol('the child ended without an exit status');
@@ -226,6 +259,13 @@ await describe({
               scriptPath: CLI_SOURCE_LAUNCHER,
             },);
             expect(providerFoldersLoaded(result.stderr,),).toEqual([],);
+            expect(modulesLoadedFromPackageSource(result.stderr,),).toBeLessThanOrEqual(
+              MOST_MODULES_A_HELP_ANSWER_LOADS,
+            );
+            for (const modulePath of MODULES_NO_HELP_ANSWER_LOADS) {
+              expect(result.stderr,).not.toContain(modulePath,);
+            }
+            expect(result.stderr,).not.toContain('/@sindresorhus/is/',);
           },
         },);
       },),

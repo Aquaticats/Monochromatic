@@ -44,9 +44,10 @@ fn spec() -> AudioSpec {
 /// function startWithRing(producer: RingProducer) { producer.newRing(spec()); return producer.consumer; }
 /// ```
 fn start_with_ring(producer: &mut RingProducer) -> ringbuf::HeapCons<f32> {
-    // What:     `producer.new_ring(spec())` stores the write end and returns the read end's shared home.
+    // What:     `producer.new_ring(spec().rate as usize * spec().channels as usize)` stores the write end
+    //           and returns the read end's shared home.
     // Why:      That home is what the keeper stores for an output.
-    let home: RingHome = producer.new_ring(spec());
+    let home: RingHome = producer.new_ring(spec().rate as usize * spec().channels as usize);
     // What:     `.lock().expect(...)` takes the lock, `.take()` removes the read end and `.expect(...)` reaches it.
     // Why:      The test plays the output's part and reads the ring.
     return home
@@ -63,7 +64,7 @@ fn new_ring_holds_a_write_end_and_hands_the_read_end_home() {
     assert!(!producer.has_producer());
     let mut consumer = start_with_ring(&mut producer);
     assert!(producer.has_producer());
-    // What:     `producer.push_chunk(vec![0.5, 0.5])` gains and clamps two samples into the ring.
+    // What:     `producer.push_chunk(vec![0.5, 0.5])` writes two samples as they are into the ring.
     // Why:      The read end then holds them.
     let push = producer.push_chunk(vec![0.5, 0.5]);
     assert_eq!(push.pushed_samples, 2);
@@ -98,6 +99,27 @@ fn a_full_ring_keeps_the_unpushed_tail_and_finishes_it_next_push() {
     assert!(!tail_push.ring_is_full);
     assert!(!producer.has_pending());
     assert_eq!(producer.pending_len(), 0);
+}
+
+#[test]
+fn level_chunk_gains_and_clamps_and_push_chunk_writes_the_chunk_as_it_is() {
+    let mut producer = RingProducer::new();
+    producer.set_spec(spec());
+    producer.start_track(spec().rate, spec().channels, 0.5);
+    let mut consumer = start_with_ring(&mut producer);
+    // What:     `producer.level_chunk` scales by the track's level and clamps each sample.
+    // Why:      The desktop player's chunks pass through level then push.
+    let mut chunk = vec![1.0_f32, 2.0_f32];
+    producer.level_chunk(&mut chunk);
+    let push = producer.push_chunk(chunk);
+    assert_eq!(push.pushed_samples, 2);
+    assert_eq!(consumer.try_pop(), Some(0.5));
+    assert_eq!(consumer.try_pop(), Some(1.0));
+    // What:     `producer.push_chunk(vec![0.75])` leaves the sample unchanged by any gain.
+    // Why:      Android's callback applies the level on the read end.
+    let raw = producer.push_chunk(vec![0.75]);
+    assert_eq!(raw.pushed_samples, 1);
+    assert_eq!(consumer.try_pop(), Some(0.75));
 }
 
 #[test]

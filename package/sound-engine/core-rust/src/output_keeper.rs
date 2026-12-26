@@ -88,6 +88,9 @@ pub struct OutputKeeper {
     /// The player has had no output since it started;
     /// the first refusal is told at once.
     starting: bool,
+    /// Whether the old output's device is gone,
+    /// asked right before the next output opens.
+    old_output_gone: Option<Box<dyn Fn() -> bool + Send>>,
 }
 
 /// Starting and reading one keeper.
@@ -113,6 +116,7 @@ impl OutputKeeper {
             attempt: None,
             cause: String::new(),
             starting: false,
+            old_output_gone: None,
         };
     }
 
@@ -203,9 +207,15 @@ impl OutputKeeper {
     ) -> Vec<OutputNotice> {
         if self.open.is_none() {
             self.output = None;
+            self.old_output_gone = None;
             return vec![OutputNotice::RingProducerGone];
         }
         if let Some(output) = self.output.take() {
+            self.old_output_gone = if pulled_out {
+                None
+            } else {
+                output.old_output_gone_check()
+            };
             // Closing a dead device can hang too.
             let closer = std::thread::Builder::new().name("close-sound-output".to_string());
             if let Err(error) = closer.spawn(move || drop(output)) {
@@ -379,6 +389,16 @@ impl OutputKeeper {
                 self.cause = "the lost sound output has not closed yet".to_string();
                 return notices;
             }
+            let old_output_gone = match self.old_output_gone.as_ref() {
+                Some(gone) => gone(),
+                None => false,
+            };
+            if old_output_gone {
+                self.old_output_gone = None;
+                notices.push(OutputNotice::PauseForPulledOut);
+                return notices;
+            }
+            self.old_output_gone = None;
             self.attempt = Some(attempt_on_a_thread(open, worker, None, self.ring.clone()));
         }
         return notices;

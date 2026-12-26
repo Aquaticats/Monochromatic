@@ -10,7 +10,10 @@
  */
 
 import { withAndroidAppShardMatrix, } from './ci-push-checks-android-app-shards.ts';
-import { coverageOf, } from './ci-push-checks-coverage.ts';
+import {
+  coverageOf,
+  type CheckCoverage,
+} from './ci-push-checks-coverage.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { carryTokenOf, } from './ci-push-checks-carry.ts';
 import {
@@ -21,9 +24,13 @@ import {
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
 import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
   noTestableCrates,
@@ -174,6 +181,10 @@ export type PlanInput = {
    Reads one file's text at one commit, which is how a lock file's change is read.
    */
   readonly textAt?: CommitTextReader;
+  /**
+   Reads many files' texts at one commit in one answer, when the plan already read many files.
+   */
+  readonly textsAt?: CommitTextsReader;
   /**
    The checks a manual run names, none when it names none, which runs every check.
    */
@@ -326,6 +337,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
+      ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
       ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
     },);
@@ -357,7 +369,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },);
       decisions.push({
         ...decided,
-        matrix: planner.value
+        matrix: await planner.value
           .matrixOf({ packages: decided.packages, },),
         ...(carry === '' ? {} : { carry, }),
       },);
@@ -428,14 +440,35 @@ async function evidenceOf({
   readonly requestChanged: ChangedPaths;
   readonly rangeAt: (start: string,) => Promise<ChangedPaths>;
 },): Promise<CheckEvidence> {
+  /**
+   What this check reads out of one range, judging the workflow per check's job.
+
+   @param range - the check's range
+
+   @returns its coverage
+
+   @example
+   ```ts
+   await coverageAt(requestChanged);
+   ```
+   */
+  async function coverageAt(range: ChangedPaths,): Promise<CheckCoverage> {
+    return coverageOf({
+      check,
+      changed: range,
+      graph: input.graph,
+      ...(await workflowJobChangeOfRange({
+        changed: range,
+        checkId: check.id,
+        headCommit: input.headCommit,
+        textAt: input.textAt ?? nothingToRead,
+      },)),
+    },);
+  }
   if (requestChanged.start !== WHOLE_TREE_START) {
     return {
       record: NO_RECORD,
-      coverage: coverageOf({
-        check,
-        changed: requestChanged,
-        graph: input.graph,
-      },),
+      coverage: await coverageAt(requestChanged,),
     };
   }
   if ((input.kind === 'request') || (input.kind === 'dispatch')) return { record: NO_RECORD, };
@@ -443,11 +476,7 @@ async function evidenceOf({
     if ((check.platform === 'linux') || (input.dayStart === '')) return { record: NO_RECORD, };
     return {
       record: NO_RECORD,
-      coverage: coverageOf({
-        check,
-        changed: await input.changedPathsFrom(input.dayStart,),
-        graph: input.graph,
-      },),
+      coverage: await coverageAt(await input.changedPathsFrom(input.dayStart,),),
     };
   }
   /**
@@ -458,11 +487,7 @@ async function evidenceOf({
   if (record.kind !== 'found') return { record, };
   return {
     record,
-    coverage: coverageOf({
-      check,
-      changed: await rangeAt(record.commit,),
-      graph: input.graph,
-    },),
+    coverage: await coverageAt(await rangeAt(record.commit,),),
   };
 }
 

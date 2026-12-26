@@ -141,6 +141,18 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests load its QML scenes with the Qt QML runtime, and its window test starts the built program on Qt\'s Wayland platform in the nested compositor',
   },
   {
+    folder: 'package/ide/app',
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:libgbm1',
+      'apt:libinput10',
+      'apt:libvulkan1',
+      'apt:mesa-vulkan-drivers',
+      'tool:slint-viewer',
+    ],
+    reason: 'its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter',
+  },
+  {
     folder: 'package/linter/monochromatic-lint-closure',
     needs: [
       'tool:cargo-dylint',
@@ -206,6 +218,15 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/nested-wayland-session/starting-a-program-in-a-test-rust',
     needs: [...WINDOW_TEST_NEEDS,],
     reason: WINDOW_TEST_REASON,
+  },
+  {
+    folder: 'package/system-monitor/app',
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:libvulkan1',
+      'apt:mesa-vulkan-drivers',
+    ],
+    reason: 'its window test starts the built program in the nested compositor, and the program draws with Vulkan alone, for which Mesa has a software driver',
   },
   {
     folder: 'package/terminal/app',

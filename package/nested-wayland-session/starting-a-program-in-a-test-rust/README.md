@@ -101,6 +101,12 @@ The shared crate runs the control twice and says the run says nothing when its t
 It prints every turn's time,
 so a passing run leaves its numbers in the log.
 
+`CompositorForTimedStarts` also times a turn in processor time:
+`time_to_first_window_in_processor_time` until the compositor lists its window,
+and `time_to_ready_in_processor_time` until a caller's own readiness check accepts the program.
+Both sum the first field of every thread's `/proc/<pid>/task/*/schedstat` while the program still runs,
+and `program_log` answers the file the timed programs append their output to for such a check.
+
 A control of the same toolkit is compared with,
 because a window of no toolkit,
 `wev`,

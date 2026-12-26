@@ -71,7 +71,10 @@ use std::path::PathBuf;
 /// ```ts
 /// function renameTheFolder(session: Session, [before, now]: [string, string]): void
 /// ```
-fn rename_the_folder(session: &mut Session, (before, now): (&std::path::Path, &std::path::Path)) {
+fn rename_the_folder(
+    session: &mut Session,
+    (before, now): (&std::path::Path, &std::path::Path),
+) {
     if session.source_root.as_deref() == Some(before) {
         session.source_root = Some(now.to_path_buf());
     }
@@ -101,7 +104,7 @@ impl Controller {
         drop(self.stop_letting_go());
         // During a visit the session holds the chosen folder's place, so the visit's own is taken from the player.
         let playing_here: Option<PathBuf> = self.queue.current_path().cloned();
-        let position_here: f64 = self.audible_secs();
+        let position_here: f64 = self.place_to_save();
         // The place is stored under the old path before the session is read, so the newest one is followed.
         self.leave_the_folder();
         let session: Session = Session::load();

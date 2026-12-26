@@ -39,15 +39,15 @@ use std::thread;
 /// which tests lengthen to imitate a slow scan.
 use std::time::Duration;
 
-/// Imports the parts-backed index that receives the batches.
-use search_core::search_index_parts::SearchIndexParts;
+/// Imports the service that owns the index and the stream thread.
+use crate::search_service::SearchService;
 /// Imports the prepared batch and the function that prepares it.
 use search_core::search_index_batch::{
     PreparedBatch,
     prepare_batch,
 };
-/// Imports the service that owns the index and the stream thread.
-use crate::search_service::SearchService;
+/// Imports the parts-backed index that receives the batches.
+use search_core::search_index_parts::SearchIndexParts;
 
 /// What:
 ///      `const MAX_PREPARERS: usize = 4`.
@@ -155,7 +155,10 @@ impl BatchSink for InPlaceFeed<'_> {
             let chunk: usize = self.batch.max(1);
             let start: usize = number * chunk;
             let end: usize = (start + chunk).min(self.names.len());
-            if !self.service.append_for(self.generation, &self.names[start..end]) {
+            if !self
+                .service
+                .append_for(self.generation, &self.names[start..end])
+            {
                 self.finished = false;
                 return false;
             }

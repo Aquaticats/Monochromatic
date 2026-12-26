@@ -753,13 +753,27 @@ not the update's.
 A run records its own commits as waiting for each of the three checks,
 and a later run judges them (`src/daily-update-github-judgment.ts`):
 
-- The result read is that of the first listed push that holds the commits
+- The result read for what the update broke is that of the first listed push that holds the commits
   and whose job recorded a result of its own.
-  A later push is not read,
-  because every push adds other people's commits.
+  A later push is not blamed,
+  because every push adds other people's commits;
+  it is read only for whether a package is still red.
 - A package gets an issue when that result names it red
   and the last push from before the update did not.
   A package already red is never reported.
+- Before an issue opens for a package found red,
+  or a comment is added to its open issue,
+  the newest finished run with a record of the same check is asked whether the package is still red.
+  A passing record there opens no issue and adds no comment,
+  and the journal says so in one line naming the package,
+  the run that found it red and the run that passed it.
+  No later record,
+  or one that cannot be read,
+  counts as still red.
+- An open issue carrying the update's own report marker is closed with a comment naming the newest run
+  whose record passes the package and check that marker names.
+  Only the check the marker names is asked,
+  and other update issues are left alone.
 - A check with no such result yet is looked at again by the next run,
   and the notification says which check and which commit.
   Each check waits on its own.
@@ -832,7 +846,6 @@ and the next run publishes it first.
 
 Limits:
 GitHub's search index can lag by minutes;
-an issue is not closed when the package recovers;
 and the result is read a day after the update,
 and holds other commits than the update's,
 so one of those can be the cause,
@@ -856,6 +869,29 @@ What that saw and GitHub's three records do not:
 The workflow's own daily run on GitHub checks every package and writes no record,
 so the update does not read it.
 A manual run of one check is not read either.
+
+### The plugin bundles GitHub built
+
+The update moves the bundler in the locks and builds no package here,
+so the committed plugin bundles can be left behind and turn `plugin-bundles` red.
+When its own commits moved a lock file,
+the check phase takes the `plugin-bundles-built` artifact of a red run of the last update commit and commits the files
+with explicit paths (`src/daily-update-plugin-bundles.ts`).
+It finds a finished push run of that commit when one survived on `main`;
+when a newer push replaced its waiting run it makes a temporary branch at the commit and starts `push-checks.yml` with
+only `checks=plugin-bundles`,
+waits for it,
+and removes the branch.
+That costs one workflow run of the plan and quick jobs,
+building every bundle because a manual run reads the whole tree.
+A plugin whose own files or a lock file changed since the update commit is left alone and named in the night's report,
+so a newer state on `main` is never overwritten,
+and so is one that holds uncommitted changes.
+A missing run,
+missing artifact,
+failed bundle build,
+refused commit or GitHub not answering is a failed step in the
+night's report and notice and holds up nothing else the update does.
 
 ### Gradle library checksum files
 

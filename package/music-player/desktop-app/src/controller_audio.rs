@@ -80,7 +80,7 @@ impl Controller {
         &mut self,
         stored: Session,
     ) -> Session {
-        let position_secs = self.audible_secs();
+        let position_secs = self.place_to_save();
         let position_written_at_nanos: Option<u64> = Some(
             self.time_of_the_present_place()
                 .max(stored.position_written_at_nanos.unwrap_or(0)),
@@ -98,11 +98,12 @@ impl Controller {
         //          positionSecs, playbackMode: this.queue.playbackMode() };
         // ```
         // A restored track still being opened keeps its stored position.
-        let position_now: f64 = if self.selection_open.is_some() && self.queue.current_path().is_none() {
-            stored.position_secs
-        } else {
-            position_secs
-        };
+        let position_now: f64 =
+            if self.selection_open.is_some() && self.queue.current_path().is_none() {
+                stored.position_secs
+            } else {
+                position_secs
+            };
         // What:     The sealed name, the position and its time are one place, so they are chosen together,
         //           as one tuple (a fixed-length array in TypeScript).
         // Why:      A name kept from before with a new position and time would be another track's place.
@@ -155,11 +156,18 @@ impl Controller {
                         }
                     }
                 }
-                None => (stored.selected_sealed.clone(), position_now, position_written_at_nanos),
+                None => (
+                    stored.selected_sealed.clone(),
+                    position_now,
+                    position_written_at_nanos,
+                ),
             };
         // The place by hash follows the selected track; without one the stored one of the same folder stays.
-        let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path()) {
-            (Some(root), Some(path)) => crate::music_folder_library_service::path_below_root(root, path),
+        let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path())
+        {
+            (Some(root), Some(path)) => {
+                crate::music_folder_library_service::path_below_root(root, path)
+            }
             _ => None,
         };
         let last_place: Option<crate::session::PlaceByHash> = match present {
@@ -196,7 +204,10 @@ impl Controller {
     /// ```ts
     /// putThePlayback(session: Session): void
     /// ```
-    fn put_the_playback(session: &mut Session, controller: &mut Controller) {
+    fn put_the_playback(
+        session: &mut Session,
+        controller: &mut Controller,
+    ) {
         // `clone()` duplicates the stored record, one copy for each of the two calls.
         let stored: Session = session.clone();
         // The next session is made first, because making it may take a sealed name into the controller.

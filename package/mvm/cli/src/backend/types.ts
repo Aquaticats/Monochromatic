@@ -162,6 +162,12 @@ export type CreatedMachine = {
    */
   readonly notes?: readonly string[];
   /**
+   Whether the provider holds the worktree template after this create, when the
+   create knows more than the listing before it did. Absent keeps that listing's
+   answer.
+   */
+  readonly templatePresent?: boolean;
+  /**
    One line naming the size the machine was made with, how much it holds and what
    an hour of it costs, or the empty string for a clone, which keeps the source's
    own size and made no size choice of its own.

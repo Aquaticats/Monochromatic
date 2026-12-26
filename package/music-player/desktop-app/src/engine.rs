@@ -113,18 +113,6 @@ use crate::command::{
 /// ```
 use crate::controller::Controller;
 /// What:
-///      `use monochromatic_sound_engine::MeterReporter;` brings the once-a-second reporter
-///      for the output's underrun counters from the sound engine crate
-///      (`package/sound-engine/core-rust`).
-/// Why:
-///      `run` owns one reporter and asks it once per turn of the loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MeterReporter } from "monochromatic-sound-engine";
-/// ```
-use monochromatic_sound_engine::MeterReporter;
-/// What:
 ///      `use crate::peakcache::CacheHandle;`.
 ///  The synchronous handle to the peak-cache actor.
 /// Why:
@@ -136,6 +124,18 @@ use monochromatic_sound_engine::MeterReporter;
 /// import { CacheHandle } from "./peakcache";
 /// ```
 use crate::peakcache::CacheHandle;
+/// What:
+///      `use monochromatic_sound_engine::MeterReporter;` brings the once-a-second reporter
+///      for the output's underrun counters from the sound engine crate
+///      (`package/sound-engine/core-rust`).
+/// Why:
+///      `run` owns one reporter and asks it once per turn of the loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MeterReporter } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::MeterReporter;
 
 /// What the controller asks of an output,
 /// and how one is opened.
@@ -162,10 +162,15 @@ use crate::error::PlayerError;
 /// ```
 type AudioSetup = (fn(), OpenSoundOutput);
 
+/// Queueing a command,
+/// ending a wait and waking the worker.
+#[path = "engine_command_sender.rs"]
+mod command_sender;
 /// The window's callback,
 /// shared by the worker and every sender.
 #[path = "engine_update_relay.rs"]
 mod update_relay;
+use self::command_sender::send_and_wake;
 /// What:
 ///      `use self::update_relay::UpdateRelay;` brings the shared callback into scope.
 /// Why:
@@ -349,58 +354,9 @@ pub struct Engine {
     /// Everything a quit needs,
     /// in a value that a thread other than the window's can hold as well.
     quit: EngineQuit,
-}
-
-/// What:
-///      `fn send_and_wake(tx: &Sender<Command>, worker: &Thread, command: Command, updates: &UpdateRelay)`.
-///           Queue `command` on the channel,
-///  then unpark the worker.
-///  Borrows the channel,
-///  the worker handle and the relay;
-///  takes the command by value.
-///  Module-private.
-/// Why:
-///       `Engine::send` and `CommandSender::send` share this exact send-then-wake contract;
-///  defining it once keeps the "never queue a command without waking the worker" rule in one place.
-///  A failed send is reported through `updates`,
-///  which logs it and tells the window playback stopped.
-///  A free function (rather than `Engine::send`
-///           delegating through `sender()`) avoids the per-send `tx`/`worker` clones that `sender()` would add.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sendAndWake(tx: Sender<Command>, worker: WorkerRef, command: Command, updates: UpdateRelay): void {
-///   try { tx.send(command); } catch { updates.reportWorkerStopped(); }
-///   worker.postWakeUp();
-/// }
-/// ```
-fn send_and_wake(
-    tx: &Sender<Command>,
-    worker: &Thread,
-    command: Command,
-    updates: &UpdateRelay,
-) {
-    // What:     `if tx.send(command).is_err() { updates.report_worker_stopped(); }`. Send the command;
-    //           a dead worker is reported through the shared relay instead of being discarded.
-    // Why:      A dead worker during shutdown is worth one warning, and the window must stop claiming playback.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { tx.send(command); } catch { updates.reportWorkerStopped(); }
-    // ```
-    if tx.send(command).is_err() {
-        updates.report_worker_stopped();
-    }
-    // What:     `worker.unpark();`. Wake the worker if it is parked; if it is not parked yet,
-    //           this leaves a one-shot permit so its next `park` returns immediately (so the
-    //           wake is never lost).
-    // Why:      Make the worker act on the command now, not after the fallback timeout.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // worker.postWakeUp();
-    // ```
-    worker.unpark();
+    /// The one wait for a drive on the worker thread,
+    /// shared with every sender.
+    drive_wait: std::sync::Arc<crate::drive_wait::DriveWait>,
 }
 
 /// What:
@@ -457,47 +413,8 @@ pub struct CommandSender {
     /// updates: UpdateRelay;
     /// ```
     updates: Arc<UpdateRelay>,
-}
-
-/// What:
-///      `impl CommandSender { ... }`.
-///  Its one method.
-/// Why:
-///       Mirror `Engine::send` for off-UI threads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class CommandSender { send(command: Command): void { ... } }
-/// ```
-impl CommandSender {
-    /// What:
-    ///      `pub fn send(&self, command: Command)`.
-    ///  Queue a command,
-    ///  then wake the worker.
-    ///  Read-only borrow of self.
-    /// Why:
-    ///       Same contract as `Engine::send`,
-    ///  usable from another OS thread.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// send(command: Command): void { ... }
-    /// ```
-    pub fn send(
-        &self,
-        command: Command,
-    ) {
-        // What:     `send_and_wake(&self.tx, &self.worker, command, &self.updates);`. Delegate to the shared
-        //           send-then-wake helper, lending this sender's channel, worker handle and relay.
-        // Why:      One implementation of the "queue then unpark" contract, shared with
-        //           `Engine::send`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // sendAndWake(this.tx, this.worker, command, this.updates);
-        // ```
-        send_and_wake(&self.tx, &self.worker, command, &self.updates);
-    }
+    /// The one wait for a drive on the worker thread.
+    drive_wait: std::sync::Arc<crate::drive_wait::DriveWait>,
 }
 
 /// What:
@@ -600,7 +517,9 @@ impl Engine {
     ) -> Engine
     where
         F: Fn(Update) + Send + 'static,
-        A: FnOnce(Thread) -> Result<Box<dyn monochromatic_sound_engine::SoundOutput>, PlayerError> + Send + 'static,
+        A: FnOnce(Thread) -> Result<Box<dyn monochromatic_sound_engine::SoundOutput>, PlayerError>
+            + Send
+            + 'static,
     {
         let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
@@ -683,8 +602,23 @@ impl Engine {
         let (stages_out, quit_stages) = mpsc::channel::<QuitStage>();
         let known_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::new(Mutex::new(None));
         let worker_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::clone(&known_place);
+        let delivery: Arc<dyn crate::drive_wait::UpdateDelivery> = updates.clone();
+        let drive_wait: std::sync::Arc<crate::drive_wait::DriveWait> =
+            std::sync::Arc::new(crate::drive_wait::DriveWait::new(Some(delivery)));
+        let worker_drive_wait: std::sync::Arc<crate::drive_wait::DriveWait> =
+            std::sync::Arc::clone(&drive_wait);
         let handle = thread::spawn(move || {
-            run(rx, self_tx, cache, setup_audio, run_updates, folder_write_notifier, worker_place, stages_out);
+            run(
+                rx,
+                self_tx,
+                cache,
+                setup_audio,
+                run_updates,
+                folder_write_notifier,
+                worker_place,
+                stages_out,
+                worker_drive_wait,
+            );
         });
 
         // What:     `let worker = handle.thread().clone();`. `handle.thread()` borrows the
@@ -725,39 +659,15 @@ impl Engine {
                 quit_stages,
                 known_place,
                 name_holder,
+                std::sync::Arc::clone(&drive_wait),
             ),
             tx,
             worker,
             handle: Some(handle),
             updates,
             cache: ui_cache,
+            drive_wait,
         };
-    }
-
-    /// What:
-    ///     `pub fn set_memory_limit(&self, chosen)` asks the peak-cache actor to take a chosen whole-MB limit,
-    ///     or Automatic when `chosen` is `None`.
-    /// Why:
-    ///     The Settings page sends the limit straight to the cache actor without waiting for the worker thread.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setMemoryLimit(chosen: number | null): void { this.cache.setMemoryLimit(chosen); }
-    /// ```
-    pub fn set_memory_limit(
-        &self,
-        chosen: Option<usize>,
-    ) {
-        // What:     Forward the limit through the engine's clone of the cache handle.
-        // Why:      The handle queues one fire-and-forget actor message.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.cache.setMemoryLimit(chosen);
-        // ```
-        // The held files take their room from the same setting.
-        crate::read_ahead::note_memory_setting(chosen);
-        self.cache.set_memory_limit(chosen);
     }
 
     /// What:
@@ -787,6 +697,7 @@ impl Engine {
             tx: self.tx.clone(),
             worker: self.worker.clone(),
             updates: Arc::clone(&self.updates),
+            drive_wait: std::sync::Arc::clone(&self.drive_wait),
         };
     }
 
@@ -814,7 +725,13 @@ impl Engine {
         // ```ts
         // sendAndWake(this.tx, this.worker, command, this.updates);
         // ```
-        send_and_wake(&self.tx, &self.worker, command, &self.updates);
+        send_and_wake(
+            &self.tx,
+            &self.worker,
+            command,
+            &self.updates,
+            &self.drive_wait,
+        );
     }
 }
 
@@ -842,6 +759,7 @@ fn run(
     folder_write_notifier: Option<crate::folder_write_notification::FolderWriteNotifier>,
     known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
     stages: Sender<QuitStage>,
+    drive_wait: std::sync::Arc<crate::drive_wait::DriveWait>,
 ) {
     // What:     `let mut pending_audio_setup: Option<AudioSetup> = Some(setup_audio);`. Keep the
     //           audio setup callable for the first loop pass; `Some` is the present case of
@@ -880,6 +798,7 @@ fn run(
         None,
         cache,
     );
+    controller.attach_drive_wait(std::sync::Arc::clone(&drive_wait));
     controller.music_folder_start.notifier = folder_write_notifier;
 
     // What:     `let self_sender = CommandSender { tx: self_tx, worker: thread::current(), updates };`.
@@ -896,6 +815,7 @@ fn run(
         tx: self_tx,
         worker: thread::current(),
         updates,
+        drive_wait: std::sync::Arc::clone(&drive_wait),
     };
     // What:     `controller.sweep_sink = sink_from(move |report| sweep_sender.send(...));` wraps a callable that
     //           owns a clone of the engine's command sender into the sink type: each report becomes a
@@ -934,7 +854,9 @@ fn run(
         move |change| {
             return self_sender.send(match change {
                 monochromatic_debounced_folder_watch::Change::Everything => Command::Rescan,
-                paths @ monochromatic_debounced_folder_watch::Change::Paths(_) => Command::SourceChanged(paths),
+                paths @ monochromatic_debounced_folder_watch::Change::Paths(_) => {
+                    Command::SourceChanged(paths)
+                }
             });
         },
     );
@@ -1000,6 +922,7 @@ fn run(
                 // case Quit: quitting = true; break;
                 // ```
                 Ok(Command::Quit) => {
+                    drive_wait.note_a_command_taken(crate::drive_wait::CommandEnds::Opening);
                     quitting = true;
                     break;
                 }
@@ -1012,6 +935,8 @@ fn run(
                 // default: controller.handleCommand(command);
                 // ```
                 Ok(command) => {
+                    drive_wait
+                        .note_a_command_taken(crate::drive_wait::what_a_command_ends(&command));
                     controller.handle_command(command);
                     // The next command of the same turn may be held by a drive.
                     publish_place(&controller, &known_place);
@@ -1072,7 +997,11 @@ fn run(
         let folder_wait_worked = controller.poll_folder_wait();
         // The watch over the open folder, which tells when it or its drive has gone.
         let folder_gone_now = controller.poll_folder_presence();
-        let restore_worked = controller.tend_drive_watch() || restore_events_worked || music_folder_worked || folder_wait_worked || folder_gone_now;
+        let restore_worked = controller.tend_drive_watch()
+            || restore_events_worked
+            || music_folder_worked
+            || folder_wait_worked
+            || folder_gone_now;
 
         // What:     `if let Some((before, open)) = pending_audio_setup.take()` runs once.
         // Why:      The first output is looked for after the first queued commands were handled.

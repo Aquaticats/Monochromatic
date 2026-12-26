@@ -177,7 +177,8 @@ fn element_of_type(
     // ```ts
     // const found: ElementHandle[] = [...findByElementTypeName(app, typeName)];
     // ```
-    let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_type_name(app, type_name).collect();
+    let mut found: Vec<ElementHandle> =
+        ElementHandle::find_by_element_type_name(app, type_name).collect();
     assert_eq!(
         found.len(),
         1,
@@ -536,12 +537,14 @@ fn a_message_moves_neither_the_list_nor_the_deck() {
 #[test]
 fn a_message_text_is_centred_beside_its_dismiss_control() {
     let app = unfolded_window_with_notice();
-    let text: ElementHandle = ElementHandle::find_by_element_id(&app, "FeedbackOverlay::message-text")
-        .next()
-        .expect("the message should draw its text");
-    let dismiss: ElementHandle = ElementHandle::find_by_element_id(&app, "FeedbackOverlay::dismiss-target")
-        .next()
-        .expect("the message should draw its dismiss control");
+    let text: ElementHandle =
+        ElementHandle::find_by_element_id(&app, "FeedbackOverlay::message-text")
+            .next()
+            .expect("the message should draw its text");
+    let dismiss: ElementHandle =
+        ElementHandle::find_by_element_id(&app, "FeedbackOverlay::dismiss-target")
+            .next()
+            .expect("the message should draw its dismiss control");
     let text_box = box_of(&text);
     let dismiss_box = box_of(&dismiss);
     let text_centre = text_box.1 + text_box.3 / 2.0;

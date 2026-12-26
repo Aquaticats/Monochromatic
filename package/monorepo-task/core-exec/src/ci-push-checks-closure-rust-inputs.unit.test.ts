@@ -386,6 +386,7 @@ await describe({
             },),).toStrictEqual({
               all: true,
               packages: ['package/a/core', 'package/b/core', 'package/c/core',],
+              reason: `shared input ${jobProgram} changed, so it checks every Rust package`,
             },);
           },
         },),
@@ -462,6 +463,7 @@ await describe({
             expect(selectionOfPath({ path: 'package/monorepo-task/core-exec/README.md', },),).toStrictEqual({
               all: true,
               packages: ['package/a/core', 'package/b/core', 'package/c/core',],
+              reason: 'shared input package/monorepo-task/core-exec/README.md changed, so it checks every Rust package',
             },);
           },
         },),
@@ -476,7 +478,7 @@ await describe({
             },);
             expect(rustChanged?.run,).toBe(true,);
             expect(rustChanged?.packages,).toBe('package/a/core package/b/core package/c/core',);
-            expect(rustChanged?.reason,).toContain('the tool lock changed',);
+            expect(rustChanged?.reason,).toContain('chromapm.lock.json changed the row(s) rust',);
             const linterChanged = await closureDecisionAfter({
               paths: ['chromapm.lock.json',],
               lockBefore: before,
@@ -550,7 +552,7 @@ await describe({
           },
         },),
         it({
-          name: 'checks only the four changed Rust packages in run 51848198654',
+          name: 'checks only the changed Rust packages and their users in run 51848198654',
           fn: async () => {
             /**
              The files the closure job runs in this checkout.
@@ -574,12 +576,15 @@ await describe({
               toolLockChanged: false,
             },);
             expect(selection.all,).toBe(false,);
-            expect(selection.packages,).toStrictEqual([
+            // The range is recorded and the crates that use a changed one are read from this checkout, so a crate that starts
+            // to use one of these joins them.
+            for (const folder of [
               'package/browser-selector/desktop-app',
               'package/hidden-kwin-session/starting-a-program-in-a-test-rust',
               'package/music-player/desktop-app',
               'package/music-player/truepeak-core',
-            ],);
+            ]) expect(selection.packages,).toContain(folder,);
+            expect(selection.packages.length,).toBeLessThan(allClosurePackages({ cargoFolders: REAL_CARGO_FOLDERS, },).length / 2,);
           },
         },),
         it({

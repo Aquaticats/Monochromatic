@@ -43,6 +43,24 @@ impl Normalizer {
                 String::from("<lockedRust>"),
             ),
         ];
+        // The daily toolchain update moves these locked tools too,
+        // so the replay masks the values this checkout's lock pins and keeps a wrong script value visible.
+        let pins = git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins()
+            .expect("the repository lock records the rented machine tools");
+        replacements.extend([
+            (pins.nextest, String::from("<lockedNextestRelease>")),
+            (pins.pnpm.release, String::from("<lockedPnpmRelease>")),
+            (pins.pnpm.tarball_sha256, String::from("<lockedPnpmSha256>")),
+            (pins.node.release, String::from("<lockedNodeRelease>")),
+            (pins.node.tarball_sha256, String::from("<lockedNodeSha256>")),
+            (pins.lint.release, String::from("<lockedLintRelease>")),
+            (pins.lint.tarball_sha256, String::from("<lockedLintSha256>")),
+            (pins.pants.release, String::from("<lockedPantsRelease>")),
+            (
+                pins.pants.tarball_sha256,
+                String::from("<lockedPantsSha256>"),
+            ),
+        ]);
         if let Some(value) = token {
             replacements.push((value.to_owned(), String::from("<callToken>")));
         }

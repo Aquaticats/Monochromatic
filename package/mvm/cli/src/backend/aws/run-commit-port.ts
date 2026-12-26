@@ -29,6 +29,7 @@ import { awsDestroy, } from './destroy.ts';
 import { validateAwsName, } from './machine-name.ts';
 import {
   isRecoverableAwsRunCommitFailure,
+  kindOfAwsRunCommitFailure,
 } from './run-commit-failure.ts';
 import { pullFileFromAwsMachine, } from './run-commit-pull.ts';
 import { streamAwsCommand, } from './run-commit-stream.ts';
@@ -106,6 +107,9 @@ export function createAwsRunCommitPort(): RunCommitPort {
     },
     isRecoverableCreateFailure(error: unknown,): boolean {
       return isRecoverableAwsRunCommitFailure(error,);
+    },
+    nameIsTaken(error: unknown,): boolean {
+      return kindOfAwsRunCommitFailure(error,) === 'name-taken';
     },
     listTemplates(): Promise<readonly string[]> {
       // The machine starts fresh each run: no template stands to list.

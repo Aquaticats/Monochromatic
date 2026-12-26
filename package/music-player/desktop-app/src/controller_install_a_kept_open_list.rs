@@ -35,12 +35,14 @@ impl Controller {
                     if load_at_once {
                         // A visit's song that cannot be read keeps its row, as a press does.
                         let loaded: bool = self.load_selected();
-                        if self.waiting_failures.chosen.is_none() {
+                        if !self.open_given_up && self.waiting_failures.chosen.is_none() {
                             self.set_playing(play && loaded);
                         }
                     } else {
                         let ok = self.load_current();
-                        self.set_playing(play && ok);
+                        if !self.open_given_up {
+                            self.set_playing(play && ok);
+                        }
                     }
                 }
                 None => {
@@ -49,7 +51,8 @@ impl Controller {
                         self.press_the_song_while_the_list_comes(&sel, play);
                     } else {
                         // The named file may be newer than the kept list; the walk may still find it.
-                        self.music_folder_start.place_awaiting_the_walk = Some((AwaitedTrack::Path(sel), 0.0, play));
+                        self.music_folder_start.place_awaiting_the_walk =
+                            Some((AwaitedTrack::Path(sel), 0.0, play));
                         self.queue.clear_selection();
                         self.emit_no_track();
                         self.set_playing(false);
@@ -57,7 +60,10 @@ impl Controller {
                 }
             },
             None => {
-                if self.await_the_last_place(root, answer, place, play).is_some() {
+                if self
+                    .await_the_last_place(root, answer, place, play)
+                    .is_some()
+                {
                     self.queue.clear_selection();
                     self.emit_no_track();
                     self.set_playing(false);
@@ -81,19 +87,27 @@ impl Controller {
                         (Some(chosen), chosen_position) => (chosen, chosen_position),
                         (None, _) => (listening_track, state.position_secs),
                     };
-                    let found: Option<usize> = match crate::walk_order::locate(self.queue.tracks(), root, &track) {
-                        Ok(index) => Some(index),
-                        Err(_) => self.queue.position_of_path(&track),
-                    };
+                    let found: Option<usize> =
+                        match crate::walk_order::locate(self.queue.tracks(), root, &track) {
+                            Ok(index) => Some(index),
+                            Err(_) => self.queue.position_of_path(&track),
+                        };
                     match found {
                         Some(index) => {
                             self.queue.restore_index_preserving_page(index);
+                            self.note_the_place_to_reach(position);
                             let loaded: bool = self.load_current();
+                            if self.open_given_up {
+                                return;
+                            }
                             if !loaded {
                                 self.emit_no_track();
                             }
                             let safe_position: f64 = self.restore_position(position);
-                            if loaded && safe_position > 0.0 && self.queue.current_index() == Some(index) {
+                            if loaded
+                                && safe_position > 0.0
+                                && self.queue.current_index() == Some(index)
+                            {
                                 self.seek(safe_position);
                             }
                             self.emit(Update::Playing(play && loaded));
@@ -101,7 +115,8 @@ impl Controller {
                         }
                         None => {
                             // As at a restore: the kept list can be behind the folder.
-                            self.music_folder_start.place_awaiting_the_walk = Some((AwaitedTrack::Path(track), position, play));
+                            self.music_folder_start.place_awaiting_the_walk =
+                                Some((AwaitedTrack::Path(track), position, play));
                             self.queue.clear_selection();
                             self.emit_no_track();
                             self.set_playing(false);
@@ -109,7 +124,9 @@ impl Controller {
                     }
                 } else if play && self.queue.current_path().is_some() {
                     let ok = self.load_current();
-                    self.set_playing(ok);
+                    if !self.open_given_up {
+                        self.set_playing(ok);
+                    }
                 } else {
                     self.queue.clear_selection();
                     self.emit_no_track();

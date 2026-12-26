@@ -21,6 +21,17 @@
 use std::fmt;
 
 /// What:
+/// The type for a borrowed path.
+/// Why:
+/// It knows the folders around a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dirname } from 'node:path';
+/// ```
+use std::path::Path;
+
+/// What:
 /// The checked name of a secret.
 /// Why:
 /// Every rule is about one.
@@ -32,15 +43,19 @@ use std::fmt;
 use crate::keeping_secrets_in_files::names_of_secrets::SecretName;
 
 /// What:
-/// A checked pattern.
+/// A checked pattern,
+/// and whether one of a list fits.
 /// Why:
 /// Most parts of a rule are lists of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Pattern } from './patterns_for_the_whole_text.ts';
+/// import { anyFits, Pattern } from './patterns_for_the_whole_text.ts';
 /// ```
-use crate::reading_the_rules::patterns_for_the_whole_text::Pattern;
+use crate::reading_the_rules::patterns_for_the_whole_text::{
+    Pattern,
+    any_fits,
+};
 
 /// What:
 /// One thing that is wrong in the rules.
@@ -112,6 +127,9 @@ pub struct SecretRule {
     pub real_value_without_limits_for: Vec<Pattern>,
     /// Whether it is a key for SSH that the service signs with.
     pub ssh_key: bool,
+    /// The folders in which terminals and programs have it,
+    /// or none if they have it everywhere.
+    pub in_folders: Vec<Pattern>,
 }
 
 /// What:
@@ -141,6 +159,36 @@ impl SecretRule {
             || !self.sent_in_path.is_empty()
             || !self.sent_in_text.is_empty();
         return !self.goes_to.is_empty() && is_sent_somewhere;
+    }
+
+    /// What:
+    /// How far in the folder is that makes this rule count here,
+    /// or `None` when it does not count here.
+    /// A rule without folders counts everywhere and gives 0.
+    /// Why:
+    /// A folder counts with everything in it.
+    /// When two rules fill the same variable,
+    /// the folder further in decides.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// depthIn(folder: string): number | undefined
+    /// ```
+    pub fn depth_in(
+        &self,
+        folder: &str,
+    ) -> Option<usize> {
+        if self.in_folders.is_empty() {
+            return Some(0);
+        }
+        for place in Path::new(folder).ancestors() {
+            if let Some(text) = place.to_str()
+                && any_fits(&self.in_folders, text)
+            {
+                return Some(place.components().count());
+            }
+        }
+        return None;
     }
 }
 

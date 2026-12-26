@@ -13,6 +13,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { repositoryRootFrom, } from '../../repository-root.ts';
 import { DEFAULT_FLOOR_MEMORY_GIB, } from '../size-request.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
@@ -224,6 +225,7 @@ export async function beginHostMachine({
   folder,
   host,
   maker,
+  machineId,
   memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
   name,
 }: {
@@ -231,6 +233,11 @@ export async function beginHostMachine({
   readonly host?: string;
   readonly name: string;
   readonly folder: string;
+  /**
+   Identifier the backend knows before the machine starts, written into the
+   note before anything runs, when the backend has one.
+   */
+  readonly machineId?: string;
   readonly memoryGiB?: number;
   readonly maker: (place: HostMachinePlace,) => Promise<HostMadeMachine>;
   readonly endMachine: HostEndMachine;
@@ -330,7 +337,9 @@ export async function beginHostMachine({
       const note = await writeHostNoteBeforeMachine({
         alias: entry.alias,
         backend,
+        checkout: await repositoryRootFrom(process.cwd(),),
         folder,
+        ...(machineId === undefined ? {} : { machineId, }),
         name,
         os,
       },);

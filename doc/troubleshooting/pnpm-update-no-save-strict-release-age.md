@@ -485,6 +485,10 @@ whether to post is the owner's decision.
 
 ### Text to post
 
+**Posted on 2026-12-26** as [pnpm/pnpm#19361](https://github.com/pnpm/pnpm/issues/19361),
+word for word,
+with the fix as [pnpm/pnpm#19362](https://github.com/pnpm/pnpm/pull/19362).
+
 ~~~md
 Title: `pnpm update --no-save` does not say which package is too young when the update is refused
 

@@ -4,7 +4,10 @@ use super::*;
 
 #[test]
 fn a_received_open_becomes_a_named_visit_whose_engine_reads_the_saved_settings() {
-    let paths = vec![PathBuf::from("/music/a.flac"), PathBuf::from("/music/b.flac")];
+    let paths = vec![
+        PathBuf::from("/music/a.flac"),
+        PathBuf::from("/music/b.flac"),
+    ];
     let opened = Opened {
         paths: paths.clone(),
         activation_token: Some("token".to_string()),
@@ -276,9 +279,8 @@ mod private_bus_to_a_running_player {
         start_playing: bool,
         activation_token: Option<&str>,
     ) {
-        let mut command = ProcessCommand::new(
-            std::env::current_exe().expect("the test binary has a path"),
-        );
+        let mut command =
+            ProcessCommand::new(std::env::current_exe().expect("the test binary has a path"));
         command.args([
             "--exact",
             "songs_from_a_later_start::tests::private_bus_to_a_running_player::later_start_in_a_child_process",
@@ -317,7 +319,8 @@ mod private_bus_to_a_running_player {
     }
 
     #[test]
-    fn a_running_player_takes_a_later_starts_song_and_the_later_start_leaves_the_session_file_alone() {
+    fn a_running_player_takes_a_later_starts_song_and_the_later_start_leaves_the_session_file_alone()
+     {
         let bus = start_bus();
         let root = scratch("visit");
         let profile = root.join("profile");
