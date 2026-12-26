@@ -179,7 +179,7 @@ the others that of 2026-12-25 13:20.
     Joined.
     A try of the commit service to settle a cut-off add held a snapshot of the clone for 131 s;
     now it lets go between groups of objects.
-    It needs the ZFS permission `diff` on the dataset of the main checkout.
+    It needs the ZFS permission `diff` for the snapshots of the main checkout's dataset (`zfs allow -d`).
     The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
     ask with the next install.
   - `fix/git-policy-cli-root-follows-no-link-when-it-unmounts` (task 277):
@@ -244,9 +244,20 @@ the others that of 2026-12-25 13:20.
   the quick way to an add typed in a worktree (task 265),
   and the three branches of tasks 287 and 288.
   Still being mended:
-  the leave-out list (task 254),
-  whose control `a_typed_removal_succeeds_while_a_try_to_settle_is_held_open` is red on a real pool since alpha.147;
-  a Claude Sonnet reader reads it at `829613cebcd`.
+  the leave-out list (task 254).
+  A Claude Sonnet reader found on 2026-12-26 at 12:41 that the short way can differ from the walk in three rare cases:
+  an add run again after it moved folders,
+  a nested worktree that loses its registration while its folder stays,
+  and a folder moved out of `.git` or out of the trash.
+  `fix/git-policy-cli-the-kept-list-equals-the-walk` mends them.
+  `doctor` names every kept list as unknown,
+  and the permission it asks for (`zfs allow -l`) grants nothing,
+  because ZFS checks a snapshot against descendent grants only:
+  `fix/git-policy-cli-doctor-knows-the-kept-lists`.
+  Without the permission every add walks,
+  so none of this can happen on this computer yet.
+  Its red control on a real pool held the service in only one of its two ways to prove a copy;
+  mended on the branch at `5866c21203c`.
   Held commits (task 268) go into the release after this one:
   one pull still lands two merges in one of two finished runs of ten rounds at `be7a2d6d9d1`.
   An author looks for the program that lands its merge again after the branch moved.
