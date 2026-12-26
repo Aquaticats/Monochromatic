@@ -37,8 +37,6 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 /// Names and sets of unsaved work.
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-/// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Reading an environment value.
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The directory a merge would replace with a file,
@@ -98,7 +96,6 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     IsolatedMerge,
     IsolatedMergeInput,
     MergeConfig,
-    TAG,
     refused,
 };
 /// The command-line reading.
