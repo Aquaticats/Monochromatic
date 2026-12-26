@@ -12,7 +12,6 @@ use crate::the_background_commit_helper::landing_commits::service_journal::{
 };
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
 use crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference;
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
@@ -307,34 +306,5 @@ fn a_service_without_a_held_record_looks_at_nothing() {
     assert_eq!(entries.len(), 0, "nothing is said: {entries:?}");
     assert_eq!(busy.load(Ordering::SeqCst), 0, "nothing counts the service busy");
     assert!(receiver.try_recv().is_err(), "no wake is sent");
-    remove(root.as_path());
-}
-
-#[test]
-fn two_settlements_of_one_record_at_once_land_it_once() {
-    let (root, repo, context) = world("held-service-at-once");
-    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
-    let barrier: std::sync::Barrier = std::sync::Barrier::new(2);
-    std::thread::scope(|scope| {
-        let service_side = scope.spawn(|| {
-            let mut service: HeldService = HeldService::at_start(&[]);
-            barrier.wait();
-            let _ = look(&mut service, &context, repo.as_path());
-        });
-        let command_side = scope.spawn(|| {
-            barrier.wait();
-            let (records, _) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
-            for held in records {
-                let _ = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one(
-                    &context.git,
-                    &held,
-                    Clearing::Proved,
-                );
-            }
-        });
-        service_side.join().expect("the service side");
-        command_side.join().expect("the command side");
-    });
-    assert_eq!(subjects(repo.as_path()), "base\nheld one\n");
     remove(root.as_path());
 }

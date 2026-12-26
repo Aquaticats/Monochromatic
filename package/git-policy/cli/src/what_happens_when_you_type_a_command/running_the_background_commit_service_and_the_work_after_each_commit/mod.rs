@@ -58,6 +58,10 @@
 //!   and the wait that ends on a request,
 //!   a change,
 //!   or a bound.
+//! - `held_commit_service_watch_and_push.rs`:
+//!   the fingerprint of a held commit's branch and locks,
+//!   the watch directories of its locks and branch,
+//!   and the push each landed commit owes.
 //! - `held_commit_service_settling.rs`:
 //!   when the service settles its held commits,
 //!   which records it tries again,
@@ -73,6 +77,10 @@
 //! ```ts
 //! // running_the_background_commit_service_and_the_work_after_each_commit/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The fingerprint,
+/// watch directories and owed push of a held commit.
+pub mod held_commit_service_watch_and_push;
+
 /// The service's settling of the held commits of its worktree.
 pub mod held_commit_service_settling;
 
