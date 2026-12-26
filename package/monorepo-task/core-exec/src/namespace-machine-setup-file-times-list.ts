@@ -120,17 +120,15 @@ function isFileTimeEntry(value: unknown,): value is FileTimeEntry {
     || Array.isArray(value,)) {
     return false;
   }
-  /**
-   The parsed entry read by property name.
-   */
-  const record = value as Record<string, unknown>;
-  if (((typeof record.id) !== 'string')
-    || (record.id === '')) {
+  if (!('id' in value)
+    || !('time' in value)) return false;
+  if (((typeof value.id) !== 'string')
+    || (value.id === '')) {
     return false;
   }
-  return ((typeof record.time) === 'number')
-    && Number.isSafeInteger(record.time,)
-    && (record.time >= 0);
+  return ((typeof value.time) === 'number')
+    && Number.isSafeInteger(value.time,)
+    && (value.time >= 0);
 }
 
 /**
