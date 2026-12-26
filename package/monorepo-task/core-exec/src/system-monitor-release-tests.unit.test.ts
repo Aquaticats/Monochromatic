@@ -156,8 +156,8 @@ async function runTests({
     program: 'system-monitor-release-tests.ts',
     env: {
       GITHUB_ACTIONS: 'true',
-      // Where a folder for temporary files is made, so a test leaves none behind.
-      TMPDIR: fixture.runnerTemp,
+      // Where the step makes a folder, so a test leaves none behind.
+      HOME: fixture.runnerTemp,
       XDG_RUNTIME_DIR: runtimeFolder,
     },
   },);
@@ -175,8 +175,8 @@ async function runTests({
 const SAY_RUNTIME_FOLDER = `
 if (args[0] === 'nextest') {
   const folder = process.env.XDG_RUNTIME_DIR;
-  const mode = fs.existsSync(folder) && path.dirname(folder) === process.env.TMPDIR ? (fs.statSync(folder).mode & 0o777).toString(8) : 'none';
-  console.log('runtime folder: ' + (mode === 'none' ? folder : 'made in TMPDIR') + ' ' + mode);
+  const mode = fs.existsSync(folder) && path.dirname(folder) === process.env.HOME ? (fs.statSync(folder).mode & 0o777).toString(8) : 'none';
+  console.log('runtime folder: ' + (mode === 'none' ? folder : 'made in HOME') + ' ' + mode);
 }
 `;
 
@@ -263,14 +263,14 @@ await describe({
       },
     },),
     it({
-      name: 'makes a private runtime folder directly in the folder for temporary files when the runner has none',
+      name: 'makes a private runtime folder directly in the home folder when the runner has none',
       fn: async () => {
         const { status, stdout, } = await runTests({
           cargo: SAY_RUNTIME_FOLDER,
           runtimeFolder: '',
         },);
         expect(status,).toBe(0,);
-        expect(stdout,).toContain('runtime folder: made in TMPDIR 700\n',);
+        expect(stdout,).toContain('runtime folder: made in HOME 700\n',);
       },
     },),
     it({

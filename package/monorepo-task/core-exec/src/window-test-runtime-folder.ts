@@ -3,8 +3,8 @@
 
  The nested compositor starts a message bus whose socket lies two folders below it, and the path of a socket may hold a
  little over a hundred bytes. A folder inside `RUNNER_TEMP` was too deep for that: the bus answered "Socket name too
- long" in release run 51929334572. So the folder a runner has is kept, and one made here lies directly in the folder for
- temporary files.
+ long" in release run 51929334572. So the folder a runner has is kept, and one made here lies directly in the home
+ folder.
 
  Imports only `node:` modules, because the jobs run it with the runner's own Node.
 
@@ -12,7 +12,7 @@
  */
 
 import { mkdtemp, } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 /**
@@ -34,7 +34,7 @@ export async function giveRuntimeFolder(): Promise<void> {
   // mkdtemp makes a folder only this account can open, as the specification of the variable asks.
   process.env
     .XDG_RUNTIME_DIR = await mkdtemp(join(
-      tmpdir(),
+      homedir(),
       'wt-',
     ),);
 }
