@@ -21,7 +21,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { loadRunConfig, } from './config.ts';
-import { checkPreconditions, } from './run.ts';
+import { CheckFailureError, } from './errors.ts';
+import {
+  checkPreconditions,
+  runE2e,
+} from './run.ts';
 
 /**
  Runs the preconditions against a fake compositor that prints the given text for `--version`.
@@ -141,6 +145,34 @@ await describe({
           visible: true,
         },);
         expect(visible.message,).not.toContain('the compositor',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: runE2e.name,
+  children: [
+    it({
+      name: 'refuses a filter that selects no session, naming it and the prefixes, before preconditions',
+      fn: async ({ expect, }) => {
+        let caught: unknown;
+        try {
+          await runE2e({
+            config: loadRunConfig({
+              appDir: join(scratchRoot(), 'e2e-no-such-app',),
+              home: scratchRoot(),
+              overrides: { only: 'seekk', },
+              defaultCompositorPath: '/no/such/compositor',
+            },),
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(CheckFailureError,);
+        expect((caught as Error).message,).toContain('seekk',);
+        expect((caught as Error).message,).toContain('seek',);
       },
     },),
   ],
