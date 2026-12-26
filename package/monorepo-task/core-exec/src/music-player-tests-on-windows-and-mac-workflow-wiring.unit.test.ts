@@ -25,6 +25,11 @@ import { createReleaseStepFixture, } from './music-player-release-step-fixture.t
 const WORKFLOW_PATH = '.github/workflows/music-player-tests-on-windows-and-mac.yml';
 
 /**
+ The push-checks workflow that calls it at night.
+ */
+const PUSH_CHECKS_WORKFLOW_PATH = '.github/workflows/push-checks.yml';
+
+/**
  The composite action the release and this workflow both call.
  */
 const DESKTOP_ACTION_PATH = '.github/actions/music-player-desktop/action.yml';
@@ -125,6 +130,11 @@ function stepTextOf(source: string, name: string,): string {
 const WORKFLOW = await repositoryText(WORKFLOW_PATH,);
 
 /**
+ The push-checks workflow text.
+ */
+const PUSH_CHECKS_WORKFLOW = await repositoryText(PUSH_CHECKS_WORKFLOW_PATH,);
+
+/**
  The desktop action's text.
  */
 const DESKTOP_ACTION = await repositoryText(DESKTOP_ACTION_PATH,);
@@ -197,6 +207,48 @@ function withoutRunner(platform: Readonly<Record<string, string>>,): Readonly<Re
     .filter(function isNoRunner([key,],): boolean {
       return key !== 'runner';
     },),);
+}
+
+/**
+ The GitHub runner label each job takes when machines is github.
+ */
+const GITHUB_RUNNER_OF_JOB = new Map<string, string>([
+  ['windows-x64', 'windows-2025',],
+  ['macos-arm64', 'macos-15',],
+]);
+
+/**
+ The Namespace runner label each job takes by hand.
+ */
+const NAMESPACE_RUNNER_OF_JOB = new Map<string, string>([
+  ['windows-x64', 'nscloud-windows-2022-amd64-8x16',],
+  ['macos-arm64', 'nscloud-macos-sequoia-arm64-6x14',],
+]);
+
+/**
+ The platform JSON template of one job, expression left in place.
+
+ @param job - One job
+
+ @returns The JSON text with the runner expression unresolved
+ */
+function platformTemplateOf(job: {
+  readonly id: string;
+  readonly lines: readonly string[];
+},): string {
+  const at = job.lines.findIndex(function isPlatform(line: string,): boolean {
+    return line.trim()
+      .startsWith('platform:',);
+  },);
+  if (at === (-1)) return '';
+  const value = (job.lines[at] ?? '').trim();
+  if (value.startsWith('platform: \'',)) {
+    return value.slice(
+      'platform: \''.length,
+      value.lastIndexOf('\'',),
+    );
+  }
+  return (job.lines[at + 1] ?? '').trim();
 }
 
 /**
@@ -285,17 +337,22 @@ await describe({
           },
         },),
         it({
-          name: 'run on the Namespace Windows 2022 and macOS Sequoia machines, each with a time limit',
+          name: 'run by hand on Namespace and at night on GitHub\'s newer Windows and arm64 Mac, each with a time limit',
           fn: async function runners() {
-            const windows = JOBS.find(function isWindows(job,) {
-              return job.id === 'windows-x64';
-            },);
-            const macos = JOBS.find(function isMacOs(job,) {
-              return job.id === 'macos-arm64';
-            },);
-            expect(windows?.lines.join('\n',),).toContain('runs-on: nscloud-windows-2022-amd64-8x16',);
-            expect(macos?.lines.join('\n',),).toContain('runs-on: nscloud-macos-sequoia-arm64-6x14',);
-            for (const job of JOBS) expect(job.lines.join('\n',),).toContain('timeout-minutes: 45',);
+            expect(WORKFLOW.split('default: namespace',).length - 1,).toBe(2,);
+            for (const job of JOBS) {
+              const github = GITHUB_RUNNER_OF_JOB.get(job.id,);
+              const namespace = NAMESPACE_RUNNER_OF_JOB.get(job.id,);
+              expect(github,).toBeDefined();
+              expect(namespace,).toBeDefined();
+              expect(github,).not.toBe(namespace,);
+              expect(job.lines.join('\n',),).toContain(
+                `runs-on: \${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+              );
+              expect(job.lines.join('\n',),).toContain('timeout-minutes: 45',);
+            }
+            expect(PUSH_CHECKS_WORKFLOW,).toContain('uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml');
+            expect(PUSH_CHECKS_WORKFLOW,).toContain('machines: github');
           },
         },),
         it({
@@ -316,13 +373,20 @@ await describe({
           fn: async function platformsAreTheReleases() {
             const released = await releasePlatforms();
             for (const job of JOBS) {
-              const line = job.lines.find(function isPlatform(text: string,): boolean {
-                return text.trim()
-                  .startsWith("platform: '",);
-              },) ?? '';
-              const handed = JSON.parse(line.slice(line.indexOf('{',), line.lastIndexOf('}',) + 1,),) as Readonly<Record<string, string>>;
-              expect(job.lines.join('\n',),).toContain(`runs-on: ${handed.runner ?? 'no runner'}`,);
-              expect(released.map(withoutRunner,),).toContainEqual(withoutRunner(handed,),);
+              const github = GITHUB_RUNNER_OF_JOB.get(job.id,) ?? '';
+              const namespace = NAMESPACE_RUNNER_OF_JOB.get(job.id,) ?? '';
+              const template = platformTemplateOf(job,);
+              expect(template,).toContain(
+                `${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+              );
+              for (const runner of [namespace, github,]) {
+                const handed = JSON.parse(template.replace(
+                  `${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+                  runner,
+                ,),) as Readonly<Record<string, string>>;
+                expect(handed.runner,).toBe(runner,);
+                expect(released.map(withoutRunner,),).toContainEqual(withoutRunner(handed,),);
+              }
             }
           },
         },),
@@ -391,6 +455,13 @@ await describe({
                 .startsWith('mp-win-v1-',);
             },) ?? '';
             expect(restore,).toContain(`\${{ fromJSON(inputs.platform).runner }}`,);
+            for (const job of JOBS) {
+              if (job.id !== 'windows-x64') continue;
+              const template = platformTemplateOf(job,);
+              for (const runner of [GITHUB_RUNNER_OF_JOB.get(job.id,), NAMESPACE_RUNNER_OF_JOB.get(job.id,),]) {
+                expect(template,).toContain(runner);
+              }
+            }
           },
         },),
         it({
@@ -407,6 +478,7 @@ await describe({
                 .startsWith('mp-mac-v1-',);
             },) ?? '';
             expect(restore,).toContain(`\${{ fromJSON(inputs.platform).runner }}`,);
+            expect(DESKTOP_ACTION,).toContain(`key: mp-mac-v1-\${{ runner.os }}-\${{ runner.arch }}-\${{ fromJSON(inputs.platform).target }}-\${{ fromJSON(inputs.platform).runner }}-`);
           },
         },),
       ],

@@ -403,6 +403,12 @@ jobs:
       check-music-player-android-app-carry: ${{ steps.plan.outputs.check-music-player-android-app-carry }}
       check-music-player-android-app-fail: ${{ steps.plan.outputs.check-music-player-android-app-fail }}
       check-music-player-android-app-reason: ${{ steps.plan.outputs.check-music-player-android-app-reason }}
+      check-music-player-desktop-tests-runs: ${{ steps.plan.outputs.check-music-player-desktop-tests-runs }}
+      check-music-player-desktop-tests-since: ${{ steps.plan.outputs.check-music-player-desktop-tests-since }}
+      check-music-player-desktop-tests-record: ${{ steps.plan.outputs.check-music-player-desktop-tests-record }}
+      check-music-player-desktop-tests-carry: ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
+      check-music-player-desktop-tests-fail: ${{ steps.plan.outputs.check-music-player-desktop-tests-fail }}
+      check-music-player-desktop-tests-reason: ${{ steps.plan.outputs.check-music-player-desktop-tests-reason }}
       check-windows-firewall-tests-runs: ${{ steps.plan.outputs.check-windows-firewall-tests-runs }}
       check-windows-firewall-tests-since: ${{ steps.plan.outputs.check-windows-firewall-tests-since }}
       check-windows-firewall-tests-packages: ${{ steps.plan.outputs.check-windows-firewall-tests-packages }}
@@ -522,6 +528,9 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 ${{ steps.plan.outputs.check-music-player-android-app-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-android-app-carry != '' }}
         run: echo music-player-android-app carried forward its last pass at this commit
+      - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1 ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-tests-carry != '' }}
+        run: echo music-player-desktop-tests carried forward its last pass at this commit
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
         run: echo windows-firewall-tests carried forward its last pass at this commit
@@ -2115,6 +2124,57 @@ jobs:
           CHECKS_ELSEWHERE: ${{ matrix.linter != true && 'linter-kotlin' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  music-player-desktop-tests-run:
+    name: Desktop player Windows and macOS tests
+    needs: plan
+# The desktop player's Windows and macOS tests on GitHub's own machines, called from this workflow so the daily run
+# decides from the check's last green night and the status job names a red one like every other daily check. A manual
+# run of music-player-tests-on-windows-and-mac.yml keeps its Namespace machines.
+    if: ${{ !cancelled() && needs.plan.outputs.check-music-player-desktop-tests-runs == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml
+    with:
+      machines: github
+  music-player-desktop-tests:
+    name: Judge the desktop player tests
+    needs:
+      - plan
+      - music-player-desktop-tests-run
+# A job that calls a reusable workflow has no steps of its own, so this job reads the called jobs' result after they
+# finish, records its pass only when both systems passed, and hands the check's own answer to the status job.
+    if: ${{ !cancelled() && needs.plan.outputs.check-music-player-desktop-tests-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
+    outputs:
+      music-player-desktop-tests-outcome: ${{ steps.music-player-desktop-tests.outcome }}
+    steps:
+      - name: Check out the program this step runs
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          sparse-checkout: |
+            package/monorepo-task/core-exec/src/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Judge the desktop player tests result
+        id: music-player-desktop-tests
+        continue-on-error: true
+        env:
+          TESTS_RESULT: ${{ needs.music-player-desktop-tests-run.result }}
+        run: test "$TESTS_RESULT" = success
+      - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-desktop-tests-record == 'on-success' && needs.plan.outputs.check-music-player-desktop-tests-runs == 'true' && steps.music-player-desktop-tests.outcome == 'success' }}
+        run: echo The desktop player tests passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
     name: Windows firewall tests
     needs: plan
@@ -2250,6 +2310,8 @@ jobs:
       - heavy-linux-git-wrapper
       - host-evidence-linux
       - music-player-android-app
+      - music-player-desktop-tests-run
+      - music-player-desktop-tests
       - semantic-bridge-macos
       - semantic-bridge-windows
       - windows-firewall-tests
@@ -2321,6 +2383,8 @@ jobs:
           HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
           MUSIC_PLAYER_ANDROID_APP_RESULT: ${{ needs.music-player-android-app.result }}
           MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
+          MUSIC_PLAYER_DESKTOP_TESTS_RESULT: ${{ needs.music-player-desktop-tests.result }}
+          MUSIC_PLAYER_DESKTOP_TESTS_OUTPUTS: ${{ toJSON(needs.music-player-desktop-tests.outputs) }}
           LINTER_KOTLIN_OUTCOME_FILE: linter-kotlin-outcome/linter-kotlin-outcome.txt
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}

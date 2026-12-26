@@ -196,6 +196,18 @@ export function decideCheck({
     };
   }
 
+  if (check.nightly === true) {
+    if (kind === 'schedule') return decideNightlyCheckOnSchedule({
+      evidence,
+      answer,
+    },);
+    return {
+      ...answer,
+      record: 'never',
+      reason: 'it runs at night, and in a manual run that names it',
+    };
+  }
+
   if (kind === 'schedule') {
     if (check.platform === 'linux') {
       return {
@@ -231,6 +243,73 @@ export function decideCheck({
     evidence,
     answer,
   },);
+}
+
+/**
+ One nightly check on the daily run: the same rule as a push to main, anchored at its last green night.
+
+ A night that writes no record, because it was red, leaves the older commit as the anchor, so the range includes
+ everything that night read and the check runs again.
+
+ @param evidence - the store's answer and the check's range since its last green night
+
+ @param answer - the answer being built
+
+ @returns the check's answer
+
+ @example
+ ```ts
+ decideNightlyCheckOnSchedule({ evidence, answer });
+ ```
+ */
+function decideNightlyCheckOnSchedule({
+  evidence,
+  answer,
+}: {
+  readonly evidence: CheckEvidence;
+  readonly answer: CheckDecision;
+},): CheckDecision {
+  if (evidence.record.kind === 'unreadable') {
+    return {
+      ...answer,
+      fail: true,
+      record: 'never',
+      reason: `its last passed commit could not be read, so the daily run must not start it blind: ${evidence.record.message}`,
+    };
+  }
+  if (evidence.record.kind === 'absent') {
+    return {
+      ...answer,
+      run: true,
+      start: WHOLE_TREE_START,
+      record: 'on-success',
+      reason: 'no record of a passed run, so the daily run reads the whole tree',
+    };
+  }
+  if (evidence.coverage === undefined) {
+    return {
+      ...answer,
+      run: true,
+      start: evidence.record.commit,
+      record: 'on-success',
+      reason: 'no range could be anchored, so the daily run reads the whole tree',
+    };
+  }
+  if (evidence.coverage.changeCount === 0) {
+    return {
+      ...answer,
+      start: evidence.record.commit,
+      record: 'always',
+      reason: `nothing it reads changed since the last green night, at ${shortCommitOf(evidence.record.commit,)}`,
+    };
+  }
+  return {
+    ...answer,
+    run: true,
+    start: evidence.record.commit,
+    record: 'on-success',
+    reason: `reads ${changedNameOf(evidence.coverage,)} since the last green night, at ${shortCommitOf(evidence.record.commit,)}`,
+  };
 }
 
 /**

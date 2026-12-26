@@ -403,6 +403,17 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },);
       continue;
     }
+    if ((check.nightly === true) && (input.kind === 'dispatch') && (named.size === 0)) {
+      decisions.push({
+        id: check.id,
+        run: false,
+        start: WHOLE_TREE_START,
+        reason: 'a manual run starts it only when it names it',
+        record: 'never',
+        fail: false,
+      },);
+      continue;
+    }
     /**
      The store's answer and this check's range.
      */
@@ -515,6 +526,17 @@ async function evidenceOf({
   }
   if ((input.kind === 'request') || (input.kind === 'dispatch')) return { record: NO_RECORD, };
   if (input.kind === 'schedule') {
+    if (check.nightly === true) {
+      /**
+       The record of this check's last green night.
+       */
+      const record = input.recordOf(check.id,);
+      if (record.kind !== 'found') return { record, };
+      return {
+        record,
+        coverage: await coverageAt(await rangeAt(record.commit,),),
+      };
+    }
     if ((check.platform === 'linux') || (input.dayStart === '')) return { record: NO_RECORD, };
     return {
       record: NO_RECORD,
