@@ -117,6 +117,14 @@ export {
   sharedPatternsWithJobFiles,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 export {
+  judgingStepsOf,
+  judgingStepTextsOf,
+  stepCountsForPackages,
+  stepJudgementOf,
+  stepsOfJob,
+  type JobStep,
+} from './ci-push-checks-job-steps.ts';
+export {
   catalogueChangeOfRange,
   CHECK_CATALOGUE_DATA_PATH,
   packageTasksWrittenIn,

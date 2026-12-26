@@ -21,6 +21,7 @@ import {
   type TargetAddress,
 } from './ci-push-checks-build-targets.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
+import { judgingStepTextsOf, } from './ci-push-checks-job-steps.ts';
 import { importSpecifiersOf, } from './ci-push-checks-oxlint-import-specifiers.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
@@ -450,9 +451,16 @@ export async function jobProgramFilesOf({
     job,
   },);
   /**
-   The text of every composite action the job uses.
+   The lines of the steps whose programs can change what a package's check says.
    */
-  const actions = await textsOf(actionFilesUsedBy(jobText,),);
+  const judgedText = judgingStepTextsOf({
+    job,
+    jobText,
+  },);
+  /**
+   The text of every composite action the job's judging steps use.
+   */
+  const actions = await textsOf(actionFilesUsedBy(judgedText,),);
   /**
    Each `BUILD` file's targets, read once.
    */
@@ -472,7 +480,7 @@ export async function jobProgramFilesOf({
           ),
         ]),
       ...[
-        jobText,
+        judgedText,
         ...actions.values(),
       ].flatMap(function programsOfStep(text: string,): readonly string[] {
         return programsStartedBy(text,);

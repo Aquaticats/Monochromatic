@@ -23,6 +23,7 @@ import { selectClosurePackages, } from '../dist/final/node/ci-push-checks-closur
 import {
   jobFilesOfRange,
   packageInputsOf,
+  selectTestedPackages,
   sharedPatternsWithJobFiles,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
@@ -326,6 +327,7 @@ const INPUTS = await packageInputsOf({
  ```
  */
 async function jobFilesOfCheck(id: string,): Promise<readonly string[]> {
+  if (id === 'package-tests') return INPUTS.testablePackages.jobFiles;
   /**
    The check's reader.
    */
@@ -489,7 +491,14 @@ await describe({
                   'ci-push-checks-closure-prepare.ts',
                   'rust-toolchain-setup.ts',
                   'repo-tools-setup.ts',
-                  'ci-push-checks-job-gate.ts',
+                ],
+              ],
+              [
+                'package-tests',
+                [
+                  'ci-push-checks-package-tests-changed.ts',
+                  'ci-push-checks-package-tests-run.ts',
+                  'ci-push-checks-package-tests-prepare-runner.ts',
                 ],
               ],
               [
@@ -522,6 +531,120 @@ await describe({
               }
               expect(files,).not.toContain(RELEASE_PROGRAM,);
               expect(files,).not.toContain('package/monorepo-task/core-exec/src/site-publish-create-release.ts',);
+              expect(files,).not.toContain('package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts',);
+            }
+          },
+        },),
+        it({
+          name: 'selects every package for a changed judging program and not for the read-out program',
+          fn: async () => {
+            /**
+             One judging program of each check.
+             */
+            const judging: ReadonlyMap<string, string> = new Map([
+              [
+                'closure-rust',
+                'package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts',
+              ],
+              [
+                'oxlint-packages',
+                'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',
+              ],
+              [
+                'browser-tests',
+                'package/monorepo-task/core-exec/src/ci-push-checks-browser-tests-changed.ts',
+              ],
+              [
+                'package-tests',
+                'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-changed.ts',
+              ],
+            ],);
+            /**
+             The read-out program of every job.
+             */
+            const readOut = 'package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts';
+            /**
+             An empty dependency graph, which a shared input does not need.
+             */
+            const graph = {
+              folderOfName: new Map(),
+              declares: new Map(),
+            };
+            for (const [id, program,] of judging) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
+              const jobFiles = await jobFilesOfCheck(id,);
+              if (id === 'closure-rust') {
+                expect(selectClosurePackages({
+                  changed: rangeOf({ paths: [program,], },),
+                  graph,
+                  cargoFolders: new Set(['package/a/core',],),
+                  redPackages: [],
+                  jobFiles,
+                },).all,).toBe(true,);
+                expect(selectClosurePackages({
+                  changed: rangeOf({ paths: [readOut,], },),
+                  graph,
+                  cargoFolders: new Set(['package/a/core',],),
+                  redPackages: [],
+                  jobFiles,
+                },).all,).toBe(false,);
+                continue;
+              }
+              if (id === 'oxlint-packages') {
+                expect(selectOxlintPackages({
+                  changed: rangeOf({ paths: [program,], },),
+                  graph,
+                  redPackages: [],
+                  jobFiles,
+                },).all,).toBe(true,);
+                expect(selectOxlintPackages({
+                  changed: rangeOf({ paths: [readOut,], },),
+                  graph,
+                  redPackages: [],
+                  jobFiles,
+                },).all,).toBe(false,);
+                continue;
+              }
+              /**
+               What can be tested or holds browser tests.
+               */
+              const testable = id === 'package-tests'
+                ? INPUTS.testablePackages
+                : {
+                  ...INPUTS.browserSuites,
+                  jobFiles: [],
+                };
+              /**
+               The shared patterns the check uses.
+               */
+              const sharedInputPatterns = id === 'package-tests'
+                ? undefined
+                : sharedPatternsWithJobFiles({
+                  patterns: ['package/monorepo-task/',],
+                  jobFiles,
+                },);
+              expect((await selectTestedPackages({
+                changed: rangeOf({ paths: [program,], },),
+                redPackages: [],
+                graph,
+                testable,
+                headCommit: HEAD,
+                textAt: async function noText() {
+                  return '';
+                },
+                ...(sharedInputPatterns === undefined ? {} : { sharedInputPatterns, }),
+              },)).all,).toBe(true,);
+              expect((await selectTestedPackages({
+                changed: rangeOf({ paths: [readOut,], },),
+                redPackages: [],
+                graph,
+                testable,
+                headCommit: HEAD,
+                textAt: async function noText() {
+                  return '';
+                },
+                ...(sharedInputPatterns === undefined ? {} : { sharedInputPatterns, }),
+              },)).all,).toBe(false,);
             }
           },
         },),
