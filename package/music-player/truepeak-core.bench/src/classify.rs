@@ -137,50 +137,172 @@ impl fmt::Display for FullScanRule {
 ///  and duration.
 ///  Why:
 ///  a feature only helps if the two groups separate on it.
+/// What:
+///     `fn percentile(values: &mut Vec<f64>, fraction: f64) -> f64` sorts the
+///     values ascending and returns the element at the fractional position.
+/// Why:
+///     The feature report prints min,
+///  median and max from one shared sort
+///     instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function percentile(values: number[], fraction: number): number {
+///   values.sort((a, b) => a - b);
+///   return values[Math.trunc((values.length - 1) * fraction)];
+/// }
+/// ```
+fn percentile(
+    values: &mut Vec<f64>,
+    fraction: f64,
+) -> f64 {
+    // What:     `.sort_by(f64::total_cmp)` orders the floats with the named total
+    //           comparator; no closure captures a variable here.
+    // Why:      Percentile indexes need ascending order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // values.sort((a, b) => a - b);
+    // ```
+    values.sort_by(f64::total_cmp);
+    // What:     `as usize` truncates the fractional index down to a slice index.
+    // Why:      The report asks for a position in the sorted list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const index = Math.trunc((values.length - 1) * fraction);
+    // ```
+    let index = ((values.len() as f64 - 1.0) * fraction) as usize;
+    // What:     `values[index]` reads the selected element; `return` hands it back.
+    // Why:      The caller formats the percentile.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return values[index];
+    // ```
+    return values[index];
+}
+
+/// What:
+///     `fn report_group(label: &str, group: &[&LongFeatures])` prints one
+///     feature-distribution line for a group of long tracks.
+/// Why:
+///     `diagnose` calls this named function for violators and non-violators
+///     instead of a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportGroup(label: string, group: LongFeatures[]): void {
+///   if (group.length === 0) { console.log(`${label}: none`); return; }
+///   const maxes = group.map((f) => f.sampledMaxDb);
+///   const reads = group.map((f) => f.underReadDb);
+///   const durs = group.map((f) => f.durationSecs);
+///   console.log(...);
+/// }
+/// ```
+fn report_group(
+    label: &str,
+    group: &[&LongFeatures],
+) {
+    if group.is_empty() {
+        println!("  {label}: none");
+        return;
+    }
+    // What:     `Vec::with_capacity(group.len())` reserves one float per feature;
+    //           its siblings are `&[f64]` (borrowed) and `[f64; N]` (fixed length).
+    // Why:      Each list is sorted by `percentile` to print min, median and max.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const maxes: number[] = [];
+    // const reads: number[] = [];
+    // const durs: number[] = [];
+    // ```
+    let mut maxes: Vec<f64> = Vec::with_capacity(group.len());
+    let mut reads: Vec<f64> = Vec::with_capacity(group.len());
+    let mut durs: Vec<f64> = Vec::with_capacity(group.len());
+    // What:     `for feature in group` borrows each feature reference in the group.
+    // Why:      Collect the three feature columns without mapping closures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const feature of group) {
+    //   maxes.push(feature.sampledMaxDb);
+    //   reads.push(feature.underReadDb);
+    //   durs.push(feature.durationSecs);
+    // }
+    // ```
+    for feature in group {
+        maxes.push(feature.sampled_max_db);
+        reads.push(feature.under_read_db);
+        durs.push(feature.duration_secs);
+    }
+    println!(
+        "  {label}: n={} | sampled_max_db [{:.2} {:.2} {:.2}] under_read_db [{:.2} {:.2} {:.2}] dur [{:.0} {:.0} {:.0}]",
+        group.len(),
+        percentile(&mut maxes, 0.0),
+        percentile(&mut maxes, 0.5),
+        percentile(&mut maxes, 1.0),
+        percentile(&mut reads, 0.0),
+        percentile(&mut reads, 0.5),
+        percentile(&mut reads, 1.0),
+        percentile(&mut durs, 0.0),
+        percentile(&mut durs, 0.5),
+        percentile(&mut durs, 1.0),
+    );
+}
+
+/// Print,
+///  for a candidate,
+///  how violators and non-violators distribute across the probe features,
+///  so the classifier can be designed from evidence rather than guessed.
+///
+/// What:
+///  separates long tracks by the harness violator label and prints min/median/max of the loudest-window level,
+///  the under-read against the true peak,
+///  and duration.
+///  Why:
+///  a feature only helps if the two groups separate on it.
 pub fn diagnose(
     tracks: &[Track],
     candidate: Candidate,
 ) {
     let policy: Policy = default_policy();
     let features = long_features(tracks, candidate, &policy);
-    let report = |label: &str, group: Vec<&LongFeatures>| {
-        if group.is_empty() {
-            println!("  {label}: none");
-            return;
-        }
-        let pct = |values: &mut Vec<f64>, fraction: f64| {
-            values.sort_by(f64::total_cmp);
-            return values[((values.len() as f64 - 1.0) * fraction) as usize];
-        };
-        let mut maxes: Vec<f64> = group.iter().map(|f| return f.sampled_max_db).collect();
-        let mut reads: Vec<f64> = group.iter().map(|f| return f.under_read_db).collect();
-        let mut durs: Vec<f64> = group.iter().map(|f| return f.duration_secs).collect();
-        println!(
-            "  {label}: n={} | sampled_max_db [{:.2} {:.2} {:.2}] under_read_db [{:.2} {:.2} {:.2}] dur [{:.0} {:.0} {:.0}]",
-            group.len(),
-            pct(&mut maxes, 0.0),
-            pct(&mut maxes, 0.5),
-            pct(&mut maxes, 1.0),
-            pct(&mut reads, 0.0),
-            pct(&mut reads, 0.5),
-            pct(&mut reads, 1.0),
-            pct(&mut durs, 0.0),
-            pct(&mut durs, 0.5),
-            pct(&mut durs, 1.0),
-        );
-    };
     println!(
         "feature distributions [min median max] at margin {:.3}dB:",
         candidate.probe_margin_db
     );
-    report(
-        "violators    ",
-        features.iter().filter(|f| return f.is_violator).collect(),
-    );
-    report(
-        "non-violators",
-        features.iter().filter(|f| return !f.is_violator).collect(),
-    );
+    // What:     `Vec::new()` creates empty owned lists of borrowed `LongFeatures`;
+    //           the lists keep corpus order.
+    // Why:      Split the features into the two label groups without filtering
+    //           closures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const violators: LongFeatures[] = [];
+    // const nonViolators: LongFeatures[] = [];
+    // ```
+    let mut violators: Vec<&LongFeatures> = Vec::new();
+    let mut non_violators: Vec<&LongFeatures> = Vec::new();
+    // What:     `for feature in &features` borrows each feature in order.
+    // Why:      Route each feature into its violator or non-violator group.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const feature of features) {
+    //   (feature.isViolator ? violators : nonViolators).push(feature);
+    // }
+    // ```
+    for feature in &features {
+        if feature.is_violator {
+            violators.push(feature);
+        } else {
+            non_violators.push(feature);
+        }
+    }
+    report_group("violators    ", &violators);
+    report_group("non-violators", &non_violators);
 }
 
 /// Extract probe features and the violator label for every long track.
@@ -190,32 +312,71 @@ fn long_features(
     policy: &Policy,
 ) -> Vec<LongFeatures> {
     let threshold = candidate.window_count as f64 * candidate.window_seconds;
-    return tracks
-        .iter()
-        .filter(|track| return track.duration_secs > threshold)
-        .map(|track| {
-            let windows = sampled_windows(track, candidate);
-            let sampled_max = windows
-                .iter()
-                .fold(0.0_f64, |peak, &window| return peak.max(window));
-            let estimated = probe_estimated_peak(sampled_max, candidate.probe_margin_db);
-            let probe = (policy.ceiling_dbtp - peak_dbtp_or_silence(estimated)).min(0.0);
-            let exact =
-                (policy.ceiling_dbtp - peak_dbtp_or_silence(f64::from(track.full_peak))).min(0.0);
-            let error = probe - exact;
-            let full_db = finite_peak_dbtp(f64::from(track.full_peak));
-            let sampled_db = finite_peak_dbtp(sampled_max);
-            return LongFeatures {
-                path: track.path.clone(),
-                windows,
-                sampled_max_db: sampled_db,
-                under_read_db: full_db - sampled_db,
-                duration_secs: track.duration_secs,
-                error_db: error,
-                is_violator: error > policy.max_too_loud_db || error < policy.max_too_quiet_db,
-            };
-        })
-        .collect();
+    // What:     `Vec::new()` creates an empty owned list of `LongFeatures` rows
+    //           (TS `LongFeatures[]`).
+    // Why:      The loop below fills one row per long track in corpus order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const features: LongFeatures[] = [];
+    // ```
+    let mut features: Vec<LongFeatures> = Vec::new();
+    // What:     `for track in tracks` borrows each corpus track.
+    // Why:      Short tracks skip; long tracks get features and labels.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const track of tracks) {
+    // ```
+    for track in tracks {
+        if track.duration_secs <= threshold {
+            continue;
+        }
+        let windows = sampled_windows(track, candidate);
+        // What:     `let mut sampled_max = 0.0_f64` starts the loudest-window scan;
+        //           `f64` matches the window peaks' type.
+        // Why:      Take the maximum window peak without a fold closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let sampledMax = 0;
+        // ```
+        let mut sampled_max = 0.0_f64;
+        // What:     `for &window in &windows` copies each window peak out of the list.
+        // Why:      The loudest window drives the probe estimate.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const window of windows) sampledMax = Math.max(sampledMax, window);
+        // ```
+        for &window in &windows {
+            sampled_max = sampled_max.max(window);
+        }
+        let estimated = probe_estimated_peak(sampled_max, candidate.probe_margin_db);
+        let probe = (policy.ceiling_dbtp - peak_dbtp_or_silence(estimated)).min(0.0);
+        let exact =
+            (policy.ceiling_dbtp - peak_dbtp_or_silence(f64::from(track.full_peak))).min(0.0);
+        let error = probe - exact;
+        let full_db = finite_peak_dbtp(f64::from(track.full_peak));
+        let sampled_db = finite_peak_dbtp(sampled_max);
+        features.push(LongFeatures {
+            path: track.path.clone(),
+            windows,
+            sampled_max_db: sampled_db,
+            under_read_db: full_db - sampled_db,
+            duration_secs: track.duration_secs,
+            error_db: error,
+            is_violator: error > policy.max_too_loud_db || error < policy.max_too_quiet_db,
+        });
+    }
+    // What:     `return features` hands the caller the collected feature rows.
+    // Why:      The diagnostic, rule fit and dump all read them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return features;
+    // ```
+    return features;
 }
 
 /// One row of the per-track feature dump,
@@ -260,21 +421,44 @@ pub fn write_long_features(
     let policy: Policy = default_policy();
     let features = long_features(tracks, candidate, &policy);
     // The parent of a bare file name is empty, and means the working directory itself.
-    let directory = out_path
-        .parent()
-        .filter(|parent| return !parent.as_os_str().is_empty());
-    if let Some(parent) = directory {
-        std::fs::create_dir_all(parent).with_context(|| {
-            return format!(
+    // What:     `out_path.parent()` borrows the parent directory as an Option of
+    //           `&Path`; `Some` means the path has a parent component.
+    // Why:      A dump path with no parent needs no directory creation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parent = path.dirname(outPath);
+    // ```
+    let parent = out_path.parent();
+    // What:     `if let Some(parent) = parent` binds the present parent; the nested
+    //           check skips the empty string of a bare file name.
+    // Why:      Create only a real parent directory, with the same error wording
+    //           as the removed closure form.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parent !== undefined && parent !== '') createDir(parent, `create the feature dump directory ${parent} for ${outPath}`);
+    // ```
+    if let Some(parent) = parent {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).context(format!(
                 "create the feature dump directory {} for {}",
                 parent.display(),
                 out_path.display(),
-            );
-        })?;
+            ))?;
+        }
     }
     let mut writer = BufWriter::new(
+        // What:     `.context(format!(...))?` attaches the open-error message without a
+        //           closure and propagates failure.
+        // Why:      A failed dump open must name its path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // File.create(outPath, `open the feature dump ${outPath}`)
+        // ```
         File::create(out_path)
-            .with_context(|| return format!("open the feature dump {}", out_path.display()))?,
+            .context(format!("open the feature dump {}", out_path.display()))?,
     );
     for feature in &features {
         assert!(
@@ -297,9 +481,17 @@ pub fn write_long_features(
         writer.write_all(b"\n")?;
     }
     // An unflushed buffer would drop rows at exit without an error.
+    // What:     `.context(format!(...))?` attaches the flush-error message without a
+    //           closure and propagates failure.
+    // Why:      A failed flush must name its path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writer.flush(`flush the feature dump ${outPath}`);
+    // ```
     writer
         .flush()
-        .with_context(|| return format!("flush the feature dump {}", out_path.display()))?;
+        .context(format!("flush the feature dump {}", out_path.display()))?;
     return Ok(());
 }
 
@@ -322,41 +514,138 @@ pub fn fit_full_scan_rule(
 ) -> FullScanRule {
     let policy: Policy = default_policy();
     let features = long_features(tracks, candidate, &policy);
-    let violators: Vec<&LongFeatures> = features.iter().filter(|f| return f.is_violator).collect();
+    // What:     `Vec::new()` creates an empty owned list of borrowed `LongFeatures`
+    //           rows flagged as violators.
+    // Why:      The rule fits its cutoff from the violator set.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const violators: LongFeatures[] = [];
+    // ```
+    let mut violators: Vec<&LongFeatures> = Vec::new();
+    // What:     `for feature in &features` borrows each feature row.
+    // Why:      Collect the violator references in corpus order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const feature of features) if (feature.isViolator) violators.push(feature);
+    // ```
+    for feature in &features {
+        if feature.is_violator {
+            violators.push(feature);
+        }
+    }
 
     // Cutoff = the quietest violator's loudest window; routing at or above it catches all.
-    let cutoff_db = violators
-        .iter()
-        .map(|violator| return violator.sampled_max_db)
-        .fold(f64::INFINITY, f64::min);
+    // What:     `let mut cutoff_db = f64::INFINITY` starts the running minimum at
+    //           positive infinity; `f64` matches the dB feature fields.
+    // Why:      A plain loop takes the quietest violator's window level.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let cutoffDb = Infinity;
+    // ```
+    let mut cutoff_db = f64::INFINITY;
+    // What:     `for violator in &violators` borrows each violator reference.
+    // Why:      Track the smallest loudest-window level across violators.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const violator of violators) cutoffDb = Math.min(cutoffDb, violator.sampledMaxDb);
+    // ```
+    for violator in &violators {
+        cutoff_db = cutoff_db.min(violator.sampled_max_db);
+    }
 
-    let routed = features
-        .iter()
-        .filter(|feature| return feature.sampled_max_db >= cutoff_db)
-        .count();
+    // What:     `let mut routed = 0usize` counts the long tracks the rule sends to
+    //           a full scan.
+    // Why:      The report names how many long tracks are over the cutoff.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let routed = 0;
+    // ```
+    let mut routed = 0usize;
+    // What:     `for feature in &features` walks every long track.
+    // Why:      Count those at or above the cutoff without a filter closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const feature of features) if (feature.sampledMaxDb >= cutoffDb) routed++;
+    // ```
+    for feature in &features {
+        if feature.sampled_max_db >= cutoff_db {
+            routed += 1;
+        }
+    }
 
     let threshold = candidate.window_count as f64 * candidate.window_seconds;
-    let short_secs: f64 = tracks
-        .iter()
-        .filter(|track| return track.duration_secs <= threshold)
-        .map(|track| return track.duration_secs)
-        .sum();
+    // What:     `let mut short_secs = 0.0` accumulates short-track durations.
+    // Why:      A loop replaces the filter-map-sum chain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let shortSecs = 0;
+    // ```
+    let mut short_secs: f64 = 0.0;
+    // What:     `for track in tracks` borrows each corpus track in order.
+    // Why:      Short tracks pay their exact length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const track of tracks) if (track.durationSecs <= threshold) shortSecs += track.durationSecs;
+    // ```
+    for track in tracks {
+        if track.duration_secs <= threshold {
+            short_secs += track.duration_secs;
+        }
+    }
     // Long tracks pay the probe, plus a full scan when the rule routes them.
-    let long_secs: f64 = features
-        .iter()
-        .map(|feature| {
-            if feature.sampled_max_db >= cutoff_db {
-                return threshold + feature.duration_secs;
-            } else {
-                return threshold;
-            }
-        })
-        .sum();
-    let worst_quiet_db = features
-        .iter()
-        .filter(|feature| return feature.sampled_max_db < cutoff_db)
-        .map(|feature| return feature.error_db)
-        .fold(0.0_f64, f64::min);
+    // What:     `let mut long_secs = 0.0` accumulates long-track decoded seconds.
+    // Why:      Each long track pays the probe and, if routed, its full length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let longSecs = 0;
+    // ```
+    let mut long_secs: f64 = 0.0;
+    // What:     `for feature in &features` walks every long-track feature.
+    // Why:      Sum the amended long-track cost without a mapping closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const feature of features) {
+    //   longSecs += feature.sampledMaxDb >= cutoffDb ? threshold + feature.durationSecs : threshold;
+    // }
+    // ```
+    for feature in &features {
+        if feature.sampled_max_db >= cutoff_db {
+            long_secs += threshold + feature.duration_secs;
+        } else {
+            long_secs += threshold;
+        }
+    }
+    // What:     `let mut worst_quiet_db = 0.0` starts the minimum error among
+    //           probe-trusted long tracks.
+    // Why:      A loop replaces the filter-map-min chain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let worstQuietDb = 0;
+    // ```
+    let mut worst_quiet_db = 0.0_f64;
+    // What:     `for feature in &features` walks every long-track feature.
+    // Why:      Keep the smallest error below the routing cutoff.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const feature of features) if (feature.sampledMaxDb < cutoffDb) worstQuietDb = Math.min(worstQuietDb, feature.errorDb);
+    // ```
+    for feature in &features {
+        if feature.sampled_max_db < cutoff_db {
+            worst_quiet_db = worst_quiet_db.min(feature.error_db);
+        }
+    }
 
     return FullScanRule {
         cutoff_db,
