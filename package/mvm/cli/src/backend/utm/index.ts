@@ -112,10 +112,12 @@ export {
   windowsGuestExec,
   windowsGuestPullFile,
   windowsGuestPushFile,
+} from './windows-guest-ssh-commands.ts';
+export {
   windowsPowerShellEncoded,
   windowsPowerShellQuoted,
   windowsPowerShellScriptFromWords,
-} from './windows-guest-ssh-commands.ts';
+} from './windows-guest-ssh-script.ts';
 export {
   macGuestSshArgs,
   runMacGuestSsh,
@@ -133,12 +135,14 @@ export {
   createMacMachine,
   createMacosMachine,
   createWindowsMachine,
+  macosAttemptFolder,
+} from './utm-mac-machine.ts';
+export {
   MACOS_MAX_MEMORY_GIB,
   MACOS_MAX_VCPUS,
   macMachineSize,
-  macosAttemptFolder,
   macosMachineSize,
-} from './utm-mac-machine.ts';
+} from './mac-guest-size.ts';
 export {
   isMacStarterNote,
   isMacosNote,

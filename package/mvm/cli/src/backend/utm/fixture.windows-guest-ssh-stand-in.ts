@@ -134,7 +134,13 @@ else {
    never taken for the command's status.
    */
   const tryStart = script.indexOf('try {\n',);
+  /**
+   Where the try body ends before the exit status check.
+   */
   const tryEnd = script.indexOf('\nif ($null -ne $LASTEXITCODE)', tryStart + 6,);
+  /**
+   Command body inside the script's try block.
+   */
   const tryBody = ((tryStart === -1) || (tryEnd === -1))
     ? ''
     : script.slice(tryStart + 6, tryEnd,);
@@ -150,6 +156,9 @@ else {
       return line.startsWith('exit ',);
     },);
   if (exitLine !== undefined) {
+    /**
+     Digits after the exit word.
+     */
     const exitDigits = exitLine.slice(5,)
       .trim();
     if ((exitDigits.length > 0) && Array.from(exitDigits,)

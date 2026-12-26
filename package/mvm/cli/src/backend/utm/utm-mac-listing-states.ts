@@ -17,11 +17,11 @@ import {
 } from '../hosts/index.ts';
 import { readMacStarterProcess, } from './mac-starter-process.ts';
 import { isMacStarterNote, } from './mac-guest-note-kind.ts';
+import { endMacMachine, } from './utm-mac-end.ts';
 import {
-  endMacMachine,
   folderStands,
   recordedProcessAlive,
-} from './utm-mac-end.ts';
+} from './mac-recorded-process.ts';
 import { utmList, } from './utm-list.ts';
 
 //region Listing states
