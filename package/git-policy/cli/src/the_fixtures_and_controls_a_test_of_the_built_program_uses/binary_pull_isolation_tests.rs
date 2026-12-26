@@ -759,7 +759,8 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
             && pull_said.contains("saved on refs/cli-git/kept/"),
         "the pull names the held commit and saves its merge: {pull_said}"
     );
-    let mut status_command: std::process::Command = wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let mut status_command: std::process::Command =
+        wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     status_command.env("MONOCHROMATIC_VERBOSE", "true");
     let status: Observed = observe(&mut status_command, b"");
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
@@ -783,7 +784,8 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
         )
         .trim(),
         "1",
-        "the pull merge landed too: {subjects} (status said: {status_said})"
+        "the pull merge landed too: {subjects} (status said: {status_said})\n{}",
+        evidence(&fixture, repo.as_path())
     );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["show", "HEAD:f.txt"]).trim(),
@@ -810,7 +812,11 @@ fn evidence(
         let mut names: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
         names.sort();
         for path in names {
-            out.push_str(&format!("{}: {}\n", path.display(), std::fs::read_to_string(path.as_path()).unwrap_or_default()));
+            out.push_str(&format!(
+                "{}: {}\n",
+                path.display(),
+                std::fs::read_to_string(path.as_path()).unwrap_or_default()
+            ));
         }
     }
     out.push_str("\n-- service journal --\n");
@@ -818,9 +824,17 @@ fn evidence(
         let mut names: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
         names.sort();
         for path in names {
-            let name: String = path.file_name().and_then(|name| return name.to_str()).unwrap_or("").to_owned();
+            let name: String = path
+                .file_name()
+                .and_then(|name| return name.to_str())
+                .unwrap_or("")
+                .to_owned();
             if name.ends_with(".open") || name.ends_with(".indexed") {
-                out.push_str(&format!("{}: {}\n", path.display(), std::fs::read_to_string(path.as_path()).unwrap_or_default()));
+                out.push_str(&format!(
+                    "{}: {}\n",
+                    path.display(),
+                    std::fs::read_to_string(path.as_path()).unwrap_or_default()
+                ));
             }
         }
     }
@@ -835,7 +849,11 @@ fn evidence(
     out.push_str("\n-- service log --\n");
     out.push_str(&std::fs::read_to_string(fixture.root.join("service.log")).unwrap_or_default());
     out.push_str("\n-- history --\n");
-    out.push_str(&git_text(fixture, repo, &["log", "--all", "--oneline", "--decorate", "-12"]));
+    out.push_str(&git_text(
+        fixture,
+        repo,
+        &["log", "--all", "--oneline", "--decorate", "-12"],
+    ));
     out.push_str("\n-- reflog --\n");
     out.push_str(&git_text(fixture, repo, &["reflog", "-12"]));
     return out;
