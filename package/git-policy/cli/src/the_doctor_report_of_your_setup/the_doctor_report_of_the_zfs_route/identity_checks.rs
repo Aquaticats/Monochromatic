@@ -385,12 +385,6 @@ pub(super) fn recorded_slot_explanation(
                 ),
             ));
         }
-        if records_left.swept_cut_off_adds.contains(&slot.slot) {
-            return Some(pass(format!(
-                "{SWEPT_CUT_OFF_ADD_SAYS}, so its records were swept (`{}.swept` stands). Keep the record. Nothing needs doing.",
-                slot.slot
-            )));
-        }
         if records_left.finished_removals.contains(&slot.slot) {
             return Some(finding(
                 walk.component.clone(),

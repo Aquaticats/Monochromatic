@@ -243,13 +243,6 @@ fn read_name(
         slots.retired.insert(String::from(slot));
         return;
     }
-    // A swept cut-off add's mark needs no registration either, and tells doctor why its folder is gone.
-    if let Some(slot) = name.strip_suffix(SWEPT_CUT_OFF_ADD_SUFFIX)
-        && slot_name_refusal(slot).is_none()
-    {
-        slots.swept_cut_off_adds.insert(String::from(slot));
-        return;
-    }
     let (slot, is_binding) = if let Some(record) = record_name_of(name) {
         (record.slot, matches!(record.kind, RecordKind::Binding))
     } else if let Some(owner) = add_record_slot(name) {
