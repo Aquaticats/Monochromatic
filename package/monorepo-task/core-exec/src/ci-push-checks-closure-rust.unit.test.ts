@@ -1226,7 +1226,7 @@ await describe({
               },
               run: async function answer(request,) {
                 if (request.file === 'cargo') {
-                  fetched.push((request.args[3,] ?? '').replace('/Cargo.toml', '',),);
+                  fetched.push((request.args[3] ?? '').replace('/Cargo.toml', '',),);
                   return CLEAN_ANSWER;
                 }
                 linted.push(request.args.at(-1,) ?? '',);
