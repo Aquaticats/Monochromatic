@@ -148,6 +148,7 @@ pub fn publish_capture(
         capture_staging_name(slot).as_str(),
         capture_name(slot).as_str(),
         bytes.as_slice(),
+        true,
     );
 }
 
@@ -216,6 +217,7 @@ pub fn publish_marker(
         marker_staging_name(slot).as_str(),
         marker_name(slot).as_str(),
         bytes.as_slice(),
+        false,
     );
 }
 
@@ -250,6 +252,7 @@ pub(crate) fn publish_waiver_marker(
         marker_staging_name(slot).as_str(),
         marker_name(slot).as_str(),
         bytes.as_slice(),
+        false,
     );
 }
 
@@ -391,6 +394,7 @@ fn publish_once(
     staging: &str,
     name: &str,
     bytes: &[u8],
+    stop_half_written: bool,
 ) -> std::io::Result<()> {
     use std::io::Write as _;
     let staging_path: PathBuf = home_path(home, staging)?;
@@ -400,6 +404,19 @@ fn publish_once(
         .create_new(true)
         .mode(RECORD_MODE)
         .open(staging_path.as_path())?;
+    let stop_half: bool = stop_half_written
+        && crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
+            crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::STOP_AFTER_VARIABLE,
+        )
+        .as_deref()
+            == Some("capture-half-written");
+    if stop_half {
+        let half: usize = bytes.len() / 2;
+        file.write_all(&bytes[..half])?;
+        file.sync_all()?;
+        // SAFETY: the call sends this process a signal and touches nothing else.
+        unsafe { libc::raise(libc::SIGKILL) };
+    }
     file.write_all(bytes)?;
     file.sync_all()?;
     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_owned_removal::link_open_file_at(&file, home, OsStr::new(name))?;

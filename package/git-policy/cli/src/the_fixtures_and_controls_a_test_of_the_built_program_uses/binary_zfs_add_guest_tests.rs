@@ -165,8 +165,7 @@ impl Drop for RootHalfWithoutTheRequest {
 /// The kernel's mount number of the mount standing at `path`,
 /// or zero.
 fn mount_id_at(path: &Path) -> u64 {
-    let table: String =
-        std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
+    let table: String = std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
     let wanted: String = path.display().to_string();
     for line in table.lines() {
         if line.split(' ').nth(4) == Some(wanted.as_str()) {
@@ -1094,7 +1093,8 @@ impl Fixture {
     /// const old = fixture.root_half_without_the_request(); // restores on drop
     /// ```
     fn root_half_without_the_request(&self) -> RootHalfWithoutTheRequest {
-        let link: PathBuf = PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
+        let link: PathBuf =
+            PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
         std::fs::write(
             link.as_path(),
@@ -1520,8 +1520,11 @@ impl Fixture {
                     .expect("the mounts folder's mode");
                 let _made: std::io::Result<()> = std::fs::remove_dir_all(nonce_folder.as_path());
                 std::fs::create_dir_all(nonce_folder.as_path()).expect("the private folder");
-                std::fs::set_permissions(nonce_folder.as_path(), std::fs::Permissions::from_mode(0o700))
-                    .expect("the private folder's mode");
+                std::fs::set_permissions(
+                    nonce_folder.as_path(),
+                    std::fs::Permissions::from_mode(0o700),
+                )
+                .expect("the private folder's mode");
                 std::fs::create_dir(private.as_path()).expect("the snapshot mount point");
                 std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o700))
                     .expect("the mount point's mode");
@@ -1542,8 +1545,8 @@ impl Fixture {
                     private.display(),
                     String::from_utf8_lossy(mounted.stderr.as_slice())
                 );
-                let facts: std::fs::Metadata = std::fs::metadata(private.as_path())
-                    .expect("the private mount's metadata");
+                let facts: std::fs::Metadata =
+                    std::fs::metadata(private.as_path()).expect("the private mount's metadata");
                 let mount_id: u64 = mount_id_at(private.as_path());
                 let receipt: CloneMountReceipt = CloneMountReceipt {
                     dataset: clone_guid,
@@ -1668,8 +1671,9 @@ impl Fixture {
             let _removed: std::io::Result<()> = std::fs::remove_dir_all(point);
         }
         if !clone_guid.is_empty() {
-            let _gone: std::io::Result<()> =
-                std::fs::remove_file(Path::new(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER).join(clone_guid.as_str()));
+            let _gone: std::io::Result<()> = std::fs::remove_file(
+                Path::new(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER).join(clone_guid.as_str()),
+            );
         }
         if self.mounted_at(slot.as_path()) {
             // What: the cleanup's own `umount`, built as the command the bounded wait takes.
@@ -6948,7 +6952,10 @@ impl Fixture {
     /// Why:
     ///  The hold is after the snapshot and the snapshot's mount and before the proof,
     ///  which is the window the new order closes.
-    fn make_the_live_change(&self, change: LiveChange) {
+    fn make_the_live_change(
+        &self,
+        change: LiveChange,
+    ) {
         let path: PathBuf = self.root.join(SNAPSHOT_FACTS_FILE);
         match change {
             LiveChange::Commit => {
@@ -6995,7 +7002,10 @@ impl Fixture {
     /// Why:
     ///  The brief asks which step times name the new steps,
     ///  and the last line naming this slot is this add's own.
-    fn timing_record_line(&self, slot: &str) -> String {
+    fn timing_record_line(
+        &self,
+        slot: &str,
+    ) -> String {
         let path: PathBuf = self
             .common()
             .join("monochromatic-git-policy-cli-worktree-add-timing.jsonl");
@@ -7011,11 +7021,17 @@ impl Fixture {
     /// One add held between its snapshot and its proof,
     /// one live change made in the window,
     /// and the worktree the add makes from the snapshot's facts.
-    fn one_snapshot_facts_arm(&self, change: LiveChange) {
+    fn one_snapshot_facts_arm(
+        &self,
+        change: LiveChange,
+    ) {
         let name: String = format!("snapshot-facts-{}", change.word());
         let _restore = self.shared_restore(Some(name.as_str()));
         self.prepare_the_real_handler();
-        let release: PathBuf = PathBuf::from(format!("/root/zfs-snapshot-facts-{}-release", change.word()));
+        let release: PathBuf = PathBuf::from(format!(
+            "/root/zfs-snapshot-facts-{}-release",
+            change.word()
+        ));
         let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
         let _stale_waiting: std::io::Result<()> =
             std::fs::remove_file(release.with_extension("waiting"));
@@ -7137,3 +7153,8 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 /// The root half's origin snapshot mount arm runs inside the add suite.
 #[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]
 mod origin_snapshot_mount;
+
+/// The old root halves,
+/// the given-up attempt's own objects and the new order's kills run inside the add suite.
+#[path = "binary_zfs_add_old_roots_and_kills_guest_tests.rs"]
+mod old_roots_and_kills;

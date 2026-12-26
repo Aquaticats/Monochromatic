@@ -283,6 +283,7 @@ fn ask_for_the_mount(
             record.clone_dataset
         )));
     }
+    steps.stops.after("origin-snapshot-mount-request");
     let receipt: CloneMountReceipt = match wait_for_the_receipt(
         clone_guid,
         record.nonce.as_str(),
@@ -332,6 +333,7 @@ fn ask_for_the_mount(
             root.display()
         )));
     }
+    steps.stops.after("origin-snapshot-mounted");
     return Ok(MountAskEnd::Mounted(root));
 }
 

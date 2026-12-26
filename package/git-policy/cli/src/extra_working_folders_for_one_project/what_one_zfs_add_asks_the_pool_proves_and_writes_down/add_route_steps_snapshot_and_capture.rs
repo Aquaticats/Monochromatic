@@ -195,6 +195,7 @@ fn snapshot_and_inventory(
         record.phase = Phase::Snapshotted;
     }
     write_the_record(steps, record)?;
+    steps.stops.after("snapshot");
     steps.stops.after("origin-inventory");
     return Ok(());
 }
