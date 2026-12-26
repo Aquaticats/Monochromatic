@@ -16,6 +16,7 @@ import {
   PageRequestedOutsideBuiltFilesError,
 } from './block-requests-outside-a-built-page.ts';
 import { closeAResourceAtScopeEnd, } from './close-a-resource-at-scope-end.ts';
+import type { RequestPrefixServedFromFolder, } from './serve-page-requests-from-folders.ts';
 import { waitForAPageToDraw, } from './wait-for-a-page-to-draw.ts';
 
 //region Constants
@@ -98,9 +99,13 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
 
  @param allowedFolders - folders whose built files the turn may read
 
+ @param allowedOrigins - origins of loopback servers the turn may request
+
  @param answerFirstUse - for the built page, fills the first use and waits for its right answer; absent for the control
 
  @param what - what was timed, in the words the error uses
+
+ @param servedFolders - remote URL prefixes whose requests a local folder answers instead of the network
 
  @returns milliseconds of page processor time the turn took
 
@@ -108,21 +113,25 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
 
  @example
  ```ts
- const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, answerFirstUse, what, },);
+ const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, allowedOrigins, answerFirstUse, what, servedFolders, },);
  ```
  */
 export async function pageTurnMs({
   browser,
   targetUrl,
   allowedFolders,
+  allowedOrigins = [],
   answerFirstUse,
   what,
+  servedFolders,
 }: {
   readonly browser: Browser;
   readonly targetUrl: string;
   readonly allowedFolders: readonly string[];
+  readonly allowedOrigins?: readonly string[];
   readonly answerFirstUse?: (page: Page,) => Promise<void>;
   readonly what: string;
+  readonly servedFolders: readonly RequestPrefixServedFromFolder[];
 },): Promise<number> {
   /**
    Context of this turn, fresh so no cache from an earlier turn hides work.
@@ -148,7 +157,9 @@ export async function pageTurnMs({
     context,
     page,
     allowedFolders,
+    allowedOrigins,
     urlsRequestedElsewhere,
+    servedFolders,
   },);
   /**
    CDP session of this page, carrying Chromium's own performance counters.

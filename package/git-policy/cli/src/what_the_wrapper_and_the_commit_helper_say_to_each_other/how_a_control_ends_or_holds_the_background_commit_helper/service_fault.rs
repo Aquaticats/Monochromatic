@@ -343,6 +343,83 @@ pub fn queued(id: &str) {
     }
 }
 
+/// How many holding tasks the switch puts on the shared runtime:
+/// the most workers a service's runtime has (`SERVICE_WORKER_CAP`,
+/// `service_main.rs`).
+const HELD_WORKERS: usize = 4;
+
+/// Environment variable holding,
+/// in milliseconds,
+/// how long the workers of the service's shared runtime are held
+/// from the moment a commit request is queued.
+pub const HELD_WORKERS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_HELD_WORKERS_MS";
+
+/// What:
+///  Holds the calling thread for `milliseconds`.
+///  `u64` (not `u32` or `i64`) is what `Duration::from_millis` takes.
+/// Why:
+///  A step that waits on a disk holds its thread in the same way,
+///  and this is the whole of what a control needs of one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+/// ```
+fn hold_this_thread(milliseconds: u64) {
+    std::thread::sleep(std::time::Duration::from_millis(milliseconds));
+}
+
+/// What:
+///  Puts one holding task per worker on the service's shared runtime,
+///  when the variable arms it.
+/// Why:
+///  It stands for disk work that holds every worker of that runtime,
+///  which is the state of issue 7306:
+///  a control then reads whether the commit is still waited for and lands.
+///  A release build never reads the variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const worker of workers) worker.postMessage({ holdFor: milliseconds });
+/// ```
+pub(crate) fn hold_the_workers() {
+    // What: `let Some(text) = ... else { return; }` takes the variable's text out of the `Option` and ends the call
+    //       when it is not set.
+    // Why:  Every run but the control's ends here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (text === undefined) return;
+    // ```
+    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(HELD_WORKERS_VARIABLE) else {
+        return;
+    };
+    // What: `text.parse::<u64>()` reads the text as a whole number; `let Ok(..) else` ends on any other text.
+    // Why:  A value that is not a number holds nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!Number.isInteger(milliseconds)) return;
+    // ```
+    let Ok(milliseconds) = text.parse::<u64>() else {
+        return;
+    };
+    log(format!("test holds {HELD_WORKERS} workers for {milliseconds} ms").as_str());
+    // What: `for _ in 0..workers` runs the block once for each worker number below the bound; `async move` is the task that takes the number
+    //       with it, and `_started` keeps the handle without waiting for it.
+    // Why:  One task holds one worker, so as many tasks as workers hold them all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let i = 0; i < workers; i++) void holdOneWorker(milliseconds);
+    // ```
+    for _ in 0..HELD_WORKERS {
+        let _started = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
+            hold_this_thread(milliseconds);
+        });
+    }
+}
+
 /// Environment variable pinning the number the service counts its batches from,
 /// in place of the clock reading it starts from.
 pub const FIRST_BATCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH";

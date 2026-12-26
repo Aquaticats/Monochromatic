@@ -1,0 +1,8 @@
+{
+  "native/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_wait_until_the_child_ends.rs": {
+    "crate": "cli",
+    "folder": "the_account_companion_of_the_zfs_add",
+    "file": "companion_wait_until_the_child_ends",
+    "why": "It is the parent's wait for the companion's child, which ends when the child does and says that it still waits, so it stands with the companion it waits for."
+  }
+}

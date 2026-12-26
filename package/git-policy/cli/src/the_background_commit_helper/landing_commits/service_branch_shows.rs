@@ -266,6 +266,62 @@ pub async fn the_silent_service_after_a_prepare_awaiting(
 }
 
 /// What:
+///  The failure to print when an answer was lost and the command was told no commit to look for,
+///  because the service makes that commit itself.
+///  `&str` borrows the name of the commit the branch was at when this one was prepared,
+///  and `Option<ClientFailure>` is a failure that may be absent,
+///  TS's `ClientFailure | undefined`.
+/// Why:
+///  A branch that still ends at that commit holds no commit of this command's,
+///  which the command can read by itself instead of asking the person to run `git log`.
+///  A branch that has moved says nothing of this commit by that,
+///  so it stays the honest "not known".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tip = await git(['rev-parse', '--verify', '--quiet', reference]); const shows = tip === base ? 'notMade' : 'unread';
+/// ```
+pub(crate) fn the_silent_service_with_no_commit_to_look_for(
+    context: &GitContext,
+    cwd: &Path,
+    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    base: &str,
+) -> Option<ClientFailure> {
+    // What: The words of one Git question, an array of four owned texts of the operating system's kind (`OsString`, not
+    //       `String`, because a ref name need not be valid Unicode).
+    // Why:  `rev-parse --verify --quiet` prints the commit the ref is at and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = ['rev-parse', '--verify', '--quiet', reference];
+    // ```
+    let words: [std::ffi::OsString; 4] = [
+        std::ffi::OsString::from("rev-parse"),
+        std::ffi::OsString::from("--verify"),
+        std::ffi::OsString::from("--quiet"),
+        reference.as_os_str().to_os_string(),
+    ];
+    // What: `run_git` answers Git's output or an error; `match` with an `if` on its arm accepts only an exit of 0 whose
+    //       output, trimmed of the newline, is the base's name byte for byte.
+    // Why:  Only that shows that nothing was added to the branch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shows = asked.code === 0 && asked.stdout.trim() === base ? 'notMade' : 'unread';
+    // ```
+    let shows: WhatTheBranchShows = match run_git(
+        context,
+        &indexed_request(context, cwd, words.as_slice(), None, None),
+    ) {
+        Ok(output) if output.code == Some(0) && output.stdout.trim_ascii() == base.as_bytes() => {
+            WhatTheBranchShows::NotMade
+        }
+        Ok(_) | Err(_) => WhatTheBranchShows::Unread,
+    };
+    return the_silence_means(shows);
+}
+
+/// What:
 ///  What a silence means once the branch has been read.
 /// Why:
 ///   A commit the branch shows as made is a landed commit and not a failure:

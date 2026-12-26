@@ -218,7 +218,7 @@ pub(super) fn clean_up_the_compare_clone(
             };
             let answer: AddedCloneUnmount =
                 unmount_the_compare_clone(&the, run.cleanup, unmount.as_ref(), seams)?;
-            if answer == AddedCloneUnmount::HeldByAnotherNamespace {
+            if answer == AddedCloneUnmount::Held {
                 let _lines: Vec<String> =
                     run.cleanup.release_staging(run.common_dir, identity.guid);
                 remove_the_compare_clone_plan(run.common_dir, identity.guid)?;

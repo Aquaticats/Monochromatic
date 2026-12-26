@@ -43,61 +43,54 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T17:54-05:00.
-The green ones land one after another through the units `ci-landing-queue-1` and `ci-landing-queue-2`.
+as of 2026-12-25T19:55-05:00.
+Runs on GitHub and landings go through user units,
+`ci-gate-<name>` and `ci-landing-queue-<number>`,
+which outlive the session that started them;
+their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder of the session.
 
 Being worked on:
 
-- `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
-  growth tests for four lint plugins,
-  which found four rules that read the whole file again for every statement.
-  Three are mended;
-  `no-arrow-function` on nested arrows stays a known red.
-  They time Oxlint itself now,
-  and both old defects turn them red;
-  Green (run 51854873281),
-  and in the queue of landings.
-- `fix/oxlint-plugin-prefer-readonly-parameter-type-the-lint-of-a-library-call-ends`:
-  the lint that hung for 28 minutes on `oxlint-plugin/test-support`.
-  Our own rule `prefer-readonly-parameter-type` searched the code of a called library again for every call it followed.
-  It reads that code once now:
-  the file that did not end in 35 seconds takes 42 with an empty cache and about one after that.
-  A test of its growth turned red with the old searches put back.
-  Green (run 51858461109),
-  and lands after the growth tests it builds on.
-  Any lint of a package is still ended after 300 seconds.
-- `perf/push-checks-the-plan-is-a-job-of-its-own`:
-  the plan of the push checks as a job of its own,
-  so that the heavy jobs do not wait for the quick checks.
-  It waits for three findings of style in `daily-update-effects.ts` and its test,
-  which the session of issue 6449 mends on `main`,
-  and then for one more run.
-- `perf/push-checks-the-android-checks-run-on-two-machines`:
-  the longest job of a whole run,
-  26 to 28 minutes,
-  divided in two.
-- speed tests:
-  five commands and watchers,
-  eight shims and shared helpers and the first web page are green on GitHub and in the queue of landings;
-  then the other six pages follow the model of the first.
-- `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
-  the smoke run of the scanner deleted files of its corpus that Pants lists,
-  and Pants started it again each time.
-  It works on a copy now,
-  which ended most restarts.
-  The rest came from `cargo fuzz`,
-  which makes a folder below `artifacts/` for each target:
-  Pants does not read `.gitignore`,
-  so it saw them.
-  They are committed now,
-  as in `core.fuzz`,
-  and the task starts once (run 51851241489).
-  Green,
-  and in the queue of landings.
-  An earlier run (51841068519) also brought libFuzzer's first crash,
-  in the check and not in the scanner:
-  its own reference did not know that `foo` and `./foo` are one path.
-  It does since 2026-12-25T16:05-05:00.
+- **Three checks choose every package for files they do not read**,
+  measured in three whole runs of `main` on 2026-12-25.
+  In run 51848198654 a README,
+  a `package.json` and a list for another check,
+  together with `pnpm-lock.yaml`,
+  `sandbox-deps.json` and `speed_test_entries.json`,
+  chose every package for the closure rule (54 machine-minutes),
+  Oxlint (31) and the TypeScript tests (102),
+  of 335 in all.
+  Clippy has a narrow list of its own and took 12.
+  Each has such a list now,
+  together on `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
+  which lands by itself when green.
+  For the range of that run they choose 4 of 75 crates,
+  116 of 227 packages for Oxlint and 121 of 233 for the tests;
+  `speed_test_entries.json` alone had chosen all of the last.
+  The two other ranges still choose everything,
+  one for a change of the job's own programs and one for a new version of the bundler.
+- `feat/monorepo-task-core-exec-the-bundles-github-built-are-taken-with-one-command`:
+  a red check of the committed plugin bundles throws away the right files it built.
+  A writer lets the run keep them and a command take them.
+  The daily update moves the bundler and builds nothing on the owner's computer,
+  so it left nine bundles behind on 2026-12-25;
+  it calls that command next.
+- speed tests,
+  one writer for each group:
+  - `doodle-widget/app`,
+    `syllable-break-demo/app` and `terminal-recording/player-page` are written and land when their common run is green;
+    the doodle page loads its PDF writer at the first export now,
+    and no longer with each opening;
+  - `done/variant-postcss`,
+    after the model of `done/app`;
+  - `zfs/request-to-openzfs-kernel-device`;
+  - `electron-infra/app-counter`,
+    the model for the Electron windows;
+  - `windows-firewall/command-app`,
+    the model for the Windows programs;
+  - `ide/app`,
+    `plasma/systemtray-two-rows` and `gradle/switch-library-sites`,
+    one writer each.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -185,36 +178,19 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51838050167 (started 2026-12-25T14:41-05:00),
-  each told to the session that owns it:
-  - the lock check:
-    the owner approved the four crates of the secret store whose repository moved
-    (on `main` since 2026-12-25T15:25-05:00),
-    and `js-sys` and the `wasm-bindgen` family were too young until 2026-12-25T16:22-05:00,
-    so the next whole run shows whether it is green;
-  - the music player:
-    one test of its reader for slow drives,
-    one of 2,624 Android tests,
-    and three findings of the linter;
-  - `mvm/cli`:
-    five of its red test files are mended on `main` since 2026-12-25T15:44-05:00;
-    `backend/ovh/exec` and `dev-tools-podman-image` follow,
-    and so does a start that loads one backend,
-    because the suite takes 1,188 of the 1,200 seconds it may;
-  - two files of the Git wrapper over 300 lines of code.
-  Mended on `main` since that run started:
-  the test of the `cargo-shadow` suite's stop signal (15:19),
-  the comparison program of the start-time tests (15:22),
-  the ledger of container starts (15:25),
-  and everything of the browser picker and the hidden KWin session
-  (15:50,
-  green in run 51843168633 before the merge),
-  and since 17:52 three tests that were red for the speed of GitHub's machines,
-  and three of `core-exec` that landings of the same day had broken:
-  a crate the Windows job did not check out,
-  a library `crate-release` no longer uses,
-  and an import of built output that is an exception on purpose.
-  The check before a landing runs those three tests now.
+  by its run 51864025345 (commit of 2026-12-25T18:25-05:00),
+  four jobs of 26 where the run before had nine:
+  - nine committed plugin bundles were not what their sources build,
+    since the daily update moved the bundler;
+    they are built again and in the queue of landings;
+  - `music-player/truepeak-core`,
+    whose tests did not compile for Windows,
+    and `opened-files/core-rust`,
+    not formatted;
+    both are with the music player's session;
+  - files over 300 lines of code:
+    those of the Git wrapper are with its session,
+    `music-player/desktop-app/src/main.rs` with the music player's.
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
@@ -350,10 +326,19 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **43 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted on 2026-12-25;
-  a day before,
-  249 had none.
+- **20 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T19:25-05:00.
+  Ten have a writer or wait to land.
+  Six belong to work of other sessions:
+  both of `browser-selector`,
+  `chromapm/cli`,
+  `git-policy/cli`,
+  and `music-player/design` and `music-player/search-core`.
+  Four wait for the writer of their model:
+  `file-manager/variant-electron`,
+  as do the pop-up,
+  the service and `windows-access-rust` of `windows-firewall`.
+  On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
   another package's test covers it (58),
@@ -362,6 +347,9 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+  Three rules like it are mended since 2026-12-25;
+  this one is known and held by its test.
 - **Nested phrases of `i18n-compose/core` take the square of their depth**,
   because the joined text is copied whole at each level to read its last character.
   Its test of 2026-12-25 measures a depth no page reaches

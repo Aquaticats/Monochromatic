@@ -207,6 +207,10 @@ pub enum Phase {
     /// Why:
     ///  A control kills a command between the two records.
     MergeSavedRecordWritten,
+    /// The pass over saved merges made one merge again and has not yet written its record.
+    /// Why:
+    ///  A control holds two commands here and lets both try one saved merge at once.
+    MergeSavedMadeAgainMade,
     /// A recovery has read the merge records and judged their owners,
     /// and has settled none of them.
     /// Why:
@@ -252,6 +256,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeCleared,
     Phase::MergeApplied,
     Phase::MergeSavedRecordWritten,
+    Phase::MergeSavedMadeAgainMade,
     Phase::MergeRecoveryPlanned,
     Phase::MergeRecoveryInstalled,
     Phase::PushRecordWritten,
@@ -311,6 +316,7 @@ impl Phase {
             Phase::ServicePrepared => return "service-prepared",
             Phase::ServiceSentBack => return "service-sent-back",
             Phase::MergeSavedRecordWritten => return "merge-saved-record-written",
+            Phase::MergeSavedMadeAgainMade => return "merge-saved-made-again-made",
             Phase::MergeRecoveryPlanned => return "merge-recovery-planned",
             Phase::MergeRecoveryInstalled => return "merge-recovery-installed",
             Phase::PushRecordWritten => return "push-record-written",

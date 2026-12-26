@@ -60,9 +60,10 @@ Check the public text and compare the tag and asset digests with the published o
 
 One release holds one file per platform and a checksum file:
 
+- `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe` (Inno Setup installers for the current account)
 - `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe` (linked by Visual Studio)
 - `music-player-<version>-windows-x64-gnu.exe` (built with MinGW-w64 and GNU ld,
-   no Microsoft toolchain)
+   no Microsoft toolchain) and `music-player-<version>-windows-x64-gnu-setup.exe` (its Inno Setup installer)
 - `music-player-<version>-macos-arm64.dmg` (Intel Macs are not supported)
 - `music-player-<version>-linux-x64.tar.gz` and `music-player-<version>-linux-arm64.tar.gz` (glibc)
 - `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz` (Alpine,
@@ -581,7 +582,7 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
 - `test-alpine-x86_64` stopped at the smoke's PipeWire scenario,
   which waited 30 seconds for the log line "audio output buffer sizes".
   The engine logs the output's buffer sizes once,
-  at its first meter report (`MeterReporter::record` in `package/music-player/desktop-app/src/audio_meter.rs`),
+  at its first meter report (`MeterReporter::record` in `package/sound-engine/core-rust/src/audio_meter.rs`),
   and that report held one short callback,
   so it logged "audio output underran in the last second" with the same sizes instead,
   and the sizes line never followed.
@@ -625,6 +626,9 @@ The exception in `package/music-player/android-app/.gitattributes` keeps only
 `app/src/main/res/mipmap-*/ic_launcher.png` in ordinary Git.
 From a source archive of `daaa283af83` with LFS disabled,
 Codex verified that all five icons matched the original SHA-256 digests and compiled with AAPT2.
+The five icons and their exception were removed on 2026-12-25:
+the app needs Android 8,
+which always takes the adaptive icon.
 Codex cancelled run 49957644019 when the compositor used in the Alpine checks changed.
 Run 49958647193 passed all 18 jobs.
 Codex checked all 12 files against the checksum list and ran the Linux x64 archive under a nested compositor.

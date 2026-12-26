@@ -142,7 +142,9 @@ export async function awsCreate({
   network,
   overrideFlag,
   serverType,
+  storedDevToolsImage,
   vcpus,
+  onStoredImageChoice,
 }: {
   readonly awsMarket?: AwsMarket;
   readonly name: string;
@@ -154,7 +156,12 @@ export async function awsCreate({
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly serverType?: string;
+  readonly storedDevToolsImage?: boolean;
   readonly vcpus?: number;
+  readonly onStoredImageChoice?: (choice: {
+    readonly used: boolean;
+    readonly region: string
+  }) => void;
 },): Promise<CreatedMachine> {
   refuseNetworkNoneOnRentedMachine({
     backend: 'aws',
@@ -254,7 +261,9 @@ export async function awsCreate({
       publicKey,
       requestWord: randomBytes(REQUEST_WORD_BYTES,)
         .toString('hex',),
+      ...((storedDevToolsImage === undefined) ? {} : { storedDevToolsImage, }),
       templates,
+      ...((onStoredImageChoice === undefined) ? {} : { onStoredImageChoice, }),
     },);
     /**
      Region the machine stands in.

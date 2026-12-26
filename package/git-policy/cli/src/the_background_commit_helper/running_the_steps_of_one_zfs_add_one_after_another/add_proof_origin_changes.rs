@@ -19,6 +19,7 @@ use super::add_proof_origin_records::{
     LeftOutChanges,
     read_left_out_changes,
 };
+use super::add_proof_clean_removes_record::read_clean_removes;
 use super::add_proof_origin_restore_records::{
     RestoreChanges,
     read_restore_changes,
@@ -64,6 +65,7 @@ pub(super) fn compare_and_keep_path(
 ) -> Result<(), String> {
     let left_out: Option<LeftOutChanges> = read_left_out_changes(home, slot, nonce)?;
     let restore: Option<RestoreChanges> = read_restore_changes(home, slot, nonce)?;
+    let clean_removes: Vec<Vec<u8>> = read_clean_removes(home, slot, nonce)?;
     let fresh: BTreeMap<Vec<u8>, TreeEntry> = entries_of(fresh_root)?;
     let current: BTreeMap<Vec<u8>, TreeEntry> = entries_of(clone_root)?;
     let fresh_root_entry: TreeEntry = root_entry(fresh_root)?;
@@ -76,6 +78,7 @@ pub(super) fn compare_and_keep_path(
         current_root_entry: &current_root_entry,
         left_out: left_out.as_ref(),
         restore: restore.as_ref(),
+        clean_removes: clean_removes.as_slice(),
     };
     return compare_walked_trees(trees, kept);
 }

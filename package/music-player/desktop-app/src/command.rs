@@ -544,8 +544,7 @@ pub enum Command {
         /// What was named,
         /// in the order it was named.
         paths: Vec<std::path::PathBuf>,
-        /// Whether the later start passed `--start-playing`,
-        /// which plays in any case.
+        /// Whether the later start asked to play the opened folder at once.
         start_playing: bool,
     },
     /// What:

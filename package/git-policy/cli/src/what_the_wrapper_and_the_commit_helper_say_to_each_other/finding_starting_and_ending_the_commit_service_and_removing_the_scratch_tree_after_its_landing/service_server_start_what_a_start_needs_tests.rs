@@ -44,6 +44,8 @@ fn a_start_hands_the_library_the_services_words_its_log_and_the_manager() {
             text_argument("run"),
             text_argument("--path"),
             text_argument("/run/user/1000/cli-git/3f9a.sock"),
+            text_argument("--log"),
+            text_argument("/run/user/1000/cli-git/3f9a.log"),
             text_argument("--journal"),
             text_argument("/state/journal"),
             text_argument("--git"),

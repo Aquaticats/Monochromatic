@@ -20,27 +20,40 @@ import java.util.BitSet
  *
  * While every song of the runs is one of the [installed] list, with the same facts, nothing is built: the installed
  * list is what the opening answers, and no second list stands beside it. A row of it that nothing was read of takes
- * the file's size and time where it stands.
+ * the file's size and time where it stands. The first song that differs makes the built list go on from the
+ * installed rows, sharing their full blocks and adding only the songs that are new.
  */
 internal class OpeningRead(
     /** The list the app had installed as the reading began, or null. */
     private val installed: PackedTracks?,
-    /**
-     * Whether the levels go into the columns of the rows built here, which is when no list was installed as the
-     * reading began: a map from address to level would hold an entry for every measured song of the library.
-     */
-    val levelsInRows: Boolean,
     /** The folder's address, which is the unit its rows are filed under. */
     private val unit: String,
 ) {
-    /** Rows built, once the file named a song [installed] does not hold as it is. */
+    /** Rows added, once the file named a song [installed] does not hold as it is. */
     private val built = PackedTracksBuilder()
+
+    /** Whether [built] goes on from the rows of [installed] and shares their full blocks. */
+    private var continued: Boolean = false
 
     /** The rows of [installed] named so far, or null once rows are built. */
     private var matched: BitSet? = installed?.let { rows -> BitSet(rows.size) }
 
+    /** The positions of [installed] that were matched when the comparing ended, for [rows]. */
+    private var matchedWhenBuilt: BitSet? = null
+
     /** What is left of the runs a path of which has no address yet, kept until a listing names them. */
     val unnamed: MutableList<MusicFolderAnswer.Opened> = ArrayList()
+
+    /**
+     * What:     whether the levels go into the columns of the rows built here.
+     * Why:      with no list installed, a map from address to level would hold an entry for every measured song.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const levelsInRows = installed === undefined;
+     * ```
+     */
+    val levelsInRows: Boolean get() = installed == null
 
     /** Takes one song of the file, and answers its row among those built here, or -1 when none was built for it. */
     fun add(uri: String, path: String, held: FileFacts?): Int {
@@ -82,12 +95,34 @@ internal class OpeningRead(
         return true
     }
 
-    /** Builds the rows matched so far after all, and ends the comparing. */
+    /**
+     * What:     starts the built list from the installed rows the runs matched so far.
+     * Why:      adding the first differing song then shares every full block of rows instead of copying them.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function buildMatched() {
+     *   const found = matched; if (!found) return; matched = null;
+     *   if (installed) {
+     *     if (!continued) { built.continueFrom(installed.rows); continued = true; }
+     *     matchedWhenBuilt = found;
+     *   }
+     * }
+     * ```
+     */
     private fun buildMatched() {
         /** Rows matched so far. */
         val found: BitSet = matched ?: return
         matched = null
-        installed?.let { rows -> built.addFrom(rows, found) }
+        /** The list the runs were compared with, or null. */
+        val rows: PackedTracks? = installed
+        if (rows != null) {
+            if (!continued) {
+                built.continueFrom(rows.rows)
+                continued = true
+            }
+            matchedWhenBuilt = found
+        }
     }
 
     /** Writes a level into a row [add] answered. */
@@ -97,10 +132,33 @@ internal class OpeningRead(
 
     /** The opening's list, asked for once every run is in: [installed] itself when the file holds just its songs. */
     fun rows(): PackedTracks {
-        if (installed != null && matched?.cardinality() == installed.size) {
-            return installed
+        /** The list the runs were compared with, or null. */
+        val rows: PackedTracks? = installed
+        if (rows != null && matched?.cardinality() == rows.size) {
+            return rows
         }
+        // First the building, which says what matched: a song gone from the file matched nothing and is left out.
         buildMatched()
+        /** The matched positions kept when the comparing ended, or null. */
+        val keptPositions: BitSet? = matchedWhenBuilt
+        if (rows != null && keptPositions != null) {
+            /** The rows that stand, the installed rows and the added ones after them. */
+            val after: PackedRows = built.rowsAdded()
+            /** Places of the installed rows the file kept, in path order. */
+            val kept = IntArray(keptPositions.cardinality())
+            /** How many of them are written. */
+            var next = 0
+            /** Next matched position. */
+            var position: Int = keptPositions.nextSetBit(0)
+            while (position >= 0) {
+                kept[next] = rows.order[position]
+                next += 1
+                position = keptPositions.nextSetBit(position + 1)
+            }
+            /** Places of the rows the file added after the installed ones. */
+            val added = IntArray(built.size - rows.rows.count) { rows.rows.count + it }
+            return PackedTracks(after, mergedOrder(rows = after, sorted = kept, added = added))
+        }
         return built.snapshot()
     }
 }

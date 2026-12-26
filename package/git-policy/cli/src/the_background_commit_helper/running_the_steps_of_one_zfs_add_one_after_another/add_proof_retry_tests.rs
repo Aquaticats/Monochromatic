@@ -130,10 +130,24 @@ fn the_fill_word_marks_a_kept_clone_for_a_later_command() {
         "a kept clone's settle marker reads back as the fill"
     );
     assert_eq!(SettleNext::Fill.word(), "fill");
-    let line: String = kept_clone_started_line(SLOT);
+    let holders: [String; 2] = [
+        String::from("process 41 (sleep)"),
+        String::from("process 42 (git)"),
+    ];
+    let line: String = kept_clone_started_line(SLOT, holders.as_slice());
     assert!(line.contains(SLOT), "{line}");
-    assert!(line.contains("another mount namespace holds"), "{line}");
+    assert!(
+        line.contains("is still held by process 41 (sleep) and process 42 (git), so"),
+        "{line}"
+    );
     assert!(line.contains("Git's own checkout"), "{line}");
+    assert_eq!(
+        line.lines().count(),
+        1,
+        "one line names the holders: {line}"
+    );
+    let nobody: String = kept_clone_started_line(SLOT, &[]);
+    assert!(nobody.contains("is still held, so"), "{nobody}");
 }
 
 #[test]
@@ -210,7 +224,7 @@ fn each_settle_names_its_work_and_checks_this_account_before_asking_the_handler(
             .find("keep_the_clone_and_finish_the_worktree(")
             .unwrap_or_else(|| panic!("{step} checks the original tree before the held fill"));
         let unmount: usize = inside
-            .find("unmount_the_added_clone(steps, record)")
+            .find("unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)")
             .unwrap_or_else(|| panic!("{step} also handles an unheld clone"));
         assert!(
             scan < digest,

@@ -49,6 +49,8 @@
 //! - `worktree_kept_notices.rs`:
 //!   the record of a worktree a removal kept,
 //!   which the next command of the repository shows once.
+//! - `worktree_snapshot_source_attributes_in_untracked_folders.rs`:
+//!   whether a folder Git lists as wholly untracked may hold a `.gitattributes` file.
 //! - `worktree_snapshot_source_changed_paths.rs`:
 //!   what Git's status lists as changed or untracked in a worktree,
 //!   for the snapshot source.
@@ -122,6 +124,10 @@ pub(crate) mod whether_this_service_sees_every_program;
 /// and why they do not.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_domain;
+
+/// Whether a folder Git lists as wholly untracked may hold a `.gitattributes` file.
+#[cfg(target_os = "linux")]
+mod worktree_snapshot_source_attributes_in_untracked_folders;
 
 /// What Git's status lists as changed or untracked in a worktree,
 /// for the snapshot source.

@@ -12,25 +12,33 @@ The owner has not reviewed this page and may overrule any point.
 
 ## What a person feels now
 
-On the desktop, the measurement found no felt cost of measuring beside the music:
+On the desktop,
+the measurement found no felt cost of measuring beside the music:
 no gap in the sound and no underrun on the machine's own disk,
 the imitated hard disk,
 the slow card or the distant share,
-while 209, 142, 323 and 145 songs were measured in the same window;
+while 209,
+142,
+323 and 145 songs were measured in the same window;
 a click on a song sounded within 64 ms while measuring on the three local storages,
 on the fast disk some 20 ms later than without,
 which nobody hears;
 and the longest turn of the engine thread was not longer with measuring
-except by 1.8 ms on the fast disk, where both were under 7 ms.
+except by 1.8 ms on the fast disk,
+where both were under 7 ms.
 The desktop's current-track worker at normal priority,
 the third place in the earlier draft,
 showed no felt cost and asks for no change.
-Two Android mends are being built:
-#135, the visible measuring gives way to the music
-(branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`),
-and #136, the next song is read ahead
-(branch `perf/music-player-android-app-the-next-song-is-read-ahead-into-memory`).
-No Android figures are given here.
+On Android the visible measuring gives way to the music,
+and the next song is read ahead into memory.
+On a Pixel 6 the music had no underrun while 130 songs a minute were measured beside it;
+the version before measured 128 beside music.
+With the player in front and no music it measured 160 a minute,
+where the version before measured 129.
+A press on Next started the song from memory in six of six presses,
+two of them right behind a repeat.
+**Written by Claude**,
+from trials with the owner's phone on 2026-12-25.
 
 ## The figures
 
@@ -199,11 +207,11 @@ ten-second windows:
 ## The ranked list now
 
 1. **A gap in the music while an Android foreground service measures.**
-   The service runs at default priority with half the cores
-   and its reads take no turns behind playback.
-   Being built as #135
-   (branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`).
-   No figures here.
+   Mended on 2026-12-25:
+   its threads run at a lower priority than the music (nice 9),
+   and its reads take turns behind what is heard
+   (`rust/src/measuring_reads_take_turns.rs`).
+   On a Pixel 6 no underrun was counted.
 2. **A slow start on Android when an unmeasured song is tapped.**
    The estimate now takes the bytes the engine holds or is reading:
    the engine lists its held playing and next files by device,
@@ -280,10 +288,9 @@ ten-second windows:
    and `a_reader_whose_memory_is_full_lets_the_others_go_on`
    in `package/music-player/android-app/rust/src/measuring_reads_keep_the_drive_tests.rs`.
 4. **A warm phone on battery while the player is open.**
-   The foreground service has no charging rule,
-   and Android asks no thermal status.
-   Smallest mend:
-   cut the service to one thread above `THERMAL_STATUS_LIGHT`.
+   From `THERMAL_STATUS_MODERATE` on the app measures with one thread (`PlayerInFront.kt`);
+   on a Pixel 6 that was 34 to 71 songs a minute.
+   The foreground service has no charging rule.
 5. **A cloud library downloaded while the app runs.**
    D165 already accepted this download.
    A quit now raises one shared quit sign as soon as the quit is asked for

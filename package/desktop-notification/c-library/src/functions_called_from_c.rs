@@ -1,16 +1,18 @@
 //! What:
-//!     The three functions a program in another language calls,
+//!     The functions a program in another language calls,
 //!     in the form C uses,
-//!     and the thread each post runs on.
+//!     and the thread each post and each withdrawal runs on.
 //! Why:
 //!     A call through `node:ffi` stops everything else in Node until it returns,
 //!     and posting waits for the notification server.
 //!     So `desktop_notification_start` leaves the work to a thread and returns at once,
+//!     as `desktop_notification_start_withdrawing` does,
 //!     and `desktop_notification_take` asks whether the answer is there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! declare function desktop_notification_start(request: string): Ticket;
+//! declare function desktop_notification_start_withdrawing(number: number): Ticket;
 //! declare function desktop_notification_take(ticket: Ticket): Text | null;
 //! declare function desktop_notification_free_text(text: Text): void;
 //! ```
@@ -30,6 +32,17 @@ use crate::answer_text::{
     c_text,
     failed,
 };
+/// What:
+///     Withdrawing a notification by its number,
+///     from this library.
+/// Why:
+///     The thread of a withdrawal runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { withdraw } from './kept_notifications.ts';
+/// ```
+use crate::kept_notifications::withdraw;
 /// What:
 ///     Posting a request and catching a panic,
 ///     from this library.
@@ -105,7 +118,7 @@ use std::sync::mpsc::{
 };
 
 /// What:
-///     One post that was started.
+///     One post or withdrawal that was started.
 ///     The caller only holds its address.
 /// Why:
 ///     Two posts that overlap each need their own answer.
@@ -160,8 +173,26 @@ pub unsafe extern "C" fn desktop_notification_start(request: *const c_char) -> *
 }
 
 /// What:
+///     Starts withdrawing the notification of a number and returns a ticket at once.
+///     The number is the second line of the answer to a post that asked to be withdrawable.
+/// Why:
+///     Withdrawing waits for the notification server as posting does.
+///     It takes a number and no address,
+///     so nothing here depends on a promise of the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function desktop_notification_start_withdrawing(number: number): Ticket
+/// ```
+#[unsafe(no_mangle)]
+pub extern "C" fn desktop_notification_start_withdrawing(number: u32) -> *mut Ticket {
+    // `move` copies the number to the thread, which outlives this call.
+    return ticket_for(move || return withdraw(number));
+}
+
+/// What:
 ///     Gives the answer of a ticket,
-///     or null while the post still runs.
+///     or null while the post or the withdrawal still runs.
 ///     With the answer the ticket is used up and its address must not be used again.
 /// Why:
 ///     It never waits,
@@ -169,7 +200,7 @@ pub unsafe extern "C" fn desktop_notification_start(request: *const c_char) -> *
 ///
 /// # Safety
 ///
-/// `ticket` is null or came from `desktop_notification_start`,
+/// `ticket` is null or came from `desktop_notification_start` or `desktop_notification_start_withdrawing`,
 /// and has given no answer yet.
 ///
 /// In TS you'd write (pseudocode):

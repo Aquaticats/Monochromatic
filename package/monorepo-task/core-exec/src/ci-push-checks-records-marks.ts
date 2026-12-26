@@ -32,7 +32,7 @@ export const RECORD_STEP_PREFIX = 'record ';
 /**
  The state one successful record step declares beyond its check id and marker.
 
- `state` is the per-package Oxlint state token; `passed` and `passedAt` are what a quick-job carry step writes to name
+ `state` is the per-package Oxlint state token; `passed` and `passedAt` are what a plan-job carry step writes to name
  the earlier commit whose pass it carries forward, and the moment of the run that observed that pass.
  */
 export type RecordMark = {
@@ -376,7 +376,7 @@ export function recordEntriesInJobsOf({
          */
         const earlier = recorded.get(check.id,);
         // A check that actually passed at this run's head (a step without a carried pass, or one naming this head)
-        // beats the quick job's carry of an older pass; within one run the actual pass is the newest evidence.
+        // beats the plan job's carry of an older pass; within one run the actual pass is the newest evidence.
         if ((earlier !== undefined) && (earlier.passed === undefined)
           && (mark.passed !== undefined)) continue;
         recorded.set(
@@ -430,7 +430,7 @@ export function recordEntriesInJobsOf({
       ...(looked.length === 0 ? {} : { looked, }),
     };
     /**
-     What an earlier whole record, such as the quick job's carried pass, declared for this check.
+     What an earlier whole record, such as the plan job's carried pass, declared for this check.
      */
     const earlier = recorded.get(id,);
     if ((earlier !== undefined) && (earlier.passed === undefined)) continue;

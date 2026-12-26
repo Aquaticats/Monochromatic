@@ -1858,3 +1858,59 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
     std::fs::write(root.join("release"), b"").expect("release");
     remove(root.as_path());
 }
+
+/// What:
+///  A command of a hundred words is named by its beginning and says how many words it left out,
+///  and the waiting notice that names it stays shorter than 2,000 bytes.
+/// Why:
+///   Issue 7320 measured one waiting line of 676,529 characters that named 7,318 refs,
+///  and every notice repeated it into the service's log.
+#[test]
+fn a_long_command_names_its_beginning_and_the_count_of_words_left_out() {
+    let mut arguments: Vec<std::ffi::OsString> = vec![
+        std::ffi::OsString::from("--git-dir"),
+        std::ffi::OsString::from("/repo"),
+        std::ffi::OsString::from("reflog"),
+        std::ffi::OsString::from("expire"),
+        std::ffi::OsString::from("--dry-run"),
+        std::ffi::OsString::from("--verbose"),
+        std::ffi::OsString::from("HEAD"),
+    ];
+    for index in 0..100 {
+        arguments.push(std::ffi::OsString::from(format!(
+            "refs/heads/topic-{index}"
+        )));
+    }
+    let shown: String = command_text(arguments.as_slice());
+    assert!(
+        shown.starts_with(
+            "git --git-dir /repo reflog expire --dry-run --verbose HEAD refs/heads/topic-0"
+        ),
+        "the beginning of the command is shown: {shown}"
+    );
+    let left_out: usize = arguments.len()
+        - crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::COMMAND_WORDS_SHOWN;
+    assert!(
+        shown.ends_with(format!(" and {left_out} more words").as_str()),
+        "the count of words left out is said: {shown}"
+    );
+    let notice: String =
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::child_wait_line(
+            &monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::ChildWaitFacts {
+                waiting_for: shown.as_str(),
+                prefix: "monochromatic-git-policy-cli",
+                pid: 7,
+                waited: Duration::from_secs(10),
+                limit: Duration::from_secs(300),
+                limit_note: "",
+                repeat: false,
+                ends_when_quiet: true,
+                left_running_after: None,
+            },
+        );
+    assert!(
+        notice.len() < 2000,
+        "one waiting line of a hundred-word command is {} bytes: {notice}",
+        notice.len()
+    );
+}

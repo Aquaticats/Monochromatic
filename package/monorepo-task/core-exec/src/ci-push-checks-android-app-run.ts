@@ -22,7 +22,6 @@ import {
   unverifiedLineOf,
 } from './ci-push-checks-android-app-refusal.ts';
 import {
-  ANDROID_APP_TASKS,
   clearBefore,
   type AndroidAppTask,
 } from './ci-push-checks-android-app-tasks.ts';
@@ -402,11 +401,13 @@ export function summaryLinesOf(results: readonly AndroidAppResult[],): readonly 
 
  @param say - where the step prints
 
+ @param tasks - the tasks this job's matrix leg runs
+
  @returns every task's result
 
  @example
  ```ts
- await checkAndroidApp({ checkout, aapt2, run, runTask, say });
+ await checkAndroidApp({ checkout, aapt2, run, runTask, say, tasks });
  ```
  */
 export async function checkAndroidApp({
@@ -415,19 +416,21 @@ export async function checkAndroidApp({
   run,
   runTask,
   say,
+  tasks,
 }: {
   readonly checkout: string;
   readonly aapt2: string;
   readonly run: CapturedRun;
   readonly runTask: (task: string,) => Promise<WatchedRun>;
   readonly say: (line: string,) => void;
+  readonly tasks: readonly AndroidAppTask[];
 },): Promise<readonly AndroidAppResult[]> {
   /**
    Each task's result, in the order they ran.
    */
   const results: AndroidAppResult[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- the tasks share one Gradle and Cargo build folder, so they run one at a time. */
-  for (const task of ANDROID_APP_TASKS) {
+  for (const task of tasks) {
     say(`::group::${task.task}: ${task.title}`,);
     /**
      When this task started.

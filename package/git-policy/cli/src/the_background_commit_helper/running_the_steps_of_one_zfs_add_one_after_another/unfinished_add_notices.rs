@@ -1,0 +1,388 @@
+//! What:
+//!  What a command that is not about an unfinished ZFS add does about it:
+//!  it reads a record or two,
+//!  asks the commit service once,
+//!  says one line,
+//!  and goes on.
+//!  It reads no file below the add's slot and takes no claim.
+//! Why:
+//!  A try reads every file of the clone.
+//!  Made by every command of the repository,
+//!  it held commands of other worktrees for minutes and kept a typed removal out of the slot.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const line = whatACommandElsewhereSays(meeting, realGit, overlay);
+//! const settled = whatTheServiceSettled(commonDir);
+//! ```
+
+/// Import one unfinished add and the scan for them.
+/// What:
+///  `Meeting` is one add a command meets,
+///  and `meetings_for` lists them.
+/// Why:
+///  The notice and the try are about one such add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Meeting, meetingsFor } from './unfinished_add_recovery_slots';
+/// ```
+use super::unfinished_add_recovery_slots::{
+    Meeting,
+    the_slot_stood_in,
+};
+/// Import the request to the commit service.
+/// What:
+///  `ask_the_commit_service` writes one queue record and wakes the service.
+/// Why:
+///  The service makes the try.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askTheCommitService } from './add_ask_the_commit_service';
+/// ```
+use super::add_ask_the_commit_service::ask_the_commit_service;
+/// Import the question whether a recorded proof got no answer.
+/// What:
+///  `unanswered_proof_shortcut` answers while the root handler has not answered since.
+/// Why:
+///  A try that ended for want of an answer is made again once the handler answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unansweredProofShortcut } from './add_proof_unanswered';
+/// ```
+use super::add_proof_unanswered::{
+    read_unanswered_proof,
+    receipts_for_this_thread,
+    unanswered_proof_shortcut,
+};
+/// Import which slot a file of the record folder belongs to.
+/// What:
+///  `slot_of_an_attempt` answers the slot of a record of a try.
+/// Why:
+///  The settled adds are found among those records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { slotOfAnAttempt } from './unfinished_add_record_names';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::slot_of_an_attempt;
+/// Import the record of a try and what goes with it.
+/// What:
+///  The record,
+///  the question whether a process runs,
+///  the word a removal leaves,
+///  and the one text of what the add's records say.
+/// Why:
+///  They are what keeps a second try from being made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAttempt, writeAttempt } from './unfinished_add_attempt_record';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    Attempt,
+    AttemptState,
+    a_process_runs,
+    read_attempt,
+    what_the_records_say,
+    write_attempt,
+};
+/// Import the add's binding record.
+/// What:
+///  `BindingRecord` is what the add wrote down about its clone.
+/// Why:
+///  Its nonce,
+/// slot path and clone name are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BindingRecord } from './binding_record';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+/// Import the record folder's place.
+/// What:
+///  `home_folder` answers the folder of a repository's records.
+/// Why:
+///  Every record of a try stands there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { homeFolder } from './registration_home';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+/// Import where a landing writes its step.
+/// What:
+///  `CurrentStepRecord::nothing` says this run is no landing.
+/// Why:
+///  A `GitContext` carries the field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CurrentStepRecord } from './current_step_record';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+/// Import what one Git call is made with.
+/// What:
+///  `GitContext` names the Git program and the environment laid over its own.
+/// Why:
+///  The wake finds the service through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitContext = { realGit: string; overlay: [string, string][] };
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+/// Import the command that removes an add which stays.
+/// What:
+///  `the_command_that_removes` writes it from the repository and the slot's path.
+/// Why:
+///  The short line and `doctor` print the same command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theCommandThatRemoves } from './unfinished_add_doctor_report';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::the_command_that_removes;
+/// Import owned text of the operating system.
+/// What:
+///  `OsString` is text as the system holds it.
+/// Why:
+///  The environment and file names come in that form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: strings.
+/// ```
+use std::ffi::OsString;
+/// Import borrowed and owned paths.
+/// What:
+///  `Path` is a borrowed path and `PathBuf` an owned one.
+/// Why:
+///  Every record and every slot is a path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: paths are strings.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The reference a queue record of a try names.
+const UNFINISHED_ADD_REFERENCE: &str = "refs/worktree/cli-git-service/unfinished-add";
+
+/// What:
+///  The short line that names an add the service found it cannot settle:
+///  the slot,
+///  the command that removes it,
+///  and where the reason is.
+/// Why:
+///  A person reads it beside the output of a `git worktree` command.
+///  The reason is long,
+///  and scripts make many calls,
+///  so it is left to `doctor`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLineOfAnAddThatStays(commonDir: string, slot: string, slotPath: string): string;
+/// ```
+pub(super) fn the_line_of_an_add_that_stays(
+    common_dir: &Path,
+    slot: &str,
+    slot_path: &Path,
+) -> String {
+    let command: String = the_command_that_removes(common_dir, slot_path);
+    return format!(
+        "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` stays; `{command}` removes it with whatever was changed in it, and `git monochromatic-git-policy-cli doctor` names the reason\n"
+    );
+}
+
+/// What:
+///  Whether a record that says the add stays still speaks of the add as it is.
+/// Why:
+///  Something changed since,
+///  or the root handler answers again,
+///  and the next try may end otherwise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stillStays(home, slot, record, attempt): boolean;
+/// ```
+pub(super) fn still_stays(
+    home: &Path,
+    slot: &str,
+    record: &BindingRecord,
+    attempt: &Attempt,
+) -> bool {
+    if attempt.seen != what_the_records_say(home, slot, record) {
+        return false;
+    }
+    if read_unanswered_proof(home, slot, &record.nonce).is_none() {
+        return true;
+    }
+    // `unwrap_or_default` answers an empty path where the record names none.
+    let slot_path: PathBuf = record.slot_path().unwrap_or_default();
+    // `.is_some()` is true while no receipt shows an answer since.
+    return unanswered_proof_shortcut(
+        home,
+        slot,
+        &record.nonce,
+        slot_path.as_path(),
+        &receipts_for_this_thread(),
+    )
+    .is_some();
+}
+
+/// What:
+///  What a command that is not about this worktree does with one unfinished add:
+///  nothing where the service was asked or is trying,
+///  one line where the add stays,
+///  and otherwise asks the service and says so once.
+///  It reads no file below the slot and takes no claim.
+///  The answer is what a `git worktree` command prints;
+///  the caller drops it for every other command,
+///  which asks the service and says nothing.
+/// Why:
+///  The command is not about that worktree,
+///  so the add costs it nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatACommandElsewhereSays(meeting, realGit, overlay): string | undefined;
+/// ```
+pub(super) fn what_a_command_elsewhere_says(
+    meeting: &Meeting<'_>,
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+) -> Option<String> {
+    let slot: &str = meeting.slot;
+    let home: PathBuf = home_folder(meeting.common_dir);
+    let nonce: &str = meeting.record.nonce.as_str();
+    // What: `if let Some(x) = y` runs the block only when there is a record.
+    // Why:  An add never tried is asked for below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (attempt !== undefined) { ... }
+    // ```
+    if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
+        if attempt.state == AttemptState::Asked {
+            return None;
+        }
+        if attempt.state == AttemptState::Running && a_process_runs(attempt.pid) {
+            return None;
+        }
+        if attempt.state == AttemptState::Stays
+            && still_stays(home.as_path(), slot, meeting.record, &attempt)
+        {
+            let slot_path: PathBuf = meeting.record.slot_path().unwrap_or_default();
+            return Some(the_line_of_an_add_that_stays(
+                meeting.common_dir,
+                slot,
+                slot_path.as_path(),
+            ));
+        }
+    }
+    let asked: Attempt = Attempt {
+        state: AttemptState::Asked,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    // What: `if let Err(e) = ..` runs the block only on a failure.
+    // Why:  Without a record the next command would ask again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { writeAttempt(...) } catch (error) { return ... }
+    // ```
+    if let Err(error) = write_attempt(home.as_path(), slot, nonce, &asked) {
+        return Some(format!(
+            "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` was left alone, because no record of asking for it could be written ({error})\n"
+        ));
+    }
+    let context: GitContext = GitContext {
+        real_git: real_git.to_path_buf(),
+        overlay: overlay.to_vec(),
+        global_prefix: Vec::new(),
+        common_dir: Some(meeting.common_dir.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    return match ask_the_commit_service(
+        meeting.common_dir,
+        UNFINISHED_ADD_REFERENCE,
+        slot,
+        &context,
+    ) {
+        Ok(()) => Some(format!(
+            "monochromatic-git-policy-cli: asked the commit service to settle the unfinished ZFS add at `{slot}`; this command did not wait for it\n"
+        )),
+        Err(reason) => Some(format!(
+            "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` is settled after the next commit, because the commit service could not be woken ({reason})\n"
+        )),
+    };
+}
+
+/// What:
+///  The lines of the adds the service settled since a command that hears of adds last looked,
+///  each said once.
+///  A `git worktree` command hears of every slot,
+///  and any other command only of the slot it stands in or names.
+/// Why:
+///  A person learns that a slot is free or a worktree whole,
+///  and the commands of other worktrees print nothing about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatTheServiceSettled(commonDir: string, aWorktreeCommand: boolean, stoodIn: [string, string][]): string[];
+/// ```
+pub(super) fn what_the_service_settled(
+    common_dir: &Path,
+    a_worktree_command: bool,
+    stood_in: &[(PathBuf, PathBuf)],
+) -> Vec<String> {
+    let home: PathBuf = home_folder(common_dir);
+    let mut lines: Vec<String> = Vec::new();
+    // What: `let .. else` returns at once when there is no listing.
+    // Why:  A repository without records has nothing to say.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let entries; try { entries = readdirSync(home) } catch { return []; }
+    // ```
+    let Ok(listing) = std::fs::read_dir(home.as_path()) else {
+        return lines;
+    };
+    // `.flatten()` walks the entries that could be read.
+    for entry in listing.flatten() {
+        let name: OsString = entry.file_name();
+        let Some(slot) = name.to_str().and_then(slot_of_an_attempt) else {
+            continue;
+        };
+        // What: `.is_none()` is true when the command stands in no such slot.
+        // Why:  The record stays for a command that hears of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!aWorktreeCommand && theSlotStoodIn(stoodIn, commonDir, slot) === undefined) continue;
+        // ```
+        if !a_worktree_command && the_slot_stood_in(stood_in, common_dir, slot).is_none() {
+            continue;
+        }
+        let Some(attempt) = read_attempt(home.as_path(), slot, None) else {
+            continue;
+        };
+        if attempt.state != AttemptState::Done {
+            continue;
+        }
+        // Only the command that removes the record says the line.
+        if std::fs::remove_file(entry.path()).is_ok() {
+            lines.push(attempt.said);
+        }
+    }
+    return lines;
+}

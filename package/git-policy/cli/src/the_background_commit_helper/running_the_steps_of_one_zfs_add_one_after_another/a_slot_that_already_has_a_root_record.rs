@@ -24,6 +24,17 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// A name refusal explains the rejected character without suggesting a key change.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_refusals::CloneRefusal;
 use std::path::Path;
+/// Import the question whether a dataset is a clone an add gave up.
+/// What:
+///  `is_a_given_up_clone` asks the records the commit service works from.
+/// Why:
+///  Such a clone at the slot's usual name does not occupy the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAGivenUpClone } from './given_up_clone_records';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 
 /// What:
 ///  What prevents the handler from accepting a new folder under this name.
@@ -163,6 +174,8 @@ pub(super) fn the_fallback_for_an_unused_slot(
     let dataset: String = route.clone_dataset();
     match device.identity(&dataset) {
         Err(failure) if failure.errno == Some(libc::ENOENT) => {}
+        // A clone an add set aside keeps its name until the commit service removes it, and belongs to no slot.
+        Ok(_) if is_a_given_up_clone(route.common_dir.as_path(), &dataset) => {}
         Ok(_) => {
             return Err(StepRefusal::refused(format!(
                 "the clone dataset `{dataset}` still exists ({reason}). Inspect the clone and its registration before adding there"

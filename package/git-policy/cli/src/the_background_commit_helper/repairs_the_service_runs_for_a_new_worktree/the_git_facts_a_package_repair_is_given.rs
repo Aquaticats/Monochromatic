@@ -137,6 +137,12 @@ async fn directories_of_the_listing_within_the_budget(
 ///   Git knows which manifests belong to the checkout,
 /// so no walk reads `node_modules` or build output,
 /// and a task of the runtime cannot enter that runtime to run one (`RuntimeError::Nested`).
+/// The listing is what the new worktree's index holds,
+/// so the in-process reader answers these words from that index and starts no Git
+/// (`the_answers_about_the_index_and_the_working_tree.rs`,
+/// `manifest_listing`);
+/// Git is started where the reader declines,
+/// such as under a global option or an index shape it does not know.
 /// The question each listed path answers (is it a regular file) is asked as a job of the blocking pool,
 /// so no filesystem of the worktree can hold the task's other waits open.
 ///

@@ -59,7 +59,10 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
@@ -161,8 +164,10 @@ fn attributes_file_at(
 }
 
 /// What:
-///  One `git check-attr --all -z --stdin` over every tracked path,
+///  One `git check-attr --all -z --stdin` over the NUL-terminated paths of `input`,
 /// as the attributes of each path.
+///  `environment` adds variables to the run,
+///  so a caller can point it at another work tree and index than the ones in `root`.
 /// Why:
 ///   Git resolves which attributes file applies,
 /// in which order,
@@ -173,28 +178,24 @@ fn attributes_file_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function attributesOf(context, root, entries): Map<string, PathAttributes>;
+/// function attributesFor(context, root, environment, input: Buffer): Map<string, PathAttributes>;
 /// ```
-fn attributes_of(
+pub(crate) fn attributes_for(
     context: &GitContext,
     root: &Path,
-    entries: &[StatEntry],
+    environment: Vec<(OsString, OsString)>,
+    input: Vec<u8>,
 ) -> Result<HashMap<Vec<u8>, PathAttributes>, String> {
-    let mut input: Vec<u8> = Vec::new();
-    for entry in entries {
-        input.extend_from_slice(entry.path.as_slice());
-        input.push(0);
-    }
     let output: GitOutput = run_in(
         context,
         root,
         &words(&["check-attr", "--all", "-z", "--stdin"]),
         Some(input),
-        Vec::new(),
+        environment,
     )?;
     if output.code != Some(0) {
         return Err(format!(
-            "the attributes of the source cannot be read: {}",
+            "the attributes of the paths cannot be read: {}",
             run_reason("`git check-attr`", &output)
         ));
     }
@@ -502,8 +503,13 @@ fn read_the_attributes(
         return Err(reason);
     }
     let rules: ConversionRules = conversion_rules_from_config(source.config.entries());
+    let mut input: Vec<u8> = Vec::new();
+    for entry in entries.iter() {
+        input.extend_from_slice(entry.path.as_slice());
+        input.push(0);
+    }
     let attributes: HashMap<Vec<u8>, PathAttributes> =
-        attributes_of(context, source.root.as_path(), entries.as_slice())?;
+        attributes_for(context, source.root.as_path(), Vec::new(), input)?;
     // What:
     //  The decline rule: how many paths a rule of their own would convert is known from the attributes alone, before any
     //  blob is read and before anything is cloned.

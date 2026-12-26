@@ -42,6 +42,9 @@
 //! - `what_is_listed_of_an_object_store.rs`:
 //!   the object directories and packs of one store as last listed,
 //!   and listing them again for an object found nowhere.
+//! - `why_the_object_reader_stands_down.rs`:
+//!   which of a repository's own files changes what an object name means,
+//!   in words for a person.
 //! - `the_object_database.rs`:
 //!   in-process repository reads:
 //!   the object database of a repository,
@@ -116,6 +119,10 @@ pub mod what_is_listed_of_an_object_store;
 /// its packs and alternates.
 #[cfg(unix)]
 pub mod the_object_database;
+
+/// Which of a repository's own files changes what an object name means,
+///  in words for a person.
+pub(crate) mod why_the_object_reader_stands_down;
 
 /// An object read whole only when it is short,
 /// and answered by its kind alone when it is longer.

@@ -32,6 +32,7 @@ fn phases_are_named_in_transaction_order() {
             "merge-cleared",
             "merge-applied",
             "merge-saved-record-written",
+            "merge-saved-made-again-made",
             "merge-recovery-planned",
             "merge-recovery-installed",
             "push-record-written",
