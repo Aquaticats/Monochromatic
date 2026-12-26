@@ -184,11 +184,13 @@ pub(crate) fn say_falling_back_to_the_older_way(
     reason: &str,
     detail: &str,
 ) {
-    let already_said: bool = steps
-        .out
-        .borrow()
-        .iter()
-        .any(|line| return line.contains("the older way:"));
+    let mut already_said: bool = false;
+    for line in steps.out.borrow().iter() {
+        if line.contains("the older way:") {
+            already_said = true;
+            break;
+        }
+    }
     if !already_said {
         steps.out.borrow_mut().push(format!(
             "monochromatic-git-policy-cli: {reason}; the worktree is made anyway, the older way: the capture is taken before the snapshot\n"

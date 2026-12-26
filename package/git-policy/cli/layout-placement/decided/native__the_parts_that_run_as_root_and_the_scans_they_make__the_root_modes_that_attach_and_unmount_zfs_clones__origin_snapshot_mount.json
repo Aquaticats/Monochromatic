@@ -58,5 +58,11 @@
     "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
     "file": "origin_snapshot_mount_answers",
     "why": "It answers and unmounts one origin snapshot mount request and removes its record."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_answers_unmount.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_answers_unmount",
+    "why": "It answers one proved unmount request of an origin snapshot mount, unmounts it and removes its record."
   }
 }

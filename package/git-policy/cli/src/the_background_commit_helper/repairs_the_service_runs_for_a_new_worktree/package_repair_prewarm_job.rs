@@ -266,10 +266,11 @@ pub(crate) async fn prewarm_awaiting_with(
         copy: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive,
     };
     let work_began: std::time::Instant = std::time::Instant::now();
-    let waited_ms: u128 = match instant_of_iso(item.created.as_str()).and_then(|created| {
-        return std::time::SystemTime::now().duration_since(created).ok();
-    }) {
-        Some(waited) => waited.as_millis(),
+    let waited_ms: u128 = match instant_of_iso(item.created.as_str()) {
+        Some(created) => match waited_since_created(created) {
+            Some(waited) => waited.as_millis(),
+            None => 0,
+        },
         None => 0,
     };
     let mut published: usize = 0;
@@ -342,6 +343,39 @@ fn filling_record_line(
 }
 
 /// What:
+///  How long ago `created` was.
+/// Why:
+///  `Option::and_then` takes a named function for the elapsed duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitedSinceCreated(created: Date): Duration | undefined { return Date.now() - created; }
+/// ```
+fn waited_since_created(created: std::time::SystemTime) -> Option<std::time::Duration> {
+    return std::time::SystemTime::now().duration_since(created).ok();
+}
+
+/// What:
+///  The last modification time of `path`,
+///  or nothing.
+/// Why:
+///  The source build check reads the modification time of several paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function modifiedTime(path: string): Date | undefined { try { return statSync(path).mtime; } catch { return undefined; } }
+/// ```
+fn modified_time(path: &Path) -> Option<std::time::SystemTime> {
+    return match std::fs::metadata(path) {
+        Ok(meta) => match meta.modified() {
+            Ok(time) => Some(time),
+            Err(_) => None,
+        },
+        Err(_) => None,
+    };
+}
+
+/// What:
 ///  Whether the source build directory `entry` names is older than the source workspace's lock,
 ///  manifest or profile.
 /// Why:
@@ -356,15 +390,6 @@ fn source_build_stale(entry: &PrewarmEntry) -> bool {
     let Ok(listing) = std::fs::read_dir(from) else {
         return false;
     };
-    let mtime = |path: &Path| -> Option<std::time::SystemTime> {
-        return match std::fs::metadata(path) {
-            Ok(meta) => match meta.modified() {
-                Ok(time) => Some(time),
-                Err(_) => None,
-            },
-            Err(_) => None,
-        };
-    };
     let mut last_build: Option<std::time::SystemTime> = None;
     let mut profile_times: Vec<std::time::SystemTime> = Vec::new();
     for item in listing.flatten() {
@@ -373,14 +398,14 @@ fn source_build_stale(entry: &PrewarmEntry) -> bool {
             continue;
         }
         for lock in [".cargo-build-lock", ".cargo-lock"] {
-            if let Some(time) = mtime(&path.join(lock)) {
+            if let Some(time) = modified_time(&path.join(lock)) {
                 last_build = Some(match last_build {
                     Some(earlier) => earlier.max(time),
                     None => time,
                 });
             }
         }
-        if let Some(time) = mtime(path.as_path()) {
+        if let Some(time) = modified_time(path.as_path()) {
             profile_times.push(time);
         }
     }
@@ -388,15 +413,18 @@ fn source_build_stale(entry: &PrewarmEntry) -> bool {
         return false;
     };
     for path in [entry.root.join("Cargo.lock"), entry.root.join("Cargo.toml")] {
-        if let Some(time) = mtime(path.as_path())
+        if let Some(time) = modified_time(path.as_path())
             && time > newest
         {
             return true;
         }
     }
-    return profile_times.into_iter().any(|time| {
-        return time > newest;
-    });
+    for time in profile_times {
+        if time > newest {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

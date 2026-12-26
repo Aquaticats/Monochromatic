@@ -45,19 +45,34 @@ pub(crate) trait OriginSnapshotMountCalls {
     ) -> Result<(), String>;
 }
 
+/// What:
+///  The text of an input/output error.
+/// Why:
+///  `Result::map_err` takes a named function for the error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ioErrorText = (error: Error) => error.message;
+/// ```
+fn io_error_text(error: std::io::Error) -> String {
+    return error.to_string();
+}
+
 /// Open one entry of `parent` as a handle that does not follow a link.
 fn open_entry_without_following(
     parent: &File,
     name: &str,
 ) -> std::io::Result<File> {
-    return rustix::fs::openat(
+    let opened = match rustix::fs::openat(
         parent,
         OsStr::new(name),
         rustix::fs::OFlags::PATH | rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::CLOEXEC,
         rustix::fs::Mode::empty(),
-    )
-    .map(File::from)
-    .map_err(|error| return std::io::Error::from_raw_os_error(error.raw_os_error()));
+    ) {
+        Ok(fd) => fd,
+        Err(error) => return Err(std::io::Error::from_raw_os_error(error.raw_os_error())),
+    };
+    return Ok(File::from(opened));
 }
 
 /// The entry of `parent` whose handle is on the mount `expected_mount_id`.
@@ -79,7 +94,7 @@ fn entry_on_the_mount(
         }
     };
     if let Some(handle) = preferred_handle.as_ref()
-        && mount_id_of(handle).map_err(|error| return error.to_string())? == expected_mount_id
+        && mount_id_of(handle).map_err(io_error_text)? == expected_mount_id
     {
         return Ok(Some(String::from(preferred)));
     }
@@ -176,7 +191,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         &self,
         folder: &File,
     ) -> Result<u64, String> {
-        return mount_id_of(folder).map_err(|error| return error.to_string());
+        return mount_id_of(folder).map_err(io_error_text);
     }
 
     fn remove_dir(
@@ -189,7 +204,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(error) => return Err(error.to_string()),
         };
-        let base_id: u64 = mount_id_of(base).map_err(|error| return error.to_string())?;
+        let base_id: u64 = mount_id_of(base).map_err(io_error_text)?;
         // What: no entry inside may be on another mount, and every entry goes before the folder.
         // Why:  removing a folder while a mount stands hides the mount from later unmount paths and keeps the origin snapshot busy;
         //  the folder is root's after the exchange repair, so an entry a rename left is still ours to remove once nothing is mounted there.
@@ -205,7 +220,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
                 Err(error) if error.raw_os_error() == Some(libc::ENOENT) => continue,
                 Err(error) => return Err(error.to_string()),
             };
-            let point_id: u64 = mount_id_of(&handle).map_err(|error| return error.to_string())?;
+            let point_id: u64 = mount_id_of(&handle).map_err(io_error_text)?;
             if point_id != base_id {
                 return Err(format!(
                     "the snapshot mount in `{listed_name}` still stands as mount {point_id}, so its folder stays"
@@ -221,7 +236,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             };
             let is_dir: bool = handle
                 .metadata()
-                .map_err(|error| return error.to_string())?
+                .map_err(io_error_text)?
                 .file_type()
                 .is_dir();
             let flags = if is_dir {
