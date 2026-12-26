@@ -64,6 +64,18 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// import type { Unheld } from './service_index_unheld_removal';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
+/// Import the name of an index's lock.
+/// What:
+///     `lock_path_of` answers the lock file Git makes beside one index.
+/// Why:
+///     An index may have a name of its own,
+///     so the lock's name is asked and not written here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockPathOf } from './the_names_of_the_index_lock';
+/// ```
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 /// Import the proof and the removal.
 /// What:
 ///     `remove_if_unowned` removes the empty lock only when no living record or live Git using this index stands behind it.
@@ -203,6 +215,18 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     real_index: &Path,
     out: &mut dyn Write,
 ) {
+    // What:     `lock_path_of` names the lock of this very index, and `symlink_metadata` asks for the entry itself.
+    // Why:      Without a lock there is nothing to judge and nothing to say:
+    //           a lock another step removed is told only when it stood here first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = lockPathOf(realIndex); if (!existsSync(lock)) return;
+    // ```
+    let lock: PathBuf = lock_path_of(real_index);
+    if std::fs::symlink_metadata(lock.as_path()).is_err() {
+        return;
+    }
     // What:     The process table is the switch's folder in a test build, and `/proc` otherwise.
     //           `match` on `Some` (a value) or `None` (nothing); `PathBuf::from` makes an owned path.
     // Why:      Only the questions about the namespaces are read there.
@@ -256,9 +280,7 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
             let _noted = out.write_all(told_words(&proof).as_bytes());
         }
         Unheld::Changed => {
-            // What: the lock's path, built from the index path.
-            // Why: another step may have removed the very lock this command judged, and then the command goes on.
-            let lock: PathBuf = real_index.with_file_name("index.lock");
+            // Another step may have removed the very lock this command judged, and then the command goes on.
             if std::fs::symlink_metadata(lock.as_path()).is_err() {
                 let line: String = format!(
                     "monochromatic-git-policy-cli: another step removed the empty index lock {}; the command goes on.\n",
