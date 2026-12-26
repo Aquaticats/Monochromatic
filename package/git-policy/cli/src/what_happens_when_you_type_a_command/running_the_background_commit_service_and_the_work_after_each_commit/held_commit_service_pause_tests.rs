@@ -122,7 +122,7 @@ fn other_lock_files_in_the_common_directory_start_no_settlement() {
         &Vec::new(),
     );
     let mut tried: usize = started_settlements();
-    assert_eq!(tried, 1);
+    assert_eq!(tried, 0);
     let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stopper: Arc<AtomicBool> = Arc::clone(&stop);
     let noise_dir: PathBuf = git_dir.clone();
