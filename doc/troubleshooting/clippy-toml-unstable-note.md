@@ -689,6 +689,7 @@ when one of them carries neither the mount nor the directory variable.
 
 `.out-of-scope/` was checked before drafting.
 The only Cargo-adjacent entry was `.out-of-scope/cargo-workspace.md`,
+now a pointer to [`doc/decision/no-root-cargo-workspace.md`](../decision/no-root-cargo-workspace.md),
 which covers this repository not using a root Cargo workspace.
 It does not exempt Clippy or Cargo documentation issues.
 No Clippy-specific exemption matched.

@@ -23,6 +23,9 @@ const html = readFileSync(
   ),
   'utf8'
 );
+if (html.includes('.focus-zone:focus {') || !html.includes('.focus-zone:focus-visible {')) {
+  throw new Error('The keyboard-map playback shortcut area must style :focus-visible, not :focus.');
+}
 const program = (/<script>([\s\S]*?)<\/script>/.exec(html))?.[1];
 if (!program) throw new Error('Expected one keyboard-map program.');
 const boundary = program.indexOf('//region Authored transitions');
