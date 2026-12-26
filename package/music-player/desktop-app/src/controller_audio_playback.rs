@@ -367,11 +367,10 @@ impl Controller {
                 Some(chosen_ticket) => self.drive_wait.finish(chosen_ticket),
                 None => false,
             };
-            if cancelled {
-                return;
-            }
             if let Err(e) = seek_result {
-                tracing::warn!(error = %e, "seek failed");
+                if !cancelled {
+                    tracing::warn!(error = %e, "seek failed");
+                }
                 return;
             }
             // What:     `let unheard_frames = self.unheard_frames_for_current_track();` counts the

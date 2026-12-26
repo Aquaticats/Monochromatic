@@ -254,7 +254,7 @@ fn a_wait_that_lasts_is_told_once_and_a_finished_one_is_not_told() {
     assert!(!wait.finish(ticket));
     let second = wait.begin_opening(std::path::Path::new("/m/Quick.flac"));
     assert!(wait.cancel());
-    assert!(!wait.finish(second));
+    assert!(wait.finish(second));
     assert!(
         told.recv_timeout(Duration::from_millis(100)).is_err(),
         "a cancelled wait is not told"

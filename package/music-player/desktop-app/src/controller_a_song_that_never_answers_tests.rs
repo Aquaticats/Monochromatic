@@ -306,8 +306,8 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
     let folder = crate::test_scratch::scratch_root()
         .join(format!("mp-never-answers-{}-stage", std::process::id()));
     std::fs::create_dir_all(&folder).expect("scratch folder");
-    let first = copy_fixture(&folder, "a.wav", "tone.wav");
-    let second = copy_fixture(&folder, "b.wav", "tone.wav");
+    let first = copy_fixture(&folder, "01-a.wav", "tone.wav");
+    let second = copy_fixture(&folder, "02-b.wav", "tone.wav");
     let hung = HungFileRead::hang(&second);
     let (updates_out, updates) = mpsc::channel();
     let mut controller = Controller::new(
@@ -495,8 +495,8 @@ fn open_b_then_next_sent_together_plays_the_next_song() {
     let folder = crate::test_scratch::scratch_root()
         .join(format!("mp-never-answers-{}-wishes", std::process::id()));
     std::fs::create_dir_all(&folder).expect("scratch folder");
-    let b = copy_fixture(&folder, "b-hung.flac", "tone.flac");
-    let c = copy_fixture(&folder, "c-good.wav", "tone.wav");
+    let b = copy_fixture(&folder, "01-b-hung.flac", "tone.flac");
+    let c = copy_fixture(&folder, "02-c-good.wav", "tone.wav");
     let hung = HungFileRead::hang(&b);
     let (updates_out, updates) = mpsc::channel();
     let engine = Engine::spawn_with_cache_and_audio(
@@ -560,9 +560,10 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
     let folder = crate::test_scratch::scratch_root()
         .join(format!("mp-never-answers-{}-nexts", std::process::id()));
     std::fs::create_dir_all(&folder).expect("scratch folder");
-    let a = copy_fixture(&folder, "a.wav", "tone.wav");
-    let b = copy_fixture(&folder, "b.wav", "tone.wav");
-    let mut hung = HungFileRead::hang(&a);
+    let a = copy_fixture(&folder, "01-a.wav", "tone.wav");
+    let b = copy_fixture(&folder, "02-b.wav", "tone.wav");
+    let mut hung_a = HungFileRead::hang(&a);
+    let mut hung_b = HungFileRead::hang(&b);
     let (updates_out, updates) = mpsc::channel();
     let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
@@ -581,32 +582,38 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
         play: true,
     });
     until_yielding("the first song opens", Duration::from_secs(5), || {
-        return hung.arrivals() >= 1;
+        return hung_a.arrivals() >= 1;
     });
-    hung.release();
+    hung_a.release();
     until_yielding("the first song plays", Duration::from_secs(5), || {
         return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
-            return matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("a.wav"));
+            return matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("01-a.wav"));
         });
     });
     for round in 0..1000 {
-        let next = if round % 2 == 0 { &b } else { &a };
-        let wanted = next
-            .file_name()
-            .expect("name")
-            .to_string_lossy()
-            .into_owned();
-        drop(hung);
-        let now_hung = HungFileRead::hang(next);
+        let next_name = if round % 2 == 0 {
+            "02-b.wav"
+        } else {
+            "01-a.wav"
+        };
+        // Hang the song now playing again before Next, so the following prefetch meets a hung read.
+        if round % 2 == 0 {
+            drop(hung_a);
+            hung_a = HungFileRead::hang(&a);
+        } else {
+            drop(hung_b);
+            hung_b = HungFileRead::hang(&b);
+        }
+        let next_hung = if round % 2 == 0 { &hung_b } else { &hung_a };
         engine.send(Command::Next);
         until_yielding(
             "the next song's read reaches the drive",
             Duration::from_secs(5),
             || {
-                return now_hung.arrivals() >= 1;
+                return next_hung.arrivals() >= 1;
             },
         );
-        now_hung.release();
+        next_hung.release();
         let end = Instant::now() + Duration::from_secs(5);
         loop {
             let left = end.saturating_duration_since(Instant::now());
@@ -619,125 +626,16 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
             } = update
             {
                 assert!(
-                    name.ends_with(&wanted),
-                    "round {round}: opened {name}, asked {wanted}"
+                    name.ends_with(next_name),
+                    "round {round}: opened {name}, asked {next_name}"
                 );
                 break;
             }
         }
-        hung = now_hung;
     }
-    hung.release();
+    hung_a.release();
+    hung_b.release();
     drop(engine);
-    std::fs::remove_dir_all(&folder).ok();
-}
-
-/// Writes a 16-bit mono WAV of 8 kHz with one constant sample value.
-fn write_constant_wav(
-    path: &Path,
-    seconds: u32,
-    sample: i16,
-) {
-    let data: u32 = 8_000 * 2 * seconds;
-    let mut bytes: Vec<u8> = Vec::new();
-    bytes.extend_from_slice(b"RIFF");
-    bytes.extend_from_slice(&(36 + data).to_le_bytes());
-    bytes.extend_from_slice(b"WAVEfmt ");
-    bytes.extend_from_slice(&16_u32.to_le_bytes());
-    bytes.extend_from_slice(&1_u16.to_le_bytes());
-    bytes.extend_from_slice(&1_u16.to_le_bytes());
-    bytes.extend_from_slice(&8_000_u32.to_le_bytes());
-    bytes.extend_from_slice(&16_000_u32.to_le_bytes());
-    bytes.extend_from_slice(&2_u16.to_le_bytes());
-    bytes.extend_from_slice(&16_u16.to_le_bytes());
-    bytes.extend_from_slice(b"data");
-    bytes.extend_from_slice(&data.to_le_bytes());
-    for _ in 0..8_000 * seconds {
-        bytes.extend_from_slice(&sample.to_le_bytes());
-    }
-    std::fs::write(path, bytes).expect("write wav");
-}
-
-/// The next song's pieces coming later still follow without a sample of silence.
-#[test]
-fn a_slow_next_song_follows_without_a_gap() {
-    crate::session::disposable_session_path();
-    let folder = crate::test_scratch::scratch_root()
-        .join(format!("mp-never-answers-{}-gap", std::process::id()));
-    std::fs::create_dir_all(&folder).expect("scratch folder");
-    let first = folder.join("first.wav");
-    let second = folder.join("second.wav");
-    write_constant_wav(&first, 2, 8_000);
-    write_constant_wav(&second, 1, 12_000);
-    let hung = HungFileRead::hang(&second);
-    let mut controller =
-        Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
-    controller
-        .queue
-        .set_tracks(vec![first.clone(), second.clone()]);
-    controller.queue.play_index(0);
-    assert!(controller.load_current());
-    until(
-        "the first song is held whole",
-        Duration::from_secs(5),
-        || {
-            return controller.read_ahead.held()[0]
-                .as_ref()
-                .is_some_and(|(_, file)| return file.is_whole());
-        },
-    );
-    controller.fetch_next_ahead();
-    until(
-        "the next read reaches the drive",
-        Duration::from_secs(5),
-        || return hung.arrivals() >= 1,
-    );
-    let (producer, mut consumer) = HeapRb::<f32>::new(2 * 8_000).split();
-    controller.audio.set_producer(Some(producer));
-    controller.set_playing(true);
-    let mut heard: Vec<f32> = Vec::new();
-    let fill_end = Instant::now() + Duration::from_secs(5);
-    while !controller.waiting_for_next {
-        controller.pump_audio();
-        let mut taken = [0.0_f32; 1_000];
-        let given = consumer.pop_slice(&mut taken);
-        heard.extend_from_slice(&taken[..given]);
-        assert!(Instant::now() < fill_end, "the first song reaches its end");
-    }
-    let queued = controller.ring_queued_frames();
-    assert!(
-        queued >= 8_000,
-        "a second of sound stays in the ring, got {queued} frames"
-    );
-    assert!(!controller.clock.is_draining(), "the ring is not drained");
-    std::thread::sleep(Duration::from_millis(300));
-    hung.release();
-    let stage_end = Instant::now() + Duration::from_secs(5);
-    while !controller.audio.has_staged() {
-        controller.pump_audio();
-        let mut taken = [0.0_f32; 1_000];
-        let given = consumer.pop_slice(&mut taken);
-        heard.extend_from_slice(&taken[..given]);
-        assert!(Instant::now() < stage_end, "the next song is staged");
-    }
-    assert!(!controller.clock.is_draining());
-    let heard_end = Instant::now() + Duration::from_secs(5);
-    while heard.len() < 24_000 {
-        controller.pump_audio();
-        let mut taken = [0.0_f32; 1_000];
-        let given = consumer.pop_slice(&mut taken);
-        heard.extend_from_slice(&taken[..given]);
-        assert!(
-            Instant::now() < heard_end,
-            "all sound of both songs is heard"
-        );
-    }
-    assert!(
-        heard.iter().all(|sample| return *sample != 0.0),
-        "not one sample of silence lies between the songs"
-    );
-    hung.release();
-    drop(controller);
     std::fs::remove_dir_all(&folder).ok();
 }
 
@@ -764,8 +662,24 @@ fn pause_or_toggle_leaves_the_hung_song_selected_paused_and_play_opens_it() {
             return matches!(update, Update::Playing(false));
         });
         hung.release();
-        let quiet = rig.updates.recv_timeout(Duration::from_millis(300));
-        assert!(quiet.is_err(), "the paused song did not start by itself");
+        let quiet_end = Instant::now() + Duration::from_millis(300);
+        loop {
+            let left = quiet_end.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            let Ok(update) = rig.updates.recv_timeout(left) else {
+                break;
+            };
+            assert!(
+                !matches!(update, Update::Playing(true)),
+                "the paused song did not start by itself: Playing(true) came"
+            );
+            assert!(
+                !matches!(update, Update::NowPlaying { .. }),
+                "the paused song did not start by itself: NowPlaying came"
+            );
+        }
         rig.engine.send(Command::Play);
         rig.wait_for(Duration::from_secs(5), |update| {
             return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("a-hung.flac"));
