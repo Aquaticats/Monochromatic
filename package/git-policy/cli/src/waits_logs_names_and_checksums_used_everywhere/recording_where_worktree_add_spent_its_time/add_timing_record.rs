@@ -229,7 +229,7 @@ impl Recorder {
 
     /// Remove a fact noted earlier,
     /// when the add's later work made it untrue.
-    pub fn remove_note(
+    pub(crate) fn remove_note(
         &mut self,
         key: &str,
     ) {
@@ -237,7 +237,7 @@ impl Recorder {
     }
 
     /// The value of a fact noted earlier.
-    pub fn note_value(
+    pub(crate) fn note_value(
         &self,
         key: &str,
     ) -> Option<String> {

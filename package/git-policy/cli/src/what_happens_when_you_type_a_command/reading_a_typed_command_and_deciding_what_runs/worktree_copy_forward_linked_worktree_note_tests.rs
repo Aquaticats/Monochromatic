@@ -93,7 +93,7 @@ fn a_relative_destination_becomes_the_real_destination_in_the_suggested_command(
         linked_worktree_note_when_main_served(&invocation, &arguments, true);
     let line: String = rendered.expect("a served add writes the linked-worktree note");
     let expected: String = format!(
-        "git -C {} worktree add -b topic {} {FIXED_COMMIT}",
+        "git -C {} worktree add -b topic -- {} {FIXED_COMMIT}",
         shell_quote(main.as_os_str().as_encoded_bytes()),
         shell_quote(destination.as_os_str().as_encoded_bytes()),
     );
@@ -235,6 +235,7 @@ fn head_state(repository: &Path) -> (String, String) {
 
 #[test]
 fn the_suggested_command_makes_the_same_worktree_for_each_form() {
+    let mut failures: Vec<String> = Vec::new();
     for (label, words, keep_branch) in [
         ("with-branch", vec!["-b", "topic", "DEST"], false),
         ("plain", vec!["DEST"], false),
@@ -284,11 +285,14 @@ fn the_suggested_command_makes_the_same_worktree_for_each_form() {
             }
         }
         let typed = git_status(linked.as_path(), typed_args.as_slice());
-        assert!(
-            typed.status.success(),
-            "typed add works for {label}: {}",
-            String::from_utf8_lossy(typed.stderr.as_slice())
-        );
+        if !typed.status.success() {
+            failures.push(format!(
+                "typed add works for {label}: {}",
+                String::from_utf8_lossy(typed.stderr.as_slice())
+            ));
+            remove(root.as_path());
+            continue;
+        }
         let typed_state = head_state(destination.as_path());
         let typed_branch: String = typed_state.1.clone();
         let note: String = linked_worktree_note_when_main_served(&invocation, &arguments, true)
@@ -323,22 +327,30 @@ fn the_suggested_command_makes_the_same_worktree_for_each_form() {
             .collect();
         let suggested_args: Vec<&str> = suggested_words.iter().map(String::as_str).collect();
         let suggested = git_status(main.as_path(), suggested_args.as_slice());
-        assert!(
-            suggested.status.success(),
-            "suggested command works for {label}: {note}: {}",
-            String::from_utf8_lossy(suggested.stderr.as_slice())
-        );
-        let suggested_state = head_state(second.as_path());
-        assert_eq!(
-            suggested_state, typed_state,
-            "the suggested command makes the same commit and branch for {label}: {note}"
-        );
+        if !suggested.status.success() {
+            failures.push(format!(
+                "suggested command works for {label}: {note}: {}",
+                String::from_utf8_lossy(suggested.stderr.as_slice())
+            ));
+        } else {
+            let suggested_state = head_state(second.as_path());
+            if suggested_state != typed_state {
+                failures.push(format!(
+                    "the suggested command makes the same commit and branch for {label}: expected {typed_state:?}, got {suggested_state:?}: {note}"
+                ));
+            }
+        }
         git(
             main.as_path(),
             &["worktree", "remove", "--force", second_text.as_str()],
         );
         remove(root.as_path());
     }
+    assert!(
+        failures.is_empty(),
+        "the suggested commands differ from the typed adds:\n{}",
+        failures.join("\n")
+    );
 }
 
 #[test]

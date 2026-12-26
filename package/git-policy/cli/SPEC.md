@@ -1706,7 +1706,9 @@ and that the main checkout would serve as a ZFS clone writes one note at the sta
 that this add copies the ignored files of the linked worktree one by one,
 that the same command for the main checkout clones in seconds with its ignored files and build folders,
 and the ready-to-paste command `git -C <main checkout> worktree add <the same words>`,
-with every word shell-quoted and the destination made absolute so the command names the same place.
+with every word shell-quoted,
+the destination made absolute so the command names the same place,
+and `--` before the destination and its start.
 Without a commit-ish the command starts at the branch the typed worktree is on,
 or its commit when detached;
 a local commit-ish such as HEAD, @ or a Git-folder file is replaced by the commit it names,

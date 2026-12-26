@@ -259,7 +259,7 @@ pub fn note(
 
 /// Remove a fact noted earlier;
 /// nothing outside a recording.
-pub fn remove_note(key: &str) {
+pub(crate) fn remove_note(key: &str) {
     let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
     if let Some((_began, recorder)) = recording.as_mut() {
         recorder.remove_note(key);
@@ -269,7 +269,7 @@ pub fn remove_note(key: &str) {
 
 /// The value of a fact noted earlier;
 /// nothing outside a recording.
-pub fn note_value(key: &str) -> Option<String> {
+pub(crate) fn note_value(key: &str) -> Option<String> {
     let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
     let found: Option<String> = match recording.as_mut() {
         Some((_began, recorder)) => recorder.note_value(key),

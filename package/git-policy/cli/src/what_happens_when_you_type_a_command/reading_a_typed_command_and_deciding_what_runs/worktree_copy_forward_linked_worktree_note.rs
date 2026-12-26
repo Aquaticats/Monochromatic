@@ -16,6 +16,8 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::Invocation;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
     AddRequest,
     read_add_request,
@@ -106,12 +108,9 @@ fn git_output(
     cwd: &Path,
     arguments: &[OsString],
 ) -> Option<Vec<u8>> {
-    let output = std::process::Command::new(&invocation.context.real_git)
-        .current_dir(cwd)
-        .args(arguments)
-        .output()
-        .ok()?;
-    if !output.status.success() {
+    let request: GitRequest = GitRequest::new(cwd, arguments);
+    let output = run_git(&invocation.context, &request).ok()?;
+    if !output.succeeded() {
         return None;
     }
     let mut bytes: Vec<u8> = output.stdout;
@@ -333,11 +332,13 @@ fn linked_worktree_command_when_main_served(
             };
             rewritten[target_at] = commit;
         }
+        rewritten.insert(destination_at, b"--".to_vec());
         return Some(Some(rewritten));
     }
     let Some(start) = linked_head_start(invocation, worktree_root.as_path()) else {
         return Some(None);
     };
+    rewritten.insert(destination_at, b"--".to_vec());
     if parsed.new_branch.is_none() && !parsed.detach {
         let Some(name) = destination.file_name() else {
             return Some(None);
@@ -379,17 +380,41 @@ fn linked_worktree_note_when_main_served(
     };
     let main_root: &Path = common_dir.parent()?;
     let quoted_linked: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(worktree_root.as_os_str().as_encoded_bytes());
-    let quoted_main: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(main_root.as_os_str().as_encoded_bytes());
+    let quoted_main: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(main_root.as_os_str().as_encoded_bytes());
     let sentence: String = format!(
         "monochromatic-git-policy-cli: this add copies the ignored files of {quoted_linked} one by one; the same command for the main checkout clones in seconds with the main checkout's ignored files and build folders"
     );
     let Some(words) = command else {
         return Some(format!("{sentence}."));
     };
-    let quoted_words: Vec<String> = words.iter().map(Vec::as_slice).map(quoted_word).collect();
+    let dash_at: usize = words
+        .iter()
+        .position(|word| return word.as_slice() == b"--")
+        .unwrap_or(words.len());
+    let quoted_options: String = words[..dash_at]
+        .iter()
+        .map(Vec::as_slice)
+        .map(quoted_word)
+        .collect::<Vec<String>>()
+        .join(" ");
+    let quoted_operands: String = words[dash_at + 1..]
+        .iter()
+        .map(Vec::as_slice)
+        .map(quoted_word)
+        .collect::<Vec<String>>()
+        .join(" ");
+    let options_part: String = if quoted_options.is_empty() {
+        String::new()
+    } else {
+        format!("{quoted_options} ")
+    };
+    if dash_at == words.len() {
+        return Some(format!(
+            "{sentence}: `git -C {quoted_main} worktree add {options_part}`"
+        ));
+    }
     return Some(format!(
-        "{sentence}: `git -C {quoted_main} worktree add {}`",
-        quoted_words.join(" ")
+        "{sentence}: `git -C {quoted_main} worktree add {options_part}-- {quoted_operands}`"
     ));
 }
 

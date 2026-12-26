@@ -22,9 +22,9 @@ use std::path::PathBuf;
 /// Why:
 ///  The runner needs both after the starts checks pass.
 pub(super) struct TheZfsStart {
-    pub common_dir: PathBuf,
-    pub plan: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
-    pub route: RouteFacts,
+    pub(super) common_dir: PathBuf,
+    pub(super) plan: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
+    pub(super) route: RouteFacts,
 }
 
 /// What:
