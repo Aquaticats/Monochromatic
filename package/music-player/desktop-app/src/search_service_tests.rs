@@ -24,7 +24,7 @@ use std::time::{
 
 // What:     How long a test waits for an answer before it fails.
 // Why:      A test must fail with a message instead of hanging when the worker is stuck.
-const PATIENCE: Duration = Duration::from_secs(20);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 
 // What:     `Heard`, an answer with the time it was delivered.
 // Why:      Latency is the time from `query` to delivery.

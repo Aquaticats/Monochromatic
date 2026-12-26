@@ -111,7 +111,7 @@ export function cutOffCreateCleanUpScript({
    ready, under the machine's own identifier.
    */
   const findMachines = [
-    `  $mvmRound += Get-VM | Where-Object { $_.Path -eq ${quotedFolder} }`,
+    `  $mvmRound += Get-VM | Where-Object { ($_.Path -eq ${quotedFolder}) -or $_.Path.StartsWith(${quotedFolder} + "\\", [StringComparison]::OrdinalIgnoreCase) }`,
     ...(machineId === undefined
       ? []
       : [`  $mvmRound += Get-VM | Where-Object { $_.Id.ToString() -eq ${powerShellSingleQuoted(machineId,)} }`,]),
@@ -133,9 +133,10 @@ export function cutOffCreateCleanUpScript({
     '  } else {',
     '    $mvmQuiet = $false',
     '    foreach ($mvmMachine in $mvmRound) {',
-    '      Write-Output ("MACHINE " + $mvmMachine.Id.ToString())',
-    '      Stop-VM -Id $mvmMachine.Id -Force -ErrorAction SilentlyContinue',
-    '      Remove-VM -Id $mvmMachine.Id -Force -ErrorAction SilentlyContinue',
+    '      $mvmFoundId = $mvmMachine.Id.ToString()',
+    '      Stop-VM -VM $mvmMachine -Force -ErrorAction SilentlyContinue',
+    '      Remove-VM -VM $mvmMachine -Force -ErrorAction SilentlyContinue',
+    '      if ($null -ne (Get-VM -Id $mvmFoundId -ErrorAction SilentlyContinue)) { Write-Output ("MACHINE " + $mvmFoundId) }',
     ...(machineId === undefined
       ? []
       : [`      ${removeDeadlineTaskScript({ machineId, },)}`,]),

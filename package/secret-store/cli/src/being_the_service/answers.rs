@@ -159,7 +159,7 @@ pub fn answer_to(
             folder,
         } => for_a_program(held, around, caller, &rules, path, folder),
         Question::ForAnApp(request) => for_an_app(held, around, caller, &rules, request),
-        Question::Status {} => Ok(status(&rules)),
+        Question::Status {} => Ok(status(&rules, held.keys.names())),
     };
     return match result {
         Ok(answer) => answer,
@@ -351,7 +351,7 @@ fn real_values(
 ) -> Result<Vec<Variable>, String> {
     let mut variables: Vec<Variable> = Vec::new();
     for secret in secrets {
-        let bytes: Zeroizing<Vec<u8>> = match held.secrets.read(&secret.name, &held.key) {
+        let bytes: Zeroizing<Vec<u8>> = match held.secrets.read(&secret.name, &held.keys) {
             Ok(bytes) => bytes,
             Err(problem) => return Err(problem.to_string()),
         };
@@ -412,9 +412,12 @@ fn add_variables(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function status(rules: Rules): Answer
+/// function status(rules: Rules, masterKeys: string[]): Answer
 /// ```
-fn status(rules: &Rules) -> Answer {
+fn status(
+    rules: &Rules,
+    master_keys: Vec<String>,
+) -> Answer {
     let mut stand_ins: Vec<String> = Vec::new();
     for secret in &rules.secrets {
         if secret.gets_a_stand_in() {
@@ -424,6 +427,7 @@ fn status(rules: &Rules) -> Answer {
     return Answer::Status {
         version: env!("CARGO_PKG_VERSION").to_owned(),
         stand_ins,
+        master_keys,
     };
 }
 

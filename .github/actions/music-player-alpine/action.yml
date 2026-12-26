@@ -34,6 +34,7 @@ runs:
       run: mkdir --parents "$CI_CACHE/cargo" "$CI_CACHE/target-app" "$CI_CACHE/target-nws" "$CI_CACHE/scratch"
 
     - name: Restore the cargo and target caches
+      if: ${{ inputs.alpha != 'true' }}
       id: cache
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
@@ -46,6 +47,7 @@ runs:
           music-player-alpine-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-
 
     - name: Show what the cache restored
+      if: ${{ inputs.alpha != 'true' }}
       env:
         CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
         CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
@@ -69,14 +71,14 @@ runs:
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts stage-binaries
     - name: Trim the caches to the dependencies
       # Same condition as the save step; a run that does not save has nothing to trim.
-      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts trim-caches
     - name: Save the cargo and target caches
       # Pull requests never save: a branch can only be read by itself, and
       # the repository's cache quota is small. The first condition line
       # that matches is enough; a hit on the exact key has nothing new.
-      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && inputs.alpha != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |

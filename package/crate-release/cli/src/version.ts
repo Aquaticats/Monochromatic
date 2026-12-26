@@ -1,12 +1,13 @@
 import {
+  decimalDigits,
+  usesOnly,
+} from '@monochromatic-dev/shell-argument-core/ts/character-set.ts';
+
+import {
   maximumVersionLength,
   versionIdentifierCharacters,
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
-import {
-  decimalDigits,
-  usesOnlyCharacters,
-} from './version-text.ts';
 
 /**
  Number of dot-separated numbers in the core of a version: major, minor and patch.
@@ -26,7 +27,7 @@ const coreNumberCount = 3;
  ```
  */
 function isNumericIdentifier(identifier: string): boolean {
-  return usesOnlyCharacters({
+  return usesOnly({
     text: identifier,
     allowed: decimalDigits
   })
@@ -57,11 +58,11 @@ function areIdentifiers({
 }): boolean {
   return part.split('.')
     .every(function fits(identifier) {
-      return usesOnlyCharacters({
+      return usesOnly({
         text: identifier,
         allowed: versionIdentifierCharacters
       })
-        && ((!rejectLeadingZero) || (!usesOnlyCharacters({
+        && ((!rejectLeadingZero) || (!usesOnly({
           text: identifier,
           allowed: decimalDigits
         }))

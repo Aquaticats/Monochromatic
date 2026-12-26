@@ -3,9 +3,7 @@
  version out of a Cargo manifest, computing its Android versionCode, and refusing the versions a release cannot publish.
 
  One version for the product: `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`, with minor and patch at most 99 and the
- alpha number at most 98. The alpha decision comes from the crate release label rule's `isAlphaVersion`, loaded from its
- source because the workflow runs before any dependency is installed. An alpha is below its version and above the version
- before it in the Android versionCode.
+ alpha number at most 98. An alpha is below its version and above the version before it in the Android versionCode.
 
  @module
  */
@@ -14,19 +12,14 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { loadIsAlphaVersion, } from './music-player-release-alpha-version.ts';
 import {
   MAXIMUM_ALPHA_NUMBER,
-  macOsInfoPlistVersions,
-  metainfoReleaseVersion,
   readProductVersionParts,
   versionCode,
   windowsNumericVersion,
 } from './music-player-release-version-formats.ts';
 
 export {
-  macOsInfoPlistVersions,
-  metainfoReleaseVersion,
   readProductVersionParts,
   versionCode,
   windowsNumericVersion,
@@ -87,16 +80,11 @@ function isDigits(text: string,): boolean {
 }
 
 /**
- The shared crate release label rule that decides whether a version is an alpha.
- */
-const isAlphaVersion = await loadIsAlphaVersion();
-
-/**
- Says whether a version is an alpha, by the shape `MAJOR.MINOR.PATCH-alpha.N` and the shared crate release label rule.
+ Says whether a version is an alpha, by the one reading of `MAJOR.MINOR.PATCH-alpha.N` that validates a product version.
 
  @param version - The version text to test
 
- @returns Whether the shared rule calls it an alpha
+ @returns Whether the text is an alpha product version
 
  @example
  ```ts
@@ -104,7 +92,11 @@ const isAlphaVersion = await loadIsAlphaVersion();
  ```
  */
 export function isAlphaProductVersion(version: string,): boolean {
-  return (readProductVersionParts(version,)?.alphaNumber ?? null) !== null && isAlphaVersion(version,);
+  /**
+   The version's alpha number, or undefined for another shape and null for a plain version.
+   */
+  const alphaNumber = readProductVersionParts(version,)?.alphaNumber;
+  return (alphaNumber !== null) && (alphaNumber !== undefined);
 }
 
 /**

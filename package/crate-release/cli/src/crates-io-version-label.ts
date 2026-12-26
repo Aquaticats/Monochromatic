@@ -1,8 +1,9 @@
-import { isReleaseVersion } from './version.ts';
 import {
   decimalDigits,
-  usesOnlyCharacters,
-} from './version-text.ts';
+  usesOnly,
+} from '@monochromatic-dev/shell-argument-core/ts/character-set.ts';
+
+import { isReleaseVersion } from './version.ts';
 
 /**
  What a version's label says about where it goes: a plain number, a release candidate, a beta, an alpha, or a form
@@ -73,7 +74,7 @@ export function releaseLabel(version: string): ReleaseLabel {
   });
   if ((named === undefined) || (number === undefined)
     || (extra.length > 0)
-    || (!usesOnlyCharacters({
+    || (!usesOnly({
       text: number,
       allowed: decimalDigits
     })))

@@ -30,6 +30,12 @@ pub(crate) mod ui_test_support;
 #[path = "wine_for_tests.rs"]
 pub(crate) mod wine_for_tests;
 
+/// Holds the time a test took to a limit where a time means something,
+/// for the binary's own tests.
+#[cfg(test)]
+#[path = "time_limits_for_tests.rs"]
+pub(crate) mod time_limits_for_tests;
+
 /// Guards that the binary's tests use a disposable profile.
 #[cfg(test)]
 #[path = "ui_disposable_profile_tests.rs"]

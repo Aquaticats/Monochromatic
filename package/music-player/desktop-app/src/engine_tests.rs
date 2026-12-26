@@ -239,7 +239,7 @@ fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stoppe
         crate::command::PlaybackMode::Repeat,
     ));
     callback_entered_rx
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the worker reaches the update callback");
     let handle = engine
         .handle
@@ -288,7 +288,7 @@ fn dropping_an_engine_whose_worker_panicked_logs_the_panic() {
         crate::command::PlaybackMode::Repeat,
     ));
     callback_entered_rx
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the worker reaches the update callback");
     let _ = release_callback_tx.send(());
     let records = crate::logging::log_capture::capture_records(None, || {

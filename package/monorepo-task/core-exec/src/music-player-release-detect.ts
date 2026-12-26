@@ -74,6 +74,8 @@ const GIT = 'git';
  */
 const ALPHA_OMISSIONS: readonly string[] = [
   'no proof job: an alpha waits for no push check.',
+  'no speed checks: an alpha waits for no speed comparison.',
+  'no public release check: an alpha publishes none.',
   'no Windows tests: an alpha runs no test suite.',
   'no macOS tests: an alpha runs no test suite.',
   'no Alpine tests: an alpha runs no test suite.',

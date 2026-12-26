@@ -3,8 +3,7 @@
 
  One version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`. Android's versionCode keeps the suffix `99` for the
  version itself and `N` for an alpha, so an alpha of a version is below that version and the next patch is above both.
- The same suffix scheme answers in macOS's build version and Windows's file version; the Flatpak MetaInfo uses AppStream's
- tilde before the prerelease.
+ Windows's file version uses the same suffix; macOS's and Flatpak's version fields live with the desktop scripts that write them.
 
  @module
  */
@@ -221,68 +220,6 @@ export function versionCode(version: string,): number {
     + (parts.minor * VERSION_CODE_MINOR_WEIGHT)
     + (parts.patch * VERSION_CODE_PATCH_WEIGHT);
   return (plain * VERSION_CODE_SUFFIX_WEIGHT) + versionSuffix(parts,);
-}
-
-/**
- The version an AppStream MetaInfo `<release>` carries: `MAJOR.MINOR.PATCH~alpha.N` for an alpha, the plain version
- otherwise, so AppStream's comparison orders the alpha before its version.
-
- @param version - The version text
-
- @returns The MetaInfo release version
-
- @throws {@link Error} When the text is not a product version shape
-
- @example
- ```ts
- const meta = metainfoReleaseVersion('0.2.1-alpha.1',); // '0.2.1~alpha.1'
- ```
- */
-export function metainfoReleaseVersion(version: string,): string {
-  /**
-   The version's numbers.
-   */
-  const parts = readProductVersionParts(version,);
-  if (parts === undefined)
-    throw new Error(`Version '${version}' is not MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N`,);
-  return parts.alphaNumber === null
-    ? version
-    : `${String(parts.major,)}.${String(parts.minor,)}.${String(parts.patch,)}~alpha.${String(parts.alphaNumber,)}`;
-}
-
-/**
- The numeric values macOS's Info.plist accepts: its short version is three period-separated integers and its build
- version is numeric too, so an alpha cannot appear as text there.
-
- @param version - The version text
-
- @returns The short version (`MAJOR.MINOR.PATCH`) and build version (`MAJOR.MINOR.(PATCH * 100 + suffix)`)
-
- @throws {@link Error} When the text is not a product version shape
-
- @example
- ```ts
- const fields = macOsInfoPlistVersions('0.2.1-alpha.1',);
- ```
- */
-export function macOsInfoPlistVersions(version: string,): {
-  readonly shortVersion: string;
-  readonly buildVersion: string;
-} {
-  /**
-   The version's numbers.
-   */
-  const parts = readProductVersionParts(version,);
-  if (parts === undefined)
-    throw new Error(`Version '${version}' is not MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N`,);
-  /**
-   The release version's three numbers.
-   */
-  const shortVersion = `${String(parts.major,)}.${String(parts.minor,)}.${String(parts.patch,)}`;
-  return {
-    shortVersion,
-    buildVersion: `${String(parts.major,)}.${String(parts.minor,)}.${String((parts.patch * VERSION_CODE_SUFFIX_WEIGHT) + versionSuffix(parts,),)}`,
-  };
 }
 
 /**
