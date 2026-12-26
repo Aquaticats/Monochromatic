@@ -3,14 +3,17 @@
  change reads the current file, applies itself, and writes the whole file under
  one lock, so no invocation overwrites a change another made meanwhile.
 
- The lock is a file created with `wx` that names the holding process, so a
- stand-in a test ended with a signal leaves no lock that blocks the next one.
+ The lock is a hard link placed atomically from a file that already holds the
+ holding process's number, so a stand-in a test ended with a signal leaves no
+ empty lock that blocks the next one.
 
  @module
  */
 
 import { randomUUID, } from 'node:crypto';
 import {
+  link,
+  lstat,
   readFile,
   rename,
   rm,
@@ -58,12 +61,17 @@ function processStands(pid: number,): boolean {
 }
 
 /**
- Removes a lock whose holding process is gone.
+ Removes a lock whose holding process is gone or whose contents were cut off
+ before a process number was written.
 
  @param lockPath - path of the lock file
  */
 async function removeStaleLock(lockPath: string,): Promise<void> {
   try {
+    /**
+     The lock file read, whose identity the removal checks again.
+     */
+    const before = await lstat(lockPath,);
     /**
      Contents of the lock file.
      */
@@ -72,16 +80,17 @@ async function removeStaleLock(lockPath: string,): Promise<void> {
       'utf8',
     );
     /**
-     Process number the lock names.
+     Process number the lock names, or not a whole positive number when the
+     file was cut off.
      */
-    const pid = Math.trunc(
-      Number(text.trim(),),
-    );
-    if (!Number.isSafeInteger(pid,))
+    const pid = Number(text.trim(),);
+    if (Number.isSafeInteger(pid,) && (pid > 0) && processStands(pid,))
       return;
-    if (pid <= 0)
-      return;
-    if (processStands(pid,))
+    /**
+     The lock file as it stands just before its removal.
+     */
+    const after = await lstat(lockPath,);
+    if ((after.ino !== before.ino) || (after.dev !== before.dev))
       return;
     await rm(
       lockPath,
@@ -105,13 +114,19 @@ type StateFileLock = {
 /**
  Acquires one state file's lock.
 
+ @param giveUpMs - longest to wait for the lock, defaulting to the last resort
+
  @param path - path of the state file
 
  @returns the held lock
 
  @throws Error when the lock is still held at the last-resort bound
  */
-async function acquireStateFileLock({ path, }: {
+async function acquireStateFileLock({
+  giveUpMs = LAST_RESORT_MS,
+  path,
+}: {
+  readonly giveUpMs?: number;
   readonly path: string;
 },): Promise<StateFileLock> {
   /**
@@ -119,37 +134,53 @@ async function acquireStateFileLock({ path, }: {
    */
   const lockPath = lockPathOf(path,);
   /**
-   When waiting for the lock gives up.
+   Complete owner file linked into place, so a holder killed while it is made
+   leaves either no lock or a lock that names it.
    */
-  const deadline = Date.now() + LAST_RESORT_MS;
-  for (;;) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one try of the lock per turn
-      await writeFile(
-        lockPath,
-        String(process.pid,),
-        {
-          flag: 'wx',
-          mode: 0o600,
-        },
-      );
-      return {
-        async [Symbol.asyncDispose](): Promise<void> {
-          await rm(lockPath,);
-        },
-      };
+  const claimPath = `${lockPath}.${randomUUID()}.claim`;
+  await writeFile(
+    claimPath,
+    String(process.pid,),
+    {
+      mode: 0o600,
+    },
+  );
+  try {
+    /**
+     When waiting for the lock gives up.
+     */
+    const deadline = Date.now() + giveUpMs;
+    for (;;) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one try of the lock per turn
+        await link(
+          claimPath,
+          lockPath,
+        );
+        return {
+          async [Symbol.asyncDispose](): Promise<void> {
+            await rm(lockPath,);
+          },
+        };
+      }
+      catch (error: unknown) {
+        if (!(Error.isError(error,) && ('code' in error)
+          && (error.code === 'EEXIST')))
+          throw error;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- a lock whose holder is gone is cleared before the next try
+      await removeStaleLock(lockPath,);
+      if (Date.now() >= deadline)
+        throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
+      // oxlint-disable-next-line no-await-in-loop -- the pause between tries
+      await delay(LOCK_RETRY_MS,);
     }
-    catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error)
-        && (error.code === 'EEXIST')))
-        throw error;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- a lock whose holder is gone is cleared before the next try
-    await removeStaleLock(lockPath,);
-    if (Date.now() >= deadline)
-      throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
-    // oxlint-disable-next-line no-await-in-loop -- the pause between tries
-    await delay(LOCK_RETRY_MS,);
+  }
+  finally {
+    await rm(
+      claimPath,
+      { force: true, },
+    );
   }
 }
 
@@ -185,6 +216,8 @@ async function writeJsonAtomic({
  Reads one JSON state file under its lock, applies a change, and writes the
  result back before releasing the lock.
 
+ @param giveUpMs - longest to wait for the lock, defaulting to the last resort
+
  @param path - path of the state file
 
  @param read - reads the current state file, answering the empty state when absent
@@ -199,10 +232,12 @@ async function writeJsonAtomic({
  ```
  */
 export async function changeJsonStateFile<State, Result>({
+  giveUpMs,
   path,
   read,
   change,
 }: {
+  readonly giveUpMs?: number;
   readonly path: string;
   readonly read: () => Promise<State>;
   readonly change: (current: State,) => readonly [
@@ -213,7 +248,10 @@ export async function changeJsonStateFile<State, Result>({
   /**
    Held lock that keeps this change whole.
    */
-  await using _lock = await acquireStateFileLock({ path, },);
+  await using _lock = await acquireStateFileLock({
+    ...(giveUpMs === undefined ? {} : { giveUpMs, }),
+    path,
+  },);
   /**
    State as it stands now, under the lock.
    */
