@@ -51,6 +51,12 @@ What runs there:
   (run 51989568214).
   A smaller selection stays on GitHub,
   because twelve minutes is what the owner named and the month's minutes are limited.
+- The tests and the x64 build of every release of the source navigator:
+  the release takes 22 minutes where it took 38
+  (dry runs 52009287708 and 51938422124).
+  Its arm64 build stays on GitHub,
+  which is as fast
+  ([its releases](ide-releases.md)).
 - The Mac file of every release of the music player
   ([the player's decision](music-player-releases.md)).
 
