@@ -2,7 +2,7 @@
  The seven Amazon reads of these steps, asked directly over HTTPS and answered
  in the shape the AWS CLI prints for each, all pages followed.
 
- No caller uses these yet: the switch is the next step.
+ Callers ask them through `read-aws.ts`, which decides how each read goes.
 
  @module
  */

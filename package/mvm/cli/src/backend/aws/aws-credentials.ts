@@ -180,6 +180,10 @@ async function exportCredentials(): Promise<AwsCredentials> {
    */
   const deadlineMs = awsCallDeadlineMs();
   /**
+   Moment the credential command starts.
+   */
+  const exportStarted = performance.now();
+  /**
    What the command answered.
    */
   const answer = await runProviderCommand({
@@ -194,6 +198,7 @@ async function exportCredentials(): Promise<AwsCredentials> {
     env: awsCallEnvironment(),
     remedy: AWS_REMEDY,
   },);
+  l.debug(`aws timing configure export-credentials: credentialMs=${(performance.now() - exportStarted).toFixed(1,)}`,);
   if (answer.timedOut) {
     throw new AwsCallError(
       `aws ${EXPORT_WHAT} did not finish before its ${String(deadlineMs,)}ms deadline; set ${AWS_CALL_DEADLINE_ENV} to give it longer`,

@@ -76,6 +76,7 @@ const OTHER_JOB_NAME = 'quick checks';
  One job of a fake run.
  */
 type FakeJob = {
+  readonly conclusion?: string;
   readonly id: number;
   readonly name: string;
 };
@@ -150,7 +151,8 @@ function ghOf({
 }
 
 /**
- The jobs answer of a run with one measured-time job and one job that prints no measured time.
+ The jobs answer of a run with one measured-time job, one job that prints no measured time and one that was skipped,
+ which has no log.
 
  @param runId - the run's number, which names the measured-time job
 
@@ -163,6 +165,7 @@ function jobsAnswerOf({ runId, }: { readonly runId: number; },): string {
   const jobs: readonly FakeJob[] = [
     { id: (runId * 10) + 1, name: MEASURED_JOB_NAME, },
     { id: (runId * 10) + 2, name: OTHER_JOB_NAME, },
+    { id: (runId * 10) + 3, name: MEASURED_JOB_NAME, conclusion: 'skipped', },
   ];
   return JSON.stringify({ jobs, },);
 }
@@ -386,7 +389,7 @@ await describe({
       name: renewMeasuredTimes.name,
       children: [
         it({
-          name: 'reads at most three newest finished scheduled runs, reads only measured-time jobs, skips an unreadable log, and skips an unreadable run entry',
+          name: 'reads at most three newest finished scheduled runs, reads only measured-time jobs that ran, skips an unreadable log, and skips an unreadable run entry',
           fn: async () => {
             /**
              The run list: cancelled, push and non-schedule entries are passed over.
