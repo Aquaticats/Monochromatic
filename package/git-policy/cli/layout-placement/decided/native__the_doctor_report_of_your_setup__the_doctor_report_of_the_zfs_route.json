@@ -10,5 +10,11 @@
     "folder": "the_doctor_report_of_the_zfs_route",
     "file": "settling_clone_gathering",
     "why": "It gathers the facts that line reads."
+  },
+  "native/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/diff_permission_hint.rs": {
+    "crate": "cli",
+    "folder": "the_doctor_report_of_the_zfs_route",
+    "file": "diff_permission_hint",
+    "why": "It gives the doctor hint about the optional diff permission with the command that grants it."
   }
 }

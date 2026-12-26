@@ -65,6 +65,7 @@ use super::clone_retention_checks::CloneRetentionFacts;
 use super::clone_snapshot_checks::CloneSnapshotFacts;
 use super::clone_state_checks::CloneStateFacts;
 use super::delegation_checks::check_delegation;
+use super::diff_permission_hint::check_diff_permission;
 use super::delegation_reply::DelegationFacts;
 use super::holder_checks::HolderFacts;
 use super::identity_checks::{
@@ -367,6 +368,10 @@ pub(crate) fn route_checks_with_inventory(
     reports.push(CheckReport::new(
         Check::Delegation,
         check_delegation(&facts.delegation),
+    ));
+    reports.push(CheckReport::new(
+        Check::DiffPermission,
+        check_diff_permission(&facts.delegation),
     ));
     reports.push(CheckReport::new(
         Check::HandlerInstallation,

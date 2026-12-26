@@ -98,6 +98,7 @@ fn every_check_appears_exactly_once() {
             "container-snapdir",
             "delegation",
             "device",
+            "diff-permission",
             "handler-configuration",
             "handler-folders",
             "handler-installation",

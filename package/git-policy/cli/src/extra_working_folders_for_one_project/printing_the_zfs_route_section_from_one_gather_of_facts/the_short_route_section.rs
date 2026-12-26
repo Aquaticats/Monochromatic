@@ -200,6 +200,12 @@ pub(crate) fn the_short_route_section(
                     advice = WHAT_TO_DO_ABOUT_HOLDERS;
                 }
             }
+            CheckOutcome::Hint {
+                detail,
+            } => {
+                needs.push(format!("zfs: {}: hint: {detail}", report.check.name()));
+                continue;
+            }
             CheckOutcome::Unknown {
                 reason,
             } => {
