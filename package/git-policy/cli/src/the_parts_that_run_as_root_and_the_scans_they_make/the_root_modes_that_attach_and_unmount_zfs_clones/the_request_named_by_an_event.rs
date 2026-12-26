@@ -15,11 +15,11 @@
 
 use super::event_filter_scope::before_its_snapshot;
 use super::event_identity::EventIdentity;
-use super::sweep_dataset_reader::DatasetReader;
 use super::origin_snapshot_mount_request::{
     RequestReading,
     read_request,
 };
+use super::sweep_dataset_reader::DatasetReader;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
     IntentReading,
@@ -90,7 +90,10 @@ pub(crate) fn event_names_unanswered_request(
     // Why:  an add writes that request before its clone mount intent, so without this read a clock window spent before the
     //  request holds the sweep for thirty seconds and sends the add to today's order.
     match read_request(Some(&identity.properties), name) {
-        RequestReading::Absent | RequestReading::Inherited { .. } => {}
+        RequestReading::Absent
+        | RequestReading::Inherited {
+            ..
+        } => {}
         RequestReading::Refused(refusal) => {
             return Err(format!(
                 "the origin snapshot request on `{name}` could not be read ({})",
@@ -113,7 +116,12 @@ pub(crate) fn event_names_unanswered_request(
                     ));
                 }
             };
-            if !matches!(receipt.as_ref().map(|answer| return standing_of(&snapshot_request, answer)), Some(ReceiptStanding::Answer(_))) {
+            if !matches!(
+                receipt
+                    .as_ref()
+                    .map(|answer| return standing_of(&snapshot_request, answer)),
+                Some(ReceiptStanding::Answer(_))
+            ) {
                 return Ok(true);
             }
         }
