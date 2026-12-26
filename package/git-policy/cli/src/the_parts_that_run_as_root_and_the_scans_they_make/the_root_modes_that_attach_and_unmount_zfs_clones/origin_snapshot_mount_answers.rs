@@ -215,7 +215,7 @@ pub(crate) fn answer_origin_snapshot_request(
     // What: an ended add's property with no record left is answered with nothing.
     // Why:  the property stays on the clone after the add finishes, and a refusal receipt for it would warn on every later sweep and spend the pass budget.
     if !owner_still_runs(request.owner_pid, request.owner_birth.as_str())
-        && read_record(places, verified.dataset)?.is_some()
+        && read_record(places, verified.dataset)?.is_none()
     {
         return Ok(None);
     }
@@ -291,9 +291,7 @@ pub(super) fn take_record_away(
             },
         };
         match expected_id {
-            Ok(None) => {
-                let _ = calls.unmount(&held, MOUNT_POINT_NAME, 0);
-            }
+            Ok(None) => {}
             Ok(Some(recorded_id)) => {
                 if let Err((_errno, said)) = calls.unmount(&held, MOUNT_POINT_NAME, recorded_id) {
                     warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
