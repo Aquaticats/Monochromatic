@@ -261,8 +261,8 @@ await describe({
          */
         const diskListsBeforeRemoval = lines
           .slice(
-            0,
-            leftoverDeleteAt,
+          0,
+          leftoverDeleteAt,
           )
           .filter(function isDiskList(line,) {
             return line.startsWith('compute disks list',);

@@ -203,7 +203,9 @@ export async function createGcloudRunCommitMachine({
         return (!takenZones.has(option.attempt
           .zone,))
           || ((bootKeptDisk !== undefined)
-            && (option.attempt.zone === bootKeptDisk.zone));
+            && (option.attempt
+              .zone
+              === bootKeptDisk.zone));
       },);
     if ((open.length === 0) && (setup.ordered
       .length
@@ -237,7 +239,9 @@ export async function createGcloudRunCommitMachine({
         ...orderGcloudOptionsByStandingNatPairs({
           options: open.filter(function outsideKeptZone(option,) {
             return (bootKeptDisk !== undefined)
-              && (option.attempt.zone !== bootKeptDisk.zone);
+              && (option.attempt
+                .zone
+                !== bootKeptDisk.zone);
           },),
           ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
         },),

@@ -3114,16 +3114,16 @@ const argv = process.argv
 await pauseStandIn();
 await record(argv,);
 /**
- The world the case wrote.
+ The world the case wrote, as it stood when this invocation began.
  */
-let world = await readWorld();
+const worldAtStart = await readWorld();
 /**
  This invocation's words as one line, which the holds are matched against.
  */
 const commandLine = argv.join(' ',);
-if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalledOnce ?? '',)) {
+if (((worldAtStart.signalledOnce ?? '') !== '') && commandLine.includes(worldAtStart.signalledOnce ?? '',)) {
   await writeWorld({
-    ...world,
+    ...worldAtStart,
     signalledOnce: '',
   },);
   process.kill(
@@ -3131,10 +3131,17 @@ if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalled
     'SIGKILL',
   );
 }
-if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,)) {
+/**
+ Whether the case holds this invocation until it says go.
+ */
+const heldFirst = (worldAtStart.holdBefore !== undefined) && commandLine.includes(worldAtStart.holdBefore,);
+if (heldFirst)
   await heldUntilReleased(stateDirectory,);
-  world = await readWorld();
-}
+/**
+ The world this invocation answers from: read again after a hold, because the
+ case may have changed it meanwhile.
+ */
+const world = heldFirst ? await readWorld() : worldAtStart;
 /**
  Project this invocation runs in.
  */

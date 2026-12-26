@@ -40,9 +40,9 @@ import {
 import {
   isBusyTemplateRefusal,
   isMissingTemplateDiskRefusal,
-  runCommitOptionInstanceCreateArgs,
 } from './run-commit-machine-args.ts';
 import {
+  gcloudCreateWishOf,
   switchGcloudOptionToFreshDisk,
 } from './run-commit-machine-option-kept-disk-gone.ts';
 import { requireTheMachineOfAnUnansweredCreate, } from './run-commit-machine-create-without-an-answer.ts';
@@ -60,7 +60,6 @@ import {
 import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
 } from './run-commit-templates.ts';
-import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
 import {
   runGcloud,
 } from './runner.ts';
@@ -132,19 +131,17 @@ export async function tryGcloudRunCommitOption({
   /**
    Kept template disk this option may attach, before any refusal drops it.
    */
-  const keptDisk = setup.keptDisk;
+  const { keptDisk, } = setup;
   /**
-   Whether this option attaches the kept template disk.
+   The kept disk when it stands in this option's zone, absent when this option
+   boots from a fresh one.
    */
-  let usesKept = (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
-    && (option.attempt.zone === keptDisk.zone);
-  /**
-   Disk name this option boots from.
-   */
-  let diskName = (usesKept && (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK))
-    ? keptDisk.name
-    : setup.templateDiskName;
-  if (!usesKept) {
+  const keptDiskHere = ((keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) && (option.attempt
+    .zone
+    === keptDisk.zone))
+    ? keptDisk
+    : undefined;
+  if (keptDiskHere === undefined) {
     /**
      Whether the disk stands, or what this option came to without one.
      */
@@ -173,18 +170,18 @@ export async function tryGcloudRunCommitOption({
   },);
   rl.info(line,);
   /**
-   Words of this option's create command, the same for each retry of one disk.
+   The create wish this option holds now: replaced once, as a whole, when the
+   kept disk turns out to be gone.
    */
-  let createArgs = runCommitOptionInstanceCreateArgs({
-    diskName,
-    option,
-    request,
-    setup,
-  },);
-  /**
-   Request id of this create wish, kept for every retry of it.
-   */
-  let requestId = newWriteRequestId();
+  const held = {
+    wish: gcloudCreateWishOf({
+      diskName: keptDiskHere?.name ?? setup.templateDiskName,
+      option,
+      request,
+      setup,
+      usesKept: keptDiskHere !== undefined,
+    },),
+  };
   for (;;) {
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
@@ -193,9 +190,11 @@ export async function tryGcloudRunCommitOption({
      */
     // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal retries the same request
     const answer = await runGcloud({
-      args: createArgs,
+      args: held.wish
+        .createArgs,
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-      requestId,
+      requestId: held.wish
+        .requestId,
       signal: abort.signal,
     },);
     if (state.interrupted !== undefined)
@@ -250,10 +249,24 @@ export async function tryGcloudRunCommitOption({
         line,
       };
     }
-    if ((!answer.timedOut) && usesKept && isMissingTemplateDiskRefusal({
+    /**
+     The disk this answer was about, and whether it is the kept one.
+     */
+    const {
+      diskName,
+      usesKept,
+    } = held.wish;
+    /**
+     Whether Google refused the kept disk as gone.
+     */
+    const keptDiskIsGone = usesKept && isMissingTemplateDiskRefusal({
       answer,
       diskName,
-    },)) {
+    },);
+    if (keptDiskIsGone) {
+      /**
+       The wish for a fresh disk, or what this option came to without one.
+       */
       // oxlint-disable-next-line no-await-in-loop -- one candidate disk prepared after the kept disk was refused
       const switched = await switchGcloudOptionToFreshDisk({
         candidate,
@@ -267,10 +280,7 @@ export async function tryGcloudRunCommitOption({
       },);
       if (switched.kind !== 'ready')
         return switched;
-      usesKept = false;
-      diskName = switched.diskName;
-      requestId = switched.requestId;
-      createArgs = switched.createArgs;
+      held.wish = switched.wish;
       continue;
     }
     if ((!answer.timedOut) && isQuotaExceededRefusal(answer,)) {

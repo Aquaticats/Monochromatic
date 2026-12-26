@@ -270,7 +270,8 @@ export function isMissingTemplateDiskRefusal({
   readonly answer: GcloudAnswer;
   readonly diskName: string;
 },): boolean {
-  if (answer.timedOut || (answer.status === undefined) || (answer.status === 0))
+  if (answer.timedOut || (answer.status === undefined)
+    || (answer.status === 0))
     return false;
   /**
    Lower-cased words of both streams, read only here and never quoted.

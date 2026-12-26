@@ -388,7 +388,8 @@ export function forgetGcloudRunCommitKeptDisk({
   rl.info(`the kept template disk ${gone.name} in ${gone.zone} is gone; ${
     (setup.storedImage === undefined)
       ? 'making a new template disk'
-      : `making a new template disk from the stored dev-tools image ${setup.storedImage.name}`
+      : `making a new template disk from the stored dev-tools image ${setup.storedImage
+        .name}`
   }`,);
   for (const note of setup.imageNotes)
     rl.info(note,);
