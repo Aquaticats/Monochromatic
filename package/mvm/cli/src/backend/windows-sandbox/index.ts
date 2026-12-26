@@ -361,6 +361,12 @@ async function createWindowsSandbox(args: {
     alias: context.alias,
     os: context.os,
   },);
+  await refuseOpenSandbox({
+    alias: context.alias,
+    context,
+    name: args.name,
+    notes,
+  },);
   /**
    Sandbox identity chosen before the task starts, so clean-up can name it.
    */
