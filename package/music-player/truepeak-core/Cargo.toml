@@ -102,3 +102,8 @@ sha2 = ">=0.11.3"
 sysinfo = { version = ">=0.40.5", default-features = false }
 tracing = ">=0.1.45"
 twox-hash = { version = ">=2.1.5", default-features = false }
+
+# The meter's tests work out what a true peak is with a filter of 129 samples at 32 points between every two samples.
+# Without optimization that took 22 seconds of the suite, with the first level about one.
+[profile.test]
+opt-level = 1

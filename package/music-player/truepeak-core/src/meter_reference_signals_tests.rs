@@ -12,7 +12,11 @@ pub(crate) struct Case {
     pub(crate) samples: Vec<f32>,
 }
 
-fn fade(signal: &mut [f32], channels: usize, ramp: usize) {
+fn fade(
+    signal: &mut [f32],
+    channels: usize,
+    ramp: usize,
+) {
     let frames = signal.len() / channels;
     if frames <= 2 * ramp {
         return;
@@ -140,11 +144,7 @@ pub(crate) fn build_signals() -> Vec<Case> {
                         0,
                         clip,
                     );
-                    let label = if clip < 0.9 {
-                        "clipped_tone"
-                    } else {
-                        "square"
-                    };
+                    let label = if clip < 0.9 { "clipped_tone" } else { "square" };
                     add(&mut cases, label, rate, channels, samples);
                     index += 1;
                 }
@@ -163,10 +163,10 @@ pub(crate) fn build_signals() -> Vec<Case> {
             index += 1;
         }
         for channels in [1_usize, 2, 6] {
-            let samples = make_signal(rate, channels, "alternating", 0.0, 0.0, 0, 1.0);
-            add(&mut cases, "alternating", rate, channels, samples);
-            let samples = make_signal(rate, channels, "square", 997.0, 0.0, 0, 1.0);
-            add(&mut cases, "square_997", rate, channels, samples);
+            let alternating = make_signal(rate, channels, "alternating", 0.0, 0.0, 0, 1.0);
+            add(&mut cases, "alternating", rate, channels, alternating);
+            let square = make_signal(rate, channels, "square", 997.0, 0.0, 0, 1.0);
+            add(&mut cases, "square_997", rate, channels, square);
         }
     }
     return cases;

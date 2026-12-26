@@ -40,31 +40,33 @@ fn sinc(argument: f64) -> f64 {
 fn reference_weights() -> Vec<Vec<f64>> {
     let width = 2 * REFERENCE_HALF_WIDTH + 1;
     let mut weights = vec![vec![0.0_f64; width]; REFERENCE_OVERSAMPLING];
-    for phase in 0..REFERENCE_OVERSAMPLING {
+    for (phase, of_phase) in weights.iter_mut().enumerate() {
         let fraction = phase as f64 / REFERENCE_OVERSAMPLING as f64;
-        for offset_index in 0..width {
+        for (offset_index, weight) in of_phase.iter_mut().enumerate() {
             let offset = offset_index as isize - REFERENCE_HALF_WIDTH as isize;
             let argument = fraction - offset as f64;
-            let u = (argument + REFERENCE_HALF_WIDTH as f64)
-                / (2.0 * REFERENCE_HALF_WIDTH as f64);
+            let u = (argument + REFERENCE_HALF_WIDTH as f64) / (2.0 * REFERENCE_HALF_WIDTH as f64);
             let window = if (0.0..=1.0).contains(&u) {
-                0.35875 - 0.48829 * (2.0 * PI * u).cos()
-                    + 0.14128 * (4.0 * PI * u).cos()
+                0.35875 - 0.48829 * (2.0 * PI * u).cos() + 0.14128 * (4.0 * PI * u).cos()
                     - 0.01168 * (6.0 * PI * u).cos()
             } else {
                 0.0
             };
-            weights[phase][offset_index] = sinc(argument) * window;
+            *weight = sinc(argument) * window;
         }
-        let sum: f64 = weights[phase].iter().sum();
-        for weight in &mut weights[phase] {
+        let sum: f64 = of_phase.iter().sum();
+        for weight in of_phase {
             *weight /= sum;
         }
     }
     return weights;
 }
 
-fn reference_peak(samples: &[f32], channels: usize, weights: &[Vec<f64>]) -> f64 {
+fn reference_peak(
+    samples: &[f32],
+    channels: usize,
+    weights: &[Vec<f64>],
+) -> f64 {
     if channels == 0 {
         return 0.0;
     }
@@ -75,8 +77,7 @@ fn reference_peak(samples: &[f32], channels: usize, weights: &[Vec<f64>]) -> f64
     for channel in 0..channels {
         signal.fill(0.0);
         for frame in 0..frames {
-            signal[frame + REFERENCE_HALF_WIDTH] =
-                f64::from(samples[frame * channels + channel]);
+            signal[frame + REFERENCE_HALF_WIDTH] = f64::from(samples[frame * channels + channel]);
         }
         for weight in weights {
             for center in 0..frames {
@@ -112,7 +113,10 @@ fn build_measured() -> Vec<Measured> {
     return measured;
 }
 
-fn percentile(sorted: &[f64], fraction: f64) -> f64 {
+fn percentile(
+    sorted: &[f64],
+    fraction: f64,
+) -> f64 {
     if sorted.is_empty() {
         return 0.0;
     }
@@ -142,7 +146,7 @@ fn agrees_with_32x_windowed_sinc_reference_over_invented_signals() {
             );
         }
     }
-    errors.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    errors.sort_by(f64::total_cmp);
     let median = percentile(&errors, 0.5);
     let p99 = percentile(&errors, 0.99);
     let worst = errors[errors.len() - 1];

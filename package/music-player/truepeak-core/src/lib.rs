@@ -1,4 +1,3 @@
-#![feature(portable_simd)]
 //! Shared true-peak core for the desktop and Android music players.
 //!
 //! "True peak" (a.k.a.
@@ -91,8 +90,11 @@ pub mod pcm_conversion;
 /// ```
 pub mod seek_to_the_place;
 
-/// The shared four-phase Kaiser-windowed-sinc true-peak meter and its whole-buffer helper.
+/// The shared true-peak meter and its whole-buffer helper.
 mod meter;
+
+/// The filter that finds what lies between two samples.
+mod meter_filter;
 
 /// The decoded-audio source contract and the `AudioSpec` describing a stream.
 mod source;
