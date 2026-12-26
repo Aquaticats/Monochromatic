@@ -12,6 +12,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  copyFile,
   mkdir,
   readFile,
   writeFile,
@@ -59,7 +60,16 @@ const PLANNER_SOURCES = new URL(
 ).href;
 
 /**
- Node source that reads a registry and prints the build matrix entries the detect job plans for its crate `a`.
+ The step program of the release job.
+ */
+const RELEASE_PROGRAM = join(
+  import.meta.dirname,
+  'crate-github-release-step.ts',
+);
+
+/**
+ Node source that reads a registry and prints the build and release matrix entries the detect job plans for an alpha of
+ its crate `a`.
  */
 const PLAN_SCRIPT = `
 const [sources, registryText] = process.argv.slice(1);
@@ -71,10 +81,10 @@ const plan = await planPublish({
     crates: new Map([['a', { shouldPublish: true, version: '${VERSION}', goesToCratesIo: false, beforeVersion: '' }]]),
     failedCrates: [],
   },
-  dryRun: true,
+  dryRun: false,
   tagExists: async () => ({ found: true, value: false }),
 });
-process.stdout.write(JSON.stringify(plan.builds));
+process.stdout.write(JSON.stringify([...plan.builds, ...plan.alphaReleases]));
 `;
 
 /**
@@ -89,18 +99,21 @@ const COMPLETE = [
 ] as const;
 
 /**
- The build matrix entry the detect job plans for the library.
+ The two matrix entries the detect job plans for the library: the build of its source package, and its release.
 
  @param fixture - The disposable runner
 
- @returns The planned entry
+ @returns The planned entries
 
  @example
  ```ts
- await plannedSource(fixture,);
+ await plannedEntries(fixture,);
  ```
  */
-async function plannedSource(fixture: StepFixture,): Promise<Readonly<Record<string, unknown>>> {
+async function plannedEntries(fixture: StepFixture,): Promise<{
+  readonly build: Readonly<Record<string, unknown>>;
+  readonly release: Readonly<Record<string, unknown>>;
+}> {
   /**
    What the planner printed.
    */
@@ -123,11 +136,15 @@ async function plannedSource(fixture: StepFixture,): Promise<Readonly<Record<str
   },);
   expect(run.status,).toBe(0,);
   /**
-   The build entries of the plan.
+   The entries of the plan: one build and one release.
    */
-  const builds = JSON.parse(run.stdout,) as readonly Readonly<Record<string, unknown>>[];
-  expect(builds,).toHaveLength(1,);
-  return builds[0] ?? {};
+  const entries = JSON.parse(run.stdout,) as readonly Readonly<Record<string, unknown>>[];
+  expect(entries,).toHaveLength(2,);
+  const [build = {}, release = {},] = entries;
+  return {
+    build,
+    release,
+  };
 }
 
 /**
@@ -157,6 +174,10 @@ async function runSourceStep(
     readonly env?: Readonly<Record<string, string>>;
   },
 ): Promise<StepRun> {
+  /**
+   The entry the detect job planned for the build.
+   */
+  const { build, } = await plannedEntries(fixture,);
   return await fixture.run({
     command: [
       process.execPath,
@@ -164,7 +185,7 @@ async function runSourceStep(
       step,
     ],
     env: {
-      LEG: JSON.stringify(await plannedSource(fixture,),),
+      LEG: JSON.stringify(build,),
       ...env,
     },
   },);
@@ -327,6 +348,134 @@ await describe({
           },
         },);
       },),
+    it({
+      name: 'is released with its checksums file in one call, under the tag and the words the detect job planned',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await writeLibrary({
+          fixture,
+          members: COMPLETE_MEMBERS,
+        },);
+        expect((await runSourceStep({
+          fixture,
+          step: 'package',
+        },)).status,).toBe(0,);
+        await fixture.writeProgram({
+          name: 'gh',
+          source: `
+require('node:fs').appendFileSync(require('node:path').join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'gh.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
+`,
+        },);
+        /**
+         Where the release job's download steps put what the other jobs uploaded.
+         */
+        const assets = join(
+          fixture.runnerTemp,
+          'assets',
+        );
+        /**
+         Folder of the publish job's record.
+         */
+        const published = join(
+          fixture.runnerTemp,
+          'published',
+        );
+        await Promise.all([
+          assets,
+          published,
+        ].map(async function make(folder,) {
+          await mkdir(
+            folder,
+            { recursive: true, },
+          );
+        },),);
+        await copyFile(
+          join(
+            fixture.checkout,
+            'dist',
+            `${STAGE}.crate`,
+          ),
+          join(
+            assets,
+            `${STAGE}.crate`,
+          ),
+        );
+        await writeFile(
+          join(
+            published,
+            'a',
+          ),
+          `${VERSION}\n`,
+        );
+        /**
+         The entry the detect job planned for the release.
+         */
+        const { release, } = await plannedEntries(fixture,);
+        for (const step of [
+          'refuse-unready',
+          'checksums',
+          'create',
+        ]) {
+          /**
+           How the step ended.
+           */
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the steps of one job run one after another.
+          const run = await fixture.run({
+            command: [
+              process.execPath,
+              RELEASE_PROGRAM,
+              step,
+            ],
+            env: {
+              LEG: JSON.stringify(release,),
+              ASSETS: assets,
+              PUBLISHED: published,
+              TESTED: join(
+                fixture.runnerTemp,
+                'tested-record',
+              ),
+              GITHUB_SHA: 'abc',
+              SHA: 'abc',
+              REPO: 'o/r',
+            },
+          },);
+          expect(run.status,).toBe(0,);
+        }
+        /**
+         What `gh` was asked, one line a call.
+         */
+        const asked = (await readFile(
+          join(
+            fixture.records,
+            'gh.jsonl',
+          ),
+          'utf8',
+        )).trimEnd()
+          .split('\n',);
+        expect(asked,).toHaveLength(1,);
+        /**
+         The words of the one call.
+         */
+        const words = JSON.parse(asked[0] ?? '[]',) as readonly string[];
+        expect(words.slice(
+          0,
+          5,
+        ),).toEqual([
+          'release',
+          'create',
+          `a-v${VERSION}`,
+          join(
+            assets,
+            `a-${VERSION}-sha256sums.txt`,
+          ),
+          join(
+            assets,
+            `${STAGE}.crate`,
+          ),
+        ],);
+        expect(words,).toContain(release.notes,);
+      },
+    },),
     it({
       name: 'is refused with anything beside its folder',
       fn: async () => {

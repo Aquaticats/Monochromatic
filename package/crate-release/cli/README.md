@@ -813,6 +813,8 @@ which is about a gigabyte.
   under `[patch.crates-io]` of its `Cargo.toml`.
 - `monochromatic-desktop-notification` has such a release.
   Every other library gets one with the same line in its entry.
+  Until it has one,
+  its folder can be packed by hand with `cargo package --no-verify --exclude-lockfile`.
 
 Every crate this repository publishes is registered:
 the libraries `monochromatic-jsonc-edit`,
