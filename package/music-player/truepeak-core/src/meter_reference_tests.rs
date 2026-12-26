@@ -203,3 +203,90 @@ fn probe_margin_holds_on_the_invented_signals() {
         "PROBE margin {PROBE_MARGIN_DB} dB worst window under-read {worst_window_underread_db:.4} dB on {worst_window_label}; worst against reference {worst_reference_underread_db:.4} dB on {worst_reference_label}"
     );
 }
+
+#[test]
+fn candidate_sweep_for_notes() {
+    fn i0(x: f64) -> f64 {
+        let mut sum = 1.0;
+        let mut term = 1.0;
+        for k in 1..60 {
+            term *= (x / 2.0) / k as f64;
+            sum += term * term;
+        }
+        return sum;
+    }
+    fn candidate_peak(samples: &[f32], channels: usize, r: usize, t: usize, beta: f64) -> f32 {
+        let h = t / 2 - 1;
+        let mut cols = vec![vec![0.0_f64; t]; r];
+        let mut sums = vec![0.0_f64; r];
+        let norm = i0(beta);
+        for a in 0..t {
+            for p in 0..r {
+                let off = a as f64 - h as f64 - p as f64 / r as f64;
+                let u = (off + t as f64 / 2.0) / t as f64;
+                let w = if (0.0..=1.0).contains(&u) {
+                    i0(beta * (1.0 - (2.0 * u - 1.0).powi(2)).max(0.0).sqrt()) / norm
+                } else {
+                    0.0
+                };
+                let sinc = if off == 0.0 { 1.0 } else { (PI * off).sin() / (PI * off) };
+                cols[p][a] = sinc * w;
+                sums[p] += sinc * w;
+            }
+        }
+        for p in 1..r {
+            for a in 0..t {
+                cols[p][a] /= sums[p];
+            }
+        }
+        let mut ring = vec![vec![0.0_f32; t]; channels];
+        let mut filled = vec![0_usize; channels];
+        let mut cursor = 0_usize;
+        let mut peak = 0.0_f32;
+        for &sample in samples {
+            let ch = cursor;
+            for a in (1..t).rev() {
+                ring[ch][a] = ring[ch][a - 1];
+            }
+            ring[ch][0] = sample;
+            filled[ch] = (filled[ch] + 1).min(t);
+            let mut local = sample.abs();
+            if filled[ch] == t {
+                for p in 1..r {
+                    let mut sum = 0.0_f32;
+                    for a in 0..t {
+                        sum += (cols[p][a] as f32) * ring[ch][a];
+                    }
+                    local = local.max(sum.abs());
+                }
+            }
+            peak = peak.max(local);
+            cursor = (cursor + 1) % channels;
+        }
+        return peak;
+    }
+    let cases = measured_cases();
+    let combos: [(usize, usize, f64); 8] = [
+        (4, 32, 3.0), (4, 32, 4.0), (4, 36, 3.0), (4, 40, 3.0),
+        (6, 24, 3.0), (6, 28, 3.0), (6, 28, 4.0), (4, 28, 3.0),
+    ]; 16] = [
+        (4, 44, 3.0), (4, 44, 4.0), (4, 48, 3.0), (4, 48, 4.0),
+        (4, 52, 3.0), (4, 56, 3.0), (4, 60, 3.0), (4, 64, 4.0),
+        (6, 36, 3.0), (6, 40, 3.0), (6, 44, 3.0), (6, 48, 3.0),
+        (8, 32, 3.0), (8, 36, 3.0), (8, 40, 3.0), (8, 40, 4.0),
+    ];
+    for (r, t, beta) in combos {
+        let mut errors = Vec::new();
+        let mut worst = 0.0_f64;
+        for case in cases {
+            let measured = f64::from(candidate_peak(&case.samples, case.channels, r, t, beta));
+            let error = (20.0 * (measured / case.reference_peak).log10()).abs();
+            errors.push(error);
+            worst = worst.max(error);
+        }
+        errors.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let med = percentile(&errors, 0.5);
+        let p99 = percentile(&errors, 0.99);
+        println!("SWEEP R{r} T{t} beta{beta}: median {med:.4} p99 {p99:.4} worst {worst:.4}");
+    }
+}
