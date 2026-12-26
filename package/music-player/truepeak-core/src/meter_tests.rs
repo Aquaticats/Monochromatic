@@ -244,3 +244,35 @@ fn bessel_i0(x: f64) -> f64 {
     }
     return sum;
 }
+
+
+// The meter stays within a small multiple of a plain loop over the same samples.
+#[test]
+fn meter_stays_fast_against_plain_sample_loop() {
+    let frames = 20 * 44100;
+    let channels = 2;
+    let mut samples = Vec::with_capacity(frames * channels);
+    let mut state = 7_u32;
+    for _ in 0..frames * channels {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        let value = (state as f32 / u32::MAX as f32) * 2.0 - 1.0;
+        samples.push(value * 0.99);
+    }
+    let plain_start = std::time::Instant::now();
+    let mut plain_peak = 0.0_f32;
+    for &sample in &samples {
+        plain_peak = plain_peak.max(sample.abs());
+    }
+    let plain = plain_start.elapsed().as_secs_f64();
+    let meter_start = std::time::Instant::now();
+    let meter_peak = true_peak_interleaved(&samples, channels);
+    let meter = meter_start.elapsed().as_secs_f64();
+    let ratio = meter / plain;
+    assert!(meter_peak >= plain_peak - 1e-4);
+    assert!(
+        ratio <= 70.0,
+        "meter took {ratio:.1} times the plain sample loop, limit 70"
+    );
+}

@@ -5,7 +5,7 @@
 //!  inter-sample peak) is the highest level the analog waveform
 //! reaches AFTER a DAC reconstructs it between the stored samples;
 //!  it can sit above the largest stored sample.
-//!  This crate estimates it by oversampling each channel 6x with a 32-tap Kaiser-windowed
+//!  This crate estimates it by oversampling each channel 4x with a 32-tap Kaiser-windowed
 //!  sinc polyphase filter and taking the largest magnitude seen,
 //!  then turns that estimate into one constant per-track gain that brings the
 //! track down to a -1 dBTP ceiling (never up),
@@ -91,7 +91,7 @@ pub mod pcm_conversion;
 /// ```
 pub mod seek_to_the_place;
 
-/// The shared six-phase Kaiser-windowed-sinc true-peak meter and its whole-buffer helper.
+/// The shared four-phase Kaiser-windowed-sinc true-peak meter and its whole-buffer helper.
 mod meter;
 
 /// The decoded-audio source contract and the `AudioSpec` describing a stream.

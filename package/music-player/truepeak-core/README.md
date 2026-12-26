@@ -91,12 +91,14 @@ True peak (also called inter-sample peak) is the highest level the analog wavefo
 reaches after a converter reconstructs it between the stored samples.
 It can sit above the largest stored sample.
 The meter estimates it by oversampling each channel with a polyphase Kaiser-windowed sinc filter,
-52 taps per phase and 8 phases,
+32 taps per phase and 4 phases,
 and tracks the largest magnitude.
 The same meter drives both full scans and window probes,
 which is what makes their peaks comparable.
 The filter runs at every sample rate because the meter takes no sample rate;
-8 phases are more than the 2x the recommendation calls for at 96 kHz.
+On 44.1 kHz stereo one minute takes 92.8 ms against 49.8 ms for the old cubic meter in alternating runs on the same rented x86_64 machine (1.86x),
+and 59.5 ms against 39.3 ms on a rented arm64 machine (1.51x);
+the crate time test keeps that ratio bounded.
 On 884 songs measured on 2026-12-25 (every fifth of the library;
 numbers only),
 the old Catmull-Rom meter read below ffmpeg's `ebur128` true peak by median 0.05 dB,
