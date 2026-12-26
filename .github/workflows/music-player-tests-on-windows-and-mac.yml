@@ -38,8 +38,8 @@ concurrency:
 
 jobs:
   windows-x64:
-    name: Desktop Windows tests (nscloud-windows-2022-amd64-16x32)
-    runs-on: nscloud-windows-2022-amd64-16x32
+    name: Desktop Windows tests (nscloud-windows-2022-amd64-8x16)
+    runs-on: nscloud-windows-2022-amd64-8x16
     timeout-minutes: 45
     steps:
       - name: Let Git write long paths (Windows)
@@ -52,7 +52,7 @@ jobs:
       - name: Run the Windows tests
         uses: ./.github/actions/music-player-desktop
         with:
-          platform: '{"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"nscloud-windows-2022-amd64-16x32","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}'
+          platform: '{"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"nscloud-windows-2022-amd64-8x16","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}'
           dry_run: 'true'
           save_cache: 'true'
           alpha: 'false'
