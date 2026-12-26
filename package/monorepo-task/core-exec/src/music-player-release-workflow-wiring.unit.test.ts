@@ -410,7 +410,7 @@ await describe({
             expect(desktop,).toContain(`runs-on: \${{ matrix.runner }}`,);
             expect(PLAN.legs.map(function runnerOf(leg,) {
               return leg.runner;
-            },),).toContain('macos-15',);
+            },),).toContain('nscloud-macos-sequoia-arm64-6x14',);
           },
         },),
       ],
