@@ -39,10 +39,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_root,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_at_a_mount;
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clone::{
-    attach_with_attributes,
-    unmount_through_descriptor,
-};
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clone::attach_with_attributes;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     CloneMountReceipt,
@@ -165,11 +162,12 @@ pub(crate) trait OriginSnapshotMountCalls {
         folder: &File,
         attributes: u64,
     ) -> Result<u64, String>;
-    /// Unmount the mount at the held private folder.
+    /// Unmount the snapshot mount below the held account-owned folder.
     /// The error is the errno and its words.
     fn unmount(
         &self,
-        folder: &File,
+        parent: &File,
+        name: &str,
     ) -> Result<(), (i32, String)>;
     /// The mount id of the held folder.
     fn mount_id(
@@ -202,12 +200,20 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
 
     fn unmount(
         &self,
-        folder: &File,
+        parent: &File,
+        name: &str,
     ) -> Result<(), (i32, String)> {
-        match unmount_through_descriptor(folder) {
-            Ok(()) => return Ok(()),
-            Err(refusal) => return Err((refusal.errno, refusal.message())),
+        let named: std::ffi::CString =
+            std::ffi::CString::new(format!("/proc/self/fd/{}/{}", parent.as_raw_fd(), name))
+                .expect("no NUL in the mount path");
+        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
+        if taken == 0 {
+            return Ok(());
         }
+        return Err((
+            std::io::Error::last_os_error().raw_os_error().unwrap_or(0),
+            format!("umount2 answered {}", std::io::Error::last_os_error()),
+        ));
     }
 
     fn mount_id(
@@ -544,21 +550,22 @@ fn make_private_folder(
 }
 
 /// Open the private folder of one standing mount without following a link and crossing that one mount.
-fn open_standing_folder(
+fn open_standing_parent(
     base: &File,
     name: &str,
 ) -> Result<Option<File>, String> {
-    let parent: File = match open_directory_at_a_mount(base, OsStr::new(name)) {
-        Ok(folder) => folder,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => {
-            return Err(format!(
-                "the private snapshot folder `{name}` could not be opened ({error})"
-            ));
-        }
+    return match open_directory_at_a_mount(base, OsStr::new(name)) {
+        Ok(folder) => Ok(Some(folder)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(format!(
+            "the private snapshot folder `{name}` could not be opened ({error})"
+        )),
     };
+}
+
+fn open_mount_point(parent: &File) -> Result<Option<File>, String> {
     return match rustix::fs::openat(
-        &parent,
+        parent,
         OsStr::new(MOUNT_POINT_NAME),
         rustix::fs::OFlags::RDONLY
             | rustix::fs::OFlags::DIRECTORY
@@ -571,7 +578,7 @@ fn open_standing_folder(
         Ok(found) => Ok(Some(found)),
         Err(error) if error.raw_os_error() == libc::ENOENT => Ok(None),
         Err(error) => Err(format!(
-            "the mount point of the private snapshot folder `{name}` could not be opened ({error})"
+            "the mount point of the private snapshot folder could not be opened ({error})"
         )),
     };
 }
@@ -986,8 +993,8 @@ fn unmount_for_request(
             time,
         );
     }
-    let folder: File = match open_standing_folder(&base, record.nonce.as_str())? {
-        Some(folder) => folder,
+    let parent: File = match open_standing_parent(&base, record.nonce.as_str())? {
+        Some(parent) => parent,
         None => {
             remove_record(places, verified.dataset)?;
             let receipt: CloneMountReceipt = receipt_of(
@@ -1012,7 +1019,7 @@ fn unmount_for_request(
             ));
         }
     };
-    if let Err((errno, said)) = calls.unmount(&folder) {
+    if let Err((errno, said)) = calls.unmount(&parent, MOUNT_POINT_NAME) {
         let receipt: CloneMountReceipt = receipt_of(
             verified,
             &request.nonce,
@@ -1138,7 +1145,7 @@ fn take_record_away(
     why: &str,
 ) {
     let name: &str = record.nonce.as_str();
-    let folder: Option<File> = match open_standing_folder(base, name) {
+    let folder: Option<File> = match open_standing_parent(base, name) {
         Ok(folder) => folder,
         Err(said) => {
             warn(
@@ -1154,7 +1161,7 @@ fn take_record_away(
         }
     };
     if let Some(held) = folder
-        && let Err((_errno, said)) = calls.unmount(&held)
+        && let Err((_errno, said)) = calls.unmount(&held, MOUNT_POINT_NAME)
     {
         warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
         return;
@@ -1234,14 +1241,19 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
             continue;
         }
         if record.mount_id.is_none() {
-            let folder: Option<File> = match open_standing_folder(&base, record.nonce.as_str()) {
+            let parent: Option<File> = match open_standing_parent(&base, record.nonce.as_str()) {
                 Ok(folder) => folder,
                 Err(said) => {
                     warn(TAG, said.as_str());
                     continue;
                 }
             };
-            let mounted_id: u64 = match folder.as_ref().map(|held| return calls.mount_id(held)) {
+            let mounted_id: u64 = match parent
+                .as_ref()
+                .and_then(|held| return open_mount_point(held).ok().flatten())
+                .as_ref()
+                .map(|target| return calls.mount_id(target))
+            {
                 Some(Ok(id)) if id != base_id => id,
                 _ => 0,
             };

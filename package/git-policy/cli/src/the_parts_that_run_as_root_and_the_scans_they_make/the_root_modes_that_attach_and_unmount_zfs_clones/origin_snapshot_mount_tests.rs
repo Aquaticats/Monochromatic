@@ -261,7 +261,8 @@ impl OriginSnapshotMountCalls for FakeCalls {
 
     fn unmount(
         &self,
-        _folder: &File,
+        _parent: &File,
+        _name: &str,
     ) -> Result<(), (i32, String)> {
         *self.unmounts.borrow_mut() += 1;
         if self.failed_unmount_errno.get() != 0 {
@@ -576,7 +577,8 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
         }
         fn unmount(
             &self,
-            _folder: &File,
+            _parent: &File,
+            _name: &str,
         ) -> Result<(), (i32, String)> {
             panic!("must not unmount a standing mount");
         }
