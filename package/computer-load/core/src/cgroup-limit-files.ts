@@ -125,7 +125,9 @@ export async function readIfReadable({
     return await readText(path,);
   }
   catch (error) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+    if (Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
       return MISSING_FILE;
     if (Error.isError(error,))
       return UNREADABLE_FILE;
