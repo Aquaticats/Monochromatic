@@ -192,6 +192,21 @@ use monochromatic_sound_engine::Flow;
 use monochromatic_sound_engine::MeterSnapshot;
 
 /// What:
+///     `SoundThreadTask` is one stream callback thread's Windows MMCSS request state:
+///     whether it asked,
+///     and the task handle when Windows accepted it.
+/// Why:
+///     Each newly opened Windows stream makes its callback thread ask Windows once for sound scheduling,
+///     and holds the task until that thread ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SoundThreadTask } from "./soundOutputThreadPriority";
+/// ```
+#[cfg(target_os = "windows")]
+use crate::sound_output_thread_priority::SoundThreadTask;
+
+/// What:
 ///      `pub const FILL_FRAMES_FLOOR: usize = 2_048;`.
 ///  An upper bound,
 /// in frames,
@@ -561,6 +576,19 @@ impl Output {
         // ```
         let worker = self.worker.clone();
 
+        // What:     `let mut sound_thread_task = SoundThreadTask::not_asked();` creates the per-stream
+        //           state that asks Windows for MMCSS scheduling on the callback thread's first call.
+        //           `mut` lets the callback mutate it.
+        // Why:      `SoundThreadTask` travels into the new cpal stream's thread with the callback closure,
+        //           and asks from inside that thread, not from the engine thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let soundThreadTask = SoundThreadTask.notAsked();
+        // ```
+        #[cfg(target_os = "windows")]
+        let mut sound_thread_task = SoundThreadTask::not_asked();
+
         // What:     `let stream = self.device.build_output_stream(config, move |data, _| { ... }, move |err| { ... }, None).map_err(...)?;`.
         //           Open an output stream. `config` is passed BY VALUE (cpal 0.18 changed
         //           `build_*_stream` to take `StreamConfig` by value, and the type is
@@ -602,6 +630,18 @@ impl Output {
                 // (data, _info) => { /* fill data from the ring buffer */ }
                 // ```
                 move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
+                    // What:     `sound_thread_task.ask_once_on_this_thread();` asks Windows for MMCSS scheduling
+                    //           on the first call from this callback thread, and does nothing on later calls.
+                    // Why:      On Windows this gives the thread the High scheduling category for the "Pro Audio" task;
+                    //           a refusal logs one line and leaves the ordinary priority, with playback going on.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // soundThreadTask.askOnceOnThisThread();
+                    // ```
+                    #[cfg(target_os = "windows")]
+                    sound_thread_task.ask_once_on_this_thread();
+
                     // What:     `let is_playing = playing.load(Ordering::Relaxed);`.
                     //           `.load(...)` is the atomic READ of the shared flag;
                     //           `Relaxed` is the loosest ordering (we only need the value

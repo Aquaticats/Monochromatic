@@ -10,6 +10,8 @@
  are the Pants task times those crates took in the jobs `heavy-linux-scanner-and-linter` and `heavy-linux-git-wrapper`
  of run 51959640711 on 2026-12-26 (their logs in the run's saved log), because the Rust tests check ran their tests in
  other checks before, and the nightly renewal corrects them from the Rust tests check's own runs.
+ The entry of `package/fy/cli-rust` is the time its suite took in the job `heavy-linux` of run 51761382025 on
+ 2026-12-25, because the Rust tests check ran it under the removed `rust-cli-fy` check before.
 
  @module
  */

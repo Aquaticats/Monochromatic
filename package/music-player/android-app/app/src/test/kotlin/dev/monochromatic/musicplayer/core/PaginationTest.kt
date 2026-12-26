@@ -125,7 +125,6 @@ class PaginationTest {
     // ```ts
     // test("empty input yields no pages", () => {
     // ```
-    @Test
     // What:     `fun emptyInputYieldsNoPages() { ... }` declares a no-parameter test method
     //           returning `Unit` (Kotlin's "void"), block body. The name is the report label.
     // Why:      Ported from the Rust `empty_input_yields_no_pages`: NO names means NO pages, not
@@ -136,6 +135,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...assertion below... *\/ }
     // ```
+    @Test
     fun emptyInputYieldsNoPages() {
         // What:     `assertTrue(paginate(emptyList()).isEmpty())` calls the SINGLE-argument
         //           `assertTrue(condition)`. The condition is built by:
@@ -161,7 +161,6 @@ class PaginationTest {
     // ```ts
     // test("same top folder collapses one level", () => {
     // ```
-    @Test
     // What:     `fun sameTopFolderCollapsesOneLevel() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Ported from the Rust `same_top_folder_collapses_one_level`: two tracks in
@@ -174,6 +173,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun sameTopFolderCollapsesOneLevel() {
         // What:     `val pages = paginate(listOf("Artist/Album1/01.flac", "Artist/Album2/01.flac"))`
         //           declares a read-only local `pages` (`val`; type `List<Page>` inferred). It
@@ -229,7 +229,6 @@ class PaginationTest {
     // ```ts
     // test("distinct folders sorted by path", () => {
     // ```
-    @Test
     // What:     `fun distinctFoldersSortedByPath() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Ported from the Rust `distinct_folders_sorted_by_path`: two tracks in different
@@ -241,6 +240,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun distinctFoldersSortedByPath() {
         // What:     `val pages = paginate(listOf("Pop/b.flac", "Jazz/a.flac"))` declares a
         //           read-only `List<Page>` local `pages`, paginating two folder paths given with
@@ -287,7 +287,6 @@ class PaginationTest {
     // ```ts
     // test("folder pages sort case-insensitively", () => {
     // ```
-    @Test
     // What:     `fun folderPagesSortCaseInsensitively() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Ported from the Rust `folder_pages_sort_case_insensitively`: folder tops with
@@ -300,6 +299,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertion below... *\/ }
     // ```
+    @Test
     fun folderPagesSortCaseInsensitively() {
         // What:     `val pages = paginate(listOf( ... ))` declares a read-only `List<Page>` local
         //           `pages`. The `listOf(...)` immutable-list factory holds four folder paths in a
@@ -340,7 +340,6 @@ class PaginationTest {
     // ```ts
     // test("case variant folders stay distinct pages", () => {
     // ```
-    @Test
     // What:     `fun caseVariantFoldersStayDistinctPages() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Ported from the Rust `case_variant_folders_stay_distinct_pages`: two folders
@@ -353,6 +352,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun caseVariantFoldersStayDistinctPages() {
         // What:     `val pages = paginate(listOf("REOL/a.flac", "Reol/b.flac"))` declares a
         //           read-only `List<Page>` local `pages`, paginating two folder paths that differ
@@ -393,7 +393,6 @@ class PaginationTest {
     // ```ts
     // test("root letters merge case-insensitively", () => {
     // ```
-    @Test
     // What:     `fun rootLettersMergeCaseInsensitively() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Ported from the Rust `root_letters_merge_case_insensitively`: three ROOT-level
@@ -405,6 +404,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun rootLettersMergeCaseInsensitively() {
         // What:     `val pages = paginate(listOf("apple.flac", "Apricot.flac", "AVOCADO.flac"))`
         //           declares a read-only `List<Page>` local `pages`, paginating three root-level
@@ -453,7 +453,6 @@ class PaginationTest {
     // ```ts
     // test("non-letter root names go to catch-all", () => {
     // ```
-    @Test
     // What:     `fun nonLetterRootNamesGoToCatchAll() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Ported from the Rust `non_letter_root_names_go_to_catch_all`: root-level names
@@ -465,6 +464,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun nonLetterRootNamesGoToCatchAll() {
         // What:     `val pages = paginate(listOf("1 song.flac", "初音.flac", "#tag.flac", "élan.flac"))`
         //           declares a read-only `List<Page>` local `pages`, paginating four root-level
@@ -533,7 +533,6 @@ class PaginationTest {
     // ```ts
     // test("folders precede letters precede catch-all", () => {
     // ```
-    @Test
     // What:     `fun foldersPrecedeLettersPrecedeCatchAll() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Ported from the Rust `folders_precede_letters_precede_catch_all`: a folder, a
@@ -545,6 +544,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertion below... *\/ }
     // ```
+    @Test
     fun foldersPrecedeLettersPrecedeCatchAll() {
         // What:     `val pages = paginate(listOf("Zed/x.flac", "apple.flac", "1.flac"))` declares a
         //           read-only `List<Page>` local `pages`: one subfolder track (`Zed`), one
@@ -577,7 +577,6 @@ class PaginationTest {
     // ```ts
     // test("page of index finds and misses", () => {
     // ```
-    @Test
     // What:     `fun pageOfIndexFindsAndMisses() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Ported from the Rust `page_of_index_finds_and_misses`: load index 2 (`c.flac`)
@@ -589,6 +588,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun pageOfIndexFindsAndMisses() {
         // What:     `val pages = paginate(listOf("A/x.flac", "B/y.flac", "c.flac"))` declares a
         //           read-only `List<Page>` local `pages`: two folder pages (`A`, `B`) and one
@@ -636,7 +636,6 @@ class PaginationTest {
     // ```ts
     // test("row display trims only folder tab prefix", () => {
     // ```
-    @Test
     // What:     `fun rowDisplayTrimsOnlyFolderTabPrefix() { ... }` declares a no-parameter test
     //           method returning `Unit`, block body.
     // Why:      Pins that folder tabs drop the `<label>/` prefix while letter / `#` tabs keep
@@ -646,6 +645,7 @@ class PaginationTest {
     // ```ts
     // () => { /* ...assertions below... *\/ }
     // ```
+    @Test
     fun rowDisplayTrimsOnlyFolderTabPrefix() {
         // What:     `assertEquals("B/C.opus", rowDisplay("Ado", "Ado/B/C.opus"))` is
         //           `assertEquals(expected, actual)`: EXPECTED `"B/C.opus"`; ACTUAL the helper

@@ -47,7 +47,7 @@ fn main() {
     let judged = compare_two_programs(
         &mut Programs,
         Rounds { warm_up: 1, at_least: 5, at_most: 15 },
-        Bounds { figure: Figure::Fastest, most_times: 1.25, most_control_spread: 1.1 },
+        Bounds { figure: Figure::NearFastest, most_times: 1.25, most_control_spread: 1.1 },
     );
     assert_eq!(judged.verdict, Verdict::Within, "{}", judged.line("new-build"));
 }
@@ -56,8 +56,9 @@ fn main() {
 ## What a caller chooses
 
 - **The figure** that stands for an arm:
-  the fastest turn,
-  nearest to what the program itself takes,
+  the turn a tenth of the way in from the fastest,
+  near what the program itself takes,
+  which one turn read as far too short does not move once there are ten,
   or the middle turn,
   which one held-up turn does not move.
 - **The bound** (`most_times`) and **the control's spread** (`most_control_spread`),

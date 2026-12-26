@@ -56,7 +56,7 @@ class FocusRingGeometryTest {
     /** The room a clipping parent must leave is the sum of the gap and both widths: 3 dp. */
     @Test
     fun outsetIsThreeDp() {
-        assertEquals(FIREFOX_RING_SPEC.gap + FIREFOX_RING_SPEC.nearWidth + FIREFOX_RING_SPEC.outerWidth, FIREFOX_RING_SPEC.outset, 0f)
+        assertEquals(3f, FIREFOX_RING_SPEC.outset, 0f)
     }
 
     /** A pill stays a pill: every edge's radius is still half of that edge's own height. */

@@ -161,7 +161,7 @@ fn compared(subject: &'static [&'static str]) -> (Verdict, String) {
         &mut programs,
         ROUNDS,
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times: MOST_TIMES,
             most_control_spread: MOST_CONTROL_SPREAD,
         },
