@@ -27,6 +27,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     is_below,
     parent_of,
     present_list_entries,
+    the_walk_never_reads,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_validation::{
     apply_identity_checks,
@@ -38,7 +39,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     KeptList,
     SnapshotIdentity,
 };
-use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use std::collections::{
     BTreeMap,
     HashSet,
@@ -225,7 +225,7 @@ pub fn leave_outs_from_kept_list_and_changes(
     new_roots.sort_by(shorter_path_first);
     new_roots.dedup();
     for directory in &directories {
-        if directory.as_slice() == b".git" || directory.as_slice() == TRASH_PARENT.as_bytes() {
+        if the_walk_never_reads(directory.as_slice()) {
             continue;
         }
         if any_at_or_below(directory.as_slice(), dropped_subtrees.as_slice()) {
@@ -245,7 +245,7 @@ pub fn leave_outs_from_kept_list_and_changes(
     }
     let mut scanned_roots: Vec<Vec<u8>> = Vec::new();
     for root in new_roots {
-        if root.as_slice() == b".git" || root.as_slice() == TRASH_PARENT.as_bytes() {
+        if the_walk_never_reads(root.as_slice()) {
             continue;
         }
         if any_below(root.as_slice(), dropped_subtrees.as_slice()) {

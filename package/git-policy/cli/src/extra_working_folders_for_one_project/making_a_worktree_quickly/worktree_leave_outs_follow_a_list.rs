@@ -305,6 +305,44 @@ pub(crate) fn follow_an_earlier_list(
                     prune,
                     tree,
                 );
+                if matches!(answer, LeaveOutAnswer::FromList(_)) {
+                    // The pool answered the difference and the tree reads may have asked it too,
+                    // so ask again whether the earlier snapshot still stands before trusting the list.
+                    // A snapshot destroyed meanwhile then ends in the walk instead of a list built from stale answers.
+                    match pool.snapshot_that_stands(candidate.slot.as_str(), list.snapshot) {
+                        Ok(Some(_still_there)) => {}
+                        Ok(None) => {
+                            return Followed {
+                                answer: LeaveOutAnswer::Walk(format!(
+                                    "the snapshot {} at transaction group {} of the kept list in {} no longer stands after asking the pool",
+                                    list.snapshot.guid,
+                                    list.snapshot.creation_txg,
+                                    candidate.path.display()
+                                )),
+                                way: "walk",
+                                list_slot: Some(candidate.slot),
+                                list_age_ms: Some(age_ms),
+                                pool_work,
+                                asking_ms,
+                                note: None,
+                            };
+                        }
+                        Err(reason) => {
+                            return Followed {
+                                answer: LeaveOutAnswer::Walk(format!(
+                                    "the snapshot of the kept list in {} cannot be checked again after asking the pool ({reason})",
+                                    candidate.path.display()
+                                )),
+                                way: "walk",
+                                list_slot: Some(candidate.slot),
+                                list_age_ms: Some(age_ms),
+                                pool_work,
+                                asking_ms,
+                                note: None,
+                            };
+                        }
+                    }
+                }
                 let way: &'static str = match answer {
                     LeaveOutAnswer::FromList(_) => "list",
                     LeaveOutAnswer::Walk(_) => "walk",

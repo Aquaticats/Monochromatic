@@ -11,7 +11,8 @@
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore",
 //!  step 5).
-//!  A resumed add finds the trash its own earlier run made and reuses it instead of leaving a second one.
+//!  A resumed add finds the trash its own earlier run made and reuses it instead of leaving a second one,
+//!  and keeps the kept list its earlier run wrote before the first move instead of following or replacing it.
 //!  `add_fill.rs` runs the fill in order and would go over the file-size limit carrying these,
 //!  and the trash's own words are the wrapper's trash module's,
 //!  so this file is the leave-out and its record.
@@ -47,11 +48,51 @@ use std::path::{
     PathBuf,
 };
 
+/// Whether this add follows an earlier kept list or writes a new one.
+/// Why:
+///  A resumed add finds its clone already pruned,
+///  so what it would walk there is shorter than the list written before the first move;
+///  it takes the no-list branch and keeps that complete list.
+pub(crate) fn list_route_is_used(
+    resumed: bool,
+    has_origin_identity: bool,
+) -> bool {
+    return !resumed && has_origin_identity;
+}
+
 /// The trash the leave-out makes for the clone,
 /// written so a kill after it leaves a record of what it set aside.
-pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashManifest>, String> {
-    let pruned: Pruned = match (input.origin_snapshot_guid, input.origin_snapshot_createtxg) {
-        (Some(guid), Some(creation_txg)) => {
+/// A resumed add takes the no-list branch,
+/// because the clone is already pruned
+/// and the list written before its first move is the complete one to keep.
+pub(super) fn leave_out_the_clone(
+    input: &FillInput<'_>,
+    resumed: bool,
+) -> Result<Option<TrashManifest>, String> {
+    // What:     `route_values` is the snapshot identity only while this is not a resumed add.
+    // Why:      A resumed add walks its own already-pruned clone and must neither follow nor overwrite the earlier list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const routeValues = listRouteIsUsed(resumed, hasOriginIdentity)
+    //   ? [input.originSnapshotGuid, input.originSnapshotCreatetxg]
+    //   : undefined;
+    // ```
+    let has_origin_identity: bool =
+        input.origin_snapshot_guid.is_some() && input.origin_snapshot_createtxg.is_some();
+    let route_values: Option<(
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+        u64,
+    )> = if list_route_is_used(resumed, has_origin_identity) {
+        match (input.origin_snapshot_guid, input.origin_snapshot_createtxg) {
+            (Some(guid), Some(creation_txg)) => Some((guid, creation_txg)),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    let pruned: Pruned = match route_values {
+        Some((guid, creation_txg)) => {
             let origin_identity: SnapshotIdentity = SnapshotIdentity {
                 guid: guid.value(),
                 creation_txg,
@@ -75,11 +116,13 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
                 &mut route,
             )?
         }
-        _ => {
-            debug(
-                "worktreeLeaveOutsFollowAList",
-                "the record names no origin snapshot GUID and transaction group, so the leave-out list is not written",
-            );
+        None => {
+            if !resumed {
+                debug(
+                    "worktreeLeaveOutsFollowAList",
+                    "the record names no origin snapshot GUID and transaction group, so the leave-out list is not written",
+                );
+            }
             prune_snapshot_beside_destination(
                 input.clone_root,
                 input.source,

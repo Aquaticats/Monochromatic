@@ -71,6 +71,9 @@ struct FakePool {
     snapshot_questions: usize,
     /// How often the pool was asked for the difference.
     difference_questions: usize,
+    /// The question number from which the snapshot no longer stands,
+    /// when a control wants it destroyed while the pool is being asked.
+    gone_from_question: Option<usize>,
 }
 
 impl FakePool {
@@ -82,6 +85,7 @@ impl FakePool {
             records: Vec::new(),
             snapshot_questions: 0,
             difference_questions: 0,
+            gone_from_question: None,
         };
     }
 
@@ -124,6 +128,12 @@ impl EarlierListPool for FakePool {
         snapshot: SnapshotIdentity,
     ) -> Result<Option<String>, String> {
         self.snapshot_questions += 1;
+        if self
+            .gone_from_question
+            .is_some_and(|first_gone| return self.snapshot_questions >= first_gone)
+        {
+            return Ok(None);
+        }
         return Ok(self
             .standing
             .get(&(String::from(slot), snapshot.guid, snapshot.creation_txg))
@@ -661,7 +671,7 @@ fn a_list_with_another_digest_is_skipped_for_an_older_one_that_fits() {
     );
     assert_eq!(followed.way, "list", "{:?}", followed.answer);
     assert_eq!(followed.list_slot.as_deref(), Some("older"));
-    assert_eq!(pool.snapshot_questions, 1);
+    assert_eq!(pool.snapshot_questions, 2);
     assert_eq!(pool.difference_questions, 1);
     assert_eq!(followed.pool_work.pool_requests, 1);
     remove(root.as_path());
@@ -803,6 +813,50 @@ fn an_identity_that_cannot_be_read_still_lets_the_add_go_on() {
         list.is_none(),
         "no list is made without the folder's identity"
     );
+    remove(root.as_path());
+}
+
+/// A snapshot that goes while the pool is being asked ends in the walk
+/// instead of a list built from its stale answers.
+#[test]
+fn a_snapshot_destroyed_while_the_pool_is_asked_ends_in_the_walk() {
+    let root: PathBuf = fixture("follow-list-snapshot-gone");
+    let home: PathBuf = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
+    let earlier: SnapshotIdentity = snapshot(1, 10);
+    write_kept_list_atomically(
+        home.join(leave_out_list_file_name("topic", earlier)).as_path(),
+        &list_of(earlier, 500, 100, &tracked),
+    )
+    .expect("list");
+    let mut pool: FakePool = FakePool::empty();
+    pool.stand("topic", earlier, "pool/checkout@earlier");
+    pool.gone_from_question = Some(2);
+    let to: SnapshotIdentity = snapshot(9, 90);
+    let mut clock = || return 0u64;
+    let mut tree: FakeTree = tree();
+    let followed: Followed = follow_an_earlier_list(
+        home.as_path(),
+        to,
+        "pool/checkout@to",
+        &tracked,
+        Prune::main_checkout(),
+        &mut tree,
+        &mut pool,
+        &mut clock,
+        200,
+    );
+    assert_eq!(followed.way, "walk");
+    assert_eq!(followed.list_slot.as_deref(), Some("topic"));
+    assert_eq!(followed.pool_work.pool_requests, 1);
+    match followed.answer {
+        LeaveOutAnswer::Walk(reason) => {
+            assert!(reason.contains("no longer stands"), "{reason}");
+        }
+        LeaveOutAnswer::FromList(_) => panic!("a gone snapshot must end in the walk"),
+    }
+    assert_eq!(pool.snapshot_questions, 2);
     remove(root.as_path());
 }
 

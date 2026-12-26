@@ -5,6 +5,7 @@
 //! and the run-record toggle.
 
 use super::*;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::LEAVE_OUT_RULES_VERSION;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -454,4 +455,73 @@ fn a_file_by_file_copy_leaves_out_cargo_build_folders_and_keeps_other_target_fol
     assert!(!Prune::main_checkout().skips_cargo_build_folder(root.as_path(), b"ws/target", true));
     assert!(!Prune::Never.skips_cargo_build_folder(root.as_path(), b"ws/target", true));
     remove(root.as_path());
+}
+
+/// Feed one rule token into the fingerprint.
+fn feed_rule_token(
+    digest: &mut u64,
+    token: &[u8],
+) {
+    for byte in token {
+        *digest ^= u64::from(*byte);
+        *digest = digest.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    *digest ^= 0xff;
+    *digest = digest.wrapping_mul(0x0000_0100_0000_01b3);
+}
+
+/// A fingerprint of every name and setting the main checkout's rule holds.
+fn leave_out_rule_names_fingerprint() -> u64 {
+    let mut digest: u64 = 0xcbf2_9ce4_8422_2325;
+    feed_rule_token(&mut digest, b"cache");
+    for name in CACHE_NAMES {
+        feed_rule_token(&mut digest, name.as_bytes());
+    }
+    feed_rule_token(&mut digest, b"target-cache");
+    for name in TARGET_CACHE_NAMES {
+        feed_rule_token(&mut digest, name.as_bytes());
+    }
+    feed_rule_token(&mut digest, b"run-record");
+    for name in RUN_RECORD_NAMES {
+        feed_rule_token(&mut digest, name.as_bytes());
+    }
+    feed_rule_token(&mut digest, b"checkout");
+    feed_rule_token(&mut digest, CHECKOUT_MARKER.as_bytes());
+    feed_rule_token(&mut digest, b"stage");
+    feed_rule_token(&mut digest, STAGE_PREFIX.as_bytes());
+    feed_rule_token(&mut digest, b"trash-parent");
+    feed_rule_token(
+        &mut digest,
+        crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT.as_bytes(),
+    );
+    feed_rule_token(
+        &mut digest,
+        if COPY_RUN_RECORDS {
+            b"run-records-copied"
+        } else {
+            b"run-records-left-out"
+        },
+    );
+    return digest;
+}
+
+/// The kept list's rules version is tied to the names and settings the rule holds:
+/// changing a name without bumping the version fails this test,
+/// and bumping the version without recording its fingerprint fails it too.
+#[test]
+fn the_leave_out_rules_version_is_tied_to_the_rule_names() {
+    let pinned: &[(u32, u64)] = &[(1, 0xf14c_f9e4_ab2e_f7a4)];
+    let Some((_version, expected)) = pinned
+        .iter()
+        .find(|(version, _fingerprint)| return *version == LEAVE_OUT_RULES_VERSION)
+    else {
+        panic!(
+            "LEAVE_OUT_RULES_VERSION {LEAVE_OUT_RULES_VERSION} has no row in this test; record its rule-name fingerprint here"
+        );
+    };
+    assert_eq!(
+        leave_out_rule_names_fingerprint(),
+        *expected,
+        "the main checkout's leave-out rule names or settings changed while LEAVE_OUT_RULES_VERSION stayed {LEAVE_OUT_RULES_VERSION}; bump the version and record its new fingerprint"
+    );
 }

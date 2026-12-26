@@ -19,6 +19,8 @@ and whose snapshot starts with the checkout dataset's name.
 It asks the pool only while the time spent asking stays under a quarter of the walk time the list recorded,
 then produces the new list from the kept list and the changes and writes it beside the
 binding record keyed by the origin snapshot.
+Before trusting a list it asks `snapshot_that_stands` again after the last pool question,
+so a snapshot destroyed meanwhile ends in the walk.
 An unreadable,
 foreign,
 other-rules or gone list falls through to the next newest,
@@ -71,7 +73,9 @@ and asks the pool for each left-out folder's identity in the add's own origin sn
 After the walk or the kept-list route and its list write,
 and before any folder moves,
 the copied nested worktrees registered inside the source are set aside into the trash;
-they are not in the kept list.
+only their moves are left out of this add,
+while their entries stay in the kept list,
+so a worktree whose registration goes while its folder stays is set aside by the next add.
 The add's own destination is not one of them,
 even on a resumed add whose registration already names the slot.
 The kept list is written before the trash folder is made,
@@ -80,7 +84,10 @@ the same add run again writes the list the full walk gives.
 A kept list entry whose folder is already gone from the clone after that is dropped from the new list and its move,
 so a second add beside an earlier worktree fails no add;
 an entry still present is handled as before.
-The real-pool control compares the new list with a full walk of the second origin snapshot after the same nested worktrees are left out.
+The real-pool control compares the new list with a full walk of the second origin snapshot,
+which includes the registered worktree entries.
+A resumed add keeps the kept list its earlier run wrote before the first move:
+it neither follows the list in its own pruned clone nor writes a shorter one over it.
 
 ## The killed add at its list write
 
@@ -370,12 +377,15 @@ the prune rule and a view of the current tree.
 - A removed folder and everything below it drop from the list.
 - A renamed folder drops its old path and its new path is walked whole.
 - A new folder is walked whole.
-- A modified kept folder gets one listing to catch a new `.git` marker.
+- A modified kept folder gets one listing to catch a new `.git` marker,
+  and a rule-named folder at a modified path is left out even when the old object number is reused.
 - A modified left-out folder stays left out unless its object number changed,
   in which case it is walked whole.
 - A folder that became tracked is walked whole,
   and a tracked path is never left out.
-- A changed `.git` or trash path is ignored as the full walk ignores it.
+- A change is dropped only when every path it names is one the walk never reads;
+  a folder moved out of `.git` or the trash is walked at its new path,
+  while one moved into either is not walked there.
 
 It answers `LeaveOutAnswer::Walk` with a reason on any unclear input:
 a list of another snapshot or rules version,
@@ -397,6 +407,8 @@ No extra snapshot and no service job are needed.
 The list adds at most 8 MiB of room,
 and a slot keeps at most three lists to try until its binding record is removed.
 The file name is `{slot}.leave-out-list.{guid}.{txg}`.
+The rules version is tied to the rule names by a fingerprint test in `worktree_copy_prune_tests.rs`,
+so changing a name without bumping the version fails the test.
 
 ## What the wiring calls
 

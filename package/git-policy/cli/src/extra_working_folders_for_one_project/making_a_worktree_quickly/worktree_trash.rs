@@ -241,7 +241,7 @@ fn prune_snapshot_with(
     // ```ts
     // const walkBegan = performance.now();
     // ```
-    let (mut left_out_found, walked, walk_ms, mut list_to_save): (
+    let (mut left_out_found, walked, walk_ms, list_to_save): (
         Vec<worktree_trash_leave_out_walk::LeftOut>,
         WalkWork,
         u64,
@@ -305,7 +305,7 @@ fn prune_snapshot_with(
         )
     };
     // The nested copies are set aside by name before the leave-out moves anything, so the walk sees
-    //  them and their paths are not left-outs of the kept list or its moves.
+    //  them and only their moves are left out of this add; their entries stay in the kept list.
     let mut nested_bytes: Vec<Vec<u8>> = Vec::new();
     for nested in &nested_copies {
         nested_bytes.push(nested.as_os_str().as_bytes().to_vec());
@@ -317,15 +317,9 @@ fn prune_snapshot_with(
         }
     }
     left_out_found = kept_left_out;
-    if let Some(list) = list_to_save.as_mut() {
-        let mut kept_entries: Vec<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::KeptLeftOut> = Vec::new();
-        for entry in std::mem::take(&mut list.entries) {
-            if !under_a_nested_copy(entry.relative.as_slice(), nested_bytes.as_slice()) {
-                kept_entries.push(entry);
-            }
-        }
-        list.entries = kept_entries;
-    }
+    // The kept list keeps the registered worktree entries: only the moves leave them out.
+    // Why:  a worktree whose registration goes while its folder stays is then named by the kept list
+    // and set aside by the next add, as the walk would set it aside.
     // The kept list is the record of what the leave-out will move, so it is written before the trash folder exists; a kill at the
     //  list write leaves no trash the clone cannot explain, and the add run again writes the list the full walk gives.
     note_the_walked_list(route.as_deref(), list_to_save.as_ref());
