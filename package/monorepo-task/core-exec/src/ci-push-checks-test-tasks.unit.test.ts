@@ -13,6 +13,7 @@ import {
 
 import {
   addressesNamedIn,
+  cargoCheckCoveredByClippy,
   checkTestTasks,
   isLintOrInspectTaskName,
   isListedTestTask,
@@ -21,6 +22,9 @@ import {
   isTestTaskName,
   isWorthLooking,
   lintAndInspectTaskNamesOf,
+  lintTasksClippyCovers,
+  lintTasksOxlintWrapperCovers,
+  oxlintTaskNamesOf,
   plantedTreeOf,
   type ProgramStarter,
   reportPantsReadsBuildFiles,
@@ -354,6 +358,31 @@ await describe({
       ],
     },),
     describe({
+      name: oxlintTaskNamesOf.name,
+      children: [
+        it({
+          name: 'finds every lint task whose own body runs the Oxlint wrapper, and none that only checks TypeScript',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              {
+                name: 'lint.oxlint',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",],
+              },
+              {
+                name: 'lint.scope',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['src/a.ts'])",],
+              },
+              {
+                name: 'lint.types',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",],
+              },
+            ],),);
+            expect(oxlintTaskNamesOf({ targets, },),).toStrictEqual(['lint.oxlint', 'lint.scope',],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: testTaskNamesOf.name,
       children: [
         it({
@@ -482,6 +511,74 @@ run_shell_command(
           },
         },),
         it({
+          name: 'runs an other Node-only lint task beside the tests and leaves Cargo, Oxlint, the repository linter, container and already-run lint tasks out',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              { name: 'test.unit', },
+              { name: 'lint.cover', },
+              {
+                name: 'lint.rust',
+                runnable: 'cargo',
+                args: ['check',],
+              },
+              {
+                name: 'lint.oxlint',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",],
+              },
+              {
+                name: 'lint.repository',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', [])",],
+              },
+              { name: 'lint.container', },
+              {
+                name: 'lint.after-test',
+                after: [':test.unit',],
+              },
+            ],),);
+            const tasks = packageTasksOf({
+              folder: 'package/demo/one',
+              targets,
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },);
+            expect(tasks.lintTasks,).toStrictEqual(['//package/demo/one:lint:cover',],);
+          },
+        },),
+        it({
+          name: 'runs a package lint task whose bodies all run a tool its runner needs',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              { name: 'test.unit', },
+              {
+                name: 'lint.tofu',
+                runnable: 'tofu',
+                args: ['validate',],
+              },
+            ],),);
+            const withoutTool = packageTasksOf({
+              folder: 'package/demo/one',
+              targets,
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },);
+            expect(withoutTool.lintTasks,).toStrictEqual([],);
+            const withTool = packageTasksOf({
+              folder: 'package/demo/one',
+              targets,
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+              tools: ['tofu',],
+            },);
+            expect(withTool.lintTasks,).toStrictEqual(['//package/demo/one:lint:tofu',],);
+          },
+        },),
+        it({
           name: 'leaves a window test to the run of its own that follows the unit tests',
           fn: async () => {
             const tasks = packageTasksOf({
@@ -556,8 +653,11 @@ run_shell_command(
             task: '//package/demo/one:test.scale',
           },
           {
-            why: 'a lint task',
-            build: [{ name: 'lint.style', },],
+            why: 'a lint task whose body is not Node\'s',
+            build: [{
+              name: 'lint.style',
+              runnable: 'slint-viewer',
+            },],
             task: '//package/demo/one:lint.style',
           },
           {
@@ -642,13 +742,16 @@ run_shell_command(
                     runnable: 'cargo',
                     args: ['build', '--features', 'fuzzing',],
                   },
-                  { name: 'lint.slint', },
+                  {
+                    name: 'lint.layout',
+                    runnable: 'dprint',
+                  },
                 ],),
                 'package/demo/crate/Cargo.toml': '[package]\n',
               },
             },),).toStrictEqual([
               'no-job-runs-it //package/demo/crate:lint.fuzzing',
-              'no-job-runs-it //package/demo/crate:lint.slint',
+              'no-job-runs-it //package/demo/crate:lint.layout',
             ],);
           },
         },),
@@ -690,6 +793,118 @@ run_shell_command(
             },),).toStrictEqual([],);
           },
         },),
+        it({
+          name: 'runs a crate\'s slint lint task and its Cargo check whose features host Clippy does not compile',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/crate/BUILD': buildFileOf([
+                  {
+                    name: 'lint.clippy',
+                    runnable: 'cargo',
+                    args: ['clippy', '--all-targets',],
+                  },
+                  {
+                    name: 'lint.fuzzing',
+                    runnable: 'cargo',
+                    args: ['check', '--features', 'fuzzing',],
+                  },
+                  {
+                    name: 'lint.slint',
+                    runnable: 'slint-viewer',
+                    args: ['--check', 'ui/app.slint',],
+                  },
+                ],),
+                'package/demo/crate/Cargo.toml': '[package]\n',
+              },
+            },),).toStrictEqual([],);
+            expect(cargoCheckCoveredByClippy({
+              checkArgs: ['check', '--features', 'fuzzing',],
+              clippyCommands: [['clippy', '--all-targets',],],
+            },),).toBe(false,);
+            expect(cargoCheckCoveredByClippy({
+              checkArgs: ['check', '--features', 'fuzzing',],
+              clippyCommands: [['clippy', '--all-targets', '--all-features',],],
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'counts a sidecar compile check covered only when every sibling crate\'s Clippy runs',
+          fn: async () => {
+            const subjectBuild = buildFileOf([
+              {
+                name: 'lint.clippy',
+                runnable: 'cargo',
+                args: ['clippy', '--all-targets',],
+              },
+              {
+                name: 'lint.sidecar-compiles',
+                runnable: 'cargo',
+                args: ['run', '--bin', 'check_sidecar_builds', '--',],
+              },
+            ],);
+            const siblingBuild = buildFileOf([{
+              name: 'lint.types',
+              runnable: 'cargo',
+              args: ['clippy', '--all-targets',],
+            },],);
+            const targetsByFolder: ReadonlyMap<string, ReturnType<typeof targetsIn>> = new Map([
+              ['package/demo/cli', targetsIn(subjectBuild,),],
+              ['package/demo/cli.fuzz', targetsIn(siblingBuild,),],
+            ],);
+            const cargoFolders = new Set(targetsByFolder.keys(),);
+            const withClippy = new Set([
+              '//package/demo/cli:lint.clippy',
+              '//package/demo/cli.fuzz:lint.types',
+            ],);
+            expect(lintTasksClippyCovers({
+              crates: ['package/demo/cli',],
+              targetsOf: function targetsOf(folder: string,) {
+                return targetsByFolder.get(folder,) ?? new Map();
+              },
+              run: withClippy,
+              cargoFolders,
+            },).has('//package/demo/cli:lint.sidecar-compiles',),).toBe(true,);
+            expect(lintTasksClippyCovers({
+              crates: ['package/demo/cli',],
+              targetsOf: function targetsOf(folder: string,) {
+                return targetsByFolder.get(folder,) ?? new Map();
+              },
+              run: new Set(['//package/demo/cli:lint.clippy',],),
+              cargoFolders,
+            },).has('//package/demo/cli:lint.sidecar-compiles',),).toBe(false,);
+          },
+        }),
+        it({
+          name: 'counts a package\'s Oxlint wrapper lint task covered by its whole-package Oxlint task',
+          fn: async () => {
+            const wrapperScript = "runWorkspaceNode('p', 'oxlint-wrapper', [])";
+            const targets = targetsIn(buildFileOf([
+              {
+                name: 'lint.oxlint',
+                args: ['--input-type=module-typescript', '-e', wrapperScript,],
+              },
+              {
+                name: 'lint.scope',
+                args: ['--input-type=module-typescript', '-e', wrapperScript,],
+              },
+            ],),);
+            expect(lintTasksOxlintWrapperCovers({
+              folders: ['package/demo/tool',],
+              targetsOf: function targetsOf() {
+                return targets;
+              },
+              run: new Set(['//package/demo/tool:lint.oxlint',],),
+            },).has('//package/demo/tool:lint.scope',),).toBe(true,);
+            expect(lintTasksOxlintWrapperCovers({
+              folders: ['package/demo/tool',],
+              targetsOf: function targetsOf() {
+                return targets;
+              },
+              run: new Set<string>(),
+            },).has('//package/demo/tool:lint.scope',),).toBe(false,);
+          },
+        }),
         it({
           name: 'refuses a listed task that a workflow runs',
           fn: async () => {
@@ -762,6 +977,24 @@ run_shell_command(
                 ],),
               },
             },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a Node-only lint task as run by the package tests job and reports a Cargo lint task as unrun',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/one/BUILD': buildFileOf([
+                  { name: 'test.unit', },
+                  { name: 'lint.cover', },
+                  {
+                    name: 'lint.rust',
+                    runnable: 'cargo',
+                    args: ['check',],
+                  },
+                ],),
+              },
+            },),).toStrictEqual(['no-job-runs-it //package/demo/one:lint.rust',],);
           },
         },),
         it({

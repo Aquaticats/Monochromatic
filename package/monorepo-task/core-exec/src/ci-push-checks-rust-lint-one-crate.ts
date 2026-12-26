@@ -24,6 +24,10 @@ import {
   crateLintTargetsOf,
 } from './ci-push-checks-rust-lint-job-targets.ts';
 import {
+  extraLintManifestFoldersOf,
+} from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
+import { targetsIn, } from './ci-push-checks-build-targets.ts';
+import {
   runCrateCargo,
   runOtherSystemLints,
   type CrateCargoRunner,
@@ -248,14 +252,26 @@ export async function outcomeOf({
   readonly tools: ShardTools;
 },): Promise<Omit<CrateLintOutcome, 'milliseconds'>> {
   /**
+   The crate's `BUILD` file text.
+   */
+  const buildText = await tools.buildTextOf({
+    folder,
+    cwd: tools.cwd,
+  },);
+  /**
    The targets the crate declares.
    */
   const targets = crateLintTargetsOf({
     folder,
-    buildText: await tools.buildTextOf({
-      folder,
-      cwd: tools.cwd,
-    },),
+    buildText,
+  },);
+  /**
+   The extra manifest folders its non-Clippy lint tasks read, whose locks must be fetched first.
+   */
+  const extraManifests = extraLintManifestFoldersOf({
+    folder,
+    targets: targetsIn(buildText,),
+    taskReferences: targets.extraLintTasks,
   },);
   /**
    Why the crate is red so far.
@@ -293,6 +309,29 @@ export async function outcomeOf({
       findings: [],
     };
   }
+  /* oxlint-disable eslint/no-await-in-loop -- each extra manifest is fetched in order before its task runs. */
+  for (const extraFolder of extraManifests) {
+    /**
+     Cargo's status for the extra manifest's fetch.
+     */
+    const extraFetched = await tools.fetch({
+      folder: extraFolder,
+      cwd: tools.cwd,
+    },);
+    if (extraFetched !== 0) {
+      problems.push(`cargo fetch --locked for ${extraFolder} ended with exit status ${String(extraFetched,)}, so no target could run`,);
+      return {
+        folder,
+        verdict: 'failed',
+        problems,
+        failedTasks,
+        failedCommands: [],
+        findingCount: 0,
+        findings: [],
+      };
+    }
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
   /**
    What the crate needs before its own targets.
    */
@@ -314,6 +353,7 @@ export async function outcomeOf({
     },),
     ...(targets.formatTask === '' ? [] : [targets.formatTask,]),
     ...targets.clippyTasks,
+    ...targets.extraLintTasks,
   ];
   /* oxlint-disable eslint/no-await-in-loop -- the targets of a crate share its build folder, so they run in order. */
   for (const task of tasks) {

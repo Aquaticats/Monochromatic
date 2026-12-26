@@ -74,10 +74,15 @@ export {
 } from './aws-credentials.ts';
 export {
   AWS_API_URL_ENV,
+  AWS_DIRECT_READS_AT_ONCE,
   awsRetryPauseMs,
   sendAwsRequest,
   type AwsRequestOptions,
 } from './aws-request.ts';
+export {
+  readAws,
+  type AwsRead,
+} from './read-aws.ts';
 export {
   refusalWords,
   type AwsRefusalWords,

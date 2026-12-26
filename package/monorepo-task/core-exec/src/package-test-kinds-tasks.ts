@@ -207,7 +207,7 @@ function listAt({
  givenByBlock({ block: 'adhoc_tool(\n    runnable="//:cargo",\n    args=["nextest", "run"],\n)' });
  ```
  */
-function givenByBlock({ block, }: { readonly block: string; },): Given {
+export function givenByBlock({ block, }: { readonly block: string; },): Given {
   /**
    Where the shell line of a command target begins.
    */

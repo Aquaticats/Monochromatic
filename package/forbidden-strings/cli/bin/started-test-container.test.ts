@@ -77,7 +77,7 @@ void test('the debug tests run in the built image and leave their evidence, and 
   assert.equal(build.network, false,);
   assert.equal(build.pullNever, true,);
   assert.equal(build.baseArgument, true,);
-  assert.ok(build.containerfile.includes('ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\n',), build.containerfile,);
+  assert.ok(build.containerfile.includes(`ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM \${CACHYOS_IMAGE}\n`,), build.containerfile,);
   assert.ok(build.containerfile.includes('"pacman", "--disable-sandbox"',), build.containerfile,);
   assert.ok(build.containerfile.includes('"base-devel", "git", "rust", "util-linux"',), build.containerfile,);
   assert.ok(build.containerfile.includes('ENV PATH=/usr/local/cargo/bin:',), build.containerfile,);

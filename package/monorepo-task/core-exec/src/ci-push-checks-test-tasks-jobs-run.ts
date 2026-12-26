@@ -19,6 +19,9 @@ import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.dat
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
+import { lintTasksOxlintWrapperCovers, } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
 import {
@@ -29,7 +32,7 @@ import {
   leftOutAddressesOf,
   packageTasksOf,
 } from './ci-push-checks-package-tests-targets.ts';
-import { declaresOxlintTask, } from './ci-push-checks-oxlint-program.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
@@ -249,6 +252,10 @@ export function tasksJobsRun({
       targets: targetsOf(folder,),
       leftOutAddresses,
       isListed,
+      tools: [...toolsNeededBy({
+        folder,
+        needs: PACKAGE_TEST_RUNNER_NEEDS,
+      },),],
     },)
       .targetNames
       .map(function addressOfName(name: string,): string {
@@ -256,20 +263,14 @@ export function tasksJobsRun({
       },);
   },);
   /**
-   What the Oxlint job lints: each package folder whose `BUILD` file declares its Oxlint task.
+   What the Oxlint job runs: every Oxlint task each package's `BUILD` file declares, chosen by what its targets run.
    */
-  const oxlintTasks = [...packageBuildTexts,].filter(function isOxlintPackage([_folder, text,]: readonly [
-    string,
-    string,
-  ],): boolean {
-    return declaresOxlintTask(text,);
-  },)
-    .map(function addressOfOxlint([folder,]: readonly [
-      string,
-      string,
-    ],): string {
-      return `//${folder}:lint.oxlint`;
-    },);
+  const oxlintTasks = [...packageBuildTexts.keys(),].flatMap(function oxlintTasksOfPackage(folder: string,): readonly string[] {
+    return oxlintTaskNamesOf({ targets: targetsOf(folder,), },)
+      .map(function addressOfOxlint(name: string,): string {
+        return `//${folder}:${name}`;
+      },);
+  },);
   /**
    What the Rust lint job runs: each crate's Clippy targets, Windows Clippy target included, and its format check.
    */
@@ -287,6 +288,7 @@ export function tasksJobsRun({
       return [
         ...lintTargets.clippyTasks,
         ...(lintTargets.formatTask === '' ? [] : [lintTargets.formatTask,]),
+        ...lintTargets.extraLintTasks,
       ].map(function addressOfTask(task: string,): string {
         return pantsTargetAddressOf({ task, },);
       },);
@@ -420,7 +422,13 @@ export function tasksJobsRun({
     crates: cratesWithClippy,
     targetsOf,
     run,
-  },),);
+    cargoFolders,
+  },),)
+    .union(lintTasksOxlintWrapperCovers({
+      folders: [...packageBuildTexts.keys(),],
+      targetsOf,
+      run,
+    },),);
 }
 
 //endregion Everything the jobs run

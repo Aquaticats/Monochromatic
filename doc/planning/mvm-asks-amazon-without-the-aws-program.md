@@ -8,7 +8,9 @@ Done and checked:
 the call inventory,
 the sign-in stores read without their values,
 a trial that ran against Amazon on 2026-12-26,
-and this ranking.
+this ranking,
+and step 3 (see "Step 3:
+what holds now").
 Open:
 the sign-in-ended path was not triggered live,
 writes were not trialled,
@@ -611,8 +613,11 @@ and the on-demand price list:
   6.401 s wall,
   259,412 KiB peak memory.
 
-That is the read work one cold `sizes` does,
-which today starts 94 `aws` programs for 23 regions (`2 + 4R`),
+That is the read work one cold `sizes` does but for the price list,
+of which the trial read only the first page of each region
+(2300 of the 19,199 products a cold `sizes` reads),
+so its wall time is no figure for a whole `sizes`.
+Before the switch a cold `sizes` starts 94 `aws` programs for 23 regions (`2 + 4R`),
 about 85 s of processor time in all,
 94 times the CLI's measured 0.9 s each.
 The README measured 41 s wall for 70 starts over 17 regions on 2026-12-25.
@@ -742,14 +747,16 @@ Each step lands by itself and keeps the CLI path working.
    repeated lists,
    empty pages and pagination.
 3. **Reads over HTTPS.**
+   (landed 2026-12-26;
+   see "Step 3:
+   what holds now".)
    Route every read in the inventory through the signed request,
    with a fall back to `aws` with one line for a call the direct path does not understand or a token it cannot obtain,
    as the gcloud HTTPS path does.
    This step touches the read callers and `runner.ts` only after the other author's
    runner and call-line changes have landed.
    A test counts the `aws` processes one cold `sizes` and one `list` start:
-   zero for `list` beyond the hourly credential call,
-   and zero for `sizes` when the kept answers are fresh.
+   one for the keys and none else.
 4. **Writes that the read path clears the way for.**
    Move `ec2` query writes over the same signed request:
    create and delete launch template,
@@ -777,6 +784,82 @@ Each step lands by itself and keeps the CLI path working.
    Update the package README's "How long a listing takes" and call counts,
    and add a whole `run-commit` test that counts `aws` processes,
    leaving only `aws ssm start-session` for SSH and SCP and the deliberate fallbacks.
+
+## Step 3: what holds now
+
+Written by Claude,
+2026-12-26;
+unapproved and non-final.
+
+- **Every read the direct path knows** goes over HTTPS through `src/backend/aws/read-aws.ts`:
+  `ec2 describe-regions`,
+  `ec2 describe-instance-types`,
+  `ec2 describe-spot-price-history`,
+  `ec2 describe-instances`,
+  `service-quotas list-service-quotas`,
+  `service-quotas get-aws-default-service-quota`
+  and `pricing get-products`.
+  The seven readers are the only place Amazon's answers are read.
+- **Writes,
+  IAM,
+  STS and `ec2 wait`** stay on the `aws` program,
+  for steps 4 and 5.
+- **A call the direct path does not know** (such as `describe-security-groups`,
+  `describe-vpcs`,
+  `describe-images`,
+  `describe-launch-templates`,
+  `scheduler list-schedules`) goes to the program without a word,
+  because a rental makes several of them each time and nobody can act on it.
+- **The way back** to the program,
+  with one warn line naming the read and why,
+  is for arguments it does not understand,
+  keys it cannot obtain,
+  and an answer it cannot read.
+  A refusal of Amazon's,
+  including an ended sign-in and a throttling that outlasted its attempts,
+  is thrown as `failure.ts` words it and is not asked again through `aws`.
+- **`MVM_AWS_COMMAND`** keeps its meaning:
+  with it set,
+  every read goes through that command as before,
+  decided in that one place and said in the package README.
+- **Bounds**:
+  the program line keeps six at once;
+  the direct reads have their own line of 24 signed requests at once,
+  derived from the trial's 259,412 KiB peak for 23 regions at once against the about 650 MiB six programs take.
+- **Kept files** keep their form and shape (`KEPT_OFFERS_SHAPE` stays 1):
+  a kept file written before this change is read,
+  and the file written now carries the CLI's `+00:00` time spelling.
+- **One program per cold `sizes` and `list`**:
+  the single `aws configure export-credentials` call for the keys;
+  a test counts the programs started.
+- **Measured against Amazon on 2026-12-26**,
+  reads only,
+  five turns each with cold kept files in a scratch data folder,
+  run from source with `node`,
+  medians:
+  `list` went from 8.7 s,
+  24 programs and 544 MiB to 2.9 s,
+  one program and 105 MiB;
+  `sizes` went from 49.9 s,
+  94 programs and 660 MiB to 35.8 s,
+  one program and 332 MiB.
+  The direct `sizes` took longer than the 2026-12-26 trial's 6.4 s because of the price list:
+  a cold listing asks 207 price list pages (nine per region,
+  100 products each,
+  152.8 MB of answers,
+  19,199 products in the kept file),
+  whose 668 s of summed waiting across the 24 places make about 30 s of wall time.
+  The trial's script asked one page per region and did not follow `NextToken`,
+  so its 2,300 products were 100 per region,
+  not the complete list;
+  the old `aws` path also fetched all 207 pages (the before kept file held the same 19,199 products).
+  Our side added two 1 s throttling pauses in that run;
+  the 24-place line waited 24.5 s summed,
+  not on the critical path.
+  A test with the local server counts the pages and the pause of one cold `sizes`.
+- **Not done here**:
+  no machine was made at Amazon,
+  and the writes of steps 4 and 5 were not moved.
 
 ## What is open
 
@@ -808,8 +891,12 @@ Each step lands by itself and keeps the CLI path working.
   the other candidates were screened from registry metadata and installed CLI source,
   and the full discovery checklist and vet report were not run.
 - **`since` form**:
-  the direct XML carries `.000Z` where CLI JSON carried `+00:00`;
-  the build must pick one canonical string and pin it in tests and kept files.
+  the direct XML carries `.000Z` where CLI JSON carried `+00:00`.
+  Step 3 fixed the CLI's `+00:00` form (with microseconds only when the instant
+  has them) as the one the direct reader writes,
+  pinned in its tests;
+  the kept file accepts either spelling of a time and a file written before the change is read,
+  and the file written now carries the old form.
 - **Session Manager**:
   `aws ssm start-session` stays the way SSH and SCP reach a machine;
   replacing it is not part of this task and is not planned here.

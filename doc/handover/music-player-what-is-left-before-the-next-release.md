@@ -92,10 +92,10 @@ and 4 lost their mend in a later change.
   Gradle can keep the Rust parts of the build since 2026-12-26,
   and the CI session adds the cache entry to the push checks on its branch
   `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run`.
-  Four test processes with a smaller heap wait on
-  `perf/music-player-android-app-four-test-processes-on-four-processors`:
-  the memory test that failed once there is explained and mended,
-  and the branch lands when its whole check is green on 4 and on 8 processors.
+  Four test processes with a smaller heap are on `main` since 2026-12-26
+  (`6a23036b6da`).
+  Left to do:
+  read what the first push check with both parts takes at GitHub.
 - A desktop change waits for others and then runs on Windows and the Mac together with them:
   a minute on a Mac costs ten units of the month's 250,000 on Namespace.
 - Left open and not started:

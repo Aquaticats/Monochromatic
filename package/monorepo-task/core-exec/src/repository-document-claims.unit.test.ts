@@ -580,7 +580,7 @@ await describe({
               return false;
             return lineHoldsTroubleshootingPointer(line,);
           },);
-          return hit === undefined ? '' : relativePath(file,);
+          return hit === undefined ? '' : `${relativePath(file,)}: ${hit.trim()}`;
         },),)).filter(function nonEmpty(path,) { return path !== ''; },);
         expect(violations.join('\n',),).toBe('',);
       },
@@ -595,7 +595,7 @@ await describe({
           const hit = lines.find(function pointer(line,) {
             return lineHoldsRelativePointer(line,);
           },);
-          return hit === undefined ? '' : relativePath(file,);
+          return hit === undefined ? '' : `${relativePath(file,)}: ${hit.trim()}`;
         },),)).filter(function nonEmpty(path,) { return path !== ''; },);
         expect(violations.join('\n',),).toBe('',);
       },
