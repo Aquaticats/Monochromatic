@@ -1,11 +1,6 @@
 # cargo-nextest reads this file from the package folder,
 # because the package is its own workspace root.
 
-# The speed test prints every counted turn's processor cycles, so a reader of the log can set its bound again
-# (doc/troubleshooting/nextest-hides-a-passing-tests-output.md).
-[profile.default]
-success-output = 'immediate'
-
 # nextest starts one process per test and runs several at once.
 # These tests write, read and delete the same registry key, `HKEY_LOCAL_MACHINE\SOFTWARE\wfwc`,
 # and check that it is gone afterwards,
@@ -17,3 +12,10 @@ one-user-of-the-registry-key-at-a-time = { max-threads = 1 }
 platform = 'cfg(windows)'
 filter = 'test(/^win::admin_files_tests::/)'
 test-group = 'one-user-of-the-registry-key-at-a-time'
+
+# The speed test prints every counted turn's processor cycles, so a reader of the log can set its bound again
+# (doc/troubleshooting/nextest-hides-a-passing-tests-output.md).
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'binary(how_fast_the_wfwc_command_answers)'
+success-output = 'immediate'
