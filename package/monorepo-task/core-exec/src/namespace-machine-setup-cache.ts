@@ -54,6 +54,14 @@ const CACHE_FOLDERS: readonly string[] = [
 ];
 
 /**
+ What makes a folder of the cache volume, whose root belongs to the machine's administrator.
+ */
+const MAKE_FOLDER: readonly string[] = [
+  'mkdir',
+  '--parents',
+];
+
+/**
  Free space below which the cache volume is not used: a Rust build cache of the crates this action prepares holds several
  GiB, and a job that asks for a 50 GB volume has one when the cache starts empty; under 1 GB free a build would fill the
  volume while linking. The trial run on a Namespace machine on 2026-12-26 measured 51665903616 bytes free on its 50 GB
@@ -163,8 +171,70 @@ function sayWhyNoCache(volume: CacheVolume,): void {
 //region Keeping what the cache volume holds
 
 /**
- Binds each cache folder below `/cache` into the runner's home folder, making both folders first and giving the cache
- folder to the runner.
+ Binds one folder or file of the cache volume over the place the job's programs use, giving it to the runner first.
+
+ @param kept - Path below `/cache` that Namespace keeps between jobs
+
+ @param place - Path the job's programs use, which exists already
+
+ @param make - Program and options that make `kept` when the volume does not hold it
+
+ @param owner - The runner's numeric user and group, as `chown` takes them
+
+ @param cwd - The checkout the step runs in
+
+ @throws {@link StepExitError} With the status of a failed command
+
+ @example
+ ```ts
+ await bindKept({ kept: '/cache/.cargo/git', place: '/home/runner/.cargo/git', make: MAKE_FOLDER, owner, cwd, });
+ ```
+ */
+async function bindKept({
+  kept,
+  place,
+  make,
+  owner,
+  cwd,
+}: {
+  readonly kept: string;
+  readonly place: string;
+  readonly make: readonly string[];
+  readonly owner: string;
+  readonly cwd: string;
+},): Promise<void> {
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      ...make,
+      kept,
+    ],
+    cwd,
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'chown',
+      owner,
+      kept,
+    ],
+    cwd,
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'mount',
+      '--bind',
+      kept,
+      place,
+    ],
+    cwd,
+  },);
+}
+
+/**
+ Binds what the cache volume keeps into the job: the cache folders and the file-time list below the runner's home
+ folder, and the target folders inside the checkout.
 
  @param home - The runner's home folder
 
@@ -172,7 +242,7 @@ function sayWhyNoCache(volume: CacheVolume,): void {
 
  @param cwd - The checkout the step runs in
 
- @throws {@link StepExitError} With the status of a failed `mkdir`, `chown` or `mount`
+ @throws {@link StepExitError} With the status of a failed `mkdir`, `touch`, `chown` or `mount`
 
  @example
  ```ts
@@ -188,168 +258,74 @@ async function bindCacheFolders({
   readonly owner: string;
   readonly cwd: string;
 },): Promise<void> {
-  await Promise.all(CACHE_FOLDERS.map(async function bindOne(folder: string,) {
-    /**
-     Folder below `/cache` kept between jobs.
-     */
-    const cacheFolder = join(
-      CACHE_ROOT,
-      folder,
-    );
-    /**
-     Where the checkout's programs look for that cache, below the runner's home folder.
-     */
-    const homeFolder = join(
-      home,
-      folder,
-    );
+  /**
+   Every kept folder with the place it is bound to.
+   */
+  const folders = [
+    ...CACHE_FOLDERS.map(function belowHome(folder: string,) {
+      return {
+        kept: join(
+          CACHE_ROOT,
+          folder,
+        ),
+        place: join(
+          home,
+          folder,
+        ),
+      };
+    },),
+    ...WORKSPACE_CACHE_FOLDERS.map(function insideCheckout(folder: string,) {
+      return {
+        kept: join(
+          CACHE_ROOT,
+          'workspace',
+          folder,
+        ),
+        place: join(
+          cwd,
+          folder,
+        ),
+      };
+    },),
+  ];
+  await Promise.all(folders.map(async function bindFolder({
+    kept,
+    place,
+  },): Promise<void> {
     await mkdir(
-      homeFolder,
+      place,
       { recursive: true, },
     );
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'mkdir',
-        '--parents',
-        cacheFolder,
-      ],
-      cwd,
-    },);
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'chown',
-        owner,
-        cacheFolder,
-      ],
-      cwd,
-    },);
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'mount',
-        '--bind',
-        cacheFolder,
-        homeFolder,
-      ],
+    await bindKept({
+      kept,
+      place,
+      make: MAKE_FOLDER,
+      owner,
       cwd,
     },);
   },),);
   /**
-   File below `/cache` beside the Cargo build folder that holds the content-time list.
+   The file-time list's path below the runner's home folder, whose folder holds the folders bound before it.
    */
-  const cacheFile = join(
-    CACHE_ROOT,
-    FILE_TIMES_FILE_PATH,
-  );
-  /**
-   Its path below the runner's home folder, which the list's programs read and write.
-   */
-  const homeFile = join(
+  const list = join(
     home,
     FILE_TIMES_FILE_PATH,
   );
-  await mkdir(
-    join(
-      home,
-      '.cargo',
-    ),
-    { recursive: true, },
-  );
   await writeFile(
-    homeFile,
+    list,
     '',
     { flag: 'a', },
   );
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'mkdir',
-      '--parents',
-      join(
-        CACHE_ROOT,
-        '.cargo',
-      ),
-    ],
-    cwd,
-  },);
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'touch',
-      cacheFile,
-    ],
-    cwd,
-  },);
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'chown',
-      owner,
-      cacheFile,
-    ],
-    cwd,
-  },);
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'mount',
-      '--bind',
-      cacheFile,
-      homeFile,
-    ],
-    cwd,
-  },);
-  await Promise.all(WORKSPACE_CACHE_FOLDERS.map(async function bindWorkspaceOne(folder: string,) {
-    /**
-     Folder below `/cache` kept between jobs.
-     */
-    const cacheFolder = join(
+  await bindKept({
+    kept: join(
       CACHE_ROOT,
-      'workspace',
-      folder,
-    );
-    /**
-     Folder inside the checkout that holds the task's target files.
-     */
-    const workspaceFolder = join(
-      cwd,
-      folder,
-    );
-    await mkdir(
-      workspaceFolder,
-      { recursive: true, },
-    );
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'mkdir',
-        '--parents',
-        cacheFolder,
-      ],
-      cwd,
-    },);
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'chown',
-        owner,
-        cacheFolder,
-      ],
-      cwd,
-    },);
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'mount',
-        '--bind',
-        cacheFolder,
-        workspaceFolder,
-      ],
-      cwd,
-    },);
-  },),);
+      FILE_TIMES_FILE_PATH,
+    ),
+    place: list,
+    make: ['touch',],
+    owner,
+    cwd,
+  },);
 }
 
 /**
