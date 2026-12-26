@@ -2069,8 +2069,7 @@ fn a_snapshot_of_the_first_clone_taken_before_the_proof_does_not_end_an_add_that
     fixture.restore_the_proof_retry_file();
 }
 
-/// A second clone that cannot be removed after a comparison keeps the set-aside clone for a later pass of the
-/// service,
+/// A second clone that cannot be removed after a comparison keeps the set-aside clone for a later pass of the service,
 /// which removes both once it can.
 #[test]
 fn a_second_clone_that_will_not_go_is_handed_to_the_service() {

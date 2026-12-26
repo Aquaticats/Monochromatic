@@ -7193,8 +7193,7 @@ fn a_status_that_refreshes_times_between_the_snapshot_and_the_proof_refuses_noth
 }
 
 /// What:
-///  Another session edits a tracked file of the live checkout while the add stands
-///  between its snapshot and its proof.
+///  Another session edits a tracked file of the live checkout while the add stands between its snapshot and its proof.
 #[test]
 fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing() {
     if !guest() {

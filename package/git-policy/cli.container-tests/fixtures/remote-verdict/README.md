@@ -39,8 +39,7 @@ machine-step and bounds modules that those six modules read.
   status words,
   deadline formatting and `gateVerdictOf` truth table.
 - `step`:
-  `stageLineOf` and
-  `secondsRounded`.
+  `stageLineOf` and `secondsRounded`.
   The captured `stepOf` cases were removed with `step_of` on 2026-12-24,
   when the gate's stages began to run beside each other and each came to measure its own length.
 - `program`:

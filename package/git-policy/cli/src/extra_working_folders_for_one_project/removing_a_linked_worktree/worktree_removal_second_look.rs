@@ -402,9 +402,22 @@ struct SnapshotOfTheAdd<'a> {
     asked: OnceCell<Option<AddMoment>>,
 }
 
+/// What:
+///  The second an add's moment names.
+/// Why:
+///  `Option::map` takes a named function for the second of a present moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const secondOfTheAddMoment = (moment: AddMoment) => moment.second;
+/// ```
+fn second_of_the_add_moment(moment: AddMoment) -> i64 {
+    return moment.second;
+}
+
 impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
     fn second(&self) -> Option<i64> {
-        return self.moment().map(|moment| return moment.second);
+        return self.moment().map(second_of_the_add_moment);
     }
 
     fn moment(&self) -> Option<AddMoment> {

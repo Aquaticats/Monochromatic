@@ -23,6 +23,7 @@
 
 use super::add_capture::Capture;
 use super::add_capture_record::{
+    check_the_records_owner,
     count_from_prefix,
     encode_capture,
     parse_capture,
@@ -33,10 +34,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Read as _;
-use std::os::unix::fs::{
-    MetadataExt as _,
-    OpenOptionsExt,
-};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -445,36 +443,6 @@ fn prefix_of(
     let mut bytes: Vec<u8> = Vec::new();
     file.take(most).read_to_end(&mut bytes)?;
     return Ok(bytes);
-}
-
-/// Refuse a record another account owns or one this account's group or others may write.
-fn check_the_records_owner(path: &Path) -> Result<(), String> {
-    let found: std::fs::Metadata = match std::fs::symlink_metadata(path) {
-        Ok(found) => found,
-        Err(error) => {
-            return Err(format!(
-                "the capture {} cannot be examined ({error})",
-                path.display()
-            ));
-        }
-    };
-    // SAFETY: `geteuid` has no preconditions and reads this process's own identity.
-    let ours: u32 = unsafe { libc::geteuid() };
-    if found.uid() != ours {
-        return Err(format!(
-            "the capture {} belongs to account {}, and this is account {ours}; Ways forward: read it and delete it as its owner, then run the add again",
-            path.display(),
-            found.uid()
-        ));
-    }
-    if found.mode() & 0o077 != 0 {
-        return Err(format!(
-            "the capture {} may be written by this account's group or others (mode {:o}); Ways forward: stop the account that could write it and delete the record, then run the add again",
-            path.display(),
-            found.mode() & 0o777
-        ));
-    }
-    return Ok(());
 }
 
 /// Controls stay out of the release executable.
