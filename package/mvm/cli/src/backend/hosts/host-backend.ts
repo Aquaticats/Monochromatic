@@ -28,6 +28,9 @@ import {
   leftoversOnHosts,
   listOnHosts,
 } from './host-list.ts';
+import type {
+  HostAskMachineStates,
+} from './host-machine.ts';
 
 //region Refusals
 
@@ -64,18 +67,36 @@ export function refuseHostBackendOperation({
 //region Backend assembly
 
 /**
+ Operations one host backend gives the shared host code.
+ */
+export type HostBackendOperations = {
+  /**
+   One question per host for the state of every machine its notes name.
+   */
+  readonly machineStates?: HostAskMachineStates;
+};
+
+/**
  Builds the backend for one host backend kind.
 
  @param backend - which host backend
+
+ @param operations - backend functions the shared host code asks
 
  @returns the backend
 
  @example
  ```ts
- const hyperV = hostBackend('hyper-v');
+ const hyperV = hostBackend('hyper-v', { machineStates });
  ```
  */
-export function hostBackend(backend: HostBackendKind,): Backend {
+export function hostBackend({
+  backend,
+  operations = {},
+}: {
+  readonly backend: HostBackendKind;
+  readonly operations?: HostBackendOperations;
+},): Backend {
   return {
     clone: async function clone(_args,): Promise<void> {
       await hostsForBackend({ backend, },);
@@ -125,6 +146,7 @@ export function hostBackend(backend: HostBackendKind,): Backend {
     list: async function list(args,): Promise<readonly VmInfo[]> {
       return await listOnHosts({
         backend,
+        ...(operations.machineStates === undefined ? {} : { askStates: operations.machineStates, }),
         ...(args?.host === undefined ? {} : { host: args.host, }),
       },);
     },

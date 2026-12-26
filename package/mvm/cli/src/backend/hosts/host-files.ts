@@ -7,6 +7,8 @@
  @module
  */
 
+import { randomUUID, } from 'node:crypto';
+
 import type { HostOs, } from './config.ts';
 import { runOnHost, } from './ssh-command-run.ts';
 
@@ -92,6 +94,28 @@ export function hostHoldPath(os: HostOs,): string {
    */
   const root = hostRootFolder(os,);
   return (os === 'macos') ? `${root}/hold.json` : `${root}\\hold.json`;
+}
+
+/**
+ Path of a temporary file written before it is moved into place.
+
+ @param os - host operating system
+
+ @returns the temporary path
+
+ @example
+ ```ts
+ hostTempFilePath('macos');
+ ```
+ */
+export function hostTempFilePath(os: HostOs,): string {
+  /**
+   Root folder of the host.
+   */
+  const root = hostRootFolder(os,);
+  return (os === 'macos')
+    ? `${root}/hold-${randomUUID()}.tmp`
+    : `${root}\\hold-${randomUUID()}.tmp`;
 }
 
 //endregion Paths
@@ -350,14 +374,18 @@ export async function createHostFileExclusively({
    */
   const folder = folderOf(path,);
   /**
+   Temporary file written before the no-replace move.
+   */
+  const temp = hostTempFilePath(os,);
+  /**
    What the exclusive create answered.
    */
   const answer = await runOnHost({
     alias,
     words: scriptWords({
-      macScript: `mkdir -p ${posixQuote(folder,)} && value=$(printf %s ${posixQuote(encoded,)} | base64 -d) && if (set -C; printf %s "$value" > ${posixQuote(path,)}) 2>/dev/null; then printf CREATED; else printf EXISTS; fi`,
+      macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && if ln -- ${posixQuote(temp,)} ${posixQuote(path,)} 2>/dev/null; then printf CREATED; else printf EXISTS; fi; rm -f -- ${posixQuote(temp,)}`,
       os,
-      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; $b = [Convert]::FromBase64String(${powerShellQuote(encoded,)}); try { $fs = [IO.File]::Open(${powerShellQuote(path,)}, 'CreateNew', 'Write', 'None'); $fs.Write($b, 0, $b.Length); $fs.Close(); Write-Output 'CREATED' } catch { Write-Output 'EXISTS' }`,
+      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}, $false); Write-Output 'CREATED' } catch { Write-Output 'EXISTS' }; Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force -ErrorAction SilentlyContinue`,
     },),
   },);
   if (answer.status !== 0) {

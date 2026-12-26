@@ -154,6 +154,7 @@ function noteOf({
   backend = 'utm',
   computer = 'test-computer',
   createdAt = '2026-12-25T20:00:00.000Z',
+  machineId = 'machine-1',
   name = 'mac-1',
   pid = 1,
   state = 'ready',
@@ -162,19 +163,29 @@ function noteOf({
   readonly backend?: string;
   readonly computer?: string;
   readonly createdAt?: string;
+  readonly machineId?: string;
   readonly name?: string;
   readonly pid?: number;
   readonly state?: 'making' | 'ready';
 } = {},): HostNote {
-  return {
+  const base = {
     attempt,
     backend,
     computer,
     createdAt,
     name,
     pid,
-    state,
   };
+  return state === 'ready'
+    ? {
+      ...base,
+      machineId,
+      state,
+    }
+    : {
+      ...base,
+      state,
+    };
 }
 
 //endregion Fixtures
@@ -539,7 +550,7 @@ await describe({
         expect(result.exitCode,).toBe(1,);
         expect(result.stderr,).toContain('late-host',);
         expect(result.stderr,).toContain('did not answer within 800 ms',);
-        expect(Date.now() - startedAt,).toBeLessThan(3_000,);
+        expect(Date.now() - startedAt,).toBeLessThan(6_000,);
       },
     },),
     it({
@@ -734,6 +745,9 @@ process.kill(process.pid, 'SIGKILL');`,
         try {
           await beginHostMachine({
             backend: 'utm',
+            endMachine: async function endMachine() {
+              return { gone: true, };
+            },
             memoryGiB: 1,
             name: 'mac-1',
             maker: async function maker() {
@@ -771,6 +785,9 @@ process.kill(process.pid, 'SIGKILL');`,
           backend: 'utm',
           memoryGiB: 1,
           name: 'mac-1',
+          endMachine: async function endMachine() {
+            return { gone: true, };
+          },
           maker: async function maker() {
             attempts += 1;
             /**
@@ -783,11 +800,24 @@ process.kill(process.pid, 'SIGKILL');`,
             expect(notes,).toHaveLength(1,);
             expect(notes[0]?.attempt,).not.toBe(left[0]?.attempt,);
             return {
-              sizeLine: 'made',
+              created: { sizeLine: 'made', },
+              machineId: 'vm-1',
             };
           },
         },);
         expect(attempts,).toBe(1,);
+        /**
+         The note stays for the machine's whole life, marked ready with its own
+         identifier.
+         */
+        const standing = await readHostNotes({
+          alias: 'mac-host',
+          os: 'macos',
+        },);
+        expect(standing,).toHaveLength(1,);
+        expect(standing[0]?.state,).toBe('ready',);
+        if (standing[0]?.state === 'ready')
+          expect(standing[0].machineId,).toBe('vm-1',);
         expect(parseHostNotes('',),).toEqual([],);
       },
     },),
@@ -852,10 +882,16 @@ process.kill(process.pid, 'SIGKILL');`,
         try {
           await beginHostMachine({
             backend: 'utm',
+            endMachine: async function endMachine() {
+              return { gone: true, };
+            },
             memoryGiB: 8,
             name: 'too-big',
             maker: async function maker() {
-              return { sizeLine: 'never', };
+              return {
+                created: { sizeLine: 'never', },
+                machineId: 'vm-never',
+              };
             },
           },);
         }

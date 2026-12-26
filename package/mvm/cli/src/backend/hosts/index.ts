@@ -62,6 +62,7 @@ export {
   hostHoldPath,
   hostNotesPath,
   hostRootFolder,
+  hostTempFilePath,
   listHostFolder,
   readHostText,
   removeHostFile,
@@ -75,11 +76,15 @@ export {
   parseWindowsMemory,
 } from './host-memory.ts';
 export {
+  markHostNoteReady,
   parseHostNotes,
   readHostNotes,
   removeHostNote,
   writeHostNoteBeforeMachine,
   type HostNote,
+  type HostNoteBase,
+  type HostNoteMaking,
+  type HostNoteReady,
 } from './host-note.ts';
 export {
   acquireHostHold,
@@ -96,11 +101,18 @@ export {
 export {
   beginHostMachine,
   refuseMachineOverHalfMemory,
+  type HostAskMachineStates,
+  type HostEndMachine,
+  type HostEndOutcome,
+  type HostMadeMachine,
   type HostMachinePlace,
+  type HostMachineState,
+  type HostMachineStateAnswer,
 } from './host-machine.ts';
 export {
   hostBackend,
   refuseHostBackendOperation,
+  type HostBackendOperations,
 } from './host-backend.ts';
 
 /**
@@ -112,19 +124,19 @@ export {
 /**
  The Hyper-V host backend.
  */
-export const hyperVBackend: Backend = hostBackend('hyper-v',);
+export const hyperVBackend: Backend = hostBackend({ backend: 'hyper-v', },);
 /**
  The UTM host backend.
  */
 /**
  The UTM host backend.
  */
-export const utmBackend: Backend = hostBackend('utm',);
+export const utmBackend: Backend = hostBackend({ backend: 'utm', },);
 /**
  The Windows Sandbox host backend.
  */
 /**
  The Windows Sandbox host backend.
  */
-export const windowsSandboxBackend: Backend = hostBackend('windows-sandbox',);
+export const windowsSandboxBackend: Backend = hostBackend({ backend: 'windows-sandbox', },);
 export { parser, } from '../../index-parsers.ts';

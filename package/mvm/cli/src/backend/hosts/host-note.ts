@@ -1,7 +1,7 @@
 /**
- The note the host keeps before a machine is made, naming the machine and whose
- it is, so a connection that breaks in the middle leaves a note with half a
- machine rather than a machine nobody knows.
+ The note the host keeps for a machine's whole life: `making` before the machine
+ is made, `ready` once it stands with its own identifier, and gone only after a
+ backend proves nothing of that identity is left.
 
  @module
  */
@@ -27,15 +27,16 @@ const l = tagged({ tag: 'mvm', },);
 //region Types
 
 /**
- One machine `mvm` wrote down on a host before making it.
+ Fields every note carries for the machine's whole life.
  */
-export type HostNote = {
+export type HostNoteBase = {
   /**
    Machine name without mvm's prefix.
    */
   readonly name: string;
   /**
-   Random identifier of the create attempt that wrote the note.
+   Identifier of the create attempt, which the backend writes into the
+   machine's notes field or folder name before the machine stands.
    */
   readonly attempt: string;
   /**
@@ -54,12 +55,29 @@ export type HostNote = {
    Computer the note was written on, so its maker can be told from another's.
    */
   readonly computer: string;
-  /**
-   Whether the maker had finished: `making` while the machine may be half made,
-   `ready` once it stands.
-   */
-  readonly state: 'making' | 'ready';
 };
+
+/**
+ Note of a machine whose making may still be half done.
+ */
+export type HostNoteMaking = HostNoteBase & {
+  readonly state: 'making';
+  readonly machineId?: never;
+};
+
+/**
+ Note of a machine that stands, carrying the backend's own identifier for it.
+ */
+export type HostNoteReady = HostNoteBase & {
+  readonly state: 'ready';
+  readonly machineId: string;
+};
+
+/**
+ One machine `mvm` wrote down on a host. A ready note always names the
+ machine's own identifier; nothing is ever ended by its name alone.
+ */
+export type HostNote = HostNoteMaking | HostNoteReady;
 
 //endregion Types
 
@@ -75,19 +93,27 @@ export type HostNote = {
 function isHostNote(value: unknown,): value is HostNote {
   if (((typeof value) !== 'object') || (value === null))
     return false;
-  return ('name' in value) && ((typeof value.name) === 'string')
-    && ('attempt' in value)
-    && ((typeof value.attempt) === 'string')
-    && ('backend' in value)
-    && ((typeof value.backend) === 'string')
-    && ('createdAt' in value)
-    && ((typeof value.createdAt) === 'string')
-    && ('pid' in value)
-    && ((typeof value.pid) === 'number')
-    && ('computer' in value)
-    && ((typeof value.computer) === 'string')
-    && ('state' in value)
-    && ((value.state === 'making') || (value.state === 'ready'));
+  if ((!('name' in value)) || ((typeof value.name) !== 'string'))
+    return false;
+  if ((!('attempt' in value)) || ((typeof value.attempt) !== 'string'))
+    return false;
+  if ((!('backend' in value)) || ((typeof value.backend) !== 'string'))
+    return false;
+  if ((!('createdAt' in value)) || ((typeof value.createdAt) !== 'string'))
+    return false;
+  if ((!('pid' in value)) || ((typeof value.pid) !== 'number'))
+    return false;
+  if ((!('computer' in value)) || ((typeof value.computer) !== 'string'))
+    return false;
+  if (!('state' in value))
+    return false;
+  if (value.state === 'ready') {
+    return ('machineId' in value) && ((typeof value.machineId) === 'string')
+      && (value.machineId !== '');
+  }
+  if (value.state === 'making')
+    return (!('machineId' in value)) || (value.machineId === undefined);
+  return false;
 }
 
 /**
@@ -98,7 +124,7 @@ function isHostNote(value: unknown,): value is HostNote {
  @returns notes
 
  @throws Error when the text is damaged
- 
+
  @example
  ```ts
  parseHostNotes('[]'); // []
@@ -162,7 +188,7 @@ function notesText(notes: readonly HostNote[],): string {
  @returns notes
 
  @throws Error when a note cannot be read or the file is damaged
- 
+
  @example
  ```ts
  const notes = await readHostNotes({ alias: 'a-host', os: 'macos' });
@@ -221,7 +247,7 @@ async function writeHostNotes({
 }
 
 /**
- Writes a note on the host before a machine is made.
+ Writes a `making` note on the host before a machine is made.
 
  @param alias - SSH alias of the host
 
@@ -234,7 +260,7 @@ async function writeHostNotes({
  @param notes - notes already on the host, when the caller just read them
 
  @returns the note written
- 
+
  @example
  ```ts
  await writeHostNoteBeforeMachine({ alias: 'a-host', backend: 'utm', name: 'm1', os: 'macos' });
@@ -252,7 +278,7 @@ export async function writeHostNoteBeforeMachine({
   readonly backend: string;
   readonly name: string;
   readonly notes?: readonly HostNote[];
-},): Promise<HostNote> {
+},): Promise<HostNoteMaking> {
   /**
    Notes as they stand before this one is written.
    */
@@ -263,7 +289,7 @@ export async function writeHostNoteBeforeMachine({
   /**
    The new note.
    */
-  const note: HostNote = {
+  const note: HostNoteMaking = {
     attempt: randomUUID(),
     backend,
     computer: await computerMark(),
@@ -287,7 +313,77 @@ export async function writeHostNoteBeforeMachine({
 }
 
 /**
- Removes one machine's note from the host.
+ Marks a note `ready` with the machine's own identifier once its maker returned.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param note - making note to mark ready
+
+ @param machineId - backend's own identifier for the machine
+
+ @param notes - notes already on the host, when the caller just read them
+
+ @returns the ready note
+
+ @throws Error when the note no longer stands or the identifier is empty
+
+ @example
+ ```ts
+ await markHostNoteReady({ alias: 'a-host', machineId: 'vm-1', note, os: 'macos' });
+ ```
+ */
+export async function markHostNoteReady({
+  alias,
+  machineId,
+  note,
+  notes,
+  os,
+}: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly note: HostNoteMaking;
+  readonly machineId: string;
+  readonly notes?: readonly HostNote[];
+},): Promise<HostNoteReady> {
+  if (machineId === '')
+    throw new Error(`the maker of ${note.name} on host ${alias} returned an empty machine identifier`,);
+  /**
+   Notes as they stand before this update.
+   */
+  const existing = notes ?? await readHostNotes({
+    alias,
+    os,
+  },);
+  /**
+   The note the maker was handed, still standing.
+   */
+  const standing = existing.find(function sameAttempt(entry,) {
+    return (entry.attempt === note.attempt) && (entry.name === note.name);
+  },);
+  if (standing === undefined)
+    throw new Error(`the note of ${note.name} on host ${alias} vanished before its machine was recorded ready`,);
+  /**
+   The note marked ready with the machine's own identifier.
+   */
+  const ready: HostNoteReady = {
+    ...note,
+    machineId,
+    state: 'ready',
+  };
+  await writeHostNotes({
+    alias,
+    notes: existing.map(function replace(entry,) {
+      return (entry.attempt === note.attempt) ? ready : entry;
+    },),
+    os,
+  },);
+  return ready;
+}
+
+/**
+ Removes one machine's note from the host, only after its identity is proven gone.
 
  @param alias - SSH alias of the host
 
@@ -295,22 +391,26 @@ export async function writeHostNoteBeforeMachine({
 
  @param name - machine name
 
+ @param attempt - identifier of the attempt whose note goes
+
  @param notes - notes already on the host, when the caller just read them
- 
+
  @example
  ```ts
- await removeHostNote({ alias: 'a-host', name: 'm1', os: 'macos' });
+ await removeHostNote({ alias: 'a-host', attempt: 'a-1', name: 'm1', os: 'macos' });
  ```
  */
 export async function removeHostNote({
   alias,
-  os,
+  attempt,
   name,
   notes,
+  os,
 }: {
   readonly alias: string;
   readonly os: HostOs;
   readonly name: string;
+  readonly attempt: string;
   readonly notes?: readonly HostNote[];
 },): Promise<void> {
   /**
@@ -323,8 +423,8 @@ export async function removeHostNote({
   /**
    Notes that stay.
    */
-  const remaining = existing.filter(function notThisMachine(entry,) {
-    return entry.name !== name;
+  const remaining = existing.filter(function notThisNote(entry,) {
+    return !((entry.name === name) && (entry.attempt === attempt));
   },);
   if (remaining.length === existing.length)
     return;

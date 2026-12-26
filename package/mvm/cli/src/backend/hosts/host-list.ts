@@ -28,6 +28,10 @@ import {
   readHostNotes,
   type HostNote,
 } from './host-note.ts';
+import type {
+  HostAskMachineStates,
+  HostMachineStateAnswer,
+} from './host-machine.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -53,11 +57,13 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function listMachinesOnHost({
+  askStates,
   entry,
   backend,
 }: {
   readonly entry: HostEntry;
   readonly backend: HostBackendKind;
+  readonly askStates?: HostAskMachineStates;
 },): Promise<readonly VmInfo[]> {
   /**
    Host operating system.
@@ -70,13 +76,33 @@ export async function listMachinesOnHost({
     alias: entry.alias,
     os,
   },);
+  /**
+   Answers of one state question for every machine the notes name.
+   */
+  const answers: readonly HostMachineStateAnswer[] = ((askStates === undefined) || (notes.length === 0))
+    ? []
+    : await askStates({
+      alias: entry.alias,
+      notes,
+      os,
+    },);
+  /**
+   State answers keyed by the attempt identifier.
+   */
+  const states = new Map(answers.map(function byAttempt(answer,) {
+    return [
+      answer.attempt,
+      answer.state,
+    ] as const;
+  },),);
   return notes.map(function row(note,) {
     return {
       name: note.name,
       owner: note.computer,
       provider: backend,
       region: entry.alias,
-      state: (note.state === 'ready') ? 'recorded' : 'making',
+      state: states.get(note.attempt,)
+        ?? ((note.state === 'ready') ? 'recorded' : 'making'),
     };
   },);
 }
@@ -258,11 +284,13 @@ async function askEveryHost<T>({
  ```
  */
 export async function listOnHosts({
+  askStates,
   backend,
   host,
 }: {
   readonly backend: HostBackendKind;
   readonly host?: string;
+  readonly askStates?: HostAskMachineStates;
 },): Promise<readonly VmInfo[]> {
   /**
    Answers of the hosts that answered.
@@ -272,6 +300,7 @@ export async function listOnHosts({
       return listMachinesOnHost({
         backend,
         entry,
+        ...(askStates === undefined ? {} : { askStates, }),
       },);
     },
     backend,

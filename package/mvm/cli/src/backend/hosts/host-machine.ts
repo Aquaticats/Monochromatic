@@ -1,15 +1,16 @@
 /**
  The step before a machine is made on a host: hold the host, check that the
  machine would not take more than half of the memory programs could have, clear
- a note an unfinished create of that name left, and write the new note.
+ up after a note an unfinished create of that name left once the backend proves
+ nothing of its identity remains, and write the new note.
 
- No machine is made by this package yet; `beginHostMachine` takes the maker as a
- seam so the note, the hold and the memory check stand ready for the backends
- that will make them.
+ The maker and the clean-up and state questions are seams the host backends
+ build on; no backend makes machines yet.
 
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { DEFAULT_FLOOR_MEMORY_GIB, } from '../size-request.ts';
@@ -25,10 +26,12 @@ import {
   hostAvailableMemoryBytes,
 } from './host-memory.ts';
 import {
+  markHostNoteReady,
   readHostNotes,
   removeHostNote,
   writeHostNoteBeforeMachine,
   type HostNote,
+  type HostNoteMaking,
 } from './host-note.ts';
 import { withHostHold, } from './host-hold.ts';
 
@@ -61,7 +64,9 @@ const BYTES_PER_GIB = 1_073_741_824;
  @throws Error when the machine would take more than half
 
  @example
- 
+ ```ts
+ refuseMachineOverHalfMemory({ alias: 'a-host', availableBytes: 1, memoryGiB: 1 });
+ ```
  */
 export function refuseMachineOverHalfMemory({
   alias,
@@ -83,7 +88,7 @@ export function refuseMachineOverHalfMemory({
 
 //endregion Memory
 
-//region The step before a machine
+//region Contracts a host backend hands over
 
 /**
  What the maker is handed once the note is written and the host is held.
@@ -91,14 +96,102 @@ export function refuseMachineOverHalfMemory({
 export type HostMachinePlace = {
   readonly alias: string;
   readonly backend: HostBackendKind;
-  readonly note: HostNote;
+  readonly note: HostNoteMaking;
   readonly os: HostOs;
 };
 
 /**
- Holds the host, checks the memory, writes the note before the machine, and
- calls the maker. The note stays when the maker fails or is killed; the next
- create of that name clears it first.
+ What the maker returns once the machine stands: what it made, and the
+ backend's own identifier for the machine.
+ */
+export type HostMadeMachine = {
+  readonly created: CreatedMachine;
+  readonly machineId: string;
+};
+
+/**
+ Answer of the backend's clean-up: either proof that nothing of the noted
+ identity remains, or what is left.
+ */
+export type HostEndOutcomeGone = {
+  readonly gone: true;
+};
+
+/**
+ Answer of the backend's clean-up when something of the noted identity remains.
+ */
+export type HostEndOutcomeLeft = {
+  readonly gone: false;
+  readonly left: string;
+};
+
+/**
+ Answer of the backend's clean-up either way.
+ */
+export type HostEndOutcome = HostEndOutcomeGone | HostEndOutcomeLeft;
+
+/**
+ Ends what a note's identity names on the host. The note carries the attempt
+ identifier written into the machine's notes field or folder name and, once
+ ready, the machine's own identifier, so nothing is ever ended by its name alone.
+
+ @param args - host alias, operating system and note whose identity is ended
+
+ @returns proof that nothing remains, or what is left
+
+ @example
+ ```ts
+ const outcome = await endMachine({ alias: 'a-host', note, os: 'macos' });
+ ```
+ */
+export type HostEndMachine = (args: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly note: HostNote;
+},) => Promise<HostEndOutcome>;
+
+/**
+ State a backend reports for one noted machine.
+ */
+export type HostMachineState = 'running' | 'stopped' | 'ended';
+
+/**
+ One machine's state, matched to its note by the attempt identifier.
+ */
+export type HostMachineStateAnswer = {
+  readonly attempt: string;
+  readonly state: HostMachineState;
+};
+
+/**
+ Asks the backend for the state of every machine the notes name, once per host.
+
+ @param args - host alias, operating system and every note standing on the host
+
+ @returns one answer per machine it could find
+
+ @example
+ ```ts
+ const states = await askMachineStates({ alias: 'a-host', notes, os: 'macos' });
+ ```
+ */
+export type HostAskMachineStates = (args: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly notes: readonly HostNote[];
+},) => Promise<readonly HostMachineStateAnswer[]>;
+
+//endregion Contracts a host backend hands over
+
+//region The step before a machine
+
+/**
+ Holds the host, checks the memory, refuses a ready note of the same name as a
+ name in use, ends what a cut-off note names and removes that note only on proof
+ nothing remains, writes a new `making` note, calls the maker, then marks the
+ note `ready` with the machine's own identifier. The note stays for the
+ machine's whole life; a maker failure leaves the `making` note standing; a
+ clean-up failure refuses and keeps the old note.
 
  @param backend - host backend making the machine
 
@@ -110,28 +203,32 @@ export type HostMachinePlace = {
 
  @param maker - work that makes the machine once the host is held and the note stands
 
- @returns what the maker answered
+ @param endMachine - backend clean-up ending what an earlier note's identity names
 
- @throws Error when the machine would take more than half the host's memory, or the maker fails
+ @returns what the maker made and the machine's own identifier
+
+ @throws Error when memory is over half, a ready note holds the name, clean-up leaves something or fails, or the maker fails
 
  @example
  ```ts
- await beginHostMachine({ backend: 'utm', name: 'mac-1', maker: async () => made });
+ const made = await beginHostMachine({ backend: 'utm', endMachine, maker, name: 'mac-1' });
  ```
  */
 export async function beginHostMachine({
   backend,
+  endMachine,
   host,
-  name,
-  memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
   maker,
+  memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
+  name,
 }: {
   readonly backend: HostBackendKind;
   readonly host?: string;
   readonly name: string;
   readonly memoryGiB?: number;
-  readonly maker: (place: HostMachinePlace,) => Promise<CreatedMachine>;
-},): Promise<CreatedMachine> {
+  readonly maker: (place: HostMachinePlace,) => Promise<HostMadeMachine>;
+  readonly endMachine: HostEndMachine;
+},): Promise<HostMadeMachine> {
   /**
    Logger scoped to this create.
    */
@@ -159,7 +256,7 @@ export async function beginHostMachine({
   const os = hostOsFor(backend,);
   return await withHostHold({
     alias: entry.alias,
-    fn: async function make(): Promise<CreatedMachine> {
+    fn: async function make(): Promise<HostMadeMachine> {
       /**
        Memory programs could have on the host.
        */
@@ -180,22 +277,49 @@ export async function beginHostMachine({
         os,
       },);
       /**
-       Note an unfinished create of this name left, when one stands.
+       Note with this name that stands before this create.
        */
       const previous = notes.find(function sameMachine(note,) {
         return note.name === name;
       },);
       if (previous !== undefined) {
-        rl.info(`clearing the note left by an unfinished create of ${name} on host ${entry.alias}`,);
+        if (previous.state === 'ready') {
+          throw new Error(`machine ${name} is already recorded ready on host ${entry.alias} (machine ${previous.machineId}, process ${String(previous.pid,)} on ${previous.computer} since ${previous.createdAt}), so this create refuses because the name is in use`,);
+        }
+        rl.info(`ending what the note left by an unfinished create of ${name} names on host ${entry.alias}`,);
+        /**
+         What the backend's clean-up proved.
+         */
+        let outcome: HostEndOutcome = {
+          gone: false,
+          left: 'clean-up did not answer',
+        };
+        try {
+          outcome = await endMachine({
+            alias: entry.alias,
+            note: previous,
+            os,
+          },);
+        }
+        catch (error: unknown) {
+          throw new Error(
+            `could not end what the unfinished note of ${name} on host ${entry.alias} names: ${caughtValueText(error,)}; the note stays`,
+            { cause: error, },
+          );
+        }
+        if (!outcome.gone) {
+          throw new Error(`could not end what the unfinished note of ${name} on host ${entry.alias} names: ${outcome.left}; the note stays`,);
+        }
         await removeHostNote({
           alias: entry.alias,
+          attempt: previous.attempt,
           name,
           notes,
           os,
         },);
       }
       /**
-       The note written before the machine is made.
+       The making note written before the machine is made.
        */
       const note = await writeHostNoteBeforeMachine({
         alias: entry.alias,
@@ -212,9 +336,10 @@ export async function beginHostMachine({
         note,
         os,
       },);
-      await removeHostNote({
+      await markHostNoteReady({
         alias: entry.alias,
-        name,
+        machineId: made.machineId,
+        note,
         os,
       },);
       return made;

@@ -2,15 +2,15 @@
  One maker at a time per host: a host is held while a machine is made on it, so
  two agents who ask together do not both get the last memory.
 
- The hold is a file in `mvm`'s own folder on the host, made with an exclusive
- create there. A process that dies while holding leaves the file; the next maker
- reads that its process is gone and replaces it.
+ The hold is a file in `mvm`'s own folder on the host. It is written under
+ another name and then moved into place without replacing an existing file, so
+ a reader never sees a half-written hold. A process that dies while holding
+ leaves the file; the next maker reads that its process is gone and replaces it.
 
  @module
  */
 
 import { randomUUID, } from 'node:crypto';
-import { readFile, } from 'node:fs/promises';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
@@ -22,13 +22,22 @@ import {
   readHostText,
   removeHostFileIfMatches,
 } from './host-files.ts';
+import {
+  holderIsAliveHere,
+  holdRecordOf,
+  NO_HOLDER,
+  processStartOf,
+  type DAMAGED_HOLD,
+  type HoldRecord,
+} from './host-hold-holder.ts';
 
 //region Constants
 
 /**
- Milliseconds between tries while another maker holds the host.
+ Milliseconds between tries while another maker holds the host: one second is
+ enough for a hold that lives for a whole machine's making.
  */
-const HOLD_POLL_MS = 50;
+const HOLD_POLL_MS = 1_000;
 
 /**
  Longest a second maker waits for the host before refusing, unless
@@ -42,185 +51,10 @@ const DEFAULT_HOLD_WAIT_MS = 120_000;
  */
 export const HOST_HOLD_WAIT_ENV = 'MVM_HOST_HOLD_WAIT_MS';
 
-/**
- Index of the process start field in `/proc/<pid>/stat`: field 22 overall, and
- field 3 stands at index 0.
- */
-const PROCESS_START_FIELD_INDEX = 19;
-
 //endregion Constants
 
 //region Holder identity
-
-/**
- What one holder wrote into the hold file.
- */
-type HoldRecord = {
-  readonly attempt: string;
-  readonly computer: string;
-  readonly createdAt: number;
-  readonly pid: number;
-  readonly processStart: string;
-};
-
-/**
- Marker returned when hold file text is empty or damaged.
- */
-const DAMAGED_HOLD: unique symbol = Symbol('hold file text could not be parsed as a holder record');
-
-/**
- Reads a process's start time from `/proc/<pid>/stat`.
-
- @param pid - process number
-
- @returns its start field, or empty text when not found
-
- @example
- ```ts
- await processStartOf(process.pid);
- ```
- */
-async function processStartOf(pid: number,): Promise<string> {
-  try {
-    /**
-     Stat line of the process.
-     */
-    const text = await readFile(
-      `/proc/${String(pid,)}/stat`,
-      'utf8',
-    );
-    /**
-     Offset after the process name.
-     */
-    const close = text.lastIndexOf(')',);
-    if (close === (-1))
-      return '';
-    /**
-     Fields after the process name.
-     */
-    const fields = text.slice(close + 2,)
-      .trim()
-      .split(' ',);
-    return fields.at(PROCESS_START_FIELD_INDEX,) ?? '';
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-    return '';
-  }
-}
-
-/**
- Whether a process number names a live process.
-
- @param pid - process number
-
- @returns whether it is alive
-
- @example
- ```ts
- processIsAlive(process.pid); // true
- ```
- */
-function processIsAlive(pid: number,): boolean {
-  if (pid <= 0)
-    return false;
-  try {
-    process.kill(
-      pid,
-      0,
-    );
-    return true;
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error))
-      return error.code === 'EPERM';
-    return false;
-  }
-}
-
-/**
- Whether a hold record still names a live maker on this computer.
-
- @param record - hold record read from the file
-
- @param computer - this computer's mark
-
- @returns whether its process is alive here
-
- @example
- ```ts
- await holderIsAliveHere({ record, computer: 'test-computer' });
- ```
- */
-async function holderIsAliveHere({
-  computer,
-  record,
-}: {
-  readonly computer: string;
-  readonly record: HoldRecord;
-},): Promise<boolean> {
-  if (record.computer !== computer)
-    return true;
-  if (!processIsAlive(record.pid,))
-    return false;
-  if (record.processStart === '')
-    return true;
-  /**
-   Current start time of the process.
-   */
-  const start = await processStartOf(record.pid,);
-  return (start !== '') && (start === record.processStart);
-}
-
-/**
- Parses a hold file's text.
-
- @param text - file content
-
- @returns the record, or {@link DAMAGED_HOLD}
-
- @example
- ```ts
- holdRecordOf('{"attempt":"a","computer":"c","createdAt":1,"pid":2,"processStart":"3"}');
- ```
- */
-function holdRecordOf(text: string,): HoldRecord | typeof DAMAGED_HOLD {
-  /**
-   Parsed value, or the damaged marker.
-   */
-  const parsed: unknown = (function parse(): unknown {
-    try {
-      return JSON.parse(text,);
-    }
-    catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
-      return DAMAGED_HOLD;
-    }
-  })();
-  if (((typeof parsed) === 'symbol') || ((typeof parsed) !== 'object')
-    || (parsed === null))
-    return DAMAGED_HOLD;
-  if ((!('attempt' in parsed)) || ((typeof parsed.attempt) !== 'string'))
-    return DAMAGED_HOLD;
-  if ((!('computer' in parsed)) || ((typeof parsed.computer) !== 'string'))
-    return DAMAGED_HOLD;
-  if ((!('createdAt' in parsed)) || ((typeof parsed.createdAt) !== 'number'))
-    return DAMAGED_HOLD;
-  if ((!('pid' in parsed)) || ((typeof parsed.pid) !== 'number'))
-    return DAMAGED_HOLD;
-  if ((!('processStart' in parsed)) || ((typeof parsed.processStart) !== 'string'))
-    return DAMAGED_HOLD;
-  return {
-    attempt: parsed.attempt,
-    computer: parsed.computer,
-    createdAt: parsed.createdAt,
-    pid: parsed.pid,
-    processStart: parsed.processStart,
-  };
-}
-
+// Holder records and liveness live in host-hold-holder.ts.
 //endregion Holder identity
 
 //region Wait
@@ -261,13 +95,65 @@ function holdWaitMs(): number {
 /**
  What one hold attempt found.
  */
-type HoldAttempt = {
-  readonly held: boolean;
+/**
+ What one hold attempt found when it took the hold.
+ */
+type HoldAttemptHeld = {
+  readonly held: true;
   readonly text: string;
 };
 
 /**
- Tries to take the host's hold once.
+ What one hold attempt found when another holder or no holder stood.
+ */
+type HoldAttemptBusy = {
+  readonly held: false;
+  readonly holder: HoldRecord | typeof DAMAGED_HOLD | typeof NO_HOLDER;
+};
+
+/**
+ What one hold attempt found.
+ */
+type HoldAttempt = HoldAttemptHeld | HoldAttemptBusy;
+
+/**
+ Describes the standing holder and where its file lies.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param holder - standing holder record, damaged marker, or absent
+
+ @returns refusal sentence naming holder, computer, time and path
+
+ @example
+ ```ts
+ holdRefusal({ alias: 'a-host', holder, os: 'macos' });
+ ```
+ */
+function holdRefusal({
+  alias,
+  holder,
+  os,
+}: {
+  readonly alias: string;
+  readonly holder: HoldRecord | typeof DAMAGED_HOLD | typeof NO_HOLDER;
+  readonly os: HostOs;
+},): string {
+  /**
+   Path of the hold file.
+   */
+  const path = hostHoldPath(os,);
+  if (((typeof holder) === 'symbol')) {
+    return `host ${alias} is held by another maker; wait for that maker to finish, or stop it; hold file ${path}`;
+  }
+  return `host ${alias} is held by another maker: process ${String(holder.pid,)} on computer ${holder.computer} since ${new Date(holder.createdAt,).toISOString()} (attempt ${holder.attempt}); wait for that maker to finish, or stop it; hold file ${path}`;
+}
+
+/**
+ Tries to take the host's hold once. A hold file whose holder is dead, or
+ damaged by an older writer, is reclaimed.
 
  @param alias - SSH alias of the host
 
@@ -275,11 +161,11 @@ type HoldAttempt = {
 
  @param computer - this computer's mark
 
- @returns held, or busy with the holder still alive
+ @returns held, or busy with the standing holder
 
  @example
  ```ts
- await tryHoldOnce({ alias: 'a-host', os: 'macos', computer: 'c' });
+ await tryHoldOnce({ alias: 'a-host', computer: 'c', os: 'macos' });
  ```
  */
 async function tryHoldOnce({
@@ -343,27 +229,85 @@ async function tryHoldOnce({
     },);
     return {
       held: false,
-      text: '',
+      holder: NO_HOLDER,
     };
   }
   return {
     held: false,
-    text: '',
+    holder,
   };
 }
 
 /**
- Waits for the host's hold and takes it, or refuses after the wait bound.
+ Waits the next poll turn if the previous try did not hold and time remains,
+ then tries once more.
+
+ @param alias - SSH alias of the host
+
+ @param computer - this computer's mark
+
+ @param next - previous try's answer
+
+ @param os - host operating system
+
+ @param startedAt - when the wait began
+
+ @param waitMs - longest wait
+
+ @returns the next try's answer
+
+ @example
+ ```ts
+ await nextHoldAttempt({ alias: 'a-host', computer: 'c', next: first, os: 'macos', startedAt: 0, waitMs: 1000 });
+ ```
+ */
+async function nextHoldAttempt({
+  alias,
+  computer,
+  next,
+  os,
+  startedAt,
+  waitMs,
+}: {
+  readonly alias: string;
+  readonly computer: string;
+  readonly next: Promise<HoldAttempt>;
+  readonly os: HostOs;
+  readonly startedAt: number;
+  readonly waitMs: number;
+},): Promise<HoldAttempt> {
+  /**
+   Previous try's answer.
+   */
+  const attempt = await next;
+  if (attempt.held)
+    return attempt;
+  /**
+   Remaining wait after the looks already taken.
+   */
+  const remaining = waitMs - (Date.now() - startedAt);
+  if (remaining <= 0)
+    return attempt;
+  await wait(Math.min(
+    HOLD_POLL_MS,
+    remaining,
+  ),);
+  return await tryHoldOnce({
+    alias,
+    computer,
+    os,
+  },);
+}
+
+/**
+ Waits for the host's hold in one loop and takes it, or refuses after the wait
+ bound naming the holder and the hold file.
 
  @param alias - SSH alias of the host
 
  @param computer - this computer's mark
 
  @param os - host operating system
-
- @param startedAt - when the wait began
-
- @param tries - polls still allowed
 
  @param waitMs - longest wait
 
@@ -373,49 +317,75 @@ async function tryHoldOnce({
 
  @example
  ```ts
- const text = await waitForHold({ alias: 'a-host', os: 'macos', startedAt: Date.now(), waitMs: 1000, tries: 20 });
+ const text = await waitForHold({ alias: 'a-host', computer: 'c', os: 'macos', waitMs: 1000 });
  ```
  */
 async function waitForHold({
   alias,
   computer,
   os,
-  startedAt,
-  tries,
   waitMs,
 }: {
   readonly alias: string;
   readonly computer: string;
   readonly os: HostOs;
-  readonly startedAt: number;
-  readonly tries: number;
   readonly waitMs: number;
 },): Promise<string> {
   /**
-   What this try found.
+   When this wait began.
    */
-  const attempt = await tryHoldOnce({
+  const startedAt = Date.now();
+  /**
+   How many one-second looks fit in the wait, with the first look taken now.
+   */
+  const turns = Math.max(
+    1,
+    Math.ceil(waitMs / HOLD_POLL_MS,),
+  );
+  /**
+   First try.
+   */
+  const first = await tryHoldOnce({
     alias,
     computer,
     os,
   },);
-  if (attempt.held)
-    return attempt.text;
-  if ((Date.now() - startedAt) >= waitMs) {
-    throw new Error(`host ${alias} is held by another maker, so this machine is not made; wait for that maker to finish, or stop it`,);
-  }
-  if (tries <= 0) {
-    throw new Error(`host ${alias} is held by another maker, so this machine is not made; wait for that maker to finish, or stop it`,);
-  }
-  await wait(HOLD_POLL_MS,);
-  return await waitForHold({
+  /**
+   Last try after at most one look per second, iterated in order without
+   recursion.
+   */
+  const turnsList = Array.from(
+    { length: turns, },
+    function turn(
+      _,
+      index,
+    ) {
+      return index;
+    },
+  );
+  /**
+   Last try after the looks, or the first try when none was needed.
+   */
+  const last = await turnsList.reduce(
+    async function advance(previous,) {
+      return await nextHoldAttempt({
+        alias,
+        computer,
+        next: previous,
+        os,
+        startedAt,
+        waitMs,
+      },);
+    },
+    Promise.resolve(first,),
+  );
+  if (last.held)
+    return last.text;
+  throw new Error(holdRefusal({
     alias,
-    computer,
+    holder: last.holder,
     os,
-    startedAt,
-    tries: tries - 1,
-    waitMs,
-  },);
+  },),);
 }
 
 /**
@@ -443,23 +413,10 @@ export async function acquireHostHold({
   readonly os: HostOs;
   readonly waitMs?: number;
 },): Promise<void> {
-  /**
-   When this wait began.
-   */
-  const startedAt = Date.now();
-  /**
-   How many polls fit in the wait.
-   */
-  const tries = Math.max(
-    1,
-    Math.ceil(waitMs / HOLD_POLL_MS,),
-  );
   await waitForHold({
     alias,
     computer: await computerMark(),
     os,
-    startedAt,
-    tries,
     waitMs,
   },);
 }
@@ -530,7 +487,7 @@ export async function releaseHostHold({
 
  @example
  ```ts
- const made = await withHostHold({ alias: 'a-host', os: 'macos', fn: async () => makeIt() });
+ const made = await withHostHold({ alias: 'a-host', fn: async () => makeIt(), os: 'macos' });
  ```
  */
 export async function withHostHold<T>({

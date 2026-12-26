@@ -457,6 +457,101 @@ async function runPowerShellScript({
       };
     }
   }
+  if (script.includes('[IO.File]::Move(',)) {
+    /**
+     Temporary path written first.
+     */
+    const temp = quotedAfter({
+      marker: '[System.IO.File]::WriteAllBytes(',
+      script,
+    },);
+    /**
+     Final path moved into place without replacing.
+     */
+    /**
+     Start of the move call.
+     */
+    const moveAt = script.indexOf('[IO.File]::Move(',);
+    /**
+     Offset of the first quoted argument.
+     */
+    const firstOpen = script.indexOf(
+      "'",
+      moveAt,
+    );
+    /**
+     First quoted argument, the temporary path.
+     */
+    const first = readQuoted({
+      open: firstOpen,
+      text: script,
+    },);
+    /**
+     Offset of the second quoted argument.
+     */
+    const secondOpen = script.indexOf(
+      "'",
+      first.next,
+    );
+    /**
+     Second quoted argument, the final path.
+     */
+    const path = readQuoted({
+      open: secondOpen,
+      text: script,
+    },)
+      .text;
+    /**
+     Folder made first.
+     */
+    const folder = quotedAfter({
+      marker: 'New-Item -ItemType Directory -Force -Path ',
+      script,
+    },);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await writeFile(
+      temp,
+      Buffer.from(
+        quotedAfter({
+          marker: 'FromBase64String(',
+          script,
+        },),
+        'base64',
+      ),
+    );
+    try {
+      await writeFile(
+        path,
+        await readFile(temp,),
+        { flag: 'wx', },
+      );
+      await unlink(temp,);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'CREATED\n',
+      };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      try {
+        await unlink(temp,);
+      }
+      catch (cleanupError: unknown) {
+        if (!Error.isError(cleanupError,))
+          throw cleanupError;
+      }
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'EXISTS\n',
+      };
+    }
+  }
   if (script.includes('WriteAllBytes',)) {
     /**
      Written path.
@@ -791,6 +886,7 @@ async function main(): Promise<number> {
     ),
     `${JSON.stringify({
       alias: parsed.alias,
+      at: Date.now(),
       kind: keptOnly ? 'kept' : 'direct',
     },)}\n`,
   );
