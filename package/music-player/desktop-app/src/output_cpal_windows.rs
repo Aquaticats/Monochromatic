@@ -286,6 +286,10 @@ pub(super) fn audio_service() -> Option<AudioService> {
 ///   constructor(changed: { value: boolean }, worker: WorkerRef) {}
 /// }
 /// ```
+// Clippy reads the implement macro's generated bindings at the span of its interface token
+// and reports the same token as shadowed by itself; the macro owns those names.
+// See doc/troubleshooting/windows-core-implement-clippy-shadow-reuse.md.
+#[allow(clippy::shadow_reuse)]
 #[windows::core::implement(windows::Win32::Media::Audio::IMMNotificationClient)]
 struct DefaultChanged {
     /// Set when the default render output moved.
