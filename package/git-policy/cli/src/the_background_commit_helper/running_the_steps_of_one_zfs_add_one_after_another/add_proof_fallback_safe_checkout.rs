@@ -49,6 +49,23 @@ use std::path::{
 };
 
 /// What:
+///  Hold the add at one fallback step when a control named it.
+/// Why:
+///  The fallback's stops are both kills and holds,
+///  as the guest controls use them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// steps.stops.hold(step);
+/// ```
+pub(super) fn hold_fallback_step(
+    steps: &Steps<'_>,
+    step: &str,
+) -> Result<(), StepRefusal> {
+    return steps.stops.hold(step).map_err(StepRefusal::refused);
+}
+
+/// What:
 ///  The names of the entries of `slot` other than its `.git` pointer.
 /// Why:
 ///  A slot whose checkout did not finish can hold files Git wrote,
