@@ -146,7 +146,6 @@ await describe({
         const root = scratchDirectory.path;
         const generator = join(root, 'broken.ts',);
         await writeFile(generator, "console.error('no corpus'); process.exit(3);\n",);
-        await chmod(generator, 0o644,);
         let caught: unknown;
         try {
           await buildLibrary({ root, generatorPath: generator, },);
@@ -157,6 +156,30 @@ await describe({
         expect((caught as Error).message,).toContain('the library generator failed',);
       },
       timeout: 60_000,
+    },),
+    it({
+      name: 'kills a generator that runs past its timeout and fails with the generator message',
+      fn: async ({ expect, }) => {
+        await using scratchDirectory = await scratch();
+        const root = scratchDirectory.path;
+        const generator = join(root, 'slow.ts',);
+        // Exits zero after the deadline, so the test is fast and still shows that the bound killed it.
+        await writeFile(generator, "console.error('still working'); setTimeout(() => {}, 2000);\n",);
+        let caught: unknown;
+        try {
+          await buildLibrary({
+            root,
+            generatorPath: generator,
+            generatorTimeoutMs: 100,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('the library generator failed',);
+      },
+      timeout: 10_000,
     },),
   ],
 },);

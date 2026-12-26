@@ -311,6 +311,8 @@ nothing repeats a storage to show their spread.
    The full suite passes with the fallback (every check,
   and 1 not injectable),
    so the suite needs no out-of-repository input.
+   A generator that runs past `LIBRARY_GENERATOR_TIMEOUT_MS` in `src/library.ts` is killed,
+   and the run fails with its message.
 
 ## Layout
 
