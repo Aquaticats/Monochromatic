@@ -221,16 +221,16 @@ fn coefficients_match_the_kaiser_window_design() {
     }
     for age in 0..PAIRS {
         let mirror = TAPS - 1 - age;
-        for (index, phase) in [1_usize, 2].iter().enumerate() {
-            let plus = (cols[*phase][age] + cols[*phase][mirror]) * 0.5;
-            let minus = (cols[*phase][age] - cols[*phase][mirror]) * 0.5;
+        {
+            let plus = (cols[1][age] + cols[1][mirror]) * 0.5;
+            let minus = (cols[1][age] - cols[1][mirror]) * 0.5;
             for lane in 0..4 {
-                assert!((plus - f64::from(PLUS_COEFFICIENTS[age][index][lane])).abs() < 1e-7);
-                assert!((minus - f64::from(MINUS_COEFFICIENTS[age][index][lane])).abs() < 1e-7);
+                assert!((plus - f64::from(PLUS_COEFFICIENTS[age][0][lane])).abs() < 1e-7);
+                assert!((minus - f64::from(MINUS_COEFFICIENTS[age][0][lane])).abs() < 1e-7);
             }
         }
         for lane in 0..4 {
-            assert!((cols[3][age] - f64::from(PLUS_COEFFICIENTS[age][2][lane])).abs() < 1e-7);
+            assert!((cols[2][age] - f64::from(PLUS_COEFFICIENTS[age][1][lane])).abs() < 1e-7);
         }
     }
 }
