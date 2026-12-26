@@ -16,7 +16,10 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 /**
@@ -346,7 +349,7 @@ async function main(): Promise<number> {
           HOME: home,
           MVM_FAKE_HOST_ALIAS: alias,
           MVM_FAKE_SSH_STATE: state,
-          PATH: `${bin}:/usr/bin:/bin`,
+          PATH: `${bin}:${dirname(process.execPath,)}:/usr/bin:/bin`,
         },
         stdio: [
           'ignore',
