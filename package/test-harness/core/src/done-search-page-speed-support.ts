@@ -270,12 +270,13 @@ async function startDoneServerProcess({
    Standard error lines collected to explain a failure to start.
    */
   const errorOutput: string[] = [];
-  server.stderr.on(
-    'data',
-    function collectError(chunk: Buffer,): void {
-      errorOutput.push(String(chunk,),);
-    },
-  );
+  server.stderr
+    .on(
+      'data',
+      function collectError(chunk: Buffer,): void {
+        errorOutput.push(String(chunk,),);
+      },
+    );
   /**
    Promise that resolves once the server process ends.
    */
@@ -414,9 +415,7 @@ export async function answerDoneSearchFirstUse({
   await page.getByLabel('Search titles and tags',)
     .fill(SEARCH_QUERY,);
   await page.waitForURL(function isSearchResults(url,): boolean {
-    return (url.pathname === SEARCH_PATH)
-      && (url.searchParams
-        .get('q',) === SEARCH_QUERY);
+    return (url.pathname === SEARCH_PATH) && (url.searchParams.get('q',) === SEARCH_QUERY);
   },);
   /**
    First title the made-up tasks require in the results.
@@ -428,10 +427,13 @@ export async function answerDoneSearchFirstUse({
   /**
    Button the result card shows for the expected title.
    */
-  const expectedCard = page.getByRole('button', {
-    name: expectedTitle,
-    exact: true,
-  },);
+  const expectedCard = page.getByRole(
+    'button',
+    {
+      name: expectedTitle,
+      exact: true,
+    },
+  );
   await expect(expectedCard,)
     .toBeVisible();
   /**
