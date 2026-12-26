@@ -69,6 +69,7 @@ export async function hyperVScreenshot({
     tag: hyperVScreenshot.name,
     l,
   },);
+  throw new Error('red-proof: screenshot not wired',);
   /**
    Host alias and ready note of the machine.
    */
