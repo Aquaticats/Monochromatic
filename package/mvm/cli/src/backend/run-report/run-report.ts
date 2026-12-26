@@ -29,6 +29,7 @@ import {
 import type { CreatedMachine, } from '../types.ts';
 
 export {
+  AFTER_COMMAND_NOTABLE_SECONDS,
   buildRunSizeAdviceLine,
   buildRunSummaryLine,
   formatCost,
@@ -216,7 +217,7 @@ export function buildRunReportFromUsage({
     : {
       amount: size.hourlyPrice
         .amount
-        * ((usage.setupSeconds + usage.commandSeconds) / SECONDS_PER_HOUR),
+        * ((usage.setupSeconds + usage.commandSeconds + (usage.afterCommandSeconds ?? 0)) / SECONDS_PER_HOUR),
       currency: size.hourlyPrice
         .currency,
     };

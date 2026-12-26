@@ -31,6 +31,7 @@ import {
   GUEST_METRICS_VERSION,
   LARGER_SIZE_AVERAGE_SHARE,
   MACHINE_PLACEHOLDER,
+  AFTER_COMMAND_NOTABLE_SECONDS,
   RUN_METRICS_MARK_ENV,
   RUN_RECORDS_KEPT_PER_JOB,
   RUN_RECORD_VERSION,
@@ -120,6 +121,7 @@ const SYNTHETIC_READING: GuestMetricsReading = {
  Usage made up for summary and advice cases, not a real measurement.
  */
 function syntheticUsage(overrides: {
+  readonly afterCommandSeconds?: number;
   readonly averageProcessors?: number;
   readonly checkoutSeconds?: number;
   readonly commandSeconds?: number;
@@ -747,6 +749,159 @@ await describe({
             const reading = guestReadingOf(parseGuestMetrics(metrics,),);
             if (reading.markUptimeSeconds !== undefined)
               expect(reading.markUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
+          },
+        },),
+        it({
+          name: 'keeps a slow sync after the command out of the command span and reports it as after-command seconds',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-commit-sync-',),);
+            /**
+             Folder whose `sync` stands in for a slow one; the command itself runs as fast as sleep 0.
+             */
+            const bin = join(
+              home.path,
+              'bin',
+            );
+            await mkdir(bin,);
+            await writeFile(
+              join(bin, 'sync',),
+              '#!/bin/sh\nsleep 1\n',
+              { mode: 0o755, },
+            );
+            /**
+             Metrics file path inside the test's disposable folder.
+             */
+            const metricsPath = join(
+              home.path,
+              'metrics',
+            );
+            /**
+             Command start mark path inside the test's disposable folder.
+             */
+            const markPath = join(
+              home.path,
+              'mark',
+            );
+            /**
+             Command phase script the wrapper runs, marking its start and its own end.
+             */
+            const commandScript = runCommitCommandScriptOf({
+              gitConfigPath: join(
+                home.path,
+                'gitconfig',
+              ),
+              home: home.path,
+              repositoryDir: home.path,
+              words: ['true',],
+            },);
+            /**
+             Wrapper the test runs in a POSIX shell.
+             */
+            const wrapper = runCommitGuestScript({
+              checkoutMarkPath: join(
+                home.path,
+                'checkout',
+              ),
+              markPath,
+              metricsPath,
+              script: commandScript,
+            },);
+            /**
+             Result of running the wrapper.
+             */
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  PATH: `${bin}:${process.env.PATH ?? ''}`,
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(0,);
+            /**
+             Parsed metrics the wrapper wrote.
+             */
+            const reading = guestReadingOf(parseGuestMetrics(await readFile(
+              metricsPath,
+              'utf8',
+            ),),);
+            /**
+             Usage the reading gives.
+             */
+            const usage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading,
+            },);
+            expect(reading.commandEndUptimeSeconds,).toBeDefined();
+            expect(usage.commandSeconds,).toBeLessThan(0.5,);
+            expect(usage.afterCommandSeconds,).toBeGreaterThanOrEqual(0.9,);
+            /**
+             Summary line naming the after-command span.
+             */
+            const line = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'beam',
+              usage,
+            },);
+            expect(line,).toContain('after command ',);
+          },
+        },),
+        it({
+          name: 'completes command end from the end mark and names after-command seconds only when notable',
+          fn: async () => {
+            /**
+             Synthetic reading whose command ended two seconds before the wrapper finish.
+             */
+            const reading = guestReadingOf(parseGuestMetrics([
+              `version=${String(GUEST_METRICS_VERSION,)}`,
+              'start_uptime=100.00',
+              'mark_uptime=105.00',
+              'command_end_uptime=135.00',
+              'end_uptime=137.00',
+            ].join('\n',),),);
+            /**
+             Usage the reading gives.
+             */
+            const usage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 5,
+              reading,
+            },);
+            expect(usage.commandSeconds,).toBe(30,);
+            expect(usage.afterCommandSeconds,).toBe(2,);
+            /**
+             Summary line naming the after-command span.
+             */
+            const line = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'beam',
+              usage,
+            },);
+            expect(line,).toContain('command 30.00 s; after command 2.00 s;',);
+            /**
+             Summary line of a run whose after-command span is under the notable threshold.
+             */
+            const short = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'beam',
+              usage: syntheticUsage({ afterCommandSeconds: AFTER_COMMAND_NOTABLE_SECONDS / 2, },),
+            },);
+            expect(short,).not.toContain('after command',);
           },
         },),
       ],
