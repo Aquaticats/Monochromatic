@@ -71,8 +71,9 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   **`cargo-shadow`** `0.1.5-alpha.68` is installed,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
-  `0.1.5-alpha.68` is being released (task 278);
-  its install follows that of the wrapper.
+  On `main` since then:
+  a refusal counts only its findings (task 279).
+  It goes out with the next release.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
