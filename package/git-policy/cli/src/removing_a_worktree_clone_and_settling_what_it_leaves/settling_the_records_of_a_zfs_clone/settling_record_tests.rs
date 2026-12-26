@@ -151,7 +151,7 @@ fn a_settling_record_without_a_clone_is_unreadable() {
             made.common.as_path(),
         )
         .expect("the home opens");
-    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(&home, SLOT, &record)
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding_that_the_reader_refuses_for_a_control(&home, SLOT, &record)
         .expect("the record writes");
     let refused = read_the_record(made.common.as_path(), SLOT).expect_err("the grammar refuses it");
     let SettlingStop::RecordUnreadable {

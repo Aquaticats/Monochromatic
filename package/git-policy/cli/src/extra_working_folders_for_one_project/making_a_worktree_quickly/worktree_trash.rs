@@ -58,7 +58,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import type { WalkWork } from './worktreeTrashLeaveOutCounts';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::KeptList;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::KeptList;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::{
     Followed,
     follow_an_earlier_list,
@@ -69,7 +69,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     note_the_walked_list,
     walk_and_list_for_a_zfs_add,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::LeaveOutAnswer;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::LeaveOutAnswer;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_mounted_tree::MountedSnapshotTree;
 use std::time::{
     SystemTime,
@@ -109,10 +109,7 @@ use protected_paths::{
     tracked_paths,
 };
 
-pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
-    MAIN_SNAPSHOT_NOTE,
-    Pruned,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::Pruned;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::path_is_at_or_below;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;

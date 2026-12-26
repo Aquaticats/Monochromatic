@@ -17,7 +17,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     ChangeKind,
     ChangedPath,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     KeptLeftOut,
     KeptList,
     ObjectIdentity,
@@ -28,8 +28,6 @@ use std::collections::{
     BTreeMap,
     HashSet,
 };
-
-pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
 
 pub struct ListedChild {
     /// Its name,

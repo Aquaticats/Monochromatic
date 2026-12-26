@@ -298,11 +298,58 @@ pub fn write_binding(
     slot: &str,
     record: &BindingRecord,
 ) -> std::io::Result<()> {
+    let bytes: Vec<u8> = record.encode();
+    if let Err(refusal) = super::binding_parse::parse_binding(bytes.as_slice()) {
+        return Err(std::io::Error::other(format!(
+            "the binding record for slot `{slot}` would not be read back by its parser: {}",
+            refusal.message()
+        )));
+    }
+    return publish_binding_bytes(home, slot, bytes.as_slice());
+}
+
+/// What:
+///  Put one encoded binding under its name,
+///  flushed and whole.
+/// Why:
+///  The release writer checks the parser before the bytes go out,
+///  while a control that proves the reader refuses a bad record must write that record.
+///
+/// # Errors
+/// A staging file cannot be made,
+/// filled or renamed,
+/// or the folder cannot be flushed.
+#[cfg(test)]
+pub(crate) fn write_binding_that_the_reader_refuses_for_a_control(
+    home: &std::fs::File,
+    slot: &str,
+    record: &BindingRecord,
+) -> std::io::Result<()> {
+    let bytes: Vec<u8> = record.encode();
+    return publish_binding_bytes(home, slot, bytes.as_slice());
+}
+
+/// What:
+///  Publish one encoded binding under its name,
+///  flushed and whole.
+/// Why:
+///  Both writers share the staging file,
+///  the one rename and the folder flush.
+///
+/// # Errors
+/// A staging file cannot be made,
+/// filled or renamed,
+/// or the folder cannot be flushed.
+fn publish_binding_bytes(
+    home: &std::fs::File,
+    slot: &str,
+    bytes: &[u8],
+) -> std::io::Result<()> {
     let name: String = binding_name(slot);
     let staging: String = record_staging_name(name.as_str(), &staging_random()?);
     let mut file: std::fs::File =
         create_new_entry(home, OsStr::new(staging.as_str()), PRIVATE_FILE_MODE)?;
-    fill_entry_and_sync(&mut file, record.encode().as_slice(), PRIVATE_FILE_MODE)?;
+    fill_entry_and_sync(&mut file, bytes, PRIVATE_FILE_MODE)?;
     drop(file);
     rename_entry_replacing(
         home,

@@ -136,6 +136,7 @@ pub(super) fn mount_for_request(
     };
     let mut record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: verified.dataset_name.clone(),
+        slot: verified.slot.clone(),
         dataset_guid: verified.dataset,
         nonce: request.nonce.clone(),
         source: facts.origin.clone(),

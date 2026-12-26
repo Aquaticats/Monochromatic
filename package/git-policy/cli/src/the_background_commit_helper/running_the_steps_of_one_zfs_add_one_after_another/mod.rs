@@ -130,6 +130,8 @@
 //!   before and after its unmount.
 //! - `add_proof_untouched_clone.rs`:
 //!   telling a copy nobody wrote into from its written space and change times since it was made.
+//! - `add_proof_gone_clone.rs`:
+//!   whether a clone whose worktree is gone needs no proof of its tree.
 //! - `add_route_steps_waiting.rs`:
 //!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
@@ -316,6 +318,9 @@ pub(crate) mod add_proof_left_over_comparison_clone;
 
 /// Telling a copy nobody wrote into by the written space and the change times since it was made.
 pub(crate) mod add_proof_untouched_clone;
+
+/// Whether a clone whose worktree is gone needs no proof of its tree.
+pub(crate) mod add_proof_gone_clone;
 
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;

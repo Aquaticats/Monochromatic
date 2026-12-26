@@ -2058,7 +2058,7 @@ fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
     assert_eq!(exit_code(&settlement), 0, "{:?}", settlement.copy_failure);
     let said: String = String::from_utf8(stderr).expect("utf8");
     assert!(
-        said.contains(crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        said.contains(crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::MAIN_SNAPSHOT_NOTE),
         "the note reaches the stream the caller handed in: {said:?}"
     );
     remove(root.as_path());
