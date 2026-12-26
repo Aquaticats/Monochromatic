@@ -539,6 +539,7 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         !other.status.success(),
         "another account is refused the private snapshot mount"
     );
+    let nonce_folder: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce);
     let other_nonce: Output = run_as(
         OTHER_ACCOUNT,
         format!("ls {}", nonce_folder.display()).as_str(),
@@ -560,7 +561,6 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     );
 
     // The private folder is root's, so the account cannot exchange the mount point for a link.
-    let nonce_folder: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce);
     let exchanged: Output = run_as(
         READING_ACCOUNT,
         format!("mv {} {}/moved", private.display(), nonce_folder.display()).as_str(),
