@@ -21,52 +21,6 @@ export const AWS_API_URL_ENV = 'MVM_AWS_API_URL';
  */
 const LOCAL_API_ROOT = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/;
 
-/**
- Exit status the AWS CLI gives Amazon's refusal (`awscli/constants.py`,
- `CLIENT_ERROR_RC`).
- */
-const CLI_REFUSAL_STATUS = 254;
-
-/**
- First pause before asking a read again, in milliseconds. The installed
- botocore backoff uses a throttling base scale of one second and doubles it
- (`botocore/retries/standard.py`, `ExponentialBackoff`).
- */
-const RETRY_FIRST_PAUSE_MS = 1_000;
-
-/**
- Longest pause between two attempts, in milliseconds, taken from botocore's
- `_MAX_BACKOFF` of twenty seconds.
- */
-const RETRY_MAX_PAUSE_MS = 20_000;
-
-/**
- HTTP status asking again later.
- */
-const TOO_MANY_REQUESTS_STATUS = 429;
-
-/**
- First server-error status.
- */
-const FIRST_SERVER_ERROR_STATUS = 500;
-
-/**
- Last server-error status.
- */
-const LAST_SERVER_ERROR_STATUS = 599;
-
-/**
- Amazon's codes that mean the request came too fast.
- */
-const THROTTLING_CODES: ReadonlySet<string> = new Set([
-  'RequestLimitExceeded',
-  'SlowDown',
-  'Throttling',
-  'ThrottlingException',
-  'TooManyRequestsException',
-]);
-
-
 //endregion Constants
 
 //region Endpoint

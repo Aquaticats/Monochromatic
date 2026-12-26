@@ -102,6 +102,10 @@ type ServerRequest = {
  */
 type ServerAnswer = {
   readonly body: string;
+  /**
+   Whether the connection drops instead of answering.
+   */
+  readonly drop?: boolean;
   readonly headers?: Readonly<Record<string, string>>;
   readonly status?: number;
 };
@@ -155,6 +159,10 @@ async function startLocalServer(answer: (request: ServerRequest, index: number,)
       recorded,
       requests.length - 1,
     );
+    if (reply.drop === true) {
+      request.socket.destroy();
+      return;
+    }
     response.writeHead(
       reply.status ?? 200,
       reply.headers ?? { 'content-type': 'text/plain', },
@@ -774,6 +782,68 @@ await describe({
         },);
         expect(server.requests,).toHaveLength(2,);
         expect(pauses,).toEqual([1000,],);
+      },
+    },),
+
+    it({
+      name: 'asks a read again after its connection dropped, and a write never',
+      fn: async () => {
+        await using server = await startLocalServer(function answer(request, index,) {
+          return {
+            body: '{}',
+            drop: (index < 1) || request.body.includes('RunInstances',),
+          };
+        },);
+        /**
+         Pauses the requests recorded.
+         */
+        const pauses: number[] = [];
+        /**
+         What both requests share.
+         */
+        const shared = {
+          credentials: TEST_CREDENTIALS,
+          pause: async function record(milliseconds: number,) {
+            pauses.push(milliseconds,);
+          },
+          protocol: 'query',
+          region: 'us-east-1',
+          service: 'ec2',
+        } as const;
+        await withEnv({ [AWS_API_URL_ENV]: server.url, }, async () => {
+          /**
+           Answer after one dropped connection.
+           */
+          const answer = await sendAwsRequest({
+            ...shared,
+            body: 'Action=DescribeRegions&Version=2016-11-15',
+            operation: 'DescribeRegions',
+            read: true,
+            what: 'ec2 describe-regions in us-east-1',
+          },);
+          expect(answer.status,).toBe(200,);
+          expect(server.requests,).toHaveLength(2,);
+          expect(pauses,).toEqual([1000,],);
+          /**
+           What the write ended with.
+           */
+          let refused: unknown;
+          try {
+            await sendAwsRequest({
+              ...shared,
+              body: 'Action=RunInstances&Version=2016-11-15',
+              operation: 'RunInstances',
+              read: false,
+              what: 'ec2 run-instances in us-east-1',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('got no answer',);
+          expect(server.requests,).toHaveLength(3,);
+          expect(pauses,).toHaveLength(1,);
+        },);
       },
     },),
 

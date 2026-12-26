@@ -53,7 +53,7 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Sends one signed request to Amazon and returns its 2xx body.
 
- A read whose answer carries a throttling code or a 5xx status is asked again,
+ A read that gets no answer, a throttling code or a 5xx status is asked again,
  up to {@link AWS_CALL_ATTEMPTS} attempts, after a pause that doubles from one
  second to twenty. Any other refusal, and every refusal of a write, ends at
  once.
@@ -113,6 +113,31 @@ export async function sendAwsRequest({
    Attempts allowed: one for a write, {@link AWS_CALL_ATTEMPTS} for a read.
    */
   const mostAttempts = read ? AWS_CALL_ATTEMPTS : 1;
+  /**
+   Waits before a read is asked again.
+
+   @param attempt - the attempt that just failed, starting at one
+
+   @param why - what it failed with, as the log line says it
+
+   @throws {@link AwsCallError} when the deadline would pass during the pause
+   */
+  async function pauseBeforeAnother({ attempt, why, }: {
+    readonly attempt: number;
+    readonly why: string;
+  },): Promise<void> {
+    /**
+     Pause before the next attempt.
+     */
+    const pauseMs = awsRetryPauseMs(attempt,);
+    if ((Date.now() + pauseMs) >= deadlineAt)
+      throw deadlineError(
+        what,
+        deadlineMs,
+      );
+    l.debug(`aws ${what} ${why}; asking again after ${String(pauseMs,)}ms`,);
+    await pauseFor(pauseMs,);
+  }
   /**
    URL this request goes to.
    */
@@ -195,6 +220,12 @@ export async function sendAwsRequest({
        */
       const reason = caughtValueText(error,);
       l.debug(`aws ${what} got no answer: ${maskAwsText(reason,)}`,);
+      // A connection that drops is asked again for a read, as the `aws` program does.
+      if (attempt < mostAttempts) {
+        // oxlint-disable-next-line no-await-in-loop -- the pause between two attempts
+        await pauseBeforeAnother({ attempt, why: 'got no answer', },);
+        continue;
+      }
       throw noAnswerError({
         profile,
         reason,
@@ -220,6 +251,12 @@ export async function sendAwsRequest({
        */
       const reason = caughtValueText(error,);
       l.debug(`aws ${what} answered a body that could not be read: ${maskAwsText(reason,)}`,);
+      // A connection that drops is asked again for a read, as the `aws` program does.
+      if (attempt < mostAttempts) {
+        // oxlint-disable-next-line no-await-in-loop -- the pause between two attempts
+        await pauseBeforeAnother({ attempt, why: 'answered a body that could not be read', },);
+        continue;
+      }
       throw noAnswerError({
         profile,
         reason,
@@ -239,19 +276,9 @@ export async function sendAwsRequest({
       protocol,
       status: response.status,
     });
-    if (read && (attempt < mostAttempts) && isRetryableAnswer(response.status, code,)) {
-      /**
-       Pause before the next attempt.
-       */
-      const pauseMs = awsRetryPauseMs(attempt,);
-      if ((Date.now() + pauseMs) >= deadlineAt)
-        throw deadlineError(
-          what,
-          deadlineMs,
-        );
-      l.debug(`aws ${what} answered HTTP ${String(response.status,)} (${code}); asking again after ${String(pauseMs,)}ms`,);
+    if ((attempt < mostAttempts) && isRetryableAnswer(response.status, code,)) {
       // oxlint-disable-next-line no-await-in-loop -- the pause between two attempts
-      await pauseFor(pauseMs,);
+      await pauseBeforeAnother({ attempt, why: `answered HTTP ${String(response.status,)} (${code})`, },);
       continue;
     }
     throw refusalError({
@@ -264,7 +291,5 @@ export async function sendAwsRequest({
     },);
   }
 }
-
-//endregion Request
 
 //endregion Request

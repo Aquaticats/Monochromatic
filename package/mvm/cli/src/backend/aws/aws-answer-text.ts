@@ -142,7 +142,7 @@ export function decodeXmlEntities(text: string, what: string,): string {
       /**
        Text of a named entity.
        */
-      const replacement = NAMED_ENTITIES[body];
+      const replacement = Object.hasOwn(NAMED_ENTITIES, body,) ? NAMED_ENTITIES[body] : undefined;
       if (replacement === undefined)
         throw unknownEntity(what,);
       out.push(replacement,);
