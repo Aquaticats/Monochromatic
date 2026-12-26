@@ -47,7 +47,7 @@ import {
 import type { FirstStepsState, } from './music-folder-cache-steps-one-to-three.ts';
 import { RESTART_SETTLE_MS, } from './music-folder-cache-steps-one-to-three.ts';
 import { press, } from './press.ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 
 /**
  Step 2: restarts the first device on the unchanged library with an `strace` open trace, checks the list and files
@@ -174,7 +174,7 @@ export async function runUnchangedRestartStep(
     tracePath,
     library,
   },);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
   /**
    Hidden folder after the app quit again.
    */

@@ -28,13 +28,12 @@ import {
   startContextSession,
 } from './context.ts';
 import { expect, } from './errors.ts';
-import { pathExists, } from './files.ts';
 import {
   WIDE_POINTS,
   WIDE_WINDOW,
 } from './layout.ts';
-import { pollUntil, } from './poll.ts';
 import { press, } from './press.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import type { Session, } from './session.ts';
 import { moveToSettingsRow, } from './settings-row.ts';
 import { SESSION_READY_MS, } from './timing.ts';
@@ -57,16 +56,6 @@ const STAYS_PAUSED_MS = 1_500;
  Distance from the first track row's click point to a point on the second row, in pixels.
  */
 const SECOND_ROW_OFFSET_PX = 90;
-
-/**
- How many times the app process is looked for after Ctrl+Q.
- */
-const EXIT_LOOKS = 40;
-
-/**
- Pause between two looks for the app process.
- */
-const EXIT_LOOK_PAUSE_MS = 200;
 
 /**
  Row A: the first track row of the folder on screen.
@@ -240,49 +229,6 @@ async function keepTrackFromMovingOn(session: Session,): Promise<void> {
     },),
     until: modeIs(0,),
     what: 'Repeat',
-  },);
-}
-
-/**
- Quits the app with Ctrl+Q and waits until its process is gone, so that the shutdown has saved what it saves.
-
- @param session - the running launch
-
- @throws CheckFailureError when the process is not found or is still running after Ctrl+Q
-
- @example
- ```ts
- await quitApp(session,);
- ```
- */
-async function quitApp(session: Session,): Promise<void> {
-  /**
-   Process id of the app, found by its own unit.
-   */
-  const pid = await session.findAppPid();
-  expect({
-    condition: pid !== '',
-    message: 'the app process was not found',
-  },);
-  await session.chord({
-    mods: ['ctrl',],
-    key: 'q',
-  },);
-
-  /**
-   Whether the process is gone.
-   */
-  const gone = await pollUntil({
-    attempts: EXIT_LOOKS,
-    intervalMs: EXIT_LOOK_PAUSE_MS,
-    order: 'wait-then-check',
-    check: async function processIsGone(): Promise<boolean> {
-      return !(await pathExists(`/proc/${pid}`,));
-    },
-  },);
-  expect({
-    condition: gone,
-    message: `the app process ${pid} is still running after Ctrl+Q`,
   },);
 }
 
@@ -498,7 +444,7 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
       return await offClickSelectsAndStopsPlaying(session,);
     },
   },);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
 }
 
 /**

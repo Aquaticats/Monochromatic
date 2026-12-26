@@ -49,7 +49,7 @@ import {
   waitForMeasuringToEnd,
 } from './music-folder-cache-waits-on-the-app-log.ts';
 import { pollUntilDeadline, } from './poll.ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 
 /**
  How long device B's own cache file may take to appear after its start, in milliseconds.
@@ -285,7 +285,7 @@ export async function runSecondDeviceStep(
   },);
   measuredB = await measuredTrackCount(session,);
   cacheAfterB = await readCacheFolderContents(library,);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
   bInstallation = [...cacheAfterB.installations
     .keys(),].find(function notA(installation,): boolean {
       return installation !== installationA;

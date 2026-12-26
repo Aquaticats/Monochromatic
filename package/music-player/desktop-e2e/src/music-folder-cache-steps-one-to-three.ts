@@ -66,7 +66,7 @@ import { waitForMeasuringToEnd, } from './music-folder-cache-waits-on-the-app-lo
 import { pollUntilDeadline, } from './poll.ts';
 import { press, } from './press.ts';
 import type { Session, } from './session.ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 
 /**
  One session's observations that later steps build on.
@@ -249,7 +249,7 @@ export async function runFirstOpenStep(
   folder = (await session.last()).folder;
   titles = await visibleTrackTitles(session,);
   shot = await session.shot('music-folder-cache-step-1-first-open',);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
   after = await snapshotLibraryFiles({
     folder: library,
     includeHidden: false,

@@ -47,7 +47,7 @@ import {
   waitForFactsPaths,
 } from './music-folder-cache-steps-one-to-three.ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 
 /**
  Step 3: adds, replaces and removes files while the app is closed, then restarts and checks the list, that only the
@@ -167,7 +167,7 @@ export async function runChangedWhileClosedStep(
   shot = await session.shot('music-folder-cache-step-3-changed-list',);
   measured = await measuredTrackCount(session,);
   cache = await readCacheFolderContents(library,);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
   /**
    Facts of this device after the changed restart.
    */

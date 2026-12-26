@@ -16,11 +16,7 @@ import {
   type RunContext,
   startContextSession,
 } from './context.ts';
-import { expect, } from './errors.ts';
-import { pathExists, } from './files.ts';
 import { WIDE_WINDOW, } from './layout.ts';
-import { moveToSettingsRow, } from './settings-row.ts';
-import { pollUntil, } from './poll.ts';
 import {
   press,
   tabTo,
@@ -39,16 +35,6 @@ import {
  Label of both launches, which names the scratch configuration the second launch finds again.
  */
 const LABEL = 'text-size';
-
-/**
- How many times the app process is looked for after Ctrl+Q.
- */
-const EXIT_LOOKS = 40;
-
-/**
- Pause between two looks for the app process.
- */
-const EXIT_LOOK_PAUSE_MS = 200;
 
 /**
  How long the app is given to move the keyboard position after a navigation key, in milliseconds. A move between rows
@@ -101,49 +87,6 @@ export async function launch(context: RunContext,): Promise<Session> {
   },);
   await session.findAppPid();
   return session;
-}
-
-/**
- Quits the app with Ctrl+Q and waits until its process is gone, so that the shutdown has saved what it saves.
-
- @param session - the running launch
-
- @throws CheckFailureError when the process is not found or is still running after Ctrl+Q
-
- @example
- ```ts
- await quitApp(session,);
- ```
- */
-export async function quitApp(session: Session,): Promise<void> {
-  /**
-   Process id of the app, found by its own unit.
-   */
-  const pid = await session.findAppPid();
-  expect({
-    condition: pid !== '',
-    message: 'the app process was not found',
-  },);
-  await session.chord({
-    mods: ['ctrl',],
-    key: 'q',
-  },);
-
-  /**
-   Whether the process is gone.
-   */
-  const gone = await pollUntil({
-    attempts: EXIT_LOOKS,
-    intervalMs: EXIT_LOOK_PAUSE_MS,
-    order: 'wait-then-check',
-    check: async function processIsGone(): Promise<boolean> {
-      return !(await pathExists(`/proc/${pid}`,));
-    },
-  },);
-  expect({
-    condition: gone,
-    message: `the app process ${pid} is still running after Ctrl+Q`,
-  },);
 }
 
 /**

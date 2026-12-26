@@ -44,6 +44,7 @@ import {
   sizesOf,
   TRACK_TITLE_ONE_RIGHT_PX,
 } from './text-size-session-sizing.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import {
   launch,
   moveToNumber,
@@ -51,7 +52,6 @@ import {
   openSettingsOnTextSizePage,
   PLAYER_PAGE_REDRAW_MS,
   pressingLeftGives,
-  quitApp,
   resetWithRow,
   stepTo,
   typeSize,
@@ -307,7 +307,7 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
       return 'pane titles 21 and track titles 16 px on the player page';
     },
   },);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
 }
 
 /**

@@ -26,7 +26,7 @@ import {
   visibleTrackTitles,
 } from './music-folder-cache-probes.ts';
 import { press, } from './press.ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 
 /**
  Pause after the hidden folder is deleted while the app runs, in milliseconds.
@@ -132,7 +132,7 @@ export async function runDeletedHiddenFolderStep(
   cameBack = (await readCacheFolderContents(library,)).files
     .length
     > 0;
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
   context.recorder
     .setGroup('music-folder-cache',);
   await context.recorder

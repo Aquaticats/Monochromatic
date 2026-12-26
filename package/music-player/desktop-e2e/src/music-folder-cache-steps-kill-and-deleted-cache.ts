@@ -18,7 +18,7 @@ import {
   CheckFailureError,
   expect,
 } from './errors.ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import { snapshotLibraryFiles, } from './library-snapshot.ts';
 import { expectSameLevels, } from './music-folder-cache-expectations.ts';
 import { buildKillLibrary, } from './music-folder-cache-library.ts';
@@ -329,7 +329,7 @@ export async function runKillWhileMeasuringStep(
               === expectedPaths.length;
           },
         },);
-        await quitApp(restarted,);
+        await quitAndWaitProcessGone(restarted,);
       /**
        Final facts after the restart quit.
        */
