@@ -54,6 +54,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     promote_push_of,
     watch_directories,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
@@ -300,6 +301,8 @@ impl HeldService {
             if !same {
                 log(settled_words(held.seq, held, &settled).as_str());
             }
+            // A control moves the branch here, between the try and the note of what was tried.
+            service_fault::reach("held-after-a-settlement-answered");
             match &settled {
                 Settled::Landed {
                     commit,

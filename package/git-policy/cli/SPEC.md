@@ -20586,8 +20586,11 @@ while a working watch lets the pause grow to `HELD_LOCK_POLL_LARGEST_WITH_WATCH`
 It makes no watch and looks at no lock while no held record stands.
 A look reads the branch,
 the lock files and their PID files first;
-while a lock stands with the same holder it takes no lock,
+while a lock stands with the same living holder it takes no lock,
 writes nothing and starts nothing.
+A lock no living Git is known to hold is judged again at each pause:
+its holder can have ended before the first look,
+and nothing else would ever change the lock again.
 A holder known by its process number is waited for through that process rather than asked again on every pause.
 A conflict or a state the settlement cannot move stays held,
 is said once in the journal,

@@ -94,7 +94,10 @@ const PATIENCE: Duration = Duration::from_secs(60);
 const SETTLE_BOUND_SECONDS: &str = "300";
 
 /// The longest a control waits for a settlement on a shared host.
-const SETTLE_PATIENCE: Duration = Duration::from_secs(600);
+///  It ends before the runner ends the control (`.config/nextest.toml`,
+///  five minutes),
+///  so a settlement that never comes is told with what the service said.
+const SETTLE_PATIENCE: Duration = Duration::from_secs(200);
 
 /// The file the commits change.
 const FILE: &str = "f.txt";
@@ -148,6 +151,33 @@ fn wait_for_at_most(
     let began: Instant = Instant::now();
     while !condition() {
         assert!(began.elapsed() < patience, "never happened: {what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Wait for a settlement,
+/// at most `SETTLE_PATIENCE`,
+/// and tell what is still held and what the service said when it does not come.
+fn wait_for_a_settlement(
+    fixture: &Fixture,
+    repo: &Path,
+    what: &str,
+    condition: impl Fn() -> bool,
+) {
+    let began: Instant = Instant::now();
+    while !condition() {
+        if began.elapsed() >= SETTLE_PATIENCE {
+            let held: Vec<PathBuf> =
+                std::fs::read_dir(repo.join(".git/monochromatic-git-policy-cli/held-commits"))
+                    .map(|entries| {
+                        return entries.flatten().map(|entry| return entry.path()).collect();
+                    })
+                    .unwrap_or_default();
+            panic!(
+                "never happened: {what}; still held: {held:?}; {}",
+                service_log(fixture.root.as_path())
+            );
+        }
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -368,7 +398,7 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
     );
     // The lock goes, and the service lands the held commit by itself, once, with the bytes the commit captured.
     std::fs::remove_file(&lock).expect("the holder lets go");
-    wait_for_at_most("the held commit to land", SETTLE_PATIENCE, || {
+    wait_for_a_settlement(&fixture, repo.as_path(), "the held commit to land", || {
         return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
     });
     let (moved, said_now) = command(&fixture, repo.as_path(), &["status"]);
@@ -551,10 +581,15 @@ fn two_held_commits_wait_beside_each_other_and_both_land_in_order() {
         Some(0),
         "the command that resumes them runs: {said_now}"
     );
-    wait_for_at_most("both held commits to land", SETTLE_PATIENCE, || {
-        return git_text(&fixture, &repo, &["log", "--format=%s", "-3"])
-            == "held second\nheld first\nbase\n";
-    });
+    wait_for_a_settlement(
+        &fixture,
+        repo.as_path(),
+        "both held commits to land",
+        || {
+            return git_text(&fixture, &repo, &["log", "--format=%s", "-3"])
+                == "held second\nheld first\nbase\n";
+        },
+    );
     assert_eq!(
         git_text(&fixture, &repo, &["show", format!("HEAD:{FILE}").as_str()]),
         "the first edit\n",
@@ -627,7 +662,7 @@ fn a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_pru
         Some(0),
         "the command that settles the commit runs: {said_now}"
     );
-    wait_for_at_most("the held commit to land", SETTLE_PATIENCE, || {
+    wait_for_a_settlement(&fixture, repo.as_path(), "the held commit to land", || {
         return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
     });
     assert_eq!(

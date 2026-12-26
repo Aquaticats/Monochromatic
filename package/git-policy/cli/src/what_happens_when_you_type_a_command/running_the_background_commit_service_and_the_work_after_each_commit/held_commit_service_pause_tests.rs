@@ -56,6 +56,69 @@ fn a_conflict_alone_does_not_count_busy_or_wake_by_the_pause() {
     remove(root.as_path());
 }
 
+/// What:
+///  A branch that moves right after a try that conflicts:
+///  the next look tries the commit again,
+///  and it lands.
+/// Why:
+///  What was tried is noted after the try,
+///  so a branch read only then would count as tried although no try saw it,
+///  and the commit would stay held until something else changes.
+///  Two settlements at once make this moment:
+///  a command and the service both settle when a lock goes.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hold(); conflict(); at('held-after-a-settlement-answered', () => moveBranchBack()); look(); look(); expect(subjects()).toContain('held one');
+/// ```
+#[test]
+fn a_branch_that_moves_right_after_a_conflict_is_tried_again() {
+    let (root, repo, context) = world("held-service-moved-after-conflict");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let base: String = head_of(repo.as_path());
+    std::fs::write(repo.join(FIRST), b"other\n").expect("the other change");
+    git(repo.as_path(), &["add", "--", FIRST]);
+    git(repo.as_path(), &["commit", "--quiet", "--message", "other"]);
+    let (sender, _receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let mut service: HeldService = HeldService::at_start(&[]);
+    let moved: PathBuf = repo.clone();
+    hooks::set(
+        "held-after-a-settlement-answered",
+        std::rc::Rc::new(move || {
+            git(
+                moved.as_path(),
+                &["update-ref", "refs/heads/main", base.as_str()],
+            );
+        }),
+    );
+    let first: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    hooks::clear();
+    assert!(first.has_held, "the conflict keeps the commit held");
+    let _second: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert_eq!(
+        subjects(repo.as_path()),
+        "base\nheld one",
+        "the branch that moved after the try is tried"
+    );
+    remove(root.as_path());
+}
+
 #[test]
 fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
     let (root, repo, context) = world("held-service-waiting-busy");
@@ -92,8 +155,8 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
     tasks.look();
     assert_eq!(
         started_settlements(),
-        0,
-        "the same standing lock is still not settled"
+        1,
+        "the look after the pause tries a lock again whose holder nobody knows"
     );
     assert_eq!(busy.load(Ordering::SeqCst), 1);
     hooks::clear();

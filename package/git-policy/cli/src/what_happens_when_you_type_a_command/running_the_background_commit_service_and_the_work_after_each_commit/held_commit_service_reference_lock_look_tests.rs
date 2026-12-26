@@ -1,11 +1,13 @@
-//! Control that a look while a reference lock stands creates no index lock and starts nothing.
+//! Control that a look while a reference lock stands creates no index lock and goes on to no other step.
 use super::*;
 use super::support_tests::*;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use tokio::sync::mpsc::{
@@ -34,7 +36,15 @@ fn while_a_reference_lock_stands_no_look_creates_the_index_lock() {
         &mut counted,
     );
     assert!(first.has_waiting);
-    let _ = hooks::take_events();
+    // A settlement goes past this point only to take the index lock.
+    let went_on: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let seen: Rc<Cell<bool>> = Rc::clone(&went_on);
+    hooks::set(
+        "held-after-readiness",
+        Rc::new(move || {
+            seen.set(true);
+        }),
+    );
     for _ in 0..50 {
         service.grow(true);
         service.pause_due();
@@ -51,10 +61,10 @@ fn while_a_reference_lock_stands_no_look_creates_the_index_lock() {
             "a look while the reference lock stands creates no index lock"
         );
     }
-    assert_eq!(
-        started_settlements(),
-        0,
-        "a look while the same reference lock stands starts no settlement"
+    hooks::clear();
+    assert!(
+        !went_on.get(),
+        "no look goes on to take the index lock while the reference lock stands"
     );
     assert!(lock.exists(), "the reference lock is left where it is");
     remove(root.as_path());
