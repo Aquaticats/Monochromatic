@@ -546,4 +546,40 @@ export async function isRunCommitLockHeld({
   }
 }
 
+/**
+ Holds one lock per distinct name and lets all go on dispose, rolling back if one is busy.
+
+ @param names - lock names to hold in the given order
+
+ @returns the held locks as one async disposable
+
+ @throws RunCommitMachineBusyError when one name is already held
+
+ @example
+ ```ts
+ await using _locks = await acquireRunCommitLocks({ names: ['fix-lint', 'wt-0123456789ab'] });
+ ```
+ */
+export async function acquireRunCommitLocks({ names }: { readonly names: readonly string[]; },): Promise<AsyncDisposable> {
+  /**
+   Locks held so far, released newest first.
+   */
+  const locks: RunCommitMachineLock[] = [];
+  try {
+    for (const name of new Set(names,)) {
+      // oxlint-disable-next-line no-await-in-loop -- one lock per name, in a fixed order
+      locks.push(await acquireRunCommitLock({ name, },));
+    }
+  }
+  catch (error: unknown) {
+    for (const lock of locks.toReversed()) await lock[Symbol.asyncDispose]();
+    throw error;
+  }
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      for (const lock of locks.toReversed()) await lock[Symbol.asyncDispose]();
+    },
+  };
+}
+
 //endregion Lock
