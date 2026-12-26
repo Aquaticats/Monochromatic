@@ -237,8 +237,9 @@ export function pressWindowsBootKeyScript({
 
  @param picturePath - path the stall picture is saved at on the host
 
- @param releaseAfterBytes - disk size past which the discs are emptied and
- the disk boots first, zero to leave the discs alone
+ @param releaseAfterBytes - install disk bytes a stall must reach before the
+ discs are emptied, the disk boots first and the machine restarts, zero to
+ never touch the discs
 
  @param stallSeconds - seconds without disk growth or an answer before a
  picture is taken, zero to never take one
@@ -306,20 +307,6 @@ export function waitWindowsDirectScript({
     '  $mvmSize = -1',
     '  try { $mvmSize = (Get-Item -LiteralPath $mvmDisk -ErrorAction Stop).Length } catch { }',
     '  if ($mvmSize -ne $mvmLastSize) { $mvmLastSize = $mvmSize; $mvmLastChange = Get-Date }',
-    '  if ((-not $mvmReleased) -and ($mvmReleaseAfter -gt 0) -and ($mvmSize -gt $mvmReleaseAfter)) {',
-    '    $mvmReleased = $true',
-    '    try {',
-    '      $mvmDvds = @(Get-VMDvdDrive -VM $mvmVm -ErrorAction Stop)',
-    '      foreach ($mvmDvd in $mvmDvds) {',
-    '        Set-VMDvdDrive -VMDvdDrive $mvmDvd -Path $null -ErrorAction Stop',
-    '      }',
-    '      $mvmOrder = \'discs-empty\'',
-    '      try { Set-VMFirmware -VM $mvmVm -BootOrder (Get-VMHardDiskDrive -VM $mvmVm) -ErrorAction Stop; $mvmOrder = \'discs-empty-disk-first\' } catch { }',
-    '      Write-Output ("DISCS_RELEASED " + $mvmSize + " " + $mvmOrder)',
-    '    } catch {',
-    '      Write-Output ("DISCS_FAILED " + $mvmSize)',
-    '    }',
-    '  }',
     '  if ((-not $mvmPictured) -and ($mvmStallSeconds -gt 0)) {',
     '    $mvmIdle = ((Get-Date) - $mvmLastChange).TotalSeconds',
     '    if ($mvmIdle -ge $mvmStallSeconds) {',
@@ -343,6 +330,21 @@ export function waitWindowsDirectScript({
     '        Write-Output ("PICTURE " + $mvmPicture)',
     '      } catch {',
     '        Write-Output ("PICTURE_FAILED " + $_.Exception.Message)',
+    '      }',
+    '      if (($mvmReleaseAfter -gt 0) -and ($mvmSize -ge $mvmReleaseAfter)) {',
+    '        try {',
+    '          $mvmDvds = @(Get-VMDvdDrive -VM $mvmVm -ErrorAction Stop)',
+    '          foreach ($mvmDvd in $mvmDvds) {',
+    '            Set-VMDvdDrive -VMDvdDrive $mvmDvd -Path $null -ErrorAction Stop',
+    '          }',
+    '          $mvmOrder = \'discs-empty\'',
+    '          try { Set-VMFirmware -VM $mvmVm -BootOrder (Get-VMHardDiskDrive -VM $mvmVm) -ErrorAction Stop; $mvmOrder = \'discs-empty-disk-first\' } catch { }',
+    '          Write-Output ("DISCS_RELEASED " + $mvmSize + " " + $mvmOrder)',
+    '          Restart-VM -VM $mvmVm -Force -ErrorAction Stop',
+    '          Write-Output ("RESTARTED " + $mvmSize)',
+    '        } catch {',
+    '          Write-Output ("DISCS_FAILED " + $mvmSize)',
+    '        }',
     '      }',
     '      Write-Output ("DIRECT_WAITING " + $mvmSize)',
     '      exit 0',

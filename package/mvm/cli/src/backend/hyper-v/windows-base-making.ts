@@ -639,6 +639,8 @@ export async function makeWindowsBase({
         onLine(`emptied the discs and set the boot order to ${lines.discsReleased} on host ${alias} once the install disk passed ${String(WINDOWS_DISC_RELEASE_BYTES,)} bytes`,);
       if (lines.discsFailed === true)
         onLine(`could not empty the discs or change the boot order on host ${alias}: the install disk passed ${String(WINDOWS_DISC_RELEASE_BYTES,)} bytes`,);
+      if (look.stdout.includes('RESTARTED ',))
+        onLine(`restarted the install machine on host ${alias} from its disk after emptying the discs`,);
       if ((lines.stallSeconds !== undefined) && (!stallReported)) {
         stallReported = true;
         /**
