@@ -550,7 +550,7 @@ await describe({
           },
         },),
         it({
-          name: 'checks only the four changed Rust packages in run 51848198654',
+          name: 'checks only the five changed Rust packages in run 51848198654',
           fn: async () => {
             /**
              The files the closure job runs in this checkout.
@@ -579,6 +579,7 @@ await describe({
               'package/hidden-kwin-session/starting-a-program-in-a-test-rust',
               'package/music-player/desktop-app',
               'package/music-player/truepeak-core',
+              'package/sound-engine/core-rust',
             ],);
           },
         },),
