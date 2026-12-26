@@ -18,6 +18,10 @@ use super::commit::{
     git_text,
     remove_settled,
 };
+use super::support::{
+    bounded_for,
+    wrapper_first_path,
+};
 use super::support_fixture_directories::fixture;
 use super::support_fixture_service::{
     Fixture,
@@ -122,24 +126,13 @@ fn wrapped_at_the_settle_bound(
     arguments: &[&str],
 ) -> std::process::Command {
     let program: PathBuf = fixture.root.join("bin/git");
-    let mut command: std::process::Command = std::process::Command::new(program);
-    command
-        .current_dir(repo)
-        .args(arguments)
-        .env(
-            "PATH",
-            format!("{}:/usr/bin:/bin", fixture.root.join("bin").display()),
-        )
-        .env("HOME", fixture.root.join("home"))
-        .env_remove("XDG_RUNTIME_DIR")
-        .env("XDG_RUNTIME_DIR", &fixture.root)
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env(
-            "GIT_CONFIG_GLOBAL",
-            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
-        )
-        .env("CLI_GIT_SETTLE_BOUND_SECONDS", SETTLE_BOUND_SECONDS)
-        .env_remove("DBUS_SESSION_BUS_ADDRESS");
+    let mut command: std::process::Command = bounded_for(
+        fixture,
+        program.as_path(),
+        wrapper_first_path(fixture).as_os_str(),
+        SETTLE_BOUND_SECONDS,
+    );
+    command.current_dir(repo).args(arguments);
     return command;
 }
 
