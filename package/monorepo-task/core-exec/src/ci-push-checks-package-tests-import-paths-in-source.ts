@@ -308,8 +308,6 @@ function addLiteralPathNamingPackage({
 
  @param named - the path the string names
 
- @param path - the naming file
-
  @param importerFolder - the naming file's package folder
 
  @param paths - every path the commit's tree holds
@@ -320,19 +318,17 @@ function addLiteralPathNamingPackage({
 
  @example
  ```ts
- noteNamedPath({ named: 'package/logger/core/dist/final/node/index.mjs', path: from, importerFolder: 'package/wg/cli-quicker', paths, packages, literalNamed });
+ noteNamedPath({ named: 'package/logger/core/dist/final/node/index.mjs', importerFolder: 'package/wg/cli-quicker', paths, packages, literalNamed });
  ```
  */
 function noteNamedPath({
   named,
-  path,
   importerFolder,
   paths,
   packages,
   literalNamed,
 }: {
   readonly named: string;
-  readonly path: string;
   readonly importerFolder: string;
   readonly paths: ReadonlySet<string>;
   readonly packages: WorkspacePackageIndex;
@@ -473,7 +469,6 @@ export function noteLiteralPathEdges({
     for (const named of packagePathsInToken(token.text,)) {
       noteNamedPath({
         named,
-        path,
         importerFolder: folderName,
         paths,
         packages,
@@ -506,7 +501,6 @@ export function noteLiteralPathEdges({
           token: token.text,
           from: path,
         },),
-        path,
         importerFolder: folderName,
         paths,
         packages,

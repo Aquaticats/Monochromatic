@@ -1,7 +1,7 @@
 /**
  Reading one file's text or many files' texts at one commit, as the checks compare the two ends of a range.
 
- Imports only \`node:\` builtins and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling files that do, because the plan runs with the runner's own Node.
 
  @module
  */
@@ -19,23 +19,19 @@ import type { ProgramRunner, } from './ci-push-checks-types.ts';
 /**
  The single-file and many-file readers of one commit's tree.
 
- @param runner - runs Git on the commit
-
- @param commit - the commit the files are read from
+ @param runner - runs Git on a commit
 
  @returns one reader for one path and one for many paths
 
  @example
- \`\`\`ts
- const { textAt, textsAt } = commitTextReadersOf({ runner, commit: head });
- \`\`\`
+ ```ts
+ const { textAt, textsAt } = commitTextReadersOf({ runner });
+ ```
  */
 export function commitTextReadersOf({
   runner,
-  commit,
 }: {
   readonly runner: ProgramRunner;
-  readonly commit: string;
 },): {
   readonly textAt: CommitTextReader;
   readonly textsAt: CommitTextsReader;

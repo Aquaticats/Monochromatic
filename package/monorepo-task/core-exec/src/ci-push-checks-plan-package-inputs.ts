@@ -312,10 +312,7 @@ export async function packageInputsOf({
   const {
     textAt,
     textsAt,
-  } = commitTextReadersOf({
-    runner,
-    commit,
-  },);
+  } = commitTextReadersOf({ runner, },);
   /**
    The folder of each workspace package by name, which the programs a job runs import some by.
    */
