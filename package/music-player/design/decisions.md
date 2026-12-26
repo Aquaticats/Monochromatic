@@ -6457,6 +6457,10 @@ wherever it runs.
 
 The owner:
 "I'm granting you standing authorization to release alphas."
+And a moment later,
+on hearing that the player's release workflow refuses them:
+"Music player should have set up alpha releases too.
+So fix the workflow."
 
 An alpha is a version that ends in `-alpha.N`,
 as for the crates of this repository.
@@ -6474,9 +6478,10 @@ none of it said by the owner:
 
 - The authorization is read as the music player and the packages taken out of it.
   Other crates have their own sessions.
-- The player's release workflow refuses an alpha so far.
-  It learns them after 0.2.0,
-  and the first one brings what is finished by then.
+- The workflow learns them at once and not after 0.2.0.
+  0.2.0 is not out yet,
+  so the first alpha may be one of 0.2.0 itself:
+  whichever is ready first comes out first.
 - An alpha of the player builds and signs every file,
   and waits for no push check,
   no test suite and no speed comparison.
