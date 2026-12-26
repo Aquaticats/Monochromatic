@@ -69,6 +69,8 @@ pub(crate) enum OriginSnapshotAccess {
         reason: String,
         /// The full refusal words for the journal and the timing record.
         detail: String,
+        /// Whether a mount request was written and its unmount must be awaited before destroying the snapshot.
+        unmount_first: bool,
     },
 }
 
@@ -143,6 +145,8 @@ enum MountAskEnd {
         reason: String,
         /// The full refusal words for the journal and the timing record.
         detail: String,
+        /// Whether a mount request was written and its unmount must be awaited before destroying the snapshot.
+        unmount_first: bool,
     },
 }
 
@@ -166,6 +170,7 @@ fn ask_for_the_mount(
                 detail: root_half_does_not_know_request(
                     "its help text carries no origin-snapshot-mount-request",
                 ),
+                unmount_first: false,
             });
         }
         Err(said) => {
@@ -174,6 +179,7 @@ fn ask_for_the_mount(
                     "the installed root half cannot be asked whether it mounts the origin snapshot",
                 ),
                 detail: root_half_does_not_know_request(said.as_str()),
+                unmount_first: false,
             });
         }
     }
@@ -193,6 +199,7 @@ fn ask_for_the_mount(
                 "the origin snapshot mount request on {} could not be written ({error}), so this add goes on in today's order: the capture is taken before the snapshot",
                 record.clone_dataset
             ),
+            unmount_first: false,
         });
     }
     steps.stops.after("origin-snapshot-mount-request");
@@ -213,6 +220,7 @@ fn ask_for_the_mount(
                     record.origin_snapshot,
                     the_mount_wait().as_millis()
                 ),
+                unmount_first: true,
             });
         }
         ReceiptLook::Foreign(said) => {
@@ -222,6 +230,7 @@ fn ask_for_the_mount(
                     "the origin snapshot mount answer for {} cannot be read ({said}), so this add goes on in today's order: the capture is taken before the snapshot",
                     record.origin_snapshot
                 ),
+                unmount_first: true,
             });
         }
     };
@@ -239,6 +248,7 @@ fn ask_for_the_mount(
                         None => String::new(),
                     }
                 ),
+                unmount_first: true,
             });
         }
     }
@@ -258,6 +268,7 @@ fn ask_for_the_mount(
                 record.origin_snapshot,
                 root.display()
             ),
+            unmount_first: true,
         });
     }
     steps.stops.after("origin-snapshot-mounted");
@@ -344,9 +355,11 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
         MountAskEnd::Today {
             reason,
             detail,
+            unmount_first,
         } => Ok(OriginSnapshotAccess::Today {
             reason,
             detail,
+            unmount_first,
         }),
     };
 }

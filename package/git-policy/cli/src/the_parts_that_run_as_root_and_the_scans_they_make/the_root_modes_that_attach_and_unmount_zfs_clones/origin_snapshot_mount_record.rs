@@ -151,7 +151,10 @@ static WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
 /// a sibling is filled and renamed over the record,
 /// so a kill or a full `/run` mid-write
 /// leaves the earlier whole record and never a partial one every reader refuses.
-/// The file is world-readable because it holds no secret and the person's own `doctor` reads it.
+/// The file is readable by root and the owning account alone:
+/// it names the nonce,
+/// so its mode
+/// gives the account read through a named-user ACL entry and everyone else nothing.
 pub(super) fn write_record(
     places: &OriginSnapshotMountPlaces,
     record: &OriginSnapshotMountRecord,
@@ -171,6 +174,8 @@ pub(super) fn write_record(
             .mode(RECORD_FILE_MODE)
             .open(staging.as_path())?;
         file.set_permissions(std::fs::Permissions::from_mode(RECORD_FILE_MODE))?;
+        super::origin_snapshot_mount_folders::grant_account_access(&file, 0o6, record.account, 0o4)
+            .map_err(std::io::Error::other)?;
         file.write_all(record.text().as_bytes())?;
         return std::fs::rename(staging.as_path(), path.as_path());
     };

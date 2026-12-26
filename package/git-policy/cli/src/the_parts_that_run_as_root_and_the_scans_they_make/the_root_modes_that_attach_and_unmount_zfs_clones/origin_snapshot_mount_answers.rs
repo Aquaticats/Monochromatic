@@ -43,7 +43,7 @@ pub(super) fn unmount_for_request(
     boot: &str,
     time: &str,
 ) -> Result<String, String> {
-    let base: File = prepare_base(places)?;
+    let base: File = prepare_base(places, Some(request.account))?;
     let record: OriginSnapshotMountRecord = match read_record(places, verified.dataset)? {
         Some(record) => record,
         None => {

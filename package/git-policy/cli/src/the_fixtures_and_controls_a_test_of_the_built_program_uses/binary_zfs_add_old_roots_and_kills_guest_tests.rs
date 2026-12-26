@@ -30,6 +30,7 @@ use super::{
     ORIGIN_SNAPSHOT_RECEIPTS_FOLDER,
     ORIGIN_SNAPSHOT_REQUEST_PROPERTY,
     POLL,
+    PROOF_RETRY_BASE,
     WAIT,
     guest,
     output_of_the_started_child,
@@ -331,7 +332,53 @@ fn a_root_half_without_the_request_ends_in_todays_order_and_says_so() {
     let name: &str = "old-root-half";
     fixture.clear_the_slot(name);
     let _old = root_half_without_the_request(&fixture);
-    let output: Output = fixture.run_add(name);
+    // What: with an old root half the capture is taken before any snapshot or clone exists.
+    // Why:  asking its help only after making both would make and destroy a needless snapshot and clone.
+    let release: PathBuf = PathBuf::from("/root/zfs-add-old-roots-ask-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the old-root add starts");
+    let started: std::time::Instant = std::time::Instant::now();
+    loop {
+        let waiting: String =
+            std::fs::read_to_string(release.with_extension("waiting")).unwrap_or_default();
+        if !waiting.is_empty() {
+            break;
+        }
+        assert!(
+            !the_child_has_ended_without_reaping(&child),
+            "the old-root add ended before its capture hold"
+        );
+        assert!(
+            started.elapsed() < WAIT,
+            "the old-root add reached its capture hold"
+        );
+        std::thread::sleep(POLL);
+    }
+    let held_record: BindingRecord = fixture.binding(name).expect("the held add's binding");
+    assert!(
+        !fixture.snapshot_stands(held_record.origin_snapshot.as_str()),
+        "the old root half is asked before a snapshot is made"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the old root half is asked before a clone is made"
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    let started_serving: std::time::Instant = std::time::Instant::now();
+    while started_serving.elapsed() < WAIT {
+        if the_child_has_ended_without_reaping(&child) {
+            break;
+        }
+        serve_clone_mount_step(&fixture, name);
+        std::thread::sleep(POLL);
+    }
+    let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
         output.status.success(),
@@ -539,6 +586,109 @@ fn giving_up_keeps_a_foreign_clone_and_snapshot_of_the_same_names_and_says_so() 
     _restore.forget();
 }
 
+/// A resumed add at phase mounted without its capture refuses and keeps the worktree's file.
+#[test]
+fn a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("mounted-no-capture"));
+    let name: &str = "mounted-no-capture";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut command: Command = fixture.add_command(name, Some("capture-removed"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add after the exchange removed its capture"
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let written: PathBuf = slot.join("kept-work.txt");
+    std::fs::write(written.as_path(), b"written after the exchange\n").expect("work file");
+    let unmount: Output = output_of_command(Command::new("/usr/bin/umount").arg(slot.as_path()));
+    assert!(
+        unmount.status.success(),
+        "the clone is unmounted before the resumed add: {}",
+        String::from_utf8_lossy(unmount.stderr.as_slice())
+    );
+    let _old = root_half_without_the_request(&fixture);
+    let resumed: Output = fixture.run_add(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        !resumed.status.success(),
+        "the resumed add refuses instead of destroying the exchanged clone: {said}"
+    );
+    assert!(
+        said.contains("frozen capture that proves it is gone") && said.contains("Ways forward:"),
+        "the refusal names the missing capture and what to do: {said}"
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the work file stays"),
+        b"written after the exchange\n",
+        "the resumed add destroyed no file the person wrote"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the exchanged clone still stands"
+    );
+    let _ = std::fs::remove_file(written.as_path());
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// A capture refused from the snapshot goes today's way and reads the live checkout after it is mended.
+#[test]
+fn a_capture_refused_from_the_snapshot_takes_todays_order_after_the_file_is_mended() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("capture-refused-mended"));
+    let name: &str = "capture-refused-mended";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let release: PathBuf = PathBuf::from("/root/zfs-add-capture-refused-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "before-snapshot")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let _held: String =
+        wait_for_the_capture_hold_serving_the_handler(&fixture, &child, release.as_path());
+    let tracked: PathBuf = fixture.root.join(super::PROOF_RETRY_FILE);
+    std::fs::remove_file(tracked.as_path())
+        .expect("the tracked file is removed to become a folder");
+    std::fs::create_dir(tracked.as_path()).expect("a folder stands where the tracked file was");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let first: Output = output_of_the_started_child(child);
+    assert!(
+        !first.status.success(),
+        "the capture from the broken snapshot refuses: {}",
+        String::from_utf8_lossy(first.stderr.as_slice())
+    );
+    std::fs::remove_dir(tracked.as_path()).expect("the folder goes for the mended file");
+    std::fs::write(tracked.as_path(), PROOF_RETRY_BASE).expect("the tracked file is mended");
+    std::fs::set_permissions(tracked.as_path(), std::fs::Permissions::from_mode(0o644))
+        .expect("the mended file's mode");
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "after mending, the add takes today's order and ends in a good worktree: {said}"
+    );
+    let _record: BindingRecord = assert_good_worktree(&fixture, name);
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
 /// A kill at each new step followed by the same add ends in a good worktree,
 /// and after the worktree is removed no mount,
 /// clone or snapshot is left over.
@@ -550,8 +700,9 @@ fn a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_lefto
     let fixture: Fixture = Fixture::prepare();
     let restore = fixture.shared_restore(None);
     fixture.prepare_the_real_handler();
-    let steps: [&str; 5] = [
+    let steps: [&str; 6] = [
         "snapshot",
+        "snapshot-taken",
         "origin-snapshot-mount-request",
         "origin-snapshot-mounted",
         "capture-half-written",

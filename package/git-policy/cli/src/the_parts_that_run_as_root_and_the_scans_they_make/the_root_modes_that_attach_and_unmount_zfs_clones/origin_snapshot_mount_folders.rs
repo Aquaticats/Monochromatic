@@ -10,17 +10,78 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 use std::ffi::OsStr;
 use std::fs::File;
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::path::PathBuf;
-use std::os::unix::fs::MetadataExt;
 use super::origin_snapshot_mount_places::MOUNT_POINT_NAME;
 use super::origin_snapshot_mount_places::BASE_MODE;
 use super::origin_snapshot_mount_places::RECORDS_FOLDER_MODE;
 use super::origin_snapshot_mount_places::MOUNT_FOLDER_MODE;
 use super::origin_snapshot_mount_places::OriginSnapshotMountPlaces;
 
+/// Give one account a named-user POSIX ACL entry on a root-owned entry,
+/// so several accounts sharing one primary group never gain access through group bits.
+///
+/// # Errors
+/// The entry's owner cannot be read or the ACL cannot be set.
+pub(super) fn grant_account_access(
+    file: &File,
+    owner_permissions: u16,
+    account: u32,
+    account_permissions: u16,
+) -> Result<(), String> {
+    let owner: u32 = file
+        .metadata()
+        .map_err(|error| return format!("the entry's owner cannot be read ({error})"))?
+        .uid();
+    // A control runs as one account and owns its fixture, so the owner already holds the permissions.
+    if account == 0 || account == owner || account == unsafe { libc::geteuid() } {
+        return Ok(());
+    }
+    // POSIX ACL xattr: version 2, then USER_OBJ, USER, GROUP_OBJ, MASK and OTHER entries in native little-endian order.
+    const USER_OBJ: u16 = 0x01;
+    const USER: u16 = 0x02;
+    const GROUP_OBJ: u16 = 0x04;
+    const MASK: u16 = 0x10;
+    const OTHER: u16 = 0x20;
+    let mut bytes: Vec<u8> = Vec::with_capacity(28);
+    bytes.extend_from_slice(&2u32.to_le_bytes());
+    let mut entry = |tag: u16, permissions: u16, id: u32| {
+        bytes.extend_from_slice(&tag.to_le_bytes());
+        bytes.extend_from_slice(&permissions.to_le_bytes());
+        bytes.extend_from_slice(&id.to_le_bytes());
+    };
+    entry(USER_OBJ, owner_permissions, u32::MAX);
+    entry(USER, account_permissions, account);
+    entry(GROUP_OBJ, 0, u32::MAX);
+    entry(MASK, account_permissions, u32::MAX);
+    entry(OTHER, 0, u32::MAX);
+    let name: &[u8] = b"system.posix_acl_access\0";
+    let set: libc::c_int = unsafe {
+        libc::fsetxattr(
+            file.as_raw_fd(),
+            name.as_ptr() as *const libc::c_char,
+            bytes.as_ptr() as *const libc::c_void,
+            bytes.len(),
+            0,
+        )
+    };
+    if set != 0 {
+        return Err(format!(
+            "the account's ACL entry could not be set ({})",
+            std::io::Error::last_os_error()
+        ));
+    }
+    return Ok(());
+}
+
 /// Make and prove the folders and return the base folder's descriptor.
-pub(super) fn prepare_base(places: &OriginSnapshotMountPlaces) -> Result<File, String> {
+/// `account` gets access to the record folder through its own ACL entry when named.
+pub(super) fn prepare_base(
+    places: &OriginSnapshotMountPlaces,
+    account: Option<u32>,
+) -> Result<File, String> {
     if let Err(refusal) = make_and_prove(places.base.as_path(), places.root_owner, BASE_MODE) {
         return Err(format!(
             "the origin snapshot mount base folder {} cannot be used ({refusal:?})",
@@ -42,12 +103,32 @@ pub(super) fn prepare_base(places: &OriginSnapshotMountPlaces) -> Result<File, S
             refusal.message()
         ));
     }
-    return open_root(places.base.as_path()).map_err(|error| {
+    let base: File = open_root(places.base.as_path()).map_err(|error| {
         return format!(
             "the origin snapshot mount base folder {} cannot be opened without a link ({error})",
             places.base.display()
         );
-    });
+    })?;
+    if let Some(account) = account {
+        let records_folder: File = rustix::fs::openat(
+            &base,
+            OsStr::new("records"),
+            rustix::fs::OFlags::RDONLY
+                | rustix::fs::OFlags::DIRECTORY
+                | rustix::fs::OFlags::NOFOLLOW
+                | rustix::fs::OFlags::CLOEXEC,
+            rustix::fs::Mode::empty(),
+        )
+        .map(File::from)
+        .map_err(|error| {
+            return format!(
+                "the origin snapshot mount record folder {} cannot be opened without a link ({error})",
+                records.display()
+            );
+        })?;
+        grant_account_access(&records_folder, 0o7, account, 0o5)?;
+    }
+    return Ok(base);
 }
 
 /// Whether one path lies on or below another,
@@ -73,6 +154,7 @@ pub(super) fn path_on_or_below(
 pub(super) fn make_private_folder(
     base: &File,
     name: &str,
+    account: u32,
 ) -> Result<File, String> {
     if let Err(error) = rustix::fs::mkdirat(
         base,
@@ -130,6 +212,7 @@ pub(super) fn make_private_folder(
             facts.mode() & 0o7777
         ));
     }
+    grant_account_access(&folder, 0o7, account, 0o1)?;
     if let Err(error) = rustix::fs::mkdirat(
         &folder,
         OsStr::new(MOUNT_POINT_NAME),
@@ -157,6 +240,15 @@ pub(super) fn make_private_folder(
             ));
         }
     };
+    if let Err(error) = rustix::fs::fchmod(
+        &mount_point,
+        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
+    ) {
+        return Err(format!(
+            "the mount point `{MOUNT_POINT_NAME}` in the private snapshot folder `{name}` could not be made private ({error})"
+        ));
+    }
+    grant_account_access(&mount_point, 0o7, account, 0o1)?;
     return Ok(mount_point);
 }
 

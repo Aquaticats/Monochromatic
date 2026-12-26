@@ -6606,11 +6606,12 @@ and every step reads the state a kill at the step before it leaves:
   mounts the snapshot read-only with `nosuid`,
   `nodev` and `noexec`
   at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
-  below a root-owned private folder with mode `0711`,
-  so the account may traverse a known nonce name only and nobody can exchange the mount point under a standing mount;
-  a record is a `0644` file in a `0755` folder below it,
-  holding no secret,
-  so the person's own `doctor` reads them that the next boot does not remove,
+  below a root-owned private folder with mode `0710` whose only other access is a named-user ACL entry giving the checkout's account search alone,
+  so other accounts cannot reach the nonce even when they share the account's primary group and nobody can exchange the mount point under a standing mount;
+  a record is a `0640` file in a `0750` folder below it,
+  with a named-user ACL entry giving that account read alone,
+  since a record names the nonce,
+  so the person's own `doctor` reads them while no other account does,
   and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
   It refuses a request naming another dataset,
   snapshot,
@@ -6628,8 +6629,19 @@ and every step reads the state a kill at the step before it leaves:
   The handler's next sweep takes away a mount whose add process ended,
   and finishes a mount whose handler was killed between mounting and filing the receipt;
   the answer and the reconcile of one slot run under its slot claim,
+  which is the same root claim a boot pass and an event pass share,
   and a record is written through a sibling and renamed whole.
   `doctor` reports each standing record as `zfs: origin-snapshot-mount:`.
+  A new-order add asks the root half's help before taking its snapshot or making a clone,
+  adopts a standing snapshot left by a kill after the snapshot was taken,
+  since the capture is read from that snapshot itself,
+  and refuses at phase `mounted` when its captured proof is gone instead of falling back and destroying an exchanged clone;
+  a capture refused from the immutable snapshot sends the add back to today's order,
+  which reads the mended live checkout.
+  On the way back the add awaits its unmount before destroying the snapshot,
+  removes the stale inventories,
+  writes the record as soon as the clone is gone,
+  and writes it again after clearing the snapshot.
 - The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,
   bounded by the protocol's provisional mount-request deadline,

@@ -515,6 +515,22 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         written_error.to_lowercase().contains("read-only"),
         "the write refusal names the read-only filesystem: {written_error}"
     );
+    let record_for_account: PathBuf =
+        Path::new("/run/git-worktree-clone-mount-sweeps/origin-snapshots/records")
+            .join(clone_guid_text.as_str());
+    let record_read: Output = run_as(
+        READING_ACCOUNT,
+        format!("cat {}", record_for_account.display()).as_str(),
+    );
+    assert!(
+        record_read.status.success(),
+        "the owning account reads its record: {}",
+        String::from_utf8_lossy(record_read.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(record_read.stdout.as_slice()).contains(nonce),
+        "the owning account reads the nonce from its record"
+    );
     let other: Output = run_as(
         OTHER_ACCOUNT,
         format!("cat {}", private.join(SNAPSHOT_FILE).display()).as_str(),
@@ -523,7 +539,25 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         !other.status.success(),
         "another account is refused the private snapshot mount"
     );
-    println!("ORIGIN-SNAPSHOT read-by-account=yes write-refused=yes other-account-refused=yes");
+    let other_nonce: Output = run_as(
+        OTHER_ACCOUNT,
+        format!("ls {}", nonce_folder.display()).as_str(),
+    );
+    assert!(
+        !other_nonce.status.success(),
+        "another account cannot enter the private folder or list the nonce"
+    );
+    let other_record: Output = run_as(
+        OTHER_ACCOUNT,
+        format!("cat {}", record_for_account.display()).as_str(),
+    );
+    assert!(
+        !other_record.status.success(),
+        "another account cannot read the record or its nonce"
+    );
+    println!(
+        "ORIGIN-SNAPSHOT read-by-account=yes write-refused=yes other-account-refused=yes record-by-account=yes other-record-refused=yes"
+    );
 
     // The private folder is root's, so the account cannot exchange the mount point for a link.
     let nonce_folder: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce);
@@ -539,17 +573,31 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     let other_mount: PathBuf = PathBuf::from("/root/origin-snapshot-other-mount");
     let _made_other: std::io::Result<()> = std::fs::create_dir_all(other_mount.as_path());
     let mounted_other: Output = output_of_command(
-        Command::new("mount").args(["-t", "tmpfs", "tmpfs"]).arg(other_mount.as_path()),
+        Command::new("mount")
+            .args(["-t", "tmpfs", "tmpfs"])
+            .arg(other_mount.as_path()),
     );
-    assert!(mounted_other.status.success(), "the other mount stands: {}", String::from_utf8_lossy(mounted_other.stderr.as_slice()));
+    assert!(
+        mounted_other.status.success(),
+        "the other mount stands: {}",
+        String::from_utf8_lossy(mounted_other.stderr.as_slice())
+    );
     let moved: PathBuf = nonce_folder.join("moved");
     std::fs::create_dir_all(moved.as_path()).expect("the moved folder");
     let moved_mount: Output = output_of_command(
-        Command::new("mount").args(["--move"]).arg(private.as_path()).arg(moved.as_path()),
+        Command::new("mount")
+            .args(["--move"])
+            .arg(private.as_path())
+            .arg(moved.as_path()),
     );
-    assert!(moved_mount.status.success(), "the wrapper's own mount moves: {}", String::from_utf8_lossy(moved_mount.stderr.as_slice()));
+    assert!(
+        moved_mount.status.success(),
+        "the wrapper's own mount moves: {}",
+        String::from_utf8_lossy(moved_mount.stderr.as_slice())
+    );
     let _removed_plain: std::io::Result<()> = std::fs::remove_dir(private.as_path());
-    std::os::unix::fs::symlink(other_mount.as_path(), private.as_path()).expect("the link to the other mount");
+    std::os::unix::fs::symlink(other_mount.as_path(), private.as_path())
+        .expect("the link to the other mount");
     let unmount_value: String = request_text(
         "unmount",
         nonce,
@@ -580,8 +628,12 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         !nonce_folder.exists(),
         "the private folder is removed after the unmount"
     );
-    let unmounted_other: Output = output_of_command(Command::new("umount").arg(other_mount.as_path()));
-    assert!(unmounted_other.status.success(), "the other mount is unmounted by the arm after its check");
+    let unmounted_other: Output =
+        output_of_command(Command::new("umount").arg(other_mount.as_path()));
+    assert!(
+        unmounted_other.status.success(),
+        "the other mount is unmounted by the arm after its check"
+    );
     let _other_gone: std::io::Result<()> = std::fs::remove_dir(other_mount.as_path());
     let unmount_receipt: String = wait_for_receipt_nonce(clone_guid_text.as_str(), nonce);
     assert!(

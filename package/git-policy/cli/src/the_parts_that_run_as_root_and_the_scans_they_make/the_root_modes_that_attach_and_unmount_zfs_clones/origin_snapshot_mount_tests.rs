@@ -812,14 +812,18 @@ fn an_ended_adds_request_without_a_record_is_ignored() {
 fn a_record_write_is_atomic_and_world_readable() {
     let fixture: Fixture = Fixture::made("record-write");
     let base: File =
-        super::super::origin_snapshot_mount_folders::prepare_base(&fixture.places).expect("base");
+        super::super::origin_snapshot_mount_folders::prepare_base(&fixture.places, None)
+            .expect("base");
     drop(base);
     let records_mode: u32 = std::os::unix::fs::PermissionsExt::mode(
         &std::fs::metadata(fixture.places.records())
             .expect("records")
             .permissions(),
     ) & 0o7777;
-    assert_eq!(records_mode, 0o755, "records folder is world-readable");
+    assert_eq!(
+        records_mode, 0o750,
+        "the records folder is root's and its group mask carries only the account's entry"
+    );
     let request: OriginSnapshotMountRequest = request_mount(fixture.account);
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
@@ -843,7 +847,10 @@ fn a_record_write_is_atomic_and_world_readable() {
             .expect("record")
             .permissions(),
     ) & 0o7777;
-    assert_eq!(mode, 0o644, "record file is world-readable");
+    assert_eq!(
+        mode, 0o640,
+        "the record file is root's and its group mask carries only the account's read"
+    );
     std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o444))
         .expect("read-only record");
     write().expect("a sibling replaces the read-only record whole");
@@ -876,8 +883,8 @@ fn the_private_folder_stays_the_roots_and_traversable() {
             .permissions(),
     ) & 0o7777;
     assert_eq!(
-        private_mode, 0o711,
-        "the private folder is the root's and only traversable"
+        private_mode, 0o710,
+        "the private folder is the root's and only the owning account's ACL entry traverses"
     );
     let point_mode: u32 = std::os::unix::fs::PermissionsExt::mode(
         &std::fs::metadata(fixture.places.mount_path(&request.nonce))
@@ -885,8 +892,8 @@ fn the_private_folder_stays_the_roots_and_traversable() {
             .permissions(),
     ) & 0o7777;
     assert_eq!(
-        point_mode, 0o711,
-        "the mount point is the root's and only traversable"
+        point_mode, 0o710,
+        "the mount point is the root's and only the owning account's ACL entry traverses"
     );
 }
 
@@ -924,4 +931,10 @@ fn a_held_slot_skips_reconciliation_of_its_record() {
         "the held record stays for its holder"
     );
     drop(held);
+    let reconciled: Vec<String> =
+        reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME, &fixture.claims);
+    assert!(
+        !reconciled.is_empty(),
+        "once the pass releases the slot, the next pass reconciles its record: {reconciled:?}"
+    );
 }

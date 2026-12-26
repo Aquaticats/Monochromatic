@@ -75,6 +75,7 @@ pub const STOP_STEPS: &[&str] = &[
     "git-add",
     "registered",
     "snapshot",
+    "snapshot-taken",
     "origin-inventory",
     "clone-made",
     "origin-snapshot-mount-request",
@@ -91,6 +92,7 @@ pub const STOP_STEPS: &[&str] = &[
     "trash-entry",
     "publish",
     "exchange",
+    "capture-removed",
     "filled",
 ];
 

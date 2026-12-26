@@ -48,7 +48,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
     if !records.exists() {
         return lines;
     }
-    let base: File = match prepare_base(places) {
+    let base: File = match prepare_base(places, None) {
         Ok(base) => base,
         Err(said) => {
             warn(TAG, said.as_str());
@@ -84,7 +84,9 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
             }
         };
         // What: one pass answers and reconciles one slot's origin snapshot under the slot's own claim.
-        // Why:  a boot pass and an event pass can meet on one request; without the claim one removes the other's record or folder between its record write and mount.
+        // Why:  a boot pass and an event pass run the same sweep under the same root SlotClaimDirectory,
+        //  which the event answer takes too in sweep_one_clone; this one claim is what keeps the two passes
+        //  from meeting on one request, so no second claim is written.
         let slot: &str = record
             .clone
             .rsplit('/')

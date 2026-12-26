@@ -46,7 +46,7 @@ pub(super) fn mount_for_request(
     boot: &str,
     time: &str,
 ) -> Result<String, String> {
-    let base: File = prepare_base(places)?;
+    let base: File = prepare_base(places, Some(request.account))?;
     let private: PathBuf = places.mount_path(&request.nonce);
     if path_on_or_below(private.as_path(), checkout) {
         let said: String = format!(
@@ -120,7 +120,7 @@ pub(super) fn mount_for_request(
             );
         }
     }
-    let folder: File = match make_private_folder(&base, request.nonce.as_str()) {
+    let folder: File = match make_private_folder(&base, request.nonce.as_str(), request.account) {
         Ok(folder) => folder,
         Err(said) => {
             return refuse_with_receipt(

@@ -175,9 +175,9 @@ fn sweep_one_clone_once(
     // ```ts
     // const snapshotLine = answerOriginSnapshotRequest(facts, verified, context);
     // ```
-    // What: the snapshot request is answered under the slot's claim, so two passes never answer one slot at once.
-    // Why:  a boot pass and an event pass can meet one request; without the claim one removes the other's folder and record
-    //  between its record write and mount, or files a refusal while the other mounts.
+    // What: the snapshot request is answered under the slot's claim, the same root SlotClaimDirectory the reconcile takes.
+    // Why:  a boot pass and an event pass run this sweep and the reconcile under this one claim, so they never answer
+    //  one request at once; no second claim is needed.
     {
         let answer_claim = context.claims.claim(verified.slot.as_str()).ok();
         if answer_claim.is_some() {

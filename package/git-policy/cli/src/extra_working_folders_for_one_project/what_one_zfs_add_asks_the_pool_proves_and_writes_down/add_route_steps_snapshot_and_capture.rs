@@ -62,6 +62,15 @@ pub fn step_snapshot(
         .map_err(StepRefusal::refused)?
         .is_some();
     let snapshot_stands: bool = record.origin_snapshot_guid.is_some();
+    // What: an add whose exchange already happened refuses when its capture is gone.
+    // Why:  the clone may hold work a person wrote, and the new order's fallback would destroy it;
+    //  this is the base release's refusal, before any mount request or destroy.
+    if !capture_stands && snapshot_stands && record.phase.order() >= Phase::Mounted.order() {
+        return Err(StepRefusal::refused(format!(
+            "the snapshot {} stands and the frozen capture that proves it is gone, so nothing can compare the clone with the source; Ways forward: inspect the snapshot, remove it and the records, then run the add again",
+            record.origin_snapshot
+        )));
+    }
     let todays_order: bool = if capture_stands || snapshot_stands {
         // A standing capture was taken before its snapshot, and a standing snapshot
         // without a capture is the new order's own resume.
@@ -95,7 +104,7 @@ pub fn step_snapshot(
     } else {
         false
     };
-    return snapshot_and_inventory(steps, record, the_capture_stood);
+    return snapshot_and_inventory(steps, record, the_capture_stood, !todays_order);
 }
 
 /// Take or verify the checkout snapshot,
@@ -105,7 +114,12 @@ pub(super) fn snapshot_and_inventory(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
     the_capture_stood: bool,
+    adopt_standing_snapshot: bool,
 ) -> Result<(), StepRefusal> {
+    steps
+        .stops
+        .hold("before-snapshot")
+        .map_err(StepRefusal::refused)?;
     let origin: ObjectIdentity = match record.origin_snapshot_guid {
         Some(guid) => {
             let live: ObjectIdentity = steps
@@ -133,11 +147,12 @@ pub(super) fn snapshot_and_inventory(
                 .snapshot_the_checkout(
                     steps.route.pool.as_str(),
                     record.origin_snapshot.as_str(),
-                    the_capture_stood,
+                    the_capture_stood || adopt_standing_snapshot,
                 )
                 .map_err(StepRefusal::refused)?;
             record.origin_snapshot_guid = Some(live.guid);
             record.origin_snapshot_createtxg = Some(live.createtxg);
+            steps.stops.after("snapshot-taken");
             live
         }
     };

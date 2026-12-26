@@ -49,6 +49,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     Steps,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_capture::{
+    fall_back_to_todays_order,
     step_capture_from_the_snapshot,
     step_origin_snapshot_mount,
 };
@@ -142,7 +143,20 @@ pub(crate) fn run_proof_attempts(
             if !capture_now {
                 end_step_with(
                     begin_step("zfsCaptureFromSnapshot"),
-                    step_capture_from_the_snapshot(steps, record),
+                    match step_capture_from_the_snapshot(steps, record) {
+                        Ok(()) => Ok(()),
+                        Err(refusal) => {
+                            // What: a capture refused from the immutable snapshot goes today's way and reads the live checkout.
+                            // Why:  rerunning the same snapshot can only refuse again; the live checkout is where a mended file is.
+                            fall_back_to_todays_order(
+                                steps,
+                                record,
+                                "the capture could not be read from the origin snapshot",
+                                refusal.message.as_str(),
+                                true,
+                            )
+                        }
+                    },
                 )?;
             }
         }
