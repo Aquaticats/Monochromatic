@@ -177,7 +177,9 @@ await writeFile(
 const { writeFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 const target = args.at(-1);
-writeFileSync(target, target.endsWith('.vhdx') ? process.env.MVM_FAKE_VHDX_BYTES : 'raw-bytes');
+const formatIndex = args.indexOf('-O');
+const format = formatIndex === -1 ? '' : args[formatIndex + 1];
+writeFileSync(target, format === 'vhdx' ? process.env.MVM_FAKE_VHDX_BYTES : 'raw-bytes');
 `,
   { mode: 0o755, },
 );
@@ -427,7 +429,7 @@ await describe({
             },
           },);
           expect(first,).toContain(HYPERV_BASE_FOLDER_NAME,);
-          expect(first.startsWith('ubuntu-24.04-amd64',),).toBe(true,);
+          expect(first.includes('/ubuntu-24.04-amd64',),).toBe(true,);
           expect(first.endsWith('.vhdx',),).toBe(true,);
           expect(firstLines.some(function making(line,) {
             return line.startsWith('making the Hyper-V base',);
@@ -475,7 +477,7 @@ await describe({
           ))
             .split('\n',)
             .filter(Boolean,);
-          expect(copied,).toHaveLength(1,);
+          expect(copied, JSON.stringify(copied),).toHaveLength(1,);
         },);
       },
       timeout: 20_000,
@@ -547,7 +549,7 @@ await describe({
           ))
             .split('\n',)
             .filter(Boolean,);
-          expect(copied,).toHaveLength(1,);
+          expect(copied, JSON.stringify(copied),).toHaveLength(1,);
         },);
       },
       timeout: 20_000,
@@ -724,7 +726,7 @@ await describe({
             },
           },);
           expect(path,).not.toBe(oldPath,);
-          expect(await readdir(folder,),).toContain(oldName,);
+          expect(await readdir(folder,), JSON.stringify(await readdir(folder,)),).toContain(oldName,);
           expect(lines.some(function kept(line,) {
             return line.includes('kept the old Hyper-V base',)
               && line.includes(oldName,);
