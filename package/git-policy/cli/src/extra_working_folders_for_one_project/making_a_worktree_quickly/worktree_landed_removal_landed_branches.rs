@@ -42,11 +42,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::{
-    MergeMove,
-    branch_made_at,
-    branch_moved_onto,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::MergeMove;
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::Path;
@@ -87,6 +83,7 @@ pub(crate) fn candidates_landed_by_merge(
     before: &str,
     now: &str,
     landed_branch: &str,
+    lineage: &Lineage<'_>,
 ) -> Result<Vec<Landing>, String> {
     let landed: Vec<Landing> = branches_merged_into(context, cwd, now)?;
     let earlier: HashSet<String> = branches_merged_into(context, cwd, before)?
@@ -99,7 +96,6 @@ pub(crate) fn candidates_landed_by_merge(
     if moved_ref_store(common_dir, environment.as_slice()).is_some() {
         return Ok(Vec::new());
     }
-    let lineage: Lineage<'_> = Lineage::read(context, common_dir);
     // What: `format!` builds the full reference name from the short one.
     // Why:  the listing names branches in full.
     let receiving: String = format!("refs/heads/{landed_branch}");
@@ -117,12 +113,12 @@ pub(crate) fn candidates_landed_by_merge(
         if !lineage.landed(one.reference.as_str(), receiving.as_str()) {
             continue;
         }
-        if !holds_its_own_commits(common_dir, one.reference.as_str(), one.tip.as_str()) {
+        if !holds_its_own_commits(lineage, one.reference.as_str(), one.tip.as_str()) {
             continue;
         }
         if another_branch_took_the_tip(
             landed.as_slice(),
-            common_dir,
+            lineage,
             one.reference.as_str(),
             one.tip.as_str(),
             ThisMerge {
@@ -203,14 +199,14 @@ pub(crate) fn tip_of_branch(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// holdsItsOwnCommits(commonDir, 'refs/heads/task-z', 'dfc6c4e...') // false when its reflog begins at that commit
+/// holdsItsOwnCommits(lineage, 'refs/heads/task-z', 'dfc6c4e...') // false when its reflog begins at that commit
 /// ```
 pub(crate) fn holds_its_own_commits(
-    common_dir: &Path,
+    lineage: &Lineage<'_>,
     reference: &str,
     tip: &str,
 ) -> bool {
-    return branch_made_at(common_dir, reference) != Some(tip.to_owned());
+    return lineage.made_at(reference) != Some(tip.to_owned());
 }
 
 /// What:
@@ -281,11 +277,11 @@ fn names_a_branch(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// anotherBranchTookTheTip(landed, commonDir, 'refs/heads/task-z', 'dfc6c4e...', { branch: 'main', before, now })
+/// anotherBranchTookTheTip(landed, lineage, 'refs/heads/task-z', 'dfc6c4e...', { branch: 'main', before, now })
 /// ```
 pub(crate) fn another_branch_took_the_tip(
     landed: &[Landing],
-    common_dir: &Path,
+    lineage: &Lineage<'_>,
     reference: &str,
     tip: &str,
     this_merge: ThisMerge<'_>,
@@ -302,7 +298,7 @@ pub(crate) fn another_branch_took_the_tip(
                 }),
                 false => None,
             };
-        if branch_moved_onto(common_dir, other.reference.as_str(), tip, merge_move) {
+        if lineage.moved_onto(other.reference.as_str(), tip, merge_move) {
             return true;
         }
     }

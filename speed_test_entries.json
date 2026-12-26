@@ -104,9 +104,6 @@
   "package/claude-code-plugin/verbose-tool-output": {
     "nothing-takes-time": "it holds a WONTFIX note from a withdrawn plugin and no code."
   },
-  "package/claude-cpu-cap/daemon": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/cloudflare-worker/rand": {
     "nothing-takes-time": "its time is R2, Cloudflare and the network's, not code of ours that runs on a machine."
   },
@@ -233,9 +230,6 @@
   "package/function-arity/core": {
     "nothing-takes-time": "it returns a wrapper that forwards one or two positional arguments to the wrapped function and calls it once per invocation, so nothing in it grows with an input."
   },
-  "package/garage-file-sync/linux-client": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/git-executable/core": {
     "covered-by": {
       "package": "package/pi-plugin/guardrail",
@@ -247,9 +241,6 @@
   },
   "package/gradle/switch-library-sites": {
     "test-still-to-be-written": "it is a Gradle settings and init script, not a command: it runs only inside Gradle builds, and its own test downloads a Gradle distribution and builds against local stand-in sites, so no command of it starts to time in a job."
-  },
-  "package/hardware-error/watch": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/hidden-kwin-session/starting-a-program-in-a-test-rust": {
     "nothing-takes-time": "test support: what takes time is KWin and the program it starts, and the test that uses it times those."
@@ -274,9 +265,6 @@
   },
   "package/learning/rust": {
     "nothing-takes-time": "it holds learning notes and HTML pages only, so nothing in it takes time."
-  },
-  "package/linter/kotlin": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
   "package/linter/monochromatic-lint-closure": {
     "nothing-takes-time": "its cost is the compiler's, not its own: the late lint only inspects the closure expressions rustc hands it, and the package README records a median 2.72 s for cargo check against 3.12 s for cargo dylint over the IDE crate."
@@ -422,9 +410,6 @@
       "reason": "its cost is the caller's: the speed test of package/pi-plugin/openference runs through it."
     }
   },
-  "package/pi-shared/subagent-driver": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/pipe/core": {
     "nothing-takes-time": "it applies at most nine named pipeline steps in order, each once, so its own work is bounded and grows with no input."
   },
@@ -469,9 +454,6 @@
       "package": "package/kwin/key-helper",
       "reason": "its cost is the caller's: the speed test of package/kwin/key-helper runs through it."
     }
-  },
-  "package/ssg/aquati.cat": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/starting-and-watching-programs/core-rust": {
     "covered-by": {
@@ -532,9 +514,6 @@
   },
   "package/upstream-fork/pify": {
     "nothing-takes-time": "it returns one proxy around a function or module, and each member read checks the selection rules and each call forwards once to the wrapped function and settles one promise with its callback, so no work of its own grows with an input's size."
-  },
-  "package/wg/cli-quicker": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/windows-firewall/command-app": {
     "test-still-to-be-written": "a command a person waits for on Windows; its speed test is still to be written."

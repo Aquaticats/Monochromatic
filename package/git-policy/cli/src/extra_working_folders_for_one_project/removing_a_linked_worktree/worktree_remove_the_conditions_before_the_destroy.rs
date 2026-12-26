@@ -653,6 +653,7 @@ fn the_git_work_a_destroy_would_strand(
         request.common_dir,
         target,
         registration.admin.as_path(),
+        request.remote_fetch_is_no_reason,
     );
 }
 

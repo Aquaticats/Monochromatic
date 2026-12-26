@@ -72,6 +72,18 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
     locate_hooks,
     path_answer_question,
 };
+/// The lines `doctor` prints about pushes the worktree queued and no service has claimed.
+/// What:
+///     `doctor_queued_push_lines` reads pending push records and the queue's claims without waking a service or changing anything.
+/// Why:
+///     `doctor` reports the same truth as a command's queued-push line,
+/// through the same queue reads and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { doctorQueuedPushLines } from '../pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/service_handoff_queued_push_notices';
+/// ```
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::doctor_queued_push_lines;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::doctor_origin_report;
 /// The box a short report's counted lines are written into while the viewpoint is only read.
@@ -82,6 +94,19 @@ use super::what_a_short_report_counts::{
     the_fsmonitor_line_to_print,
     the_shims_to_explain,
 };
+/// Import what `doctor` says about an unfinished ZFS add that stays.
+/// What:
+///  `doctor_unfinished_adds_report` reads the record folder of a repository and answers one line for each such add.
+/// Why:
+///  A command about another worktree names it in one short line and sends a person to `doctor` for the reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { doctorUnfinishedAddsReport } from './unfinished_add_doctor_report';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::doctor_unfinished_adds_report;
+/// What `doctor` says of the copies adds set aside.
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::doctor_set_aside_clones_report;
 use std::path::{
     Path,
     PathBuf,
@@ -132,6 +157,7 @@ pub fn doctor_action(
         filesystem: &no_filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
     return match run_on_runtime(read_for_doctor(context, cwd)) {
@@ -213,6 +239,9 @@ pub(crate) struct TheDoctorsSections<'a> {
     /// The owed index records the selected Git directory holds,
     /// which this report names and leaves as they are.
     pub owed_index_records: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    /// The failed work records that failed lately,
+    /// summarized one line per kind and left where they are.
+    pub failed_work: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
     /// The registered worktrees outside the repository's place,
     /// which this report names and never moves.
     pub worktree_place: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
@@ -301,6 +330,22 @@ pub(crate) fn no_owed_index_records_section(_viewpoint: &CheckoutViewpoint<'_>) 
 }
 
 /// What:
+///  A failed-work section that is always empty,
+///  for every caller that judges the report without reading the work queue's failed records.
+/// Why:
+///   A control compares exact output,
+///  and its fixtures hold no failed record,
+///  so the caller names this function where it wants none of those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noFailedWorkSection = (_viewpoint: CheckoutViewpoint) => '';
+/// ```
+pub(crate) fn no_failed_work_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
 ///  A worktree-place section that is always empty,
 ///  for every caller that judges the report without reading registered worktrees.
 /// Why:
@@ -347,6 +392,7 @@ pub async fn doctor_action_with_section(
         filesystem: filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
     return match read_for_doctor(context, cwd).await {
@@ -490,14 +536,25 @@ impl DoctorRead {
             counted,
         };
         let fsmonitor_said: String = the_fsmonitor_line_to_print(fsmonitor, counted);
-        // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
+        // What:     the notes about the configuration, the fsmonitor line, the owed index records and the queued pushes this Git directory holds.
         // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
         //           worktree's is named here and settled by no command, so this report is where a person learns it stands.
+        let queued_pushes: String = doctor_queued_push_lines(
+            location.git_directory.as_path(),
+            std::time::SystemTime::now(),
+        )
+        .into_iter()
+        .map(|line| {
+            return format!("git monochromatic-git-policy-cli doctor: queued push: {line}\n");
+        })
+        .collect();
         let notes: String = format!(
-            "{}{}{}",
+            "{}{}{}{}{}",
             render_notes(&findings),
             fsmonitor_said,
-            (sections.owed_index_records)(&viewpoint)
+            (sections.owed_index_records)(&viewpoint),
+            (sections.failed_work)(&viewpoint),
+            queued_pushes
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
         // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
@@ -508,11 +565,16 @@ impl DoctorRead {
         // What:     the filesystem section, then the route's section, in the order a person reads them.
         // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
         let section: String = format!(
-            "{}{}{}{}",
+            "{}{}{}{}{}{}",
             (sections.filesystem)(&viewpoint),
             (sections.worktree_place)(&viewpoint),
             (sections.route)(&viewpoint),
-            doctor_origin_report(location.common_directory.as_path())
+            doctor_origin_report(location.common_directory.as_path()),
+            // An unfinished add the commit service could not settle, with the whole reason: the other commands name it
+            //  in one short line at most.
+            doctor_unfinished_adds_report(location.common_directory.as_path()),
+            // The copies adds set aside: what keeps one, and how to read and remove it.
+            doctor_set_aside_clones_report(location.common_directory.as_path())
         );
         if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
             // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.

@@ -168,9 +168,30 @@ fn changed_since_it_was_made(path: &[u8]) -> String {
 }
 
 /// What:
+///  Whether every entry of the copy may be read to show it untouched.
+///  An `enum` is one of several shapes,
+///  like a TypeScript union.
+/// Why:
+///  Reading every entry of a large checkout takes many minutes,
+///  so it is done only where no person waits for the answer (issue 7310).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EveryEntry = 'may-be-read' | 'is-not-read-while-somebody-waits';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum EveryEntry {
+    /// The walk of every change time answers where the pool cannot.
+    MayBeRead,
+    /// Where the pool cannot answer,
+    /// the copy is not shown untouched and the commit service looks through it later.
+    IsNotReadWhileSomebodyWaits,
+}
+
+/// What:
 ///  Show a mounted copy that counts more written space than when it was made untouched:
 ///  by the pool's list of rewritten objects,
-///  and by the walk of every change time where the pool cannot answer.
+///  and by the walk of every change time where the pool cannot answer and the walk is allowed.
 /// Why:
 ///  ZFS raises the count on its own too.
 ///
@@ -179,6 +200,7 @@ fn changed_since_it_was_made(path: &[u8]) -> String {
 pub(super) fn show_the_mounted_copy_untouched(
     place: TheProofPlace<'_>,
     record: &BindingRecord,
+    every_entry: EveryEntry,
 ) -> Result<Shown, String> {
     let since: ChangeTime = the_time_a_change_counts_from(place, record)?;
     return match ask_the_pool(record, since, "zfsProofObjectsAskedMounted") {
@@ -192,9 +214,16 @@ pub(super) fn show_the_mounted_copy_untouched(
         }) => Err(changed_since_it_was_made(path.as_slice())),
         Err(reason) => {
             note("zfsProofObjectsUnavailable", reason.as_str());
-            Ok(Shown::Walk(no_entry_changed_since_it_was_made(
-                place, record,
-            )?))
+            // `match` takes the two variants apart.
+            match every_entry {
+                EveryEntry::MayBeRead => Ok(Shown::Walk(no_entry_changed_since_it_was_made(
+                    place, record,
+                )?)),
+                // `format!` builds a new owned text with the reason in it.
+                EveryEntry::IsNotReadWhileSomebodyWaits => Err(format!(
+                    "the pool cannot say which objects of the copy changed ({reason}), and every entry is not read while you wait"
+                )),
+            }
         }
     };
 }

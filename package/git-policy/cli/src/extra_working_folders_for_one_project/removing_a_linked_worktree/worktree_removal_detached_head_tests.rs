@@ -166,6 +166,7 @@ fn a_commit_only_a_reftable_detached_head_names_keeps_the_worktree() {
         fixture.common.as_path(),
         fixture.worktree.as_path(),
         fixture.admin().as_path(),
+        false,
     );
     let why: String = said.expect("a commit only this worktree's own state names keeps it");
     assert!(
@@ -222,6 +223,7 @@ fn a_worktree_of_a_reftable_repository_on_a_branch_lets_the_removal_go() {
         fixture.common.as_path(),
         fixture.worktree.as_path(),
         fixture.admin().as_path(),
+        false,
     );
     assert_eq!(said, None, "an ordinary worktree of that backend may go");
 }

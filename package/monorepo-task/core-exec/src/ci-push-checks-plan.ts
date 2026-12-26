@@ -345,7 +345,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         : await planner.value
           .decision();
       /**
-       The carry token the quick job writes for this check.
+       The carry token the plan job writes for this check.
        */
       const carry = carryTokenOf({
         check,
@@ -380,7 +380,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       evidence,
     },);
     /**
-     The carry token the quick job writes for this check.
+     The carry token the plan job writes for this check.
      */
     const carry = carryTokenOf({
       check,

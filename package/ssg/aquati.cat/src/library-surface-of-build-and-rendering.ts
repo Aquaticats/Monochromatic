@@ -20,6 +20,23 @@ export {
 } from './build/compress-lib.ts';
 
 /**
+ Page writes and the page writer, for timing page generation over made-up posts.
+
+ @internal
+ */
+export {
+  pageWritesOf,
+  type PageWrite,
+} from './build/page-writes.ts';
+
+/**
+ Page generation from posts and rendered HTML, for its suite.
+
+ @internal
+ */
+export { generatePages, } from './build/pages.ts';
+
+/**
  Web app manifest the favicon generator writes.
 
  @internal

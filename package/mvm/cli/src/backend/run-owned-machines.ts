@@ -24,6 +24,7 @@ import type {
 } from './types.ts';
 import {
   printBackgroundMessages,
+  scriptOfThisProgramsWorkers,
   startDetachedProcess,
   writeBackgroundMessage,
 } from './background-process.ts';
@@ -310,10 +311,10 @@ export async function sweepEndedRunMachines({
   if (running)
     return;
   /**
-   Entry script of this running command, which the detached worker runs again.
+   Script of this program, which the detached worker runs again, when it answers a worker's words.
    */
-  const [, entry,] = process.argv;
-  if (entry === undefined)
+  const entry = scriptOfThisProgramsWorkers();
+  if (entry === '')
     return;
   startDetachedProcess({
     args: [

@@ -46,6 +46,7 @@ fn registry_order_and_names_are_stable() {
             "mono/catalog-specifiers",
             "security/forbidden-strings",
             "forced-push",
+            "shallow-fetch",
         ]
     );
 }
@@ -62,7 +63,7 @@ fn registry_order_and_names_are_stable() {
 #[test]
 fn every_identity_resolves_to_its_declared_row() {
     // (identity, name, TypeScript defaultSeverity, warnSafe, accepts options, off unless listed)
-    let expected: [(PolicyId, &str, Severity, bool, bool, bool); 14] = [
+    let expected: &[(PolicyId, &str, Severity, bool, bool, bool)] = &[
         (
             PolicyId::RequireRoot,
             "require-root",
@@ -175,13 +176,23 @@ fn every_identity_resolves_to_its_declared_row() {
             false,
             true,
         ),
+        (
+            PolicyId::ShallowFetch,
+            "shallow-fetch",
+            Severity::Error,
+            false,
+            false,
+            false,
+        ),
     ];
     assert_eq!(
         expected.len(),
         POLICY_REGISTRY.len(),
         "every registry row is pinned"
     );
-    for (id, name, default_severity, warn_safe, accepts_options, off_unless_listed) in expected {
+    for (id, name, default_severity, warn_safe, accepts_options, off_unless_listed) in
+        expected.iter().copied()
+    {
         let descriptor = policy_descriptor(id);
         assert_eq!(descriptor.id, id);
         assert_eq!(descriptor.name, name);

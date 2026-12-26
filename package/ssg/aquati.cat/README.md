@@ -47,6 +47,21 @@ Run one with `pants --no-pantsd export-codegen <target>`.
 `build.postprocess` and `build.search` expect a prior `pants --no-pantsd export-codegen //package/ssg/aquati.cat:build.site`;
 `build` runs the full pipeline.
 
+## Speed tests
+
+`src/build/how-fast-the-site-build-answers-an-empty-site.unit.test.ts`
+runs `src/build.ts` in a disposable empty repository with the favicon targets present
+and bounds its processor time against an empty Node program writing the same lines.
+`src/build/time-to-turn-made-up-articles-into-pages-grows-with-their-content.unit.test.ts`
+checks that each doubling stays within three times the base time
+for page writes over many articles,
+tag grouping over many articles,
+loading a folder of made-up article files,
+rendering one long article,
+highlighting one long code block,
+and writing a feed of many entries.
+Made-up article files live in a disposable fixture under the package's `.cache`.
+
 ## What a publish tests before it releases
 
 Unapproved and non-final.

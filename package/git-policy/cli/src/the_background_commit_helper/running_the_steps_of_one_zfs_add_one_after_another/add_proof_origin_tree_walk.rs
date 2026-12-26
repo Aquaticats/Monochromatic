@@ -24,6 +24,17 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+/// Import the question whether a removal asked this thread to let go.
+/// What:
+///  `give_way_if_asked` answers a refusal when it did.
+/// Why:
+///  A walk of a whole checkout is where a try spends its time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { giveWayIfAsked } from './unfinished_add_attempt_record';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -85,6 +96,8 @@ pub(super) fn entries_of(root: &Path) -> Result<BTreeMap<Vec<u8>, TreeEntry>, St
     let mut entries: BTreeMap<Vec<u8>, TreeEntry> = BTreeMap::new();
     let mut encoded: Vec<u8> = Vec::new();
     while let Some((mut relative, expected)) = pending.pop() {
+        // `?` returns at once when a removal asked this thread's try to let go.
+        give_way_if_asked()?;
         let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
         let folder = match chain.directory(&components) {
             Ok(found) => found,

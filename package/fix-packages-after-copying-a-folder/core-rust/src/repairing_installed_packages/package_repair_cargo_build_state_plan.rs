@@ -132,17 +132,12 @@ pub fn plan_build_state(
                 "the source has no such workspace, so no state was carried",
             ));
         }
-        return if facts.destination_build_exists {
-            BuildStatePlan::MovedAside {
+        if facts.destination_build_exists {
+            return BuildStatePlan::MovedAside {
                 to: destination.build_directory.clone(),
-            }
-        } else {
-            BuildStatePlan::Nothing(String::from(
-                "the build directory is inside the worktree and was not carried",
-            ))
-        };
-    }
-    if facts.destination_build_exists {
+            };
+        }
+    } else if facts.destination_build_exists {
         return BuildStatePlan::Nothing(String::from(
             "the worktree's build directory already holds state of its own",
         ));

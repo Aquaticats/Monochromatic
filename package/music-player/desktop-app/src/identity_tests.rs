@@ -67,3 +67,114 @@ fn the_name_given_to_the_desktop_follows_the_flatpak_id_where_there_is_one() {
     assert_eq!(app_id_given(None), APP_ID);
     assert_eq!(app_id_given(Some("")), APP_ID);
 }
+
+// What:     `fn windows_setup_define(script: &str, name: &str) -> Option<String>` reads a
+//           `#define NAME "value"` line from a setup script.
+//           `Option<String>` is an owned text or nothing, the sibling of a `Result` with an error.
+// Why:      The Inno Setup script cannot import Rust constants, so this test compares its defines
+//           with the values the program and installer share.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function windowsSetupDefine(script: string, name: string): string | undefined {
+//   const prefix = `#define ${name} "`;
+//   const line = script.split("\n").find((candidate) => candidate.startsWith(prefix));
+//   return line?.slice(prefix.length, line.indexOf('"', prefix.length));
+// }
+// ```
+fn windows_setup_define(script: &str, name: &str) -> Option<String> {
+    // What:     `format!("#define {name} \"")` builds the line prefix with an opening quote.
+    // Why:      Only a define line with a quoted value carries the text the installer reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefix = `#define ${name} "`;
+    // ```
+    let prefix = format!("#define {name} \"");
+    // What:     `script.lines().find(|line| line.starts_with(&prefix))` finds the first matching
+    //           line; `&prefix` borrows the owned text for the comparison.
+    // Why:      The script gives each define once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = script.split("\n").find((candidate) => candidate.startsWith(prefix));
+    // ```
+    // What:     The trailing `?` leans on `Option`'s early return: when the find answered `None`,
+    //           the function returns `None` at once; when it answered `Some(line)`, `line` is bound.
+    // Why:      A script without that define must make the test see `None`, not panic.
+    // Gotcha:   `?` here is on `Option`, not `Result`, and only works because the function returns
+    //           `Option<String>`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = script.split("\n").find((candidate) => candidate.startsWith(prefix));
+    // if (found === undefined) return undefined;
+    // const line = found;
+    // ```
+    let line = script
+        .lines()
+        .find(|line| return line.starts_with(&prefix))?;
+    // What:     `line.strip_prefix(&prefix)` removes the prefix, then `.find('"')` finds the closing
+    //           quote; both `?` return `None` if absent.
+    // Why:      What lies between the quotes is the value the compiler sees.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rest = line.slice(prefix.length);
+    // const end = rest.indexOf('"');
+    // return end === -1 ? undefined : rest.slice(0, end);
+    // ```
+    let rest = line.strip_prefix(&prefix)?;
+    let end = rest.find('"')?;
+    // What:     `return Some(rest[..end].to_owned())` wraps the value as a present `Option`;
+    //           `rest[..end]` is a string slice by byte range, and `.to_owned()` copies that borrowed
+    //           slice into an owned `String` that outlives `script`.
+    // Why:      The caller compares the text, and an owned `String` is easy to compare with `as_deref`.
+    // Gotcha:   `.to_owned()` on `&str` allocates; the sibling `.clone()` would copy a `&str` too, but
+    //           `to_owned()` states the type change to owned text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return rest.slice(0, end);
+    // ```
+    return Some(rest[..end].to_owned());
+}
+
+// What:     `#[test]` marks a function the test runner calls.
+// Why:      The Windows setup script cannot import Rust constants, so this guard fails when the
+//           name or mutex name in the script differs from the program's own values.
+// In TS you'd write (pseudocode): test('the Windows setup script matches the player', () => { ... });
+#[test]
+fn windows_setup_script_matches_the_players_name_and_mutex() {
+    // What:     `include_str!("../windows/music-player.iss")` inlines the setup script at compile time.
+    // Why:      The test reads the committed script beside the player.
+    let script = include_str!("../windows/music-player.iss");
+    // What:     `assert_eq!(...)` compares the script's AppName define with `APP_NAME`.
+    // Why:      A rename of the name in one place must make the test fail.
+    assert_eq!(
+        windows_setup_define(script, "AppName").as_deref(),
+        Some(APP_NAME),
+        "windows/music-player.iss AppName must equal APP_NAME"
+    );
+    // What:     `assert_eq!` compares the script's AppMutexName with `WINDOWS_SETUP_MUTEX`.
+    // Why:      Setup and removal look for the exact name the running player holds.
+    assert_eq!(
+        windows_setup_define(script, "AppMutexName").as_deref(),
+        Some(WINDOWS_SETUP_MUTEX),
+        "windows/music-player.iss AppMutexName must equal WINDOWS_SETUP_MUTEX"
+    );
+    // What:     `script.contains(...)` checks that AppMutex uses the define and the open command is plain.
+    // Why:      The setup must check the player's mutex, and opening a song must carry no extra flag.
+    assert!(
+        script.contains("AppMutex={#AppMutexName}"),
+        "windows/music-player.iss must set AppMutex to the player's mutex name"
+    );
+    assert!(
+        script.contains("\"\"{app}\\{#AppExeName}\"\" \"\"%1\"\"\""),
+        "windows/music-player.iss must use the plain open command with \"%1\""
+    );
+    assert!(
+        !script.contains("--start-playing"),
+        "windows/music-player.iss must not pass --start-playing in the open command"
+    );
+}

@@ -33,6 +33,7 @@ fn intent(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
 }
@@ -243,6 +244,7 @@ fn a_capture_round_trips() {
     let original: MergeIntent = MergeIntent {
         carried: Some(capture.clone()),
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
         ..intent(None, Some("refs/heads/main"))
     };
@@ -255,6 +257,23 @@ fn a_capture_round_trips() {
 }
 
 /// What:
+/// A record that is gone is never written again.
+#[test]
+fn a_gone_record_is_not_written_again() {
+    let root: PathBuf = fixture("merge-intent-gone");
+    let git_dir: PathBuf = root.join("git-dir");
+    std::fs::create_dir_all(git_dir.as_path()).expect("the git directory");
+    let gone: MergeIntent = intent(None, Some("refs/heads/main"));
+    let error: std::io::Error =
+        replace_merge_intent(git_dir.as_path(), &gone).expect_err("writing a gone record fails");
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(
+        !intent_path(git_dir.as_path(), gone.owner.transaction_id.as_str()).exists(),
+        "the gone record is not written back"
+    );
+    remove(root.as_path());
+}
+
 ///  A record whose capture is damaged is refused,
 ///  rather than read as a merge with nothing carried.
 /// Why:
@@ -278,6 +297,7 @@ fn a_damaged_capture_is_refused() {
     let text: String = encode_merge_intent(&MergeIntent {
         carried: Some(capture),
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
         ..intent(None, Some("refs/heads/main"))
     });
@@ -307,6 +327,7 @@ fn a_parked_merges_conflict_paths_round_trip() {
     use std::os::unix::ffi::OsStrExt;
     let original: MergeIntent = MergeIntent {
         typed_ref: Some(String::from("refs/heads/feature")),
+        saved_behind_index_lock: false,
         side_ref: Some(String::from("refs/cli-git/kept/7")),
         conflict_paths: Some(vec![
             b"f.txt".to_vec(),

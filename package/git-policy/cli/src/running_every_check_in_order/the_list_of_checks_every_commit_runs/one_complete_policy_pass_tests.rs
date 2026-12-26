@@ -174,6 +174,7 @@ fn the_registry_splits_into_two_stages() {
             PolicyId::BranchWorktreeOnly,
             PolicyId::AddExplicit,
             PolicyId::FinalNewline,
+            PolicyId::ShallowFetch,
         ]
     );
     assert_eq!(
