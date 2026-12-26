@@ -696,13 +696,13 @@ fn a_slow_next_song_follows_without_a_gap() {
     controller.audio.set_producer(Some(producer));
     controller.set_playing(true);
     let mut heard: Vec<f32> = Vec::new();
-    let end = Instant::now() + Duration::from_secs(5);
+    let fill_end = Instant::now() + Duration::from_secs(5);
     while !controller.waiting_for_next {
         controller.pump_audio();
         let mut taken = [0.0_f32; 1_000];
         let given = consumer.pop_slice(&mut taken);
         heard.extend_from_slice(&taken[..given]);
-        assert!(Instant::now() < end, "the first song reaches its end");
+        assert!(Instant::now() < fill_end, "the first song reaches its end");
     }
     let queued = controller.ring_queued_frames();
     assert!(
@@ -712,22 +712,25 @@ fn a_slow_next_song_follows_without_a_gap() {
     assert!(!controller.clock.is_draining(), "the ring is not drained");
     std::thread::sleep(Duration::from_millis(300));
     hung.release();
-    let end = Instant::now() + Duration::from_secs(5);
+    let stage_end = Instant::now() + Duration::from_secs(5);
     while !controller.audio.has_staged() {
         controller.pump_audio();
         let mut taken = [0.0_f32; 1_000];
         let given = consumer.pop_slice(&mut taken);
         heard.extend_from_slice(&taken[..given]);
-        assert!(Instant::now() < end, "the next song is staged");
+        assert!(Instant::now() < stage_end, "the next song is staged");
     }
     assert!(!controller.clock.is_draining());
-    let end = Instant::now() + Duration::from_secs(5);
+    let heard_end = Instant::now() + Duration::from_secs(5);
     while heard.len() < 24_000 {
         controller.pump_audio();
         let mut taken = [0.0_f32; 1_000];
         let given = consumer.pop_slice(&mut taken);
         heard.extend_from_slice(&taken[..given]);
-        assert!(Instant::now() < end, "all sound of both songs is heard");
+        assert!(
+            Instant::now() < heard_end,
+            "all sound of both songs is heard"
+        );
     }
     assert!(
         heard.iter().all(|sample| return *sample != 0.0),
