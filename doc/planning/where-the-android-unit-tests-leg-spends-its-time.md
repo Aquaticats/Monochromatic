@@ -11,7 +11,7 @@ the app's build files belong to the player's session.
 
 - Four test processes on 4 processors in place of two,
   each with a heap of 1 GiB in place of 3,
-  on `main` since 2026-12-26T17:52-05:00 (62e9db94c76).
+  on `main` since 2026-12-26T16:52-05:00 (6a23036b6da).
   The player's session measured the test task in turns on one rented machine of 4 processors and 16 GB:
   435.5 and 430.2 s before,
   343.8 and 344.4 s after,
