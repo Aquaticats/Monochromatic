@@ -12,7 +12,10 @@
 
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
-import { testTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
+import {
+  lintAndInspectTaskNamesOf,
+  testTaskNamesOf,
+} from './ci-push-checks-test-tasks.ts';
 import { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
 import {
   isListedTestTask,
@@ -230,16 +233,22 @@ export async function checkTestTasks({
     ];
   },),);
   /**
-   Every test task of the tree.
+   Every task of the tree the check accounts for: test tasks, lint tasks and inspections.
    */
   const tasks = [...buildTexts,].flatMap(function testTasksOfFile([folder, text,]: readonly [
     string,
     string,
   ],): readonly string[] {
-    return testTaskNamesOf({ targets: targetsIn(text,), },)
-      .map(function addressOfName(name: string,): string {
-        return `//${folder}:${name}`;
-      },);
+    /**
+     The file's targets.
+     */
+    const targets = targetsIn(text,);
+    return [
+      ...testTaskNamesOf({ targets, },),
+      ...lintAndInspectTaskNamesOf({ targets, },),
+    ].map(function addressOfName(name: string,): string {
+      return `//${folder}:${name}`;
+    },);
   },)
     .toSorted(function byAddress(
       left: string,
