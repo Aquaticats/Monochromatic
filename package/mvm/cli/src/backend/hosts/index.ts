@@ -76,6 +76,12 @@ export {
   parseWindowsMemory,
 } from './host-memory.ts';
 export {
+  makerProcessPath,
+  parseMakerProcess,
+  readMakerProcess,
+  type MakerProcess,
+} from './host-maker-process.ts';
+export {
   markHostNoteReady,
   parseHostNotes,
   readHostNotes,

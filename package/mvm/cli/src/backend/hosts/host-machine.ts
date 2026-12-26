@@ -133,11 +133,11 @@ export type HostEndOutcome = HostEndOutcomeGone | HostEndOutcomeLeft;
 /**
  Ends what a note's identity names on the host. The note carries the attempt
  identifier, the folder mvm chose for the attempt, and once ready the machine's
- own identifier, so nothing is ever ended by its name alone. The maker's script
- on the host writes its own process number and start time into the attempt's
- folder as its first act; ending the SSH connection does not end that process,
- so the backend reads those from the folder, ends the process or waits until it
- is gone, and only then looks; one look that finds nothing is no proof.
+ own identifier, so nothing is ever ended by its name alone. Ending the SSH
+ connection does not end the maker, so the backend reads the maker's process
+ number and start time from the attempt folder, ends that process on the host or
+ waits until it is gone, and only then looks; one look that finds nothing is no
+ proof.
 
  @param args - host alias, operating system and note whose identity is ended
 

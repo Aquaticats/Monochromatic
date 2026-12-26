@@ -82,10 +82,12 @@ where only one host offers the backend,
 A host that does not answer names that host within a bounded moment and lets the other places list.
 `list` names only machines whose note stands in `mvm`'s own folder on the host,
 with the computer that wrote the note;
-a note carries the attempt identifier and the folder mvm chose for the attempt,
-where the maker's script writes its own process number and start time as its
-first act,
-so clean-up first ends that process or waits until it is gone and only then looks;
+a note carries the attempt identifier and the folder mvm chose for the attempt;
+the maker's script on the host writes its own process number and start time into
+that folder as its first act,
+so clean-up reads them there,
+ends that process or waits until it is gone,
+and only then looks;
 a note stays for the machine's whole life,
 `making` before the maker returns and `ready` once it carries the machine's own identifier,
 and goes only after a backend proves nothing of that identity remains.

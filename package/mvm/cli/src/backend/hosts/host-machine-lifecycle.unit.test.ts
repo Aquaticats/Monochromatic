@@ -30,7 +30,9 @@ import {
   HOSTS_FILE_ENV,
   hostBackend,
   hostHoldPath,
+  makerProcessPath,
   parseHostNotes,
+  readMakerProcess,
   readHostNotes,
   releaseHostHold,
   type HostNote,
@@ -394,6 +396,22 @@ await describe({
           expect(rows.map(function displayed(row,) {
             return row.state;
           },),).toEqual(['ended', 'ended',],);
+        },);
+      },
+    },),
+    it({
+      name: 'reads the maker process record from the attempt folder and answers none when absent',
+      fn: async () => {
+        const { root, state, } = await machineWorld();
+        const folder = join(root, 'mac-1-attempt',);
+        await withEnv(envOf({ alias: 'mac-host', root, state, },), async () => {
+          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toBeUndefined();
+          await mkdir(folder, { recursive: true, },);
+          await writeFile(makerProcessPath(folder,), '4242\tThu Dec 25 21:00:00 2026\n',);
+          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toEqual({
+            pid: 4_242,
+            startedAt: 'Thu Dec 25 21:00:00 2026',
+          },);
         },);
       },
     },),
