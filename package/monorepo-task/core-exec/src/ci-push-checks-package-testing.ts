@@ -67,7 +67,6 @@ export {
   packageTestsShardFoldersOf,
   packageTestsShardMatrixOf,
   packageTestsShardWorksOf,
-  testedPackageMillisecondsOf,
 } from './ci-push-checks-package-tests-shards.ts';
 export {
   PACKAGE_PART_TARGET_MILLISECONDS,
@@ -80,15 +79,23 @@ export {
   averageFileMillisecondsOf,
   fileMillisecondsOf,
   packageMeasuredMillisecondsOf,
+  testedPackageMillisecondsOf,
+  TYPE_CHECK_MILLISECONDS,
+  unknownFileMillisecondsOf,
+} from './ci-push-checks-package-test-file-times.ts';
+export {
   packageTestPartitionOf,
   packageTestWorkPartOf,
   packageTestWorksOf,
   packageTestWorksOfSelection,
-  TYPE_CHECK_MILLISECONDS,
   unitTestFilesOfPackage,
   workKeyOf,
   type PackageTestWork,
 } from './ci-push-checks-package-test-parts-of-packages.ts';
+export {
+  PACKAGE_TESTS_RUNNER_PROCESSORS,
+  unitTestFilesAtATime,
+} from './root-unit-test-discovery-workers.ts';
 export {
   fileTimesFromJobLog,
   fileTimeTextOfLine,
