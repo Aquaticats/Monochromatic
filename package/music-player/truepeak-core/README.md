@@ -90,18 +90,34 @@ so its early entries describe earlier stages.
 True peak (also called inter-sample peak) is the highest level the analog waveform
 reaches after a converter reconstructs it between the stored samples.
 It can sit above the largest stored sample.
-The meter estimates it by oversampling each channel about four times with a Catmull-Rom cubic at one quarter,
-one half,
-and three quarters between samples,
+The meter estimates it by oversampling each channel with a polyphase Kaiser-windowed sinc filter,
+52 taps per phase and 8 phases,
 and tracks the largest magnitude.
 The same meter drives both full scans and window probes,
 which is what makes their peaks comparable.
-It is an estimate:
-for a 997 Hz tone clipped to a square it gives +1.14 dBTP where ffmpeg's `ebur128` reads +3.0,
-so such a track is turned down by about 1.9 dB too little
-(measured on invented tones on 2026-12-23;
-no music was found where it matters,
-and none was searched).
+The filter runs at every sample rate because the meter takes no sample rate;
+8 phases are more than the 2x the recommendation calls for at 96 kHz.
+On 884 songs measured on 2026-12-25 (every fifth of the library;
+numbers only),
+the old Catmull-Rom meter read below ffmpeg's `ebur128` true peak by median 0.05 dB,
+p90 0.73,
+p99 2.58,
+highest 3.83,
+and 71 of 884 songs still went over 0 dBTP after turning down to -1 dBTP
+(67 of 330 FLAC,
+1 of 510 Opus,
+3 of 30 M4A,
+highest 2.83 dB).
+With the new meter the absolute difference to `ebur128` is median 0.03 dB,
+p90 0.10,
+p99 0.29,
+highest 1.16,
+and no song goes over 0 dBTP after turning down to -1 dBTP.
+For a 997 Hz tone clipped to a square the new meter reads 2.23 dBTP where `ebur128` reads 2.1.
+Against a 32-times windowed-sinc reference over invented signals the error is median 0.026 dB,
+p99 0.184 dB,
+worst 0.184 dB,
+where the old cubic reached 5.9 dB and the ITU-R BS.1770-5 Annex 2 four-phase 48-tap filter reached 1.94 dB.
 
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,
