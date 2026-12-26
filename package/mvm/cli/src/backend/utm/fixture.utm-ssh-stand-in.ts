@@ -131,18 +131,22 @@ process.exit(0)
   await writeFile(
     join(bin, 'utmctl',),
     utmctl,
+    { mode: 0o755, },
   );
   await writeFile(
     join(bin, 'open',),
     '#!/bin/sh\nexit 0\n',
+    { mode: 0o755, },
   );
   await writeFile(
     join(bin, 'plutil',),
     '#!/bin/sh\nexit 0\n',
+    { mode: 0o755, },
   );
   await writeFile(
     join(bin, 'hdiutil',),
     '#!/bin/sh\nexit 0\n',
+    { mode: 0o755, },
   );
   // launchctl logs each invocation and exits 0.
   await writeFile(
@@ -152,11 +156,13 @@ const fs = require('node:fs')
 const path = require('node:path')
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'launchctl-calls.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n')
 `,
+    { mode: 0o755, },
   );
   // ps prints nothing, so a recorded maker process reads as gone.
   await writeFile(
     join(bin, 'ps',),
     '#!/bin/sh\nexit 0\n',
+    { mode: 0o755, },
   );
   return bin;
 }
