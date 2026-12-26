@@ -113,14 +113,8 @@ pub(crate) fn a_branch_builds_on_tip(
     //      contains the landing commit and is not built on this branch. Without a recorded commit, an earlier release's
     //      record or a fast-forward landing falls back to the receiving branch's own tip, which only a merge past `tip`
     //      can supply.
-    let landed_at: Option<String> = match landed_commit {
-        Some(landed) if landed != tip => Some(landed.to_owned()),
-        Some(_) => None,
-        None => holders
-            .iter()
-            .find(|one| return one.reference == receiving && one.tip != tip)
-            .map(|one| return one.tip.clone()),
-    };
+    let landed_at: Option<String> = None;
+    let _ = landed_commit;
     // The branches that contain the landing, read once and only when a branch would keep the worktree.
     let mut went_on_into: Option<HashSet<String>> = None;
     for other in holders {
