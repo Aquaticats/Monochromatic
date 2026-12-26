@@ -37,6 +37,11 @@ export { diskWeightArguments } from '../../../container-limit/core/src/index.ts'
 export const hostShare = 0.9;
 
 /**
+ Share of the host a container may use when the machine runs nothing else, such as a CI runner.
+ */
+export const dedicatedHostShare = 1;
+
+/**
  Smallest memory in GiB that the toolchain image and a cargo build work in.
  */
 export const minimumMemoryGiB = 2;
@@ -154,6 +159,19 @@ export function currentHost(): Host {
 }
 
 /**
+ Whether the environment is a machine that runs nothing else, where a shared desktop's share is wrong.
+ 
+ @param environment - The caller's variables.
+ 
+ @returns Whether the whole host may be used.
+ 
+ @internal
+ */
+export function dedicatedHost(environment: Readonly<Record<string, string | undefined>>): boolean {
+  return (environment.GITHUB_ACTIONS === 'true') || (environment.CI === 'true');
+}
+
+/**
  CPU count and memory size that are {@link hostShare} of a host, rounded down.
  
  
@@ -161,17 +179,19 @@ export function currentHost(): Host {
  
  @param host - Maximum CPU count and memory of the machine.
  
+ @param share - Share of the host the machine may use, {@link hostShare} by default.
+ 
  @internal
  */
-export function hostBound(host: Host): HostBound {
+export function hostBound(host: Host, share: number = hostShare): HostBound {
   return {
     cpus: Math.max(
       1,
-      Math.floor(hostShare * host.cpus)
+      Math.floor(share * host.cpus)
     ),
     memoryGiB: Math.max(
       minimumMemoryGiB,
-      Math.floor((hostShare * host.memoryBytes) / (2
+      Math.floor((share * host.memoryBytes) / (2
         ** VALUE_30))
     ),
   };
@@ -280,7 +300,7 @@ export function containerBounds(
   /**
    The share value.
    */
-  const share = hostBound(host);
+  const share = hostBound(host, dedicatedHost(environment) ? dedicatedHostShare : hostShare);
   /**
    The cpus value.
    */

@@ -46,6 +46,10 @@ import {
  */
 export const CARGO_INSTALL_TOOLS: ReadonlyMap<string, string> = new Map([
   [
+    'cargo-about',
+    'cargo-about',
+  ],
+  [
     'nextest',
     'cargo-nextest',
   ],
