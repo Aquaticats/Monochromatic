@@ -114,20 +114,6 @@ PlasmoidItem {
     // Counts startup retry ticks so polling stops once the panel finishes loading.
     property int retryCount: 0
 
-    // What:     `Plasmoid.status: PlasmaCore.Types.HiddenStatus` sets an
-    //           attached property on the host `Plasma::Applet`. In Plasma 6.8's
-    //           `org.kde.panel`, `AppletContainer.visible` checks
-    //           `status !== HiddenStatus || editMode`.
-    // Why:      Makes this helper occupy 0px width and 0px column spacing in
-    //           normal use while automatically appearing in Panel Edit Mode so
-    //           it can be selected or removed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // this.plasmoid.status = PlasmaCore.Types.HiddenStatus;
-    // ```
-    Plasmoid.status: PlasmaCore.Types.HiddenStatus
-
     // Render the tiny icon representation (never an expanded popup) when shown in Edit Mode.
     preferredRepresentation: compactRepresentation
 
@@ -147,6 +133,19 @@ PlasmoidItem {
         source: "view-grid-symbolic"
         implicitWidth: Kirigami.Units.iconSizes.small
         implicitHeight: Kirigami.Units.iconSizes.small
+    }
+
+    // What:     `Binding { target: Plasmoid; property: "status"; ... }` sets the
+    //           host `Plasma::Applet` status. In Plasma 6.8's `org.kde.panel`,
+    //           `AppletContainer.visible` checks
+    //           `status !== HiddenStatus || editMode`.
+    // Why:      Makes this helper occupy 0px width and 0px column spacing in
+    //           normal use while automatically appearing in Panel Edit Mode so
+    //           it can be selected or removed.
+    Binding {
+        target: Plasmoid
+        property: "status"
+        value: PlasmaCore.Types.HiddenStatus
     }
 
     // What:     `function readAppletObject(item)` is a plain JS function on `root`.

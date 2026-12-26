@@ -416,9 +416,6 @@
   "package/pipe/core": {
     "nothing-takes-time": "it applies at most nine named pipeline steps in order, each once, so its own work is bounded and grows with no input."
   },
-  "package/plasma/systemtray-two-rows": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/pnpm-override/shim-katex": {
     "nothing-takes-time": "it is a workspace stub for a package no runtime calls, so nothing in it takes time."
   },
