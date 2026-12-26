@@ -15,6 +15,7 @@ import {
   targetsIn,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
+import { PLAYWRIGHT_TEST_KINDS, } from './ci-push-checks-browser-tests-kinds.ts';
 import {
   inputsBeyondSharedBlockOf,
   rootDeclarationsOf,
@@ -407,6 +408,10 @@ export function browserSuitesOf({
    The test texts of each package that holds some.
    */
   const sourcesOf = new Map<string, string[]>();
+  /**
+   The test kinds of each package that holds some.
+   */
+  const kindsOf = new Map<string, string[]>();
   for (const [path, text,] of testTexts) {
     /**
      The package folder the file sits in, when it sits in one.
@@ -422,6 +427,18 @@ export function browserSuitesOf({
       [text,],
     );
     else held.push(text,);
+    for (const kind of PLAYWRIGHT_TEST_KINDS) {
+      if (!path.endsWith(kind.suffix,)) continue;
+      kindsOf.set(
+        folder.value,
+        [
+          ...new Set([
+            ...(kindsOf.get(folder.value,) ?? []),
+            kind.task,
+          ],),
+        ],
+      );
+    }
   }
   /**
    Each folder's targets, read once however many suites ask.
@@ -477,7 +494,7 @@ export function browserSuitesOf({
     leftOut: new Set<string>(),
     present: new Set(buildFiles.keys(),),
     sharedInputs: declared.rootInputs,
-    // A change to the programs this job runs selects no suite: they choose, build and report, and their own tests judge them.
+    suiteKinds: kindsOf,
     jobFiles: [],
   };
 }

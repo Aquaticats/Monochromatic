@@ -46,7 +46,7 @@ export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
  crateTestMillisecondsOf('package/a/core-rust');
  ```
  */
-function crateTestMillisecondsOf(folder: string,): number {
+export function crateTestMillisecondsOf(folder: string,): number {
   return CRATE_TEST_MILLISECONDS[folder] ?? DEFAULT_CRATE_TEST_MILLISECONDS;
 }
 
