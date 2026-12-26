@@ -39,6 +39,7 @@ Every dependency input is listed under `dependencyInputs`.
   `prepareScriptOf`,
   `gatePreparationScriptOf`,
   account and check-name helpers,
+  including the sidecar type check names,
   and `gateTreeLinesOf`,
   `gateScriptOf` and `checksScriptOf` with an archive and with a fetched commit,
   including an archive path holding a single quote.
@@ -105,18 +106,14 @@ put in by a script over the parsed JSON.
 On 2026-12-23 the recorded scripts were edited over the parsed JSON,
 not recaptured.
 `scripts.json` now carries the marker lookup,
-per-tool link-or-install branches and the
-one log line naming what was found,
+per-tool link-or-install branches and the one log line naming what was found,
 used from the image and installed for the rented
 prepare and gate preparation scripts and the downloaded release line builders.
-The marker requires a 39-character `digest=<hex>` first line and unique `name=value`
-lines,
-and a tool uses the image only when its `name=release` line names the wanted
-release.
+The marker requires a 39-character `digest=<hex>` first line and unique `name=value` lines,
+and a tool uses the image only when its `name=release` line names the wanted release.
 The recorded preparation script uses `/opt/mvm-dev-tools/rustup` for the shared Rust
 toolchain while each account keeps its own Cargo home,
-and package installation checks
-`dpkg` and installs only missing packages.
+and package installation checks `dpkg` and installs only missing packages.
 `tests/dev_tools_marker_shell_tests.rs` runs the generated shell in a scratch root
 with a stand-in marker and stand-in programs,
 covering an intact matching marker,
@@ -180,3 +177,13 @@ and starts `format.rust.check`,
 the `test` task of `cli.container-tests`,
 of `cli.e2e` and of `cli.mutation`,
 each as a check of its own beside `lint.types`.
+
+## The sidecar type checks
+
+On 2026-12-26 the recorded check list and check lines of ``scripts.json`` were edited over the parsed JSON,
+not recaptured:
+the gate also starts `//package/git-policy/cli.fuzz:lint.types` and `//package/git-policy/cli.bench:lint.types`,
+each as a check of its own beside `lint.types`,
+because both sidecar packages use public items of the wrapper,
+and a moved constant broke the fuzz package in a release the gate had passed.
+The checks and gate scripts also fetch the crates of those two sidecars with the other check crates.

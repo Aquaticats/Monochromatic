@@ -4,8 +4,8 @@
   "fixtures": [
     {
       "path": "answers.json",
-      "bytes": 51006,
-      "sha256": "ac8e23e7ecde49cbc79cd6e4512d9ffce12085fced15ee6c87b9201788462995"
+      "bytes": 51107,
+      "sha256": "1afaaf2fffae9622b0f7f93d46c4ade8bd6edd23401a01efa294955296d8bf0e"
     },
     {
       "path": "commit-line.json",

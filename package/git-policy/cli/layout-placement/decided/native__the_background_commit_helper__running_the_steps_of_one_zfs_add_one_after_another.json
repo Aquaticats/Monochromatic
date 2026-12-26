@@ -436,5 +436,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_shown_untouched",
     "why": "It shows a mounted copy untouched by the pool's list or by the walk of change times and asks once more after the unmount, the step an add takes before it removes that copy."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/sweeping_the_cut_off_adds_with_nothing_left_record_folder.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "sweeping_the_cut_off_adds_with_nothing_left_record_folder",
+    "why": "It names the records one add leaves in the record folder and lists the slots that folder holds for a sweep, apart from what the pool and Git prove."
   }
 }

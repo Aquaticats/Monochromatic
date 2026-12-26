@@ -11803,7 +11803,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the format check `format.rust.check`,
   the `test` task of `cli.container-tests`,
   of `cli.e2e` and of `cli.mutation`,
-  and the type check `lint.types`,
+  and the type checks `lint.types`,
+  `cli.fuzz.lint.types` and `cli.bench.lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -12646,10 +12647,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   the `test` task of `cli.container-tests`,
   of `cli.e2e` and of `cli.mutation`,
   and `lint.types`,
+  `cli.fuzz.lint.types` and `cli.bench.lint.types`,
   which are the ones a batch gate's launcher starts beside the gate.
   Each is a Pants command of its own,
   because one command over several targets cancels the others as soon as one fails:
-  `test.unit` is such a command over every one of these but `lint.types`,
+  `test.unit` is such a command over every one of these but the type checks,
   so the gate does not start it.
   A rented gate also prints a `check test.unit:` line,
   which carries the first status among those checks that is not zero.

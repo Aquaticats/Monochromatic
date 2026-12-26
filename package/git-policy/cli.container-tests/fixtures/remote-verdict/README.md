@@ -39,8 +39,7 @@ machine-step and bounds modules that those six modules read.
   status words,
   deadline formatting and `gateVerdictOf` truth table.
 - `step`:
-  `stageLineOf` and
-  `secondsRounded`.
+  `stageLineOf` and `secondsRounded`.
   The captured `stepOf` cases were removed with `step_of` on 2026-12-24,
   when the gate's stages began to run beside each other and each came to measure its own length.
 - `program`:
@@ -111,3 +110,13 @@ and starts `format.rust.check`,
 the `test` task of `cli.container-tests`,
 of `cli.e2e` and of `cli.mutation`,
 each as a check of its own beside `lint.types`.
+
+## The sidecar type checks
+
+On 2026-12-26 the recorded check list and check lines of ``cases.json`` were edited over the parsed JSON,
+not recaptured:
+the gate also starts `//package/git-policy/cli.fuzz:lint.types` and `//package/git-policy/cli.bench:lint.types`,
+each as a check of its own beside `lint.types`,
+because both sidecar packages use public items of the wrapper,
+and a moved constant broke the fuzz package in a release the gate had passed.
+The checks and gate scripts also fetch the crates of those two sidecars with the other check crates.

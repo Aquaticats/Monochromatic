@@ -91,10 +91,9 @@ pub(super) fn mount_for_request(
                     boot,
                     time,
                 );
-                places
-                    .receipts
-                    .publish(&receipt)
-                    .map_err(|error| return error.message())?;
+                if let Err(error) = places.receipts.publish(&receipt) {
+                    return Err(error.message());
+                }
                 return Ok(format!(
                     "origin snapshot `{}` already mounted at {} for `{}`",
                     facts.origin,
@@ -172,10 +171,13 @@ pub(super) fn mount_for_request(
             };
             let mut unmount_failed: Option<String> = None;
             if mount_stands {
-                let live_id: Option<u64> = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_folders::open_mount_point(&folder)
+                let live_id: Option<u64> = match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_folders::open_mount_point(&folder)
                     .ok()
                     .flatten()
-                    .and_then(|point| return calls.mount_id(&point).ok());
+                {
+                    Some(point) => calls.mount_id(&point).ok(),
+                    None => None,
+                };
                 match (live_id, open_standing_parent(&base, request.nonce.as_str())) {
                     (Some(expected), Ok(Some(parent))) => {
                         if let Err((_errno, why)) =
@@ -252,12 +254,12 @@ pub(super) fn mount_for_request(
         boot,
         time,
     );
-    places.receipts.publish(&receipt).map_err(|refusal| {
-        return format!(
+    if let Err(refusal) = places.receipts.publish(&receipt) {
+        return Err(format!(
             "the origin snapshot mount receipt could not be filed ({})",
             refusal.message()
-        );
-    })?;
+        ));
+    }
     return Ok(format!(
         "origin snapshot `{}` mounted at {} for `{}`",
         facts.origin,

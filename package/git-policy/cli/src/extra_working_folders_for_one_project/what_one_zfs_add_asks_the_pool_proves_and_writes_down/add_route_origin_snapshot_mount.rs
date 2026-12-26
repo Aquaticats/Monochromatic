@@ -13,8 +13,7 @@
 //!  exactly as it does for a clone mount.
 //!  A root half older than this request,
 //!  one that does not answer in its time,
-//!  or one that refuses
-//!  sends the add back to today's order:
+//!  or one that refuses sends the add back to today's order:
 //!  the capture first,
 //!  then the snapshot,
 //!  and one line says so.
@@ -155,8 +154,7 @@ enum MountAskEnd {
 
 /// Ask the root half for the origin snapshot mount and wait for its receipt.
 /// Why:
-///  Every answer that is not a proved done receipt sends the add back to today's order
-///  with one line,
+///  Every answer that is not a proved done receipt sends the add back to today's order with one line,
 ///  never a refusal and never a longer wait than today's.
 fn ask_for_the_mount(
     steps: &Steps<'_>,
@@ -234,12 +232,10 @@ fn ask_for_the_mount(
             });
         }
     }
-    let root: PathBuf = match receipt
-        .mount
-        .as_ref()
-        .map(|mount| return mount.canonical_path.as_str())
-    {
-        Some(path) if !path.is_empty() => PathBuf::from(path),
+    let root: PathBuf = match receipt.mount.as_ref() {
+        Some(mount) if !mount.canonical_path.is_empty() => {
+            PathBuf::from(mount.canonical_path.as_str())
+        }
         _ => origin_snapshot_mount_path(record.nonce.as_str()),
     };
     if !root.is_dir() {

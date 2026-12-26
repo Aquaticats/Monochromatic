@@ -12,8 +12,7 @@
 //!  and the capture is read from that mount.
 //!  A root half that does not know this request,
 //!  does not answer in its time,
-//!  or refuses
-//!  sends the add back to today's order:
+//!  or refuses sends the add back to today's order:
 //!  the capture first,
 //!  then the snapshot,
 //!  with one line saying so.
