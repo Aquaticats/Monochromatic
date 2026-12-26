@@ -208,7 +208,9 @@ the others that of 2026-12-25 13:20.
     Found by reading;
     no attack has shown it.
   - `perf/git-policy-cli-build-folders-are-filled-soon-after-the-add` (task 121):
-    half of 340 fillings settled 388 s or later after the add.
+    of 348 fillings the median waited 367 s,
+    behind housekeeping claimed before them.
+    They get a lane of their own and one line each in the timing log.
   - `fix/git-policy-cli-a-file-older-than-its-worktree-always-keeps-it` (task 276):
     an older folder moved into a worktree while its add still runs counts as brought by the add.
     No real case is known.
@@ -251,15 +253,12 @@ the others that of 2026-12-25 13:20.
   7310,
   7313,
   7315 and 7316.
-- **A destroy of the rented gate ends only the round it names** (task 273).
-  On `fix/git-policy-cli-container-tests-destroy-ends-only-the-named-machine`;
-  tried at Google while another round of the prefix ran.
-  Lands when the whole package suite is green.
-  Until then `mvm --backend gcloud destroy <name>` ends one machine,
-  since the task on `main` ends every machine of the prefix.
 - **The ZFS suite in a quarter of an hour** (task 272),
-  on its own branch;
-  it lands on `main` before the parts of the next release are joined.
+  on `perf/zfs-e2e-the-add-suite-in-a-quarter-of-an-hour`.
+  It runs over two guests and one for the account arm in 991.8 s;
+  its author lets the guests be made beside each other
+  and refuses a wrong guest count before anything is rented.
+  It lands on `main` before the parts of the next release run their suite.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
