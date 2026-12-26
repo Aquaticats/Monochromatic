@@ -162,6 +162,10 @@ export {
   endMacMachine,
   endMacosMachine,
 } from './utm-mac-end.ts';
+export {
+  folderStands,
+  recordedProcessAlive,
+} from './mac-recorded-process.ts';
 export { stateOfUtmStatus, } from './utm-states.ts';
 export {
   parseUtmList,

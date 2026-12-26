@@ -21,6 +21,28 @@ const PROCESS_END_GRACE_MS = 30_000;
 //region Process records
 
 /**
+ Reads one two-word answer from the Mac, refusing any other status or word.
+
+ @param args - question, alias and the host answer
+
+ @returns one of the allowed words
+
+ @throws Error when the answer status is not 0 or the word is neither allowed word
+ */
+function answerWord(args: {
+  readonly alias: string;
+  readonly allowed: readonly string[];
+  readonly answer: { readonly status: number; readonly stderr: string; readonly stdout: string };
+  readonly question: string;
+},): string {
+  const word = args.answer.stdout.trim();
+  if ((args.answer.status !== 0) || (!args.allowed.includes(word,))) {
+    throw new Error(`host ${args.alias} answered ${args.question} with status ${String(args.answer.status,)} and word ${JSON.stringify(word,)}; expected ${args.allowed.join(' or ',)} (stderr: ${args.answer.stderr.trim() || 'none'})`,);
+  }
+  return word;
+}
+
+/**
  Whether a recorded process is still alive, matched by process number and start
  time on the Mac, fenced with `\x1f` because the start time holds spaces.
 
@@ -62,9 +84,12 @@ if kill -0 ${String(pid,)} 2>/dev/null && [ "$current" = ${posixQuote(startedAt,
       posixQuote(script,),
     ],
   },);
-  return (answer.status === 0) && (answer.stdout
-    .trim()
-    === 'ALIVE');
+  return answerWord({
+    alias,
+    allowed: ['ALIVE', 'GONE',],
+    answer,
+    question: `whether process ${String(pid,)} is alive`,
+  },) === 'ALIVE';
 }
 
 /**
@@ -158,7 +183,10 @@ export async function folderStands({
       posixQuote(`if [ -e ${posixQuote(folder,)} ]; then printf YES; else printf NO; fi`,),
     ],
   },);
-  return (answer.status === 0) && (answer.stdout
-    .trim()
-    === 'YES');
+  return answerWord({
+    alias,
+    allowed: ['YES', 'NO',],
+    answer,
+    question: `whether folder ${folder} stands`,
+  },) === 'YES';
 }

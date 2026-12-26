@@ -307,10 +307,10 @@ export async function createMacMachine({
       const script = `set -e
 folder=${posixQuote(folder,)}
 mkdir -p "$folder"
-${(kind === 'windows') ? windowsGuestFirmwareCopyScript() : ''}
 started="$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$started" ]; then started=UNKNOWN; fi
 printf '%s\\t%s\\n' "$$" "$started" > "$folder/maker-process"
+${(kind === 'windows') ? windowsGuestFirmwareCopyScript() : ''}
 cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
 ${posixQuote(helper,)} ${reidWords} > "$folder/identity"
 nohup ${posixQuote(helper,)} ${runWords} > "$folder/helper.log" 2>&1 < /dev/null &

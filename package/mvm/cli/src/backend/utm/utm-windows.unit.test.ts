@@ -29,6 +29,7 @@ import {
 
 import {
   ensureWindowsGuestStarter,
+  folderStands,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   isWindowsNote,
@@ -36,6 +37,7 @@ import {
   macStarterFolder,
   macStarterProcessPath,
   readHostNotes,
+  recordedProcessAlive,
   utmBackend,
   WINDOWS_BASE_BUNDLE_ENV,
   WINDOWS_GUEST_QEMU_STARTER_C_SOURCE,
@@ -526,6 +528,33 @@ await describe({
           expect(hostCalls.some(function picture(line,) {
             return line.includes('screendump') && line.includes('timeout-screen.ppm');
           },),).toBe(true,);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a host answer word that is neither allowed word',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeFile(join(world.state, 'mac-host.json',), JSON.stringify({ mode: 'odd-word', },),);
+          let folderCaught: unknown;
+          try {
+            await folderStands({ alias: world.alias, folder: join(world.root, 'x',), },);
+          }
+          catch (error: unknown) {
+            folderCaught = error;
+          }
+          expect(String(folderCaught,),).toContain('whether folder',);
+          expect(String(folderCaught,),).toContain('MAYBE',);
+          let processCaught: unknown;
+          try {
+            await recordedProcessAlive({ alias: world.alias, pid: 1, startedAt: 'start-1', },);
+          }
+          catch (error: unknown) {
+            processCaught = error;
+          }
+          expect(String(processCaught,),).toContain('whether process',);
+          expect(String(processCaught,),).toContain('MAYBE',);
         },);
       },
     },),

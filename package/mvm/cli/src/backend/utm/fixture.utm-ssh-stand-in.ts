@@ -633,6 +633,10 @@ async function main(): Promise<number> {
     /**
      Stand-in programs folder.
      */
+    if ((world.mode === 'odd-word') && (hostScript.includes('printf YES') || hostScript.includes('printf ALIVE'))) {
+      process.stdout.write('MAYBE');
+      return 0;
+    }
     const bin = await ensureStandInBin();
     /**
      Child shell running the remote script against the throwaway home.
