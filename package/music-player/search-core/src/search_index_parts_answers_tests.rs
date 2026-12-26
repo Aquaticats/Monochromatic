@@ -195,10 +195,7 @@ fn assert_all_first_characters_equal(
     whole: &SearchIndex,
     context: &str,
 ) {
-    let mut characters: Vec<char> = Vec::new();
-    for (character, _size) in whole.first_characters() {
-        characters.push(character);
-    }
+    let characters: Vec<char> = whole.first_characters();
     assert!(
         !characters.is_empty(),
         "{context}: the whole index has first-character buckets"

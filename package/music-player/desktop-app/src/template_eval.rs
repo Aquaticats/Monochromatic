@@ -146,7 +146,7 @@ impl TemplateEvaluation<'_> {
         {
             self.errors.push(TemplateError {
                 subject: call.name.clone(),
-                message: arity_message(&definition),
+                message: arity_message(definition),
                 at: call.start,
             });
             return String::new();

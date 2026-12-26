@@ -1,6 +1,7 @@
 package dev.monochromatic.musicplayer
 
 import androidx.media3.common.Player
+import java.lang.reflect.Modifier
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,12 +37,32 @@ class PlatformCommandPolicyTest {
         }
     }
 
+    /** Every command code media3 defines as a public static `COMMAND_*` int field, excluding `COMMAND_INVALID`. */
+    private fun definedCommandCodes(): List<Int> = Player::class.java.fields
+        .filter { field ->
+            Modifier.isPublic(field.modifiers) &&
+                Modifier.isStatic(field.modifiers) &&
+                field.type == Int::class.javaPrimitiveType &&
+                field.name.startsWith("COMMAND_") &&
+                field.name != "COMMAND_INVALID"
+        }
+        .map { field -> field.getInt(null) }
+        .distinct()
+
+    @Test
+    fun media3DefinesTheTimelineReadCommand() {
+        assertTrue(
+            "the reflected command codes include COMMAND_GET_TIMELINE",
+            Player.COMMAND_GET_TIMELINE in definedCommandCodes(),
+        )
+    }
+
     @Test
     fun theNotificationControllerKeepsTheCurrentItemReadAndTheSeekCommands() {
-        assertTrue(keepsPlatformCommand(true, Player.COMMAND_GET_CURRENT_MEDIA_ITEM))
-        assertTrue(keepsPlatformCommand(true, Player.COMMAND_SEEK_TO_NEXT))
-        assertTrue(keepsPlatformCommand(true, Player.COMMAND_SEEK_TO_PREVIOUS))
-        assertTrue(keepsPlatformCommand(true, Player.COMMAND_SEEK_TO_MEDIA_ITEM))
+        assertTrue(keepsPlatformCommand(isMediaNotificationController = true, code = Player.COMMAND_GET_CURRENT_MEDIA_ITEM))
+        assertTrue(keepsPlatformCommand(isMediaNotificationController = true, code = Player.COMMAND_SEEK_TO_NEXT))
+        assertTrue(keepsPlatformCommand(isMediaNotificationController = true, code = Player.COMMAND_SEEK_TO_PREVIOUS))
+        assertTrue(keepsPlatformCommand(isMediaNotificationController = true, code = Player.COMMAND_SEEK_TO_MEDIA_ITEM))
     }
 
     @Test
@@ -58,7 +79,7 @@ class PlatformCommandPolicyTest {
 
     @Test
     fun everyDefinedCommandCodeButTheTimelineReadIsKeptForTheNotificationController() {
-        val dropped = (0..40).filter { code ->
+        val dropped = definedCommandCodes().filter { code ->
             !keepsPlatformCommand(isMediaNotificationController = true, code = code)
         }
         assertTrue("dropped $dropped", dropped == listOf(Player.COMMAND_GET_TIMELINE))
@@ -66,7 +87,7 @@ class PlatformCommandPolicyTest {
 
     @Test
     fun noCommandCodeIsDroppedForAnotherController() {
-        val dropped = (0..40).filter { code ->
+        val dropped = definedCommandCodes().filter { code ->
             !keepsPlatformCommand(isMediaNotificationController = false, code = code)
         }
         assertTrue("dropped $dropped", dropped.isEmpty())

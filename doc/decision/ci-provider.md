@@ -43,10 +43,12 @@ What runs there:
   The Rust lint and Rust tests checks run up to six crates beside each other there,
   as many as its processors and memory hold,
   where a GitHub machine runs one after another.
-  The Rust tests over all 78 crates took 661 seconds there with six at once
-  (run 51974561335),
-  under half of the 2,179 seconds one crate after another took
-  (run 51965926356).
+  With an empty cache the Rust tests over all crates took 1,537 seconds there with six at once
+  (run 51985617526)
+  and 2,179 one crate after another
+  (run 51965926356);
+  with the last run's build in the cache they took 849
+  (run 51989568214).
   A smaller selection stays on GitHub,
   because twelve minutes is what the owner named and the month's minutes are limited.
 - The Mac file of every release of the music player

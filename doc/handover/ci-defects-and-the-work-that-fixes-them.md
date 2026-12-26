@@ -107,6 +107,10 @@ Being worked on:
     (runs 51989568214 and 51985617526),
     where GitHub's nine legs took up to 33
     (run 51985899427).
+  - With the last run's build in the cache the Rust tests still compile 900 crates,
+    this repository's unchanged ones among them
+    (run 51989568214);
+    `perf/monorepo-task-core-exec-a-namespace-machine-builds-no-unchanged-crate-again` looks for the reason.
   - Tests that only fail beside others on a busy machine show up now,
     and each is mended where it goes wrong:
     a speed comparison that one misread turn decided
@@ -198,13 +202,20 @@ Being worked on:
   the check that names a test task no job runs leaves them out.
   `ci/monorepo-task-core-exec-a-lint-task-that-no-job-runs-turns-the-quick-checks-red` extends it,
   and what it lists as run by no job goes into jobs after that.
-- **A whole run over every package takes 36 minutes**
+- **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
-  After the Rust tests the longest are the Android unit tests,
-  whose time is being measured
-  (`docs/planning-where-the-android-unit-tests-leg-spends-its-time`),
-  and the TypeScript tests,
+  The first run with the Rust tests on one Namespace machine,
+  which went over every crate but not over the Android app,
+  took 22 and was green
+  (run 51994114428).
+  The longest left are the Android unit tests,
+  12 to 14 minutes,
+  of which the tests take 7 to 8 and the build before them 3 to 4
+  ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
+  four test processes in place of two is one line of the player's build file,
+  with its session.
+  After them come the TypeScript tests,
   most of whose nine legs passed their ten minutes
   because the listed times are too low;
   the nightly renewal corrects those.
@@ -470,8 +481,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
   on this computer:
   an agent's shell finds `/usr/bin/cargo` before our shadow of it,
-  and `cargo metadata --offline` writes a missing or stale lock file
-  with the newest version the local index holds:
+  and `cargo metadata --offline` writes a missing or stale lock file with the newest version the local index holds:
   so three lock files took crates that were hours old on 2026-12-25.
   The lock check on GitHub finds them,
   but only after the push.

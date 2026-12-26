@@ -165,12 +165,17 @@ fn function_table_refuses_names_it_does_not_hold() {
 // ```
 #[test]
 fn mi_help_lists_the_default_fields() {
-    let mi_description = template_function("mi")
-        .map(|definition| return definition.parameters[0].description.clone());
+    let mi_description =
+        template_function("mi").map(|definition| return definition.parameters[0].description);
     assert_eq!(
         mi_description,
-        Some(String::from(
-            "Field: one of title, file, ext, folder, path, len, peak."
+        Some("Field: one of title, file, ext, folder, path, len, peak.")
+    );
+    assert_eq!(
+        mi_description.map(str::to_string),
+        Some(format!(
+            "Field: one of {}.",
+            field_modes(&track_template_fields())
         ))
     );
     assert_eq!(

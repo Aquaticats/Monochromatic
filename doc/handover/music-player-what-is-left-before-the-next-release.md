@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 12:21 (UTC-05:00).
+State of 2026-12-26 14:55 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -70,15 +70,27 @@ and 4 lost their mend in a later change.
 - Open until release 0.2.0 is on the owner's phone:
   the mended ones of the Android app
   (each has a comment of 2026-12-16 that says what was mended).
-- Being mended,
-  each on its own branch:
-  the Android app,
-  its tests,
-  the desktop app,
-  its window,
+- On `main` since 2026-12-26 and in no release yet:
+  the priority of the sound thread on Windows (issue 6263),
+  the window's code,
   the checks that drive the window,
-  the documents,
-  and the priority of the sound thread on Windows (issue 6263).
+  the documents and the design pages' checks,
+  the Android app
+  (it asks for the position only while it is visible,
+  drops songs with a blank name,
+  and closes the third opener of files when it ends)
+  and its tests.
+- Being mended on its own branch:
+  the desktop app.
+  Its tests pass on Windows and on the Mac;
+  the whole Linux check runs.
+- The unit tests of the Android app take 12 to 14 minutes at GitHub.
+  Two branches shorten that:
+  four test processes with a smaller heap,
+  and the Rust parts of the build kept from one run to the next.
+  The CI session adds the cache entry when it is told the task names,
+  the outputs and the size
+  ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
 - Issues 1083 and 1064 wait for a run of `package/debounced-folder-watch/core-rust`'s tests on a Mac.
 - Left open and not started:
   70 issues that ask to replace patterns (regular expressions) with other code,
