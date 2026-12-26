@@ -19,6 +19,8 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ExecResult, } from './exec.ts';
 import type { MvmArgs, } from './index-parsers.ts';
+import { forwardBackendResult, } from './forward-backend-result.ts';
+import { keepLogLinesOffStandardOutput, } from './keep-log-lines-off-standard-output.ts';
 import { jobOfRun, } from './backend/run-report/job.ts';
 import {
   buildRunReportFromUsage,
@@ -37,54 +39,8 @@ const l = tagged({ tag: 'mvm', },);
 
 //region The command
 
-/**
- Sends this program's own log lines to standard error for the rest of its life,
- unless the caller already chose where they go.
-
- A command that hands on another program's output shares its standard output with
- it. A caller that reads that output cannot tell a line of mvm's from one of the
- guest's: on 2026-12-22 a whole gate's follower counted the line about a retried
- connection as a line of the guest's log, read on past the log's last line and
- never saw that the gate had ended.
-
- @example
- ```ts
- keepLogLinesOffStandardOutput(); // before the first line is logged
- ```
- */
-export function keepLogLinesOffStandardOutput(): void {
-  /**
-   This process's environment, where the logger looks before each line.
-   */
-  const { env, } = process;
-  env.MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
-}
-
-/**
- Write each captured stream once and set `process.exitCode` only for a guest command failure.
-
- @param result - guest command output to forward unchanged for exec and run
-
- @example
- ```ts
- forwardBackendResult({ stdout: 'done', stderr: '', exitCode: 0 });
- ```
- */
-export function forwardBackendResult(result: Readonly<ExecResult>,): void {
-  if (result.stdout
-    .length
-    > 0)
-    process.stdout
-      .write(result.stdout,);
-  if (result.stderr
-    .length
-    > 0)
-    process.stderr
-      .write(result.stderr,);
-  if (result.exitCode
-    !== 0)
-    process.exitCode = result.exitCode;
-}
+export { forwardBackendResult, } from './forward-backend-result.ts';
+export { keepLogLinesOffStandardOutput, } from './keep-log-lines-off-standard-output.ts';
 
 /**
  The parsed arguments of one `run`, which the union narrows to that command.

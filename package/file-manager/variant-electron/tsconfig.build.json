@@ -11,6 +11,7 @@
     "${configDir}/src/bands.ts",
     "${configDir}/src/bridge-types.ts",
     "${configDir}/src/listing-sort.ts",
+    "${configDir}/src/fill-pane-listing.ts",
     "${configDir}/src/render-dom.ts",
     "${configDir}/src/shell-dom.ts",
     "${configDir}/src/session.ts",

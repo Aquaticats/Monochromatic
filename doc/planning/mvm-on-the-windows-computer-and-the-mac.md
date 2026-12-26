@@ -83,6 +83,18 @@ no address stands anywhere in `mvm`.
   A connection that breaks in the middle leaves a note with half a machine,
   not a machine nobody knows.
 - The next `create` of that name clears up after such a note first.
+- A connection that ends does not end the making:
+  on the Windows computer `New-VM` went on,
+  so there was a disk without a machine at first,
+  and a whole machine three seconds later.
+  The clean-up therefore ends the maker's process on the host first,
+  or waits until it is gone,
+  and only then looks for what is left.
+- Hyper-V gives a machine's identifier with `New-VM`,
+  and its notes field can be written only after that.
+  What is known before is the folder `mvm` chose for the attempt:
+  a machine whose files lie in it is this attempt's,
+  whatever its name is by then.
 - `leftovers` names what lies in `mvm`'s own folder without a note,
   and ends nothing.
 - Everything else on the host is somebody's:
@@ -158,9 +170,12 @@ and for Linux.
   made in one to four seconds;
   Linux answers after 8 seconds,
   Windows after 33.
-  Microsoft documents several children of one base;
-  the trial had one,
-  so two at once is the first thing to be tried.
+  Several run at once on one base,
+  none sees another's data,
+  and the base stays the same bit for bit
+  ([the trial](mvm-on-the-windows-computer-and-the-mac-evidence.md#two-linux-machines-on-one-hyper-v-base)).
+  Hyper-V itself refuses a machine made directly on the write-protected base,
+  and refuses to delete the base while a child runs.
 - **Test Windows has a clock.**
   The Windows here is Microsoft's evaluation edition,
   for testing:
@@ -183,41 +198,71 @@ and for Linux.
 - **Picture of the screen:**
   Hyper-V's own thumbnail,
   which works from the first second of an installation.
-  For a Linux machine without a screen it is still to be tried.
+  For a Linux machine without a screen it shows the text console.
+- **Without a network:**
+  the console of a Linux machine is a named pipe on its first serial port,
+  which needs nothing prepared in the image.
 
 ## Machines on the Mac
 
-UTM's own commands can start,
-stop and delete a machine,
-but making one by script needs a permission given at the screen,
-its copies land on the internal disk,
-and one unanswered question at the screen stopped every UTM command in the trial.
-So a small program of ours drives what UTM is built from:
-Apple's framework,
-and for Windows UTM's QEMU.
-It does what is needed unattended:
-make,
-install,
-copy,
-start,
-end at the deadline.
+UTM does what it can,
+and a small program of ours the rest,
+as the owner decided on 2026-12-25.
+Since the owner gave the permission at the screen that evening,
+UTM takes commands over SSH
+([the trial](mvm-on-the-windows-computer-and-the-mac-evidence.md#utm-by-command-with-the-permission-given)).
+
+- **UTM:**
+  list,
+  start without a window,
+  address,
+  stop,
+  and delete with the files,
+  for Linux machines that stand in its list.
+- **Ours for Linux:**
+  the machine's folder on the external drive,
+  its entry in UTM's list,
+  copies with an identity of their own,
+  the deadline,
+  and what a cut-off create left.
+  UTM's own create and copy always write to the internal disk.
+- **SSH for Linux and macOS:**
+  commands and files;
+  UTM has neither for machines on Apple's framework.
+- **Ours for macOS and Windows for Arm:**
+  the start too,
+  with Apple's framework and with UTM's QEMU,
+  because UTM opens a window for macOS.
+- **A question at the screen stops every UTM command until somebody answers it.**
+  macOS asks once for each program that is new to it.
+  `mvm` therefore calls UTM only in the ways that were allowed:
+  over SSH,
+  and from a launch agent that names `utmctl` itself and no program of ours.
+  A command to UTM that does not come back within its time says that a question may stand at the screen,
+  and nothing answers it by itself.
 
 - **Everything lies on the external drive,**
   below one folder of `mvm`.
   When the drive is not there,
   `mvm` says so and makes nothing on the internal disk.
-- **One starter:**
-  the program holds a machine's folder while it runs,
-  and refuses a second start.
-  UTM is not given the same folder:
+- **One starter for each machine:**
+  a Linux machine is started by UTM only,
+  a macOS or Windows machine by our program only,
+  which holds the machine's folder while it runs and refuses a second start.
+  UTM is not given such a folder:
   two programs on one disk destroy it.
 - **To look at a machine,**
   the program opens a window of its own when somebody is signed in.
   That is also the way to a picture of a macOS screen,
   which does not exist without a window.
 - **Linux:**
-  a cloud image and SSH;
-  nobody has to be signed in.
+  a cloud image and SSH.
+  A machine answers nine seconds after its start,
+  and a copy is made in less than a tenth of a second,
+  also while the first one runs.
+  The base must not tie its network to one hardware address,
+  or a copy gets no address.
+  UTM needs somebody signed in.
 - **macOS:**
   the installer (24 GB) takes 19 minutes to load and 8 to install,
   and is removed once the base stands;
@@ -424,8 +469,6 @@ with tests against stand-ins for the host's programs and one real run:
 
 ## Still to be tried
 
-- Two machines on one base at once.
-- Hyper-V's picture of a Linux machine without a screen.
 - The sandbox behind a locked screen.
 - macOS machines with nobody signed in.
 - A deadline that falls into the computer's sleep.

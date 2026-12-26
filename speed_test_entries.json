@@ -65,11 +65,11 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/claude-code-mcp runs through it."
     }
   },
-  "package/browser-selector/desktop-app": {
-    "test-still-to-be-written": "the time from a link to its window is held to a budget by test.link-timing, which needs a graphics device and so runs in no job; a speed test a job can run is still to be written."
-  },
   "package/browser-selector/shared-by-client-and-server": {
-    "test-still-to-be-written": "its cost is the picker's, whose speed test a job can run is still to be written."
+    "covered-by": {
+      "package": "package/browser-selector/desktop-app",
+      "reason": "its cost is the picker's: the desktop app's link speed test runs the real client and server through connection_between_client_and_server::address_for_runtime_folder and connect, messages_between_client_and_server::write_message and read_message, and Request::to_fields and from_fields, and its growth test writes and reads a web page's long link through Request::to_fields, write_message, read_message and Request::from_fields."
+    }
   },
   "package/cachyos-image/core": {
     "nothing-takes-time": "it only names the CachyOS container base image every container uses, so it has no runtime work of its own to time."
@@ -124,6 +124,9 @@
   },
   "package/config/lfs-r2-worker": {
     "nothing-takes-time": "it is a Git LFS worker whose time is R2 and the network's, not code of ours that runs on a machine."
+  },
+  "package/config/mount-860": {
+    "nothing-takes-time": "it holds a systemd unit and its texts and no program; the unit starts a program of ours only when the drive failed, the post-notification command of package/desktop-notification/core."
   },
   "package/config/oxlint": {
     "nothing-takes-time": "it exports the shared Oxlint configuration object, whose run is the linter's and has nothing of its own to time."
@@ -203,9 +206,6 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/file-manager/variant-electron": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/fs-id/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
@@ -229,9 +229,6 @@
   },
   "package/git-policy/cli": {
     "test-still-to-be-written": "a Git wrapper in front of every command a person runs; only ignored measurements exist, so its automatic speed test is still to be written."
-  },
-  "package/gradle/switch-library-sites": {
-    "test-still-to-be-written": "it is a Gradle settings and init script, not a command: it runs only inside Gradle builds, and its own test downloads a Gradle distribution and builds against local stand-in sites, so no command of it starts to time in a job."
   },
   "package/hidden-kwin-session/starting-a-program-in-a-test-rust": {
     "nothing-takes-time": "test support: what takes time is KWin and the program it starts, and the test that uses it times those."
@@ -404,9 +401,6 @@
   "package/pipe/core": {
     "nothing-takes-time": "it applies at most nine named pipeline steps in order, each once, so its own work is bounded and grows with no input."
   },
-  "package/plasma/systemtray-two-rows": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/pnpm-override/shim-katex": {
     "nothing-takes-time": "it is a workspace stub for a package no runtime calls, so nothing in it takes time."
   },
@@ -500,13 +494,10 @@
   "package/upstream-fork/pify": {
     "nothing-takes-time": "it returns one proxy around a function or module, and each member read checks the selection rules and each call forwards once to the wrapped function and settles one promise with its callback, so no work of its own grows with an input's size."
   },
-  "package/windows-firewall/pop-up-app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/windows-firewall/service-app": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/windows-firewall/windows-access-rust": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "covered-by": {
+      "package": "package/windows-firewall/service-app",
+      "reason": "its cost is the caller's: the speed test of package/windows-firewall/service-app starts wfwc-svc, whose startup reaches windows-access-rust's inspect_dacl, ancestor_folder_is_safe, top_folder_foreign_writer, inspect_folder_state, folder_is_admin_only_writable, boot_id, now_unix_seconds, refused_connections_recorded and program_data_folder before the service answers its first ReadState question."
+    }
   }
 }

@@ -13,31 +13,16 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  mkdir,
-  mkdtemp,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
-import { homedir, } from 'node:os';
-import { join, } from 'node:path';
 
-import {
-  gradleProgramOf,
-  run,
-} from './gradle-of-a-build.ts';
 import {
   BUILDS,
   SCRIPT,
-  siteArgumentsOf,
-  writeStandInBuild,
 } from './stand-in-gradle-build.ts';
-import { standInLibraries, } from './stand-in-libraries.ts';
+import type { SiteBehaviour, } from './stand-in-library-sites.ts';
 import {
-  type SiteBehaviour,
-  startRedirectingSite,
-  startStandInSite,
-} from './stand-in-library-sites.ts';
+  type BuildStage,
+  stageFor,
+} from './stand-in-build-stage.ts';
 
 /**
  How long one build may take: a cold Gradle compiles its scripts first, and a site that hangs is waited for.
@@ -70,179 +55,6 @@ const NOWHERE = 'test.standin:nothing:1.0';
 const TURNS = 'first for the rest of this build';
 
 /**
- How a folder a Gradle daemon worked in is removed: the daemon may still be writing into it for a moment after its build
- or its stop, which the removal waits out.
- */
-const REMOVAL = {
-  recursive: true,
-  force: true,
-  maxRetries: 10,
-  retryDelay: 500,
-} as const;
-
-/**
- Where scratch for these builds goes.
- */
-const SCRATCH = join(
-  homedir(),
-  'temp',
-  'agent',
-);
-await mkdir(
-  SCRATCH,
-  { recursive: true, },
-);
-
-/**
- What one case gets: the builds of one Gradle against two sites.
-
- @param build - folder of the build whose Gradle runs the cases
-
- @returns the sites, a build runner and the way to put everything away
-
- @example
- ```ts
- const stage = await stageFor(BUILDS.kotlinLinter,);
- ```
- */
-async function stageFor(build: string,) {
-  /**
-   Everything this Gradle's cases write.
-   */
-  const folder = await mkdtemp(join(
-    SCRATCH,
-    'switch-library-sites-test-',
-  ),);
-  /**
-   The `gradle` program of this build's wrapper.
-   */
-  const program = await gradleProgramOf(build,);
-  /**
-   A Gradle user home of its own, so that nothing is already downloaded and no other build's daemon is used.
-   */
-  const userHome = join(
-    folder,
-    'gradle-user-home',
-  );
-  await mkdir(userHome,);
-  await writeFile(
-    join(
-      userHome,
-      'gradle.properties',
-    ),
-    'org.gradle.jvmargs=-Xmx1g\n',
-  );
-  /**
-   What the sites hold.
-   */
-  const libraries = await standInLibraries({
-    folder,
-    program,
-  },);
-  /**
-   The site asked first.
-   */
-  const first = await startStandInSite({ files: libraries.first, },);
-  /**
-   The site asked second.
-   */
-  const second = await startStandInSite({ files: libraries.second, },);
-  /**
-   A repository that sends every request on to the site asked second, which stands for Maven Central.
-   */
-  const portal = await startRedirectingSite({ target: second.address, },);
-  /**
-   The build that downloads from them.
-   */
-  const project = join(
-    folder,
-    'build',
-  );
-  await writeStandInBuild({
-    folder: project,
-    address: first.address,
-  },);
-  return {
-    first,
-    second,
-    portal,
-    /**
-     The line a passing build prints for its dependency.
-     */
-    resolved: `resolved=[lib-1.0.jar:${String(libraries.libraryBytes,)}]`,
-    /**
-     Runs the build with nothing downloaded yet.
-     */
-    async build({
-      firstBehaves,
-      secondBehaves,
-      extra = [],
-    }: {
-      readonly firstBehaves: SiteBehaviour;
-      readonly secondBehaves: SiteBehaviour;
-      readonly extra?: readonly string[];
-    },) {
-      first.behave(firstBehaves,);
-      second.behave(secondBehaves,);
-      await Promise.all([
-        join(
-          userHome,
-          'caches',
-          'modules-2',
-        ),
-        join(
-          project,
-          '.gradle',
-        ),
-        join(
-          project,
-          'build',
-        ),
-      ].map(async function remove(path: string,): Promise<void> {
-        await rm(
-          path,
-          REMOVAL,
-        );
-      },),);
-      return await run({
-        file: program,
-        args: [
-          'resolve',
-          '--console=plain',
-          ...siteArgumentsOf([
-            first.address,
-            second.address,
-          ],),
-          ...extra,
-        ],
-        cwd: project,
-        environment: { GRADLE_USER_HOME: userHome, },
-      },);
-    },
-    /**
-     Stops the daemon and the sites and removes the folder.
-     */
-    async [Symbol.asyncDispose](): Promise<void> {
-      await run({
-        file: program,
-        args: ['--stop',],
-        cwd: project,
-        environment: { GRADLE_USER_HOME: userHome, },
-      },);
-      await Promise.all([
-        first.close(),
-        second.close(),
-        portal.close(),
-      ],);
-      await rm(
-        folder,
-        REMOVAL,
-      );
-    },
-  };
-}
-
-/**
  The cases of one Gradle.
 
  @param name - what the Gradle's build is
@@ -261,7 +73,7 @@ function casesOf({
   stage,
 }: {
   readonly name: string;
-  readonly stage: Awaited<ReturnType<typeof stageFor>>;
+  readonly stage: BuildStage;
 },) {
   /**
    Both sites' addresses, which a failure must name.

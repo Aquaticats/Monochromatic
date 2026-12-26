@@ -1141,7 +1141,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDec
 ///       Production `nativeMeasureTruePeak` needs a real encoded file + a `content://` descriptor,
 ///  so an instrumented test cannot assert a KNOWN golden peak through it.
 ///  This entry lets the on-device test feed a synthetic signal with a known inter-sample peak and verify the SAME
-///           `TruePeakMeter` + `catmull_rom` path on the real arm64 target.
+///           `TruePeakMeter` polyphase-filter path on the real arm64 target.
 ///  It is exercised ONLY by `NativeBridgeTest`,
 ///  never by production Kotlin.
 /// Gotcha:
