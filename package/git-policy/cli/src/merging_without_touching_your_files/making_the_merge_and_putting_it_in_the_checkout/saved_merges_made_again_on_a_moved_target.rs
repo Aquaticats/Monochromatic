@@ -680,7 +680,6 @@ fn capture_without_head_bytes(
         head_entries.push((path, mode, oid));
     }
     let mut paths = Vec::new();
-    eprintln!("DEBUG head={head} entries={head_entries:?} capture={capture:?}");
     for captured in &capture.paths {
         let head_entry = head_entries
             .iter()
