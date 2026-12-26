@@ -290,18 +290,3 @@ pub fn finish_recorded_plain_removals(common_dir: &Path) {
         let _outcome = finish_a_plain_registration(common_dir, record.target.as_path(), &record);
     }
 }
-
-/// What:
-///  The sentence for a half-removed worktree of the older releases:
-///  what it is and which command finishes it,
-///  printed where an unforced removal meets one and never finished there.
-/// Why:
-///  A person can delete files on purpose,
-///  so only deletions against HEAD with every remaining file unchanged and the commit named elsewhere
-///  do not prove the deletions were a removal's own;
-///  without a record of this program the person decides with `--force`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// typedRefusalHalfRemoved(target, reason)
-/// ```
