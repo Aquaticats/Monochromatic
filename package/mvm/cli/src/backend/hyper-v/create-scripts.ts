@@ -3,6 +3,7 @@
  and end a machine at its deadline.
  */
 
+import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 import {
   makerIdentityFirstActScript,
   powerShellSingleQuoted,
@@ -12,7 +13,9 @@ import { removeDeadlineTaskScript, } from './scheduled-task.ts';
 /**
  PowerShell that makes one Linux machine from the read-only base and prints its
  Hyper-V identifier. It writes the maker's own process number and start time
- into the attempt folder as its first act, then makes the child disk, the
+ into the attempt folder as its first act, then makes the child disk with the
+ default Linux disk size (Hyper-V takes the parent base's size unless
+ `-SizeBytes` names a larger one, and the Ubuntu base is 3.5 GB), the
  generation 2 machine, attaches the seed, turns checkpoints and Secure Boot off,
  starts the machine and prints `MACHINE_ID <identifier>`.
 
@@ -70,11 +73,16 @@ export function createMachineScript({
    Memory size word PowerShell's Hyper-V cmdlets take.
    */
   const memory = `${String(memoryGiB,)}GB`;
+  /**
+   Default Linux disk size word Hyper-V's New-VHD takes, read from the shared
+   default so every backend gives a machine without a wish the same disk.
+   */
+  const diskSize = `${String(DEFAULT_LINUX_DISK_GIB,)}GB`;
   return [
     '# mvm-hyper-v-create',
     makerIdentityFirstActScript({ folder, },),
     '$ErrorActionPreference = \'Stop\'',
-    `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)} | Out-Null`,
+    `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)} -SizeBytes ${diskSize} | Out-Null`,
     `$mvmVm = New-VM -Name ${quotedName} -MemoryStartupBytes ${memory} -Generation 2 -Path ${powerShellSingleQuoted(folder,)} -VHDPath ${powerShellSingleQuoted(diskPath,)} -SwitchName 'Default Switch'`,
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${  String(vcpus,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -EnableSecureBoot Off',
