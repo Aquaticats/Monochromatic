@@ -207,6 +207,9 @@ export async function takePluginBundles({
     printError,
   },);
   if (!downloaded.present) return 1;
+  /**
+   The downloaded artifact folder, removed when this scope ends.
+   */
   await using download = downloaded.value;
   /**
    The extracted artifact root.

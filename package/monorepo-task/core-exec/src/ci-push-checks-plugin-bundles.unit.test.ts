@@ -126,14 +126,11 @@ const SINCE_COMMIT = 'a'.repeat(40,);
  @returns whether a folder entry stands there
  */
 async function pathExists(path: string,): Promise<boolean> {
-  try {
-    await stat(path,);
-    return true;
-  }
-  catch (error) {
-    void error;
-    return false;
-  }
+  /**
+   The folder entry, when one stands there.
+   */
+  const found = await stat(path, { throwIfNoEntry: false, },);
+  return found !== undefined;
 }
 
 /**

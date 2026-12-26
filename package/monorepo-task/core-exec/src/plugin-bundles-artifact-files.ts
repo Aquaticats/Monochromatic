@@ -58,11 +58,12 @@ export async function artifactFilesOf({ root, }: { readonly root: string; },): P
   /**
    Folders still to read.
    */
-  const pending: PendingArtifactFolder[] = [];
-  pending.push({
-    absolute: root,
-    prefix: '',
-  },);
+  const pending: PendingArtifactFolder[] = [
+    {
+      absolute: root,
+      prefix: '',
+    },
+  ];
   while (pending.length > 0) {
     /**
      The folders read in this round.
@@ -71,6 +72,8 @@ export async function artifactFilesOf({ root, }: { readonly root: string; },): P
     /**
      Their listings.
      */
+    // Each round's listings are awaited before the next round's folders are known.
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the folder walk reads one level before queueing the next.
     const listings = await Promise.all(round.map(async function readOne(
       item: PendingArtifactFolder,
     ): Promise<{

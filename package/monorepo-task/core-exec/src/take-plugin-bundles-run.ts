@@ -26,9 +26,7 @@ import {
   bundleFilePathWithinFolders,
   PLUGIN_BUNDLES_ARTIFACT_NAME,
 } from './plugin-bundles-built-artifact.ts';
-import {
-  type NamedRun,
-} from './take-plugin-bundles-command-line.ts';
+import type { NamedRun, } from './take-plugin-bundles-command-line.ts';
 import {
   newestFailedRunOf,
 } from './take-plugin-bundles-failed-run.ts';
@@ -337,6 +335,9 @@ export async function bundleFoldersAccept({
     printError('::error::take-plugin-bundles: git ls-files failed, so the committed bundle folders are unknown.',);
     return false;
   }
+  /**
+   The listing command's answer.
+   */
   const listingValue = listing.value;
   /**
    Every committed bundle the tracked listing names.

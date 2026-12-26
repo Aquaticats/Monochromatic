@@ -308,7 +308,7 @@ export async function runMetadataOf({
   /**
    The parsed JSON answer.
    */
-  const value = parsed.value;
+  const { value, } = parsed;
   if (!isRecord(value,)) return NOTHING_FOUND;
   /**
    The head commit GitHub reported.

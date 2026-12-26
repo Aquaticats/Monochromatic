@@ -123,7 +123,7 @@ export async function newestFailedRunOf({
   /**
    The parsed JSON value.
    */
-  const value = parsed.value;
+  const { value, } = parsed;
   if (!Array.isArray(value,)) {
     return {
       found: false,

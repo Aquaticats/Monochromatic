@@ -207,7 +207,7 @@ export function builtFilesToKeep({
     /**
      The entry's Git status letters.
      */
-    const status = entry.status;
+    const { status, } = entry;
     if (status.includes('D',)) continue;
     /**
      The entry's path, when it stays inside this bundle's folder.

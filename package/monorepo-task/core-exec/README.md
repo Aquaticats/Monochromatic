@@ -1031,8 +1031,11 @@ is refused with its reason.
 The run number reaches `gh` as one argument,
 never through a shell.
 Its logic is in `src/take-plugin-bundles-logic.ts`,
+`src/take-plugin-bundles-command-line.ts`,
 `src/take-plugin-bundles-run.ts`,
-`src/take-plugin-bundles-programs.ts` and `src/plugin-bundles-built-artifact.ts`;
+`src/take-plugin-bundles-programs.ts`,
+`src/take-plugin-bundles-failed-run.ts`,
+`src/plugin-bundles-built-artifact.ts` and `src/plugin-bundles-artifact-files.ts`;
 the controls are in `src/started-take-plugin-bundles.unit.test.ts`.
 
 ```sh

@@ -89,7 +89,7 @@ function parsedCommandLineOf({ argv, }: { readonly argv: readonly string[]; },):
     /**
      The parsed option values.
      */
-    const values = parsed.values;
+    const { values, } = parsed;
     return {
       ok: true,
       reason: '',
@@ -145,7 +145,7 @@ export function namedRunOf({
   /**
    The positional arguments.
    */
-  const positionals = parsed.positionals;
+  const { positionals, } = parsed;
   /**
    The positional run number, empty when none was given.
    */

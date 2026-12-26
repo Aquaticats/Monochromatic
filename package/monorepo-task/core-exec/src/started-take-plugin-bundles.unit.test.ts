@@ -299,12 +299,10 @@ function fixtureRunner({
           if (answer.noListedRun === true) {
             return { status: OK_STATUS, stdout: '[]', stderr: '', };
           }
-          const listed = answer.listedRun === undefined
-            ? {
-              runIdentifier: RUN_NUMBER,
-              headSha: answer.headSha ?? head,
-            }
-            : answer.listedRun;
+          const listed = answer.listedRun ?? {
+            runIdentifier: RUN_NUMBER,
+            headSha: answer.headSha ?? head,
+          };
           return {
             status: OK_STATUS,
             stdout: JSON.stringify([
