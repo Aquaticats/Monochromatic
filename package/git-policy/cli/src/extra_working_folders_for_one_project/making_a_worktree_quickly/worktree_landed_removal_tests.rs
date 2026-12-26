@@ -6604,6 +6604,7 @@ fn a_piece_landing_on_an_integration_branch_is_seen_by_merge_commit_and_fast_for
         );
         record(common.as_path(), feature.as_path()).expect("the feature worktree's record");
         commit_file_in(feature.as_path(), "feature.txt", "the finished piece\n");
+        let feature_tip: String = head_of(feature.as_path());
         let before: String = head_of(integration.as_path());
         let registered_before: RegisteredBefore = registrations_now(&Landed {
             root: root.clone(),
@@ -6634,12 +6635,45 @@ fn a_piece_landing_on_an_integration_branch_is_seen_by_merge_commit_and_fast_for
             before.as_str(),
             &registered_before,
         );
+        assert!(
+            sweep.kept.is_empty() && sweep.unproven.is_empty(),
+            "the piece the integration branch collected landed: {sweep:?}"
+        );
         assert_eq!(
-            sweep.handed_over.len(),
+            sweep.removed.len() + sweep.handed_over.len(),
             1,
             "the piece the integration branch collected landed: {sweep:?}"
         );
-        assert_eq!(sweep.handed_over[0].worktree, feature);
+        if !sweep.handed_over.is_empty() {
+            assert_eq!(sweep.handed_over[0].worktree, feature);
+            let landed: Landed = Landed {
+                root: root.clone(),
+                main: main.clone(),
+                common: common.clone(),
+                worktree: feature.clone(),
+            };
+            assert_eq!(
+                let_the_service_finish(&sweep, &landed),
+                vec![Verdict::Done],
+                "the service's own removal succeeds"
+            );
+        }
+        if !sweep.removed.is_empty() {
+            assert_eq!(sweep.removed[0].worktree, feature);
+        }
+        assert!(!feature.exists(), "the collected piece's worktree is gone");
+        assert_eq!(
+            git_text(
+                main.as_path(),
+                &["rev-parse", "--verify", "refs/heads/feature"]
+            ),
+            feature_tip,
+            "the feature branch stays"
+        );
+        assert!(
+            main.exists() && integration.exists(),
+            "only the feature worktree went"
+        );
         remove(root.as_path());
     }
 }

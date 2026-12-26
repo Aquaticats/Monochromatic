@@ -395,7 +395,7 @@ async fn run_awaiting(
 /// ```ts
 /// await drainSlow(gitDir, housekeeping, lease, host); if (bareCommon(gitDir)) await drainSlow(common, housekeeping, lease, host)
 /// ```
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 pub(crate) async fn drain_the_slow_work_awaiting<H: WorkHandlers + Sync + ?Sized>(
     git_dir: &Path,
     handlers: &H,

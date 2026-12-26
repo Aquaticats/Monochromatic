@@ -63,7 +63,6 @@ use std::path::{
     PathBuf,
 };
 use std::pin::Pin;
-use std::sync::Arc;
 
 /// The most items of one batch of slow work that run at once in one work directory:
 /// 4,
@@ -633,7 +632,6 @@ where
 }
 
 /// Controls for the items of one work directory run beside each other stay out of the release executable.
-
 #[cfg(test)]
 #[path = "service_work_items_side_by_side_tests.rs"]
 mod tests;

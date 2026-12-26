@@ -37,7 +37,6 @@ pub const SERVICE_KINDS: &[WorkKind] = &[
     WorkKind::Relink,
     WorkKind::SubvolumeDelete,
     WorkKind::SnapshotAhead,
-    WorkKind::Review,
     WorkKind::LandedSweep,
 ];
 
@@ -79,6 +78,7 @@ pub const SLOW_KINDS: &[WorkKind] = &[
     WorkKind::SubvolumeDelete,
     WorkKind::Trash,
     WorkKind::SnapshotAhead,
+    WorkKind::Review,
     WorkKind::LandedSweep,
 ];
 
