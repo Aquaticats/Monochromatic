@@ -43,19 +43,14 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T19:25-05:00.
+as of 2026-12-25T19:55-05:00.
+Runs on GitHub and landings go through user units,
+`ci-gate-<name>` and `ci-landing-queue-<number>`,
+which outlive the session that started them;
+their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder of the session.
 
 Being worked on:
 
-- `perf/push-checks-the-android-checks-run-on-two-machines`:
-  the longest job of a whole run,
-  28.5 minutes,
-  divided in two of 14 and 17 (run 51858691181).
-  Both halves,
-  the Kotlin linter and the tests are green in run 51864598199;
-  one finding of style is left,
-  and it lands by itself when Oxlint passes.
-  A new test names every answer a workflow job reads from a job it does not wait for.
 - **Three checks choose every package for files they do not read**,
   measured in three whole runs of `main` on 2026-12-25.
   In run 51848198654 a README,
@@ -66,12 +61,20 @@ Being worked on:
   Oxlint (31) and the TypeScript tests (102),
   of 335 in all.
   Clippy has a narrow list of its own and took 12.
-  One writer for each gives them such a list:
-  `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
-  `perf/push-checks-oxlint-looks-at-the-packages-a-change-reaches`
-  and `perf/push-checks-the-typescript-tests-look-at-the-packages-a-change-reaches`.
-  At 18:47 that day all 20 machines worked and six jobs waited,
-  so fewer machine-minutes help every session's runs.
+  Each has such a list now,
+  together on `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
+  which lands by itself when green.
+  For the range of that run they choose 4 of 75 crates,
+  116 of 227 packages for Oxlint and 121 of 233 for the tests;
+  `speed_test_entries.json` alone had chosen all of the last.
+  The two other ranges still choose everything,
+  one for a change of the job's own programs and one for a new version of the bundler.
+- `feat/monorepo-task-core-exec-the-bundles-github-built-are-taken-with-one-command`:
+  a red check of the committed plugin bundles throws away the right files it built.
+  A writer lets the run keep them and a command take them.
+  The daily update moves the bundler and builds nothing on the owner's computer,
+  so it left nine bundles behind on 2026-12-25;
+  it calls that command next.
 - speed tests,
   one writer for each group:
   - `doodle-widget/app`,
@@ -177,14 +180,9 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 - **What is red on `main`**,
   by its run 51864025345 (commit of 2026-12-25T18:25-05:00),
   four jobs of 26 where the run before had nine:
-  - nine committed plugin bundles are not what their sources build;
-    a writer builds them again and names the change that left them behind;
-  - the growth tests of `dom/core` and `dependency-catalog/core-pnpm`,
-    whose sizes were far beyond what is used;
-    `fix/multi-three-growth-tests-measure-sizes-that-are-really-used` measures real ones and lands when green.
-    The second found that the YAML library takes four times as long for twice the entries from about 2,000 on,
-    which no file of ours reaches;
-    a writer records it;
+  - nine committed plugin bundles were not what their sources build,
+    since the daily update moved the bundler;
+    they are built again and in the queue of landings;
   - `music-player/truepeak-core`,
     whose tests did not compile for Windows,
     and `opened-files/core-rust`,
