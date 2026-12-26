@@ -21,8 +21,8 @@ use std::os::fd::{
 use jni::{
     Env,
     EnvUnowned,
-    JavaVM,
     JValue,
+    JavaVM,
     jni_sig,
     jni_str,
     objects::{
@@ -50,8 +50,8 @@ use crate::service::service_ref;
 /// Import the view payload and descriptor-opener trait stored by the actor.
 use crate::service_views::{
     FileOpener,
-    ViewPayload,
     SharedFileOpener,
+    ViewPayload,
 };
 
 /// Kotlin object whose `openFd(String)` method opens one content URI and detaches its descriptor.
@@ -79,22 +79,23 @@ impl FileOpener for JniFileOpener {
             )
         )]
         let outcome: jni::errors::Result<Option<OwnedFd>> =
-            self.vm.attach_current_thread(|env| -> jni::errors::Result<Option<OwnedFd>> {
-                let argument = env.new_string(uri)?;
-                let value = env.call_method(
-                    self.target.as_obj(),
-                    jni_str!("openFd"),
-                    jni_sig!("(Ljava/lang/String;)I"),
-                    &[JValue::Object(argument.as_ref())],
-                )?;
-                let fd = value.i()?;
-                if fd < 0 {
-                    return Ok(None);
-                }
-                // SAFETY: Kotlin detached this descriptor, so Rust now owns the raw descriptor.
-                let descriptor = unsafe { OwnedFd::from_raw_fd(fd) };
-                return Ok(Some(descriptor));
-            });
+            self.vm
+                .attach_current_thread(|env| -> jni::errors::Result<Option<OwnedFd>> {
+                    let argument = env.new_string(uri)?;
+                    let value = env.call_method(
+                        self.target.as_obj(),
+                        jni_str!("openFd"),
+                        jni_sig!("(Ljava/lang/String;)I"),
+                        &[JValue::Object(argument.as_ref())],
+                    )?;
+                    let fd = value.i()?;
+                    if fd < 0 {
+                        return Ok(None);
+                    }
+                    // SAFETY: Kotlin detached this descriptor, so Rust now owns the raw descriptor.
+                    let descriptor = unsafe { OwnedFd::from_raw_fd(fd) };
+                    return Ok(Some(descriptor));
+                });
         let descriptor = outcome.ok().flatten()?;
         return Some(File::from(descriptor));
     }
@@ -272,7 +273,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeAdd
 
 /// Forget gathered rows that are not registered.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDropViewRows<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDropViewRows<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     rows: jlong,
@@ -286,7 +289,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDro
 /// Register one Android unit view from the gathered rows and attempt unlock through its locks.
 /// The rows are consumed whatever the answer.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRegisterViewRows<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRegisterViewRows<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -317,7 +322,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReg
 
 /// Append locks for one registered Android unit view after its lookups have been handled.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeFinishViewLookups<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeFinishViewLookups<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

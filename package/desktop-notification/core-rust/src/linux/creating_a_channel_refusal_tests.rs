@@ -31,8 +31,30 @@ fn a_name_that_would_leave_the_folder_or_break_the_file_is_refused_before_anythi
     let bus = PrivateBus::start();
     let (_service, calls, arrivals) = bus.serve_as_plasma(person.channel_file("unwatched"));
     let hostile = [
-        "", ".", "..", ".hidden", "-option", "../escape", "a/b", "/etc/passwd", "a\\b", "a[b", "a]b", "[$i]", "$i",
-        "a=b", "a b", " a", "a\nb", "a\rb", "a\tb", "a\0b", "a\u{1d}b", "a;b", "a$(b)", "zażółć",
+        "",
+        ".",
+        "..",
+        ".hidden",
+        "-option",
+        "../escape",
+        "a/b",
+        "/etc/passwd",
+        "a\\b",
+        "a[b",
+        "a]b",
+        "[$i]",
+        "$i",
+        "a=b",
+        "a b",
+        " a",
+        "a\nb",
+        "a\rb",
+        "a\tb",
+        "a\0b",
+        "a\u{1d}b",
+        "a;b",
+        "a$(b)",
+        "zażółć",
     ];
 
     for name in hostile {
@@ -79,12 +101,22 @@ fn a_lock_another_writer_holds_is_waited_for_no_longer_than_the_longest_wait() {
     let longest_wait = Duration::from_secs(1);
 
     let began = Instant::now();
-    post(&bus, ChannelFolders { longest_wait, ..person.folders() }, &channel);
+    post(
+        &bus,
+        ChannelFolders {
+            longest_wait,
+            ..person.folders()
+        },
+        &channel,
+    );
     let took = began.elapsed();
 
     assert!(took >= longest_wait, "{took:?}");
     assert!(took < longest_wait * 10, "{took:?}");
-    assert!(no_channel_file_or_leftover(&person), "without its switch the channel does not exist yet");
+    assert!(
+        no_channel_file_or_leftover(&person),
+        "without its switch the channel does not exist yet"
+    );
     assert!(path.exists(), "the other writer's lock is left alone");
     assert_eq!(calls.lock().expect("the recorded calls lock").len(), 1);
 
@@ -93,7 +125,10 @@ fn a_lock_another_writer_holds_is_waited_for_no_longer_than_the_longest_wait() {
     std::fs::remove_file(&path).expect("the lock is given up");
     post(&bus, person.folders(), &channel);
     assert!(person.channel_file(&channel.name).exists());
-    assert_eq!(person.switches(), "[Services][org.example.waiting]\nShowPopups=false\n");
+    assert_eq!(
+        person.switches(),
+        "[Services][org.example.waiting]\nShowPopups=false\n"
+    );
     assert!(!path.exists(), "the crate gave the lock up");
 }
 
@@ -112,7 +147,10 @@ fn a_lock_left_behind_by_a_writer_that_is_gone_is_removed() {
     post(&bus, person.folders(), &channel);
 
     assert!(person.channel_file(&channel.name).exists());
-    assert_eq!(person.switches(), "[Services][org.example.after-a-crash]\nShowPopups=false\n");
+    assert_eq!(
+        person.switches(),
+        "[Services][org.example.after-a-crash]\nShowPopups=false\n"
+    );
     assert!(!path.exists());
 }
 
@@ -132,7 +170,17 @@ fn kde_waits_for_the_lock_the_crate_takes() {
     let write = |value: &str| {
         return person
             .program("kwriteconfig6")
-            .args(["--file", "plasmanotifyrc", "--group", "Services", "--group", "x", "--key", "ShowPopups", value])
+            .args([
+                "--file",
+                "plasmanotifyrc",
+                "--group",
+                "Services",
+                "--group",
+                "x",
+                "--key",
+                "ShowPopups",
+                value,
+            ])
             .spawn()
             .expect("kwriteconfig6 is installed for the channel tests");
     };
@@ -141,12 +189,22 @@ fn kde_waits_for_the_lock_the_crate_takes() {
     assert!(write("true").wait().expect("it ends").success());
     let unhindered = began.elapsed();
 
-    let lock = ConfigLock::take(&person.folder().join("config/plasmanotifyrc"), Instant::now() + PATIENT)
-        .expect("the lock is free");
+    let lock = ConfigLock::take(
+        &person.folder().join("config/plasmanotifyrc"),
+        Instant::now() + PATIENT,
+    )
+    .expect("the lock is free");
     let held = person.switches();
     let mut second = write("false");
-    assert!(still_runs_after(&mut second, unhindered * 5 + Duration::from_secs(1)), "KDE did not wait");
-    assert_eq!(person.switches(), held, "KDE wrote while the crate held the lock");
+    assert!(
+        still_runs_after(&mut second, unhindered * 5 + Duration::from_secs(1)),
+        "KDE did not wait"
+    );
+    assert_eq!(
+        person.switches(),
+        held,
+        "KDE wrote while the crate held the lock"
+    );
     drop(lock);
     assert!(second.wait().expect("it ends").success());
     assert_ne!(person.switches(), held, "KDE wrote once the lock was free");
@@ -158,9 +216,11 @@ fn while_closed_for_writing(
     work: impl FnOnce(),
 ) {
     std::fs::create_dir_all(folder).expect("the folder is made");
-    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555)).expect("it is closed for writing");
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555))
+        .expect("it is closed for writing");
     work();
-    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755)).expect("it is opened again");
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755))
+        .expect("it is opened again");
 }
 
 #[test]
@@ -185,7 +245,14 @@ fn a_folder_that_takes_no_file_leaves_no_half_and_never_stops_the_notification()
     // A data folder that is a file: nothing can be read there, so nothing is done.
     let not_a_folder = person.folder().join("a-file");
     std::fs::write(&not_a_folder, "").expect("a file is written");
-    post(&bus, ChannelFolders { data: not_a_folder, ..person.folders() }, &channel);
+    post(
+        &bus,
+        ChannelFolders {
+            data: not_a_folder,
+            ..person.folders()
+        },
+        &channel,
+    );
     assert_eq!(person.switches(), "");
     assert_eq!(calls.lock().expect("the recorded calls lock").len(), 3);
 }
@@ -200,10 +267,15 @@ fn median(mut times: Vec<Duration>) -> Duration {
 fn a_channel_that_is_there_adds_little_to_a_post() {
     let person = APerson::new();
     let bus = PrivateBus::start();
-    let channel = Channel { starts_without_pop_up: false, ..quiet("org.example.there") };
+    let channel = Channel {
+        starts_without_pop_up: false,
+        ..quiet("org.example.there")
+    };
     let (_service, _calls, arrivals) = bus.serve_as_plasma(person.channel_file(&channel.name));
     let mut poster = poster(&bus, person.folders());
-    poster.post(&notice(Some(channel.clone())), None).expect("the channel is created");
+    poster
+        .post(&notice(Some(channel.clone())), None)
+        .expect("the channel is created");
     arrivals.lock().expect("the arrivals lock").clear();
     let mut times_without = Vec::new();
     let mut times_with = Vec::new();
@@ -223,5 +295,8 @@ fn a_channel_that_is_there_adds_little_to_a_post() {
     println!("median of 40 turns: without a channel {without:?}, with one that is there {with:?}");
     assert!(with < without * 3, "without {without:?}, with {with:?}");
     let seen = arrivals.lock().expect("the arrivals lock");
-    assert!(!seen.contains(&Arrived::ServerInformationAsked), "the server is not asked for a channel that is there");
+    assert!(
+        !seen.contains(&Arrived::ServerInformationAsked),
+        "the server is not asked for a channel that is there"
+    );
 }

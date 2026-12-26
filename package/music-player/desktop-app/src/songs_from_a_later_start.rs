@@ -57,6 +57,63 @@ use monochromatic_opened_files::{
     hand_over_or_serve,
 };
 
+/// Import the command-line arguments structure.
+/// What:
+///     `Cli` holds `--start-playing`,
+///     `--licenses` and the named paths;
+///     `Cli::parse()` reads the process arguments.
+/// Why:
+///     The start helper returns the parsed command line to `main`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Cli } from 'music-player/cli';
+/// ```
+use music_player::cli::Cli;
+/// Import the clap parser trait on systems without the Windows color parser.
+/// What:
+///     `clap::Parser` is the trait whose `parse()` method reads the process arguments into `Cli`.
+/// Why:
+///     The non-Windows start calls `Cli::parse()` through this trait;
+///     the Windows parser is a library function instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'some-cli-parser';
+/// ```
+#[cfg(not(windows))]
+use clap::Parser;
+
+/// Import the Windows COM drop-start helpers.
+/// What:
+///     `EmbeddingStart` is what a `-Embedding` start became;
+///     `run_embedding_start` serves the drop class and waits for its first drop.
+/// Why:
+///     Windows starts a COM local server with `-Embedding`;
+///     the player must hand its one dropped list on or become the player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type EmbeddingStart, runEmbeddingStart } from 'monochromatic-opened-files';
+/// ```
+#[cfg(windows)]
+use monochromatic_opened_files::{
+    EmbeddingStart,
+    run_embedding_start,
+};
+/// Import the Windows console color support record.
+/// What:
+///     `ConsoleColors` holds what stdout and stderr do with ANSI color sequences.
+/// Why:
+///     The Windows command-line parser uses it when the program is not an `-Embedding` server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConsoleColors } from 'music-player/console-color';
+/// ```
+#[cfg(windows)]
+use music_player::console_color::ConsoleColors;
+
 /// Import the engine command a visit becomes.
 /// What:
 ///     `Command` is everything the engine can be asked;
@@ -143,6 +200,340 @@ pub(crate) enum AtStart {
     /// or the holder refused or did not answer;
     /// this start goes on as its own player and serves nobody.
     Alone,
+}
+
+/// What became of the whole startup before any window is built.
+/// Why:
+///     `main` ends at once when another player took this start or an `-Embedding` server waited in vain,
+///     and otherwise receives the parsed command line and its holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Start =
+///   | { kind: 'ended' }
+///   | { kind: 'player'; cli: Cli; holder?: Holder; ownPathsAreGathered: boolean };
+/// ```
+pub(crate) enum Start {
+    /// This start ends without a window.
+    Ended,
+    /// This start builds the player window.
+    Player {
+        /// The command line or the dropped list as this start's visit.
+        cli: Cli,
+        /// The holder this player serves later starts through,
+        /// or `None` when it opens alone.
+        holder: Option<Arc<Holder>>,
+        /// Whether the holder already carries this start's paths in its delivery.
+        own_paths_are_gathered: bool,
+    },
+}
+
+/// What:
+///     `ParsedStart` is the parsed command line and whether this start is a Windows `-Embedding` COM start.
+/// Why:
+///     `main` reads `--licenses` before any holder work as before;
+///     a later call then finishes the holder or embedding decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ParsedStart = { cli: Cli; embedding: boolean };
+/// ```
+pub(crate) struct ParsedStart {
+    /// The parsed command line,
+    /// with empty flags for an `-Embedding` start.
+    pub(crate) cli: Cli,
+    /// Whether Windows launched this process as a COM local server with `-Embedding`.
+    embedding: bool,
+}
+
+/// What:
+///     `parse_without_console_colors` parses the command line on non-Windows systems.
+/// Why:
+///     Linux and macOS have no Windows `-Embedding` start and no console color record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseWithoutConsoleColors(): ParsedStart { return { cli: parseCli(), embedding: false }; }
+/// ```
+#[cfg(not(windows))]
+pub(crate) fn parse_without_console_colors() -> ParsedStart {
+    // What:     `cli` is the parsed command line.
+    // Why:      Its paths and start-playing flag decide what this start opens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cli = Cli.parse();
+    // ```
+    let cli: Cli = Cli::parse();
+    // What:     Returns the parsed command line as an ordinary start.
+    // Why:      Other systems never started as a COM embedding server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { cli, embedding: false };
+    // ```
+    return ParsedStart {
+        cli,
+        embedding: false,
+    };
+}
+
+/// What:
+///     `parse_with_console_colors` detects a Windows `-Embedding` COM start,
+///     or parses the command line with the measured console colors.
+///     `colors` is what stdout and stderr support.
+/// Why:
+///     Windows starts a local COM server with `-Embedding`;
+///     every other Windows start reads the command line as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseWithConsoleColors(colors: ConsoleColors): ParsedStart {
+///   if (embeddingStartRequested()) return { cli: emptyCli(), embedding: true };
+///   return { cli: parseWithColor(colors), embedding: false };
+/// }
+/// ```
+#[cfg(windows)]
+pub(crate) fn parse_with_console_colors(colors: ConsoleColors) -> ParsedStart {
+    if embedding_start_requested() {
+        // What:     `cli` is an empty command line for the COM start.
+        // Why:      No license flag or path was on this command line;
+        //           the drop supplies its paths later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cli = { startPlaying: false, licenses: false, paths: [] };
+        // ```
+        let cli: Cli = Cli {
+            start_playing: false,
+            licenses: false,
+            paths: Vec::new(),
+        };
+        // What:     Returns the embedding marker.
+        // Why:      `finish_start` then runs the COM drop server wait.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { cli, embedding: true };
+        // ```
+        return ParsedStart {
+            cli,
+            embedding: true,
+        };
+    }
+    // What:     `cli` is the parsed command line with clap's color choice.
+    // Why:      Command-line starts leave everything about them unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cli = parseWithColor(colors);
+    // ```
+    let cli: Cli = music_player::cli::parse_with_color(music_player::console_color::cli_color(colors));
+    // What:     Returns the parsed command line as an ordinary start.
+    // Why:      Only `-Embedding` takes the COM server path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { cli, embedding: false };
+    // ```
+    return ParsedStart {
+        cli,
+        embedding: false,
+    };
+}
+
+/// What:
+///     `finish_start` runs the `-Embedding` COM server wait or the holder decision for `parsed`.
+///     `parsed` is the parsed command line and its embedding marker.
+/// Why:
+///     `main` finishes the start after checking `--licenses` as it did before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishStart(parsed: ParsedStart): Start {
+///   return parsed.embedding ? startFromEmbedding() : startWithCli(parsed.cli);
+/// }
+/// ```
+pub(crate) fn finish_start(parsed: ParsedStart) -> Start {
+    if parsed.embedding {
+        // What:     Runs the Windows `-Embedding` COM drop server.
+        // Why:      The drop list decides whether this process ends or becomes the player.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return startFromEmbedding();
+        // ```
+        #[cfg(windows)]
+        {
+            return start_from_embedding();
+        }
+        #[cfg(not(windows))]
+        {
+            return Start::Ended;
+        }
+    }
+    // What:     Runs the shared holder decision for the command line.
+    // Why:      A handed-over start ends; a holding or alone start builds its window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return startWithCli(parsed.cli);
+    // ```
+    return start_with_cli(parsed.cli);
+}
+
+/// What:
+///     `embedding_start_requested` reports whether the process arguments carry `-Embedding` or `/Embedding`.
+/// Why:
+///     COM local-server activation passes that switch;
+///     it is detected before clap can reject it as an unknown flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function embeddingStartRequested(): boolean { return process.argv.slice(1).some(a => /^[-\/]embedding$/i.test(a)); }
+/// ```
+#[cfg(windows)]
+fn embedding_start_requested() -> bool {
+    // What:     `arguments` iterates the arguments after the program name.
+    // Why:      The program path itself is never the switch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const args = process.argv.slice(1);
+    // ```
+    let mut arguments = std::env::args_os().skip(1);
+    // What:     `any` checks each argument for the COM switch, ignoring ASCII case.
+    // Why:      Old COM servers accept both slash and dash forms.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return args.some((arg) => isEmbeddingFlag(arg));
+    // ```
+    return arguments.any(|arg| {
+        return match arg.to_str() {
+            Some(text) => {
+                text.eq_ignore_ascii_case("-Embedding") || text.eq_ignore_ascii_case("/Embedding")
+            }
+            None => false,
+        };
+    });
+}
+
+/// What:
+///     `start_from_embedding` runs the `-Embedding` COM server wait and maps its outcome to a start.
+/// Why:
+///     The dropped list either hands over to a running player or becomes this player's visit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startFromEmbedding(): Start { ... }
+/// ```
+#[cfg(windows)]
+fn start_from_embedding() -> Start {
+    // What:     `started` is the server wait's outcome.
+    // Why:      It says whether anyone called, a holder took the list, or this process becomes the player.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const started = runEmbeddingStart(appId(), STEP_BOUND);
+    // ```
+    let started: EmbeddingStart = run_embedding_start(identity::app_id(), STEP_BOUND);
+    return match started {
+        EmbeddingStart::NobodyCame | EmbeddingStart::HandedOver => Start::Ended,
+        EmbeddingStart::Player {
+            holder,
+            paths,
+        } => {
+            // What:     `queued` records whether the dropped list already waits in the holder's delivery.
+            // Why:      When true `main` skips its own direct visit and lets delivery hand the list on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const queued = holder !== undefined;
+            // ```
+            let queued: bool = holder.is_some();
+            // What:     `cli` carries the dropped paths as this start's visit.
+            // Why:      `main` uses the same field to choose the visit instead of restoring a saved folder.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const cli = { startPlaying: false, licenses: false, paths };
+            // ```
+            let cli: Cli = Cli {
+                start_playing: false,
+                licenses: false,
+                paths,
+            };
+            // What:     Returns the player start with its holder when one was created.
+            // Why:      `main` builds one window and delivers the dropped list.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { kind: 'player', cli, holder: maybe(holder), ownPathsAreGathered: queued };
+            // ```
+            Start::Player {
+                cli,
+                holder: holder.map(Arc::new),
+                own_paths_are_gathered: queued,
+            }
+        }
+    };
+}
+
+/// What:
+///     `start_with_cli` asks for the application's name and maps the outcome to a start.
+///     `cli` is this start's parsed command line or dropped visit.
+/// Why:
+///     Both a command-line start and a -Embedding start that became the player use the same holder decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startWithCli(cli: Cli): Start { ... }
+/// ```
+fn start_with_cli(cli: Cli) -> Start {
+    // What:     `holder` is the holder this start got or none when it opens alone.
+    // Why:      A handed-over start ends before any window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let holder: Holder | undefined;
+    // ```
+    let holder: Option<Arc<Holder>> = match hand_over_at_start(&cli.paths, cli.start_playing) {
+        AtStart::HandedOver => return Start::Ended,
+        AtStart::Holding(holder) => {
+            // What:     Registers the running player as its COM drop target class server.
+            // Why:      Explorer's drop verb reaches the running player and hands it all selected files in one call.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // holder.serveDropTarget();
+            // ```
+            #[cfg(windows)]
+            holder.serve_drop_target();
+            Some(holder)
+        }
+        AtStart::Alone => None,
+    };
+    // What:     `own_paths_are_gathered` is true when the Windows holder already queues this start's paths.
+    // Why:      The first visited list combines them with later starts instead of visiting twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownPathsAreGathered = isWindows && holder !== undefined && cli.paths.length > 0;
+    // ```
+    let own_paths_are_gathered: bool = cfg!(windows) && holder.is_some() && !cli.paths.is_empty();
+    // What:     Returns this start as the player.
+    // Why:      `main` builds the window and wires the holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { kind: 'player', cli, holder, ownPathsAreGathered };
+    // ```
+    return Start::Player {
+        cli,
+        holder,
+        own_paths_are_gathered,
+    };
 }
 
 /// What:

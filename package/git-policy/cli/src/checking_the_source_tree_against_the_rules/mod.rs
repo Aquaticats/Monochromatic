@@ -289,6 +289,12 @@ mod every_printed_command_ends_its_options_first_tests;
 #[path = "raw_file_reads_tests.rs"]
 mod raw_file_reads_tests;
 
+/// No release file outside the named places copies a file with `std::fs::copy` or `std::io::copy`,
+/// because ZFS makes that call a block clone and a freshly written source waits for a write round.
+#[cfg(test)]
+#[path = "no_file_copy_through_the_kernels_block_clone_tests.rs"]
+mod no_file_copy_through_the_kernels_block_clone_tests;
+
 /// The owner's move to tokio needs its workers to await:
 /// no thread,
 /// no sleeping clock,

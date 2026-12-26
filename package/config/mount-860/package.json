@@ -1,0 +1,14 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/config-mount-860",
+  "description": "System unit that unlocks and mounts the owner's 860 drive at login and tells the desktop when that fails.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/config/mount-860"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/config/mount-860"
+}

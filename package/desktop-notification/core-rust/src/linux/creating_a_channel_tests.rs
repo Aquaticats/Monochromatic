@@ -10,8 +10,8 @@ use std::sync::Barrier;
 
 use super::of_a_test::*;
 use crate::linux::recording_server::{
-    Arrived,
     Arrivals,
+    Arrived,
     PrivateBus,
 };
 use crate::what_every_system_shares::notice::Channel;
@@ -25,12 +25,17 @@ fn since(arrivals: &Arrivals) -> Vec<Arrived> {
 fn switch_changed(name: &str) -> Arrived {
     return Arrived::ConfigChanged {
         path: "/plasmanotifyrc".to_string(),
-        changes: BTreeMap::from([(format!("Services\u{1d}{name}"), vec!["ShowPopups".to_string()])]),
+        changes: BTreeMap::from([(
+            format!("Services\u{1d}{name}"),
+            vec!["ShowPopups".to_string()],
+        )]),
     };
 }
 
 /// A notification that arrived while the channel's file existed.
-const AFTER_THE_FILE: Arrived = Arrived::Notify { watched_file_was_there: true };
+const AFTER_THE_FILE: Arrived = Arrived::Notify {
+    watched_file_was_there: true,
+};
 
 #[test]
 fn a_quiet_channel_is_there_before_its_first_notification_and_the_persons_later_choice_stands() {
@@ -43,7 +48,10 @@ fn a_quiet_channel_is_there_before_its_first_notification_and_the_persons_later_
     post(&bus, person.folders(), &channel);
     let written = std::fs::read_to_string(&file).expect("the channel's file is there");
     assert_eq!(written, file_of_plain_texts(&channel));
-    assert_eq!(person.switches(), "[Services][org.example.crashes]\nShowPopups=false\n");
+    assert_eq!(
+        person.switches(),
+        "[Services][org.example.crashes]\nShowPopups=false\n"
+    );
     assert_eq!(
         since(&arrivals),
         vec![
@@ -59,19 +67,29 @@ fn a_quiet_channel_is_there_before_its_first_notification_and_the_persons_later_
     assert!(!chosen.contains("ShowPopups"), "{chosen}");
     post(&bus, person.folders(), &channel);
     assert_eq!(person.switches(), chosen);
-    assert_eq!(std::fs::read_to_string(&file).expect("the file stays"), written);
+    assert_eq!(
+        std::fs::read_to_string(&file).expect("the file stays"),
+        written
+    );
     // Nothing but the notification: a channel that is there asks nothing of the bus.
     assert_eq!(since(&arrivals), vec![AFTER_THE_FILE]);
 
     // A choice written down, as over a default of the system, stands too.
     person.sets_pop_up_switch(&channel.name, &["--type", "bool", "true"]);
     post(&bus, person.folders(), &channel);
-    assert_eq!(person.switches(), "[Services][org.example.crashes]\nShowPopups=true\n");
+    assert_eq!(
+        person.switches(),
+        "[Services][org.example.crashes]\nShowPopups=true\n"
+    );
     assert_eq!(since(&arrivals), vec![AFTER_THE_FILE]);
 
     let recorded = calls.lock().expect("the recorded calls lock");
     assert_eq!(recorded.len(), 3);
-    assert!(recorded.iter().all(|call| return call.channel.as_deref() == Some("org.example.crashes")));
+    assert!(
+        recorded
+            .iter()
+            .all(|call| return call.channel.as_deref() == Some("org.example.crashes"))
+    );
 }
 
 #[test]
@@ -99,7 +117,10 @@ fn a_changed_title_description_or_icon_is_written_again_and_the_switch_is_left_a
             "after the {change} changed",
         );
         assert_eq!(person.switches(), chosen, "after the {change} changed");
-        assert_eq!(since(&arrivals), vec![Arrived::ServerInformationAsked, AFTER_THE_FILE]);
+        assert_eq!(
+            since(&arrivals),
+            vec![Arrived::ServerInformationAsked, AFTER_THE_FILE]
+        );
     }
 }
 
@@ -121,7 +142,10 @@ fn a_channel_that_pops_up_gets_its_file_and_no_switch() {
         file_of_plain_texts(&channel),
     );
     assert!(!person.folder().join("config").exists());
-    assert_eq!(since(&arrivals), vec![Arrived::ServerInformationAsked, AFTER_THE_FILE]);
+    assert_eq!(
+        since(&arrivals),
+        vec![Arrived::ServerInformationAsked, AFTER_THE_FILE]
+    );
 }
 
 #[test]
@@ -188,8 +212,14 @@ fn everything_else_the_person_has_in_plasmanotifyrc_stays() {
          [Services][org.example.among-others]\nShowPopups=false\nShowInHistory=true\n\n\
          [Services][org.example.other]\nShowPopups=true\n",
     );
-    assert_eq!(person.switch_kde_reads(&channel.name, "ShowPopups"), "false");
-    assert_eq!(person.switch_kde_reads(&channel.name, "ShowInHistory"), "true");
+    assert_eq!(
+        person.switch_kde_reads(&channel.name, "ShowPopups"),
+        "false"
+    );
+    assert_eq!(
+        person.switch_kde_reads(&channel.name, "ShowInHistory"),
+        "true"
+    );
 }
 
 #[test]
@@ -209,7 +239,10 @@ fn a_plasmanotifyrc_that_is_a_link_stays_a_link() {
 
     assert!(link.symlink_metadata().expect("the link").is_symlink());
     let written = std::fs::read_to_string(&kept).expect("the file behind the link");
-    assert!(written.ends_with("[Services][org.example.linked]\nShowPopups=false\n"), "{written}");
+    assert!(
+        written.ends_with("[Services][org.example.linked]\nShowPopups=false\n"),
+        "{written}"
+    );
 }
 
 #[test]
@@ -217,22 +250,34 @@ fn a_desktop_that_is_not_plasma_gets_nothing_written_and_is_asked_once() {
     let person = APerson::new();
     let bus = PrivateBus::start();
     let channel = quiet("org.example.elsewhere");
-    let (_service, calls, arrivals) = bus.serve_as_another_desktop(person.channel_file(&channel.name));
+    let (_service, calls, arrivals) =
+        bus.serve_as_another_desktop(person.channel_file(&channel.name));
     // One poster, as a program that goes on has it.
     let mut poster = poster(&bus, person.folders());
 
     for _ in 0..2 {
-        poster.post(&notice(Some(channel.clone())), None).expect("the notification is posted");
+        poster
+            .post(&notice(Some(channel.clone())), None)
+            .expect("the notification is posted");
     }
 
     assert!(person.has_nothing(), "nothing was written");
-    let without_the_file = Arrived::Notify { watched_file_was_there: false };
+    let without_the_file = Arrived::Notify {
+        watched_file_was_there: false,
+    };
     assert_eq!(
         since(&arrivals),
-        vec![Arrived::ServerInformationAsked, without_the_file.clone(), without_the_file]
+        vec![
+            Arrived::ServerInformationAsked,
+            without_the_file.clone(),
+            without_the_file
+        ]
     );
     let recorded = calls.lock().expect("the recorded calls lock");
-    assert_eq!(recorded[0].channel.as_deref(), Some("org.example.elsewhere"));
+    assert_eq!(
+        recorded[0].channel.as_deref(),
+        Some("org.example.elsewhere")
+    );
     drop(recorded);
 
     // A file left by a Plasma session of the same person is not rewritten either.
@@ -240,7 +285,10 @@ fn a_desktop_that_is_not_plasma_gets_nothing_written_and_is_asked_once() {
     std::fs::create_dir_all(file.parent().expect("a folder")).expect("the folder is made");
     std::fs::write(&file, "[Global]\nName=Old\n").expect("the old file is written");
     post(&bus, person.folders(), &channel);
-    assert_eq!(std::fs::read_to_string(&file).expect("the file stays"), "[Global]\nName=Old\n");
+    assert_eq!(
+        std::fs::read_to_string(&file).expect("the file stays"),
+        "[Global]\nName=Old\n"
+    );
     assert!(!person.folder().join("config").exists());
 }
 
@@ -260,9 +308,16 @@ fn read_back(
         .args(["--key", key])
         .output()
         .expect("kreadconfig6 is installed for the channel tests");
-    assert!(output.status.success(), "kreadconfig6 ended with {}", output.status);
+    assert!(
+        output.status.success(),
+        "kreadconfig6 ended with {}",
+        output.status
+    );
     let printed = String::from_utf8(output.stdout).expect("UTF-8");
-    return printed.strip_suffix('\n').expect("one line break after the value").to_string();
+    return printed
+        .strip_suffix('\n')
+        .expect("one line break after the value")
+        .to_string();
 }
 
 #[test]
@@ -274,7 +329,8 @@ fn titles_and_descriptions_arrive_as_they_were_given() {
     let channel = Channel {
         name: "org.example.hostile-texts".to_string(),
         title: " [Group] a=b \\ \\n two\nlines\r\ttab [$i] $HOME # ; , \\; end ".to_string(),
-        description: "\tZażółć é 漢字 עברית 😀 \u{1}\u{7f}\u{b}\u{c}\n[Global]\nName=other\t".to_string(),
+        description: "\tZażółć é 漢字 עברית 😀 \u{1}\u{7f}\u{b}\u{c}\n[Global]\nName=other\t"
+            .to_string(),
         icon: " [icon]=\\ ".to_string(),
         starts_without_pop_up: false,
     };
@@ -282,11 +338,23 @@ fn titles_and_descriptions_arrive_as_they_were_given() {
     post(&bus, person.folders(), &channel);
 
     for groups in [["Global"].as_slice(), ["Event/notification"].as_slice()] {
-        assert_eq!(read_back(&person, &channel.name, groups, "Name"), channel.title);
-        assert_eq!(read_back(&person, &channel.name, groups, "Comment"), channel.description);
+        assert_eq!(
+            read_back(&person, &channel.name, groups, "Name"),
+            channel.title
+        );
+        assert_eq!(
+            read_back(&person, &channel.name, groups, "Comment"),
+            channel.description
+        );
     }
-    assert_eq!(read_back(&person, &channel.name, &["Global"], "IconName"), channel.icon);
-    assert_eq!(read_back(&person, &channel.name, &["Event/notification"], "Action"), "Popup");
+    assert_eq!(
+        read_back(&person, &channel.name, &["Global"], "IconName"),
+        channel.icon
+    );
+    assert_eq!(
+        read_back(&person, &channel.name, &["Event/notification"], "Action"),
+        "Popup"
+    );
 }
 
 #[test]
@@ -322,6 +390,9 @@ fn two_programs_posting_at_once_leave_one_whole_file_and_one_switch() {
         .map(|entry| return entry.expect("an entry").file_name())
         .collect();
     assert_eq!(beside, ["org.example.twice-at-once.notifyrc"]);
-    assert_eq!(person.switches(), "[Services][org.example.twice-at-once]\nShowPopups=false\n");
+    assert_eq!(
+        person.switches(),
+        "[Services][org.example.twice-at-once]\nShowPopups=false\n"
+    );
     assert_eq!(calls.lock().expect("the recorded calls lock").len(), 4);
 }

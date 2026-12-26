@@ -12062,6 +12062,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   and allows the gate machine to stand beside the new one
   (`package/git-policy/cli.container-tests/src/remote_verdict_checks_process.rs`,
   `remote_verdict_gate_beside.rs`).
+  The gate's own prefix listing already named only its gate machine,
+  so the checks call creates the second machine without asking for a second listing
+  (`make_the_machine_after_a_listing` in
+  `package/git-policy/cli.container-tests/src/remote_machine_create.rs`).
   The verdict is green only when both ended well for the same commit:
   the checks script writes the commit of its own checkout into the checks log,
   and a log with no answer,
@@ -12173,9 +12177,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   copying the logs off and each destroy took.
 - The gate's program is built where the gate is started,
   beside the making of the machine,
-  and copied over,
-  so the first stage waits for no compiler
-  (`package/git-policy/cli.container-tests/src/remote_ready_program_build.rs`).
+  and copied over before the gate waits for the checks machine,
+  so the copy overlaps that wait and the first stage waits for no compiler
+  (`package/git-policy/cli.container-tests/src/remote_ready_program_build.rs`,
+  `package/git-policy/cli.container-tests/src/remote_verdict_gate_call.rs`).
   Before this the machine compiled it,
   9 min 21 s beside the checks' compiling in a gate of 2026-12-24.
   - The build runs under Podman in an Ubuntu 24.04 image with `gcc` and `libc6-dev`,

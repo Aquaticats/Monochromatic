@@ -11,18 +11,18 @@
 /// Import the hash map that holds the dirty overlay and registered views.
 use std::collections::HashMap;
 
+/// Import the cache budget for tests that build actor state with a budgeted table.
+#[cfg(test)]
+use truepeak_core::cache_budget;
 /// Import shared encrypted peak-cache types,
 /// retry clock and the gain table from `truepeak-core`.
 use truepeak_core::{
     GainsOfTracksHeldInMemory,
     KeystoreAnswer,
-    gain_ranking::GainRanking,
     KeystoreRetryClock,
     PrivacyCacheLibrary,
+    gain_ranking::GainRanking,
 };
-/// Import the cache budget for tests that build actor state with a budgeted table.
-#[cfg(test)]
-use truepeak_core::cache_budget;
 
 /// Import the monotone instant used to time the once-per-launch fill log.
 use std::time::Instant;

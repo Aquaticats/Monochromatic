@@ -25,9 +25,10 @@ A labelled stand-in `gh` answers the workflow,
 run,
 branch,
 manifest and release requests,
-and a labelled stand-in `curl` answers the crates.io request,
+a labelled stand-in `curl` answers the crates.io requests,
 with "no such version" until the publish run was read,
-both with sample data;
+and a labelled stand-in `cargo` answers the yank,
+all with sample data;
 a line that starts with `gh (stand-in):` is the `gh` stand-in saying it answered.
 Before the first prompt,
 each scenario's shell start-up commits the sample crate and pushes it to the bare remote;
@@ -42,7 +43,7 @@ and follow it with `crate-release-await` until it is published:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives and PUBLISHED example-tool-v0.2.1.">
+<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
@@ -59,9 +60,11 @@ whose workflow puts the bump on `release/example-tool-0.2.1` and starts the publ
 the commit the publish run was built from,
 the time crates.io created the version,
 the assets of the release tag `example-tool-v0.2.1`,
+the yank of the older version ("Older versions are yanked"),
 and `PUBLISHED example-tool-v0.2.1` when every check passed.
 It exits 0 only when both runs concluded with success,
-crates.io holds the version and the release holds the expected archives.
+crates.io holds the version,
+the release holds the expected archives and the older version is yanked.
 The run outcomes,
 the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
@@ -179,7 +182,7 @@ so nobody holds back a commit or a merge while a release runs.
     the `merge-release` job merges the bump into `main` and deletes the release branch
     ("The merge into the default branch").
     A version that goes to neither,
-    such as an alpha of a library,
+    such as an alpha of a library whose entry names no GitHub release,
     gets no publish job:
     the bump on `main` is its release,
     and the job merges it once the run's other jobs passed.
@@ -189,8 +192,7 @@ so nobody holds back a commit or a merge while a release runs.
     follows that one to its end too,
     and checks crates.io and the GitHub release.
     For a version that never goes to crates.io (see "Labels and crates.io") it leaves crates.io out and says so.
-    For a library crate,
-    which publishes no GitHub release,
+    For a crate whose registry entry names no GitHub release
     it leaves the release assets out too and says so;
     such a release passes on the publish run and the crates.io line,
     or on the publish run alone when the version never goes to crates.io.
@@ -232,7 +234,10 @@ and both matter to whoever waits for it:
 - `.github/workflows/cargo-publish.yml`,
   the run the `publish` job dispatches.
   It publishes the crate to crates.io,
-  builds the archives and creates the GitHub release,
+  builds the archives
+  (of a program's binaries,
+  or a library's source package)
+  and creates the GitHub release,
   so the archives a released version ships come from this run,
   never from the release run.
   Its one `detect` job decides every crate of the registry and lists the jobs of the run,
@@ -630,12 +635,9 @@ A release of an alpha runs
   What an alpha gets instead of the check depends on the crate:
   a crate that ships a binary is compiled by `cargo-publish.yml` on both Linux targets from the same commit,
   so its compile evidence comes in the publish run,
-  while a library crate,
-  which has no binary job and no GitHub release,
-  is not compiled again at all before its bump reaches `main`,
-  and the next release's check is its first compile
-  (nine of the seventeen registered crates publish GitHub release archives;
-  the other eight are libraries).
+  while a library is not compiled again at all before its bump reaches `main`,
+  also when its source package goes to a GitHub release,
+  and the next release's check is its first compile.
   A crate with a binary that does not compile therefore fails its publish run and its bump is not merged,
   and the fix lands in the next alpha,
   which is what "fixes in alpha.11" asks for.
@@ -737,8 +739,11 @@ The publish workflow reads these fields,
 all optional:
 
 - `githubRelease`:
-  the GitHub release with binary archives.
-  A library has none.
+  the GitHub release,
+  with the archives of a program's binaries (`builds`),
+  with the crate's source package (`sourcePackage`),
+  or with both.
+  A crate without the field has no GitHub release.
 - `systemPackages`:
   the Debian packages that compiling the crate needs on a Linux runner.
 - `publishCache`:
@@ -751,13 +756,65 @@ all optional:
 - `heldWhenADependencyStateFails`:
   whether the crate is neither published nor released in a run that could not compute the state of a crate it builds on.
 
-`githubRelease.builds` is required inside `githubRelease` and maps each Rust target to the runner that builds it,
+The wait commands read `keepsOlderVersions`,
+optional:
+whether the crate's older versions stay on offer on crates.io once a newer one is out
+("Older versions are yanked").
+
+`githubRelease.builds` is required inside `githubRelease` unless `sourcePackage` is true,
+and maps each Rust target to the runner that builds it,
 in the order the matrix lists them.
 The other fields of `githubRelease` default to what a new tool wants;
 `src/crate-publish-settings.ts` documents each.
 
 Only `crateDir` and `scope` are required.
 Unknown fields are refused.
+
+### A library's GitHub release
+
+`"githubRelease": { "sourcePackage": true }` gives a library a tag and a release page for each version,
+alphas included,
+so that a project outside this repository can name one
+(the owner on 2026-12-25,
+["Teach the pipeline"](../../../doc/decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md#libraries-get-github-releases-too)).
+The release holds `<crate>-<version>.crate`,
+which is what `cargo package` makes of the crate,
+and the checksums file.
+The package's provenance is attested like that of every archive.
+
+A project takes it by unpacking it and naming the folder:
+
+```bash
+# in the project that wants the library
+gh release download <crate>-v<version> --repo Aquaticats/Monochromatic --pattern '*.crate'
+mkdir --parents vendor
+tar --extract --gzip --file <crate>-<version>.crate --directory vendor
+```
+
+```toml
+# Cargo.toml of that project
+[dependencies]
+<crate> = { path = "vendor/<crate>-<version>" }
+```
+
+Naming the tag as a git dependency works too,
+but cargo then downloads this whole repository,
+which is about a gigabyte.
+
+- The package holds no `Cargo.lock`,
+  and cargo does not compile it when it packs it.
+  To write a lock file cargo looks up every dependency on crates.io,
+  and an alpha of another library here is not there
+  (tried on 2026-12-25 with `monochromatic-file-enforcer`:
+  "no matching package named `monochromatic-desktop-notification` found").
+  So it is not byte for byte the `.crate` that crates.io holds of a version that goes there too.
+- A library that builds on another library of this repository asks for it by version in its package.
+  A project that takes such a one names the other's folder as well,
+  under `[patch.crates-io]` of its `Cargo.toml`.
+- `monochromatic-desktop-notification` has such a release.
+  Every other library gets one with the same line in its entry.
+  Until it has one,
+  its folder can be packed by hand with `cargo package --no-verify --exclude-lockfile`.
 
 Every crate this repository publishes is registered:
 the libraries `monochromatic-jsonc-edit`,
@@ -783,13 +840,13 @@ so its archives are on GitHub and no registry has it),
 `monochromatic-file-enforcer-cli`,
 `monochromatic-cargo-shadow`,
 `monochromatic-git-policy-cli` and `monochromatic-chromapm`.
-A library has no GitHub release,
-so the waits check no release assets for a library:
-`checkBins` is empty for it and non-empty for every crate whose entry has a `githubRelease`,
+`checkBins` is empty for a library and non-empty for every crate whose release has `builds`,
 which a unit test in `release-workflow.unit.test.ts` holds.
-The report says `release <tag>: none, a library crate has no GitHub release`,
-and the result rests on the publish run and the crates.io line;
-an alpha library release passes when its publish run succeeded.
+The waits expect the source package of a library whose entry names a GitHub release.
+For a crate whose entry names none they check no release assets:
+the report says `release <tag>: none, the registry names no GitHub release for the crate`,
+and the result rests on the publish run and the crates.io line,
+so an alpha of such a library passes when its publish run succeeded.
 The release job installs the Wayland build libraries only when the crate is `monochromatic-nested-wayland-session`,
 which links them.
 A pin and a lock directory are found by scanning every tracked `Cargo.toml` and `Cargo.lock` for the crate
@@ -807,7 +864,9 @@ copy the `monochromatic-cargo-shadow` entry and change `crateDir`,
 `scope`,
 `checkBins` (every binary its `Cargo.toml` declares) and `githubRelease.platforms` (a sentence of the release notes).
 For a library,
-copy the `monochromatic-xml-edit` entry.
+copy the `monochromatic-xml-edit` entry,
+and add `"githubRelease": { "sourcePackage": true }` when its versions shall have a release page
+("A library's GitHub release").
 
 Then run `node package/crate-release/cli/bin/write-workflow-crate-lists.ts`.
 It writes the crate into the choices and push paths of `cargo-publish.yml` and the choices of `crate-release.yml`,
@@ -1167,6 +1226,10 @@ because the looks are used up,
 says what it did and prints the line to go on by hand.
 The wait command (`release.wait.commit`) does not start jobs again.
 
+4.  yanks the crate's older versions on crates.io,
+    for a version that went there
+    ("Older versions are yanked").
+
 It exits 0 only when every part succeeded,
 and its last line names the release it found,
 for example `PUBLISHED monochromatic-git-policy-cli-v0.6.1-alpha.9`.
@@ -1224,8 +1287,8 @@ pants --no-pantsd run //package/crate-release/cli:release.wait.commit -- --crate
 The command waits for the publish workflow run of commit `<sha>` (a prefix of at least seven hexadecimal digits),
 follows the run to its own end,
 then checks crates.io for `<version>` (unless the version never goes there) and the GitHub release for the expected assets.
-A crate that the registry lists with no check binary is a library,
-so it checks no release assets and exits 0 on the run and crates.io alone;
+For a crate whose registry entry names no GitHub release,
+it checks no release assets and exits 0 on the run and crates.io alone;
 an unlisted crate keeps the asset check.
 It is for a publish that something other than the release workflow started,
 such as a push to `main`.
@@ -1239,10 +1302,13 @@ PUBLISHED monochromatic-git-policy-cli-v0.4.3
 ```
 
 and exits 0 only when the run ended with success,
-crates.io has the version and the release holds every expected asset,
+crates.io has the version,
+the release holds every expected asset
+and no older version is left to yank
+("Older versions are yanked"),
 or,
-for a library crate,
-on the run and crates.io alone.
+for a crate without a GitHub release,
+without the assets.
 A run that has not ended is reported as such and looked at again:
 
 ```text
@@ -1278,6 +1344,66 @@ and the last answer it got.
 
 The runs are listed as JSON and filtered in code;
 the hash is never placed in a `gh --jq` program.
+
+### Older versions are yanked
+
+Both wait commands do it,
+as their last step:
+once the publish run passed,
+crates.io has the version and the release holds its files,
+every older version of the crate that crates.io still offers is yanked,
+one after another,
+the oldest first.
+Then comes the `PUBLISHED` line.
+
+```text
+crates.io 0.2.2: 2026-12-17T21:39:16.000000Z
+release monochromatic-jsonc-edit-v0.2.2: none, the registry names no GitHub release for the crate
+yanked monochromatic-jsonc-edit 0.2.0
+yanked monochromatic-jsonc-edit 0.2.1
+PUBLISHED monochromatic-jsonc-edit-v0.2.2
+```
+
+- **It needs a cargo login that may yank**
+  (`cargo login`,
+  with a token of the yank scope).
+  The publish workflow cannot do this step:
+  crates.io takes no yank from the token of trusted publishing.
+  So a release nobody waits for with one of these commands leaves the older versions on offer;
+  running the command later yanks them.
+- **Older** means a lower version number.
+  A mend of an old line yanks nothing newer than itself,
+  and a release candidate does yank the stable version before it:
+  until the next stable one,
+  `cargo install <crate>` finds nothing unless the version is named.
+- **Nothing is yanked** when a check of the publish failed,
+  for a version that does not go to crates.io,
+  for a crate the registry does not list,
+  and for one whose entry says `keepsOlderVersions`,
+  which are `forbidden-strings` and `forbidden-regex`.
+  Nor before the crates.io index offers the new version:
+  the cache in front of the index may be ten minutes old,
+  so the command asks again at the poll interval.
+- **What a yank does:**
+  the version stays on crates.io and a lock file that names it keeps working.
+  A new project no longer gets it,
+  nor does `cargo install` without `--locked`.
+  `cargo yank --undo --version <version> <crate>` takes it back.
+- **A crate that pins the yanked version** can be taken only with a lock file until it is released again itself.
+  The command names each one it finds:
+
+  ```text
+  monochromatic-file-enforcer 0.1.2 still asks for monochromatic-jsonc-edit =0.1.3, which is yanked now: ...
+  ```
+
+- **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.
+  The command waits as long as the refusal says,
+  at most two hours in one run.
+- **When cargo cannot yank,**
+  the command says what cargo said and which versions are still on offer,
+  prints `YANK FAILED` instead of `PUBLISHED` and exits 1.
+  The release itself is out;
+  running the command again yanks the rest.
 
 ### Asking GitHub
 
@@ -1320,7 +1446,8 @@ So:
 - `--tag-template <text>` (default `{crate}-v{version}`) and `--asset-template <text>`,
   repeatable (default the `x86_64`
   and `aarch64` Linux tarballs,
-  `{crate}-{version}-<target>.tar.gz`).
+  `{crate}-{version}-<target>.tar.gz`,
+  and for a release that holds the source package `{crate}-{version}.crate`).
   Templates must hold `{version}`.
   Giving any `--asset-template` replaces the default list;
   to require the checksums file as well,
@@ -1400,7 +1527,8 @@ So:
 - `release-run.ts`,
   `dispatch-run.ts` with `dispatch-gate.ts`,
   `push-run.ts`,
-  `await-run.ts` and `wait-run.ts` orchestrate through injected readers,
+  `await-run.ts`,
+  `wait-run.ts` and `yank-older-versions.ts` (which reads the index through `older-versions-on-crates-io.ts`) orchestrate through injected readers,
   writers,
   program runners and sleepers,
   so tests drive them without touching a file,

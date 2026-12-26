@@ -154,11 +154,7 @@ fn decode_value(
             let nvflag: u32 = u32::from_le_bytes(le(&header[4..8]));
             let pairs: Vec<NvPair> = decode_pairs(cursor, depth + 1)?;
             Ok(NvData::List {
-                value: NvList {
-                    version,
-                    nvflag,
-                    pairs,
-                },
+                value: NvList::from_parts(version, nvflag, pairs),
             })
         }
         super::data_type::DATA_TYPE_NVLIST_ARRAY => {
@@ -204,11 +200,7 @@ fn decode_list_array(
         check_version(version)?;
         let nvflag: u32 = u32::from_le_bytes(le(&headers[at + 4..at + 8]));
         let pairs: Vec<NvPair> = decode_pairs(cursor, depth + 1)?;
-        lists.push(NvList {
-            version,
-            nvflag,
-            pairs,
-        });
+        lists.push(NvList::from_parts(version, nvflag, pairs));
     }
     return Ok(NvData::ListArray {
         value: lists,

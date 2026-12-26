@@ -1,0 +1,1 @@
++ sudo --non-interactive --user=short --set-home -- env HOME=/home/short XDG_RUNTIME_DIR=/home/short/runtime XDG_DATA_HOME=/home/short/.local/share XDG_CACHE_HOME=/home/short/.cache XDG_CONFIG_HOME=/home/short/.config flatpak remote-modify --user --gpg-import=/home/short/pubkey-b.gpg music-player

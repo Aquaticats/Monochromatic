@@ -11,27 +11,25 @@
 //! The handle owns the shared queue and spawns the actor that applies those requests;
 //! the other request queueing methods live in `service_handle_requests.rs`.
 
-/// Import the bounded reply channel primitives for the test-only actor hold.
-#[cfg(test)]
-use std::sync::mpsc;
 /// Import the path buffer passed to the spawned actor thread.
 use std::path::PathBuf;
 /// Import the shared queue owner both the handle and actor thread keep.
 use std::sync::Arc;
+/// Import the bounded reply channel primitives for the test-only actor hold.
+#[cfg(test)]
+use std::sync::mpsc;
 /// Import OS thread spawning for the actor.
 use std::thread;
 
+/// Import the whole-MB to byte budget conversion shared with the actor's limit message.
+use crate::service_memory_limit::memory_limit_budget;
 /// Import shared encrypted peak-cache types and the gain table from `truepeak-core`.
 use truepeak_core::{
     GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     PrivacyCacheListed,
 };
-/// Import the whole-MB to byte budget conversion shared with the actor's limit message.
-use crate::service_memory_limit::memory_limit_budget;
 
-/// Import the quiet keystore source the actor asks on worker threads.
-use crate::service_keystore::KeystoreSource;
 /// Import the queue and request types owned by the parent module.
 use super::{
     FolderLockReport,
@@ -40,6 +38,8 @@ use super::{
     StartableRequest,
     TruePeakService,
 };
+/// Import the quiet keystore source the actor asks on worker threads.
+use crate::service_keystore::KeystoreSource;
 
 /// Compare two reported row lists by every listed field,
 /// including times.
@@ -71,7 +71,13 @@ impl TruePeakService {
         cache_root: String,
         keystore: KeystoreAnswer,
     ) -> TruePeakService {
-        return Self::spawn(cache_root, keystore, true, KeystoreSource::constant(keystore), None);
+        return Self::spawn(
+            cache_root,
+            keystore,
+            true,
+            KeystoreSource::constant(keystore),
+            None,
+        );
     }
 
     /// Spawn the actor thread for `cache_root` with an initial memory limit and a quiet keystore source.

@@ -1,16 +1,5 @@
 //! Streaming reader for the appended-record file with bounded memory and linear resynchronization.
 
-/// Import the standard I/O result type.
-/// What:
-///     `io::Result` carries operating-system read errors.
-/// Why:
-///     Every read propagates a real input/output failure to the caller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
-/// ```
-use std::io;
 /// Import the standard hasher trait.
 /// What:
 ///     `std::hash::Hasher` provides `write` and `finish` on the XXH3-64 hasher.
@@ -22,6 +11,17 @@ use std::io;
 /// // Streaming hasher interface.
 /// ```
 use std::hash::Hasher;
+/// Import the standard I/O result type.
+/// What:
+///     `io::Result` carries operating-system read errors.
+/// Why:
+///     Every read propagates a real input/output failure to the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
+/// ```
+use std::io;
 /// Import the XXH3-64 hasher type.
 /// What:
 ///     `XxHash3_64` is the 64-bit XXH3 hash used for every record checksum.
@@ -34,6 +34,17 @@ use std::hash::Hasher;
 /// ```
 use twox_hash::XxHash3_64;
 
+/// Import the verified-payload decoder from the decoding module.
+/// What:
+///     `decode_payload` turns unstuffed bytes into a plain `Record`.
+/// Why:
+///     The reader calls it only after a checksum holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decodePayload } from "./decoding";
+/// ```
+use super::decoding::decode_payload;
 /// Import frame constants and decoders from the encoding module.
 /// What:
 ///     These names are the frame widths,
@@ -60,17 +71,6 @@ use super::encoding::{
     parse_header,
     unstuff,
 };
-/// Import the verified-payload decoder from the decoding module.
-/// What:
-///     `decode_payload` turns unstuffed bytes into a plain `Record`.
-/// Why:
-///     The reader calls it only after a checksum holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { decodePayload } from "./decoding";
-/// ```
-use super::decoding::decode_payload;
 /// Import the positioned-file trait the reader streams through.
 /// What:
 ///     `RecordFile` is the small trait whose `len` and `read_exact_at` read one open file at offsets.
@@ -215,9 +215,11 @@ where
     match parse_header(&header) {
         StartStatus::Newer {
             found,
-        } => return Ok(ReadOutcome::NewerVersion {
-            found,
-        }),
+        } => {
+            return Ok(ReadOutcome::NewerVersion {
+                found,
+            });
+        }
         StartStatus::Unrecognized => return Ok(ReadOutcome::Unrecognized),
         StartStatus::Current => {}
     }

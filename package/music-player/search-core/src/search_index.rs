@@ -29,12 +29,16 @@ use std::collections::HashMap;
 
 /// Imports the prepared batch that the index appends.
 use crate::search_index_batch::PreparedBatch;
-/// Imports the shared append target that fills the index's storage fields from one batch.
-use crate::search_index_storage::AppendTarget;
-/// Imports the text arena that stores every normalized name.
-use crate::search_index_text::TextArena;
-/// Imports the cache of the best answer per first character.
-use crate::search_index_top::TopCache;
+/// What:
+/// `pub(crate) use crate::search_index_records::FolderRecord;` imports the folder record for the index's table.
+/// Why:
+/// the index stores folder records built by the shared record helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FolderRecord } from "./search_index_records";
+/// ```
+pub(crate) use crate::search_index_records::FolderRecord;
 /// What:
 /// `pub use crate::search_index_records::PathReplacement;` exposes the prepared path-swap record here.
 /// Why:
@@ -46,16 +50,12 @@ use crate::search_index_top::TopCache;
 /// export type { PathReplacement } from "./search_index_records";
 /// ```
 pub use crate::search_index_records::PathReplacement;
-/// What:
-/// `pub(crate) use crate::search_index_records::FolderRecord;` imports the folder record for the index's table.
-/// Why:
-/// the index stores folder records built by the shared record helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FolderRecord } from "./search_index_records";
-/// ```
-pub(crate) use crate::search_index_records::FolderRecord;
+/// Imports the shared append target that fills the index's storage fields from one batch.
+use crate::search_index_storage::AppendTarget;
+/// Imports the text arena that stores every normalized name.
+use crate::search_index_text::TextArena;
+/// Imports the cache of the best answer per first character.
+use crate::search_index_top::TopCache;
 
 /// What:
 ///      `pub(crate) const FOLDER_BIT: u32 = 1 << 31`.
@@ -460,8 +460,7 @@ impl SearchIndex {
             }
         }
         // Collect the new paths and folder sightings off the lock.
-        let batch: PreparedBatch =
-            crate::search_index_batch::prepare_folders_only(new_paths);
+        let batch: PreparedBatch = crate::search_index_batch::prepare_folders_only(new_paths);
         // Build the folder table in the same sorted order a fresh append gives it.
         let (folders, folder_slots): (Vec<FolderRecord>, HashMap<String, usize>) =
             crate::search_index_batch::folder_table_from_sightings(batch.folders);

@@ -132,7 +132,10 @@ fn automatic_and_largest_caps_follow_device_memory_and_fall_back_when_read_fails
     // ```ts
     // expect(largestChosenCapFor(Some(12n << 30n))).toBe(12 << 30);
     // ```
-    assert_eq!(cache_budget::largest_chosen_cap_for(Some(12 << 30)), 12 << 30);
+    assert_eq!(
+        cache_budget::largest_chosen_cap_for(Some(12 << 30)),
+        12 << 30
+    );
     // What:     Check a failed read makes the largest chosen cap the fallback memory.
     // Why:      The brief says the largest size is that fallback's memory when the system does not answer.
     //
@@ -202,7 +205,10 @@ fn transient_for_cap_uses_available_memory_and_falls_back_to_a_quarter_cap() {
         cache_budget::transient_for_cap_for(cap, Some((total, available))),
         cache_budget::transient_for(cap, available)
     );
-    assert_eq!(cache_budget::transient_for_cap_for(cap, Some((total, available))), 1 << 30);
+    assert_eq!(
+        cache_budget::transient_for_cap_for(cap, Some((total, available))),
+        1 << 30
+    );
     // What:     Check a failed RAM read uses one quarter of the chosen cap.
     // Why:      A device whose RAM query fails still gets a bounded transient budget.
     //

@@ -40,6 +40,8 @@ use std::path::{
     PathBuf,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+// Copies bytes by reading and writing so no block clone waits for a write round.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 
 /// The extension of the folder that holds one batch's copy.
 pub const COPY_EXTENSION: &str = CONCLUSION_COPY_EXTENSION;
@@ -80,7 +82,8 @@ fn copy_tree(
             continue;
         }
         if held.is_file() {
-            let _copied = std::fs::copy(source.as_path(), target.as_path())?;
+            let _copied =
+                copy_file_bytes_by_reading_and_writing(source.as_path(), target.as_path())?;
         }
     }
     return Ok(());
@@ -179,7 +182,10 @@ fn copy_into(
         if !source.exists() {
             continue;
         }
-        if let Err(error) = std::fs::copy(source.as_path(), kept.join(SHADOW_FOLDER).join(name)) {
+        if let Err(error) = copy_file_bytes_by_reading_and_writing(
+            source.as_path(),
+            kept.join(SHADOW_FOLDER).join(name).as_path(),
+        ) {
             service_error_line(format!(
                 "batch {seq} {}: the conclusion state {name} cannot be copied into {} ({error})",
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),

@@ -1,0 +1,5 @@
+127.0.0.1 [26/Dec/2026:00:52:59 +0000] "GET /repo/summary.idx HTTP/1.1" 200 1713 range="-" ua="Flatpak 1.14.6"
+127.0.0.1 [26/Dec/2026:00:52:59 +0000] "GET /repo/config HTTP/1.1" 200 1809 range="-" ua="libostree/2024.5 flatpak/1.14.6"
+127.0.0.1 [26/Dec/2026:00:52:59 +0000] "GET /repo/delta-indexes/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA.index HTTP/1.1" 200 141 range="-" ua="libostree/2024.5 flatpak/1.14.6"
+127.0.0.1 [26/Dec/2026:00:52:59 +0000] "GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/superblock HTTP/1.1" 200 3095 range="-" ua="libostree/2024.5 flatpak/1.14.6"
+127.0.0.1 [26/Dec/2026:00:52:59 +0000] "GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0 HTTP/1.1" 200 71041 range="-" ua="libostree/2024.5 flatpak/1.14.6"
