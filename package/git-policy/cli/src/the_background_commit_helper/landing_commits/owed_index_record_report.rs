@@ -37,7 +37,7 @@
 
 /// The records one Git directory holds,
 /// read without removing the remains of a settled obligation and without writing a log line.
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::{
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::{
     Owed,
     index_entry_is_absent,
     path_of,

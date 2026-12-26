@@ -109,6 +109,10 @@ That step was the download.
 and it fails when the image cannot serve the offline check.
 `test:tooling` runs it last,
 after `depends = ["build:gate-image"]` has built the image.
+(Since 2026-12-26 the package's `test:gate-image` task runs this check alone and builds the image;
+`test:tooling` runs the other host-side checks and builds no image.
+See the package README,
+"The control that the image serves an offline check".)
 It starts the image in a container with `--network none` and the shared container bounds,
 resolving the repository's own `browserslist` rule,
 whose text it copies out of `file-enforcer.config.jsonc` rather than restating it,

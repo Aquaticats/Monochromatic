@@ -14,6 +14,7 @@
 
 use super::{
     SweepTimes,
+    start_sweeping_finished_records_beside_the_service,
     start_sweeping_holder_records_beside_the_service,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
@@ -166,6 +167,56 @@ fn the_task_leaves_the_folder_to_the_sweep_that_runs() {
         assert!(
             started.elapsed() < CEILING,
             "the task never swept the folder"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    remove(root.as_path());
+}
+
+#[test]
+fn the_finished_records_task_sweeps_a_linked_worktrees_own_git_folder() {
+    use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
+        WorkItem,
+        work_directory,
+    };
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+        DONE,
+        state_directory,
+    };
+    use std::time::UNIX_EPOCH;
+    let root: PathBuf = fixture("linked-finished-sweep-task");
+    let common: PathBuf = root.join("git");
+    let linked_admin: PathBuf = common.join("worktrees").join("linked");
+    std::fs::create_dir_all(linked_admin.as_path()).expect("the linked registration");
+    let work: PathBuf = work_directory(linked_admin.as_path());
+    let done: PathBuf = state_directory(work.as_path(), DONE);
+    std::fs::create_dir_all(done.as_path()).expect("the linked done folder");
+    let item: WorkItem = WorkItem {
+        kind: WorkKind::Review,
+        repository: root.join("linked-checkout"),
+        git_dir: linked_admin.clone(),
+        branch_ref: String::from("refs/heads/main"),
+        oid: format!("{:040x}", 0),
+        parent: String::from("p"),
+        created: String::from("2026-12-25T00:00:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
+    let path: PathBuf = done.join(item.id());
+    std::fs::write(path.as_path(), item.encode()).expect("the finished record");
+    let file: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(path.as_path())
+        .expect("the record opens");
+    file.set_modified(UNIX_EPOCH + Duration::from_secs(500_000))
+        .expect("the record's old time");
+    start_sweeping_finished_records_beside_the_service(common.as_path(), SHORT);
+    let started: Instant = Instant::now();
+    while path.exists() {
+        assert!(
+            started.elapsed() < CEILING,
+            "the task never swept the linked worktree's finished records"
         );
         std::thread::sleep(Duration::from_millis(10));
     }

@@ -88,10 +88,12 @@ pub(super) fn deflate_in_parallel(
 ) -> Option<Vec<Entry>> {
     let mut names: Vec<Vec<u8>> = Vec::with_capacity(contents.len());
     for content in contents {
-        names.push(crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(
-            content.as_slice(),
-            format,
-        ));
+        names.push(
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::blob_name::blob_name(
+                content.as_slice(),
+                format,
+            ),
+        );
     }
     let mut entries: Vec<Option<Entry>> = Vec::with_capacity(contents.len());
     for _content in contents {

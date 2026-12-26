@@ -20,6 +20,9 @@
 //!   the object name hash a repository's configuration selects,
 //!   SHA-1 or SHA-256,
 //!   and the name and length each one gives.
+//! - `blob_name.rs`:
+//!   the object name Git gives a blob made of some bytes,
+//!   under the repository's object format.
 //! - `repo_read_layout_git_entry_and_head.rs`:
 //!   the `.git` entry a directory names,
 //!   and the `HEAD` text a plain layout must hold.
@@ -62,6 +65,10 @@ pub mod git_folder_roots;
 /// SHA-1 or SHA-256,
 /// and the name and length each one gives.
 pub mod repo_read_object_format;
+
+/// The object name Git gives a blob made of some bytes,
+/// under the repository's object format.
+pub(crate) mod blob_name;
 
 /// The repository format keys a layout read needs:
 /// the object format,

@@ -7,12 +7,11 @@
  @module
  */
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-
 import {
   ExecutableNotFoundError,
   isMissingExecutable,
 } from '../../spawn-errors.ts';
+import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import { excerptOfCommandOutput, } from '../command-output-excerpt.ts';
 import {
   PODMAN_REMEDY,
@@ -73,49 +72,6 @@ export function podmanOutputExcerpt(answer: Pick<PodmanAnswer, 'stderr' | 'stdou
 //region Running
 
 /**
- Turns a nano-spawn failure into a Podman answer, keeping the status and both
- streams, or throws when the executable itself could not be started.
-
- @param error - rejection from nano-spawn
-
- @param executable - configured executable, named when missing
-
- @returns the answer the failed command gave
-
- @throws {@link ExecutableNotFoundError} when the executable is missing
-
- @example
- ```ts
- const answer = failureAnswer({ error, executable: 'podman' });
- ```
- */
-function failureAnswer({
-  error,
-  executable,
-}: {
-  readonly error: unknown;
-  readonly executable: string;
-},): PodmanAnswer {
-  if (isMissingExecutable(error,)) {
-    throw new ExecutableNotFoundError({
-      cause: error,
-      executable,
-      remedy: PODMAN_REMEDY,
-    },);
-  }
-  if (error instanceof SubprocessError) {
-    return {
-      stderr: error.stderr,
-      stdout: error.stdout,
-      ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
-      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
-      timedOut: error.isCanceled,
-    };
-  }
-  throw error;
-}
-
-/**
  Runs the `podman` command once, captures both streams, and bounds the wait with
  an optional deadline and abort signal.
 
@@ -162,32 +118,35 @@ export async function runPodman({
   ];
   try {
     /**
-     What the successful command printed.
+     What the command answered, with both streams kept byte for byte.
      */
-    const result = await nanoSpawn(
-      executable,
-      [
+    const answer = await runCommandKeepingItsOutput({
+      args: [
         ...leading,
         ...args,
       ],
-      {
-        stdin: forwardStdin ? 'inherit' : 'ignore',
-        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
-        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
-      },
-    );
+      executable,
+      forwardStdin,
+      ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+      ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
+    },);
     return {
-      stderr: result.stderr,
-      status: 0,
-      stdout: result.stdout,
-      timedOut: false,
+      stderr: answer.stderr,
+      stdout: answer.stdout,
+      ...(answer.status === undefined ? {} : { status: answer.status, }),
+      ...(answer.signalName === undefined ? {} : { signalName: answer.signalName, }),
+      timedOut: answer.timedOut,
     };
   }
   catch (error: unknown) {
-    return failureAnswer({
-      error,
-      executable,
-    },);
+    if (isMissingExecutable(error,)) {
+      throw new ExecutableNotFoundError({
+        cause: error,
+        executable,
+        remedy: PODMAN_REMEDY,
+      },);
+    }
+    throw error;
   }
 }
 

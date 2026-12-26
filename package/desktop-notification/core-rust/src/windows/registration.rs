@@ -581,6 +581,28 @@ pub fn register(identity: &AppIdentity) -> Result<bool, NotificationError> {
 }
 
 /// What:
+///     `clear_history` removes every standing toast of this app from the notification center
+///     and leaves its registration in place.
+/// Why:
+///     A toast of a player that has quit can no longer do anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearHistory(id: string): void // throws
+/// ```
+///
+/// # Errors
+/// An id that is empty or holds a backslash,
+/// or a Windows history call that fails.
+pub fn clear_history(id: &str) -> Result<(), NotificationError> {
+    let _ = key_path(id)?;
+    let wide = HSTRING::from(id);
+    return ToastNotificationManager::History()
+        .and_then(|history| return history.ClearWithId(&wide))
+        .map_err(explain);
+}
+
+/// What:
 ///     `unregister` takes this app's toasts out of the notification center
 ///     and deletes the key `register` made.
 ///     An app that was never registered is left as it is.

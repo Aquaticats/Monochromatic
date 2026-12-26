@@ -1702,8 +1702,8 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
     // Why:  A record is written under the Git directory it names, so a record of an earlier place is one the
     //       checkout carried into its new `.git` directory when it moved.
     let earlier: PathBuf = root.join("a-checkout-that-moved").join(".git");
-    let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+    let owed: crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
             seq,
             repository: root.join("a-checkout-that-moved"),
             git_dir: earlier.clone(),
@@ -1713,13 +1713,13 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
             new: String::from("the commit the landing published"),
             paths: vec![b"one.txt".to_vec()],
             derived: false,
-        corrections: Vec::new(),
+            corrections: Vec::new(),
         };
     let written: PathBuf =
-        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed)
             .expect("the record stands where a landing writes one");
     let owed_folder: PathBuf =
-        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of(
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::directory_of(
             git_dir.as_path(),
         );
     std::fs::create_dir_all(owed_folder.as_path())
