@@ -312,6 +312,9 @@ fn read_the_pool_round(
             ));
         }
     };
+    if !pool.is_empty() {
+        return RoundRead::Quiet;
+    }
     let long_nanos: i128 = i128::try_from(A_ROUND_IS_LONG.as_nanos()).unwrap_or(i128::MAX);
     let mut syncing: Option<Duration> = None;
     let mut newest_commit: Option<(i128, i128)> = None;
