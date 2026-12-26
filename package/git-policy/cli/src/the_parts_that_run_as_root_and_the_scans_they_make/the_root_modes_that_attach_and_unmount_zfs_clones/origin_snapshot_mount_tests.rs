@@ -842,7 +842,7 @@ fn an_ended_adds_request_without_a_record_is_refused_once_and_answered_after_a_r
     request.owner_pid = 999_999;
     request.owner_birth = String::from("linux:1");
     let (facts, verified) = facts_with_request(&request);
-    let seen: Option<String> = answer(&fixture, &calls, &facts, &verified, &pool)
+    let seen: String = answer(&fixture, &calls, &facts, &verified, &pool)
         .expect("no error")
         .expect("the ended add's request is refused with one line");
     assert!(seen.contains("refused"), "{seen}");
@@ -913,7 +913,7 @@ fn a_request_from_another_process_namespace_is_refused_at_once() {
     request.owner_pid = i64::from(std::process::id());
     request.owner_birth = String::from("linux:1");
     let (facts, verified) = facts_with_request(&request);
-    let seen: Option<String> = answer(&fixture, &calls, &facts, &verified, &pool)
+    let seen: String = answer(&fixture, &calls, &facts, &verified, &pool)
         .expect("no error")
         .expect("the other namespace's request is refused without waiting");
     assert!(seen.contains("refused"), "{seen}");
@@ -959,7 +959,6 @@ fn the_reconcile_reads_a_record_again_after_it_holds_the_claim() {
         &[],
         || {
             let fixture: Fixture = Fixture::made("record-changed-before-claim");
-            let calls: FakeCalls = FakeCalls::new();
             let request: OriginSnapshotMountRequest = request_mount(fixture.account);
             std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path())
                 .expect("private folder");
@@ -982,13 +981,15 @@ fn the_reconcile_reads_a_record_again_after_it_holds_the_claim() {
             let release: PathBuf = directory.join("origin-snapshot-before-claim.release");
             let (lines, unmounts): (Vec<String>, u32) = std::thread::scope(|scope| {
                 let worker = scope.spawn(|| {
-                    return reconcile_origin_snapshot_mounts(
+                    let calls: FakeCalls = FakeCalls::new();
+                    let lines: Vec<String> = reconcile_origin_snapshot_mounts(
                         &fixture.places,
                         &calls,
                         BOOT,
                         TIME,
                         &fixture.claims,
                     );
+                    return (lines, *calls.unmounts.borrow());
                 });
                 wait_for_marker(reached.as_path());
                 let mut changed: OriginSnapshotMountRecord = record.clone();
@@ -997,8 +998,7 @@ fn the_reconcile_reads_a_record_again_after_it_holds_the_claim() {
                 super::super::origin_snapshot_mount_record::write_record(&fixture.places, &changed)
                     .expect("record changed while the handler waited for its claim");
                 std::fs::write(release.as_path(), b"").expect("release the paused handler");
-                let lines: Vec<String> = worker.join().expect("the handler thread");
-                return (lines, *calls.unmounts.borrow());
+                return worker.join().expect("the handler thread");
             });
             assert_eq!(
                 unmounts, 0,
@@ -1044,7 +1044,6 @@ fn a_boot_pass_holds_the_slots_claim_for_a_suffixed_clone() {
         &[],
         || {
             let fixture: Fixture = Fixture::made("suffixed-slot-claim");
-            let calls: FakeCalls = FakeCalls::new();
             let request: OriginSnapshotMountRequest = request_mount(fixture.account);
             std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path())
                 .expect("private folder");
@@ -1067,13 +1066,15 @@ fn a_boot_pass_holds_the_slots_claim_for_a_suffixed_clone() {
             let release: PathBuf = directory.join("origin-snapshot-before-act.release");
             let (held, lines, unmounts): (bool, Vec<String>, u32) = std::thread::scope(|scope| {
                 let worker = scope.spawn(|| {
-                    return reconcile_origin_snapshot_mounts(
+                    let calls: FakeCalls = FakeCalls::new();
+                    let lines: Vec<String> = reconcile_origin_snapshot_mounts(
                         &fixture.places,
                         &calls,
                         BOOT,
                         TIME,
                         &fixture.claims,
                     );
+                    return (lines, *calls.unmounts.borrow());
                 });
                 wait_for_marker(reached.as_path());
                 let event_claim = fixture.claims.claim("one");
@@ -1085,8 +1086,9 @@ fn a_boot_pass_holds_the_slots_claim_for_a_suffixed_clone() {
                     claim.release();
                 }
                 std::fs::write(release.as_path(), b"").expect("release the paused handler");
-                let lines: Vec<String> = worker.join().expect("the handler thread");
-                return (held, lines, *calls.unmounts.borrow());
+                let (lines, unmounts): (Vec<String>, u32) =
+                    worker.join().expect("the handler thread");
+                return (held, lines, unmounts);
             });
             assert!(
                 held,
