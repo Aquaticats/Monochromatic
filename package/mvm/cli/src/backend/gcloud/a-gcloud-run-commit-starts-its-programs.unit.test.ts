@@ -322,7 +322,7 @@ async function readLedger(dir: string,): Promise<readonly RawRecord[]> {
         readonly cwd: string;
       };
       records.push({
-        args: parsed.argv.slice(2,),
+        args: parsed.argv.slice(1,),
         cwd: parsed.cwd,
         file: entry,
         kind: 'node',
