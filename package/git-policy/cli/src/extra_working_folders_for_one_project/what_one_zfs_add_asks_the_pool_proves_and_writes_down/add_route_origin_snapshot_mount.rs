@@ -317,7 +317,14 @@ fn ask_for_the_mount(
             )));
         }
     }
-    let root: PathBuf = origin_snapshot_mount_path(record.nonce.as_str());
+    let root: PathBuf = match receipt
+        .mount
+        .as_ref()
+        .map(|mount| return mount.canonical_path.as_str())
+    {
+        Some(path) if !path.is_empty() => PathBuf::from(path),
+        _ => origin_snapshot_mount_path(record.nonce.as_str()),
+    };
     if !root.is_dir() {
         return Ok(MountAskEnd::Today(format!(
             "the root half answered the origin snapshot mount request for {} as done, and the private path {} shows no folder, so this add goes on in today's order: the capture is taken before the snapshot",
