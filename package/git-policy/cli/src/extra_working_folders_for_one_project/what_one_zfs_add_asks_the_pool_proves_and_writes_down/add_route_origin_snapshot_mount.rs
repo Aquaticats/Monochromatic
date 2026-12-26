@@ -321,7 +321,7 @@ pub(crate) fn unmount_the_origin_snapshot(
             the_mount_wait().as_millis()
         ))),
         ReceiptLook::AtTheCeiling(why) => Ok(UnmountAskEnd::Left(format!(
-            "the origin snapshot unmount request for {} reached the wait ceiling ({why}), so the mount may stay until the next sweep; the filed request stays on the clone and a later sweep may act on it",
+            "the origin snapshot unmount request for {} reached the wait ceiling ({why}), so the mount may stay until the next sweep; the filed request stays on the clone and a later sweep may act on it. Inspect it with `git monochromatic-git-policy-cli doctor`.",
             record.origin_snapshot
         ))),
     };

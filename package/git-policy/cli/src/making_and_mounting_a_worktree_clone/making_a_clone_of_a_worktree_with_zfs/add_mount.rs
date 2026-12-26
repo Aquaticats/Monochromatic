@@ -189,7 +189,7 @@ pub(super) fn wait_for_the_mount_with(
             let why: String = the_ceiling_words(liveness);
             return Err(format!(
                 "{} {why}.",
-                the_missing_mount_at_the_deadline(slot, clone, &last, bound)
+                the_missing_mount_at_the_deadline(slot, clone, &last, elapsed)
             ));
         }
         if elapsed >= A_FEW_SECONDS
@@ -221,7 +221,7 @@ pub(super) fn wait_for_the_mount_with(
                 } => {
                     return Err(format!(
                         "{} {why}.",
-                        the_missing_mount_at_the_deadline(slot, clone, &last, bound)
+                        the_missing_mount_at_the_deadline(slot, clone, &last, elapsed)
                     ));
                 }
             }

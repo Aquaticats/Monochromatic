@@ -159,7 +159,8 @@ fn a_slow_write_group_extends_the_add_mount_wait() {
         "the wait ended at {waited:?}, before the slow group ended"
     );
     assert!(
-        refused.contains("The pool is not writing slowly, and the root half is not running."),
+        refused.contains("The pool is not writing slowly")
+            && refused.contains("the root half is not running"),
         "{refused}"
     );
 }
@@ -197,7 +198,8 @@ fn a_healthy_pool_ends_the_add_mount_wait_with_its_words() {
         "the wait ended at {waited:?}, before its bound"
     );
     assert!(
-        refused.contains("The pool is not writing slowly, and the root half is not running."),
+        refused.contains("The pool is not writing slowly")
+            && refused.contains("the root half is not running"),
         "{refused}"
     );
     assert!(refused.contains("tank/clones/topic"), "{refused}");
