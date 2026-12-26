@@ -1,7 +1,6 @@
 # Operate the music player's Flatpak repository
 
-The desktop player's Flatpak updates come from an OSTree repository served by a
-Cloudflare Worker and R2 bucket,
+The desktop player's Flatpak updates come from an OSTree repository served by a Cloudflare Worker and R2 bucket,
 both named `music-player-flatpak`,
 at `https://music-player-flatpak.aquaticat.workers.dev`.
 The Worker code and routes are in
@@ -62,12 +61,9 @@ pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:deploy
 ```
 
 Expected:
-the bucket command prints
-`Creating bucket 'music-player-flatpak'...`
-and
-`Created bucket 'music-player-flatpak' with default storage class of Standard.`;
-deploy prints
-`Deployed music-player-flatpak triggers`
+the bucket command prints `Creating bucket 'music-player-flatpak'...`
+and `Created bucket 'music-player-flatpak' with default storage class of Standard.`;
+deploy prints `Deployed music-player-flatpak triggers`
 followed by `https://music-player-flatpak.aquaticat.workers.dev`.
 
 To check the deploy without shipping it,
@@ -75,8 +71,7 @@ run `pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:deploy.
 which ends with `--dry-run: exiting now.`.
 
 The Worker serves only `repo/...`,
-`music-player.flatpakrepo` and
-`music-player.flatpakref`;
+`music-player.flatpakrepo` and `music-player.flatpakref`;
 it accepts `GET`,
 `HEAD` and `PUT`,
 with no `DELETE`.
@@ -100,8 +95,7 @@ Expected:
 `wrangler` prints `Success! Uploaded secret FLATPAK_WRITE_TOKEN`,
 and `gh` exits 0.
 A lost token is replaced by running this again.
-Remove it with
-`pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:secret.remove`.
+Remove it with `pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:secret.remove`.
 
 ## 4. Signing key and encrypted backup
 
@@ -164,8 +158,7 @@ and write it to no file outside such a memory folder.
 
 ## 5. GitHub environment and secrets
 
-The workflow job `publish-flatpak` uses the environment
-`music-player-flatpak`
+The workflow job `publish-flatpak` uses the environment `music-player-flatpak`
 and reads two environment secrets.
 Section 3 made the environment and the first of them;
 the second is set in the shell of section 4:
@@ -180,14 +173,12 @@ gh secret list --env music-player-flatpak --repo Aquaticats/Monochromatic
 Expected:
 each `gh secret set` exits 0 and prints the secret name;
 the list prints two lines,
-`MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY` and
-`MUSIC_PLAYER_FLATPAK_WRITE_TOKEN`.
+`MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY` and `MUSIC_PLAYER_FLATPAK_WRITE_TOKEN`.
 
 If a person's `gh` authentication is missing,
 run `gh auth login` and follow its browser prompt before this section.
 Without both secrets,
-the publish step prints
-`Flatpak repository update was left out:`
+the publish step prints `Flatpak repository update was left out:`
 and the job still succeeds.
 
 ## 6. Check the deployment before the first release
@@ -235,9 +226,7 @@ and the second answers `HTTP/2 200` with `cache-control: no-store`.
     and delete the backup of the old one.
 
 A client that skips the overlap release may reject the new summary until its remote trusts the new key;
-re-adding the remote from
-`https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakrepo`
-repairs it.
+re-adding the remote from `https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakrepo` repairs it.
 
 ## When a publish fails
 
@@ -255,8 +244,7 @@ gh run view "$run_id" --log-failed > "$HOME/temp/agent/publish-flatpak-failed.lo
 ```
 
 Expected:
-the job query prints one object with
-`"name"` omitted and `"status": "completed"`;
+the job query prints one object with `"name"` omitted and `"status": "completed"`;
 `"conclusion"` is `"failure"` when the publish failed,
 `"success"` when it worked or was left out because secrets are absent,
 and `"skipped"` on a dry run.
@@ -294,10 +282,8 @@ If the rerun says the repository already holds that commit,
 every file was uploaded before `repo/summary`,
 so both checks show the new repository.
 
-A wrong or rotated signing key fails during import or signing before any
-upload;
-set the correct `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY` as in section 5 and
-rerun.
+A wrong or rotated signing key fails during import or signing before any upload;
+set the correct `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY` as in section 5 and rerun.
 The program never deletes from the bucket;
 old content-addressed files and deltas stay,
 and the Worker has no `DELETE` method.
