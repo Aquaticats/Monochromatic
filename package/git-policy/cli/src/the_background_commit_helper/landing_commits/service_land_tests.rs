@@ -4469,71 +4469,259 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
     remove(world.root.as_path());
 }
 
-/// What:
-///  An amend of the commit that is itself held
-///  replaces that held commit:
-///  the history has the amended commit once and not the old held one beside it.
-/// Why:
-///  A held commit is not on the branch,
-///  so an amend of it names the old branch tip;
-///  landing the old held commit as well would put two commits in the history where one was amended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// holdFirstBehindLock(); const amend = amendRequest(); const held = land(amend); expect(held).toBeHeld(); unlock(); settleAll(); expect(subjects()).toEqual(["message of amended", "base", "initial"])
-/// ```
-#[test]
-fn an_amend_of_a_held_commit_replaces_it_once() {
-    let world: World = world("service-land-amend-held");
-    let file: &str = "same.txt";
-    std::fs::write(world.repo.join(file), b"base\n").expect("base file");
-    git(world.repo.as_path(), &["add", "--", file]);
+/// Plant a reference lock two minutes old,
+/// which nothing proves gone.
+fn plant_lock(path: &std::path::Path) {
+    std::fs::create_dir_all(path.parent().expect("lock folder")).expect("lock folder");
+    let file: std::fs::File = std::fs::File::create(path).expect("the lock");
+    file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+}
+
+/// A repository whose base commit holds `f.txt` and `g.txt`,
+/// and the branch lock.
+fn base_world(name: &str) -> (World, PathBuf) {
+    let world: World = world(name);
+    std::fs::write(world.repo.join("f.txt"), b"base f\n").expect("f");
+    std::fs::write(world.repo.join("g.txt"), b"base g\n").expect("g");
+    git(world.repo.as_path(), &["add", "--", "f.txt", "g.txt"]);
     git(
         world.repo.as_path(),
-        &["commit", "--quiet", "--message=base", "--", file],
+        &[
+            "commit",
+            "--quiet",
+            "--message=base",
+            "--",
+            "f.txt",
+            "g.txt",
+        ],
     );
     let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
-    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
-    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
-    lock_file
-        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
-        .expect("the lock's age");
-    let first: CommitRequest = request(&world, "first", file, "first\n");
-    let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
-    assert!(
-        matches!(held.as_slice(), [Outcome::Held { .. }]),
-        "the first commit is held: {held:?}"
-    );
-    std::fs::remove_file(lock.as_path()).expect("the lock goes while the amend is prepared");
-    let mut amend: CommitRequest = amend_request(&world, "amended", file, "first, amended\n");
-    amend.message = String::from("message of amended\n");
-    let lock_again: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
-    lock_again
-        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
-        .expect("the lock's age");
-    let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
-    assert!(
-        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
-        "the amend is held while the lock stands: {outcomes:?}"
-    );
-    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    return (world, lock);
+}
+
+/// An amend request whose tree holds these files,
+/// with its own message.
+fn amend_with_files(
+    world: &World,
+    id: &str,
+    message: &str,
+    files: &[(&str, &str)],
+) -> CommitRequest {
+    for (path, content) in files {
+        std::fs::write(world.repo.join(path), content.as_bytes()).expect("staged file");
+    }
+    let paths: Vec<&str> = files.iter().map(|(path, _)| return *path).collect();
+    let mut add: Vec<&str> = vec!["add", "--"];
+    add.extend(paths);
+    git(world.repo.as_path(), add.as_slice());
+    let tree: String = git_text(world.repo.as_path(), &["write-tree"])
+        .trim()
+        .to_owned();
+    git(world.repo.as_path(), &["reset", "--quiet"]);
+    let (path, content) = files.first().expect("one file");
+    let mut amend: CommitRequest = request(world, id, path, content);
+    amend.amend = true;
+    amend.tree = Some(tree);
+    amend.message = format!("{message}\n");
+    return amend;
+}
+
+/// Settle every held commit of the worktree.
+fn settle_all(world: &World) {
     let _settled = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &world.context.git,
         world.repo.join(".git").as_path(),
         crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
     );
+}
+
+/// What:
+///  An amend of the same file typed while a commit of that file is held
+///  waits behind it and lands after it,
+///  leaving the held commit in the history with its message and the amend's change once.
+/// Why:
+///  For Git the amend names the last landed commit,
+///  not the held one;
+///  dropping the held commit loses its message and its other files.
+#[test]
+fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
+    let (world, lock) = base_world("service-land-amend-same-file");
+    plant_lock(lock.as_path());
+    let first: CommitRequest = request(&world, "first", "f.txt", "first\n");
+    let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    assert!(
+        matches!(held.as_slice(), [Outcome::Held { .. }]),
+        "{held:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes while preparing");
+    let amend: CommitRequest = amend_with_files(
+        &world,
+        "amend",
+        "message of amended",
+        &[("f.txt", "first, amended\n")],
+    );
+    plant_lock(lock.as_path());
+    let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the amend is held behind the first: {outcomes:?}"
+    );
+    assert!(
+        match &outcomes[0] {
+            Outcome::Held {
+                words,
+                ..
+            } => words.contains("after the earlier held commit"),
+            _ => false,
+        },
+        "the answer says the amend lands after the earlier held commit: {outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    settle_all(&world);
     assert_eq!(
         git_text(world.repo.as_path(), &["log", "--format=%s"]),
-        "message of amended\nbase\ninitial",
-        "the amended commit is in the history once and the old held one is not beside it"
+        "message of amended\nmessage of first\nbase",
+        "the held commit and the amend are both in the history"
     );
     assert_eq!(
-        git_text(
-            world.repo.as_path(),
-            &["show", format!("HEAD:{file}").as_str()]
-        ),
+        git_text(world.repo.as_path(), &["show", "HEAD^:f.txt"]),
+        "first",
+        "the held commit keeps its own content"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
         "first, amended",
-        "the amended content is what landed"
+        "the amend's change is there once"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  An amend with `--no-edit` typed while a commit is held
+///  keeps the held commit and its own message in the history.
+/// Why:
+///  The amend's message names the landed commit;
+///  the held commit's message must not vanish.
+#[test]
+fn an_amend_with_no_edit_keeps_the_held_commit_message() {
+    let (world, lock) = base_world("service-land-amend-no-edit");
+    plant_lock(lock.as_path());
+    let first: CommitRequest = request(&world, "first", "f.txt", "first\n");
+    let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    std::fs::remove_file(lock.as_path()).expect("lock goes while preparing");
+    let amend: CommitRequest = amend_with_files(&world, "amend", "base", &[("f.txt", "first\n")]);
+    plant_lock(lock.as_path());
+    let _outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    settle_all(&world);
+    let subjects: String = git_text(world.repo.as_path(), &["log", "--format=%s"]);
+    assert_eq!(
+        subjects.matches("message of first").count(),
+        1,
+        "the held commit's message stays once: {subjects}"
+    );
+    assert_eq!(
+        subjects.lines().count(),
+        3,
+        "the base, held and amended commits are all there: {subjects}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD^:f.txt"]),
+        "first"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "first"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  An amend with a pathspec while the held commit changes another file
+///  keeps the held file and adds the amend's change once.
+#[test]
+fn an_amend_with_a_pathspec_keeps_the_held_other_file() {
+    let (world, lock) = base_world("service-land-amend-pathspec");
+    plant_lock(lock.as_path());
+    let first: CommitRequest = request(&world, "first", "g.txt", "held g\n");
+    let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    std::fs::remove_file(lock.as_path()).expect("lock goes while preparing");
+    let amend: CommitRequest = amend_with_files(
+        &world,
+        "amend",
+        "amended f only",
+        &[("f.txt", "amended f\n")],
+    );
+    plant_lock(lock.as_path());
+    let _outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    settle_all(&world);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["log", "--format=%s"]),
+        "amended f only\nmessage of first\nbase"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD^:g.txt"]),
+        "held g"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:g.txt"]),
+        "held g"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "amended f"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  An amend typed while two commits of the branch wait
+///  waits behind both and lands after them,
+///  keeping both held commits with their messages and files.
+#[test]
+fn an_amend_waits_behind_two_held_commits() {
+    let (world, lock) = base_world("service-land-amend-two-held");
+    plant_lock(lock.as_path());
+    let first: CommitRequest = request(&world, "first", "f.txt", "first f\n");
+    let _a = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    let second: CommitRequest = request(&world, "second", "g.txt", "second g\n");
+    let _b = land_batch(&world.context, 2, std::slice::from_ref(&second)).expect("held");
+    std::fs::remove_file(lock.as_path()).expect("lock goes while preparing");
+    let amend: CommitRequest = amend_with_files(
+        &world,
+        "amend",
+        "amended after two",
+        &[
+            ("f.txt", "first f\n"),
+            ("g.txt", "second g\n"),
+            ("h.txt", "amend h\n"),
+        ],
+    );
+    plant_lock(lock.as_path());
+    let outcomes = land_batch(&world.context, 3, std::slice::from_ref(&amend)).expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "{outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    settle_all(&world);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["log", "--format=%s"]),
+        "amended after two\nmessage of second\nmessage of first\nbase"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD^^:f.txt"]),
+        "first f"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD^:g.txt"]),
+        "second g"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:h.txt"]),
+        "amend h"
     );
     remove(world.root.as_path());
 }
