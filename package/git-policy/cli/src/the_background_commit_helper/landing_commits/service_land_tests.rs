@@ -4590,12 +4590,12 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
     let settled = settle_all(&world);
     let amend_held = settled
         .iter()
-        .find(|(held, _)| return held.seq == 2)
+        .find(|(record, _)| return record.seq == 2)
         .expect("amend held")
         .0
         .clone();
-    let amend_commit = settled.iter().find_map(|(held, outcome)| {
-        if held.seq != 2 {
+    let amend_commit = settled.iter().find_map(|(record, outcome)| {
+        if record.seq != 2 {
             return None;
         }
         return match outcome {
