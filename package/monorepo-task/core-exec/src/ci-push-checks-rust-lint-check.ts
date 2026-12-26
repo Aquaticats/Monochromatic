@@ -37,6 +37,7 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   toolLockChangeMovesRows,
   toolLockChangesOf,
@@ -304,16 +305,26 @@ export async function selectRustLintCrates({
   readonly textAt: ToolLockReader;
   readonly listChanges?: PackageListChanges;
 },): Promise<PackageSelection> {
-  /**
-   The changed paths, in the order the range listed them.
-   */
-  const paths = [...changed.paths,];
   if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
     };
   }
+  /**
+   The changed paths this check ignores, version-only manifests and changelogs.
+   */
+  const ignored = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
+   The changed paths, in the order the range listed them.
+   */
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !ignored.has(path,);
+  },);
   /**
    The changed paths that matched the shared inputs of every crate's lint.
    */
@@ -398,7 +409,10 @@ export async function selectRustLintCrates({
     packages: orderedCrateFoldersOf([
       ...new Set([
         ...reachedCratesOf({
-          changed,
+          changed: {
+            start: changed.start,
+            paths: new Set(paths,),
+          },
           graph,
           cargoFolders,
           // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,

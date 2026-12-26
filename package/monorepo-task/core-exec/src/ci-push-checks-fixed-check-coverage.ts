@@ -15,6 +15,7 @@ import {
   REASON_PATH_LIMIT,
   type CheckCoverage,
 } from './ci-push-checks-coverage.ts';
+import type { IgnoredRangeChanges, } from './ci-push-checks-ignored-range-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   packageListChangesAmongShared,
@@ -230,6 +231,8 @@ async function rootBuildCountsFor({
 
  @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read
 
+ @param ignoredRangeChanges - the version-only manifests and changelogs of the range, left out when it was not read
+
  @param rootBuildImpactFrom - reads what the root `BUILD`'s change reaches, left out when it was not read
 
  @returns the range's start, the first few paths that select the check, and how many do
@@ -246,6 +249,7 @@ export async function fixedCheckCoverageOf({
   headCommit,
   textAt,
   workflowJobChanged,
+  ignoredRangeChanges,
   rootBuildImpactFrom,
 }: {
   readonly check: PushCheck;
@@ -254,6 +258,7 @@ export async function fixedCheckCoverageOf({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
   readonly workflowJobChanged?: boolean;
+  readonly ignoredRangeChanges?: IgnoredRangeChanges;
   readonly rootBuildImpactFrom?: RootBuildImpactReader;
 },): Promise<CheckCoverage> {
   /**
@@ -264,6 +269,7 @@ export async function fixedCheckCoverageOf({
     changed,
     graph,
     ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+    ...(ignoredRangeChanges === undefined ? {} : { ignoredRangeChanges, }),
   },);
   if ((changed.start === WHOLE_TREE_START) || (readPaths.length === 0)) return {
     start: changed.start,

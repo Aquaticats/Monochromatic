@@ -496,6 +496,20 @@ await describe({
             expect(layoutOnly.get('unit-monochromatic-lint',)
               ?.run,).toBe(false,);
             /**
+             The same two blocks in the other order, where the other one has the last word.
+             */
+            const reordered = await decisionsOf({
+              checkIds: ['unit-monochromatic-lint',],
+              paths: [LINTER_CONFIG,],
+              textAt: textsOfOnePath({
+                path: LINTER_CONFIG,
+                before: '[{"rules":{"a":"off"}},{"rules":{"a":"error"}}]',
+                after: '[{"rules":{"a":"error"}},{"rules":{"a":"off"}}]',
+              },),
+            });
+            expect(reordered.get('unit-monochromatic-lint',)
+              ?.run,).toBe(true,);
+            /**
              A check that never runs the linter does not read the configuration at all.
              */
             const buildCheck = await decisionsOf({

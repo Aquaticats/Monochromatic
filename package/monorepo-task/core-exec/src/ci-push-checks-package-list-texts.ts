@@ -396,6 +396,17 @@ export function changedFoldersOfLinterConfigTexts({
      */
     const later = new Set(next,);
     /**
+     The blocks both versions hold, in the order the later one gives them.
+     */
+    const keptAfter = next.filter(function isKept(block: string,): boolean {
+      return earlier.has(block,);
+    },);
+    // A later block overrides an earlier one, so a new order can change the rules of any file.
+    if (previous.filter(function isKept(block: string,): boolean {
+      return later.has(block,);
+    },)
+      .join('\n',) !== keptAfter.join('\n',)) throw new TypeError('the blocks both versions hold stand in another order',);
+    /**
      The blocks only one version holds.
      */
     const changed = earlier.symmetricDifference(later,);

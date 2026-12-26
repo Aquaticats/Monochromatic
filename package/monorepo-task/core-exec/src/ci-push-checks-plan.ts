@@ -14,6 +14,11 @@ import type { CheckCoverage, } from './ci-push-checks-coverage.ts';
 import { fixedCheckCoverageOf, } from './ci-push-checks-fixed-check-coverage.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { carryTokenOf, } from './ci-push-checks-carry.ts';
+import { changedPathsWithoutIgnored, } from './ci-push-checks-ignored-range-changes.ts';
+import {
+  ignoredChangesOfPlan,
+  type PlanIgnoredChanges,
+} from './ci-push-checks-plan-ignored-range-changes.ts';
 import {
   decideCheck,
   type CheckEvidence,
@@ -253,6 +258,14 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     return read;
   }
   /**
+   The plan's ignored changes, read once per range and shared across checks.
+   */
+  const ignored = ignoredChangesOfPlan({
+    headCommit: input.headCommit,
+    textAt: input.textAt ?? nothingToRead,
+    ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
+  },);
+  /**
    The checks a manual run names, which no other kind of run reads.
    */
   const named = new Set(input.kind === 'dispatch' ? input.namedChecks ?? [] : [],);
@@ -299,6 +312,13 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     ? NO_RANGE
     : await rangeAt(input.baseCommit,);
   /**
+   The request's range as the package-by-package checks read it, without version-only manifests and changelogs.
+   */
+  const packageRequestChanged = changedPathsWithoutIgnored({
+    changed: requestChanged,
+    ignoredPaths: await ignored.pathsAt(requestChanged,),
+  },);
+  /**
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
   const decisions: CheckDecision[] = [];
@@ -322,8 +342,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       id: check.id,
       record: stored,
       kind: input.kind,
-      requestChanged,
-      rangeAt,
+      requestChanged: packageRequestChanged,
+      rangeAt: ignored.readableRangeAt(rangeAt,),
       graph: input.graph,
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
@@ -379,6 +399,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     const evidence = await evidenceOf({
       check,
       input,
+      ignored,
       requestChanged,
       rangeAt,
     },);
@@ -420,6 +441,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
 
  @param rangeAt - reads one anchor commit's range, at most once per commit
 
+ @param ignored - the plan's ignored changes, read at most once per range
+
  @returns the store's answer and the check's coverage
 
  @example
@@ -430,11 +453,13 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
 async function evidenceOf({
   check,
   input,
+  ignored,
   requestChanged,
   rangeAt,
 }: {
   readonly check: PushCheck;
   readonly input: PlanInput;
+  readonly ignored: PlanIgnoredChanges;
   readonly requestChanged: ChangedPaths;
   readonly rangeAt: (start: string,) => Promise<ChangedPaths>;
 },): Promise<CheckEvidence> {
@@ -460,6 +485,7 @@ async function evidenceOf({
       check,
       changed: range,
       graph: input.graph,
+      ignoredRangeChanges: await ignored.changesAt(range,),
       ...(await workflowJobChangeOfRange({
         changed: range,
         checkId: check.id,

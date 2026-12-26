@@ -36,6 +36,7 @@ import {
   withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   namedListOf,
   sharedInputsChangedOf,
@@ -352,16 +353,26 @@ export async function selectFuzzTasks({
   readonly textAt: CommitTextReader;
   readonly needs: readonly ContainerTestNeed[];
 },): Promise<PackageSelection> {
-  /**
-   The changed paths, in the order the range listed them.
-   */
-  const paths = [...changed.paths,];
   if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
     };
   }
+  /**
+   The changed paths this check ignores, version-only manifests and changelogs.
+   */
+  const ignored = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
+   The changed paths, in the order the range listed them.
+   */
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !ignored.has(path,);
+  },);
   /**
    The changed paths that matched the shared inputs of every fuzz task.
    */
