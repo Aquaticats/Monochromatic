@@ -25,7 +25,6 @@ import {
   createServer,
   type ServerResponse,
 } from 'node:http';
-import type { AddressInfo, } from 'node:net';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
@@ -157,7 +156,8 @@ await new Promise<void>(function listen(resolve,) {
 /**
  Port the local server listens on.
  */
-const PORT = (server.address() as AddressInfo,).port;
+const address = server.address();
+const PORT = (typeof address === 'object') && (address !== null) ? address.port : 0;
 /**
  Address of the stand-in cloud image.
  */
@@ -426,7 +426,7 @@ await describe({
               firstLines.push(line,);
             },
           },);
-          expect(first,).toContain(`${HYPERV_BASE_FOLDER_NAME}`,);
+          expect(first,).toContain(HYPERV_BASE_FOLDER_NAME,);
           expect(first,).toMatch(/ubuntu-24\.04-amd64.*\.vhdx$/,);
           expect(firstLines.some(function making(line,) {
             return line.startsWith('making the Hyper-V base',);
@@ -754,7 +754,7 @@ await describe({
           /**
            Error text.
            */
-          const message = String((refused as Error).message,);
+          const message = (refused as Error).message;
           expect(message,).toContain('checksum mismatch',);
           expect(message.includes('\n',),).toBe(false,);
           /**

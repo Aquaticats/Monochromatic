@@ -31,7 +31,6 @@ export {
   type DeadlineTaskSettings,
 } from './scheduled-task.ts';
 export {
-  childParentPathsScript,
   HOST_SCP_COMMAND_ENV,
   HYPERV_BASE_FOLDER_NAME,
   HYPERV_BASE_FILE_PREFIX,
@@ -39,16 +38,12 @@ export {
   HYPERV_BASE_IMAGE_URL_ENV,
   HYPERV_BASE_MAKING_FILE,
   HYPERV_BASE_MAX_AGE_DAYS,
-  hashBaseScript,
-  hyperVBaseOf,
-  inspectBaseScript,
-  markBaseReadOnlyScript,
   NOT_HYPERV_BASE_RECORD,
   parseHyperVBaseRecord,
-  removeBaseScript,
   type HyperVBaseMaking,
   type HyperVBaseRecord,
-} from './base-image.ts';
+} from './base-image-facts.ts';
+export { hyperVBaseOf, } from './base-image.ts';
 export {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
