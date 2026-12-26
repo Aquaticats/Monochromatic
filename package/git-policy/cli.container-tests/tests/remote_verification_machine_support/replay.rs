@@ -287,6 +287,9 @@ pub fn replay_case(case: &Value) {
         None
     };
     let normalizer = Normalizer::new(paths.root.path(), snapshot.path(), token.as_deref());
+    // The expected side takes the same placeholder masking as the observation,
+    // so a script built from the lock's pins compares equal while a wrong pin stays visible.
+    let expected: Value = normalizer.value(&expected);
     match (expected["kind"].as_str(), observation.result) {
         (Some("ok"), Ok(value)) => {
             assert_eq!(
