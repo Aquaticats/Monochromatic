@@ -2,7 +2,10 @@
 //! The record reader and the TypeScript producer must agree on every byte of the key.
 
 /// Import the SHA-256 hasher and its `Digest` methods.
-use sha2::{Digest, Sha256};
+use sha2::{
+    Digest,
+    Sha256,
+};
 /// Import the `write!` formatting trait for hexadecimal digits.
 use std::fmt::Write as _;
 

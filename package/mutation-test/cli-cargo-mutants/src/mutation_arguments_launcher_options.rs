@@ -221,7 +221,9 @@ impl LauncherOptionsError {
     pub fn kind(&self) -> &'static str {
         return match self {
             LauncherOptionsError::Tooling(_) => "tooling_error",
-            LauncherOptionsError::Parser { .. } => "parser_error",
+            LauncherOptionsError::Parser {
+                ..
+            } => "parser_error",
         };
     }
 
@@ -229,7 +231,9 @@ impl LauncherOptionsError {
     pub fn name(&self) -> &'static str {
         return match self {
             LauncherOptionsError::Tooling(_) => "CargoMutantsToolingError",
-            LauncherOptionsError::Parser { .. } => "TypeError",
+            LauncherOptionsError::Parser {
+                ..
+            } => "TypeError",
         };
     }
 

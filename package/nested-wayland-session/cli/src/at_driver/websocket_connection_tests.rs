@@ -75,7 +75,10 @@ fn send_request_and_read_head(
             Ok(0) => break,
             Ok(_count) => {
                 response.push(byte[0]);
-                if response.windows(4).any(|window| return window == b"\r\n\r\n") {
+                if response
+                    .windows(4)
+                    .any(|window| return window == b"\r\n\r\n")
+                {
                     break;
                 }
                 if response.len() > 16_384 {
@@ -141,7 +144,10 @@ fn next_event(
 
 fn connected_outbound(channel: &Channel<AtDriverEvent>) -> std::sync::mpsc::SyncSender<Outbound> {
     match next_event(channel, Duration::from_secs(5)) {
-        AtDriverEvent::Connected { outbound, .. } => return outbound,
+        AtDriverEvent::Connected {
+            outbound,
+            ..
+        } => return outbound,
         other => panic!("expected Connected, got {other:?}"),
     }
 }
@@ -209,7 +215,9 @@ fn send_declared_length_header(
     frame.push(0x80 | 127);
     frame.extend_from_slice(&declared_length.to_be_bytes());
     frame.extend_from_slice(&[0x11_u8, 0x22, 0x33, 0x44]);
-    stream.write_all(&frame).expect("write declared frame header");
+    stream
+        .write_all(&frame)
+        .expect("write declared frame header");
     stream.flush().expect("flush declared frame header");
 }
 
@@ -218,7 +226,9 @@ fn read_server_frame(stream: &mut TcpStream) -> (u8, Vec<u8>) {
         .set_read_timeout(Some(Duration::from_secs(5)))
         .expect("set server frame read timeout");
     let mut header = [0_u8; 2];
-    stream.read_exact(&mut header).expect("read server frame header");
+    stream
+        .read_exact(&mut header)
+        .expect("read server frame header");
     let opcode = header[0] & 0x0f;
     let mut length = u64::from(header[1] & 0x7f);
     if length == 126 {
@@ -236,7 +246,9 @@ fn read_server_frame(stream: &mut TcpStream) -> (u8, Vec<u8>) {
     }
     let mut payload = vec![0_u8; usize::try_from(length).expect("frame length fits memory")];
     if !payload.is_empty() {
-        stream.read_exact(&mut payload).expect("read server frame payload");
+        stream
+            .read_exact(&mut payload)
+            .expect("read server frame payload");
     }
     return (opcode, payload);
 }
@@ -281,13 +293,12 @@ fn handshake_refuses_wrong_path_with_404_and_origin_with_403() {
         missing_secret_head.starts_with("HTTP/1.1 404 "),
         "a path without the secret must be refused with 404: {missing_secret_head}"
     );
-    missing_secret_join.join().expect("missing secret handler exits");
+    missing_secret_join
+        .join()
+        .expect("missing secret handler exits");
 
-    let (origin_head, origin_join) = probe_handshake(
-        TEST_SECRET,
-        "/secret/session",
-        Some("http://example.test"),
-    );
+    let (origin_head, origin_join) =
+        probe_handshake(TEST_SECRET, "/secret/session", Some("http://example.test"));
     assert!(
         origin_head.starts_with("HTTP/1.1 403 "),
         "an Origin header must be refused with 403: {origin_head}"
@@ -308,8 +319,7 @@ fn handshake_refuses_invalid_upgrade_requests_before_upgrade() {
     );
     join.join().expect("invalid key handler exits");
 
-    let (missing_key_port, _missing_key_channel, missing_key_join) =
-        spawn_connection(TEST_SECRET);
+    let (missing_key_port, _missing_key_channel, missing_key_join) = spawn_connection(TEST_SECRET);
     let missing_key_request = format!(
         "GET /secret/session HTTP/1.1\r\nHost: 127.0.0.1:{missing_key_port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n\r\n"
     );
@@ -341,7 +351,10 @@ fn connection_delivers_text_and_binary_and_answers_ping() {
 
     send_masked_frame(&mut stream, 0x81, b"hello");
     match next_event(&connection.channel, Duration::from_secs(5)) {
-        AtDriverEvent::Text { connection: id, text } => {
+        AtDriverEvent::Text {
+            connection: id,
+            text,
+        } => {
             assert_eq!(id, 7);
             assert_eq!(text, "hello");
         }
@@ -350,7 +363,9 @@ fn connection_delivers_text_and_binary_and_answers_ping() {
 
     send_masked_frame(&mut stream, 0x82, &[1, 2, 3]);
     match next_event(&connection.channel, Duration::from_secs(5)) {
-        AtDriverEvent::Binary { connection: id } => assert_eq!(id, 7),
+        AtDriverEvent::Binary {
+            connection: id,
+        } => assert_eq!(id, 7),
         other => panic!("expected Binary event, got {other:?}"),
     }
 
@@ -364,7 +379,9 @@ fn connection_delivers_text_and_binary_and_answers_ping() {
     assert_eq!(code, 1000);
     assert_eq!(reason, "done");
     match next_event(&connection.channel, Duration::from_secs(5)) {
-        AtDriverEvent::Closed { connection: id } => assert_eq!(id, 7),
+        AtDriverEvent::Closed {
+            connection: id,
+        } => assert_eq!(id, 7),
         other => panic!("expected Closed event, got {other:?}"),
     }
     connection.join.join().expect("connection handler exits");
@@ -383,7 +400,10 @@ fn connection_rejects_unmasked_and_reserved_bit_frames_with_1002() {
         next_event(&unmasked_connection.channel, Duration::from_secs(5)),
         AtDriverEvent::Closed { .. }
     ));
-    unmasked_connection.join.join().expect("unmasked handler exits");
+    unmasked_connection
+        .join
+        .join()
+        .expect("unmasked handler exits");
 
     let reserved_connection = open_connection();
     let _reserved_outbound = connected_outbound(&reserved_connection.channel);
@@ -396,7 +416,10 @@ fn connection_rejects_unmasked_and_reserved_bit_frames_with_1002() {
         next_event(&reserved_connection.channel, Duration::from_secs(5)),
         AtDriverEvent::Closed { .. }
     ));
-    reserved_connection.join.join().expect("reserved handler exits");
+    reserved_connection
+        .join
+        .join()
+        .expect("reserved handler exits");
 }
 
 #[test]
@@ -416,7 +439,10 @@ fn connection_rejects_oversized_frame_from_header_with_1009() {
         "an oversized frame must not deliver a message"
     );
     drop(stream);
-    connection.join.join().expect("oversized frame handler exits");
+    connection
+        .join
+        .join()
+        .expect("oversized frame handler exits");
 }
 
 #[test]
@@ -440,7 +466,10 @@ fn connection_rejects_oversized_fragmented_message_with_1009() {
         "an oversized fragmented message must not deliver a message"
     );
     drop(stream);
-    connection.join.join().expect("fragment bound handler exits");
+    connection
+        .join
+        .join()
+        .expect("fragment bound handler exits");
 }
 
 #[test]
@@ -461,7 +490,10 @@ fn connection_rejects_invalid_utf8_with_1007_and_bad_close_payload_with_1002() {
     let (close_code, _close_reason) = read_close_frame(&mut close_stream);
     assert_eq!(close_code, 1002);
     drop(close_stream);
-    close_connection.join.join().expect("bad close handler exits");
+    close_connection
+        .join
+        .join()
+        .expect("bad close handler exits");
 }
 
 #[test]
@@ -473,7 +505,10 @@ fn connection_refuses_disallowed_peer_close_code_with_1002() {
     let (code, _reason) = read_close_frame(&mut stream);
     assert_eq!(code, 1002);
     drop(stream);
-    connection.join.join().expect("disallowed close handler exits");
+    connection
+        .join
+        .join()
+        .expect("disallowed close handler exits");
 }
 
 #[test]
@@ -492,7 +527,9 @@ fn connection_closes_with_1011_when_main_queues_a_broken_helper_close() {
     assert_eq!(reason, "speech helper exited");
     send_masked_frame(&mut stream, 0x88, &close_frame_payload(1011, ""));
     match next_event(&connection.channel, Duration::from_secs(5)) {
-        AtDriverEvent::Closed { connection: id } => assert_eq!(id, 7),
+        AtDriverEvent::Closed {
+            connection: id,
+        } => assert_eq!(id, 7),
         other => panic!("expected Closed event, got {other:?}"),
     }
     connection.join.join().expect("broken helper handler exits");

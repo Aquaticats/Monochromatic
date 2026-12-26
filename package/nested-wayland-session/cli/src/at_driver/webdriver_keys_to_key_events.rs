@@ -6,15 +6,15 @@
 //! Keys depress in list order and release in reverse list order;
 //! a shifted character depresses the left Shift key first when Shift is not already held.
 
-/// Error text helpers that build their message only on failure.
-use crate::lazy_error_text::option_or_text;
 /// The compositor's key injector,
 /// which also routes keys through Orca's keyboard monitor.
 use crate::input::send_key;
-/// The US-layout character-to-key table shared with the `type` command.
-use crate::keymap::char_to_key;
 /// The key-name lookup shared with the `key` command.
 use crate::key_name;
+/// The US-layout character-to-key table shared with the `type` command.
+use crate::keymap::char_to_key;
+/// Error text helpers that build their message only on failure.
+use crate::lazy_error_text::option_or_text;
 /// The live compositor state holding the nested seat.
 use crate::state::Compositor;
 /// Error handling with context.
@@ -127,7 +127,9 @@ fn named_key(name: &str) -> Result<KeyPress, String> {
 /// ```
 fn resolve_webdriver_key(key: char) -> Result<KeyPress, String> {
     match key {
-        '\u{e000}' => return Err("WebDriver key U+E000 Unidentified is not a pressable key".to_string()),
+        '\u{e000}' => {
+            return Err("WebDriver key U+E000 Unidentified is not a pressable key".to_string());
+        }
         '\u{e001}' => return named_key("cancel"),
         '\u{e002}' => return named_key("help"),
         '\u{e003}' => return named_key("backspace"),

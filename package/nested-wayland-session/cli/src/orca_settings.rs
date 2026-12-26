@@ -67,7 +67,10 @@ const KEYFILE_NAME: &str = "keyfile";
 /// ```
 #[must_use]
 pub fn settings_path(config_home: &Path) -> PathBuf {
-    return config_home.join("glib-2.0").join("settings").join(KEYFILE_NAME);
+    return config_home
+        .join("glib-2.0")
+        .join("settings")
+        .join(KEYFILE_NAME);
 }
 
 /// Checks that one settings file is a GLib keyfile the session can append.
@@ -186,11 +189,14 @@ pub fn write_session_settings(
     if let Some(parent) = path.parent()
         && let Err(error) = std::fs::create_dir_all(parent)
     {
-        return Err(anyhow::Error::new(error))
-            .context(format!("creating the Orca settings directory {}", parent.display()));
+        return Err(anyhow::Error::new(error)).context(format!(
+            "creating the Orca settings directory {}",
+            parent.display()
+        ));
     }
-    std::fs::write(&path, text)
-        .with_context(|| return format!("writing Orca session settings keyfile {}", path.display()))?;
+    std::fs::write(&path, text).with_context(|| {
+        return format!("writing Orca session settings keyfile {}", path.display());
+    })?;
     return Ok(path);
 }
 

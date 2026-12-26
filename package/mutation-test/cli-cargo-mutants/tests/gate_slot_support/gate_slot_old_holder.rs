@@ -8,11 +8,21 @@
 //! await using holder = await startOldHolder(path);
 //! ```
 
-use std::io::{BufRead, BufReader};
+use std::io::{
+    BufRead,
+    BufReader,
+};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// A live old-style holder running `flock` on a path.
 pub struct OldHolder {
@@ -30,10 +40,7 @@ impl OldHolder {
             .ok()
             .and_then(rustix::process::Pid::from_raw);
         if let Some(named) = pid {
-            let _sent = rustix::process::kill_process_group(
-                named,
-                rustix::process::Signal::KILL,
-            );
+            let _sent = rustix::process::kill_process_group(named, rustix::process::Signal::KILL);
         }
         let _waited = child.wait();
         if let Some(named) = pid {

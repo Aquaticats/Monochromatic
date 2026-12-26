@@ -31,6 +31,11 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Imports the deadline and timeout types.
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Imports the log file and path types.
 use std::{
     fs::File,
@@ -38,11 +43,6 @@ use std::{
         Path,
         PathBuf,
     },
-};
-/// Imports the deadline and timeout types.
-use std::time::{
-    Duration,
-    Instant,
 };
 
 /// Imports error context and the result channel.
@@ -103,13 +103,14 @@ fn start_session(
 ) -> Result<(PathBuf, ChildGuard)> {
     let runtime = runtime_directory();
     let directory = test_directory();
-    let socket = runtime.join(format!("nws-orca-at-driver-{}-{name}.sock", std::process::id()));
+    let socket = runtime.join(format!(
+        "nws-orca-at-driver-{}-{name}.sock",
+        std::process::id()
+    ));
     let _ = std::fs::remove_file(&socket);
     let log_path = directory.join(format!("{name}-session.log"));
     let log_file = File::create(&log_path).context("creating the session log")?;
-    let mut command = Command::new(env!(
-        "CARGO_BIN_EXE_monochromatic-nested-wayland-session"
-    ));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
     command.args(["--headless", "--gpu", "software", "--screen-reader", "orca"]);
     command
         .arg("--at-driver")
@@ -135,7 +136,9 @@ fn start_session(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(log_file));
-    let child = command.spawn().context("starting the screen reader session")?;
+    let child = command
+        .spawn()
+        .context("starting the screen reader session")?;
     return Ok((
         socket,
         ChildGuard {
@@ -307,7 +310,10 @@ fn probe_http_status(
             Ok(0) => break,
             Ok(count) => {
                 response.extend_from_slice(&chunk[..count]);
-                if response.windows(4).any(|window| return window == b"\r\n\r\n") {
+                if response
+                    .windows(4)
+                    .any(|window| return window == b"\r\n\r\n")
+                {
                     break;
                 }
             }
@@ -353,7 +359,10 @@ impl WsClient {
             .context("writing the WebSocket upgrade request")?;
         let mut response = Vec::new();
         let mut byte = [0_u8; 1];
-        while !response.windows(4).any(|window| return window == b"\r\n\r\n") {
+        while !response
+            .windows(4)
+            .any(|window| return window == b"\r\n\r\n")
+        {
             stream
                 .read_exact(&mut byte)
                 .context("reading the WebSocket upgrade response")?;
@@ -406,7 +415,9 @@ impl WsClient {
         self.stream
             .write_all(&frame)
             .context("writing a WebSocket text frame")?;
-        self.stream.flush().context("flushing a WebSocket text frame")?;
+        self.stream
+            .flush()
+            .context("flushing a WebSocket text frame")?;
         return Ok(());
     }
 
@@ -584,8 +595,7 @@ fn refused_connections_and_a_real_orca_exchange() -> Result<()> {
         wrong_secret.starts_with("HTTP/1.1 404 "),
         "a wrong secret must be refused with 404, got: {wrong_secret}"
     );
-    let origin_refused =
-        probe_http_status(&authority, &path, Some("http://example.test"))?;
+    let origin_refused = probe_http_status(&authority, &path, Some("http://example.test"))?;
     assert!(
         origin_refused.starts_with("HTTP/1.1 403 "),
         "an Origin header must be refused with 403, got: {origin_refused}"

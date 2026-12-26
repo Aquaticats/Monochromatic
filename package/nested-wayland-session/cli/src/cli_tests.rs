@@ -606,6 +606,9 @@ fn screen_reader_audible_voice_is_opt_in_and_needs_a_screen_reader() {
         .err()
         .expect("audible voice without a screen reader must fail");
     let message = format!("{error:#}");
-    assert!(message.contains("--screen-reader-audible-voice"), "{message}");
+    assert!(
+        message.contains("--screen-reader-audible-voice"),
+        "{message}"
+    );
     assert!(message.contains("--screen-reader orca"), "{message}");
 }

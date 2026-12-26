@@ -10,6 +10,21 @@
 //! registry,
 //! or speech helper is always reported as an error.
 
+/// The lazy error wrapper avoids a closure when inserting loop sources.
+use crate::lazy_error_text::failed_error;
+/// The compositor state that owns the endpoint.
+use crate::state::Compositor;
+/// Error context and the result channel.
+use anyhow::{
+    Context,
+    Result,
+};
+/// The calloop loop handle and channel source.
+use smithay::reexports::calloop::{
+    LoopHandle,
+    channel::channel,
+    timer::Timer,
+};
 /// The per-connection outbound queue map.
 use std::collections::HashMap;
 /// The atomic stop flag shared with the listener thread.
@@ -21,62 +36,47 @@ use std::sync::atomic::{
 };
 /// The bounded sender to one connection's writer thread.
 use std::sync::mpsc::SyncSender;
-/// Error context and the result channel.
-use anyhow::{
-    Context,
-    Result,
-};
 /// Structured logging for the endpoint URL.
 use tracing::info;
-/// The calloop loop handle and channel source.
-use smithay::reexports::calloop::{
-    LoopHandle,
-    channel::channel,
-    timer::Timer,
-};
-/// The compositor state that owns the endpoint.
-use crate::state::Compositor;
-/// The lazy error wrapper avoids a closure when inserting loop sources.
-use crate::lazy_error_text::failed_error;
 
-/// The bounded JSON reader over `serde_json`'s value type.
-mod bounded_json_parsing;
-/// The random secret and identifier helpers.
-mod random_secret_and_identifiers;
+/// Response and event builders.
+mod answers_and_events;
 /// AT Driver method names,
 /// error codes,
 /// and command value types.
 mod at_driver_commands;
-/// Response and event builders.
-mod answers_and_events;
-/// Command validation from incoming JSON.
-mod message_validation;
-/// WebDriver raw-key mapping and key injection.
-mod webdriver_keys_to_key_events;
+/// The bounded JSON reader over `serde_json`'s value type.
+mod bounded_json_parsing;
+/// Queuing responses and closing broken connections.
+mod driver_connection_answers;
+/// Connection event handling and command dispatch.
+mod driver_event_dispatch;
+/// Interaction module commands.
+mod interaction_commands;
 /// The loopback listener and per-connection threads.
 mod loopback_listener_and_connections;
-/// The tungstenite opening handshake with its path and origin refusals.
-mod websocket_handshake;
+/// Command validation from incoming JSON.
+mod message_validation;
+/// The random secret and identifier helpers.
+mod random_secret_and_identifiers;
+/// Helper health checks for the endpoint.
+mod screen_reader_health;
+/// Session creation and capability matching.
+mod session_new_commands;
+/// Settings module commands backed by Orca's D-Bus property.
+mod settings_commands;
+/// Captured speech polling and event emission.
+mod speech_event_poll;
+/// WebDriver raw-key mapping and key injection.
+mod webdriver_keys_to_key_events;
 /// Close frames,
 /// error close codes,
 /// and the close handshake.
 mod websocket_close;
 /// The single-owner tungstenite connection loop.
 mod websocket_connection;
-/// Connection event handling and command dispatch.
-mod driver_event_dispatch;
-/// Session creation and capability matching.
-mod session_new_commands;
-/// Settings module commands backed by Orca's D-Bus property.
-mod settings_commands;
-/// Interaction module commands.
-mod interaction_commands;
-/// Helper health checks for the endpoint.
-mod screen_reader_health;
-/// Captured speech polling and event emission.
-mod speech_event_poll;
-/// Queuing responses and closing broken connections.
-mod driver_connection_answers;
+/// The tungstenite opening handshake with its path and origin refusals.
+mod websocket_handshake;
 
 /// The outbound message type queued for a connection writer.
 pub use loopback_listener_and_connections::Outbound;
@@ -170,8 +170,7 @@ impl AtDriver {
             .context("generating the AT Driver session secret")?;
         let url = format!("ws://127.0.0.1:{port}/{secret}/session");
         let (sender, channel) = channel();
-        let inserted = loop_handle
-            .insert_source(channel, driver_event_dispatch::on_event);
+        let inserted = loop_handle.insert_source(channel, driver_event_dispatch::on_event);
         failed_error(inserted, "registering the AT Driver channel source failed")?;
         let timer_inserted = loop_handle.insert_source(
             Timer::from_duration(speech_event_poll::SPEECH_EVENT_POLL_INTERVAL),

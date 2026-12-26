@@ -47,7 +47,10 @@ fn private_bus_keeps_every_stock_session_limit() {
         .map(str::trim)
         .filter(|line| return line.starts_with("<limit name="))
         .collect();
-    assert!(!limits.is_empty(), "no limit found in the stock configuration");
+    assert!(
+        !limits.is_empty(),
+        "no limit found in the stock configuration"
+    );
     for limit in limits {
         assert!(PRIVATE_BUS_CONFIG.contains(limit), "missing {limit}");
     }

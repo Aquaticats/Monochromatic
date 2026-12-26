@@ -102,7 +102,10 @@ pub fn bubblewrap_can_mount_proc(
     program: &Path,
     arguments: &[OsString],
 ) -> bool {
-    let Some(separator) = arguments.iter().position(|argument| return argument == "--") else {
+    let Some(separator) = arguments
+        .iter()
+        .position(|argument| return argument == "--")
+    else {
         return false;
     };
     let mut probe_arguments: Vec<OsString> = arguments[..separator].to_vec();

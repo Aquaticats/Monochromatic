@@ -66,14 +66,23 @@ fn permission_from(variables: &[(&str, &str)]) -> OsString {
 fn the_token_comes_before_the_startup_identifier_and_an_empty_one_is_passed_over() {
     // `assert_eq!` fails unless the two are equal; the `!` marks a macro, code that writes code.
     assert_eq!(
-        permission_from(&[("DESKTOP_STARTUP_ID", "startup"), ("XDG_ACTIVATION_TOKEN", "token")]),
+        permission_from(&[
+            ("DESKTOP_STARTUP_ID", "startup"),
+            ("XDG_ACTIVATION_TOKEN", "token")
+        ]),
         "token"
     );
     assert_eq!(
-        permission_from(&[("DESKTOP_STARTUP_ID", "startup"), ("XDG_ACTIVATION_TOKEN", "")]),
+        permission_from(&[
+            ("DESKTOP_STARTUP_ID", "startup"),
+            ("XDG_ACTIVATION_TOKEN", "")
+        ]),
         "startup"
     );
-    assert_eq!(permission_from(&[("DESKTOP_STARTUP_ID", "startup")]), "startup");
+    assert_eq!(
+        permission_from(&[("DESKTOP_STARTUP_ID", "startup")]),
+        "startup"
+    );
     assert_eq!(permission_from(&[("XDG_ACTIVATION_TOKEN", "")]), "");
     assert_eq!(permission_from(&[]), "");
 }

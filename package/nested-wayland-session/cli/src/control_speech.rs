@@ -159,10 +159,8 @@ pub fn submit(
 /// }
 /// ```
 pub fn register(loop_handle: &LoopHandle<Compositor>) {
-    let inserted = loop_handle.insert_source(
-        Timer::from_duration(SPEECH_POLL_INTERVAL),
-        on_speech_poll,
-    );
+    let inserted =
+        loop_handle.insert_source(Timer::from_duration(SPEECH_POLL_INTERVAL), on_speech_poll);
     if inserted.is_err() {
         tracing::error!("failed to register the speech read timer");
     }
@@ -337,18 +335,12 @@ fn step_speech_read(
                     "Orca screen reader is not ready yet".to_string(),
                 ));
             };
-            let result = reader.poll_since(
-                read.request.after_sequence,
-                quiet,
-                read.started,
-                timeout,
-            );
+            let result =
+                reader.poll_since(read.request.after_sequence, quiet, read.started, timeout);
             (result, orca_bus_name)
         }
         None => {
-            return SpeechStep::Answered(Response::Err(
-                NO_SCREEN_READER_MESSAGE.to_string(),
-            ));
+            return SpeechStep::Answered(Response::Err(NO_SCREEN_READER_MESSAGE.to_string()));
         }
     };
     let (result, orca_bus_name) = polled;
@@ -364,9 +356,7 @@ fn step_speech_read(
         };
         if !registered {
             if read.request.unregistered_app_status {
-                return SpeechStep::Answered(Response::OkWith(
-                    "status=unregistered".to_string(),
-                ));
+                return SpeechStep::Answered(Response::OkWith("status=unregistered".to_string()));
             }
             return SpeechStep::Answered(Response::Err(
                 "no application registered on the accessibility bus and no speech was recorded; \

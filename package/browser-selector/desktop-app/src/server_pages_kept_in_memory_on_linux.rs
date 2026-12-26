@@ -8,20 +8,6 @@
 //! so a link that arrives while a pass runs is answered without waiting for it.
 //! The thread wakes only when a window closes.
 
-/// The set of private pages the server locks in itself.
-/// What:
-///     `PrivatePages` scans the server's own anonymous and privately written pages and locks them.
-/// Why:
-///     Only the server itself can lock its private pages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PrivatePages } from './server_private_pages_on_linux.ts';
-/// ```
-use crate::server_private_pages::{
-    PrivateLockingOutcome,
-    PrivatePages,
-};
 /// The keeper that offers file pages to helper programs.
 /// What:
 ///     `HeldFilePages` scans the server's present non-writable file pages and talks to the helpers.
@@ -35,6 +21,20 @@ use crate::server_private_pages::{
 use crate::held_file_pages::{
     HeldFilePages,
     HeldFilePagesOutcome,
+};
+/// The set of private pages the server locks in itself.
+/// What:
+///     `PrivatePages` scans the server's own anonymous and privately written pages and locks them.
+/// Why:
+///     Only the server itself can lock its private pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PrivatePages } from './server_private_pages_on_linux.ts';
+/// ```
+use crate::server_private_pages::{
+    PrivateLockingOutcome,
+    PrivatePages,
 };
 /// A program's own lines.
 /// What:
@@ -339,17 +339,18 @@ impl Keeper {
         // ```ts
         // let outcome; try { outcome = this.privatePages.lockPresentPrivatePages(); } catch (error) { this.reportPrivateFailure(String(error)); outcome = { newlyLockedBytes: 0, totalLockedBytes: this.privateBytesLocked, shortfall: undefined }; }
         // ```
-        let private_outcome: PrivateLockingOutcome = match self.private_pages.lock_present_private_pages() {
-            Ok(outcome) => outcome,
-            Err(error) => {
-                self.report_private_failure(&error.to_string());
-                PrivateLockingOutcome {
-                    newly_locked_bytes: 0,
-                    total_locked_bytes: self.private_bytes_locked,
-                    shortfall: None,
+        let private_outcome: PrivateLockingOutcome =
+            match self.private_pages.lock_present_private_pages() {
+                Ok(outcome) => outcome,
+                Err(error) => {
+                    self.report_private_failure(&error.to_string());
+                    PrivateLockingOutcome {
+                        newly_locked_bytes: 0,
+                        total_locked_bytes: self.private_bytes_locked,
+                        shortfall: None,
+                    }
                 }
-            }
-        };
+            };
         // What:     `if let Some(reason) = private_outcome.shortfall` reports the shortfall once; `&reason`
         //           lends the text.
         // Why:      The system refuses or allows fewer private pages.

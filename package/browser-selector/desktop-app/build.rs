@@ -26,17 +26,6 @@ use std::fs;
 /// ```
 use std::path::PathBuf;
 
-/// A fingerprint of bytes.
-/// What:
-///     `Sha256` turns any number of bytes into 32 bytes that are different for different input.
-/// Why:
-///     Two builds from different sources get different identities.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createHash } from 'node:crypto';
-/// ```
-use sha2::Sha256;
 /// The methods of a fingerprint that is fed piece by piece.
 /// What:
 ///     `Digest` is the trait that gives `Sha256` its `new`,
@@ -49,6 +38,17 @@ use sha2::Sha256;
 /// const hash = createHash('sha256'); hash.update(bytes); hash.digest('hex');
 /// ```
 use sha2::Digest;
+/// A fingerprint of bytes.
+/// What:
+///     `Sha256` turns any number of bytes into 32 bytes that are different for different input.
+/// Why:
+///     Two builds from different sources get different identities.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createHash } from 'node:crypto';
+/// ```
+use sha2::Sha256;
 
 /// What:
 ///     The places whose contents make the identity,

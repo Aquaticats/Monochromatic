@@ -340,21 +340,19 @@ enum HoldResult {
 pub(super) fn run_module(configuration: &RecordingModuleConfiguration) -> Result<ExitCode> {
     let mut log = open_event_log(&configuration.record_file)?;
     let mut audible: Option<AudibleSpeechService> = match configuration.audible_service.as_deref() {
-        Some(address) => {
-            match AudibleSpeechService::connect(address) {
-                Ok(service) => Some(service),
-                Err(error) => {
-                    let message = format!("{error:#}");
-                    append_event(
-                        &mut log,
-                        &SpeechLogEvent::Error {
-                            message,
-                        },
-                    )?;
-                    return Err(error);
-                }
+        Some(address) => match AudibleSpeechService::connect(address) {
+            Ok(service) => Some(service),
+            Err(error) => {
+                let message = format!("{error:#}");
+                append_event(
+                    &mut log,
+                    &SpeechLogEvent::Error {
+                        message,
+                    },
+                )?;
+                return Err(error);
             }
-        }
+        },
         None => None,
     };
     let process_number = std::process::id();
@@ -396,7 +394,13 @@ pub(super) fn run_module(configuration: &RecordingModuleConfiguration) -> Result
             emit_protocol(VOICE_LIST_REPLY)?;
         } else if word == "SPEAK" || word == "CHAR" || word == "KEY" || word == "SOUND_ICON" {
             if matches!(
-                handle_speak(configuration, &mut log, &receiver, &mut next_sequence, &mut audible)?,
+                handle_speak(
+                    configuration,
+                    &mut log,
+                    &receiver,
+                    &mut next_sequence,
+                    &mut audible
+                )?,
                 HoldResult::Quit
             ) {
                 return Ok(ExitCode::SUCCESS);

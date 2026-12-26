@@ -75,9 +75,7 @@ fn is_font_path(path: &str) -> bool {
 /// ```
 fn is_cache_path(path: &str) -> bool {
     // `path.contains` and `path.starts_with` are substring and prefix tests.
-    return path.contains("/cache/")
-        || path.contains("/.cache/")
-        || path.contains("fontconfig");
+    return path.contains("/cache/") || path.contains("/.cache/") || path.contains("fontconfig");
 }
 
 /// What:

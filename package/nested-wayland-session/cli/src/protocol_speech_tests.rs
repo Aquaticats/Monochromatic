@@ -55,8 +55,14 @@ fn malformed_speech_options_are_rejected() {
         ("speech --since 0", "requires --quiet-ms"),
         ("speech --since 0 --quiet-ms 1 --quiet-ms 2", "given twice"),
         ("speech --since x --quiet-ms 1", "whole number"),
-        ("speech --since 0 --quiet-ms 1 --timeout-ms 0", "must be from 1"),
-        ("speech --since 0 --quiet-ms 1 --unregistered-app=error", "only --unregistered-app=status"),
+        (
+            "speech --since 0 --quiet-ms 1 --timeout-ms 0",
+            "must be from 1",
+        ),
+        (
+            "speech --since 0 --quiet-ms 1 --unregistered-app=error",
+            "only --unregistered-app=status",
+        ),
         ("speech --since 0 --quiet-ms 1 --bogus", "does not take"),
     ] {
         let error = parse_command(line).expect_err(line);

@@ -113,7 +113,10 @@ impl JsNumber {
     /// ```ts
     /// parsed.passes === 2;
     /// ```
-    pub fn equals_number(&self, wanted: f64) -> bool {
+    pub fn equals_number(
+        &self,
+        wanted: f64,
+    ) -> bool {
         // What: Compare the stored value as a double.
         // Why:  JavaScript compares every number as a double.
         //

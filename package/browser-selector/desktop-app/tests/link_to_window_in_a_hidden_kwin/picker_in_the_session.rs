@@ -17,6 +17,17 @@
 /// import * as fixtures from '../picker_in_a_nested_wayland_session/fixtures.ts';
 /// ```
 use crate::fixtures;
+/// The argument that makes the server program the picker on its own.
+/// What:
+///     A fixed text of the shared crate.
+/// Why:
+///     The window that holds the keyboard is that picker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// The connection between the client and the server.
 /// What:
 ///     A module of the crate the client and the server share,
@@ -30,17 +41,6 @@ use crate::fixtures;
 /// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
 /// ```
 use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
-/// The argument that makes the server program the picker on its own.
-/// What:
-///     A fixed text of the shared crate.
-/// Why:
-///     The window that holds the keyboard is that picker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
-/// ```
-use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// Send one message.
 /// What:
 ///     `write_message` of the message format.
@@ -96,17 +96,6 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_t
 /// import { messageOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::messages_of_wayland_debug::message_of;
-/// One new window followed through the messages.
-/// What:
-///     `new_window_in` and its record `NewWindow`.
-/// Why:
-///     The test waits for a window to be shown.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { newWindowIn, type NewWindow } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
-/// ```
-use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::window_seen_in_messages::new_window_in;
 /// The record of a new window.
 /// What:
 ///     `NewWindow` of the same module.
@@ -118,6 +107,17 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::window_seen_
 /// import type { NewWindow } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::window_seen_in_messages::NewWindow;
+/// One new window followed through the messages.
+/// What:
+///     `new_window_in` and its record `NewWindow`.
+/// Why:
+///     The test waits for a window to be shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { newWindowIn, type NewWindow } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::window_seen_in_messages::new_window_in;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -236,7 +236,8 @@ pub const SERVER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selec
 /// The helper program that holds the server's files in memory,
 /// as Cargo built it for this test.
 /// The server starts it after a window was closed.
-pub const FILE_PAGES_HELPER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
+pub const FILE_PAGES_HELPER_PROGRAM: &str =
+    env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
 
 /// What:
 ///     KWin's settings file.
@@ -326,7 +327,8 @@ impl PickerSession {
         // ```ts
         // mkdirSync(join(noSystemData, 'applications'), { recursive: true });
         // ```
-        std::fs::create_dir_all(no_system_data.join("applications")).expect("make the empty applications folder");
+        std::fs::create_dir_all(no_system_data.join("applications"))
+            .expect("make the empty applications folder");
         // `Self { ... }` builds the record; `None` is "no holding window yet".
         // `name.to_owned()` copies the lent text into text the record owns.
         return Self {
@@ -384,7 +386,8 @@ impl PickerSession {
         // ```ts
         // const kept = join(TMP, `evidence-of-${name}`); mkdirSync(kept, { recursive: true });
         // ```
-        let kept = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("evidence-of-{}", self.name));
+        let kept =
+            PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("evidence-of-{}", self.name));
         let _ = std::fs::create_dir_all(&kept);
         let folder = self.kwin.test_folder();
         // What:     `[...]` is a list of the logs' paths; `for log in ...` walks it. `log.file_name()` is the
@@ -462,10 +465,9 @@ impl PickerSession {
         let began = Instant::now();
         loop {
             let window = window_in_log(&log, 0);
-            if window
-                .as_ref()
-                .is_some_and(|seen| return seen.has_had_the_keyboard && seen.first_frame_shown.is_some())
-            {
+            if window.as_ref().is_some_and(|seen| {
+                return seen.has_had_the_keyboard && seen.first_frame_shown.is_some();
+            }) {
                 break;
             }
             assert!(
@@ -500,7 +502,8 @@ impl PickerSession {
         // ```ts
         // const connected = tryConnect(address); return connected?.processOfTheOtherEnd();
         // ```
-        let address = connection::address_for_runtime_folder(self.kwin.runtime()).expect("an address");
+        let address =
+            connection::address_for_runtime_folder(self.kwin.runtime()).expect("an address");
         let connected = connection::connect(&address).ok()?;
         let process = connected.process_of_the_other_end().ok()?;
         return u32::try_from(process).ok();
@@ -519,7 +522,8 @@ impl PickerSession {
     /// endTheServer(): void
     /// ```
     pub fn end_the_server(&self) {
-        let address = connection::address_for_runtime_folder(self.kwin.runtime()).expect("an address");
+        let address =
+            connection::address_for_runtime_folder(self.kwin.runtime()).expect("an address");
         // What:     `let Ok(mut connected) = ... else { return; };` takes the connection or leaves.
         // Why:      No server, nothing to end.
         //
@@ -547,7 +551,9 @@ impl PickerSession {
         };
         // A server that is already leaving may have closed the connection; the wait below judges.
         let _ = write_message(&mut connected, &request.to_fields());
-        wait_for("the server to leave", &self.kwin, || return connection::connect(&address).is_err());
+        wait_for("the server to leave", &self.kwin, || {
+            return connection::connect(&address).is_err();
+        });
     }
 }
 
@@ -628,7 +634,10 @@ pub fn window_in_log(
     // ```ts
     // return newWindowIn(writtenSince(log, from).split('\n').flatMap((line) => messageOf(line) ?? []));
     // ```
-    let messages: Vec<_> = written_since(log, from).lines().filter_map(message_of).collect();
+    let messages: Vec<_> = written_since(log, from)
+        .lines()
+        .filter_map(message_of)
+        .collect();
     return new_window_in(&messages);
 }
 
@@ -725,8 +734,12 @@ fn add_firefox(home: &Path) {
     // ```ts
     // const installation = dirname(realpathSync('/usr/bin/true'));
     // ```
-    let program = std::fs::canonicalize("/usr/bin/true").expect("find the fixture Firefox's program");
-    let installation = program.parent().expect("a program stands in a folder").to_owned();
+    let program =
+        std::fs::canonicalize("/usr/bin/true").expect("find the fixture Firefox's program");
+    let installation = program
+        .parent()
+        .expect("a program stands in a folder")
+        .to_owned();
     fixtures::register(home, "firefox.desktop", "Firefox", "/usr/bin/true %u");
     let root = home.join(".mozilla/firefox");
     // What:     `for name in [...]` walks the three names.
@@ -742,7 +755,10 @@ fn add_firefox(home: &Path) {
         std::fs::write(
             folder.join("compatibility.ini"),
             // `.display()` is a path in printable form.
-            format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
+            format!(
+                "[Compatibility]\nLastPlatformDir={}\n",
+                installation.display()
+            ),
         )
         .expect("write a profile's compatibility record");
     }
@@ -761,8 +777,8 @@ fn add_firefox(home: &Path) {
     // ```ts
     // new Database(path).exec('CREATE TABLE ...');
     // ```
-    let database =
-        rusqlite::Connection::open(root.join("Profile Groups/fixture.sqlite")).expect("make the profile database");
+    let database = rusqlite::Connection::open(root.join("Profile Groups/fixture.sqlite"))
+        .expect("make the profile database");
     database
         .execute_batch(
             "PRAGMA journal_mode=WAL; CREATE TABLE Profiles (name TEXT, path TEXT);\

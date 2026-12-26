@@ -26,17 +26,6 @@ use super::token_from;
 /// import { withPermission } from './focus_permission_through_winit_on_linux.ts';
 /// ```
 use super::with_permission;
-/// Text of the operating system.
-/// What:
-///     `OsStr` is borrowed operating system text.
-/// Why:
-///     The permission is passed as such.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::ffi::OsStr;
 /// The settings of a window.
 /// What:
 ///     `WindowAttributes` of winit,
@@ -49,6 +38,17 @@ use std::ffi::OsStr;
 /// import type { BrowserWindowConstructorOptions } from 'electron';
 /// ```
 use slint::winit_030::winit::window::WindowAttributes;
+/// Text of the operating system.
+/// What:
+///     `OsStr` is borrowed operating system text.
+/// Why:
+///     The permission is passed as such.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::ffi::OsStr;
 
 /// What:
 ///     A permission text ends up in the settings,

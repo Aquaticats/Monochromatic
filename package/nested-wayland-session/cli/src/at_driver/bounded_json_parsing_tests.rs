@@ -16,7 +16,10 @@ fn rejects_malformed_json() {
         r#""raw
 newline""#,
     ] {
-        assert!(parse_json(text).is_err(), "accepted malformed JSON: {text:?}");
+        assert!(
+            parse_json(text).is_err(),
+            "accepted malformed JSON: {text:?}"
+        );
     }
 }
 

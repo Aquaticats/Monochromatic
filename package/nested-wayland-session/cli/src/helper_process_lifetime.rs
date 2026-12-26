@@ -21,10 +21,10 @@ use std::ffi::{
     OsString,
 };
 
-/// Imports `Write` so the supervisor flushes the helper's process number.
-use std::io::Write;
 /// Imports file opening for the optional helper standard-error log.
 use std::fs::OpenOptions;
+/// Imports `Write` so the supervisor flushes the helper's process number.
+use std::io::Write;
 
 /// Imports `OwnedFd` (an owned file descriptor,
 ///  sibling of raw `i32`) and `FromRawFd` to own descriptors returned by the C library.
@@ -109,8 +109,7 @@ pub const HELPER_STDERR_FILE_VARIABLE: &str = "__MONOCHROMATIC_HELPER_STDERR_FIL
 /// ```ts
 /// const HELPER_IGNORE_BROKEN_PIPE_VARIABLE = '__MONOCHROMATIC_HELPER_IGNORE_BROKEN_PIPE';
 /// ```
-pub const HELPER_IGNORE_BROKEN_PIPE_VARIABLE: &str =
-    "__MONOCHROMATIC_HELPER_IGNORE_BROKEN_PIPE";
+pub const HELPER_IGNORE_BROKEN_PIPE_VARIABLE: &str = "__MONOCHROMATIC_HELPER_IGNORE_BROKEN_PIPE";
 
 /// Name of the shipped binary that contains the supervisor role.
 ///
