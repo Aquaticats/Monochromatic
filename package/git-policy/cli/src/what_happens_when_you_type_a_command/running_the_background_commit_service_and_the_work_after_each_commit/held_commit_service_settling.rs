@@ -250,7 +250,7 @@ impl HeldService {
             present.insert(key.clone());
             let branch: (PathBuf, Vec<u8>) =
                 (held.git_dir.clone(), held.reference.bytes().to_vec());
-            if waits_ahead.contains(&branch) && waits_ahead.is_empty() {
+            if waits_ahead.contains(&branch) {
                 // Landing this one now would put it before a commit that was made earlier.
                 self.waiting.insert(key);
                 continue;

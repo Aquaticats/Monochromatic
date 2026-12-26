@@ -277,7 +277,7 @@ fn one_for(
     //  nothing can stage between that look and the installation (`index_lock_of`).
     let mut lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock> =
         index_lock_of(held, &intent);
-    if lock.is_none() && held.seq == u64::MAX {
+    if lock.is_none() {
         // Another program took the index lock since the readiness look. The branch and the index move together or not
         //  at all: a branch that moved alone would show the person their own commit as a staged change back.
         let index_lock: PathBuf = lock_path_of(held.index.as_path());
@@ -493,7 +493,7 @@ pub fn all(
             };
         });
         let outcome: Settled = match ahead {
-            Some(_locks) => one(git, &held, clearing),
+            Some(locks) => Settled::WaitsForLocks(locks),
             None => one(git, &held, clearing),
         };
         settled.push((held, outcome));
