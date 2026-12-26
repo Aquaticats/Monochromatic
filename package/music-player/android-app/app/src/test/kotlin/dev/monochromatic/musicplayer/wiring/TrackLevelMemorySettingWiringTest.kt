@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
@@ -110,15 +109,6 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLog
 import kotlin.math.abs
 
-/** Qualifiers of the folded cover in light at three physical pixels per dp. */
-private const val COVER_LIGHT = "w411dp-h891dp-xxhdpi"
-
-/** Qualifiers of the folded cover in the system dark theme. */
-private const val COVER_DARK = "w411dp-h891dp-night-xxhdpi"
-
-/** Qualifiers of the unfolded inner panel, where Settings shows two panes. */
-private const val INNER_PANEL = "w851dp-h700dp-xxhdpi"
-
 /** Qualifiers of the unfolded inner panel in the system dark theme. */
 private const val INNER_PANEL_DARK = "w851dp-h700dp-night-xxhdpi"
 
@@ -127,9 +117,6 @@ private const val COVER_MDPI = "w411dp-h891dp-mdpi"
 
 /** Qualifiers of a narrow cover at one pixel per dp, where the stepper stacks. */
 private const val NARROW_MDPI = "w280dp-h800dp-mdpi"
-
-/** Pixels per dp of the xxhdpi qualifiers. */
-private const val PIXELS_PER_DP: Float = 3f
 
 /** Smallest font scale Android offers, in the test's own terms. */
 private const val ORDINARY_FONT_SCALE: Float = 1f
@@ -145,9 +132,6 @@ private const val TEST_AUTOMATIC_MB: Int = 16
 
 /** Idle sweep state the process holds while the host renders. */
 private const val NO_SWEEP_DONE: Int = 0
-
-/** Spoken label of the top bar's Settings button. */
-private const val SETTINGS_BUTTON_LABEL: String = "Settings"
 
 // What:     `private const val KEYBOARD_HEIGHT_DP: Int = 300` is the invented keyboard height of the keyboard case.
 // Why:      It covers the lower part of the memory row on the outer screen, as the emulator's numeric keyboard did.
@@ -257,8 +241,7 @@ class TrackLevelMemorySettingWiringTest {
 
     /** Opens the Settings page from the top bar and scrolls the Memory row into view. */
     private fun openSettings() {
-        composeTestRule.onNodeWithContentDescription(SETTINGS_BUTTON_LABEL).performClick()
-        composeTestRule.waitForIdle()
+        composeTestRule.openSettings()
         rowNode().performScrollTo()
         composeTestRule.waitForIdle()
     }
@@ -371,12 +354,6 @@ class TrackLevelMemorySettingWiringTest {
         onLimit: (TrackLevelMemoryLimit) -> Unit = { },
     ) {
         composeTestRule.setContent { rowOnly(initial = initial, fontScale = fontScale, onLimit = onLimit) }
-        composeTestRule.waitForIdle()
-    }
-
-    /** Switches the composition to keyboard input, where focus and the ring show. */
-    private fun useKeyboard() {
-        composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
         composeTestRule.waitForIdle()
     }
 
@@ -728,7 +705,7 @@ class TrackLevelMemorySettingWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun enterAppliesTheTypedNumberAndReturnsFocusToTheNumber() {
         showSettingsPage()
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         numberNode().requestFocus()
         numberNode().assertIsFocused()
         numberNode().performKeyInput { pressKey(Key.Enter) }
@@ -891,7 +868,7 @@ class TrackLevelMemorySettingWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theKeyboardReachesEveryControlAndActivatesIt() {
         showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = 64))
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         minusNode().requestFocus()
         minusNode().assertIsFocused()
         minusNode().performKeyInput { pressKey(Key.Tab) }
@@ -915,7 +892,7 @@ class TrackLevelMemorySettingWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun typingADigitOnTheFocusedNumberStartsEditingWithIt() {
         showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = 64))
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         numberNode().requestFocus()
         numberNode().performKeyInput { pressKey(Key.Eight) }
         composeTestRule.waitForIdle()
@@ -930,7 +907,7 @@ class TrackLevelMemorySettingWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun leftAndRightOnTheFocusedNumberStepIt() {
         showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = 64))
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         numberNode().requestFocus()
         numberNode().performKeyInput { pressKey(Key.DirectionLeft) }
         composeTestRule.waitForIdle()
@@ -950,7 +927,7 @@ class TrackLevelMemorySettingWiringTest {
         showHost()
         openSettings()
         composeTestRule.onNodeWithText("Templates").assertExists()
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         numberNode().requestFocus()
         numberNode().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()

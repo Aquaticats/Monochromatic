@@ -18,7 +18,6 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
-import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,7 +34,7 @@ import org.robolectric.annotation.Config
  * of D124: a tap selects a row that is not current and leaves it paused, and a tap on the current row toggles play.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = COVER_LIGHT)
 class RowTapWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -52,11 +51,6 @@ class RowTapWiringTest {
     fun resetProcessState() {
         SessionStore.saveAutoPlayOnSelect(ApplicationProvider.getApplicationContext(), enabled = false)
         SweepProgress.reset()
-    }
-
-    /** Invented tracks of one folder, `Alpha/Track NN.mp3`, with content URIs that name nothing real. */
-    private fun alpha(count: Int): List<Track> = (0 until count).map { track ->
-        Track(uri = "content://invented/alpha/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
     }
 
     /** Shows the real host over [controller] and waits until its first frames are composed. */
@@ -126,27 +120,12 @@ class RowTapWiringTest {
         assertEquals(1, engine.loads.size)
     }
 
-    /** Moves the ring onto the track list with Alt+2, then onto a row with Down, and presses Enter [times] times. */
-    private fun enterOnTheRingedRow(times: Int) {
-        composeTestRule.onRoot().performKeyInput {
-            keyDown(Key.AltLeft)
-            pressKey(Key.Two)
-            keyUp(Key.AltLeft)
-            pressKey(Key.DirectionDown)
-        }
-        composeTestRule.waitForIdle()
-        repeat(times) {
-            composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
-            composeTestRule.waitForIdle()
-        }
-    }
-
     /** Enter on the ringed row selects it and leaves it paused, as a tap does. */
     @Test(timeout = CASE_LIMIT_MS)
     fun enterOnAnUnselectedRowSelectsItAndPlaysNothing() {
         controller.openLibrary(alpha(count = 6))
         showHost()
-        enterOnTheRingedRow(times = 1)
+        composeTestRule.enterOnTheRingedRow(times = 1)
         assertTrue("Enter selected a track", controller.uiState.currentIndex != null)
         assertFalse(engine.playing)
         assertEquals(false, engine.loads.single().second)
@@ -157,7 +136,7 @@ class RowTapWiringTest {
     fun enterOnTheSelectedRowTogglesPlayAndPause() {
         controller.openLibrary(alpha(count = 6))
         showHost()
-        enterOnTheRingedRow(times = 2)
+        composeTestRule.enterOnTheRingedRow(times = 2)
         assertTrue("the second Enter started the selected row", engine.playing)
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()

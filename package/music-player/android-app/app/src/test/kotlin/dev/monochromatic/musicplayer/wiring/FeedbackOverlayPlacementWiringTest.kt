@@ -271,7 +271,7 @@ private const val LARGE_TEXT_SCALE: Float = 1.5f
 // ```
 /** Renders [playerHost] on the folded cover and asserts where the feedback overlay floats. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = COVER_LIGHT)
 class FeedbackOverlayPlacementWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -303,11 +303,6 @@ class FeedbackOverlayPlacementWiringTest {
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, EXTENSION_TEMPLATE)
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
-    }
-
-    /** Invented tracks of one folder, `Alpha/Track NN.mp3`, with content URIs that name nothing real. */
-    private fun alpha(count: Int): List<Track> = (0 until count).map { track ->
-        Track(uri = "content://invented/alpha/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
     }
 
     /**

@@ -51,9 +51,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Qualifier of the unfolded inner panel: 851 dp wide at three physical pixels per dp. */
-private const val INNER_PANEL = "w851dp-h700dp-xxhdpi"
-
 /** Width in dp of the folded cover, which a narrower box gives the page so it draws the cover arrangement. */
 private const val COVER_WIDTH_DP: Int = 411
 

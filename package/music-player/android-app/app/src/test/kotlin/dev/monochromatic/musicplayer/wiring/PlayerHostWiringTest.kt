@@ -64,7 +64,7 @@ private val READ_BEGUN: Regex = Regex("^track measures read count=(\\d+)")
 // ```
 /** Renders [playerHost] over invented tracks and asserts the playing marker, the opening scroll and the rows. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = COVER_LIGHT)
 class PlayerHostWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -93,11 +93,6 @@ class PlayerHostWiringTest {
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, EXTENSION_TEMPLATE)
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
-    }
-
-    /** Invented tracks of one folder, `Alpha/Track NN.mp3`, with content URIs that name nothing real. */
-    private fun alpha(count: Int): List<Track> = (0 until count).map { track ->
-        Track(uri = "content://invented/alpha/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
     }
 
     /** Invented tracks of a second folder, `Beta/Other NN.mp3`, whose titles differ from the first folder's. */
