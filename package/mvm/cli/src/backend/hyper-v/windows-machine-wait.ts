@@ -213,8 +213,13 @@ export async function waitForWindowsMachineDirect({
     if (look.kind === 'gone') {
       throw new Error(`Windows machine ${name} on host ${alias} is gone before PowerShell Direct answered: nothing of it is left on the host`,);
     }
-    if ((look.kind === 'ready') && ((computerName === undefined) || (look.computer
-      .toLowerCase() === computerName.toLowerCase()))) {
+    /**
+     Lowercased computer name the look must answer with, when one is named.
+     */
+    const wantedName = computerName
+      ?.toLowerCase();
+    if ((look.kind === 'ready') && ((wantedName === undefined) || (look.computer
+      .toLowerCase() === wantedName))) {
       return look.computer;
     }
     if (answer.status !== 0) {
