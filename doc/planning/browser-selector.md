@@ -350,6 +350,13 @@ All runs used hidden sessions while other work loaded the machine.
   which are five pages of 4,096 bytes.
   Whether those are the pages of the five faults was not recorded.
   How hard other programs pressed on memory in that time was not recorded either.
+- **Issue 6449 is closed** by the owner's answer of 2026-12-25T19:29-05:00.
+  The question named what falls short:
+  57 of 60 links within 20 ms under load,
+  and no times from the desktop's own KWin.
+  The owner chose "Close it"
+  over timing links on the desktop first
+  and over working on the slow links.
 - Not measured yet on the owner's computer:
   how many milliseconds a link takes in the desktop's own KWin,
   the one after the quiet spell included.
