@@ -1280,7 +1280,7 @@ fn leave_a_retry_settle_stopped_between_its_writes(
     first
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
-    let child: Child = spawn_owned(&mut first).expect("the held add starts");
+    let mut child: Child = spawn_owned(&mut first).expect("the held add starts");
     let _held: String =
         wait_for_the_capture_hold_serving_the_handler(fixture, &child, release.as_path());
     let _killed: std::io::Result<()> = child.kill();
