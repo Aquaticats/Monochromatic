@@ -1183,8 +1183,8 @@ await describe({
         expect(result.stdout,).toContain('the account holds 30 vCPUs',);
         expect(result.stdout,).toContain('this request needs 2 vCPUs',);
         expect(result.stdout,).toContain('1 try in',);
-        expect(result.stdout,).toContain('mvm\'s running machines hold 0 vCPUs, 0 of them under the caller\'s prefix "dev"',);
-        expect(result.stdout,).toContain('--vcpus 2',);
+        expect(result.stdout,).toContain('Beam holds 0 vCPUs (0 under caller\'s prefix "dev")',);
+        expect(result.stdout,).toContain('this create asks for 2 vCPUs; a smaller --vcpus fits sooner',);
         expect(result.stdout,).toContain('--quota-wait-seconds',);
         expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);
         /**

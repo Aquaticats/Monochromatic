@@ -144,44 +144,51 @@ export async function attemptWithRoom({
       .filter(function inACloud(provider,) {
         return !WORKSTATION_PROVIDERS.has(provider,);
       },),),];
-    let mvmVcpus = 0;
-    let callerVcpus = 0;
+    const parts: QuotaWaitHolders['parts'][number][] = [];
     for (const provider of providers) {
-      /**
-       Rows that provider's listing holds now.
-       */
+      let mvmVcpus = 0;
+      let callerVcpus = 0;
       let rows: readonly VmInfo[];
+      let unknown = '';
       try {
         // oxlint-disable-next-line no-await-in-loop -- one provider's listing at a time
         rows = await ctx.providers[provider].list();
       }
       catch (error: unknown) {
-        return {
-          callerPrefix,
+        parts.push({
           known: false,
-          why: `the ${provider} listing could not be read: ${caughtValueText(error,)}`,
-        };
+          provider,
+          why: `listing could not be read: ${caughtValueText(error,)}`,
+        },);
+        continue;
       }
       for (const row of rows) {
         if (row.state.toLowerCase() !== 'running')
           continue;
         if (row.vcpus === undefined) {
-          return {
-            callerPrefix,
-            known: false,
-            why: `the processor count of ${row.name} is not known because the ${provider} listing names none`,
-          };
+          unknown = `the processor count of ${row.name} is not known because the ${provider} listing names none`;
+          break;
         }
         mvmVcpus += row.vcpus;
         if (row.name.startsWith(callerPrefix,) || row.name.startsWith(`mvm-${callerPrefix}`,))
           callerVcpus += row.vcpus;
       }
+      parts.push((unknown === '')
+        ? {
+          callerVcpus,
+          known: true,
+          mvmVcpus,
+          provider,
+        }
+        : {
+          known: false,
+          provider,
+          why: unknown,
+        },);
     }
     return {
       callerPrefix,
-      callerVcpus,
-      known: true,
-      mvmVcpus,
+      parts,
     };
   }
   for (;;) {
@@ -316,9 +323,12 @@ export async function attemptWithRoom({
       callerPrefix: callerPrefixOf(firstNamed,),
       ...((quotaWaitSeconds === undefined) ? {} : { deadlineSeconds: quotaWaitSeconds, }),
       description: {
+        chosenBackend: 'auto',
         lead: `for ${fullName}: ${full.join(' and ',)} refused for a full quota`,
-        quota: `the quotas of ${full.join(' and ')} are full; each refusal says which quota and where`,
+        quota: `the quotas of ${full.join(' and ',)} are full; each refusal says which quota and where`,
         reason: pass.refusals.join('; ',),
+        requestVcpus: state.offers[0]?.create.vcpus,
+        shortLead: `for ${fullName} on ${full.join(' and ',)}`,
       },
       forced: !askingAgain,
       now: Date.now(),

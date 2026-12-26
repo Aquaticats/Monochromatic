@@ -1,7 +1,8 @@
 /**
- Controls for the shared words of a wait for room: a line at once, one after
- the report interval on a clock the case moves (no waiting), one at once when
- the reason or place changes, and what is said when the processors are unknown.
+ Controls for the shared words of a wait for room: the first full line, a
+ short repeated line on a clock the case moves (no waiting), a changed reason
+ at once, ways out that name no chosen backend and only fewer possible
+ processors, and what is said when one provider's listing cannot be read.
 
  @module
  */
@@ -14,6 +15,7 @@ import {
 
 import {
   QUOTA_WAIT_REPORT_INTERVAL_MS,
+  quotaWaitWayOut,
   reportQuotaWait,
   type QuotaWaitHolders,
   type QuotaWaitReportState,
@@ -21,42 +23,20 @@ import {
 
 //region Fixtures
 
-/**
- Stand-in reader of processors mvm's machines hold: counts the case hands it,
- not a provider listing.
-
- @param holders - counts the reading returns or reason it is unknown
-
- @returns a reader answering those counts
-
- @example
- ```ts
- standInHolders({ callerPrefix: 'dev', callerVcpus: 0, known: true, mvmVcpus: 0 });
- ```
- */
 function standInHolders(holders: QuotaWaitHolders,): () => Promise<QuotaWaitHolders> {
   return function read(): Promise<QuotaWaitHolders> {
     return Promise.resolve(holders,);
   };
 }
 
-/**
- The description of a wait at one place and quota.
-
- @param reason - provider refusal words
-
- @returns the shared description
-
- @example
- ```ts
- descriptionOf('quota full');
- ```
- */
 function descriptionOf(reason: string,) {
   return {
-    lead: 'on Beam for mvm-dev on the spot tier',
-    quota: 'the account quota is full (30 vCPUs)',
+    chosenBackend: 'gcloud',
+    lead: 'on Google Cloud for mvm-dev in us-central1-a on the SPOT model',
+    quota: "Quota 'CPUS_ALL_REGIONS' is full for all regions",
     reason,
+    requestVcpus: 8,
+    shortLead: 'Google Cloud for mvm-dev',
   };
 }
 
@@ -66,34 +46,25 @@ await describe({
   children: [
     it({
       fn: async () => {
-        /**
-         Collected lines the wait printed.
-         */
         const lines: string[] = [];
-        /**
-         Logger stand-in collecting what the wait reports.
-         */
         const rl = {
           info(message: string,): void {
             lines.push(message,);
           },
         };
-        /**
-         State of a wait that began at the first reading.
-         */
         const state: QuotaWaitReportState = {
           startedAt: 1_000_000,
           told: true,
           tries: 1,
         };
-        /**
-         Stand-in processors the reading returns.
-         */
         const holders = standInHolders({
           callerPrefix: 'dev',
-          callerVcpus: 4,
-          known: true,
-          mvmVcpus: 8,
+          parts: [{
+            callerVcpus: 4,
+            known: true,
+            mvmVcpus: 8,
+            provider: 'Google Cloud',
+          },],
         },);
         expect(await reportQuotaWait({
           callerPrefix: 'dev',
@@ -105,15 +76,16 @@ await describe({
           state,
         },),).toBe(true,);
         expect(lines,).toHaveLength(1,);
-        expect(lines[0],).toContain('waiting for room on Beam for mvm-dev on the spot tier',);
-        expect(lines[0],).toContain('the account quota is full (30 vCPUs)',);
+        expect(lines[0],).toContain('waiting for room on Google Cloud for mvm-dev',);
+        expect(lines[0],).toContain("Quota 'CPUS_ALL_REGIONS' is full for all regions",);
+        expect(lines[0],).toContain('this create asks for 8 vCPUs',);
         expect(lines[0],).toContain('1 try in 0 s',);
-        expect(lines[0],).toContain("mvm's running machines hold 8 vCPUs, 4 of them under the caller's prefix \"dev\"",);
+        expect(lines[0],).toContain('Google Cloud holds 8 vCPUs (4 under caller\'s prefix "dev")',);
         expect(lines[0],).toContain('use --backend auto',);
         expect(lines[0],).toContain('--backend beam',);
-        expect(lines[0],).toContain('--vcpus 2',);
+        expect(lines[0],).not.toContain('--backend gcloud',);
+        expect(lines[0],).toContain('this create asks for 8 vCPUs; a smaller --vcpus fits sooner',);
         expect(lines[0],).toContain('--quota-wait-seconds',);
-        // One minute later, with the same reason and place, nothing prints.
         state.tries = 2;
         expect(await reportQuotaWait({
           callerPrefix: 'dev',
@@ -124,7 +96,6 @@ await describe({
           state,
         },),).toBe(false,);
         expect(lines,).toHaveLength(1,);
-        // The clock moves past the interval: a line with the longer time and more tries.
         state.tries = 10;
         expect(await reportQuotaWait({
           callerPrefix: 'dev',
@@ -135,8 +106,11 @@ await describe({
           state,
         },),).toBe(true,);
         expect(lines,).toHaveLength(2,);
+        expect(lines[1],).toContain('still waiting for room Google Cloud for mvm-dev',);
         expect(lines[1],).toContain('10 tries in 3 min 0 s',);
-        // The reason changes one millisecond later: a line at once.
+        expect(lines[1],).toContain('Google Cloud holds 8 vCPUs (4 under caller\'s prefix "dev")',);
+        expect(lines[1],).toContain('ways out: see the first line',);
+        expect(lines[1],).not.toContain('quota exceeded',);
         state.tries = 11;
         expect(await reportQuotaWait({
           callerPrefix: 'dev',
@@ -147,20 +121,15 @@ await describe({
           state,
         },),).toBe(true,);
         expect(lines,).toHaveLength(3,);
-        expect(lines[2],).toContain('another quota refused',);
+        expect(lines[2],).toContain('still waiting for room',);
+        expect(lines[2],).toContain('refusal now: (another quota refused)',);
         expect(lines[2],).toContain('11 tries in 3 min 0 s',);
       },
-      name: 'prints at once with time, tries, quota, processors and the way out, then at the interval and on a change, moving the clock and never waiting',
+      name: 'prints a full first line, short repeated lines at the interval and on a changed reason, moving the clock and never waiting',
     },),
     it({
       fn: async () => {
-        /**
-         Collected lines the wait printed.
-         */
         const lines: string[] = [];
-        /**
-         Logger stand-in collecting what the wait reports.
-         */
         const rl = {
           info(message: string,): void {
             lines.push(message,);
@@ -173,17 +142,16 @@ await describe({
           now: 5_000,
           readHolders: standInHolders({
             callerPrefix: 'dev',
-            known: false,
-            why: 'the listing failed',
+            parts: [
+              { callerVcpus: 4, known: true, mvmVcpus: 8, provider: 'Google Cloud', },
+              { known: false, provider: 'beam', why: 'the listing failed', },
+            ],
           },),
           rl,
           state: { startedAt: 0, told: true, tries: 1 },
         },),).toBe(true,);
-        expect(lines[0],).toContain('how many processors mvm\'s machines hold is not known: the listing failed',);
-        expect(lines[0],).toContain('caller\'s prefix "dev"',);
-        /**
-         Reader stand-in that fails with no answer.
-         */
+        expect(lines[0],).toContain('Google Cloud holds 8 vCPUs (4 under caller\'s prefix "dev")',);
+        expect(lines[0],).toContain('beam is not known: the listing failed',);
         async function failingReader(): Promise<QuotaWaitHolders> {
           throw new Error('no answer',);
         }
@@ -196,9 +164,22 @@ await describe({
           rl,
           state: { startedAt: 0, told: true, tries: 1 },
         },),).toBe(true,);
-        expect(lines[1],).toContain('how many processors mvm\'s machines hold is not known: no answer',);
+        expect(lines[1],).toContain('the provider is not known: no answer',);
       },
-      name: 'says what is not known when the processors of mvm\'s machines cannot be read, and when the reader throws',
+      name: 'says what other providers hold and which one is not known, and when the reader throws',
+    },),
+    it({
+      fn: async () => {
+        const one = quotaWaitWayOut({ chosenBackend: 'beam', requestVcpus: 1, },);
+        expect(one,).not.toContain('--backend beam',);
+        expect(one,).toContain('--backend gcloud',);
+        expect(one,).not.toContain('--vcpus',);
+        const automatic = quotaWaitWayOut({ chosenBackend: 'auto', requestVcpus: 4, },);
+        expect(automatic,).not.toContain('--backend auto',);
+        expect(automatic,).not.toContain('--backend gcloud',);
+        expect(automatic,).toContain('--vcpus',);
+      },
+      name: 'names no backend the caller already chose and fewer processors only when more than one is asked for',
     },),
   ],
   name: 'quota wait report',

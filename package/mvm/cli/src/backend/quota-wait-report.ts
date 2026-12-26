@@ -2,11 +2,10 @@
  One place for the words every wait for room prints, its periodic report and
  the time it waited.
 
- A wait at Google Cloud, Beam, AWS or the backend that asks every place tells
- the reader the same facts in the same words: where it waits, which quota is
- full, how long it has waited, how many tries it made, how many processors
- mvm's own machines hold, how many of those carry the caller's prefix, and the
- commands that end the wait another way.
+ A wait at Google Cloud, Beam or the backend that asks every place tells the
+ reader the same facts in the same words: the first line carries the full
+ facts and the ways out, and every line after it is short and carries only what
+ changes: elapsed time, tries, and who holds processors now.
 
  @module
  */
@@ -41,26 +40,37 @@ export type QuotaWaitReportState = {
   tries?: number;
   lastReportedAt?: number;
   lastKey?: string;
+  lastReason?: string;
+  lastQuota?: string;
 };
 
 /**
- What is known about the processors mvm's own machines hold now.
+ One provider's known or unknown processor holding.
  */
-export type QuotaWaitHolders =
+export type QuotaWaitHolderPart =
   | {
     readonly known: true;
+    readonly provider: string;
     readonly mvmVcpus: number;
     readonly callerVcpus: number;
-    readonly callerPrefix: string;
   }
   | {
     readonly known: false;
+    readonly provider: string;
     readonly why: string;
-    readonly callerPrefix: string;
   };
 
 /**
- Reads the processors mvm's own machines hold now, or says why it cannot.
+ What is known about the processors mvm's own machines hold now, provider by
+ provider, so one unread provider does not hide the others.
+ */
+export type QuotaWaitHolders = {
+  readonly callerPrefix: string;
+  readonly parts: readonly QuotaWaitHolderPart[];
+};
+
+/**
+ Reads the processors mvm's own machines hold now.
  */
 export type ReadQuotaWaitHolders = () => Promise<QuotaWaitHolders>;
 
@@ -81,35 +91,50 @@ export type ReadQuotaWaitHolders = () => Promise<QuotaWaitHolders>;
  ```
  */
 export function quotaWaitElapsedText(milliseconds: number,): string {
-  /**
-   Whole seconds waited, never negative.
-   */
   const seconds = Math.max(0, Math.floor(milliseconds / 1_000,),);
   if (seconds < 60)
     return `${String(seconds,)} s`;
-  /**
-   Whole minutes waited.
-   */
   const minutes = Math.floor(seconds / 60,);
-  /**
-   Seconds past those minutes.
-   */
   const rest = seconds % 60;
   return `${String(minutes,)} min ${String(rest,)} s`;
 }
 
 /**
- The shared way out of a wait, in words a person can type.
+ The shared way out of a wait, in words a person can type, naming no backend
+ the caller already chose and fewer processors only when the request asks for
+ more than one.
 
- @returns one clause naming every command that ends the wait another way
+ @param chosenBackend - backend the caller named, such as `gcloud`, `beam` or `auto`
+
+ @param requestVcpus - virtual CPUs this create asks for
+
+ @returns one clause naming the commands that end the wait another way
 
  @example
  ```ts
- quotaWaitWayOut();
+ quotaWaitWayOut({ chosenBackend: 'gcloud', requestVcpus: 8 });
  ```
  */
-export function quotaWaitWayOut(): string {
-  return 'to do something else: use --backend auto to ask every place, another backend with --backend beam, --backend aws or --backend hetzner, fewer processors with --vcpus 2, or a deadline with --quota-wait-seconds';
+export function quotaWaitWayOut({
+  chosenBackend,
+  requestVcpus,
+}: {
+  readonly chosenBackend?: string;
+  readonly requestVcpus?: number;
+},): string {
+  const ways: string[] = [];
+  if (chosenBackend !== 'auto')
+    ways.push('use --backend auto to ask every place',);
+  if (chosenBackend !== 'gcloud')
+    ways.push('another backend with --backend gcloud',);
+  if (chosenBackend !== 'beam')
+    ways.push('another backend with --backend beam',);
+  if (chosenBackend !== 'aws')
+    ways.push('another backend with --backend aws',);
+  if ((requestVcpus !== undefined) && (requestVcpus > 1))
+    ways.push(`this create asks for ${String(requestVcpus,)} vCPUs; a smaller --vcpus fits sooner`,);
+  ways.push('or a deadline with --quota-wait-seconds',);
+  return ways.join(', ',);
 }
 
 /**
@@ -134,20 +159,12 @@ export function quotaWaitEndingText(deadlineSeconds?: number,): string {
  What one wait says on each line it prints.
  */
 export type QuotaWaitDescription = {
-  /**
-   Words after `waiting for room`: where and for what machine, such as
-   `on Google Cloud for mvm-dev in us-central1-a on the SPOT model`.
-   */
   readonly lead: string;
-  /**
-   Which quota is full and where, such as `Quota 'CPUS_ALL_REGIONS' is full for
-   all regions`, or why that is not known.
-   */
+  readonly shortLead: string;
   readonly quota: string;
-  /**
-   The provider's own refusal words, masked.
-   */
   readonly reason: string;
+  readonly chosenBackend?: string;
+  readonly requestVcpus?: number;
 };
 
 /**
@@ -159,7 +176,7 @@ export type QuotaWaitDescription = {
 
  @example
  ```ts
- quotaWaitReportKey({ lead: 'on Beam', quota: 'the account quota', reason: 'full' });
+ quotaWaitReportKey({ lead: 'on Beam', quota: 'the account quota', reason: 'full', shortLead: 'Beam' });
  ```
  */
 export function quotaWaitReportKey(description: QuotaWaitDescription,): string {
@@ -205,11 +222,34 @@ export function quotaWaitReportDue({
 }
 
 /**
- Builds one line of a wait.
+ How the processors held read, provider by provider.
 
- @param acceptedClause - how the provider accepts the request, or omitted for `the provider accepts it`
+ @param holders - known and unknown parts
 
- @param deadlineSeconds - caller's deadline in seconds, or absent for none
+ @returns one clause naming each provider's count or what is not known
+
+ @example
+ ```ts
+ quotaWaitHoldersText({ callerPrefix: 'dev', parts: [{ known: true, provider: 'Google Cloud', mvmVcpus: 8, callerVcpus: 4 }] });
+ ```
+ */
+export function quotaWaitHoldersText(holders: QuotaWaitHolders,): string {
+  const parts = holders.parts.map(function partText(part,) {
+    return part.known
+      ? `${part.provider} holds ${String(part.mvmVcpus,)} vCPUs (${String(part.callerVcpus,)} under caller's prefix "${holders.callerPrefix}")`
+      : `${part.provider} is not known: ${part.why}`;
+  },);
+  return (parts.length === 0) ? 'no processor count was read' : parts.join('; ',);
+}
+
+/**
+ Builds the first line of a wait: full facts and the ways out.
+
+ @param acceptedClause - how the provider accepts the request, or omitted
+
+ @param chosenBackend - backend the caller named
+
+ @param deadlineSeconds - caller's deadline in seconds, or absent
 
  @param description - where, which quota and the refusal words
 
@@ -217,17 +257,18 @@ export function quotaWaitReportDue({
 
  @param now - current clock reading in milliseconds
 
- @param state - what this wait has done so far, with at least one try
+ @param state - what this wait has done so far
 
- @returns one line a reader sees in the log
+ @returns the first line
 
  @example
  ```ts
- quotaWaitLine({ description: { lead: 'on Beam for mvm-dev on the spot tier', quota: 'the account quota is full', reason: 'full' }, holders: { known: true, mvmVcpus: 0, callerVcpus: 0, callerPrefix: 'dev' }, state: { told: true, tries: 1 }, now: 0 });
+ quotaWaitFirstLine({ description: { lead: 'on Beam for mvm-dev', shortLead: 'Beam for mvm-dev', quota: 'the account quota is full', reason: 'full', requestVcpus: 4 }, holders: { callerPrefix: 'dev', parts: [] }, now: 0, state: { told: true, tries: 1 } });
  ```
  */
-export function quotaWaitLine({
+export function quotaWaitFirstLine({
   acceptedClause,
+  chosenBackend,
   deadlineSeconds,
   description,
   holders,
@@ -235,31 +276,66 @@ export function quotaWaitLine({
   state,
 }: {
   readonly acceptedClause?: string;
+  readonly chosenBackend?: string;
   readonly deadlineSeconds?: number;
   readonly description: QuotaWaitDescription;
   readonly holders: QuotaWaitHolders;
   readonly now: number;
   readonly state: QuotaWaitReportState;
 },): string {
-  /**
-   How long this wait has lasted.
-   */
   const elapsed = quotaWaitElapsedText(now - (state.startedAt ?? now),);
-  /**
-   Whole number of tries this wait made.
-   */
   const tries = state.tries ?? 1;
-  /**
-   How the processors mvm's machines hold read.
-   */
-  const holdersClause = holders.known
-    ? `mvm's running machines hold ${String(holders.mvmVcpus,)} vCPUs, ${String(holders.callerVcpus,)} of them under the caller's prefix "${holders.callerPrefix}"`
-    : `how many processors mvm's machines hold is not known: ${holders.why} (caller's prefix "${holders.callerPrefix}")`;
-  return `waiting for room ${description.lead}: ${description.quota} (${description.reason}); ${String(tries,)} ${
+  const asks = ((description.requestVcpus ?? 0) > 0)
+    ? ` this create asks for ${String(description.requestVcpus,)} vCPUs;`
+    : '';
+  return `waiting for room ${description.lead}: ${description.quota} (${description.reason});${asks} ${String(tries,)} ${
     (tries === 1) ? 'try' : 'tries'
-  } in ${elapsed}; ${holdersClause}; ${quotaWaitWayOut()}; retrying until ${
-    acceptedClause ?? 'the provider accepts it'
-  } or ${quotaWaitEndingText(deadlineSeconds)}`;
+  } in ${elapsed}; processors held now: ${quotaWaitHoldersText(holders,)}; ways out: ${quotaWaitWayOut({
+    chosenBackend: chosenBackend ?? description.chosenBackend,
+    requestVcpus: description.requestVcpus,
+  },)}; retrying until ${acceptedClause ?? 'the provider accepts it'} or ${quotaWaitEndingText(deadlineSeconds)}`;
+}
+
+/**
+ Builds a repeated line of a wait: short, only what changes.
+
+ @param description - current place, quota and refusal words
+
+ @param holders - what is known about mvm's machines' processors now
+
+ @param now - current clock reading in milliseconds
+
+ @param state - what this wait has done so far
+
+ @returns the repeated line
+
+ @example
+ ```ts
+ quotaWaitRepeatedLine({ description: { lead: 'on Beam for mvm-dev', shortLead: 'Beam for mvm-dev', quota: 'full', reason: 'full' }, holders: { callerPrefix: 'dev', parts: [] }, now: 180_000, state: { told: true, tries: 9, startedAt: 0 } });
+ ```
+ */
+export function quotaWaitRepeatedLine({
+  description,
+  holders,
+  now,
+  state,
+}: {
+  readonly description: QuotaWaitDescription;
+  readonly holders: QuotaWaitHolders;
+  readonly now: number;
+  readonly state: QuotaWaitReportState;
+},): string {
+  const elapsed = quotaWaitElapsedText(now - (state.startedAt ?? now),);
+  const tries = state.tries ?? 1;
+  const changedReason = (state.lastReason !== undefined) && (state.lastReason !== description.reason)
+    ? `; refusal now: (${description.reason})`
+    : '';
+  const changedQuota = (state.lastQuota !== undefined) && (state.lastQuota !== description.quota)
+    ? `; quota now: ${description.quota}`
+    : '';
+  return `still waiting for room ${description.shortLead}: ${String(tries,)} ${
+    (tries === 1) ? 'try' : 'tries'
+  } in ${elapsed}; processors held now: ${quotaWaitHoldersText(holders,)}${changedReason}${changedQuota}; ways out: see the first line`;
 }
 
 //endregion Lines
@@ -278,7 +354,7 @@ export function quotaWaitLine({
 
  @example
  ```ts
- const holders = await readQuotaWaitHoldersSafely({ callerPrefix: 'dev-', read: async () => ({ known: true, mvmVcpus: 0, callerVcpus: 0, callerPrefix: 'dev-' }) });
+ const holders = await readQuotaWaitHoldersSafely({ callerPrefix: 'dev-', read: async () => ({ callerPrefix: 'dev-', parts: [] }) });
  ```
  */
 export async function readQuotaWaitHoldersSafely({
@@ -294,20 +370,26 @@ export async function readQuotaWaitHoldersSafely({
   catch (error: unknown) {
     return {
       callerPrefix,
-      known: false,
-      why: Error.isError(error,) ? error.message : String(error,),
+      parts: [{
+        known: false,
+        provider: 'the provider',
+        why: Error.isError(error,) ? error.message : String(error,),
+      },],
     };
   }
 }
 
 /**
- Prints one line of a wait when it is due, and records when it printed.
+ Prints one line of a wait when it is due, the first full line once and the
+ rest short, and records when it printed.
 
- @param acceptedClause - how the provider accepts the request, or omitted
+ @param acceptedClause - how the provider accepts the request
 
  @param callerPrefix - caller's machine-name prefix
 
- @param deadlineSeconds - caller's deadline in seconds, or absent for none
+ @param chosenBackend - backend the caller named
+
+ @param deadlineSeconds - caller's deadline in seconds, or absent
 
  @param description - where, which quota and the refusal words
 
@@ -333,6 +415,7 @@ export async function readQuotaWaitHoldersSafely({
 export async function reportQuotaWait({
   acceptedClause,
   callerPrefix,
+  chosenBackend,
   deadlineSeconds,
   description,
   forced = false,
@@ -344,6 +427,7 @@ export async function reportQuotaWait({
 }: {
   readonly acceptedClause?: string;
   readonly callerPrefix: string;
+  readonly chosenBackend?: string;
   readonly deadlineSeconds?: number;
   readonly description: QuotaWaitDescription;
   readonly forced?: boolean;
@@ -353,9 +437,6 @@ export async function reportQuotaWait({
   readonly rl: { readonly info: (message: string,) => void; };
   readonly state: QuotaWaitReportState;
 },): Promise<boolean> {
-  /**
-   Key of this place, quota and refusal words.
-   */
   const key = quotaWaitReportKey(description,);
   if ((!forced) && (!quotaWaitReportDue({
     intervalMs,
@@ -364,23 +445,31 @@ export async function reportQuotaWait({
     state,
   },)))
     return false;
-  /**
-   What processors mvm's machines hold now, or why that is not known.
-   */
   const holders = await readQuotaWaitHoldersSafely({
     callerPrefix,
     read: readHolders,
   },);
-  rl.info(quotaWaitLine({
-    ...((acceptedClause === undefined) ? {} : { acceptedClause, }),
-    ...((deadlineSeconds === undefined) ? {} : { deadlineSeconds, }),
-    description,
-    holders,
-    now,
-    state,
-  },),);
+  const first = state.lastReportedAt === undefined;
+  rl.info(first
+    ? quotaWaitFirstLine({
+      ...((acceptedClause === undefined) ? {} : { acceptedClause, }),
+      ...((chosenBackend === undefined) ? {} : { chosenBackend, }),
+      ...((deadlineSeconds === undefined) ? {} : { deadlineSeconds, }),
+      description,
+      holders,
+      now,
+      state,
+    },)
+    : quotaWaitRepeatedLine({
+      description,
+      holders,
+      now,
+      state,
+    },),);
   state.lastReportedAt = now;
   state.lastKey = key;
+  state.lastReason = description.reason;
+  state.lastQuota = description.quota;
   return true;
 }
 

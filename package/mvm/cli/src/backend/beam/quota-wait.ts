@@ -140,16 +140,22 @@ export async function beamQuotaWaitHolders(name: string,): Promise<QuotaWaitHold
     }
     return {
       callerPrefix,
-      callerVcpus,
-      known: true,
-      mvmVcpus,
+      parts: [{
+        callerVcpus,
+        known: true,
+        mvmVcpus,
+        provider: 'Beam',
+      },],
     };
   }
   catch (error: unknown) {
     return {
       callerPrefix,
-      known: false,
-      why: Error.isError(error,) ? error.message : String(error,),
+      parts: [{
+        known: false,
+        provider: 'Beam',
+        why: Error.isError(error,) ? error.message : String(error,),
+      },],
     };
   }
 }
@@ -309,9 +315,12 @@ export async function handleAccountQuotaRefusal({
    The shared description of this wait's place, quota and refusal words.
    */
   const description = {
+    chosenBackend: 'beam',
     lead: `on Beam for ${fullName} on the ${tier} tier`,
-    quota: `Beam's account processor quota is full: the account holds ${String(BEAM_ACCOUNT_VCPU_QUOTA,)} vCPUs and this request needs ${String(requestVcpus,)} vCPUs`,
+    quota: `Beam's account processor quota is full: the account holds ${String(BEAM_ACCOUNT_VCPU_QUOTA,)} vCPUs`,
     reason: beamFailureText(answer,),
+    requestVcpus,
+    shortLead: `Beam for ${fullName}`,
   };
   if (quotaWait.startedAt === undefined) {
     /**

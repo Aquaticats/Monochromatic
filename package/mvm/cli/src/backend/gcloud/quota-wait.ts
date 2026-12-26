@@ -145,9 +145,12 @@ export async function gcloudQuotaWaitHolders({
     if (running.length === 0)
       return {
         callerPrefix,
-        callerVcpus: 0,
-        known: true,
-        mvmVcpus: 0,
+        parts: [{
+          callerVcpus: 0,
+          known: true,
+          mvmVcpus: 0,
+          provider: 'Google Cloud',
+        },],
       };
     /**
      Types of the running machines' sizes, read best effort from the kept
@@ -181,8 +184,11 @@ export async function gcloudQuotaWaitHolders({
       if (type === undefined) {
         return {
           callerPrefix,
-          known: false,
-          why: `the processor count of ${machine.fullName} is not known because its machine type ${machine.machineType} was not offered in ${machine.zone}`,
+          parts: [{
+            known: false,
+            provider: 'Google Cloud',
+            why: `the processor count of ${machine.fullName} is not known because its machine type ${machine.machineType} was not offered in ${machine.zone}`,
+          },],
         };
       }
       mvmVcpus += type.vcpus;
@@ -191,16 +197,22 @@ export async function gcloudQuotaWaitHolders({
     }
     return {
       callerPrefix,
-      callerVcpus,
-      known: true,
-      mvmVcpus,
+      parts: [{
+        callerVcpus,
+        known: true,
+        mvmVcpus,
+        provider: 'Google Cloud',
+      },],
     };
   }
   catch (error: unknown) {
     return {
       callerPrefix,
-      known: false,
-      why: Error.isError(error,) ? error.message : String(error,),
+      parts: [{
+        known: false,
+        provider: 'Google Cloud',
+        why: Error.isError(error,) ? error.message : String(error,),
+      },],
     };
   }
 }
@@ -250,6 +262,8 @@ export function gcloudQuotaWaitDescription({
   readonly lead: string;
   readonly quota: string;
   readonly reason: string;
+  readonly requestVcpus: number;
+  readonly shortLead: string;
 } {
   /**
    Refusal words of the answer, masked.
@@ -290,6 +304,8 @@ export function gcloudQuotaWaitDescription({
       answer,
       project: project.id,
     },),
+    requestVcpus,
+    shortLead: `Google Cloud for ${fullName}`,
   };
 }
 
