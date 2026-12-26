@@ -295,8 +295,7 @@ fn run_the_retry_settle(
 ///  Clear this attempt's clone fields and destroy what it made after its clone is gone,
 ///  ending at `registered` with every record of the attempt removed.
 /// Why:
-///  Both a running retry settle and a later add that resumes one stopped between its writes
-///  finish this same tail,
+///  Both a running retry settle and a later add that resumes one stopped between its writes finish this same tail,
 ///  and the clone fields go before the phase that drops them.
 ///
 /// # Errors
