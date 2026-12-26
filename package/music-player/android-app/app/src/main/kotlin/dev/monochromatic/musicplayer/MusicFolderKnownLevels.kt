@@ -256,8 +256,8 @@ internal class MusicFolderKnownLevels(
     /** Callers of [await] still waiting. */
     private val waiters: MutableList<Waiter> = ArrayList()
 
-    /** Actions to run at the first answer, one for each folder. */
-    private val atAnswer: MutableMap<String, () -> Unit> = HashMap()
+    /** Actions to run at the first answer, one for each folder and purpose. */
+    private val atAnswer: MutableMap<Pair<String, AtFirstAnswer>, () -> Unit> = HashMap()
 
     /** Told the folder whose levels now belong in the private cache. */
     var becamePrivate: (String) -> Unit = {}
@@ -319,7 +319,7 @@ internal class MusicFolderKnownLevels(
             local.clear()
             askedEarly.clear()
             if (previous != null) {
-                atAnswer.remove(previous)
+                takeWaiting(previous)
                 // `filter` and `forEach` are TS's array methods; `it` is the one argument.
                 waiters.filter { it.folder == previous }.forEach { it.answer.complete(MusicFolderPlace.GONE) }
                 waiters.removeAll { it.folder == previous }
@@ -581,6 +581,11 @@ internal class MusicFolderKnownLevels(
         }
     }
 
+    /** Takes out every action that waits for [asked]'s answer. Called with [lock] held. */
+    private fun takeWaiting(asked: String): List<() -> Unit> =
+        // `entries` lists the purposes in order; `mapNotNull` is TS's `map` that leaves out what is null.
+        AtFirstAnswer.entries.mapNotNull { what -> atAnswer.remove(asked to what) }
+
     /** Completes every waiter and action whose answer is there. Called with [lock] held. */
     private fun wake() {
         /** Folder held now. */
@@ -590,7 +595,7 @@ internal class MusicFolderKnownLevels(
             waiters.remove(waiter)
         }
         if (ready(null)) {
-            atAnswer.remove(current)?.let { action -> later(action) }
+            takeWaiting(current).forEach { action -> later(action) }
         }
     }
 
@@ -918,7 +923,7 @@ internal class MusicFolderKnownLevels(
             if (asked == folder && ready(null)) {
                 later(action)
             } else {
-                atAnswer[asked] = action
+                atAnswer[asked to what] = action
             }
         }
     }
