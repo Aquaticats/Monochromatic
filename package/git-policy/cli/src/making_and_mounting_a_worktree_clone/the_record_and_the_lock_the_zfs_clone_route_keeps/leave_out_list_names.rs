@@ -76,7 +76,7 @@ pub(crate) fn is_leave_out_list_temp_name(name: &str) -> bool {
     }
     return hex
         .bytes()
-        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+        .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
 }
 
 /// Remove every kept leave-out list in `home` that belongs to one slot,
