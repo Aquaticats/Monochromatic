@@ -14,7 +14,10 @@ import type {
   CliResult,
   Sandbox,
 } from '../../fixture.cli-harness.ts';
-import { runCli, } from '../../fixture.cli-harness.ts';
+import {
+  createSandbox,
+  runCli,
+} from '../../fixture.cli-harness.ts';
 import {
   startAwsDirectServer,
   writeAwsDirectCommand,
