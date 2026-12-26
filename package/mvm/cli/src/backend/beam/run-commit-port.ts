@@ -36,7 +36,9 @@ import {
 } from './config.ts';
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
-import { beamPull, } from './exec.ts';
+import { isBeamOutputTooLarge, } from './beam-exec-answer.ts';
+import { beamExec, beamPull, } from './exec.ts';
+import { RUN_COMMIT_COMMAND_STATUS_PATH, } from '../run-commit/run-commit-command-status.ts';
 import { kindOfBeamCreateFailure, } from './failure.ts';
 import { isNameTakenRefusal, } from '../beam-failure.ts';
 import {
@@ -52,13 +54,63 @@ import {
  */
 const STREAM_EXEC_TIMEOUT_MS = 3_600_000;
 
+/**
+ Characters of streamed standard error kept to recognise Beam's refusal, which
+ is about 120 bytes and arrives at the client's end; sixteen kibibytes holds it
+ with room for the text around it.
+ */
+const STREAMED_STDERR_TAIL_CHARS = 16 * 1024;
+
+/**
+ What a long-output run says when the machine left no status file to recover the
+ command's exit status from.
+ */
+const BEAM_COMMAND_STATUS_LOST_MESSAGE =
+  'the command at Beam printed output larger than Beam passes on, and the machine left no exit status file, so its exit status was lost; write its output to a file in the guest and bring that back with `--pull` of `mvm run-commit`';
+
 //endregion Constants
 
 //region Streaming exec
 
 /**
+ Reads the exit status the command phase left in the guest with one short exec,
+ or answers undefined when the file is absent or not a status.
+
+ @param name - machine name without mvm's prefix
+
+ @returns the guest command's exit status, or undefined when no status file stands
+ */
+async function streamedCommandStatusOnBeam({ name, }: { readonly name: string; },): Promise<number | undefined> {
+  /**
+   What the short exec answered.
+   */
+  const result = await beamExec({
+    name,
+    words: [`cat -- '${RUN_COMMIT_COMMAND_STATUS_PATH}'`,],
+  },);
+  if (result.exitCode !== 0)
+    return undefined;
+  /**
+   Status text the guest file holds, trimmed of its line ending.
+   */
+  const text = result.stdout.trim();
+  if (!/^(?:0|[1-9]\d{0,2})$/u.test(text,))
+    return undefined;
+  /**
+   Numeric status read from the file.
+   */
+  const status = Number(text,);
+  return (status <= 255) ? status : undefined;
+}
+
+/**
  Runs one command line inside a running Beam machine, streaming both of its
  output streams unchanged as they arrive.
+
+ When Beam's client refuses an answer larger than its message ceiling, the
+ command's status is read with one short exec from the file the shared command
+ script leaves in the guest; without that file the refusal says what was lost
+ and how to avoid it.
 
  @param name - machine name without mvm's prefix
 
@@ -67,6 +119,8 @@ const STREAM_EXEC_TIMEOUT_MS = 3_600_000;
  @param signal - abort signal that stops the command when the run is interrupted
 
  @returns the guest command's exit code
+
+ @throws Error when Beam refused the output and the guest left no exit status file
 
  @throws {@link ExecutableNotFoundError} when the configured `beam` command cannot be started
 
@@ -97,6 +151,11 @@ export async function streamBeamCommand({
    */
   const state: { startError?: unknown; } = {};
   /**
+   Last characters of the streamed standard error, kept to recognise Beam's
+   output-too-large refusal after the client ends.
+   */
+  let stderrTail = '';
+  /**
    Exit status the child reported, resolved when it closes.
    */
   // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
@@ -121,10 +180,16 @@ export async function streamBeamCommand({
         stdio: [
           'ignore',
           'inherit',
-          'inherit',
+          'pipe',
         ],
       },
     );
+    if (child.stderr !== null) {
+      child.stderr.on('data', function forwardStderr(chunk: Buffer,): void {
+        stderrTail = (stderrTail + chunk.toString('utf8',)).slice(-STREAMED_STDERR_TAIL_CHARS,);
+        process.stderr.write(chunk,);
+      },);
+    }
     /**
      Timer that kills a command that outlives its bound.
      */
@@ -189,6 +254,15 @@ export async function streamBeamCommand({
     if (Error.isError(startError,))
       throw startError;
     throw new Error(`the beam command could not be started: ${caughtValueText(startError,)}`,);
+  }
+  if ((signal?.aborted !== true) && isBeamOutputTooLarge(stderrTail,)) {
+    /**
+     Exit status the guest left in its status file, when it finished.
+     */
+    const status = await streamedCommandStatusOnBeam({ name, },);
+    if (status !== undefined)
+      return status;
+    throw new Error(BEAM_COMMAND_STATUS_LOST_MESSAGE,);
   }
   return exitCode;
 }
