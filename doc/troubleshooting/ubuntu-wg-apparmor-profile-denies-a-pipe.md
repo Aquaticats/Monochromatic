@@ -328,38 +328,35 @@ no draft was made.
 Checked `.out-of-scope/` on 2026-12-25:
 no file covers AppArmor or WireGuard.
 
-The six constraints:
+The filing constraints:
 
-1. Is it upstream's fault?
-   No defect in `wireguard-tools`:
-   `wg` calls `fopen` and `getline` on its
-   config path as documented.
-   The path restriction is Ubuntu's AppArmor policy,
-   and the profile already allows root-owned pipes (as `wg-quick` uses) and
-   `/etc/wireguard`.
-   The `wg-quicker` fix stays at its own boundary.
-2. Can upstream fix it?
-   Ubuntu could add `dac_read_search` to the profile for caller-owned pipes,
-   but no upstream change is needed for the root-owned pipe path used by
-   `wg-quick` and now by `wg-quicker`.
-3. Are they supporting this use case?
-   `wg-quick` already passes `wg addconf` a process-substitution pipe,
-   so
-   reading a root-owned pipe is supported;
-   reading arbitrary paths and
-   caller-owned pipes is not promised by the profile.
-4. Would the repo welcome our contribution?
-   Not checked;
-   no contribution is proposed because constraint 1 does not hold.
-5. Will they likely fix it?
-   Not checked;
-   existing public reports are
-   [stunmesh-go 323](https://github.com/tjjh89017/stunmesh-go/pull/323)
-   and [orb 2404](https://github.com/Th0rgal/orb/pull/2404).
-6. Have we prototyped a minimal fix?
-   No upstream patch.
-   Our own boundary fix is prototyped and verified by the
-   tests named in Verification.
+- Is it upstream's fault?
+  No defect in `wireguard-tools`:
+  `wg` calls `fopen` and `getline` on its
+  config path as documented.
+  The path restriction is Ubuntu's AppArmor policy,
+  and the profile already allows root-owned pipes (as `wg-quick` uses) and
+  `/etc/wireguard`.
+  The `wg-quicker` fix stays at its own boundary.
+- Can upstream fix it?
+  Ubuntu could add `dac_read_search` to the profile for caller-owned pipes,
+  but no upstream change is needed for the root-owned pipe path used by
+  `wg-quick` and now by `wg-quicker`.
+- Are they supporting this use case?
+  `wg-quick` already passes `wg addconf` a process-substitution pipe,
+  so
+  reading a root-owned pipe is supported;
+  reading arbitrary paths and
+  caller-owned pipes is not promised by the profile.
+- Will they likely fix it?
+  Not checked;
+  existing public reports are
+  [stunmesh-go 323](https://github.com/tjjh89017/stunmesh-go/pull/323)
+  and [orb 2404](https://github.com/Th0rgal/orb/pull/2404).
+- Have we prototyped a minimal fix?
+  No upstream patch.
+  Our own boundary fix is prototyped and verified by the
+  tests named in Verification.
 
 Risk to the poster:
 no posting is recommended,

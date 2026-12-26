@@ -186,7 +186,11 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
 
 Before filing upstream,
 all six must hold.
-Write an "Upstream filing decision" section that walks each constraint explicitly,
+Write an "Upstream filing decision" section.
+When constraint 1 fails,
+write one sentence saying whose behavior it is and why,
+and leave the other five out.
+Otherwise walk each constraint explicitly,
 whatever the outcome;
 the audit trail is the point.
 The neutral heading is deliberate:
@@ -860,8 +864,10 @@ not a new-issue draft presented as fileable.
    and two observations from different runs are not joined into one.
 - The harness reproduces the failure when run as written.
 - Every workaround names a tradeoff.
-- The 6-constraint subsection is present even when you decide to file,
-  so the rationale is auditable.
+- The "Upstream filing decision" section is present whatever the decision,
+  so the rationale is auditable:
+  one sentence when constraint 1 fails,
+  all six constraints otherwise.
 - `.out-of-scope/` was checked before upstream filing.
    If an exemption matched,
    the doc names its path and does not keep a fileable draft.

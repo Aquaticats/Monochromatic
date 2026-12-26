@@ -106,25 +106,19 @@ It reports such an identity as not stable.
 
 Nothing to file.
 
-1. Is it upstream's fault:
-   no.
-   The zero is deliberate and documented,
-   as the source comment and the manual quoted under "Root cause" show.
-2. Can upstream fix it:
-   not asked,
-   because there is no defect.
-3. Is the use supported:
-   no.
-   The same manual page says "Nobody knows what `f_fsid` is supposed to contain".
-4. Would a contribution be welcome:
-   not checked,
-   for the same reason.
-5. Will they likely fix it:
-   not checked,
-   for the same reason.
-6. Is a fix prototyped:
-   ours is in `package/fs-id/core-rust`;
-   none is needed in the kernel.
+- Is it upstream's fault:
+  no.
+  The zero is deliberate and documented,
+  as the source comment and the manual quoted under "Root cause" show.
+- Can upstream fix it:
+  not asked,
+  because there is no defect.
+- Is the use supported:
+  no.
+  The same manual page says "Nobody knows what `f_fsid` is supposed to contain".
+- Is a fix prototyped:
+  ours is in `package/fs-id/core-rust`;
+  none is needed in the kernel.
 
 `.out-of-scope/` holds no entry for the Linux kernel.
 

@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 15:53 (UTC-05:00).
+State of 2026-12-26 18:02 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -20,10 +20,7 @@ The download page leads to it.
 The Flatpak installs from our own repository and starts;
 [the record](../runbook/release-the-music-player.md) says what was checked.
 
-Left of it:
-
-- The released file on the owner's phone,
-  once it is plugged in again.
+The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
 ## Two alphas are out
 
@@ -39,6 +36,9 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - macOS asks for no keychain password at the first start after an update.
 - The Android app no longer asks for the place in the song while its screen is not visible.
 - The Android app leaves a file with a blank name out of the list.
+
+On `main` and in no release yet:
+the install notes of the Linux files also work while the player runs.
 
 ## Before a change lands
 
@@ -74,12 +74,10 @@ and 4 lost their mend in a later change.
   and what no longer applies.
 - Open until a release with the mend is in use:
   the priority of the sound thread on Windows (6263),
-  a log line when the desktop's message bus is missing (2970),
-  the Android app's questions for the position (3073) and its songs with a blank name (5112).
-  All four are in 0.2.1-alpha.2.
-- Open until release 0.2.0 is on the owner's phone:
-  the mended ones of the Android app from before
-  (each has a comment of 2026-12-16 that says what was mended).
+  which needs somebody with that version on Windows,
+  and a log line when the desktop's message bus is missing (2970),
+  which needs the owner's computer to run the installed version.
+  Both are in 0.2.1-alpha.2.
 - Left as they are,
   because nobody meets them and the mend would be more code than it saves:
   3759,
@@ -93,9 +91,10 @@ and 4 lost their mend in a later change.
   and the CI session adds the cache entry to the push checks on its branch
   `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run`.
   Four test processes with a smaller heap are on `main` since 2026-12-26
-  (`6a23036b6da`).
-  Left to do:
-  read what the first push check with both parts takes at GitHub.
+  (`6a23036b6da`) and save about a minute there.
+  Once the cache is on `main`,
+  compare the three machines the Android job runs on:
+  one that is still far behind means the tasks need another split.
 - A desktop change waits for others and then runs on Windows and the Mac together with them:
   a minute on a Mac costs ten units of the month's 250,000 on Namespace.
 - Left open and not started:
@@ -108,7 +107,10 @@ and 4 lost their mend in a later change.
 ## On the owner's phone
 
 The owner allows trials at any time.
-The state of main of 2026-12-26 02:15 is installed and plays without a dropout.
+Every release goes on it and on the owner's computer,
+alphas too ([D187](../../package/music-player/design/decisions.md)).
+0.2.1-alpha.2 is on both since 2026-12-26 18:04;
+the player that runs on the computer is still 0.1.21 until the owner quits it.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder

@@ -363,29 +363,22 @@ closed as duplicate of #3760) and [#13313](https://github.com/pnpm/pnpm/issues/1
 (`pnpm:devPreinstall` missing under pacquet,
 closed 2026-07-26) cover the lifecycle topics.
 
-Six-constraint walk:
+Filing walk:
 
-1.  Is it really upstream's fault?
-    No.
-    The v12 behavior matches the v12 docs:
-    prune is documented as removing packages no longer in the lockfile,
-    and the pnpmfile hook list documents no pre-install hook.
-    The inexactness was our paraphrase of `pnpm11` source and a handover note,
-    not a defect.
-2.  Can upstream fix it?
-    Not applicable given 1;
-    nothing is broken.
-3.  Are they supporting this use case?
-    The supported primitives are the lifecycle scripts (`pnpm:devPreinstall` runs "before any dependency is installed",
-    [scripts docs][scripts-devpreinstall]) and settings
-    (`modulesCacheMaxAge`).
-4.  Would the repo welcome our contribution?
-    Not reached.
-5.  Will they likely fix it?
-    Not reached.
-6.  Have we prototyped a minimal fix?
-    Not reached;
-    there is no fix to prototype.
+- Is it really upstream's fault?
+  No.
+  The v12 behavior matches the v12 docs:
+  prune is documented as removing packages no longer in the lockfile,
+  and the pnpmfile hook list documents no pre-install hook.
+  The inexactness was our paraphrase of `pnpm11` source and a handover note,
+  not a defect.
+- Can upstream fix it?
+  Not applicable given 1;
+  nothing is broken.
+- Are they supporting this use case?
+  The supported primitives are the lifecycle scripts (`pnpm:devPreinstall` runs "before any dependency is installed",
+  [scripts docs][scripts-devpreinstall]) and settings
+  (`modulesCacheMaxAge`).
 
 Verdict:
 nothing to add.

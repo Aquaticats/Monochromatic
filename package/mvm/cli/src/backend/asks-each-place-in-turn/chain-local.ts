@@ -65,12 +65,15 @@ import {
 } from '../local-container-toolchain.ts';
 import { libvirtBackend, } from '../libvirt/index.ts';
 import { podmanBackend, } from '../podman/index.ts';
+import { hyperVBackend, } from '../hyper-v/operations.ts';
+import { utmBackend, } from '../utm/utm-operations.ts';
 import { createProviderRecordStore, } from '../provider-records.ts';
 import {
   notifyOwnerAllFull,
   type OwnerNotificationOutcome,
 } from './notify-owner.ts';
 import { defaultRunCommitPorts, } from './run-commit-ports.ts';
+import { defaultHostPlaces, } from './host-places-default.ts';
 import type {
   ChainProviders,
   AsksEachPlaceInTurnDeps,
@@ -249,8 +252,10 @@ export function defaultProviders(): ChainProviders {
     'beam-container': beamContainerBackend,
     gcloud: gcloudBackend,
     'gcloud-run': gcloudRunBackend,
+    'hyper-v': hyperVBackend,
     libvirt: libvirtBackend,
     podman: podmanBackend,
+    utm: utmBackend,
   };
 }
 
@@ -481,6 +486,7 @@ export function createContext(deps: AsksEachPlaceInTurnDeps = {},): VirtualConte
   const providers = deps.providers ?? defaultProviders();
   return {
     containerToolchain: deps.containerToolchain ?? defaultContainerToolchain,
+    hostPlaces: deps.hostPlaces ?? defaultHostPlaces,
     isLocalCustomTemplate: deps.isLocalCustomTemplate ?? defaultIsLocalCustomTemplate,
     listCloudRunOffers: deps.listCloudRunOffers ?? defaultListCloudRunOffers,
     ...((deps.listAwsOffers !== undefined)

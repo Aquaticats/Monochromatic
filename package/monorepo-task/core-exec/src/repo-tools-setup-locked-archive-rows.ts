@@ -67,4 +67,8 @@ export const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
     'pwsh',
     'pwsh',
   ],
+  [
+    'tofu',
+    'opentofu',
+  ],
 ],);

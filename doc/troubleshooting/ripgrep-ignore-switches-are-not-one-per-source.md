@@ -301,33 +301,30 @@ The exclude and global implications are not in the help text,
 but they are the same one-line design decision in `walk_builder`,
 not a defect a maintainer would act on.
 
-The six-constraint check,
+The filing check,
 walked for the record:
 
-1. Is it upstream's fault?
-   No:
-   the options are built that way on purpose,
-   and the flags' own help describes the switches as filter settings rather than as one source each.
-2. Can upstream fix it?
-   It could,
-   by giving `--no-ignore-exclude` and `--no-ignore-global` their own traversal options,
-   but that is a behaviour change and not a fix of a fault.
-3. Are they supporting this use case?
-   Yes:
-   `--no-ignore-vcs` is documented as a way to stop git's rules,
-   and issue 2744
-   ("Include --no-ignore-files in --unrestricted option?",
-   closed as wontfix) shows the maintainer's position on the `files` switch is deliberate.
-4. Would the repository welcome the contribution?
-   No rule against it was found,
-   and none was needed:
-   constraint 1 already fails.
-5. Will they likely fix it?
-   No signal,
-   and no defect.
-6. Have we prototyped a minimal fix?
-   Not applicable:
-   there is nothing to fix.
+- Is it upstream's fault?
+  No:
+  the options are built that way on purpose,
+  and the flags' own help describes the switches as filter settings rather than as one source each.
+- Can upstream fix it?
+  It could,
+  by giving `--no-ignore-exclude` and `--no-ignore-global` their own traversal options,
+  but that is a behaviour change and not a fix of a fault.
+- Are they supporting this use case?
+  Yes:
+  `--no-ignore-vcs` is documented as a way to stop git's rules,
+  and issue 2744
+  ("Include --no-ignore-files in --unrestricted option?",
+  closed as wontfix) shows the maintainer's position on the `files` switch is deliberate.
+- Would the repository welcome the contribution?
+  No rule against it was found,
+  and none was needed:
+  constraint 1 already fails.
+- Will they likely fix it?
+  No signal,
+  and no defect.
 
 Searches run on this machine,
 2026-12-01:

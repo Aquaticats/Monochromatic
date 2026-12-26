@@ -257,24 +257,17 @@ and their parsers correctly reject the corrupt text.
 The 6-constraint check,
 walked explicitly:
 
-1.  **Is it really upstream's fault?**
-    No. The faulty scan is ours
-    (`arrow-function-params.ts` before `5544041a52`).
-2.  **Can upstream fix it?**
-    Not applicable;
-    the fix belongs to this repository and landed in `5544041a52`.
-3.  **Are they supporting this use case?**
-    Not applicable.
-4.  **Would the repo welcome our contribution?**
-    Not applicable;
-    we own the code.
-5.  **Will they likely fix it?**
-    Not applicable.
-6.  **Have we prototyped a minimal fix?**
-    Yes,
-    in this repository:
-    `5544041a52` with 9 fix-output cases,
-    red-first.
+- **Is it really upstream's fault?**
+  No. The faulty scan is ours
+  (`arrow-function-params.ts` before `5544041a52`).
+- **Can upstream fix it?**
+  Not applicable;
+  the fix belongs to this repository and landed in `5544041a52`.
+- **Have we prototyped a minimal fix?**
+  Yes,
+  in this repository:
+  `5544041a52` with 9 fix-output cases,
+  red-first.
 
 `.out-of-scope/` was read;
 no entry covers this tool,

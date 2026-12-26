@@ -519,33 +519,30 @@ Duplicate search:
 closed,
 on the same message text.
 
-1.  **Is it really upstream's fault?**
-     No.
-    `createRequire(import.meta.url)` is the only anchor a napi loader has,
-    and it behaves correctly wherever it legitimately sits.
-    Our build config moved the file.
-    The one genuinely upstream-owned defect is the message wording,
-    which asserts an npm-specific cause for a package-manager-independent failure.
-2.  **Can upstream fix it?**
-     Partly.
-    The wording is a generated template and could name the resolution base and the
-    specifiers tried instead of naming npm.
-    The resolution behavior itself cannot change.
-3.  **Are they supporting this use case?**
-     Not applicable.
-    Bundling a napi loader out of its package is not a use case anyone supports,
-    and should not be.
-4.  **Would the repo welcome our contribution?**
-     Not assessed,
-    because constraint 1 already fails.
-5.  **Will they likely fix it?**
-     napi-rs#2934 is closed on this message text without a wording change,
-     which is mild evidence against.
-6.  **Have we prototyped a minimal fix?**
-     No,
-     and deliberately not.
-    The fix belongs in this repository's build configuration,
-     not in Sätteri or napi-rs.
+- **Is it really upstream's fault?**
+   No.
+  `createRequire(import.meta.url)` is the only anchor a napi loader has,
+  and it behaves correctly wherever it legitimately sits.
+  Our build config moved the file.
+  The one genuinely upstream-owned defect is the message wording,
+  which asserts an npm-specific cause for a package-manager-independent failure.
+- **Can upstream fix it?**
+   Partly.
+  The wording is a generated template and could name the resolution base and the
+  specifiers tried instead of naming npm.
+  The resolution behavior itself cannot change.
+- **Are they supporting this use case?**
+   Not applicable.
+  Bundling a napi loader out of its package is not a use case anyone supports,
+  and should not be.
+- **Will they likely fix it?**
+  napi-rs#2934 is closed on this message text without a wording change,
+  which is mild evidence against.
+- **Have we prototyped a minimal fix?**
+   No,
+   and deliberately not.
+  The fix belongs in this repository's build configuration,
+   not in Sätteri or napi-rs.
 
 Decision:
 file nothing.

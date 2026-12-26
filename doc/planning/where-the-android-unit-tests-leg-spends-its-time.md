@@ -16,6 +16,14 @@ the app's build files belong to the player's session.
   435.5 and 430.2 s before,
   343.8 and 344.4 s after,
   with at most 6.5 GB in use on the whole machine.
+  On one of GitHub's machines,
+  in turns in run `52017387037`,
+  it was 493.0,
+  465.5 and 476.4 s before and 405.1,
+  414.5 and 418.1 s after:
+  about 66 s less,
+  a ratio of 0.86.
+  At least 9.4 GB of its 16 stayed free.
 - `generateUniffiKotlin` and `buildHeadingHost` can be kept by Gradle's build cache,
   on `main` since 2026-12-26T16:23-05:00 (33a2534476b).
   `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run` keeps that cache between runs.

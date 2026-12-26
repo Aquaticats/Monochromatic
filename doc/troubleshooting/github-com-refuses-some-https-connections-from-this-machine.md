@@ -383,27 +383,24 @@ and nothing is recommended for filing.
 `.out-of-scope/` was checked on 2026-12-18 and holds no entry for `github.com`,
 Git or OpenSnitch.
 
-Walking the six constraints of the filing check:
+Walking the constraints of the filing check:
 
-1. Is it really upstream's fault?
-   Not shown.
-   Whether GitHub's `github.com` front end or the network between here and GitHub refuses the connection is not known,
-   so no service is shown to be at fault.
-2. Can upstream fix it?
-   Unknown while the refusing end is unknown.
-3. Are they supporting this use case?
-   HTTPS Git traffic to `github.com` is an ordinary supported use,
-   but that does not identify the refusal.
-4. Would the repo welcome our contribution?
-   Not checked,
-   because no filing is proposed.
-5. Will they likely fix it?
-   Unknown;
-   no GitHub source or issue search supports a prediction.
-6. Have we prototyped a minimal fix compatible with their architecture?
-   No.
-   GitHub's service is closed source,
-   and there is no reproduction that makes GitHub itself refuse on demand.
+- Is it really upstream's fault?
+  Not shown.
+  Whether GitHub's `github.com` front end or the network between here and GitHub refuses the connection is not known,
+  so no service is shown to be at fault.
+- Can upstream fix it?
+  Unknown while the refusing end is unknown.
+- Are they supporting this use case?
+  HTTPS Git traffic to `github.com` is an ordinary supported use,
+  but that does not identify the refusal.
+- Will they likely fix it?
+  Unknown;
+  no GitHub source or issue search supports a prediction.
+- Have we prototyped a minimal fix compatible with their architecture?
+  No.
+  GitHub's service is closed source,
+  and there is no reproduction that makes GitHub itself refuse on demand.
 
 Filing remains the owner's decision,
 and carries the poster risk the troubleshooting skill describes.

@@ -168,11 +168,6 @@ host invocations where the age identity is available.
    Yes,
    explicitly:
    the setting description enumerates exactly this "key is missing" case for both modes.
-- Would the repo welcome the contribution?
-   Not evaluated further;
-  nothing to contribute.
-- Will they likely fix it?
-   Nothing to fix.
 - Prototyped a minimal fix?
    Not applicable;
    the gate fails at constraint 1,

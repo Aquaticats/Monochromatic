@@ -38,6 +38,7 @@ import type {
 import {
   environmentNeededBy,
   stepsNeededBy,
+  toolsNeededBy,
   type NeededStep,
   type PackageOwnBuild,
   type PackageRunnerNeed,
@@ -274,6 +275,10 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           ...containerTaskAddresses,
           ...fuzzTaskAddresses,
         ],),
+        tools: [...toolsNeededBy({
+          folder,
+          needs,
+        },),],
       },);
     },
     runTypeCheck: async function typeChecking(task: string,): Promise<PackageTestRun> {

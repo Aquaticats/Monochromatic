@@ -251,6 +251,8 @@ function parseHostNoteSourceLine({
 
  @param legacyPath - old single notes file path
 
+ @param signal - abort signal that stops the ssh call
+
  @returns files in the folder, and the old file's text when it stands
 
  @example
@@ -263,11 +265,13 @@ export async function readHostNoteFiles({
   folder,
   legacyPath,
   os,
+  signal,
 }: {
   readonly alias: string;
   readonly os: HostOs;
   readonly folder: string;
   readonly legacyPath: string;
+  readonly signal?: AbortSignal;
 },): Promise<{
   readonly files: readonly HostNoteFileText[];
   readonly legacy?: string;
@@ -285,6 +289,7 @@ export async function readHostNoteFiles({
    */
   const answer = await runOnHost({
     alias,
+    ...(signal === undefined ? {} : { signal, }),
     words: scriptWords({
       macScript: `if [ -d ${folderQ} ]; then for f in ${folderQ}/*.json; do [ -f "$f" ] || continue; c=$(base64 < "$f" | tr -d '\\n\\r'); if [ -n "$c" ] || [ -f "$f" ]; then printf 'F\\t%s\\t%s\\n' "\${f##*/}" "$c"; fi; done; fi; if [ -f ${legacyQ} ]; then c=$(base64 < ${legacyQ} | tr -d '\\n\\r'); if [ -n "$c" ] || [ -f ${legacyQ} ]; then printf 'L\\t%s\\n' "$c"; fi; fi`,
       os,

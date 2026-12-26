@@ -370,31 +370,20 @@ nothing to file.
 dbus-broker,
 Qt or KDE.
 
-1.  Is it really upstream's fault?
-    No.
-    dbus-broker disconnects on `MSG_CTRUNC` by design,
-    as its own comment explains.
-    apparmor.d's `@{MOUNTS}` lists the common mount folders,
-    and the profile includes `local/dbus-session` for site paths such as this machine's `/var/mnt`.
-    Qt's no-reconnect behaviour is documented.
-    The one candidate change is in KIO,
-    which could start the program directly when its cached systemd mode meets a closed bus,
-    but that would only hide this window's state.
-2.  Can upstream fix it?
-    Not needed,
-    by constraint 1.
-3.  Do they support this use case?
-    Dolphin drags and opens files,
-    yes;
-    a mount folder outside `@{MOUNTS}` is a local layout.
-4.  Would the repository welcome our contribution?
-    Not checked,
-    since constraint 1 fails.
-5.  Will they likely fix it?
-    Not checked.
-6.  Prototype?
-    None,
-    since constraint 1 fails.
+- Is it really upstream's fault?
+  No.
+  dbus-broker disconnects on `MSG_CTRUNC` by design,
+  as its own comment explains.
+  apparmor.d's `@{MOUNTS}` lists the common mount folders,
+  and the profile includes `local/dbus-session` for site paths such as this machine's `/var/mnt`.
+  Qt's no-reconnect behaviour is documented.
+  The one candidate change is in KIO,
+  which could start the program directly when its cached systemd mode meets a closed bus,
+  but that would only hide this window's state.
+- Do they support this use case?
+  Dolphin drags and opens files,
+  yes;
+  a mount folder outside `@{MOUNTS}` is a local layout.
 
 Duplicate search,
 2026-12-08:

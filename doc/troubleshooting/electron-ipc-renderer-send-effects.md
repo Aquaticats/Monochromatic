@@ -173,27 +173,25 @@ Searches of open and closed Electron issues and pull requests for
 and `An object could not be cloned` found no matching report.
 No report should be opened:
 
-1.  **Is it really upstream's fault?**
-    No.
-    Electron documents and implements Structured Clone serialization.
-    Missing effect semantics are a limitation of TypeScript declarations and this project's analyzer boundary.
-2.  **Can upstream fix it?**
-    Electron could add prose,
-    but its existing prose already describes serialization and unsupported values.
-    TypeScript has no standard declaration syntax for caller-code effects.
-3.  **Are they supporting this use case?**
-    Yes.
-    Renderer-to-main IPC with serializable arguments is documented.
-4.  **Would the repository welcome our contribution?**
-    Electron's `CONTRIBUTING.md` accepts reviewed contributions and requires human review under its linked AI Tool
-    Policy.
-    That policy forbids autonomous posting and requires contributors to understand and test submitted work.
-5.  **Will they likely fix it?**
-    There is no defect or missing Electron behavior to fix.
-6.  **Was a minimal upstream fix prototyped?**
-    No.
-    Constraints 1 and 5 fail,
-    and the correct fix is the verified consumer-side ownership and effect contract.
+- **Is it really upstream's fault?**
+  No.
+  Electron documents and implements Structured Clone serialization.
+  Missing effect semantics are a limitation of TypeScript declarations and this project's analyzer boundary.
+- **Can upstream fix it?**
+  Electron could add prose,
+  but its existing prose already describes serialization and unsupported values.
+  TypeScript has no standard declaration syntax for caller-code effects.
+- **Are they supporting this use case?**
+  Yes.
+  Renderer-to-main IPC with serializable arguments is documented.
+- **Would the repository welcome our contribution?**
+  Electron's `CONTRIBUTING.md` accepts reviewed contributions and requires human review under its linked AI Tool
+  Policy.
+  That policy forbids autonomous posting and requires contributors to understand and test submitted work.
+- **Was a minimal upstream fix prototyped?**
+  No.
+  Constraints 1 and 5 fail,
+  and the correct fix is the verified consumer-side ownership and effect contract.
 
 The upstream filing artifact is therefore intentionally empty.
 Posting an issue would incorrectly ask Electron to encode a project-specific semantic effect model in a TypeScript

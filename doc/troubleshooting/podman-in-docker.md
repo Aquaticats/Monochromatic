@@ -255,17 +255,13 @@ For multi-tenant scenarios it would not be.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
-    No. Docker's per-container cgroup namespace is a deliberate isolation feature.
-2.  **Can upstream fix it?**
-    They could;
-     it would weaken isolation by default.
-3.  **Are they supporting this use case?**
-    `cgroupns_mode` exists precisely for this case.
-4.  **Will they likely fix it?**
-    N/A.
-5.  **Have we prototyped a minimal fix?**
-    N/A.
+- **Is it really upstream's fault?**
+  No. Docker's per-container cgroup namespace is a deliberate isolation feature.
+- **Can upstream fix it?**
+  They could;
+   it would weaken isolation by default.
+- **Are they supporting this use case?**
+  `cgroupns_mode` exists precisely for this case.
 
 Decision:
 no upstream report.
@@ -337,18 +333,14 @@ Negligible.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
-    No. Minimal base images intentionally omit CAs to keep size down;
-     users are expected to install them.
-2.  **Can upstream fix it?**
-    Bundling CAs by default would bloat every minimal image.
-3.  **Are they supporting this use case?**
-    Yes;
-     `apt-get install ca-certificates` is the documented path.
-4.  **Will they likely fix it?**
-    N/A.
-5.  **Have we prototyped a minimal fix?**
-    N/A.
+- **Is it really upstream's fault?**
+  No. Minimal base images intentionally omit CAs to keep size down;
+   users are expected to install them.
+- **Can upstream fix it?**
+  Bundling CAs by default would bloat every minimal image.
+- **Are they supporting this use case?**
+  Yes;
+   `apt-get install ca-certificates` is the documented path.
 
 Decision:
 no upstream report.

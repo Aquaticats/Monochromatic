@@ -129,22 +129,10 @@ Ran with no network:
 
 Nothing to file.
 
-1. Is it upstream's fault?
-   No.
-   OpenSnitch asked as it is configured to,
-   and `icu4x-datagen` downloads its sources as documented.
-2. Can upstream fix it?
-   Not applicable:
-   nothing is broken.
-3. Supported use case?
-   Not applicable.
-4. Would the repo welcome a contribution?
-   Not checked:
-   there is nothing to contribute.
-5. Will they likely fix it?
-   Not applicable.
-6. A prototyped fix?
-   None is needed.
+Is it upstream's fault?
+No.
+OpenSnitch asked as it is configured to,
+and `icu4x-datagen` downloads its sources as documented.
 
 [rule]: opensnitch-holds-icu4x-datagens-cldr-download-from-github-until-someone-answers-rule.json
 [live-reload]: opensnitch-1-8-auto-reject-blocks-toolchain-updates.md#live-reload-handles-only-write-and-remove
