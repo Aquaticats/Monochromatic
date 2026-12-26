@@ -61,8 +61,6 @@ struct Rig {
     updates: mpsc::Receiver<Update>,
     /// The folder with the two songs.
     folder: PathBuf,
-    /// The first song whose reads do not answer.
-    first: PathBuf,
     /// The second song that answers.
     second: PathBuf,
     /// Names shown as playing.
@@ -103,7 +101,6 @@ impl Rig {
                 engine,
                 updates,
                 folder,
-                first,
                 second,
                 now_playing: Vec::new(),
                 reported_broken: false,
@@ -205,24 +202,24 @@ fn pause_and_quit_are_answered_while_a_song_hangs() {
         || return hung.arrivals() >= 1,
     );
     rig.drain();
-    let began = Instant::now();
+    let pause_began = Instant::now();
     rig.engine.send(Command::Pause);
     let paused = rig.wait_for(Duration::from_secs(2), |update| {
         return matches!(update, Update::Playing(false));
     });
     assert!(matches!(paused, Update::Playing(false)));
     assert!(
-        began.elapsed() < Duration::from_secs(1),
+        pause_began.elapsed() < Duration::from_secs(1),
         "Pause took {:?}",
-        began.elapsed()
+        pause_began.elapsed()
     );
 
-    let began = Instant::now();
+    let quit_began = Instant::now();
     rig.engine.quit();
     assert!(
-        began.elapsed() < Duration::from_secs(2),
+        quit_began.elapsed() < Duration::from_secs(2),
         "Quit took {:?}",
-        began.elapsed()
+        quit_began.elapsed()
     );
 }
 
@@ -352,7 +349,7 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
         Duration::from_secs(5),
         || return hung.arrivals() >= 1,
     );
-    let began = Instant::now();
+    let stage_began = Instant::now();
     let mut guard = 0;
     while !controller.waiting_for_next {
         controller.pump_audio();
@@ -363,9 +360,9 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
         );
     }
     assert!(
-        began.elapsed() < Duration::from_secs(1),
+        stage_began.elapsed() < Duration::from_secs(1),
         "staging took {:?}",
-        began.elapsed()
+        stage_began.elapsed()
     );
     assert_eq!(controller.queue.current_path(), Some(&first));
     assert!(controller.source.is_some(), "the playing decoder stays");
@@ -533,9 +530,9 @@ fn open_b_then_next_sent_together_plays_the_next_song() {
         activation: RowActivation::SelectAndPlay,
     });
     engine.send(Command::Next);
-    let end = Instant::now() + Duration::from_secs(6);
+    let plays_end = Instant::now() + Duration::from_secs(6);
     loop {
-        let left = end.saturating_duration_since(Instant::now());
+        let left = plays_end.saturating_duration_since(Instant::now());
         let update = updates
             .recv_timeout(left)
             .expect("the next song plays after b hangs");
