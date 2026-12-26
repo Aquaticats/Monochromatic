@@ -340,8 +340,8 @@ impl OutputKeeper {
             }
         };
         if player_playing
-            && let Some(recovery) = self.recovery.as_mut()
-            && let Some(asked) = recovery.take_due_telling(now)
+            && let Some(recovery_to_tell) = self.recovery.as_mut()
+            && let Some(asked) = recovery_to_tell.take_due_telling(now)
         {
             notices.push(OutputNotice::Told {
                 asked,

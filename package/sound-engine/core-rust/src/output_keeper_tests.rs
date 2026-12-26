@@ -39,10 +39,6 @@ struct State {
     pulled: bool,
     /// How the stream stands.
     flow: Option<Flow>,
-    /// Whether playing was set.
-    playing: bool,
-    /// Whether draining was set.
-    draining: bool,
 }
 
 /// An output the tests control through shared state.
@@ -68,16 +64,14 @@ impl SoundOutput for FakeOutput {
 
     fn set_playing(
         &self,
-        on: bool,
+        _on: bool,
     ) {
-        self.state.lock().expect("state").playing = on;
     }
 
     fn set_draining(
         &self,
-        on: bool,
+        _on: bool,
     ) {
-        self.state.lock().expect("state").draining = on;
     }
 
     fn meter_snapshot(&self) -> MeterSnapshot {
@@ -144,7 +138,7 @@ fn a_lost_output_is_told_and_a_new_one_is_adopted() {
     let calls = Arc::new(AtomicUsize::new(0));
     let now = Instant::now();
     keeper.start_finding(opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(false))), std::thread::current(), now);
-    let first = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |notices| notices.iter().any(|notice| return *notice == OutputNotice::Back));
+    let first = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |seen| seen.iter().any(|notice| return *notice == OutputNotice::Back));
     assert!(first.contains(&OutputNotice::Back));
     assert!(keeper.output().is_some());
     state.lock().expect("state").lost = true;
@@ -152,7 +146,7 @@ fn a_lost_output_is_told_and_a_new_one_is_adopted() {
     assert!(notices.contains(&OutputNotice::Lost));
     assert!(keeper.output().is_none());
     let later = now + Duration::from_secs(1) + sound_output_recovery::SETTLE_AFTER_LOSS;
-    let back = turn_until(&mut keeper, later, true, PausedOutput::KeepTrying, |notices| notices.iter().any(|notice| return *notice == OutputNotice::Back));
+    let back = turn_until(&mut keeper, later, true, PausedOutput::KeepTrying, |seen| seen.iter().any(|notice| return *notice == OutputNotice::Back));
     assert!(back.contains(&OutputNotice::Back));
     assert_eq!(calls.load(Ordering::Acquire), 1);
 }
@@ -172,7 +166,7 @@ fn a_refused_start_is_told_with_its_reason() {
     let now = Instant::now();
     let calls = Arc::new(AtomicUsize::new(0));
     keeper.start_finding(opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(true))), std::thread::current(), now);
-    let notices = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |notices| notices.iter().any(|notice| return matches!(notice, OutputNotice::Told { .. })));
+    let notices = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |seen| seen.iter().any(|notice| return matches!(notice, OutputNotice::Told { .. })));
     assert!(notices.contains(&OutputNotice::Told {
         asked: false,
         reason: "no device".to_string(),
@@ -186,17 +180,18 @@ fn paused_try_once_waits_after_a_refusal_and_keep_trying_tries_again() {
     let now = Instant::now();
     let calls = Arc::new(AtomicUsize::new(0));
     keeper.start_finding(opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(true))), std::thread::current(), now);
-    turn_until(&mut keeper, now, false, PausedOutput::TryOnce, |notices| notices.iter().any(|notice| return matches!(notice, OutputNotice::Told { .. })));
+    turn_until(&mut keeper, now, false, PausedOutput::TryOnce, |seen| seen.iter().any(|notice| return matches!(notice, OutputNotice::Told { .. })));
     assert_eq!(calls.load(Ordering::Acquire), 1);
     let far = now + Duration::from_secs(3600);
-    let _ = keeper.tend_output(far, false, false, PausedOutput::TryOnce);
+    keeper.tend_output(far, false, false, PausedOutput::TryOnce);
     assert_eq!(calls.load(Ordering::Acquire), 1);
-    let _ = keeper.tend_output(far, false, false, PausedOutput::KeepTrying);
+    keeper.tend_output(far, false, false, PausedOutput::KeepTrying);
     let deadline = Instant::now() + Duration::from_secs(10);
     while calls.load(Ordering::Acquire) < 2 {
         assert!(Instant::now() < deadline, "the second attempt did not start");
         std::thread::sleep(Duration::from_millis(1));
     }
+    return;
 }
 
 #[test]
