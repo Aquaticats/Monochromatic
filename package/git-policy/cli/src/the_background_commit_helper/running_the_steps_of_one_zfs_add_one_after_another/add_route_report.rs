@@ -21,7 +21,14 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     StepRefusal,
     Steps,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin, end_step, note};
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+    begin_on_route,
+    end_step,
+    note,
+    note_value,
+    remove_note,
+    set_no_clone_reason,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish_attempt;
 use std::io::Write as _;
 // A borrowed file path (`PathBuf` is the owned form).
@@ -92,15 +99,23 @@ where
 pub(super) fn report_zfs_attempt<Attempt>(
     common: &std::path::Path,
     quiet: bool,
+    typed_from: &str,
     attempt: Attempt,
 ) -> Option<ForwardedRun>
 where
     Attempt: TheZfsAttempt,
 {
-    begin(common.to_path_buf(), quiet);
+    begin_on_route(common.to_path_buf(), quiet, None, typed_from);
     note("route", "zfs");
+    note("cloneMade", "no");
+    note(
+        "whyNoClone",
+        "the ZFS clone route stopped before its clone was made",
+    );
     return match attempt.attempt() {
         Ok(Answered::Served(lines)) => {
+            note("cloneMade", "yes");
+            remove_note("whyNoClone");
             finish_attempt(Some(0));
             for line in lines {
                 let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
@@ -108,12 +123,24 @@ where
             Some(ForwardedRun::Ran(0))
         }
         Ok(Answered::Declined(decline)) => {
+            set_no_clone_reason(decline.reason());
             finish_attempt(None);
             let line: String = decline.line();
             let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
             None
         }
         Err(failure) => {
+            let clone_made: bool = note_value("cloneMade").as_deref() == Some("yes");
+            if !failure.message.is_empty() && !clone_made {
+                note(
+                    "whyNoClone",
+                    format!(
+                        "the ZFS clone route failed before making a clone: {}",
+                        failure.message
+                    )
+                    .as_str(),
+                );
+            }
             finish_attempt(Some(failure.code));
             if failure.message.is_empty() {
                 return Some(ForwardedRun::Ran(failure.code));

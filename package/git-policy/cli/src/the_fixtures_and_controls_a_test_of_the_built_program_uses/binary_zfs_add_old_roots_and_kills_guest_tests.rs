@@ -924,11 +924,18 @@ fn a_kill_at_each_way_back_stop_then_the_same_add_and_remove_leave_nothing() {
         let _record: BindingRecord = fixture
             .binding(name.as_str())
             .expect("the record after the kill is one the parser reads");
+        // The mark an earlier cut-off add of this slot left, which a resumed add takes away too.
+        let mark: PathBuf = fixture.home().join(format!("{name}.swept"));
+        std::fs::write(mark.as_path(), b"swept\n").expect("an old mark");
         let resumed: Output = fixture.run_add_with_the_real_handler(name.as_str());
         let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
         assert!(
             resumed.status.success(),
             "the same add after the {step} kill ends in a good worktree: {said}"
+        );
+        assert!(
+            !mark.exists(),
+            "the resumed add cleared the slot's old mark"
         );
         let finished: BindingRecord = assert_good_worktree(&fixture, name.as_str());
         remove_and_assert_nothing_left(&fixture, name.as_str(), finished.origin_snapshot.as_str());

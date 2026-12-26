@@ -3780,6 +3780,8 @@ registration,
 mount and folder are all gone is removed by itself with one line in the service journal,
 leaving its `<slot>.swept` mark in place of the records it took;
 `doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
+the next add that registers the slot name removes that mark,
+whichever way it copies the worktree;
 where that sweep cannot settle a record it writes its reason once,
 which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
@@ -14277,6 +14279,14 @@ its snapshot ahead,
 a landed sweep's look at or removal of it,
 and its subvolume delete,
 while different worktrees run beside each other.
+A filling whose worktree has a relink record pending,
+claimed or being recovered stays pending without spending a try;
+a relink claim whose holder process is gone is taken back at once,
+so the filling does not wait for a dead process's lease.
+A filling waits until its relink is done or given up;
+a failed relink is in `failed`,
+none of `pending`,
+`claimed` or `recovering`.
 A landed sweep's record names the main checkout,
 so the sweep takes the candidate worktree's turn before it reads that worktree's creation record or removes it.
 A review reads only the landed commit's objects and writes the repository's one log in the common Git directory,
@@ -14581,6 +14591,11 @@ and `otherMs` is the rest of `totalMs`),
 the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
+Every add also records `notes.cloneMade` (`yes` or `no`) and `notes.typedFrom` (`main checkout` or `linked worktree`,
+with no path);
+when `notes.cloneMade` is `no`,
+`notes.whyNoClone` states why,
+including a ZFS route decline that handed the add to the ordinary route.
 
 For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
