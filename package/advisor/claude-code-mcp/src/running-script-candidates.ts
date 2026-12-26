@@ -131,7 +131,7 @@ function containsStandaloneInteger({
     /**
      Whether the digits are absent.
      */
-    const absent = index === -1;
+    const absent = !(index >= 0);
     if (absent) return false;
     /**
      Character immediately before the match, when any.
@@ -311,7 +311,7 @@ function runningScriptCandidatesOfRecords({
     /**
      Assistant message body.
      */
-    const message = record.message;
+    const { message, } = record;
     /**
      Assistant message content blocks.
      */
@@ -369,7 +369,7 @@ function runningScriptCandidatesOfRecords({
     /**
      User message body.
      */
-    const message = record.message;
+    const { message, } = record;
     /**
      User message content blocks.
      */
