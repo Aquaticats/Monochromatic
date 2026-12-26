@@ -3509,8 +3509,9 @@ The error annotation,
 the red list,
 the state token,
 the summary lines,
-the start limit,
-the task limits and the prerequisites a crate waits for are unchanged.
+the start limit and the task limits are unchanged.
+A prerequisite task that only prepares a container image is left out in a job that runs the crate on the runner itself,
+which is `rust-lint` and `rust-tests` for `package/ide/app`.
 The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
 
 #### What the measured times mean for the shards
@@ -3692,7 +3693,9 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 #### What a crate needs of the runner
 
 - Ubuntu packages,
-  from `RUST_UBUNTU_PACKAGES` of `src/rust-ubuntu-packages.ts`,
+  through `crateLegNeedsOf` of `src/ci-push-checks-rust-tests-leg-needs.ts`,
+  so a host Clippy has every package its tests install,
+  including `RUST_UBUNTU_PACKAGES` of `src/rust-ubuntu-packages.ts`,
   which the closure rule job reads too.
 - The locked toolchain as rustup's default,
   because Pants runs a task without `RUSTUP_TOOLCHAIN`,
@@ -3702,12 +3705,15 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
   which `package/terminal/app` builds its terminal library with,
-  and `dylint-link`,
-  the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name.
+  `dylint-link`,
+  the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name,
+  and `cargo-about`,
+  which `package/ide/app:notices` runs on the runner.
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
   which Pants passes on.
-- For `package/ide/app`,
+- Outside `rust-lint` and `rust-tests`,
+  for `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
   (`ci-push-checks-rust-job-prerequisites.data.ts`,
@@ -3894,7 +3900,8 @@ as long as the releases keep theirs.
 - A private `XDG_RUNTIME_DIR` for the window tests,
   where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
-  which the Rust lint check reads too.
+  which the Rust lint check reads too;
+  its container-only tasks are left out in `rust-lint` and `rust-tests`.
 - What its tests need beyond that,
   in `ci-push-checks-rust-tests-runner-needs.data.ts`:
   Ubuntu packages,
