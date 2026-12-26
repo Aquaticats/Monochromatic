@@ -7,6 +7,8 @@ description: >
   nightly is always the latest nightly anyway."). The step's work is a Node program of this repository, so the YAML
   holds one command and no shell, it needs no dependency installed, and its readings are unit tested
   (`rust-toolchain-setup.unit.test.ts` beside it).
+  It also makes that toolchain rustup's default, because Pants hands its tasks no `RUSTUP_TOOLCHAIN`: a task would
+  otherwise run the stable Rust of the runner's image.
 
   Its `minimal` profile installs no component beyond the compiler and the standard library. A job whose tasks read a
   component passes it through `components`: each name is checked against `.tools.rust.options.rustComponents` of the lock

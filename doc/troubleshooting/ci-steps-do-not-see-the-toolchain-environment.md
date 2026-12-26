@@ -241,3 +241,26 @@ so the step no longer reads the row,
 adds the targets or checks them.
 That release also installs the lock's four `rustComponents` in this job,
 which nothing there compiles with.
+
+## A Pants task runs the Rust of the runner's image
+
+Pants hands a task no `RUSTUP_TOOLCHAIN`,
+so a job that names its toolchain only there compiles with one Rust and runs its Pants tasks with another.
+The task gets rustup's default,
+which on a hosted runner is the stable Rust of the image.
+
+Trial run 51922346514 of `system-monitor-release.yml` (2026-12-26) showed it.
+The program was compiled by `rustc 1.103.0-nightly (6f5af70d5 2026-12-25)`,
+read from the `.comment` section of the built file with `readelf`.
+Its license notices named `rustc 1.100.1 (20ddd0171 2026-11-25)`,
+because the `notices` task had run that one,
+and so listed the packages of another standard library.
+The published desktop notices of `music-player-v0.1.21` name `rustc 1.100.1` too.
+Its notices job sets the toolchain the same way.
+
+- The steps that install the locked toolchain now also make it rustup's default,
+  on a runner only (`package/monorepo-task/core-exec/src/rustup-default-toolchain-of-a-runner.ts`).
+- A release fails when its notices name another compiler than its job has
+  (`package/monorepo-task/core-exec/src/require-notices-to-name-the-compiler.ts`).
+  Run on the archive of that trial run,
+  the check refuses it.

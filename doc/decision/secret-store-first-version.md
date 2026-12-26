@@ -280,7 +280,9 @@ Claude chose the details:
   so ticking adds the line and taking the tick away removes it.
 - It runs as the person after the administrator's part is done,
   because the files are theirs.
-- Only at the first installation the usual shell is ticked in advance.
+- Every shell is ticked in advance,
+  as the owner asked after seeing it with only the usual one.
+  One that somebody turned down is remembered and not suggested again.
 - It is one small file of our own.
   No library for it is in use in this repository,
   and each one would bring others into a program that handles secrets.
@@ -298,6 +300,14 @@ So these are caught now:
   because the shell keeps the line in its history.
 - `secret init fish` typed by hand says where its line belongs.
 - `secret set` and `secret rules` say when the other half is still missing.
+- `secret show` and `secret remove` notice a name that does not exist before `sudo` asks.
+
+The owner also said about the question of `sudo`
+that it "should always be explained JIT before it shows".
+So `secret` says in one sentence what is about to be allowed,
+right before every question.
+The part of the program that starts `sudo` cannot be used without that sentence.
+`sudo` neither uses a remembered answer nor remembers this one.
 
 ### Left for later
 
