@@ -189,8 +189,8 @@ the others that of 2026-12-25 13:20.
     and the ZFS suite.
     The control that attacks the unmount had never run anywhere:
     it was skipped and counted as passed.
-    It has to be seen red on the old code and green on the new one (task 271)
-    before this branch is joined.
+    Before this branch is joined,
+    it has to be seen red on the old code and green on the new one (task 271).
   - `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254):
     an add uses the leave-out list of an earlier add and asks the pool only for what changed since.
     Of 910 real adds in 72 hours,
