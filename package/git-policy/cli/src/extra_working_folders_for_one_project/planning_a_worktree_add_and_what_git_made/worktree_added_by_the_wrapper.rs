@@ -95,10 +95,23 @@ pub fn record(
 ) -> Result<(), String> {
     let admin: PathBuf =
         registration_of(common_dir, worktree).map_err(RegistrationRefusal::into_words)?;
-    clear_swept_mark(common_dir, worktree)?;
     let mut bytes: Vec<u8> = worktree.as_os_str().as_bytes().to_vec();
     bytes.push(b'\n');
-    return write_creation(&admin, &bytes);
+    write_creation(&admin, &bytes)?;
+    clear_the_slots_swept_mark(common_dir, worktree);
+    return Ok(());
+}
+
+/// Clears the old swept mark after the worktree's record is written,
+/// logging a mark that cannot be removed without failing the record.
+fn clear_the_slots_swept_mark(
+    common_dir: &Path,
+    worktree: &Path,
+) {
+    let Err(reason) = clear_swept_mark(common_dir, worktree) else {
+        return;
+    };
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, reason.as_str());
 }
 
 /// Write either format at the same name so an ordinary add can never shadow the clone marker.
@@ -238,8 +251,9 @@ pub(crate) fn record_clone(
             "the completed add, registration and managed lock do not agree",
         ));
     }
-    clear_swept_mark(common, slot)?;
-    return write_creation(&admin, &clone_marker(binding));
+    write_creation(&admin, &clone_marker(binding))?;
+    clear_the_slots_swept_mark(common, slot);
+    return Ok(());
 }
 
 /// What:

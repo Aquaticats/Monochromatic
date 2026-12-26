@@ -123,6 +123,12 @@
 //!   and each settled as its own answer comes.
 //! - `service_work_drain_housekeeping_may_start.rs`:
 //!   the round's housekeeping bound carried as a named type.
+//! - `service_work_drain_what_a_look_left.rs`:
+//!   what one look left waiting,
+//!   its kind order and the housekeeping it names still pending.
+//! - `service_work_drain_frees_space.rs`:
+//!   the round's subvolume deletes,
+//!   landed sweeps and trashes.
 //! - `service_work_drain_pending_claims.rs`:
 //!   drains the pending items of one work directory.
 //! - `service_work_drains_awaiting.rs`:
@@ -269,6 +275,14 @@ pub mod service_work_drain_look_again;
 
 /// The round's housekeeping bound carried as a named type.
 pub mod service_work_drain_housekeeping_may_start;
+
+/// What one look left waiting,
+/// its kind order and the housekeeping it names still pending.
+pub mod service_work_drain_what_a_look_left;
+
+/// The round's subvolume deletes,
+/// landed sweeps and trashes.
+pub mod service_work_drain_frees_space;
 
 /// Drains the pending items of one work directory.
 pub mod service_work_drain_pending_claims;

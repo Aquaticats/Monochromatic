@@ -39,10 +39,11 @@ use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_notices::DESTROY_NOTICE;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    SWEPT_CUT_OFF_ADD_SUFFIX,
     home_folder,
     slot_of,
 };
+
+const SWEPT_SUFFIX_IN_CONTROL: &str = ".swept";
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -120,7 +121,7 @@ fn a_worktree_added_from_the_main_checkout_is_a_subvolume() {
     let created: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
-        &["worktree", "add", "-b", "topic", "../topic"],
+        &["worktree", "add", "-b", "topic", ".claude/worktrees/topic"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     let control: Observed = run_direct(
@@ -937,16 +938,18 @@ fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
 fn an_ordinary_add_clears_the_slots_swept_mark() {
     let fixture: Fixture = fixture("ordinary-add-swept");
     let repo: PathBuf = populated_repository(&fixture, false);
-    let destination: PathBuf = fixture.root.join("topic");
+    let destination: PathBuf = repo.join(".claude").join("worktrees").join("topic");
+    std::fs::create_dir_all(destination.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
     let slot: String = slot_of(destination.as_path()).expect("the slot name");
     let home: PathBuf = home_folder(repo.join(".git").as_path());
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
-    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_IN_CONTROL}"));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     let created: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
-        &["worktree", "add", "-b", "topic", "../topic"],
+        &["worktree", "add", "-b", "topic", ".claude/worktrees/topic"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     assert!(!mark.exists(), "the ordinary add cleared the old mark");

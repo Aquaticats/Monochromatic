@@ -54,10 +54,11 @@ use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_
 };
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_smallest_mean_tracked_file;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    SWEPT_CUT_OFF_ADD_SUFFIX,
     home_folder,
     slot_of,
 };
+
+const SWEPT_SUFFIX_IN_CONTROL: &str = ".swept";
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -366,7 +367,7 @@ fn an_untracked_only_source_is_cloned() {
     let created: Observed = run_wrapped_verbose(
         &fixture,
         repo.as_path(),
-        &["worktree", "add", "-b", "topic", "../topic"],
+        &["worktree", "add", "-b", "topic", ".claude/worktrees/topic"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     let topic: PathBuf = fixture.root.join("topic");
@@ -701,16 +702,18 @@ fn a_reflink_add_clears_the_slots_swept_mark() {
         return;
     }
     let repo: PathBuf = ordinary_repository(&fixture);
-    let destination: PathBuf = fixture.root.join("topic");
+    let destination: PathBuf = repo.join(".claude").join("worktrees").join("topic");
+    std::fs::create_dir_all(destination.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
     let slot: String = slot_of(destination.as_path()).expect("the slot name");
     let home: PathBuf = home_folder(repo.join(".git").as_path());
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
-    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_IN_CONTROL}"));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     let created: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
-        &["worktree", "add", "-b", "topic", "../topic"],
+        &["worktree", "add", "-b", "topic", ".claude/worktrees/topic"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     assert!(
