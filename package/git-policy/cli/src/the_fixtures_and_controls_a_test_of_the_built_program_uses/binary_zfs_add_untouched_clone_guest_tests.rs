@@ -506,7 +506,8 @@ fn a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it() {
     let _restore = fixture.shared_restore(Some("untouched-retry"));
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
-    let (child, release, _old_root_half) = start_a_held_add(&fixture, "untouched-retry", "capture,proof");
+    let (child, release, _old_root_half) =
+        start_a_held_add(&fixture, "untouched-retry", "capture,proof");
     let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let written: u64 = recorded_written_space(&fixture, "untouched-retry");
     println!("MEASUREMENT zfs-add untouched clone written={written}");
@@ -945,7 +946,8 @@ fn a_settle_killed_after_its_unmount_is_finished_by_the_next_add() {
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
-    let (mut child, release, _old_root_half) = start_a_held_add(&fixture, name, "capture,untouched-unmounted");
+    let (mut child, release, _old_root_half) =
+        start_a_held_add(&fixture, name, "capture,untouched-unmounted");
     let _at_unmounted: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     child.kill().expect("the held add is killed");
     let killed: Output = output_of_the_started_child(child);
