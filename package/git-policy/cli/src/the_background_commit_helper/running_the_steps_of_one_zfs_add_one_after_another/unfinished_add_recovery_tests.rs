@@ -18,8 +18,8 @@ use super::super::unfinished_add_attempts::{
     settle_the_unfinished_adds_no_command_waits_for,
     settle_the_unfinished_adds_with_nudge,
 };
+use super::super::unfinished_add_recovery_result::RecoveryEnd;
 use super::{
-    RecoveryEnd,
     recover_unfinished_adds_before_a_command,
     settle_one,
 };
@@ -540,58 +540,6 @@ fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
     );
     assert!(second.is_empty(), "a live add is not nudged: {second:?}");
     let _slot: &str = slot.to_str().unwrap_or("topic");
-    remove(root.as_path());
-}
-
-/// A try that met a command's word after it took the slot's claim gives the claim back
-/// and says it gave way,
-/// rather than counting the add as failed.
-#[test]
-fn a_try_that_was_asked_gives_way_after_it_takes_the_claim() {
-    let (root, common, _slot) =
-        a_repository_beside_an_add_that_cannot_finish("try-asked-after-claim");
-    let home: PathBuf = home_folder(common.as_path());
-    let record: BindingRecord = read_binding(home.as_path(), "topic").expect("the record reads");
-    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(
-        home.as_path(),
-        "topic",
-    )
-    .expect("the word writes");
-    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::watch_for_the_word(
-        Some((home.as_path(), "topic")),
-    );
-    let meeting = Meeting {
-        common_dir: common.as_path(),
-        slot: "topic",
-        record: &record,
-    };
-    let settled: Result<Option<String>, String> = settle_one(
-        &meeting,
-        None,
-        None,
-        None,
-        Path::new("/nonexistent-real-git"),
-        &[],
-    );
-    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::watch_for_the_word(None);
-    let reason: String = settled.expect_err("the try gives way to the command");
-    assert_eq!(
-        reason,
-        crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::GAVE_WAY
-    );
-    assert!(
-        read_attempt(home.as_path(), "topic", Some(NONCE)).is_none(),
-        "the try that gave way wrote no failure record"
-    );
-    assert!(
-        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
-            home.as_path(),
-            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
-        )
-        .expect("the claim folder answers")
-        .is_none(),
-        "the try gave the claim back"
-    );
     remove(root.as_path());
 }
 

@@ -96,7 +96,7 @@ use std::path::{
     PathBuf,
 };
 
-pub(super) use super::unfinished_add_recovery_result::RecoveryEnd;
+use super::unfinished_add_recovery_result::RecoveryEnd;
 
 /// Settle one meeting under its slot's claim.
 pub(super) fn settle_one(
