@@ -281,52 +281,85 @@ jobs:
         RUST
         rustc +nightly-2026-12-26 --edition=2024 -O --cfg probe_a "$OUT/probe.rs" -o "$OUT/probe_a" 2> "$OUT/probe_a.err"
         rustc +nightly-2026-12-26 --edition=2024 -O "$OUT/probe.rs" -o "$OUT/probe_b" 2> "$OUT/probe_b.err"
-        codesign --force --sign - "$OUT/probe_a" > "$OUT/codesign_probe_a.txt" 2>&1
-        codesign --force --sign - "$OUT/probe_b" > "$OUT/codesign_probe_b.txt" 2>&1
-        codesign -dv "$OUT/probe_a" > "$OUT/codesign_probe_a_dv.txt" 2>&1
-        codesign -dv "$OUT/probe_b" > "$OUT/codesign_probe_b_dv.txt" 2>&1
-        if [ -x "$OUT/probe_a" ] && [ -x "$OUT/probe_b" ]; then
+        make_probe_app() {
+          local name="$1"
+          local app="$OUT/$name.app"
+          mkdir -p "$app/Contents/MacOS"
+          cp "$OUT/$name" "$app/Contents/MacOS/$name"
+          chmod 755 "$app/Contents/MacOS/$name"
+          cat > "$app/Contents/Info.plist" <<PLIST
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+          <key>CFBundleExecutable</key><string>$name</string>
+          <key>CFBundleIdentifier</key><string>dev.monochromatic.music-player.probe</string>
+          <key>CFBundleName</key><string>$name</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleVersion</key><string>1.0</string>
+        </dict>
+        </plist>
+        PLIST
+          codesign --force --deep --sign - "$app" > "$OUT/codesign_$name.txt" 2>&1
+          codesign -dv "$app" > "$OUT/codesign_${name}_dv.txt" 2>&1
+        }
+        make_probe_app probe_a
+        make_probe_app probe_b
+        if [ -x "$OUT/probe_a.app/Contents/MacOS/probe_a" ] && [ -x "$OUT/probe_b.app/Contents/MacOS/probe_b" ]; then
           section "probe cause"
           PROBE_SERVICE="dev.monochromatic.music-player.probe-$SYSTEM_NAME"
           PROBE_ACCOUNT="probe-account"
-          "$OUT/probe_a" make "$PROBE_SERVICE" "$PROBE_ACCOUNT" > "$OUT/probe_make.out" 2> "$OUT/probe_make.err"
-          say "probe make exit=$? out=$(cat "$OUT/probe_make.out") err=$(cat "$OUT/probe_make.err")"
+          dismiss_prompts() {
+            local n=0 front
+            while [ "$n" -lt 20 ]; do
+              front=$("$GUI" frontmost 2>/dev/null)
+              if echo "$front" | grep -q SecurityAgent; then
+                "$GUI" escape >/dev/null 2>&1
+                sleep 0.3
+                n=$((n + 1))
+              else
+                return 0
+              fi
+            done
+          }
           run_probe() {
-            local label="$1"; shift
-            local out="$OUT/probe_${label}.out" err="$OUT/probe_${label}.err" statusfile="$OUT/probe_${label}.status"
-            "$@" > "$out" 2> "$err" &
-            local pid=$!
+            local label="$1" app="$2" outerr="$3"; shift 3
+            local out="$OUT/${label}.out" err="$OUT/${label}.err" statusfile="$OUT/${label}.status"
+            dismiss_prompts
+            open -n -W -a "$app" --stdout "$out" --stderr "$err" --args "$@" &
+            local openpid=$!
             local prompt=0 start now elapsed front
             start=$(date +%s)
-            while kill -0 "$pid" 2>/dev/null; do
+            while kill -0 "$openpid" 2>/dev/null; do
               now=$(date +%s); elapsed=$((now - start))
               if [ "$elapsed" -ge 20 ]; then break; fi
               front=$("$GUI" frontmost 2>/dev/null)
               if echo "$front" | grep -q SecurityAgent; then
                 prompt=$((prompt + 1))
-                screencapture -x "$OUT/probe_${label}_prompt_${prompt}.png" 2>/dev/null
+                screencapture -x "$OUT/${label}_prompt_${prompt}.png" 2>/dev/null
                 say "probe $label PROMPT $prompt $front"
                 "$GUI" escape >/dev/null 2>&1
                 sleep 0.5
               fi
               sleep 0.2
             done
-            if kill -0 "$pid" 2>/dev/null; then
-              kill -KILL "$pid" 2>/dev/null
-              wait "$pid" 2>/dev/null
-              echo "killed-after-${prompt}-prompts" > "$statusfile"
-            else
-              wait "$pid"
-              echo "$?" > "$statusfile"
+            if kill -0 "$openpid" 2>/dev/null; then
+              kill -KILL "$openpid" 2>/dev/null
             fi
+            wait "$openpid" 2>/dev/null
+            echo "$?" > "$statusfile"
+            dismiss_prompts
             say "probe $label exit=$(cat "$statusfile") prompts=$prompt out=$(cat "$out" 2>/dev/null | tr '\n' ';') err=$(cat "$err" 2>/dev/null | tr '\n' ';')"
           }
-          run_probe "b_uifail" "$OUT/probe_b" read-uifail "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_legacyoff" "$OUT/probe_b" read-legacyoff "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_legacyoff_only" "$OUT/probe_b" read-legacyoff-only "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_update" "$OUT/probe_b" update-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_update_delete_add" "$OUT/probe_b" update-quiet-then-delete-add "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_delete" "$OUT/probe_b" delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "probe_a_make" "$OUT/probe_a.app" x make "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_uifail" "$OUT/probe_b.app" x read-uifail "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_legacyoff" "$OUT/probe_b.app" x read-legacyoff "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_legacyoff_only" "$OUT/probe_b.app" x read-legacyoff-only "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_update" "$OUT/probe_b.app" x update-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_delete" "$OUT/probe_b.app" x delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "probe_a_remake" "$OUT/probe_a.app" x make "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_update_delete_add" "$OUT/probe_b.app" x update-quiet-then-delete-add "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_delete_own" "$OUT/probe_b.app" x delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
         else
           say "probe did not build: $(cat "$OUT/probe_a.err" "$OUT/probe_b.err" 2>/dev/null | tail -20)"
         fi
@@ -398,11 +431,25 @@ jobs:
           if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null; fi
           sleep 0.5
         }
+        dismiss_prompts() {
+          local n=0 front
+          while [ "$n" -lt 20 ]; do
+            front=$("$GUI" frontmost 2>/dev/null)
+            if echo "$front" | grep -q SecurityAgent; then
+              "$GUI" escape >/dev/null 2>&1
+              sleep 0.3
+              n=$((n + 1))
+            else
+              return 0
+            fi
+          done
+        }
         run_launch_watch() {
           local label="$1" app="$2" wait_seconds="$3" use_args="$4" folder="$5"
           local log="$OUT/$label.log"
           local stdout="$OUT/$label.stdout" stderr="$OUT/$label.stderr" operr="$OUT/$label.open.err"
-          local prompt=0 elapsed=0 front
+          local prompt=0 start now elapsed front
+          dismiss_prompts
           if [ "$use_args" = "yes" ]; then
             open -n -a "$app" --env RUST_LOG=debug --env MUSIC_PLAYER_LOG_FILE="$log" --env MUSIC_PLAYER_COLOR_SCHEME=dark --stdout "$stdout" --stderr "$stderr" --args "$folder" 2> "$operr"
           else
@@ -410,7 +457,10 @@ jobs:
           fi
           say "$label open exit=$? err=$(cat "$operr" 2>/dev/null)"
           local pid=""
-          while [ "$elapsed" -lt "$wait_seconds" ]; do
+          start=$(date +%s)
+          while true; do
+            now=$(date +%s); elapsed=$((now - start))
+            if [ "$elapsed" -ge "$wait_seconds" ]; then break; fi
             front=$("$GUI" frontmost 2>/dev/null)
             if echo "$front" | grep -q SecurityAgent; then
               prompt=$((prompt + 1))
@@ -422,7 +472,6 @@ jobs:
             fi
             if [ -z "$pid" ]; then pid=$(player_pid_for "$app"); fi
             sleep 0.2
-            elapsed=$((elapsed + 1))
           done
           say "$label prompts=$prompt pid=$pid"
           if [ -f "$log" ]; then
@@ -433,6 +482,33 @@ jobs:
             say "$label log missing; stdout=$(cat "$stdout" 2>/dev/null | tail -5); stderr=$(cat "$stderr" 2>/dev/null | tail -5)"
           fi
           quit_app "$app"
+          dismiss_prompts
+        }
+        make_app_item() {
+          local label="$1"
+          local out="$OUT/${label}_make_item.out" err="$OUT/${label}_make_item.err"
+          dismiss_prompts
+          open -n -W -a "$OUT/probe_a.app" --stdout "$out" --stderr "$err" --args make "dev.monochromatic.music-player" "peak-cache-secret-v1" &
+          local openpid=$!
+          local prompt=0 start now elapsed front
+          start=$(date +%s)
+          while kill -0 "$openpid" 2>/dev/null; do
+            now=$(date +%s); elapsed=$((now - start))
+            if [ "$elapsed" -ge 20 ]; then break; fi
+            front=$("$GUI" frontmost 2>/dev/null)
+            if echo "$front" | grep -q SecurityAgent; then
+              prompt=$((prompt + 1))
+              screencapture -x "$OUT/${label}_make_item_prompt_${prompt}.png" 2>/dev/null
+              say "$label make item PROMPT $prompt $front"
+              "$GUI" escape >/dev/null 2>&1
+              sleep 0.5
+            fi
+            sleep 0.2
+          done
+          if kill -0 "$openpid" 2>/dev/null; then kill -KILL "$openpid" 2>/dev/null; fi
+          wait "$openpid" 2>/dev/null
+          dismiss_prompts
+          say "$label make item prompts=$prompt out=$(cat "$out" 2>/dev/null | tr '\n' ';') err=$(cat "$err" 2>/dev/null | tr '\n' ';')"
         }
         reset_config() {
           local label="$1"
@@ -472,20 +548,23 @@ jobs:
 
         section "W: old 0.1.21 first, then red branch, then green branch on the writable folder"
         reset_config "w0"
-        run_launch_watch "w_old" "$OUT/Old Music Player.app" 12 yes "$W"
-        run_launch_watch "w_red" "$RED_APP" 12 yes "$W"
+        run_launch_watch "w_old" "$OUT/Old Music Player.app" 10 yes "$W"
+        make_app_item "w"
+        run_launch_watch "w_red" "$RED_APP" 10 yes "$W"
         say "W cache files after red: $(find "$W/.monochromatic-music-player" -maxdepth 2 -type f 2>/dev/null | tr '\n' ' ')"
-        run_launch_watch "w_green_first" "$NEW_APP" 12 yes "$W"
+        run_launch_watch "w_green_first" "$NEW_APP" 8 yes "$W"
         say "W cache files after green: $(find "$W/.monochromatic-music-player" -maxdepth 2 -type f 2>/dev/null | tr '\n' ' ')"
-        run_launch_watch "w_green_cached" "$NEW_APP" 12 yes "$W"
+        run_launch_watch "w_green_cached" "$NEW_APP" 8 yes "$W"
 
         section "U: old 0.1.21 first, then red branch, then green branch on the unwritable folder"
         reset_config "u0"
-        run_launch_watch "u_old_red" "$OUT/Old Music Player.app" 12 yes "$U"
-        run_launch_watch "u_red" "$RED_APP" 15 yes "$U"
+        run_launch_watch "u_old_red" "$OUT/Old Music Player.app" 10 yes "$U"
+        make_app_item "u_red"
+        run_launch_watch "u_red" "$RED_APP" 10 yes "$U"
         reset_config "u1"
-        run_launch_watch "u_old_green" "$OUT/Old Music Player.app" 12 yes "$U"
-        run_launch_watch "u_green" "$NEW_APP" 15 yes "$U"
+        run_launch_watch "u_old_green" "$OUT/Old Music Player.app" 10 yes "$U"
+        make_app_item "u_green"
+        run_launch_watch "u_green" "$NEW_APP" 10 yes "$U"
         say "U cache files: $(find "$U/.monochromatic-music-player" -maxdepth 2 2>/dev/null | tr '\n' ' ')"
 
         section "Mac tests"
@@ -493,7 +572,7 @@ jobs:
         say "mac test quiet exit=$? tail=$(tail -8 "$OUT/mac_test_quiet.out" 2>/dev/null | tr '\n' ';') err_tail=$(tail -4 "$OUT/mac_test_quiet.err" 2>/dev/null | tr '\n' ';')"
         (cd "$APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo test --locked --lib -- an_old_sealed_name_in_a_writable_folder_asks_no_keychain) > "$OUT/mac_test_sealed.out" 2> "$OUT/mac_test_sealed.err"
         say "mac test sealed exit=$? tail=$(tail -8 "$OUT/mac_test_sealed.out" 2>/dev/null | tr '\n' ';') err_tail=$(tail -4 "$OUT/mac_test_sealed.err" 2>/dev/null | tr '\n' ';')"
-        (cd "$APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo test --locked --lib -- the_window_holds_waiting_from_two_seconds_asks_nothing_until_unlock) > "$OUT/mac_test_notice.out" 2> "$OUT/mac_test_notice.err"
+        (cd "$APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo test --locked --bin music-player -- the_window_holds_waiting_from_two_seconds_asks_nothing_until_unlock) > "$OUT/mac_test_notice.out" 2> "$OUT/mac_test_notice.err"
         say "mac test notice exit=$? tail=$(tail -8 "$OUT/mac_test_notice.out" 2>/dev/null | tr '\n' ';') err_tail=$(tail -4 "$OUT/mac_test_notice.err" 2>/dev/null | tr '\n' ';')"
 
         say done
