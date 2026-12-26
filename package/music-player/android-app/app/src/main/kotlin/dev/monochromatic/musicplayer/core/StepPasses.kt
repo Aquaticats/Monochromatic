@@ -53,7 +53,7 @@ private object NoStep
  * @param combine merges a waiting step with a newer one, so neither step's meaning is lost while a pass runs
  * @param pass work that one step asks for, which can take much longer than the gap between steps
  */
-suspend fun <Step> runPassPerStep(
+suspend fun <Step : Any> runPassPerStep(
     steps: Flow<Step>,
     combine: (older: Step, newer: Step) -> Step,
     pass: suspend (step: Step) -> Unit,
