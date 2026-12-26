@@ -30,6 +30,7 @@ import {
   parseUtmList,
   readHostNotes,
   registryHonoursDeleteAfter,
+  scheduleUtmDeleteAfter,
   spawn,
   UtmNoAnswerError,
   utmAgentPlist,
@@ -196,6 +197,62 @@ async function writeNote({
   await writeFile(
     join(root, 'notes.json',),
     JSON.stringify([note,],),
+  );
+}
+
+/**
+ Writes the Mac stand-in's clock and time zone answer.
+ */
+async function writeMacDate({
+  epochSeconds,
+  offsetSeconds = 0,
+  state,
+}: {
+  readonly state: string;
+  readonly epochSeconds: number;
+  readonly offsetSeconds?: number;
+},): Promise<void> {
+  await writeFile(
+    join(state, 'date.json',),
+    JSON.stringify({ epochSeconds, offsetSeconds, },),
+  );
+}
+
+/**
+ Reads the Minute field of a launch agent plist.
+
+ @param plist - plist XML
+
+ @returns the minute number as text, or empty text when absent
+ */
+function minuteOfPlist(plist: string,): string {
+  return plist.split('<key>Minute</key>\n    <integer>',)[1]
+    ?.split('</integer>',)[0]
+    ?? '';
+}
+
+/**
+ Reads one launch agent plist written into the stand-in Mac home.
+ */
+async function readAgentPlist({
+  alias,
+  label,
+  state,
+}: {
+  readonly alias: string;
+  readonly state: string;
+  readonly label: string;
+},): Promise<string> {
+  return await readFile(
+    join(
+      state,
+      alias,
+      'home',
+      'Library',
+      'LaunchAgents',
+      `${label}.plist`,
+    ),
+    'utf8',
   );
 }
 
@@ -419,17 +476,221 @@ await describe({
       },
     },),
     it({
-      name: 'writes delete-after agents that name utmctl itself and no wrapper',
+      name: 'writes delete-after agents that name utmctl itself, no wrapper, and no Year key',
       fn: async () => {
         const plist = utmAgentPlist({
           args: ['stop', 'UUID-1',],
-          at: new Date(2_026, 11, 25, 21, 30,),
+          calendar: {
+            Day: 26,
+            Hour: 21,
+            Minute: 30,
+            Month: 12,
+          },
           label: 'com.mvm.utm.stop.UUID-1',
         },);
         expect(plist,).toContain('<string>/opt/homebrew/bin/utmctl</string>',);
         expect(plist,).toContain('<string>stop</string>',);
         expect(plist,).toContain('<key>StartCalendarInterval</key>',);
+        expect(plist,).toContain('<key>Month</key>',);
+        expect(plist,).toContain('<key>Day</key>',);
+        expect(plist,).toContain('<key>Hour</key>',);
+        expect(plist,).toContain('<key>Minute</key>',);
+        expect(plist,).not.toContain('<key>Year</key>',);
         expect(plist,).not.toContain('sh',);
+      },
+    },),
+    it({
+      name: 'rounds a create in the last second of a minute up to the next whole minute and deletes a whole minute later',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Instant 2026-01-01 12:00:59 UTC, the last second of a minute.
+           */
+          const madeAtSeconds = 1_767_268_859;
+          await writeMacDate({
+            epochSeconds: madeAtSeconds,
+            state: world.state,
+          },);
+          /**
+           Whole-minute times and notice of the scheduled agents.
+           */
+          const ending = await scheduleUtmDeleteAfter({
+            alias: world.alias,
+            deleteAfter: '1m',
+            uuid: 'UUID-DELAY',
+          },);
+          expect(ending.stopAt.getTime(),).toBeGreaterThanOrEqual((madeAtSeconds + 60) * 1_000,);
+          expect(ending.stopAt.getTime() % 60_000,).toBe(0,);
+          expect(ending.deleteAt.getTime() - ending.stopAt.getTime(),).toBe(60_000,);
+          expect(ending.notice,).toContain(ending.stopAt.toISOString(),);
+          expect(ending.notice,).toContain(ending.deleteAt.toISOString(),);
+          /**
+           Stop agent's plist.
+           */
+          const stopPlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.stop.UUID-DELAY',
+            state: world.state,
+          },);
+          /**
+           Delete agent's plist.
+           */
+          const deletePlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.delete.UUID-DELAY',
+            state: world.state,
+          },);
+          expect(stopPlist,).not.toContain('<key>Year</key>',);
+          expect(stopPlist,).toContain('<key>Hour</key>\n    <integer>12</integer>',);
+          expect(stopPlist,).toContain('<key>Minute</key>\n    <integer>2</integer>',);
+          expect(deletePlist,).toContain('<key>Minute</key>\n    <integer>3</integer>',);
+        },);
+      },
+    },),
+    it({
+      name: 'puts the stop and the delete never in one minute',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Instant 2026-01-01 12:00:30 UTC.
+           */
+          const madeAtSeconds = 1_767_268_830;
+          await writeMacDate({
+            epochSeconds: madeAtSeconds,
+            state: world.state,
+          },);
+          await scheduleUtmDeleteAfter({
+            alias: world.alias,
+            deleteAfter: '1m',
+            uuid: 'UUID-SPLIT',
+          },);
+          /**
+           Stop agent's plist.
+           */
+          const stopPlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.stop.UUID-SPLIT',
+            state: world.state,
+          },);
+          /**
+           Delete agent's plist.
+           */
+          const deletePlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.delete.UUID-SPLIT',
+            state: world.state,
+          },);
+          expect(minuteOfPlist(stopPlist,),).toBe('2',);
+          expect(minuteOfPlist(deletePlist,),).toBe('3',);
+        },);
+      },
+    },),
+    it({
+      name: 'takes the calendar fields from the Mac time zone, not this computer',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Five and a half hours ahead of UTC, as a Mac in another time zone.
+           */
+          const offsetSeconds = 19_800;
+          await writeMacDate({
+            epochSeconds: 1_767_268_830,
+            offsetSeconds,
+            state: world.state,
+          },);
+          await scheduleUtmDeleteAfter({
+            alias: world.alias,
+            deleteAfter: '1m',
+            uuid: 'UUID-ZONE',
+          },);
+          /**
+           Stop agent's plist.
+           */
+          const stopPlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.stop.UUID-ZONE',
+            state: world.state,
+          },);
+          /**
+           Delete agent's plist.
+           */
+          const deletePlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.delete.UUID-ZONE',
+            state: world.state,
+          },);
+          expect(stopPlist,).toContain('<key>Hour</key>\n    <integer>17</integer>',);
+          expect(stopPlist,).toContain('<key>Minute</key>\n    <integer>32</integer>',);
+          expect(deletePlist,).toContain('<key>Hour</key>\n    <integer>17</integer>',);
+          expect(deletePlist,).toContain('<key>Minute</key>\n    <integer>33</integer>',);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a delete-after longer than the calendar can tell apart',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeMacDate({
+            epochSeconds: 1_767_268_830,
+            state: world.state,
+          },);
+          let refused: unknown;
+          try {
+            await scheduleUtmDeleteAfter({
+              alias: world.alias,
+              deleteAfter: '400d',
+              uuid: 'UUID-LONG',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('no Year key',);
+          expect(String(refused,),).toContain('repeat every year',);
+        },);
+      },
+    },),
+    it({
+      name: 'names leftovers on every Mac the hosts file names',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeFile(
+            join(world.state, 'hosts.jsonc',),
+            JSON.stringify({
+              hosts: {
+                'mac-one': { backends: ['utm',], },
+                'mac-two': { backends: ['utm',], },
+              },
+            },),
+          );
+          await mkdir(join(world.root, 'stray-attempt',), { recursive: true, },);
+          await writeFile(join(world.root, 'notes.json',), '[]',);
+          /**
+           Leftovers of every Mac in the hosts file.
+           */
+          const left = await utmBackend.leftovers({},);
+          expect(left.map(function place(entry,) {
+            return {
+              host: entry.host,
+              name: entry.name,
+            };
+          },),).toEqual([
+            { host: 'mac-one', name: 'stray-attempt', },
+            { host: 'mac-two', name: 'stray-attempt', },
+          ],);
+          /**
+           Leftovers of the one Mac the call names.
+           */
+          const one = await utmBackend.leftovers({ host: 'mac-two', },);
+          expect(one.map(function place(entry,) {
+            return entry.host;
+          },),).toEqual(['mac-two',],);
+        },);
       },
     },),
     it({

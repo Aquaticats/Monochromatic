@@ -29,7 +29,10 @@ import {
 } from './utm-bundle.ts';
 import { ensureUtmBase, } from './utm-base.ts';
 import { makeUtmMachine, } from './utm-copy.ts';
-import { scheduleUtmDeleteAfter, } from './utm-delete-after.ts';
+import {
+  assertUtmDeleteAfterFitsCalendar,
+  scheduleUtmDeleteAfter,
+} from './utm-delete-after.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmAliasOf, } from './utm-host-lookup.ts';
 import {
@@ -63,6 +66,9 @@ const MEBIBYTES_PER_GIBIBYTE = 1_024;
  ```
  */
 export async function create(args: Parameters<Backend['create']>[0],): Promise<CreatedMachine> {
+  if (args.deleteAfter !== undefined) {
+    assertUtmDeleteAfterFitsCalendar({ deleteAfter: args.deleteAfter, },);
+  }
   /**
    Alias of the Mac this create works on.
    */
@@ -155,7 +161,10 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
     },
   },);
   if (args.deleteAfter !== undefined) {
-    await scheduleUtmDeleteAfter({
+    /**
+     Whole-minute stop and delete instants scheduled on the Mac.
+     */
+    const ending = await scheduleUtmDeleteAfter({
       alias,
       deleteAfter: args.deleteAfter,
       uuid,
@@ -167,7 +176,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
       tag: create.name,
       l,
     },);
-    rl.info(`scheduled a launch agent of the signed-in user to stop ${uuid} and another to delete it after ${args.deleteAfter}`,);
+    rl.info(ending.notice,);
   }
   return made.created;
 }

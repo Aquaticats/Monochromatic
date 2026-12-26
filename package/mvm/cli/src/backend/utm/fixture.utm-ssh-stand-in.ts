@@ -170,6 +170,36 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
     '#!/bin/sh\nexit 0\n',
     { mode: 0o755, },
   );
+  // date answers the Mac clock and the Mac time zone from state/date.json.
+  await writeFile(
+    join(
+      bin,
+      'date',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const state = process.env.MVM_FAKE_SSH_STATE
+let world = {}
+try { world = JSON.parse(fs.readFileSync(path.join(state, 'date.json'), 'utf8')) } catch {}
+const args = process.argv.slice(2)
+if (args[0] === '+%s') {
+  const seconds = world.epochSeconds ?? Math.floor(Date.now() / 1000)
+  process.stdout.write(String(seconds) + '\\n')
+  process.exit(0)
+}
+if (args[0] === '-r') {
+  const epoch = Number(args[1])
+  const offset = world.offsetSeconds ?? 0
+  const at = new Date((epoch + offset) * 1000)
+  const pad = (n) => String(n).padStart(2, '0')
+  process.stdout.write(pad(at.getUTCMonth() + 1) + ' ' + pad(at.getUTCDate()) + ' ' + pad(at.getUTCHours()) + ' ' + pad(at.getUTCMinutes()) + '\\n')
+  process.exit(0)
+}
+process.exit(1)
+`,
+    { mode: 0o755, },
+  );
   // launchctl logs each invocation and exits 0.
   await writeFile(
     join(

@@ -23,46 +23,37 @@ import {
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
 import { endUtmMachine, } from './utm-end.ts';
-import { utmAliasOf, } from './utm-host-lookup.ts';
 import { utmList, } from './utm-list.ts';
 import { askUtmMachineStates, } from './utm-states.ts';
 
 //region Leftovers
 
 /**
- Names what lies in mvm's own folder on the Mac without a note, leaving out the
+ Names what lies in mvm's own folder on one Mac without a note, leaving out the
  base and bookkeeping files, and removes nothing.
 
- @param args - optional host alias
+ @param entry - host entry of this Mac
 
- @returns leftovers on the Mac
-
- @example
- ```ts
- const left = await leftovers({ host: 'm1' });
- ```
+ @returns leftovers on this Mac
  */
-export async function leftovers(args?: { readonly host?: string; },): Promise<readonly Leftover[]> {
+async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]> {
   /**
-   Alias of the Mac.
+   Alias of this Mac.
    */
-  const alias = await utmAliasOf((args?.host === undefined ? {} : { host: args.host, }),);
+  const { alias, } = entry;
   /**
    Leftovers the shared host scan names.
    */
   const shared = await hostLeftoversOnHost({
     backend: 'utm',
-    entry: {
-      alias,
-      backends: ['utm',],
-    },
+    entry,
   },);
   /**
    Folder name mvm's base lives under, which is not a machine.
    */
   const baseFolderName = 'base';
-  if (!shared.some(function isBase(entry,) {
-    return entry.name === baseFolderName;
+  if (!shared.some(function isBase(left,) {
+    return left.name === baseFolderName;
   },))
     return shared;
   /**
@@ -74,7 +65,7 @@ export async function leftovers(args?: { readonly host?: string; },): Promise<re
     path: utmBaseFolder(),
   },);
   /**
-   Notes standing on the Mac.
+   Notes standing on this Mac.
    */
   const notes = await readHostNotes({
     alias,
@@ -106,6 +97,33 @@ export async function leftovers(args?: { readonly host?: string; },): Promise<re
         name,
       };
     },);
+}
+
+/**
+ Names what lies in mvm's own folder on every Mac the hosts file names without
+ a note, leaving out the base and bookkeeping files, and removes nothing.
+
+ @param args - optional host alias
+
+ @returns leftovers on the Macs that answered
+
+ @example
+ ```ts
+ const left = await leftovers({ host: 'm1' });
+ ```
+ */
+export async function leftovers(args?: { readonly host?: string; },): Promise<readonly Leftover[]> {
+  /**
+   Leftovers of the Macs that answered, in the hosts file's order.
+   */
+  const { values, } = await askEveryHost({
+    ask: leftoversOnOneMac,
+    backend: 'utm',
+    ...(args?.host === undefined ? {} : { host: args.host, }),
+  },);
+  return values.flatMap(function leftoversOf(hostLeft,) {
+    return hostLeft;
+  },);
 }
 
 //endregion Leftovers
