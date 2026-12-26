@@ -1576,8 +1576,7 @@ The files were checked by hand:
 
 It is installed nowhere.
 The Flatpak file was not tried again:
-its packaging,
-the release workflow and the locked tools are those of the first alpha.
+its packaging and the release workflow are those of the first alpha.
 
 [platforms-021a2]: https://github.com/Aquaticats/Monochromatic/actions/runs/52002992157
 [release-021a2]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.2
