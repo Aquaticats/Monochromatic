@@ -2219,6 +2219,22 @@ impl Fixture {
         }
     }
 
+    /// Wait until `met` answers true without running the root handler.
+    /// Why:
+    ///  A control that wants an unmounted clone to stay unmounted while a try notes it
+    ///  must not run a root-handler pass that mounts it again.
+    fn wait_without_serving_the_handler(
+        &self,
+        what: &str,
+        met: &dyn Fn() -> bool,
+    ) {
+        let started: Instant = Instant::now();
+        while !met() {
+            assert!(started.elapsed() < WAIT, "{what} did not happen");
+            std::thread::sleep(POLL);
+        }
+    }
+
     /// What the record of the service's try says about one slot's add.
     fn the_try_of(
         &self,
