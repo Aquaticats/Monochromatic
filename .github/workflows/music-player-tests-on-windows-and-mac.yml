@@ -1,0 +1,86 @@
+name: music-player-tests-on-windows-and-mac
+
+# Runs the desktop player's Windows x64 (MSVC) and macOS tests for a branch on Namespace machines, without a release
+# build or package. Both jobs call ./.github/actions/music-player-desktop with tests_only, so the tests and their
+# setup have one home, the same composite action the release calls. The Windows path inside that action is the same
+# ./.github/actions/music-player-windows-tests the release runs.
+#
+# Start it by hand for any branch:
+#   gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
+# Another workflow can call it with workflow_call. It reads contents only and uses no secret.
+#
+# - Windows job: nscloud-windows-2022-amd64-16x32 (measurement comment in the job).
+# - macOS job: nscloud-macos-sequoia-arm64-6x14, the machine of the release's Mac (D186).
+# - Caches name the machine kind (runner label) in the key, as the release's Mac cache does, so an entry built on one
+#   kind of machine never reaches another. Branch runs restore and save none; only main saves (doc/decision/ci-caching.md).
+# - Each job starts the same tests the release runs: Windows tests through music-player-windows-tests, macOS through
+#   music-player-desktop's macOS steps. No test step is copied into this file.
+# - A new run for the same branch ends the older one.
+# - Temporary during the branch trial: the push trigger below, removed before the branch finishes.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches:
+      - ci/music-player-its-windows-and-mac-tests-run-for-a-branch-on-namespace
+
+permissions:
+  contents: read
+
+env:
+  SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+  MACOSX_DEPLOYMENT_TARGET: '11.0'
+
+concurrency:
+  group: music-player-tests-on-windows-and-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    name: Desktop Windows tests (nscloud-windows-2022-amd64-16x32)
+    runs-on: nscloud-windows-2022-amd64-16x32
+    timeout-minutes: 45
+    steps:
+      - name: Let Git write long paths (Windows)
+        run: git config --global core.longpaths true
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run the Windows tests
+        uses: ./.github/actions/music-player-desktop
+        with:
+          platform: '{"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"nscloud-windows-2022-amd64-16x32","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}'
+          dry_run: 'true'
+          save_cache: 'true'
+          alpha: 'false'
+          tests_only: 'true'
+        env:
+          ARCH: x64
+          OS: windows
+          TARGET: x86_64-pc-windows-msvc
+
+  macos-arm64:
+    name: Desktop macOS tests (nscloud-macos-sequoia-arm64-6x14)
+    runs-on: nscloud-macos-sequoia-arm64-6x14
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run the macOS tests
+        uses: ./.github/actions/music-player-desktop
+        with:
+          platform: '{"os":"macos","arch":"arm64","target":"aarch64-apple-darwin","runner":"nscloud-macos-sequoia-arm64-6x14"}'
+          dry_run: 'true'
+          save_cache: 'true'
+          alpha: 'false'
+          tests_only: 'true'
+        env:
+          ARCH: arm64
+          OS: macos
+          TARGET: aarch64-apple-darwin
