@@ -552,7 +552,11 @@ fn a_try_that_was_asked_gives_way_after_it_takes_the_claim() {
         a_repository_beside_an_add_that_cannot_finish("try-asked-after-claim");
     let home: PathBuf = home_folder(common.as_path());
     let record: BindingRecord = read_binding(home.as_path(), "topic").expect("the record reads");
-    std::fs::write(home.join("topic.give-way").as_path(), b"asked\n").expect("the word writes");
+    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(
+        home.as_path(),
+        "topic",
+    )
+    .expect("the word writes");
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::watch_for_the_word(
         Some((home.as_path(), "topic")),
     );
