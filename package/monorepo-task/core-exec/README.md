@@ -1444,9 +1444,9 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   without the cache.
   Otherwise it bind-mounts `.cargo/registry`,
   `.cargo/git`,
-  `.cargo/build`,
-  `.cargo/file-times` and `.local/share/pnpm` from `/cache` into
+  `.cargo/build` and `.local/share/pnpm` from `/cache` into
   the runner's home folder,
+  binds the file `/cache/.cargo/file-times.json` onto `<home>/.cargo/file-times.json`,
   and binds the checkout folder `package/ide/app/target` from `/cache/workspace/package/ide/app/target`
   because the IDE's test and window tasks override `CARGO_BUILD_BUILD_DIR` there.
   It writes `$RUNNER_WORKSPACE/.cargo/config.toml` with
@@ -1473,7 +1473,8 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   gives a job without `XDG_RUNTIME_DIR` the folder `/run/user/<uid>` and appends the variable to `GITHUB_ENV`,
   and installs `ninja-build` and `strace`.
 
-The file-time list at `<home>/.cargo/file-times/files.json`
+The file-time list at `<home>/.cargo/file-times.json`,
+beside the Cargo build folder,
 records for every tracked checkout file its path,
 the Git content id from `git ls-files --stage -z`,
 and the time that content was first seen on the volume.
@@ -3520,7 +3521,7 @@ On such a machine `.github/actions/namespace-machine-setup` binds the folders th
 Cargo's registry and Git folders,
 pnpm's store,
 the build folder of the locked toolchain,
-the file-time list and the IDE target folder.
+the file-time list file and the IDE target folder.
 The list gives unchanged tracked files and an unchanged watched system library folder a time older than the cached build,
 and gives changed content the present time,
 while Cargo's configuration selects content fingerprints for crate sources.

@@ -30,7 +30,7 @@ import {
   WORKSPACE_CACHE_FOLDERS,
 } from './namespace-machine-setup-cache-folders.ts';
 import { syncCheckoutFileTimes, } from './namespace-machine-setup-checkout-file-times.ts';
-import { FILE_TIMES_FOLDER, } from './namespace-machine-setup-file-times-list.ts';
+import { FILE_TIMES_FILE_PATH, } from './namespace-machine-setup-file-times-list.ts';
 import {
   LOCK_PATH,
   RUST_TOOLCHAIN_KEYS,
@@ -50,7 +50,6 @@ const CACHE_FOLDERS: readonly string[] = [
   '.cargo/registry',
   '.cargo/git',
   '.cargo/build',
-  FILE_TIMES_FOLDER,
   '.local/share/pnpm',
 ];
 
@@ -237,6 +236,71 @@ async function bindCacheFolders({
       cwd,
     },);
   },),);
+  /**
+   File below `/cache` beside the Cargo build folder that holds the content-time list.
+   */
+  const cacheFile = join(
+    CACHE_ROOT,
+    FILE_TIMES_FILE_PATH,
+  );
+  /**
+   Its path below the runner's home folder, which the list's programs read and write.
+   */
+  const homeFile = join(
+    home,
+    FILE_TIMES_FILE_PATH,
+  );
+  await mkdir(
+    join(
+      home,
+      '.cargo',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    homeFile,
+    '',
+    { flag: 'a', },
+  );
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'mkdir',
+      '--parents',
+      join(
+        CACHE_ROOT,
+        '.cargo',
+      ),
+    ],
+    cwd,
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'touch',
+      cacheFile,
+    ],
+    cwd,
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'chown',
+      owner,
+      cacheFile,
+    ],
+    cwd,
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'mount',
+      '--bind',
+      cacheFile,
+      homeFile,
+    ],
+    cwd,
+  },);
   await Promise.all(WORKSPACE_CACHE_FOLDERS.map(async function bindWorkspaceOne(folder: string,) {
     /**
      Folder below `/cache` kept between jobs.

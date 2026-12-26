@@ -2,15 +2,16 @@ name: Namespace machine setup
 description: >
   Gives a job on a Namespace machine what a GitHub machine has and what the Namespace cache volume keeps, and does
   nothing on any other machine. On a runner whose name starts with `nsc-` it binds the cache folders below `/cache`
-  into the runner's home folder (`~/.cargo/registry`, `~/.cargo/git`, `~/.cargo/build`, `~/.cargo/file-times` and
-  `~/.local/share/pnpm`), binds the checkout folder `package/ide/app/target` from `/cache/workspace`, writes
+  into the runner's home folder (`~/.cargo/registry`, `~/.cargo/git`, `~/.cargo/build` and `~/.local/share/pnpm`),
+  binds `/cache/.cargo/file-times.json` onto `~/.cargo/file-times.json`, binds the checkout folder
+  `package/ide/app/target` from `/cache/workspace`, writes
   `$RUNNER_WORKSPACE/.cargo/config.toml` so every Pants task's Cargo builds in `~/.cargo/build/{workspace-path-hash}`
   with `[build] fingerprint = "content"` and checksum freshness, keeps only the build cache of the Rust toolchain
   `chromapm.lock.json` records, gives the job an `XDG_RUNTIME_DIR`, installs the Ubuntu packages a GitHub machine has
   that the Namespace image lacks (`ninja-build` and `strace`, and with `containers` `podman`, `crun`, `fuse-overlayfs`,
   `uidmap` and `passt`), and with `containers` makes `/dev/net/tun` ready and names the
   `namespace-features:container.privileged=true` label a machine without it lacks. A missing or almost full `/cache`
-  volume is one line and never a failure. The cache keeps a list in `~/.cargo/file-times/files.json` mapping each
+  volume is one line and never a failure. The cache keeps a list in `~/.cargo/file-times.json` mapping each
   tracked file's path and Git content id to the time that content was first seen, and gives unchanged files their
   listed time and changed files the present time, so Cargo rebuilds only crates whose sources changed; a build
   script's `rerun-if-changed` paths use mtime, and the list plus a post-package-install sync of the watched system

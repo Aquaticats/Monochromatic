@@ -100,6 +100,7 @@ const PRIVILEGED_COMMANDS = [
   'mkdir',
   'chown',
   'mount',
+  'touch',
   'install',
   'apt-get',
   TEST_PROGRAM,
@@ -407,8 +408,7 @@ function fileTimesPathOf(fixture: StepFixture,): string {
   return join(
     fixture.root,
     '.cargo',
-    'file-times',
-    'files.json',
+    'file-times.json',
   );
 }
 
@@ -546,7 +546,6 @@ await describe({
           '.cargo/registry',
           '.cargo/git',
           '.cargo/build',
-          '.cargo/file-times',
           '.local/share/pnpm',
         ]) {
           expect(hasCall({
@@ -629,6 +628,25 @@ await describe({
             ],
           },),).toBe(true,);
         }
+        expect(hasCall({
+          calls,
+          program: 'touch',
+          args: [join('/cache', '.cargo', 'file-times.json',),],
+        },),).toBe(true,);
+        expect(hasCall({
+          calls,
+          program: 'chown',
+          args: [owner, join('/cache', '.cargo', 'file-times.json',),],
+        },),).toBe(true,);
+        expect(hasCall({
+          calls,
+          program: 'mount',
+          args: [
+            '--bind',
+            join('/cache', '.cargo', 'file-times.json',),
+            join(fixture.root, '.cargo', 'file-times.json',),
+          ],
+        },),).toBe(true,);
         expect(hasCall({
           calls,
           program: 'apt-get',

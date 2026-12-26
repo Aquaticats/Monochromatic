@@ -224,8 +224,7 @@ function fileTimesPathIn(fixture: Awaited<ReturnType<typeof createStepFixture>>,
   return join(
     fixture.root,
     '.cargo',
-    'file-times',
-    'files.json',
+    'file-times.json',
   );
 }
 

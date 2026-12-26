@@ -11,7 +11,6 @@
 import {
   mkdir,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -19,15 +18,10 @@ import { join, } from 'node:path';
 //region Where the list lives and what it holds
 
 /**
- Folder below the runner's home folder, beside the Cargo build folder, whose bind mount keeps the list on the cache
+ File path below the runner's home folder, beside the Cargo build folder, whose bind mount keeps the list on the cache
  volume.
  */
-export const FILE_TIMES_FOLDER = '.cargo/file-times';
-
-/**
- File inside {@link FILE_TIMES_FOLDER} that holds the list.
- */
-const FILE_TIMES_FILE = 'files.json';
+export const FILE_TIMES_FILE_PATH = '.cargo/file-times.json';
 
 /**
  One content and the time it was first seen beside the cache's builds.
@@ -66,14 +60,13 @@ export type FileTimesState = {
 
  @example
  ```ts
- fileTimesPathOf('/home/runner'); // '/home/runner/.cargo/file-times/files.json'
+ fileTimesPathOf('/home/runner'); // '/home/runner/.cargo/file-times.json'
  ```
  */
 export function fileTimesPathOf(home: string,): string {
   return join(
     home,
-    FILE_TIMES_FOLDER,
-    FILE_TIMES_FILE,
+    FILE_TIMES_FILE_PATH,
   );
 }
 
@@ -282,11 +275,11 @@ export async function writeFileTimes({
   readonly entries: ReadonlyMap<string, FileTimeEntry>;
 },): Promise<void> {
   /**
-   Folder holding the list on the cache volume.
+   Cargo home folder holding the list on the cache volume.
    */
   const folder = join(
     home,
-    FILE_TIMES_FOLDER,
+    '.cargo',
   );
   await mkdir(
     folder,
@@ -311,7 +304,7 @@ export async function writeFileTimes({
 }
 
 /**
- Removes the list, as the cache does whenever it clears the build folder.
+ Empties the list, as the cache does whenever it clears the build folder.
 
  @param home - The runner's home folder
 
@@ -321,9 +314,17 @@ export async function writeFileTimes({
  ```
  */
 export async function clearFileTimes({ home, }: { readonly home: string; },): Promise<void> {
-  await rm(
+  await mkdir(
+    join(
+      home,
+      '.cargo',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
     fileTimesPathOf(home,),
-    { force: true, },
+    '',
+    'utf8',
   );
 }
 
