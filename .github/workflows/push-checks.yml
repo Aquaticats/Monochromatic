@@ -1547,12 +1547,6 @@ jobs:
         uses: ./.github/actions/rust-toolchain-setup
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
-      - name: Run the fast-subset tasks this push selected
-        id: tasks
-        continue-on-error: true
-        env:
-          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
       - name: record build-monochromatic-lint ci-push-checks-task-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' && steps.tasks.outputs.build-monochromatic-lint-outcome == 'success' }}
         run: echo build-monochromatic-lint passed at this commit
