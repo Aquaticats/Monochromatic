@@ -1700,7 +1700,7 @@ impl Fixture {
             .expect("the give-way word is written");
         let mut destroyed: Output = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
         for _try_number in 0..200 {
-            if destroyed.status.success() {
+            if destroyed.status.success() || !self.dataset_stands(clone.as_str()) {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
