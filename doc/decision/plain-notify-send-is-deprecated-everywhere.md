@@ -317,8 +317,12 @@ with stand-ins for `cryptsetup`,
   or the drive is mounted already:
   no notice,
   and the unit is active.
-- The mount fails while Node,
-  the checkout or the desktop is missing:
+- The mount fails and the desktop listens nine seconds later:
+  the unit's later try is shown.
+  At login that is the likely case:
+  on 2026-12-25 the drive was mounted 30.2 s after the boot and Plasma was up at 31.7 s.
+- The mount fails while Node or the checkout is missing,
+  or no desktop listens within about a minute:
   the failure and "the desktop could not be told" stand in the journal,
   and the unit ends with 1.
 

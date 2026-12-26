@@ -25,8 +25,10 @@ The notice is posted as the owner's account
 by [`package/desktop-notification/core`](../../desktop-notification/core/README.md#from-a-shell-script-or-a-system-unit),
 so it needs `/usr/bin/node` and the built checkout in `/home/user/Monochromatic`.
 Without either,
-or when no desktop listens yet,
 the failure stands in the journal alone.
+When no desktop listens yet,
+which is likely at login,
+the unit tries again for about a minute and then leaves it at the journal.
 The unit ends the same way in every case.
 
 ## Install a change
