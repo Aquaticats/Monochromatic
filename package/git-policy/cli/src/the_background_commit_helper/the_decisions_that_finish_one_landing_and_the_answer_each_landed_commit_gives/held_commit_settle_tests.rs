@@ -950,7 +950,7 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
             "held-before-the-branch-write",
             std::rc::Rc::new(move || {
                 let _ = go_sender.send(());
-                let _ = let_go.recv_timeout(Wait::from_secs(20));
+                let _ = let_go.send(());
                 let _ = done.recv_timeout(Wait::from_secs(20));
             }),
         );
