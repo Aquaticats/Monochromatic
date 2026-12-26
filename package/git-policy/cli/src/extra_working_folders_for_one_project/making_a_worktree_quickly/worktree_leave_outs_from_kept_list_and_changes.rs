@@ -408,11 +408,7 @@ pub fn leave_outs_from_kept_list_and_changes(
         if !valid_relative(entry.relative.as_slice()) {
             return LeaveOutAnswer::Walk(String::from("the kept list holds an invalid path"));
         }
-        match tree.contains_folder(entry.relative.as_slice()) {
-            Ok(true) => present_entries.push(entry),
-            Ok(false) => continue,
-            Err(reason) => return LeaveOutAnswer::Walk(reason),
-        }
+        present_entries.push(entry);
     }
     for entry in present_entries.iter().copied() {
         let kept: LeftOutFolder = LeftOutFolder {
