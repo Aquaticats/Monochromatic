@@ -70,6 +70,9 @@ await runStep(async function freeRunnerDiskSpace(): Promise<void> {
     _folder,
     at,
   ): boolean {
+    /**
+     What looking this folder up left.
+     */
     const outcome = presence[at];
     return (outcome !== undefined) && (outcome.status === 'fulfilled');
   },);
