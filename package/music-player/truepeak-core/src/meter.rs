@@ -1,126 +1,77 @@
-//! The shared Catmull-Rom true-peak meter.
+//! The shared ITU-R BS.1770-5 Annex 2 true-peak meter.
 //!
 //! This is the one measurement unit that makes full-scan peaks and window-probe peaks comparable:
 //!  both feed the SAME meter.
 //!  It reads decoded interleaved `f32` PCM,
-//! keeps a four-sample sliding window per channel,
-//!  and once a channel has four real samples it samples the reconstructed curve at one quarter,
-//!  one half,
-//!  and three quarters between the two middle samples,
+//!  keeps the last twelve real samples of each channel,
+//!  and once a channel has twelve real samples it evaluates the four phases of the
+//!  I.T.U.-R BS.1770-5 Annex 2 48-tap polyphase interpolation filter between samples,
 //!  tracking the largest magnitude.
 //!  The gain math that turns the measured peak into a normalization gain lives in `gain.rs`.
 
 /// What:
-///      `const HALF: f32 = 1.0 / 2.0;`.
-///  The fraction one-half.
-///  Composed from the always-allowed `-2..=2` range rather than written as a bare `0.5` literal.
-///  `f32` (sibling `f64`) to match the PCM sample type.
+///      `const TAPS: usize = 12;`.
+///  Number of consecutive samples one phase's finite impulse response uses.
+///  `usize` (siblings `u32`/`u64`) because it sizes and indexes arrays.
 /// Why:
-///       Used as the Catmull-Rom 1/2 scale factor and to build the sample offsets below;
-///  the repo bans bare fractional literals,
-///  so it is composed.
+///      The Annex 2 4-phase 48-tap filter has twelve taps per phase.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const HALF = 1 / 2;
+/// const TAPS = 12;
 /// ```
-const HALF: f32 = 1.0 / 2.0;
+const TAPS: usize = 12;
 
 /// What:
-///      `const QUARTER: f32 = HALF / 2.0;`.
-///  One-quarter (0.25),
-///  built from HALF.
-///           `f32` (sibling `f64`) to match the sample type.
+///      `const PHASES: usize = 4;`.
+///  Number of interpolation positions the filter evaluates between two stored samples.
+///  `usize` (siblings `u32`/`u64`) because it sizes arrays and indexes loops.
 /// Why:
-///       The first of three interior sample positions between two samples.
+///      The Annex 2 filter is a four-times oversampling polyphase filter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const QUARTER = HALF / 2;
+/// const PHASES = 4;
 /// ```
-const QUARTER: f32 = HALF / 2.0;
+const PHASES: usize = 4;
 
 /// What:
-///      `const THREE_QUARTERS: f32 = HALF + QUARTER;`.
-///  Three-quarters (0.75).
-///           `f32` (sibling `f64`) to match the sample type.
+///      `const COEFFICIENTS: [[f32; PHASES]; TAPS]`.
+///  The Annex 2 48-tap interpolation filter,
+///  arranged tap-major so the four phase coefficients for one past sample sit together.
+///  Written in the shortest decimal that parses to each exact `f32` value from the table.
 /// Why:
-///       The third interior sample position.
+///      Row `tap` holds `h[PHASES * tap + phase]` of the recommendation's 48 kHz,
+///  four-phase,
+///  finite-impulse-response interpolation table (Annex 2,
+///      section 3),
+///  which is the smallest published filter that keeps a clipped master's overshoot.
+///  Tap-major layout lets the compiler load one coefficient row as a vector next to one sample.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THREE_QUARTERS = HALF + QUARTER;
+/// const COEFFICIENTS: number[][] = [ /* 12 rows of 4 phase coefficients */ ];
 /// ```
-const THREE_QUARTERS: f32 = HALF + QUARTER;
-
-/// What:
-///      `const WINDOW: usize = 4;`.
-///  Number of consecutive samples the cubic interpolation needs (two on each side of the interval it fills).
-///  `usize`
-///           (siblings `u32`/`u64`) because it sizes and indexes arrays.
-/// Why:
-///       Catmull-Rom evaluates the curve between the 2nd and 3rd of four points.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const WINDOW = 4;
-/// ```
-const WINDOW: usize = 4;
-
-/// What:
-///      `fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32`.
-///           Evaluate the Catmull-Rom cubic through four equally-spaced points at
-///           position `t` (0.0..=1.0) on the segment BETWEEN `p1` and `p2`.
-///  Positional params match the surrounding Rust style (Rust has no object params).
-/// Why:
-///       Estimates the waveform between two samples,
-///  where inter-sample peaks live.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number { ... }
-/// ```
-fn catmull_rom(
-    p0: f32,
-    p1: f32,
-    p2: f32,
-    p3: f32,
-    t: f32,
-) -> f32 {
-    // What:     `let t2 = t * t;` and `let t3 = t2 * t;`. The square and cube of `t`.
-    //           Plain float multiplies (TS-identical).
-    // Why:      The cubic polynomial below uses t, t^2, t^3.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const t2 = t * t;
-    // const t3 = t2 * t;
-    // ```
-    let t2 = t * t;
-    let t3 = t2 * t;
-    // What:     The Catmull-Rom basis evaluated for these four points. The literal
-    //           coefficients (2, 3, 4, 5) are the standard spline matrix entries;
-    //           `HALF` is the 1/2 normalization. No trailing `;`, so this multi-line
-    //           expression is the tail -> return value.
-    // Why:      Standard closed form (Catmull & Rom, 1974); reproduces p1 at t=0 and p2
-    //           at t=1 with a smooth curve through the neighbours p0/p3.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return 0.5 * (2*p1 + (p2-p0)*t + (2*p0-5*p1+4*p2-p3)*t2 + (3*p1-3*p2+p3-p0)*t3);
-    // ```
-    return HALF
-        * (2.0 * p1
-            + (p2 - p0) * t
-            + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-            + (3.0 * p1 - 3.0 * p2 + p3 - p0) * t3);
-}
+const COEFFICIENTS: [[f32; PHASES]; TAPS] = [
+    [0.0017089844, -0.029174805, -0.018920898, -0.008300781],
+    [0.010986328, 0.029296875, 0.033081055, 0.014892578],
+    [-0.01965332, -0.051757812, -0.05822754, -0.026611328],
+    [0.033203125, 0.08911133, 0.1015625, 0.047607422],
+    [-0.059448242, -0.1665039, -0.20031738, -0.10229492],
+    [0.1373291, 0.4650879, 0.77978516, 0.97216797],
+    [0.97216797, 0.77978516, 0.4650879, 0.1373291],
+    [-0.10229492, -0.20031738, -0.1665039, -0.059448242],
+    [0.047607422, 0.1015625, 0.08911133, 0.033203125],
+    [-0.026611328, -0.05822754, -0.051757812, -0.01965332],
+    [0.014892578, 0.033081055, 0.029296875, 0.010986328],
+    [-0.008300781, -0.018920898, -0.029174805, 0.0017089844],
+];
 
 /// What:
 ///      `pub struct TruePeakMeter { ... }`.
 ///  Running state for the streaming peak scan:
 ///  how many channels,
-///  a 4-sample sliding window PER channel,
+///  a twelve-sample sliding window PER channel,
 ///  how many real samples each channel has seen,
 ///  the next sample's channel index
 ///           (so chunk boundaries that fall mid-frame still route correctly),
@@ -128,11 +79,11 @@ fn catmull_rom(
 ///  `pub` so the shared service and tests can feed it directly.
 /// Why:
 ///       Lets a caller scan a track chunk by chunk without holding the whole track in memory (constant memory:
-///  a few floats per channel).
+///  twelve floats per channel).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class TruePeakMeter { channels: number; win: number[][]; filled: number[]; cursor: number; peak: number; }
+/// class TruePeakMeter { channels: number; history: number[][]; filled: number[]; cursor: number; peak: number; }
 /// ```
 pub struct TruePeakMeter {
     /// What:
@@ -149,27 +100,29 @@ pub struct TruePeakMeter {
     /// ```
     channels: usize,
     /// What:
-    ///      `win: Vec<[f32; WINDOW]>`.
-    ///  One fixed-size array of the last 4 samples per channel.
-    ///  `[f32; 4]` is a fixed-length array (sibling `Vec<f32>`,
+    ///      `history: Vec<[f32; TAPS]>`.
+    ///  One fixed-size array of the last twelve samples per channel,
+    ///  newest at index zero.
+    ///  `[f32; TAPS]` is a fixed-length array (sibling `Vec<f32>`,
     ///           a growable one);
-    ///  fixed because the window never changes size.
+    ///  fixed because the filter never changes size.
     /// Why:
-    ///       Cubic interpolation needs the latest four samples of a channel.
+    ///       The polyphase filter needs the newest twelve real samples of a channel.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// win: number[][]; // each inner array length 4
+    /// history: number[][]; // each inner array length 12, newest first
     /// ```
-    win: Vec<[f32; WINDOW]>,
+    history: Vec<[f32; TAPS]>,
     /// What:
     ///      `filled: Vec<usize>`.
     ///  Per channel,
     ///  how many real samples have arrived
-    ///           (capped at WINDOW).
+    ///           (capped at TAPS).
     ///  `usize` counts.
     /// Why:
-    ///       Only interpolate once a channel's window holds four real samples.
+    ///       Only interpolate once a channel's window holds twelve real samples,
+    ///  so a window starting mid-signal does not ring against synthetic zeros.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -234,19 +187,19 @@ impl TruePeakMeter {
     /// constructor(channels: number) { ... }
     /// ```
     pub fn new(channels: usize) -> TruePeakMeter {
-        // What:     `TruePeakMeter { ... }`. Struct literal. `vec![[0.0; WINDOW];
-        //           channels]` builds `channels` copies of a zeroed 4-array;
+        // What:     `TruePeakMeter { ... }`. Struct literal. `vec![[0.0; TAPS];
+        //           channels]` builds `channels` copies of a zeroed 12-array;
         //           `vec![0; channels]` builds `channels` zero counts. Tail -> return.
         // Why:      One window and one counter per channel, peak and cursor start at 0.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { channels, win: Array.from({length: channels}, () => [0,0,0,0]),
+        // return { channels, history: Array.from({length: channels}, () => new Array(12).fill(0)),
         //          filled: new Array(channels).fill(0), cursor: 0, peak: 0 };
         // ```
         return TruePeakMeter {
             channels,
-            win: vec![[0.0; WINDOW]; channels],
+            history: vec![[0.0; TAPS]; channels],
             filled: vec![0; channels],
             cursor: 0,
             peak: 0.0,
@@ -403,7 +356,7 @@ impl TruePeakMeter {
     ///      `fn push(&mut self, channel: usize, sample: f32)`.
     ///  Slide one sample into a channel's window,
     ///  update the raw peak,
-    ///  and (once the window is full) sample the interpolated curve between the two middle points.
+    ///  and (once the window is full) evaluate the four filter phases.
     /// Why:
     ///       The core inter-sample peak step.
     ///
@@ -416,44 +369,62 @@ impl TruePeakMeter {
         channel: usize,
         sample: f32,
     ) {
-        // What:     `let window = self.win[channel];`. COPY the 4-array out (arrays of
+        // What:     `let old = self.history[channel];`. COPY the 12-array out (arrays of
         //           `Copy` types are `Copy`), so we can read it without holding a
         //           borrow of `self` while we also write `self.peak` below.
         // Why:      Avoids a borrow-checker conflict between the window and the peak.
         // Gotcha:   this is a VALUE copy of the small array, not a reference; mutating
-        //           `window` would not touch `self.win`. TS arrays alias by reference.
+        //           `old` would not touch `self.history`. TS arrays alias by reference.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const window = this.win[channel].slice(); // value copy
+        // const old = this.history[channel].slice(); // value copy
         // ```
-        let window = self.win[channel];
-        // What:     `let shifted = [window[1], window[2], window[3], sample];`. The
-        //           window with the oldest sample dropped and the new sample appended.
-        // Why:      Maintain the last four samples in order.
+        let old = self.history[channel];
+        // What:     `let shifted = ...`. The window with the oldest sample dropped and
+        //           the new sample at index zero (newest first).
+        // Why:      Maintain the last twelve samples in the order the coefficient rows use.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const shifted = [window[1], window[2], window[3], sample];
+        // const shifted = [sample, ...old.slice(0, 11)];
         // ```
-        let shifted = [window[1], window[2], window[3], sample];
-        // What:     `self.win[channel] = shifted;`. Store the advanced window.
+        let mut shifted = [0.0_f32; TAPS];
+        // What:     `shifted[0] = sample;`. The newest sample sits first.
+        // Why:      Tap zero is the newest sample in the filter sum.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // shifted[0] = sample;
+        // ```
+        shifted[0] = sample;
+        // What:     `shifted[1..].copy_from_slice(&old[..TAPS - 1]);`. Copy the previous
+        //           eleven newest samples behind the new one; `copy_from_slice` copies
+        //           a borrowed slice into a mutable slice of equal length.
+        // Why:      Preserve the filter's history without a hand-written loop.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // shifted.splice(1, 11, ...old.slice(0, 11));
+        // ```
+        shifted[1..].copy_from_slice(&old[..TAPS - 1]);
+        // What:     `self.history[channel] = shifted;`. Store the advanced window.
         // Why:      Next push for this channel builds on it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.win[channel] = shifted;
+        // this.history[channel] = shifted;
         // ```
-        self.win[channel] = shifted;
-        // What:     `self.filled[channel] = (self.filled[channel] + 1).min(WINDOW);`.
-        //           Count real samples, capping at 4. `.min(WINDOW)` clamps the count.
-        // Why:      Know when four real samples are available to interpolate.
+        self.history[channel] = shifted;
+        // What:     `self.filled[channel] = (self.filled[channel] + 1).min(TAPS);`.
+        //           Count real samples, capping at twelve. `.min(TAPS)` clamps the count.
+        // Why:      Know when twelve real samples are available to interpolate.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.filled[channel] = Math.min(this.filled[channel] + 1, WINDOW);
+        // this.filled[channel] = Math.min(this.filled[channel] + 1, 12);
         // ```
-        self.filled[channel] = (self.filled[channel] + 1).min(WINDOW);
+        self.filled[channel] = (self.filled[channel] + 1).min(TAPS);
         // What:     `let mut local_peak = sample.abs();`. Start from this sample's
         //           magnitude. `.abs()` is absolute value. `let mut` because the
         //           interior points below may raise it (mutation local to this fn).
@@ -464,46 +435,36 @@ impl TruePeakMeter {
         // let localPeak = Math.abs(sample);
         // ```
         let mut local_peak = sample.abs();
-        // What:     `if self.filled[channel] == WINDOW { ... }`. Only interpolate once
-        //           the window holds four real samples.
-        // Why:      Cubic interpolation needs all four points to be real audio, not the
-        //           initial zero padding. Adding no synthetic end padding is part of
-        //           `meter_id`.
+        // What:     `if self.filled[channel] == TAPS { ... }`. Only interpolate once
+        //           the window holds twelve real samples.
+        // Why:      The filter needs twelve real points to reconstruct between samples,
+        //           and adding no synthetic padding at a window's start is part of `meter_id`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.filled[channel] === WINDOW) { ... }
+        // if (this.filled[channel] === 12) { ... }
         // ```
-        if self.filled[channel] == WINDOW {
-            // What:     `for t in [QUARTER, HALF, THREE_QUARTERS] { ... }`. Evaluate the
-            //           curve at three interior positions between `shifted[1]` and
-            //           `shifted[2]`. Iterating an array literal BY VALUE (f32 is Copy).
-            // Why:      ~4x oversampling: catch peaks that fall between stored samples.
+        if self.filled[channel] == TAPS {
+            // What:     `let outputs = filter_phases(&shifted);`. Evaluate the four
+            //           polyphase filter outputs for this sample's window.
+            // Why:      Four interior positions between samples are the oversampling.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // for (const t of [QUARTER, HALF, THREE_QUARTERS]) { ... }
+            // const outputs = filterPhases(shifted);
             // ```
-            for t in [QUARTER, HALF, THREE_QUARTERS] {
-                // What:     `let interpolated = catmull_rom(shifted[0], shifted[1],
-                //           shifted[2], shifted[3], t).abs();`. Interpolated magnitude
-                //           at offset `t` on the middle segment.
-                // Why:      A candidate inter-sample peak.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const interpolated = Math.abs(catmullRom(shifted[0], shifted[1], shifted[2], shifted[3], t));
-                // ```
-                let interpolated =
-                    catmull_rom(shifted[0], shifted[1], shifted[2], shifted[3], t).abs();
-                // What:     `local_peak = local_peak.max(interpolated);`. Keep larger.
-                // Why:      Track the highest interior value.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // localPeak = Math.max(localPeak, interpolated);
-                // ```
-                local_peak = local_peak.max(interpolated);
+            let outputs = filter_phases(&shifted);
+            // What:     `for value in outputs { local_peak = local_peak.max(value.abs()); }`.
+            //           Iterate the four outputs by value; `value.abs()` is magnitude.
+            // Why:      The highest of the four reconstructed interior values competes
+            //           with this sample for the local peak.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const value of outputs) localPeak = Math.max(localPeak, Math.abs(value));
+            // ```
+            for value in outputs {
+                local_peak = local_peak.max(value.abs());
             }
         }
         // What:     `self.peak = self.peak.max(local_peak);`. Fold this sample's best
@@ -516,6 +477,78 @@ impl TruePeakMeter {
         // ```
         self.peak = self.peak.max(local_peak);
     }
+}
+
+/// What:
+///      `fn filter_phases(history: &[f32; TAPS]) -> [f32; PHASES]`.
+///  Evaluate the four Annex 2 polyphase filter phases over one channel's window.
+///  `&[f32; TAPS]` borrows a fixed-size window of twelve samples.
+/// Why:
+///      The convolution is written as two plain fixed-size loops over plain arrays so
+///      the compiler can vectorize the four phase accumulators with no unsafe code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function filterPhases(history: number[]): number[] {
+///   const outputs = [0, 0, 0, 0];
+///   for (let tap = 0; tap < 12; tap++) {
+///     for (let phase = 0; phase < 4; phase++) outputs[phase] += COEFFICIENTS[tap][phase] * history[tap];
+///   }
+///   return outputs;
+/// }
+/// ```
+fn filter_phases(history: &[f32; TAPS]) -> [f32; PHASES] {
+    // What:     `let mut outputs = [0.0; PHASES];`. Four zeroed float accumulators.
+    // Why:      One accumulator for each quarter-sample phase.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outputs = [0, 0, 0, 0];
+    // ```
+    let mut outputs = [0.0_f32; PHASES];
+    // What:     `for tap in 0..TAPS { ... }`. Iterate the twelve history positions.
+    // Why:      Each past sample contributes to every phase through its coefficient row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let tap = 0; tap < 12; tap++) { ... }
+    // ```
+    for tap in 0..TAPS {
+        // What:     `let past = history[tap];`. Read one stored sample by value.
+        // Why:      Reuse it across the four phase products.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const past = history[tap];
+        // ```
+        let past = history[tap];
+        // What:     `let row = COEFFICIENTS[tap];`. Copy the four coefficients for this tap.
+        // Why:      The inner loop reads one contiguous row for all phases.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const row = COEFFICIENTS[tap];
+        // ```
+        let row = COEFFICIENTS[tap];
+        // What:     `for phase in 0..PHASES { ... }`. Accumulate the four phase outputs.
+        // Why:      Fixed length four is the vector width the compiler can pair with the row.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let phase = 0; phase < 4; phase++) outputs[phase] += row[phase] * past;
+        // ```
+        for phase in 0..PHASES {
+            outputs[phase] += row[phase] * past;
+        }
+    }
+    // What:     `outputs`. The four reconstructed interior amplitudes. Tail -> return.
+    // Why:      Hand the four phase values to the caller's peak comparison.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputs;
+    // ```
+    return outputs;
 }
 
 /// What:
