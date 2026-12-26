@@ -249,6 +249,9 @@ and `package-test-kinds` is red for one without.
 
 Since 2026-12-26T07:42-05:00 every job of the push checks prints its measured times in one form,
 and the daily update renews five lists of them from the three newest nightly runs.
+On 2026-12-26 they were renewed with the same program from runs 52008228071 and 51981811494:
+65 of 236 packages had had a time,
+and one of those was listed with 14 seconds where it takes 184.
 No night has done it yet.
 
 Since 2026-12-26T07:20-05:00 a changed program of the Oxlint,
