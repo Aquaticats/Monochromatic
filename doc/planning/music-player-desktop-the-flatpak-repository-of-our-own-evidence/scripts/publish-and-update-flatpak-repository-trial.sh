@@ -187,12 +187,12 @@ grep -q 'GPGKey=' "$ROOT/served-v1.flatpakrepo"
 
 # Install from .flatpakref, signature checked by Flatpak.
 start_line=$(line_count); start_time=$(date +%s)
-run_as consumer flatpak install --user --noninteractive --no-deps "$BASE_URL/music-player.flatpakref" > "$ROOT/consumer-install-v1.out" 2>&1
+run_as consumer flatpak install --user --noninteractive --no-deps --from "$BASE_URL/music-player.flatpakref" > "$ROOT/consumer-install-v1.out" 2>&1
 figure consumer-install-v1 "$start_line" "$start_time"
 marker_of consumer | tee "$ROOT/consumer-v1.marker"
 test "$(marker_of consumer)" = 1
 start_line=$(line_count); start_time=$(date +%s)
-run_as oldclient flatpak install --user --noninteractive --no-deps "$BASE_URL/music-player.flatpakref" > "$ROOT/oldclient-install-v1.out" 2>&1
+run_as oldclient flatpak install --user --noninteractive --no-deps --from "$BASE_URL/music-player.flatpakref" > "$ROOT/oldclient-install-v1.out" 2>&1
 figure oldclient-install-v1 "$start_line" "$start_time"
 test "$(marker_of oldclient)" = 1
 
@@ -229,7 +229,7 @@ run_as consumer flatpak update --user --noninteractive --no-deps --verbose > "$R
 figure consumer-update-after-cut "$start_line" "$start_time"
 test "$(marker_of consumer)" = 2
 start_line=$(line_count); start_time=$(date +%s)
-run_as cutclient flatpak install --user --noninteractive --no-deps "$BASE_URL/music-player.flatpakref" > "$ROOT/cutclient-install.out" 2>&1
+run_as cutclient flatpak install --user --noninteractive --no-deps --from "$BASE_URL/music-player.flatpakref" > "$ROOT/cutclient-install.out" 2>&1
 figure cutclient-install-during-cut "$start_line" "$start_time"
 test "$(marker_of cutclient)" = 2
 # The next run repairs the partial upload.
