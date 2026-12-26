@@ -191,8 +191,8 @@ android {
 // that class peak, and the 1 GiB arm peaked at 6,459 MB of RSS with all processes together.
 // The serial collector stays because the timed tests (PackedTracksBuildSpeedTest, FolderNameRowsGrowthTest,
 // PackedTracksCostTest) still time short counted loops, which G1's loop strip mining slowed about twentyfold on the
-// development host. The heap tests count live bytes from the class histogram, which holds no dead room, so
-// -XX:MarkSweepDeadRatio=0 is gone.
+// development host. The heap tests count live bytes from the class histogram, which holds no dead room, so the
+// collector may leave some.
 tasks.withType<Test>().configureEach {
     maxHeapSize = "1g"
     jvmArgs("-XX:+UseSerialGC")
