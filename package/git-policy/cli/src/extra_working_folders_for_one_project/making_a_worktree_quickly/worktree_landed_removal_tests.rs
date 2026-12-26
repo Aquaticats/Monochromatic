@@ -5746,7 +5746,10 @@ fn an_older_branch_fast_forwarding_onto_a_newer_one_keeps_the_newer_worktree() {
 #[test]
 fn a_piece_landing_on_an_integration_branch_is_seen_by_a_merge_commit_and_kept_by_a_fast_forward() {
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
-    for (by_merge_commit, name) in [(true, "landed-integration-merge-commit"), (false, "landed-integration-fast-forward")] {
+    for (by_merge_commit, name) in [
+        (true, "landed-integration-merge-commit"),
+        (false, "landed-integration-fast-forward"),
+    ] {
         let root: PathBuf = fixture(name);
         let main: PathBuf = repository(root.as_path(), "main");
         commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -5788,7 +5791,13 @@ fn a_piece_landing_on_an_integration_branch_is_seen_by_a_merge_commit_and_kept_b
         if by_merge_commit {
             git(
                 integration.as_path(),
-                &["merge", "--quiet", "--no-ff", "--message=collect the piece", "feature"],
+                &[
+                    "merge",
+                    "--quiet",
+                    "--no-ff",
+                    "--message=collect the piece",
+                    "feature",
+                ],
             );
         } else {
             git(integration.as_path(), &["merge", "--quiet", "feature"]);
@@ -5865,17 +5874,41 @@ fn a_chain_of_three_branches_keeps_the_newest_worktree_when_the_middle_one_fast_
     let c_path: PathBuf = root.join("c");
     git(
         main.as_path(),
-        &["worktree", "add", "--quiet", "-b", "a", a_path.to_str().expect("a UTF-8 fixture path"), "main"],
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "a",
+            a_path.to_str().expect("a UTF-8 fixture path"),
+            "main",
+        ],
     );
     commit_file_in(a_path.as_path(), "a.txt", "a's work\n");
     git(
         main.as_path(),
-        &["worktree", "add", "--quiet", "-b", "b", b_path.to_str().expect("a UTF-8 fixture path"), "a"],
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "b",
+            b_path.to_str().expect("a UTF-8 fixture path"),
+            "a",
+        ],
     );
     commit_file_in(b_path.as_path(), "b.txt", "b's work\n");
     git(
         main.as_path(),
-        &["worktree", "add", "--quiet", "-b", "c", c_path.to_str().expect("a UTF-8 fixture path"), "b"],
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "c",
+            c_path.to_str().expect("a UTF-8 fixture path"),
+            "b",
+        ],
     );
     record(common.as_path(), c_path.as_path()).expect("the c worktree's record");
     commit_file_in(c_path.as_path(), "c.txt", "c's work\n");
