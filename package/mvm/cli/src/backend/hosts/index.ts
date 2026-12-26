@@ -74,9 +74,11 @@ export {
   hostAvailableMemoryBytes,
   parseMacVmStat,
   parseWindowsMemory,
+  splitWhitespace,
 } from './host-memory.ts';
 export {
   makerProcessPath,
+  NO_MAKER_PROCESS,
   parseMakerProcess,
   readMakerProcess,
   type MakerProcess,

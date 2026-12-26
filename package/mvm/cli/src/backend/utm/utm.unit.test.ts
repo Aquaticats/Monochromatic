@@ -22,15 +22,23 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  basePrepareCommand,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
+  makeUtmMachine,
+  NETPLAN_HARDWARE_ADDRESS_SED_ARGS,
   parseUtmList,
   readHostNotes,
+  registryHonoursDeleteAfter,
+  spawn,
   UtmNoAnswerError,
   utmAgentPlist,
   utmBackend,
+  utmBaseBuildScript,
+  utmCopyMakerScript,
   runUtmctl,
   utmDataDir,
+  UTM_QEMU_IMG_HELPER_RPATH,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -103,6 +111,7 @@ async function withWorld<T>(
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
     MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, '-e', 'process.exit(0)',],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '350',
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
@@ -161,7 +170,9 @@ async function utmctlCalls({ state, }: { readonly state: string; },): Promise<re
         return (JSON.parse(line,) as { readonly args: string[]; }).args;
       },);
   }
-  catch {
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
     return [];
   }
 }
@@ -412,13 +423,163 @@ await describe({
       fn: async () => {
         const plist = utmAgentPlist({
           args: ['stop', 'UUID-1',],
-          at: new Date(2026, 11, 25, 21, 30,),
+          at: new Date(2_026, 11, 25, 21, 30,),
           label: 'com.mvm.utm.stop.UUID-1',
         },);
         expect(plist,).toContain('<string>/opt/homebrew/bin/utmctl</string>',);
         expect(plist,).toContain('<string>stop</string>',);
         expect(plist,).toContain('<key>StartCalendarInterval</key>',);
         expect(plist,).not.toContain('sh',);
+      },
+    },),
+    it({
+      name: 'links the qemu-img helper to UTM frameworks so dlopen finds its dylibs',
+      fn: async () => {
+        /**
+         Build script the Mac runs for the base.
+         */
+        const script = utmBaseBuildScript({
+          bundle: '/Volumes/MacData/mvm/base/mvm-base.utm',
+          efiSourceSha256: 'efi-source',
+          folder: '/Volumes/MacData/mvm/base',
+          imageName: 'noble-server-cloudimg-arm64.img',
+          qemuImgSourceSha256: 'qimg-source',
+        },);
+        expect(script,).toContain(`clang -o qimg qemu-img-helper.c -Wl,-rpath,${UTM_QEMU_IMG_HELPER_RPATH}`,);
+        expect(UTM_QEMU_IMG_HELPER_RPATH,).toBe('/Applications/UTM.app/Contents/Frameworks',);
+      },
+    },),
+    it({
+      name: 'removes netplan match, macaddress and set-name lines so a copy gets its own address',
+      fn: async () => {
+        const world = await makeWorld();
+        /**
+         Netplan file as the cloud image ships it, with its hardware-address match.
+         */
+        const netplanPath = join(world.root, '50-cloud-init.yaml',);
+        await writeFile(
+          netplanPath,
+          `network:\n  version: 2\n  ethernets:\n    enp0s1:\n      dhcp4: true\n      dhcp6: false\n      match:\n        macaddress: "02:6d:76:6d:00:01"\n      set-name: enp0s1\n`,
+        );
+        await spawn({
+          args: [
+            '-i',
+            ...NETPLAN_HARDWARE_ADDRESS_SED_ARGS,
+            netplanPath,
+          ],
+          command: 'sed',
+        },);
+        /**
+         Netplan file after the guest command's edit.
+         */
+        const after = await readFile(netplanPath, 'utf8',);
+        expect(after,).not.toContain('match:',);
+        expect(after,).not.toContain('macaddress:',);
+        expect(after,).not.toContain('set-name:',);
+        expect(after,).toContain('dhcp4: true',);
+        expect(basePrepareCommand(),).toContain('/etc/netplan/50-cloud-init.yaml',);
+      },
+    },),
+    it({
+      name: 'removes the copied seed.iso before hdiutil writes the copy own seed',
+      fn: async () => {
+        /**
+         Maker script the Mac runs for one copy.
+         */
+        const script = utmCopyMakerScript({
+          baseBundle: '/Volumes/MacData/mvm/base/mvm-base.utm',
+          bundle: '/Volumes/MacData/mvm/mac-1-attempt/mac-1.utm',
+          encodedPlist: 'cGxpc3Q=',
+          encodedUserData: 'dXNlcg==',
+          folder: '/Volumes/MacData/mvm/mac-1-attempt',
+          name: 'mac-1',
+        },);
+        /**
+         Position of the removal of the copied seed ISO.
+         */
+        const removedAt = script.indexOf('rm -f -- \'/Volumes/MacData/mvm/mac-1-attempt/mac-1.utm/Data/seed.iso\'',);
+        /**
+         Position where hdiutil makes the copy's own seed ISO.
+         */
+        const hdiutilAt = script.indexOf('hdiutil makehybrid',);
+        expect(removedAt,).toBeGreaterThanOrEqual(0,);
+        expect(hdiutilAt,).toBeGreaterThan(removedAt,);
+      },
+    },),
+    it({
+      name: 'reports a failed maker script and never starts the half-made copy',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Attempt folder the maker records its process in.
+           */
+          const folder = join(world.root, 'mac-1-attempt',);
+          let refused: unknown;
+          try {
+            await makeUtmMachine({
+              alias: world.alias,
+              baseBundle: join(world.root, 'missing-base.utm',),
+              bundle: join(folder, 'mac-1.utm',),
+              cpus: 2,
+              folder,
+              key: {
+                privateKeyPath: join(world.state, 'keys', 'id_ed25519',),
+                publicKey: 'ssh-ed25519 AAAA test',
+              },
+              macAddress: '02:6d:76:6d:00:03',
+              memoryMiB: 2_048,
+              name: 'mac-1',
+              network: 'shared',
+              uuid: 'UUID-COPY',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('failed with status',);
+          /**
+           Calls the stand-in utmctl logged.
+           */
+          const calls = await utmctlCalls({ state: world.state, },);
+          expect(calls.some(function starts(args,) {
+            return args[0] === 'start';
+          },),).toBe(false,);
+        },);
+      },
+    },),
+    it({
+      name: 'passes delete-after through the registry to utm and refuses it where no setting exists',
+      fn: async () => {
+        expect(registryHonoursDeleteAfter({ kind: 'utm', },),).toBe(true,);
+        expect(registryHonoursDeleteAfter({ kind: 'hetzner', },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'clears a ready note whose machine UTM no longer lists',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeNote({
+            note: {
+              attempt: 'a-gone',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-25T20:00:00.000Z',
+              folder: join(world.root, 'gone-attempt',),
+              machineId: 'UUID-GONE',
+              name: 'gone',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeUtmRows({ rows: [], state: world.state, },);
+          await utmBackend.list({ host: world.alias, },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          expect(notes,).toHaveLength(0,);
+        },);
       },
     },),
     it({

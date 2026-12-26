@@ -39,6 +39,12 @@ export function makerProcessPath(folder: string,): string {
 //region Parsing
 
 /**
+ Sentinel returned when the maker's script wrote no process record: a note
+ written before the maker runs has no record until its first act writes one.
+ */
+export const NO_MAKER_PROCESS: unique symbol = Symbol('returned when the maker wrote no process record yet');
+
+/**
  One maker's process on a host, as the maker's script recorded it.
  */
 export type MakerProcess = {
@@ -52,7 +58,7 @@ export type MakerProcess = {
 
  @param text - record content
 
- @returns the process, or undefined when the text is not a record
+ @returns the process, or {@link NO_MAKER_PROCESS} when the text is not a record
 
  @throws Error when the text holds a process number but no start time
 
@@ -61,13 +67,13 @@ export type MakerProcess = {
  parseMakerProcess('42\tThu Dec 25 21:00:00 2026\n'); // { pid: 42, startedAt: 'Thu Dec 25 21:00:00 2026' }
  ```
  */
-export function parseMakerProcess(text: string,): MakerProcess | undefined {
+export function parseMakerProcess(text: string,): MakerProcess | typeof NO_MAKER_PROCESS {
   /**
    Trimmed record text.
    */
   const trimmed = text.trim();
   if (trimmed === '')
-    return undefined;
+    return NO_MAKER_PROCESS;
   /**
    Tab position between the two fields.
    */
@@ -82,7 +88,10 @@ export function parseMakerProcess(text: string,): MakerProcess | undefined {
     tab,
   ),);
   if ((!Number.isInteger(pid,)) || (pid <= 0)) {
-    throw new Error(`the maker process record names an invalid process number "${trimmed.slice(0, tab,)}"`,);
+    throw new Error(`the maker process record names an invalid process number "${trimmed.slice(
+      0,
+      tab,
+    )}"`,);
   }
   /**
    Start time the record names.
@@ -111,7 +120,7 @@ export function parseMakerProcess(text: string,): MakerProcess | undefined {
 
  @param folder - attempt folder mvm chose on the host
 
- @returns the recorded process, or undefined
+ @returns the recorded process, or {@link NO_MAKER_PROCESS} when none was written
 
  @throws Error when the record is damaged or the host did not answer
 
@@ -128,7 +137,7 @@ export async function readMakerProcess({
   readonly alias: string;
   readonly os: HostOs;
   readonly folder: string;
-},): Promise<MakerProcess | undefined> {
+},): Promise<MakerProcess | typeof NO_MAKER_PROCESS> {
   /**
    Record content, empty when the file stands not there.
    */

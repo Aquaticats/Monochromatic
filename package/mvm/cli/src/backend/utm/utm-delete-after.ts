@@ -29,7 +29,17 @@ const UTMCTL_ON_MAC = '/opt/homebrew/bin/utmctl';
 const DELETE_AFTER_STOP_SECONDS = 15;
 
 /**
+ Milliseconds in one second, turning a duration's seconds into JavaScript
+ time.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  XML escaping of text put in a plist.
+
+ @param text - text to escape
+
+ @returns text safe inside an XML element
  */
 function xmlEscape(text: string,): string {
   return text.replaceAll(
@@ -37,12 +47,12 @@ function xmlEscape(text: string,): string {
     '&amp;',
   )
     .replaceAll(
-      '<',
-      '&lt;',
+    '<',
+    '&lt;',
     )
     .replaceAll(
-      '>',
-      '&gt;',
+    '>',
+    '&gt;',
     );
 }
 
@@ -124,7 +134,7 @@ export function utmAgentPlist({
 ${args.map(function arg(word,) {
     return `    <string>${xmlEscape(word,)}</string>`;
   },)
-    .join('\n',)}
+  .join('\n',)}
   </array>
   <key>StartCalendarInterval</key>
   <dict>
@@ -150,6 +160,11 @@ ${args.map(function arg(word,) {
  @param uuid - machine UUID
 
  @returns launchd label
+
+ @example
+ ```ts
+ stopAgentLabel({ uuid: 'A4677F4C-4705-4B34-ABF3-E8FBE2F5377B' });
+ ```
  */
 export function stopAgentLabel({ uuid, }: { readonly uuid: string; },): string {
   return `com.mvm.utm.stop.${uuid}`;
@@ -161,6 +176,11 @@ export function stopAgentLabel({ uuid, }: { readonly uuid: string; },): string {
  @param uuid - machine UUID
 
  @returns launchd label
+
+ @example
+ ```ts
+ deleteAgentLabel({ uuid: 'A4677F4C-4705-4B34-ABF3-E8FBE2F5377B' });
+ ```
  */
 export function deleteAgentLabel({ uuid, }: { readonly uuid: string; },): string {
   return `com.mvm.utm.delete.${uuid}`;
@@ -218,7 +238,11 @@ launchctl bootstrap "gui/$uid" "$plist"`;
     ],
   },);
   if (answer.status !== 0) {
-    throw new Error(`loading launch agent ${label} on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr.trim() || answer.stdout.trim() || 'no output')}`,);
+    throw new Error(`loading launch agent ${label} on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr
+      .trim()
+      || answer.stdout
+        .trim()
+      || 'no output')}`,);
   }
 }
 
@@ -258,11 +282,11 @@ export async function scheduleUtmDeleteAfter({
   /**
    Moment the stop agent runs.
    */
-  const stopAt = new Date(now.getTime() + (seconds * 1_000),);
+  const stopAt = new Date(now.getTime() + (seconds * MILLISECONDS_PER_SECOND),);
   /**
    Moment the delete agent runs, after stop had time to finish.
    */
-  const deleteAt = new Date(stopAt.getTime() + (DELETE_AFTER_STOP_SECONDS * 1_000),);
+  const deleteAt = new Date(stopAt.getTime() + (DELETE_AFTER_STOP_SECONDS * MILLISECONDS_PER_SECOND),);
   await loadAgent({
     alias,
     label: stopAgentLabel({ uuid, },),
