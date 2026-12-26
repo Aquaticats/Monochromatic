@@ -318,3 +318,5 @@ pub fn class(set: ByteSet) -> Node {
 #[cfg(test)]
 #[path = "smart_tests.rs"]
 mod tests;
+
+// Trial line that changes one Rust source file after the cached build.
