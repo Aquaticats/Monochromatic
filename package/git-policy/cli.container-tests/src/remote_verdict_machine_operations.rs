@@ -15,6 +15,8 @@ use std::path::Path;
 use crate::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder a machine operation works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import which machines a destroy call ends.
+use crate::remote_machine_destroy::DestroyChoice;
 /// Import what starts the build of the gate's program.
 use crate::remote_ready_program_thread::StartsProgramBuild;
 /// Import the checks call that runs beside a gate:
@@ -239,11 +241,14 @@ pub trait RemoteGateMachineOperations: StartsProgramBuild {
         backend: &GuestBackend,
         root: &Path,
     ) -> Result<(), RemoteVerdictError>;
-    /// End every machine of the round's prefix.
+    /// End the machines a destroy call selected:
+    /// the named gate machine and its checks machine,
+    /// or every machine of the prefix.
     fn destroy_the_machines_of_the_round(
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
+        choice: &DestroyChoice,
     ) -> Result<i32, RemoteVerdictError>;
     /// Destroy the one machine this gate call drove and say whether it is gone.
     fn destroy_the_gate_machine(
