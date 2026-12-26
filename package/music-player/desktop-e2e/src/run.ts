@@ -58,6 +58,7 @@ import {
   type Outcome,
   printLine,
   type Totals,
+  requireOneOutcome,
   writeReport,
 } from './report.ts';
 import {
@@ -330,8 +331,8 @@ async function runSessions(
  
  @returns every outcome and the counts; failed checks are reported in the result, not thrown
  
- @throws CheckFailureError when the filter selects no session, a precondition fails, the library or the private sink
- cannot be set up, or a selected session has no runner
+ @throws CheckFailureError when the filter selects no session or matches no check, a precondition fails, the library or
+ the private sink cannot be set up, or a selected session has no runner
  
  @throws SafetyStopError when the app plays anywhere but the private sink
  
@@ -459,6 +460,10 @@ export async function runE2e(
       force: true,
     },
   );
+  requireOneOutcome({
+    outcomes: recorder.outcomes(),
+    only: config.only,
+  },);
   return {
     outcomes: recorder.outcomes(),
     totals,

@@ -277,7 +277,8 @@ nothing repeats a storage to show their spread.
    a check id or group prefix to run alone,
    such as `seek` or `row/delete`.
    A filter that selects no session fails the run before it starts,
-   naming the filter and the session prefixes.
+   naming the filter and the session prefixes;
+   one that selects a session and matches no check fails it at the end.
 - `E2E_OUT`:
    where screenshots and `e2e-summary.json` go;
    default `target/e2e` in the app directory.
