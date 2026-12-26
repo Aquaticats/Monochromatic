@@ -82,6 +82,12 @@ where only one host offers the backend,
 A host that does not answer names that host within a bounded moment and lets the other places list.
 `list` names only machines whose note stands in `mvm`'s own folder on the host,
 with the computer that wrote the note;
+a note stays for the machine's whole life,
+`making` before the maker returns and `ready` once it carries the machine's own identifier,
+and goes only after a backend proves nothing of that identity remains.
+The next `create` of a name first ends what an unfinished note names and removes the note only on proof nothing is left;
+a ready note of that name refuses as a name in use.
+`list` asks the backend once per host for the state of the machines its notes name.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
 counted or ended.
@@ -89,6 +95,9 @@ Making a machine on those backends is not built yet:
 `create` refuses after reading the hosts file,
 the files hold the note written before a machine,
 the hold for one maker at a time,
+which is asked once a second and names its holder's process,
+computer,
+time and file,
 and the memory check.
 
 ## Backends
