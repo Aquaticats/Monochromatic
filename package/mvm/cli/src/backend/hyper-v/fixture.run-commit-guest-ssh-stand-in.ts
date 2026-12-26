@@ -146,8 +146,10 @@ if ((streamMarker !== '') && remoteCommand.includes(streamMarker,)) {
    */
   const began = Date.now();
   // oxlint-disable-next-line no-await-in-loop -- bounded wait for the release file
-  while ((!(await pathStands(releasePath,))) && ((Date.now() - began) < RELEASE_WAIT_MILLISECONDS))
+  while ((!(await pathStands(releasePath,))) && ((Date.now() - began) < RELEASE_WAIT_MILLISECONDS)) {
+    // oxlint-disable-next-line no-await-in-loop -- bounded wait for the release file
     await delay(RELEASE_POLL_MILLISECONDS,);
+  }
   writeOut('second chunk\n',);
 }
 else if ((failMarker !== '') && remoteCommand.includes(failMarker,)) {
