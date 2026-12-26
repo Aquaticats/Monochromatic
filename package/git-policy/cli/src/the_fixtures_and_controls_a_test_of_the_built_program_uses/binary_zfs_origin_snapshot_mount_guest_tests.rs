@@ -218,6 +218,7 @@ struct HandlerRun {
 }
 
 fn run_handler(stop_after: Option<&str>) -> HandlerRun {
+    super::super::zfs_sweep_guest::forget_the_sweep_window();
     let binary: PathBuf = installed_name("origin-snapshot");
     let mut command: Command = Command::new(binary);
     if let Some(step) = stop_after {
@@ -634,4 +635,8 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     assert!(!record_path.exists(), "the killed add's record is removed");
     println!("ORIGIN-SNAPSHOT killed-add-mount-removed-by-next-sweep=yes");
     zfs_ignored(&sbin, &["destroy", "-r", "-f", base.as_str()]);
+    // The store record names this arm's checkout, so take it away for the tests that
+    // publish the design checkout's parent record after this arm.
+    let _forgotten: std::io::Result<()> =
+        std::fs::remove_dir_all(super::super::zfs_sweep_guest::STORE);
 }
