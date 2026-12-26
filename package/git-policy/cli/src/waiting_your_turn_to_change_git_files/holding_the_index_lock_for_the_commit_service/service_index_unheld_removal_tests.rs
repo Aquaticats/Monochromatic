@@ -1230,11 +1230,10 @@ fn two_removals_of_one_dead_lock_at_once_set_aside_one_file_once() {
 /// remove it once and answer one removed,
 /// the other changed.
 /// Why:
-///  A judge opens the lock read-only and a scan of every process that counts a read-only descriptor as a holder
-///  makes two judges keep the lock for each other's sake;
+///  Both judges pass the last look while the other has not moved the file yet;
 /// holding both after the scan makes that certain.
 ///  The one rename stays the deciding step,
-/// and a new lock that took the name between them stays.
+/// and a new lock that took the name between them is put back and stays.
 #[test]
 fn two_processes_that_judge_one_dead_lock_at_once_remove_it_once() {
     if std::env::var_os("UNHELD_WHO").is_some() {
@@ -1364,6 +1363,91 @@ fn a_lock_replaced_between_judging_and_renaming_is_never_moved() {
     assert_eq!(
         std::fs::read_to_string(&lock).expect("replacement stands"),
         "a live holder's index"
+    );
+    remove(root.as_path());
+}
+
+/// A lock a living Git makes between the last look and the rename is moved aside,
+/// compared with the one judged,
+/// and put back whole at its name.
+#[test]
+fn a_lock_replaced_between_the_last_look_and_the_rename_is_put_back() {
+    let (root, index) = index_in("unowned-rename-replaced");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let hook_lock: PathBuf = lock.clone();
+    let hook_root: PathBuf = root.clone();
+    hooks::set(
+        "unheld-renaming",
+        std::rc::Rc::new(move || {
+            std::fs::remove_file(&hook_lock).expect("the judged lock goes");
+            std::fs::write(hook_root.join("replacement"), "a live holder's index")
+                .expect("replacement");
+            std::fs::rename(hook_root.join("replacement"), &hook_lock).expect("placed");
+        }),
+    );
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    hooks::clear();
+    assert_eq!(outcome, Unheld::Kept, "the new lock is not removed");
+    assert_eq!(
+        std::fs::read_to_string(&lock).expect("the new lock is put back"),
+        "a live holder's index"
+    );
+    remove(root.as_path());
+}
+
+/// When a third Git's lock takes the name while a wrong lock is aside,
+/// the moved lock is left at the set-aside path,
+/// the third lock stays,
+/// and the index stays as it was.
+#[test]
+fn a_third_gits_lock_is_not_written_over_when_the_moved_lock_cannot_be_put_back() {
+    let (root, index) = index_in("unowned-rename-third");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let hook_lock: PathBuf = lock.clone();
+    let hook_root: PathBuf = root.clone();
+    hooks::set(
+        "unheld-renaming",
+        std::rc::Rc::new(move || {
+            std::fs::remove_file(&hook_lock).expect("the judged lock goes");
+            std::fs::write(hook_root.join("second"), "a live holder's index")
+                .expect("second lock");
+            std::fs::rename(hook_root.join("second"), &hook_lock).expect("placed");
+        }),
+    );
+    let third_lock: PathBuf = lock.clone();
+    let puts_third = move |from: &Path, to: &Path| -> std::io::Result<()> {
+        std::fs::write(&third_lock, "a third Git's lock").expect("third lock");
+        return std::fs::hard_link(from, to);
+    };
+    let platform: Platform = Platform {
+        link: &puts_third,
+        ..SYSTEM
+    };
+    let outcome: Unheld = remove_if_unowned(&platform, &index, &complete_and_empty);
+    hooks::clear();
+    assert_eq!(outcome, Unheld::Kept, "no index lock is removed by this step");
+    assert_eq!(
+        std::fs::read_to_string(&lock).expect("the third lock stays"),
+        "a third Git's lock"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&index).expect("the index is untouched"),
+        "old index"
+    );
+    let mut moved: Vec<String> = Vec::new();
+    let collected: Vec<String> = std::fs::read_dir(root.join("monochromatic-git-policy-cli/discarded"))
+        .expect("discarded store")
+        .flatten()
+        .flat_map(|entry| return std::fs::read_dir(entry.path()).ok().into_iter().flatten())
+        .flatten()
+        .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    moved.extend(collected);
+    assert!(
+        moved.iter().any(|name| return name.contains("index.lock-inode-")),
+        "the moved lock waits in the discarded store: {moved:?}"
     );
     remove(root.as_path());
 }

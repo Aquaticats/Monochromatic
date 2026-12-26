@@ -40,13 +40,12 @@
 //! the file is opened first and judged through that descriptor (its device,
 //! inode and size are the identity the proof names),
 //! the scan is of that identity,
-//! the name is looked at once more just before the unlink,
-//! and a name that no longer refers to the opened file is never removed,
-//! so a lock another program placed in its place keeps its place.
-//! What stays open is the instant between that last look and the unlink,
-//! because no system call unlinks a name only if it still names a given file
-//! (`service_index_reclaim.rs`,
-//! `doc/planning/cli-git-one-reclaimer-per-index.md`).
+//! the name is looked at once more just before the rename,
+//! the file moved aside is compared with the opened one,
+//! and a file that differs is linked back at its name when that name is free.
+//! When a third Git's lock took the name while the wrong file was aside,
+//! the moved lock stays at the set-aside path and its Git's rename onto the index fails,
+//! so the third Git's lock and nobody's index are overwritten.
 //!  A merge whose wait met a Git lock PID file naming a number this process table does not have removes that
 //!  very lock here too,
 //!  on the same proof and with the one requirement on the PID file changed (`Disuse`,
@@ -102,6 +101,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     set_aside_folder,
     set_aside_name,
     still_the_judged_file,
+    still_the_judged_file_after_a_rename_on,
     still_the_judged_file_on,
 };
 
@@ -364,29 +364,6 @@ fn remove_when(
         }
         _ => None,
     };
-    let now_ms: i64 = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() as i64;
-    let folder: PathBuf = match set_aside_folder(index, now_ms) {
-        Ok(made) => made,
-        Err(error) => {
-            service_error_line(format!(
-                "the index lock {} that no process holds could not be set aside because the discarded folder cannot be made ({error}), so it stays",
-                lock.display()
-            ).as_str());
-            return Unheld::Kept;
-        }
-    };
-    let lock_aside: PathBuf = folder.join(set_aside_name(lock.as_path(), identity.inode));
-    let pid_aside: Option<PathBuf> = if stale_pid_file && pid_meta.is_some() {
-        Some(folder.join(set_aside_name(
-            lock_pid_path(index).as_path(),
-            identity.inode,
-        )))
-    } else {
-        None
-    };
     let mut proof: Proof = Proof {
         lock: lock.clone(),
         disuse,
@@ -410,6 +387,31 @@ fn remove_when(
     if !still_the_judged_file_on(&on_path, &opened) {
         return Unheld::Kept;
     }
+    // A control reaches a kill between the last look and the rename.
+    reach("unheld-renaming");
+    let now_ms: i64 = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64;
+    let folder: PathBuf = match set_aside_folder(index, now_ms) {
+        Ok(made) => made,
+        Err(error) => {
+            service_error_line(format!(
+                "the index lock {} that no process holds could not be set aside because the discarded folder cannot be made ({error}), so it stays",
+                lock.display()
+            ).as_str());
+            return Unheld::Kept;
+        }
+    };
+    let lock_aside: PathBuf = folder.join(set_aside_name(lock.as_path(), identity.inode));
+    let pid_aside: Option<PathBuf> = if stale_pid_file && pid_meta.is_some() {
+        Some(folder.join(set_aside_name(
+            lock_pid_path(index).as_path(),
+            identity.inode,
+        )))
+    } else {
+        None
+    };
     // The proof is journaled before the removal, so a removal that is then cut short still has its reason on record.
     warn(format!("{}", journal_words(&proof)).as_str());
     match (platform.rename)(lock.as_path(), lock_aside.as_path()) {
@@ -422,6 +424,30 @@ fn remove_when(
             ).as_str());
             return Unheld::Kept;
         }
+    }
+    let Ok(moved) = std::fs::symlink_metadata(lock_aside.as_path()) else {
+        return Unheld::Kept;
+    };
+    if !still_the_judged_file_after_a_rename_on(&moved, &opened) {
+        // The rename took another file: a live Git made a new lock after the last look. Put it back whole when
+        //  its name is free, and never write over a third Git's lock that took the name meanwhile.
+        match (platform.link)(lock_aside.as_path(), lock.as_path()) {
+            Ok(()) => {
+                let _removed = std::fs::remove_file(lock_aside.as_path());
+                warn(format!(
+                    "{} was taken again after it was judged; the new lock was put back",
+                    lock.display()
+                ).as_str());
+            }
+            Err(error) => {
+                warn(format!(
+                    "{} was taken again after it was judged and could not be put back ({error}); it is left at {}",
+                    lock.display(),
+                    lock_aside.display()
+                ).as_str());
+            }
+        }
+        return Unheld::Kept;
     }
     proof.set_aside.push(lock_aside);
     if let (Some(pid_aside_path), Some(meta)) = (pid_aside, pid_meta.as_ref()) {

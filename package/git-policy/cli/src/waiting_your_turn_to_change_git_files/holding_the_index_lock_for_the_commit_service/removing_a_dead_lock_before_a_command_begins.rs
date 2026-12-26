@@ -27,8 +27,9 @@
 //!  No reclaimer is chosen with the claim chain (`choosing_one_reclaimer_of_a_stale_lock.rs`):
 //!  that chain is named from a service's marker,
 //!  and a lock that carries one is not judged here.
-//!  Two that judge one lock together each open it before they scan and count an open descriptor as a holder,
-//!  so at least one of them sees the other and leaves the lock.
+//!  Two that judge one lock together may both pass the last look;
+//!  one rename takes the judged file and the other finds the name gone or holds another file,
+//!  which it puts back when the name is free and never writes over a third lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -81,6 +81,30 @@ pub(crate) fn still_the_judged_file_on(
 }
 
 /// What:
+///  Whether the file moved aside under a new name is still the one that was judged.
+/// Why:
+///  A rename changes the moved file's change time,
+///  so the comparison after the rename checks the fields a rename keeps:
+///  device,
+///  inode,
+///  size and modification time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sameMovedFile(now, opened) // same device, inode, size and mtime
+/// ```
+pub(crate) fn still_the_judged_file_after_a_rename_on(
+    now: &std::fs::Metadata,
+    opened: &std::fs::Metadata,
+) -> bool {
+    return now.dev() == opened.dev()
+        && now.ino() == opened.ino()
+        && now.len() == opened.len()
+        && now.mtime() == opened.mtime()
+        && now.mtime_nsec() == opened.mtime_nsec();
+}
+
+/// What:
 ///  A fresh folder under the discarded store for the files one removal sets aside.
 /// Why:
 ///  The files must leave their old names without overwriting anything,
