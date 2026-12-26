@@ -20,6 +20,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Instant;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 
 /// The argument that makes a root copy print the help text naming its requests.
 const HELP_ARGUMENT: &str = "--help";
@@ -137,7 +138,9 @@ pub(super) fn wait_for_the_receipt(
         }
         let elapsed: std::time::Duration = started.elapsed();
         if elapsed < bound {
-            std::thread::sleep(POLL_INTERVAL.min(bound.saturating_sub(elapsed)));
+            let pause: std::time::Duration = POLL_INTERVAL.min(bound.saturating_sub(elapsed));
+            let _paused: Result<(), _> =
+                run_on_runtime(async move { tokio::time::sleep(pause).await });
         }
     }
     return last;
