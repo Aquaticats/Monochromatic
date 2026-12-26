@@ -1693,7 +1693,9 @@ impl Fixture {
         }
         // A clone the control killed may be in a service try's proof: ask the try to give way and
         // retry its destroy while the try lets the temporary snapshot go.
-        let give_way: PathBuf = self.home().join(format!("{name}.give-way"));
+        let home: PathBuf = self.home();
+        let _made: std::io::Result<()> = std::fs::create_dir_all(home.as_path());
+        let give_way: PathBuf = home.join(format!("{name}.give-way"));
         std::fs::write(give_way.as_path(), format!("pid={}\n", std::process::id()))
             .expect("the give-way word is written");
         let mut destroyed: Output = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
