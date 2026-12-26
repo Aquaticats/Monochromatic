@@ -428,6 +428,9 @@ mod unfinished_add_notices;
 /// The commit service's one try to settle each unfinished add.
 pub(crate) mod unfinished_add_attempts;
 
+/// Removing the records of a cut-off add that left nothing behind.
+pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left;
+
 /// The end of one add,
 /// after the fill.
 pub mod add_route_run_end;

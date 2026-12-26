@@ -601,3 +601,44 @@ fn two_looks_at_once_do_not_happen() {
     );
     remove(root.as_path());
 }
+
+/// Two services sweeping the unfinished adds at once both finish their rounds:
+/// no pass-wide claim makes one report the other as busy and end its round early.
+#[test]
+fn two_services_at_once_both_finish_the_unfinished_add_sweep() {
+    let root: PathBuf = fixture("two-services-unfinished-adds");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    std::fs::write(home.join("topic.capture"), b"record
+").expect("a cut-off record");
+    let first_common: PathBuf = common.clone();
+    let second_common: PathBuf = common.clone();
+    let first = std::thread::spawn(move || {
+        return settle_the_unfinished_adds_no_command_waits_for(
+            first_common.as_path(),
+            Path::new("/nonexistent-real-git"),
+        );
+    });
+    let second = std::thread::spawn(move || {
+        return settle_the_unfinished_adds_no_command_waits_for(
+            second_common.as_path(),
+            Path::new("/nonexistent-real-git"),
+        );
+    });
+    let first_lines: Vec<String> = first.join().expect("the first service ended");
+    let second_lines: Vec<String> = second.join().expect("the second service ended");
+    for lines in [&first_lines, &second_lines] {
+        assert!(
+            !lines.iter().any(|line| return line.contains("is trying the unfinished adds")),
+            "{lines:?}"
+        );
+    }
+    let said: usize = first_lines
+        .iter()
+        .chain(second_lines.iter())
+        .filter(|line| return line.contains("removed the cut-off add record"))
+        .count();
+    assert_eq!(said, 1, "{first_lines:?} {second_lines:?}");
+    remove(root.as_path());
+}

@@ -233,6 +233,36 @@ pub(crate) fn doctor_unfinished_adds_report(common_dir: &Path) -> String {
             .as_str(),
         );
     }
+    // Slots whose record is no late-phase unfinished add still show the sweep's reason once each.
+    let mut named: Vec<String> = Vec::new();
+    for entry in std::fs::read_dir(home.as_path()).into_iter().flatten().flatten() {
+        if let Some(slot) = entry.file_name().to_str().and_then(slot_of_an_attempt) {
+            named.push(String::from(slot));
+        }
+    }
+    named.sort();
+    named.dedup();
+    for slot in &named {
+        let Ok(record) = read_binding(home.as_path(), slot) else {
+            if let Some(attempt) = read_attempt(home.as_path(), slot, None)
+                && attempt.state == AttemptState::Stays
+            {
+                report.push_str(format!("zfs: cut-off add: {}: {}.\n", slot, attempt.said).as_str());
+            }
+            continue;
+        };
+        if matches!(
+            record.phase,
+            Phase::Snapshotted | Phase::Cloned | Phase::Mounted
+        ) {
+            continue;
+        }
+        if let Some(attempt) = read_attempt(home.as_path(), slot, Some(record.nonce.as_str()))
+            && attempt.state == AttemptState::Stays
+        {
+            report.push_str(format!("zfs: cut-off add: {}: {}.\n", slot, attempt.said).as_str());
+        }
+    }
     return report;
 }
 

@@ -3655,6 +3655,12 @@ The doctor also names each unfinished ZFS add that the commit service tried and 
 one line each on standard error,
 beginning `zfs: unfinished add:`,
 with the whole reason and the command that removes it.
+A cut-off add record whose clone,
+snapshot,
+registration,
+mount and folder are all gone is removed by itself with one line in the service journal;
+where that sweep cannot settle a record it writes its reason once,
+which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
 changes nothing,
 and the exit status never depends on it.
