@@ -756,6 +756,7 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
             snapshot,
             next_snapshot,
             changes.as_slice(),
+            false,
             &tracked,
             Prune::main_checkout(),
             &mut view,
