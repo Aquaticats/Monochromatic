@@ -18,8 +18,8 @@ Couldn't open logfile /run/user/1000/mvm-host-ssh/log-e74033be-5acc-4f2c-b68e-87
 Then `mvm --backend utm --host m1 create` fails while making the machine's key:
 
 ```text
-mvm: Command exited with status 1: ssh-keygen -t ed25519 -f /home/user/.local/share/mvm/utm/keys/2F2DB9DE-0D09-4C7F-A999-4789F8FC683B/id_ed25519 -N  -C mvm -q
-Saving key "/home/user/.local/share/mvm/utm/keys/2F2DB9DE-0D09-4C7F-A999-4789F8FC683B/id_ed25519" failed: Permission denied
+mvm: Command exited with status 1: ssh-keygen -t ed25519 -f ~/.local/share/mvm/utm/keys/2F2DB9DE-0D09-4C7F-A999-4789F8FC683B/id_ed25519 -N  -C mvm -q
+Saving key "~/.local/share/mvm/utm/keys/2F2DB9DE-0D09-4C7F-A999-4789F8FC683B/id_ed25519" failed: Permission denied
 ```
 
 Both failures come from the distribution AppArmor profiles,
@@ -86,20 +86,20 @@ Patterns that fail:
 ssh -E /run/user/1000/mvm-host-ssh/testlog m1 true
 # Couldn't open logfile /run/user/1000/mvm-host-ssh/testlog: Permission denied
 
-ssh-keygen -t ed25519 -f /home/user/.local/share/mvm/utm/keys/probe/id_ed25519 -N '' -C mvm -q
+ssh-keygen -t ed25519 -f ~/.local/share/mvm/utm/keys/probe/id_ed25519 -N '' -C mvm -q
 # Saving key ".../id_ed25519" failed: Permission denied
 ```
 
 Patterns that work cleanly:
 
 ```sh
-ssh -E /home/user/temp/agent/mvm-macos-lint-scratch/ssh-testlog m1 true
+ssh -E ~/temp/agent/mvm-macos-lint-scratch/ssh-testlog m1 true
 # exit 0
 ```
 
 ```sh
-XDG_RUNTIME_DIR=/home/user/temp/agent/mvm-lint-r \
-MVM_UTM_DATA_DIR=/home/user/temp/agent/mvm-macos-lint-scratch/utm-data-live \
+XDG_RUNTIME_DIR=~/temp/agent/mvm-lint-r \
+MVM_UTM_DATA_DIR=~/temp/agent/mvm-macos-lint-scratch/utm-data-live \
 node package/mvm/cli/dist/final/node/cli.published.mjs --backend utm --host m1 list
 ```
 
@@ -110,6 +110,16 @@ push,
 pull,
 list and destroy of one macOS machine,
 with the machine's key folder removed afterwards.
+That run printed `TIME create 19856 ms`,
+`TIME exec 1055 ms`,
+`TIME push 7603 ms`,
+`TIME exec-write 3608 ms`,
+`TIME pull 3428 ms`,
+`TIME pull-note 3534 ms`,
+`TIME list 1952 ms`,
+`TIME destroy 17973 ms`,
+`TIME list-after 1165 ms`,
+and `PUSH_PULL_MATCH yes bytes=65536`.
 
 ## Verified workarounds
 
