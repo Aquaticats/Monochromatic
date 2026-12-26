@@ -1444,11 +1444,20 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   without the cache.
   Otherwise it bind-mounts `.cargo/registry`,
   `.cargo/git`,
-  `.cargo/build` and `.local/share/pnpm` from `/cache` into
-  the runner's home folder.
+  `.cargo/build`,
+  `.cargo/file-times` and `.local/share/pnpm` from `/cache` into
+  the runner's home folder,
+  and binds the checkout folder `package/ide/app/target` from `/cache/workspace/package/ide/app/target`
+  because the IDE's test and window tasks override `CARGO_BUILD_BUILD_DIR` there.
   It writes `$RUNNER_WORKSPACE/.cargo/config.toml` with
-  `[build] build-dir = "<home>/.cargo/build/{workspace-path-hash}"` and `[unstable] checksum-freshness = true`.
-  It clears the build folder when the marker `.namespace-toolchain` names another toolchain than the one
+  `[build] build-dir = "<home>/.cargo/build/{workspace-path-hash}"`,
+  `[build] fingerprint = "content"` and `[unstable] checksum-freshness = true`.
+  `checksum-freshness` alone does nothing:
+  Cargo selects content fingerprints only when
+  `build.fingerprint` also names `content`,
+  and files a build script names keep mtime comparison.
+  It clears the build folder,
+  the IDE target folder and the file-time list when the marker `.namespace-toolchain` names another toolchain than the one
   `chromapm.lock.json` records,
   so the volume holds one generation.
 - `containers` (`false` by default):
@@ -1463,6 +1472,54 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
 - Always:
   gives a job without `XDG_RUNTIME_DIR` the folder `/run/user/<uid>` and appends the variable to `GITHUB_ENV`,
   and installs `ninja-build` and `strace`.
+
+The file-time list at `<home>/.cargo/file-times/files.json`
+records for every tracked checkout file its path,
+the Git content id from `git ls-files --stage -z`,
+and the time that content was first seen on the volume.
+When a job starts,
+a file whose path and content are listed keeps the listed time,
+any other tracked file gets the present time and its new entry,
+and files gone from Git leave the list.
+So unchanged content is never newer than a build that has seen it,
+and changed content is newer than every build,
+even for a crate an intermediate run did not build and for an older commit after a newer build.
+A volume that holds builds with no list or a broken list counts as empty:
+the builds and the IDE target folder are removed and a fresh list is written.
+The list is cleared whenever the build folder is.
+
+After the job installs its system packages,
+the watched system library folder `/usr/lib/x86_64-linux-gnu`
+is treated as one more list entry whose content id is the hash of its sorted entries and their sizes,
+and `sudo touch` gives it the listed time when that content is unchanged or the present time when it changed.
+This keeps `yeslogic-fontconfig-sys` and any other build script that watches a system folder
+from rerunning after an unchanged install.
+
+### What decides whether a crate is built again
+
+- Cargo's own sources use content fingerprints because the configuration sets
+  `[build] fingerprint = "content"` under the nightly-only checksum freshness feature,
+  so touching an unchanged file does not rebuild its crate.
+- Build-script `rerun-if-changed` paths always use mtimes,
+  and Cargo reruns a build script only when a watched path is newer than its last output.
+  The file-time list makes unchanged tracked files keep a time from before that output,
+  and gives changed files and the changed system folder the present time.
+- The checkout's commit time takes no part:
+  a cache volume can hold a build newer than the commit a later job checks out,
+  and a changed file from that older commit still gets the present time and rebuilds.
+
+What breaks it:
+
+- a cache volume with builds but no list,
+  or a broken list,
+  which the action treats as empty and therefore rebuilds everything once;
+- a toolchain change,
+  which clears the build folder,
+  the IDE target folder and the list;
+- a build script that watches a path outside the tracked files and the watched system folder,
+  such as an environment variable or a generated file whose mtime changes every job;
+- a step after this action that rewrites tracked source files,
+  giving them a time newer than the cached build outputs.
 
 Its tests,
 `src/namespace-machine-setup.unit.test.ts`,
@@ -3461,7 +3518,12 @@ and every run while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is 
 
 On such a machine `.github/actions/namespace-machine-setup` binds the folders the cache volume keeps:
 Cargo's registry and Git folders,
-pnpm's store and the build folder of the locked toolchain.
+pnpm's store,
+the build folder of the locked toolchain,
+the file-time list and the IDE target folder.
+The list gives unchanged tracked files and an unchanged watched system library folder a time older than the cached build,
+and gives changed content the present time,
+while Cargo's configuration selects content fingerprints for crate sources.
 Each check has a volume of its own,
 and one leg takes every selected package,
 so the volume holds what every crate built.
