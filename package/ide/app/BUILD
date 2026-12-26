@@ -925,12 +925,13 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\nconst { execFileSync } = await import('node:child_process')\nconst onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true; } catch { return false; } }\nconst pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true; } catch { return false; } }\n// The window test runs on the host alone: the container image carries no slint-viewer, and a runner with no graphics card draws through Mesa's llvmpipe CPU Vulkan adapter.\nif (!onPath('cargo') || !pkgConfigOk()) { throw new Error('test.wayland needs cargo and pkg-config with fontconfig and freetype2 on the host'); }\nexecFileSync('cargo', ['nextest', 'run', '--release', '--features', 'cpu-vulkan-for-tests', '--test', 'how_fast_the_first_picture_shows', '--run-ignored', 'ignored-only', '--no-capture'], { stdio: 'inherit' });\n",
+        "\nconst { execFileSync } = await import('node:child_process')\nconst { resolve } = await import('node:path')\nconst onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true; } catch { return false; } }\nconst pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true; } catch { return false; } }\n// The window test runs on the host alone: the container image carries no slint-viewer, and a runner with no graphics card draws through Mesa's llvmpipe CPU Vulkan adapter.\nif (!onPath('cargo') || !pkgConfigOk()) { throw new Error('test.wayland needs cargo and pkg-config with fontconfig and freetype2 on the host'); }\n// Cargo's build-dir setting moves build script output away from the package target, where the runtime and notices tasks write, so keep this run's build dir there.\nexecFileSync('cargo', ['nextest', 'run', '--release', '--features', 'cpu-vulkan-for-tests', '--test', 'how_fast_the_first_picture_shows', '--run-ignored', 'ignored-only', '--no-capture'], { stdio: 'inherit', env: { ...process.env, CARGO_BUILD_BUILD_DIR: resolve('target') } });\n",
     ],
     execution_dependencies=[
         ":sources",
         "//:gitignore",
         ":runtime",
+        ":notices",
         "//package/nested-wayland-session/cli:build",
     ],
     workdir=".",

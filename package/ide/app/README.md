@@ -897,6 +897,9 @@ send it again on the next poll.
 `enter_project_directory` must run once at startup,
 before any thread or Helix call,
 because Helix roots every server at the process working directory.
+If entering the directory fails,
+the window stays usable,
+and the deferred language start returns that failure as the reason language features are unavailable.
 A server root outside the project is refused before anything starts.
 
 Inlay hints and pull diagnostics are requests the worker makes on its own:
@@ -5403,6 +5406,10 @@ fastest subject turns 387.75 to 390.89 ms against 71.98 to 72.90 ms.
 The task builds the test binary with the `cpu-vulkan-for-tests` feature,
 which lets the IDE open Mesa's llvmpipe CPU Vulkan adapter on a runner with no graphics card;
 the shipped build leaves that feature off and still refuses CPU adapters.
+The task depends on `runtime` and `notices`,
+and keeps Cargo's build dir at the package's `target` folder,
+so the build script finds `target/release/runtime` and `target/crate-licenses.json` there
+even where a machine or runner sets a shared Cargo build dir.
 The language worker starts on the first tick after the first frame is drawn,
 and each reload worker builds its syntax engine at its first request,
 so neither registry nor highlighting startup work runs before the first picture.
