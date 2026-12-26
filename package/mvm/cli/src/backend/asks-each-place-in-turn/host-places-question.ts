@@ -87,20 +87,6 @@ export async function questionForHost({
       ms: questionBoundMs,
       work: async function askRoom(signal,): Promise<HostQuestionAnswer> {
         /**
-         Notes standing on the host under this machine name.
-         */
-        const notes = await seam.notesNamed(
-          place,
-          args.name,
-          signal,
-        );
-        if (notes.length > 0) {
-          return {
-            kind: 'passed',
-            line: `host ${place.alias} was passed over for ${args.name}: it already lists ${VM_PREFIX}${args.name}`,
-          };
-        }
-        /**
          Memory programs could have on the host.
          */
         const availableBytes = await seam.availableMemory(
@@ -129,10 +115,7 @@ export async function questionForHost({
     return question;
   }
   catch (error: unknown) {
-    return {
-      kind: 'passed',
-      line: `host ${place.alias} was passed over for ${args.name}: it could not be asked: ${caughtValueText(error,)}`,
-    };
+    throw error;
   }
 }
 

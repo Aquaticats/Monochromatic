@@ -120,8 +120,6 @@ export async function boundedQuestion<T, TMarker>({
         marker,
         { signal: timerController.signal, },
       );
-      if (!settled.work)
-        workController.abort();
       return value;
     }
     catch (error: unknown) {
