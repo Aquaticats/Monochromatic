@@ -499,9 +499,11 @@ the others that of 2026-12-25 13:20.
   the dev tools in the bases,
   and `auto`.
   On 2026-12-26 the Windows for Arm screenshot works on the real Mac
-  (QEMU monitor screendump,
-  PNG,
-  blank and no-display refusals) and `--network none`
+  (QEMU monitor screendump PPM,
+  the Mac's `sips` makes the PNG,
+  missing-socket,
+  no-display and sips-failure refusals,
+  all-black saved like any other) and `--network none`
   stays refused for all three kinds with the reasons recorded in
   [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.
