@@ -212,8 +212,10 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     let manifest: Option<TrashManifest> = if only_exchange {
         the_existing_trash(input.clone_root)?
     } else {
-        let left_out: Option<TrashManifest> =
-            end_step_with(begin_step("zfsLeaveOuts"), leave_out_the_clone(input))?;
+        let left_out: Option<TrashManifest> = end_step_with(
+            begin_step("zfsLeaveOuts"),
+            leave_out_the_clone(input, proved),
+        )?;
         if fresh_proof {
             publish_left_out_changes(
                 input.home,

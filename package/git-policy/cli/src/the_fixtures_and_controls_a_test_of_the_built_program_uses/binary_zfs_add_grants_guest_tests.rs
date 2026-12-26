@@ -64,6 +64,8 @@ use super::{
     Fixture,
     guest,
 };
+#[path = "binary_zfs_add_leave_out_diff_grant_guest_tests.rs"]
+mod leave_out_diff_grant;
 
 /// The account the design delegates the route to,
 /// which the guest's image creates.
@@ -1033,6 +1035,10 @@ fn start_the_arm_from_nothing(fixture: &Fixture) {
         "account-refused",
         "account-list-a",
         "account-list-b",
+        "account-l-only-a",
+        "account-l-only-b",
+        "account-kept-a",
+        "account-kept-b",
     ] {
         let path: PathBuf = fixture.slot(name);
         if !path.exists() {
@@ -1474,7 +1480,7 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         "the diff-less second add still made its clone: {second_said}"
     );
     assert_eq!(
-        second_said.matches("zfs allow -l -u").count(),
+        second_said.matches("zfs allow -d -u").count(),
         1,
         "the diff-less add says once how to grant diff: {second_said}"
     );
@@ -1498,6 +1504,9 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         String::from_utf8_lossy(diff_probe.stdout.as_slice()),
         String::from_utf8_lossy(diff_probe.stderr.as_slice())
     );
+    // The printed descendant grant is proved next, and the account's walks
+    // and lists are measured the way doctor reports them.
+    leave_out_diff_grant::the_printed_diff_grant_is_the_only_one_that_gives_the_list(&fixture);
     // The fixture goes back to the root arms' shape, and the delegation to the
     // nine uid 0 holds, so a run of this arm changes nothing the next one reads.
     // The filled slot is cleared last, because Git's own ownership rule refuses a
@@ -1508,6 +1517,10 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     fixture.clear_the_slot("account-legacy");
     fixture.clear_the_slot("account-list-a");
     fixture.clear_the_slot("account-list-b");
+    fixture.clear_the_slot("account-l-only-a");
+    fixture.clear_the_slot("account-l-only-b");
+    fixture.clear_the_slot("account-kept-a");
+    fixture.clear_the_slot("account-kept-b");
     let _removed: std::io::Result<()> =
         std::fs::remove_dir_all(fixture.root.join("account-list-tree"));
     std::fs::write(exclude.as_path(), previous_exclude.as_bytes())
