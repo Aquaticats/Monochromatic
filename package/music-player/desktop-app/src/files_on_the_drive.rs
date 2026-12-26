@@ -216,16 +216,15 @@ impl OpenOnTheDrive {
         return OpenOnTheDrive::count_open(true);
     }
 
-    /// Count a metadata look on the drive until it ends,
-    /// unless the drive is leaving.
-    /// It counts as open so the answer waits for it,
-    /// and not as a file,
-    /// because no song is being read.
     /// Count one whole write while the drive stays,
     /// and refuse it only while the drive is leaving,
-    /// not when the player is quitting.
-    /// Why:
+    /// not when the player is quitting:
     /// a quit still saves the levels it measured.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static unlessTheDriveIsLeavingForWholeWork(): OpenOnTheDrive // throws while the drive is leaving
+    /// ```
     pub(crate) fn unless_the_drive_is_leaving_for_whole_work() -> std::io::Result<OpenOnTheDrive> {
         let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
         if crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
@@ -238,6 +237,11 @@ impl OpenOnTheDrive {
         });
     }
 
+    /// Count a metadata look on the drive until it ends,
+    /// unless the drive is leaving.
+    /// It counts as open so the answer waits for it,
+    /// and not as a file,
+    /// because no song is being read.
     pub(crate) fn unless_the_drive_leaves_for_a_stamp() -> std::io::Result<OpenOnTheDrive> {
         // What: `count_open(false)` locks the count, refuses a leaving drive and counts this look as open,
         //       leaving the number of open files unchanged.
