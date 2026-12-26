@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 10:27 (UTC-05:00).
+State of 2026-12-26 12:21 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -45,7 +45,11 @@ A change to the desktop player runs on Windows and the Mac before it lands:
 ([the proposal](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
 No push starts it,
 because the month's units on Namespace would not last;
-the CI session decided that and is building a nightly run on GitHub's own machines.
+the CI session decided that.
+Each night the same tests run on `main` when something they read changed since their last green night,
+as the check `music-player-desktop-tests` of `push-checks`.
+That finds what landed without a run by hand;
+it does not replace the run before landing.
 
 ## On the owner's phone
 

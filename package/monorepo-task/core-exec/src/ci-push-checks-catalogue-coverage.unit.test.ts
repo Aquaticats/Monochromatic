@@ -149,9 +149,9 @@ const STEPS: readonly WorkflowStep[] = Object
       'push-checks.yml',
     ),
     'utf8',
-  ),) as { readonly jobs: Readonly<Record<string, { readonly steps: readonly WorkflowStep[]; }>>; }).jobs,)
+  ),) as { readonly jobs: Readonly<Record<string, { readonly steps?: readonly WorkflowStep[]; }>>; }).jobs,)
   .flatMap(function stepsOfJob(job,): readonly WorkflowStep[] {
-    return job.steps;
+    return job.steps ?? [];
   },);
 
 /**

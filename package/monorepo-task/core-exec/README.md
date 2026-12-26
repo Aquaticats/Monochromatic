@@ -2041,7 +2041,8 @@ no reviewer from another vendor has read it.
   which needs only `quick`
   (see "The browser tests check").
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
-  the Android app check's job and the Windows firewall tests job.
+  the Android app check's job,
+  the desktop player tests check's two jobs and the Windows firewall tests job.
 - `pkg-config`,
   the Rust toolchain with `rust-src` and `clippy`,
   and the Rust trust cache are installed in the heavy Linux job alone,
@@ -2330,6 +2331,14 @@ What it does not cover:
   The daily run writes a record only for the checks that run at night
   (see "The container tests check"),
   because only a push to `main` writes one for the others.
+
+A check marked `nightly` is decided from its own record instead,
+on the daily run as on a push to `main`:
+its range starts at the commit of its last green night,
+a night with nothing it reads changed writes `always` and carries a pass at the head,
+and a red night writes no record so the older anchor stands and the next night runs again.
+Its own job records the pass on success,
+and a record that cannot be read fails the check without running it.
 
 ### A request's comparison base
 
@@ -3500,8 +3509,9 @@ The error annotation,
 the red list,
 the state token,
 the summary lines,
-the start limit,
-the task limits and the prerequisites a crate waits for are unchanged.
+the start limit and the task limits are unchanged.
+A prerequisite task that only prepares a container image is left out in a job that runs the crate on the runner itself,
+which is `rust-lint` and `rust-tests` for `package/ide/app`.
 The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
 
 #### What the measured times mean for the shards
@@ -3683,7 +3693,9 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 #### What a crate needs of the runner
 
 - Ubuntu packages,
-  from `RUST_UBUNTU_PACKAGES` of `src/rust-ubuntu-packages.ts`,
+  through `crateLegNeedsOf` of `src/ci-push-checks-rust-tests-leg-needs.ts`,
+  so a host Clippy has every package its tests install,
+  including `RUST_UBUNTU_PACKAGES` of `src/rust-ubuntu-packages.ts`,
   which the closure rule job reads too.
 - The locked toolchain as rustup's default,
   because Pants runs a task without `RUSTUP_TOOLCHAIN`,
@@ -3693,12 +3705,15 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
   which `package/terminal/app` builds its terminal library with,
-  and `dylint-link`,
-  the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name.
+  `dylint-link`,
+  the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name,
+  and `cargo-about`,
+  which `package/ide/app:notices` runs on the runner.
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
   which Pants passes on.
-- For `package/ide/app`,
+- Outside `rust-lint` and `rust-tests`,
+  for `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
   (`ci-push-checks-rust-job-prerequisites.data.ts`,
@@ -3885,7 +3900,8 @@ as long as the releases keep theirs.
 - A private `XDG_RUNTIME_DIR` for the window tests,
   where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
-  which the Rust lint check reads too.
+  which the Rust lint check reads too;
+  its container-only tasks are left out in `rust-lint` and `rust-tests`.
 - What its tests need beyond that,
   in `ci-push-checks-rust-tests-runner-needs.data.ts`:
   Ubuntu packages,
@@ -4608,6 +4624,60 @@ so that the Windows PowerShell a test starts can load its modules
 The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
 A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
 A red crate is named in an error annotation with the tests that did not pass.
+
+### The desktop player tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-26,
+no review by another vendor has read it.
+
+`music-player-desktop-tests` runs the desktop player's Windows x64 and macOS arm64 tests,
+and no release build or package,
+at night and in a manual run that names it,
+never for a push or a request.
+It is one catalogue check whose job `music-player-desktop-tests` waits for the job `music-player-desktop-tests-run`,
+which calls `.github/workflows/music-player-tests-on-windows-and-mac.yml` with `machines: github`.
+The called workflow keeps its Namespace machines when started by hand,
+and takes GitHub's `windows-2025` for Windows when `machines` is `github`.
+The Mac job runs on Namespace also then,
+because GitHub gave no Mac in four tries of 15 minutes on 2026-12-26.
+Its Windows and macOS test caches name the runner label in their keys,
+so a Namespace entry never reaches a GitHub runner or the reverse.
+
+#### What a night selects
+
+The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
+from which the releases read the same list,
+plus the workflow and composite actions the tests call,
+their step programs and the root toolchain inputs.
+The catalogue narrows the check's shared inputs to that list,
+so a change elsewhere starts nothing.
+A night compares what the check reads since the commit of its last green night:
+a change starts both jobs,
+nothing starts nothing and carries a pass at the head,
+a red night writes no record so the older anchor stands and the next night runs again,
+and no record yet reads the whole tree.
+The called workflow's two jobs run side by side on GitHub's machines,
+and the waiting job reads their result as the check's own answer.
+
+#### The record and the run status
+
+The job `music-player-desktop-tests` carries the check's record step,
+which runs only when both called jobs passed,
+and its last step is the gate every other job with a check carries.
+The status job reads that job's outcome,
+so a red night names `music-player-desktop-tests` in the run's status like every other daily check.
+A manual run that names the check runs the whole tree on GitHub's machines and records nothing:
+
+```sh
+# run from anywhere
+gh workflow run push-checks.yml --ref <branch> --field checks=music-player-desktop-tests
+```
+
+`src/music-player-desktop-tests-check.unit.test.ts` holds the changed,
+unchanged,
+red-night and no-record decisions.
 
 ### The Kotlin linter's tests
 
@@ -5792,6 +5862,8 @@ and the id in the step's name is what tells their records apart:
   `windows-firewall-tests`,
   the crates the plan selected,
   and the state token the record step carries.
+- `ci-push-checks-music-player-desktop-tests-v1`:
+  `music-player-desktop-tests`.
 
 ### A change of the root `BUILD`
 
