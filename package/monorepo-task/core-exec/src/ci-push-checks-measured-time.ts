@@ -15,7 +15,10 @@ export const MEASURED_TIME_LISTS: Readonly<Record<'packageTests' | 'packageTestF
 /**
  The warning thresholds: twice the listed time and five minutes beyond it.
  */
-export const MEASURED_TIME_WARNING: Readonly<{ ratio: number; excessMilliseconds: number; }> = config.warning;
+export const MEASURED_TIME_WARNING: Readonly<{
+  ratio: number;
+  excessMilliseconds: number
+}> = config.warning;
 
 /**
  The warning for an item that took far longer than its list said, or the empty string when it did not.

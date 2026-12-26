@@ -26,7 +26,10 @@ import {
   type CargoProgramAnswer,
   type CargoProgramRunner,
 } from './cargo-fetch-locked-package.ts';
-import { closurePackageMillisecondsOf, closureShardFoldersOf, } from './ci-push-checks-closure-shards.ts';
+import {
+  closurePackageMillisecondsOf,
+  closureShardFoldersOf,
+} from './ci-push-checks-closure-shards.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
 import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
 import {
@@ -449,7 +452,8 @@ export async function closureChangedPackages({
      */
     const judgement = closureRunJudgementOf({ answer, },);
     measuredTime.reportMeasuredTime({
-      list: measuredTime.MEASURED_TIME_LISTS.closurePackages,
+      list: measuredTime.MEASURED_TIME_LISTS
+        .closurePackages,
       item: folder,
       milliseconds: now() - startedAt,
       listedMilliseconds: closurePackageMillisecondsOf({ folder, },),

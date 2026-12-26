@@ -122,7 +122,8 @@ export async function runGh({
     .on(
     'data',
     function keepOut(chunk: Buffer,) {
-      collected.chunks.push(chunk,);
+      collected.chunks
+        .push(chunk,);
     },
     );
   child.stderr
@@ -148,7 +149,8 @@ export async function runGh({
   );
   return {
     exitCode: child.exitCode ?? (-1),
-    stdout: Buffer.concat(collected.chunks,).toString('utf8',),
+    stdout: Buffer.concat(collected.chunks,)
+      .toString('utf8',),
     ...(request.binary === true ? { stdoutBytes: new Uint8Array(Buffer.concat(collected.chunks,),), } : {}),
     stderr: child.signalCode === null
       ? collected.stderr

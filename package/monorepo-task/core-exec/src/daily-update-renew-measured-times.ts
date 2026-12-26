@@ -48,14 +48,23 @@ export async function renewMeasuredTimesForUpdate({
       /**
        What the file holds.
        */
-      const text = await effects.readText(join(effects.repository, path,),);
+      const text = await effects.readText(join(
+        effects.repository,
+        path,
+      ),);
       if (text === FILE_NOT_THERE) throw new Error(`measured-time data file is missing: ${path}`,);
-      originals.set(path, text,);
+      originals.set(
+        path,
+        text,
+      );
       return text;
     },
     pathExists: async function listExists(path: string,): Promise<boolean> {
       try {
-        await access(join(effects.repository, path,),);
+        await access(join(
+          effects.repository,
+          path,
+        ),);
         return true;
       }
       catch (error) {
@@ -66,14 +75,24 @@ export async function renewMeasuredTimesForUpdate({
     runGh: checkEffects.gh,
   },);
   for (const line of renewal.lines) effects.log(line,);
-  if (renewal.files.length === 0) return { commit: '', };
-  const paths = renewal.files.map(function pathOf(file,) { return file.path; },);
-  await Promise.all(renewal.files.map(async function writeOne(file,) {
-    await effects.writeText({
-      absolutePath: join(effects.repository, file.path,),
-      text: file.text,
-    },);
-  },),);
+  if (renewal.files
+    .length
+    === 0) return { commit: '', };
+  /**
+   The explicit paths of the changed list files.
+   */
+  const paths = renewal.files
+    .map(function pathOf(file,) { return file.path; },);
+  await Promise.all(renewal.files
+    .map(async function writeOne(file,) {
+      await effects.writeText({
+        absolutePath: join(
+          effects.repository,
+          file.path,
+        ),
+        text: file.text,
+      },);
+    },),);
   try {
     await effects.commit({
       message: RENEW_MEASURED_TIMES_COMMIT_SUBJECT,
@@ -82,13 +101,20 @@ export async function renewMeasuredTimesForUpdate({
   }
   catch (error) {
     // Files left written here would stand in the checkout as somebody's uncommitted change.
-    await Promise.all(renewal.files.map(async function restoreOne(file,) {
-      await effects.writeText({
-        absolutePath: join(effects.repository, file.path,),
-        text: originals.get(file.path,) ?? '',
-      },);
-    },),);
-    throw new Error(`the measured-time files could not be committed: ${String(error,)}`,);
+    await Promise.all(renewal.files
+      .map(async function restoreOne(file,) {
+        await effects.writeText({
+          absolutePath: join(
+            effects.repository,
+            file.path,
+          ),
+          text: originals.get(file.path,) ?? '',
+        },);
+      },),);
+    throw new Error(
+      `the measured-time files could not be committed: ${String(error,)}`,
+      { cause: error },
+    );
   }
   for (const file of renewal.files) effects.log(`measured times: committed ${file.path}`,);
   return { commit: await effects.headCommit(), };

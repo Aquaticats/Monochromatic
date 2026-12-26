@@ -102,7 +102,7 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
      The entry's local header.
      */
     const local = Buffer.alloc(30 + nameBytes.length,);
-    local.writeUInt32LE(0x0403_4B50, 0,);
+    local.writeUInt32LE(0x04_03_4B_50, 0,);
     local.writeUInt16LE(20, 4,);
     local.writeUInt16LE(method, 8,);
     local.writeUInt32LE(checksum, 14,);
@@ -114,7 +114,7 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
      The entry's central directory header.
      */
     const central = Buffer.alloc(46 + nameBytes.length,);
-    central.writeUInt32LE(0x0201_4B50, 0,);
+    central.writeUInt32LE(0x02_01_4B_50, 0,);
     central.writeUInt16LE(20, 4,);
     central.writeUInt16LE(20, 6,);
     central.writeUInt16LE(method, 10,);
@@ -136,7 +136,7 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
    The end-of-central-directory record.
    */
   const end = Buffer.alloc(22,);
-  end.writeUInt32LE(0x0605_4B50, 0,);
+  end.writeUInt32LE(0x06_05_4B_50, 0,);
   end.writeUInt16LE(entries.length, 8,);
   end.writeUInt16LE(entries.length, 10,);
   end.writeUInt32LE(centralBytes.length, 12,);
@@ -233,8 +233,12 @@ await describe({
              The console error writer before this test.
              */
             const originalError = console.error;
-            console.log = function take(line: string,) { printed.push(line,); };
-            console.error = function take(line: string,) { errors.push(line,); };
+            console.log = function take(line: string,) {
+              printed.push(line,);
+            };
+            console.error = function take(line: string,) {
+              errors.push(line,);
+            };
             /**
              Restores both console writers when its block ends.
              */
@@ -353,11 +357,21 @@ await describe({
             /**
              The renewed files.
              */
-            const files = await renewedMeasuredTimeFiles({ logs, pathExists: async function exists(path: string,) { return existing.has(path,); }, readText: async function readText(path: string,) { return CURRENT_TEXTS.get(path,) ?? ''; }, },);
+            const files = await renewedMeasuredTimeFiles({
+              logs,
+              pathExists: async function exists(path: string,) {
+                return existing.has(path,);
+              },
+              readText: async function readText(path: string,) {
+                return CURRENT_TEXTS.get(path,) ?? '';
+              },
+            },);
             /**
              The renewed text by path.
              */
-            const byPath = new Map(files.map(function entryOf(file,) { return [file.path, file.text,]; },),);
+            const byPath = new Map(files.map(function entryOf(file,) {
+              return [file.path, file.text,];
+            },),);
             /**
              The renewed package test times.
              */
@@ -439,10 +453,22 @@ await describe({
             },);
             expect(requests,).toHaveLength(4,);
             expect(result.lines,).toStrictEqual(['measured times: read run 7', 'measured times: skipped run 6: the log went away', 'measured times: read run 5',],);
-            expect(result.files.map(function pathOf(file,) { return file.path; },),).toContain(LIST_PATHS.packageTests,);
+            expect(result.files
+              .map(function pathOf(file,) {
+                return file.path;
+              },),)
+              .toContain(LIST_PATHS.packageTests,);
             let caught: unknown;
             try {
-              await renewMeasuredTimes({ readText: async function read() { return '{}'; }, pathExists: async function exists() { return true; }, runGh: ghOf({ runsAnswer: 'not json', logsById, },).runGh, },);
+              await renewMeasuredTimes({
+                readText: async function read() {
+                  return '{}';
+                },
+                pathExists: async function exists() {
+                  return true;
+                },
+                runGh: ghOf({ runsAnswer: 'not json', logsById, },).runGh,
+              },);
             }
             catch (error) {
               caught = error;
@@ -505,8 +531,15 @@ await describe({
               expect(written.length,).toBeGreaterThan(0,);
               expect(commits,).toHaveLength(1,);
               expect(commits[0]?.message,).toBe(RENEW_MEASURED_TIMES_COMMIT_SUBJECT,);
-              expect(commits[0]?.paths,).toStrictEqual(written.map(function pathOf(file,) { return file.absolutePath.replace(`${root}/`, '',); },),);
-              expect(logged.some(function namesCommit(line: string,) { return line.includes('measured times: committed'); },),).toBe(true,);
+              expect(commits[0]?.paths,).toStrictEqual(written
+                .map(function pathOf(file,) {
+                  return file.absolutePath.replace(`${root}/`, '',);
+                },),);
+              expect(logged
+                .some(function namesCommit(line: string,) {
+                  return line.includes('measured times: committed');
+                },),)
+                .toBe(true,);
               /**
                The same step with a refused commit restores every written file.
                */

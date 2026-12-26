@@ -284,7 +284,10 @@ export async function runUpdateWithChecks({
    The measured-time commit this run made, empty when it made none.
    */
   const renewedTimes = renewMeasuredTimes === undefined
-    ? { failed: false, value: { commit: '', }, } as const
+    ? {
+      failed: false,
+      value: { commit: '', },
+    } as const
     : await attemptStep({
       effects,
       problems,

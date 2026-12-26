@@ -283,7 +283,8 @@ export async function testPackages({
     }
     else {
       measuredTime.reportMeasuredTime({
-        list: measuredTime.MEASURED_TIME_LISTS.packageTests,
+        list: measuredTime.MEASURED_TIME_LISTS
+          .packageTests,
         item: folder,
         milliseconds,
         listedMilliseconds: work.milliseconds,
