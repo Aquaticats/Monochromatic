@@ -6727,6 +6727,7 @@ fn a_chain_of_three_branches_loses_the_newest_worktree_when_the_middle_one_lands
     );
     record(common.as_path(), c_path.as_path()).expect("the c worktree's record");
     commit_file_in(c_path.as_path(), "c.txt", "c's work\n");
+    let c_tip: String = head_of(c_path.as_path());
     let before: String = head_of(b_path.as_path());
     let registered_before: RegisteredBefore = registrations_now(&Landed {
         root: root.clone(),
@@ -6771,6 +6772,15 @@ fn a_chain_of_three_branches_loses_the_newest_worktree_when_the_middle_one_lands
         assert_eq!(sweep.removed[0].worktree, c_path);
     }
     assert!(!c_path.exists(), "the newest worktree is gone");
+    assert_eq!(
+        git_text(main.as_path(), &["rev-parse", "--verify", "refs/heads/c"]),
+        c_tip,
+        "the newest branch stays"
+    );
+    assert!(
+        main.exists() && a_path.exists() && b_path.exists(),
+        "only the newest worktree went"
+    );
     remove(root.as_path());
 }
 
