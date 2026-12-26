@@ -390,11 +390,17 @@ fn forget_every_commit_read(
 /// Why:
 ///  The steps answer only a failure code,
 ///  and without the sentence nothing says which step failed or what the system answered.
+///  The first sentence stays:
+///  what fails after it is the cleanup of the step that failed,
+///  and the person reads why the commit was not made.
 pub(crate) fn keep_the_words_of_a_failed_step(
     state: &LandingState,
     sentence: String,
 ) {
-    *state.ceiling_step.borrow_mut() = Some(sentence);
+    let mut kept: std::cell::RefMut<'_, Option<String>> = state.ceiling_step.borrow_mut();
+    if kept.is_none() {
+        *kept = Some(sentence);
+    }
 }
 
 /// Whether the caller runs inside a landing's scope.
