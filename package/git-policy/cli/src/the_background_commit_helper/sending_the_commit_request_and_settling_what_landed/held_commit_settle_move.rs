@@ -52,6 +52,44 @@ pub fn kept_reference(sequence: u64) -> String {
 /// ```ts
 /// updateRef(['-m', reflog, '--stdin'], `start\nupdate ${ref} ${new} ${old}\ndelete ${scratch}\nprepare\ncommit\n`)
 /// ```
+/// What:
+///  Why a detached head cannot take this batch,
+///  or nothing when `HEAD` is still detached at the commit it was made on.
+/// Why:
+///   A commit made on a detached HEAD belongs to that detached HEAD:
+///  a person who switched to a branch meanwhile must not get the commit on that branch,
+///  and a detached HEAD at another commit is not where the batch was made for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (symbolicRefHead().ok()) return 'HEAD is attached to a branch now'
+/// if (current !== expected) return `HEAD points to ${current} now`
+/// return undefined
+/// ```
+pub(crate) fn detached_head_refusal(
+    git: &GitContext,
+    held: &Held,
+    current: &str,
+    expected: &str,
+) -> Option<String> {
+    let request: GitRequest =
+        GitRequest::new(held.repository.as_path(), &["symbolic-ref", "--quiet", "HEAD"]);
+    let Ok(output) = run_git(git, &request) else {
+        return Some(String::from("HEAD cannot be read"));
+    };
+    if output.succeeded() {
+        return Some(String::from(
+            "HEAD is attached to a branch now, and a commit made on a detached HEAD belongs to that detached HEAD",
+        ));
+    }
+    if current != expected {
+        return Some(format!(
+            "HEAD points to {current} now, and the commit was made on a detached HEAD at {expected}"
+        ));
+    }
+    return None;
+}
+
 pub(crate) fn move_branch(
     git: &GitContext,
     held: &Held,
@@ -60,8 +98,24 @@ pub(crate) fn move_branch(
     expected: &str,
 ) -> Result<bool, String> {
     let scratch: String = kept_reference(held.seq);
+    if intent.reference.is_head() {
+        let request: GitRequest =
+            GitRequest::new(held.repository.as_path(), &["symbolic-ref", "--quiet", "HEAD"]);
+        if let Ok(answer) = run_git(git, &request)
+            && answer.succeeded()
+        {
+            return Err(String::from(
+                "HEAD is attached to a branch now, and a commit made on a detached HEAD belongs to that detached HEAD",
+            ));
+        }
+    }
     // The name is bytes and the rest of the line is the wrapper's own text, so a name that is not text reaches Git whole.
-    let mut text: Vec<u8> = b"start\nupdate ".to_vec();
+    // A detached head is `HEAD` itself, and the update must not follow a symbolic `HEAD` to a branch it names.
+    let mut text: Vec<u8> = if intent.reference.is_head() {
+        b"option no-deref\nstart\nupdate ".to_vec()
+    } else {
+        b"start\nupdate ".to_vec()
+    };
     text.extend_from_slice(intent.reference.bytes());
     text.extend_from_slice(
         format!(" {new} {expected}\ndelete {scratch}\nprepare\ncommit\n").as_bytes(),
@@ -79,9 +133,15 @@ pub(crate) fn move_branch(
     if output.succeeded() {
         return Ok(true);
     }
-    return Err(String::from_utf8_lossy(output.stderr.as_slice())
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice())
         .trim()
-        .to_string());
+        .to_string();
+    // A branch another writer moved or a lock another writer holds is a lost race, not a refusal: the caller reads the branch
+    //  again and decides from it.
+    if said.contains("cannot lock ref") {
+        return Ok(false);
+    }
+    return Err(said);
 }
 
 /// What:
@@ -106,12 +166,30 @@ pub(crate) fn move_the_branch(
     commit: &str,
     current: &str,
 ) -> Result<bool, String> {
+    if written.reference.is_head()
+        && let Some(because) = detached_head_refusal(git, held, current, written.old.as_str())
+    {
+        return Err(because);
+    }
     // A restart has no request in memory, so it holds the pushes of the batch and no programs: each record keeps the flag it was
     //  written with, and a push whose command chose a transport stops rather than speaking another (`push_without_its_transport`).
     crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::what_a_batch_owes(written, &[]);
     let moved: Result<bool, String> = move_branch(git, held, written, commit, current);
     if matches!(moved, Ok(false) | Err(_)) {
-        crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes(written);
+        // The records are taken back only by the settlement that still owns them: when the branch already holds the commit or
+        //  the commit another settlement carried from the batch's change, the winner still needs them.
+        let already_there: bool = crate::the_background_commit_helper::landing_commits::held_commit_replay::value_now(git, held)
+            .is_some_and(|now| {
+                return crate::the_background_commit_helper::landing_commits::held_commit_settle_the_intent_of_a_batch::landed_below(
+                    git,
+                    held,
+                    written,
+                    now.as_str(),
+                );
+            });
+        if !already_there {
+            crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes(written);
+        }
     }
     return moved;
 }
