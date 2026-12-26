@@ -112,6 +112,23 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
 The [loader setting](../search-core/uniffi.toml) selects the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime and search bindings in release APKs.
+`:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
+Their inputs are the files of every local crate `cargo metadata` finds from `rust/Cargo.toml`,
+the lock files,
+`.cargo/config.toml`,
+the generator crate for the Kotlin task,
+the actual `rustc` and `cargo` identities,
+the host target,
+the Cargo profile,
+the features of the `musicPlayerRustFeatures` Gradle property,
+and the Cargo and rustc environment variables that change the result.
+The file paths are relative to the checkout root,
+so another checkout folder finds the same build cache entry.
+`:app:buildHeadingHost` copies its library to `app/build/heading-host/debug`,
+outside `jniLibs`,
+and keeps Cargo's target folder separate as local state.
+Test tasks are never cached:
+their JUnit reports and class outputs must come from this run.
 For the app's own host tests run `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app`,
 which runs the whole `:app:testDebugUnitTest`.
 The Pants `test.unit` task covers the TypeScript runner alone.

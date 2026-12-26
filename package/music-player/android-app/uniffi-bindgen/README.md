@@ -62,6 +62,14 @@ runs this call from `package/music-player/android-app/rust` over the crate's Rus
 UniFFI surface,
 writes under `app/build/generated/uniffi/kotlin`,
 and registers that directory as a generated Kotlin source directory for every variant.
+The task is a cacheable Gradle task whose inputs include this generator crate's source,
+manifest and lock file,
+every local crate `cargo metadata` finds from the Android Rust crate,
+`.cargo/config.toml`,
+the actual `rustc` and `cargo` identities,
+the host target,
+the Cargo profile,
+features and Cargo environment.
 
 ## What `main()` accepts
 
