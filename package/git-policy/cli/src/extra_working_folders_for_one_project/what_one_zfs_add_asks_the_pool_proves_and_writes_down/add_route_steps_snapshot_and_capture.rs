@@ -33,6 +33,7 @@ use super::add_route_origin_snapshot_mount::{
 use super::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
+    say_falling_back_to_the_older_way,
     write_the_record,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
@@ -85,15 +86,22 @@ pub fn step_snapshot(
         match installed_root_half_names_the_request() {
             Ok(true) => false,
             Ok(false) => {
-                steps.out.borrow_mut().push(String::from(
+                say_falling_back_to_the_older_way(
+                    steps,
+                    "the installed root half does not know the origin snapshot mount request",
                     "the installed root half does not know the origin snapshot mount request, so this add takes the capture before the snapshot as earlier releases did",
-                ));
+                );
                 true
             }
             Err(said) => {
-                steps.out.borrow_mut().push(format!(
-                    "the installed root half cannot be asked whether it mounts an origin snapshot ({said}), so this add takes the capture before the snapshot as earlier releases did"
-                ));
+                say_falling_back_to_the_older_way(
+                    steps,
+                    "the installed root half cannot be asked whether it mounts the origin snapshot",
+                    format!(
+                        "the installed root half cannot be asked whether it mounts an origin snapshot ({said}), so this add takes the capture before the snapshot as earlier releases did"
+                    )
+                    .as_str(),
+                );
                 true
             }
         }
@@ -398,9 +406,10 @@ pub fn step_capture_from_the_snapshot(
 pub fn fall_back_to_todays_order(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-    line: String,
+    reason: &str,
+    detail: &str,
 ) -> Result<(), StepRefusal> {
-    steps.out.borrow_mut().push(line);
+    say_falling_back_to_the_older_way(steps, reason, detail);
     if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
         steps
             .device
@@ -430,6 +439,8 @@ pub fn fall_back_to_todays_order(
     }
     record.origin_snapshot_guid = None;
     record.origin_snapshot_createtxg = None;
+    record.origin_dataset = None;
+    record.origin_dataset_guid = None;
     if record.phase == Phase::Cloned {
         record.phase = Phase::Registered;
     }
@@ -467,6 +478,9 @@ pub fn step_origin_snapshot_mount(
     let access: OriginSnapshotAccess = ask_for_the_origin_snapshot_mount(steps, record)?;
     return match access {
         OriginSnapshotAccess::Mounted(_root) => Ok(()),
-        OriginSnapshotAccess::Today(line) => fall_back_to_todays_order(steps, record, line),
+        OriginSnapshotAccess::Today {
+            reason,
+            detail,
+        } => fall_back_to_todays_order(steps, record, reason.as_str(), detail.as_str()),
     };
 }

@@ -36,6 +36,7 @@ use super::{
     spawn_owned,
     the_child_has_ended_without_reaping,
     this_boot,
+    wait_for_the_capture_hold_serving_the_handler,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::read_capture;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -327,32 +328,6 @@ fn assert_no_origin_snapshot_mount(nonce: &str) {
     );
 }
 
-/// Wait for the add's hold at the capture while the real root handler serves its requests.
-fn wait_for_the_capture_hold_serving_the_handler(
-    fixture: &Fixture,
-    child: &Child,
-    release: &Path,
-) -> String {
-    let started: std::time::Instant = std::time::Instant::now();
-    loop {
-        fixture.run_the_real_handler();
-        let waiting: String =
-            std::fs::read_to_string(release.with_extension("waiting")).unwrap_or_default();
-        if !waiting.is_empty() {
-            return waiting;
-        }
-        assert!(
-            !the_child_has_ended_without_reaping(child),
-            "the add ended before it reached the capture hold"
-        );
-        assert!(
-            started.elapsed() < WAIT,
-            "the add did not reach the capture hold while the real handler served it"
-        );
-        std::thread::sleep(POLL);
-    }
-}
-
 /// A root half without the origin snapshot mount request ends in today's order,
 /// prints exactly one line saying so,
 /// and leaves a good worktree.
@@ -372,13 +347,17 @@ fn a_root_half_without_the_request_ends_in_todays_order_and_says_so() {
         output.status.success(),
         "the add with the old root half ends in a good worktree: {said}"
     );
-    assert_one_fallback_line(said.as_str(), "origin snapshot mount request");
+    assert_one_fallback_line(said.as_str(), "the older way");
     assert!(
-        said.contains("capture before the snapshot"),
-        "the line says the capture is taken before the snapshot: {said}"
+        said.contains("does not know the origin snapshot mount request"),
+        "the line says what was tried: {said}"
     );
     assert!(
-        !said.contains("the root half did not answer"),
+        said.contains("the capture is taken before the snapshot"),
+        "the line says what the older way is: {said}"
+    );
+    assert!(
+        !said.contains("did not answer the origin snapshot mount request"),
         "the add did not wait for a root half that cannot answer: {said}"
     );
     let record: BindingRecord = assert_good_worktree(&fixture, name);
@@ -419,9 +398,9 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
         output.status.success(),
         "the add with a refusing root half ends in a good worktree: {said}"
     );
-    assert_one_fallback_line(said.as_str(), "today's order");
+    assert_one_fallback_line(said.as_str(), "the older way");
     assert!(
-        said.contains("with `refused`"),
+        said.contains("the root half refused the origin snapshot mount request"),
         "the line names the root half's refusal: {said}"
     );
     let record: BindingRecord = assert_good_worktree(&fixture, name);
@@ -467,9 +446,9 @@ fn a_root_half_that_never_answers_ends_in_todays_order_and_destroys_only_its_own
         output.status.success(),
         "the add with a silent root half ends in a good worktree: {said}"
     );
-    assert_one_fallback_line(said.as_str(), "today's order");
+    assert_one_fallback_line(said.as_str(), "the older way");
     assert!(
-        said.contains("did not answer the origin snapshot mount request"),
+        said.contains("did not answer the origin snapshot mount request in time"),
         "the line says the root half did not answer: {said}"
     );
     let record: BindingRecord = assert_good_worktree(&fixture, name);

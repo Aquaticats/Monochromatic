@@ -4130,6 +4130,35 @@ fn wait_for_waiting_change(
     }
 }
 
+/// Wait for the add's hold at the capture while the real root handler serves its requests.
+/// Why:
+///  A hold at the capture in the new order is reached only after the root handler mounts the origin snapshot,
+///  so the handler must answer while the arm waits for the waiting marker.
+fn wait_for_the_capture_hold_serving_the_handler(
+    fixture: &Fixture,
+    child: &Child,
+    release: &Path,
+) -> String {
+    let started: Instant = Instant::now();
+    loop {
+        fixture.run_the_real_handler();
+        let waiting: String =
+            std::fs::read_to_string(release.with_extension("waiting")).unwrap_or_default();
+        if !waiting.is_empty() {
+            return waiting;
+        }
+        assert!(
+            !the_child_has_ended_without_reaping(child),
+            "the add ended before it reached the capture hold"
+        );
+        assert!(
+            started.elapsed() < WAIT,
+            "the add did not reach the capture hold while the real handler served it"
+        );
+        std::thread::sleep(POLL);
+    }
+}
+
 impl Fixture {
     /// What:
     ///  Save and commit `PROOF_RETRY_FILE` with `bytes` in the main checkout.
@@ -7041,7 +7070,8 @@ impl Fixture {
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
         let child: Child = spawn_owned(&mut command).expect("the add starts");
-        let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+        let _held: String =
+            wait_for_the_capture_hold_serving_the_handler(self, &child, release.as_path());
         self.make_the_live_change(change);
         std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
         self.serve_the_real_handler_until_end(&child);

@@ -40,6 +40,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     ReceiptOutcome,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::{
     ORIGIN_SNAPSHOT_MOUNTS_FOLDER,
@@ -76,9 +77,15 @@ const HELP_ARGUMENT: &str = "--help";
 pub(crate) enum OriginSnapshotAccess {
     /// The root half mounted the snapshot read-only at this private path.
     Mounted(PathBuf),
-    /// The add goes on in today's order,
-    /// with the line that says so.
-    Today(String),
+    /// The add goes on in the older way,
+    /// with the short reason a person reads and the detail the record keeps.
+    Today {
+        /// What was tried,
+        /// in plain words.
+        reason: String,
+        /// The full refusal words for the journal and the timing record.
+        detail: String,
+    },
 }
 
 /// Whether the installed root half's help text names the origin snapshot mount request.
@@ -187,14 +194,22 @@ enum ReceiptLook {
     Foreign(String),
 }
 
-/// Read the receipt for this add's request.
-fn look_at_the_receipt(
+/// What one receipt read answered about this add's request.
+/// Why:
+///  A results folder that is not there yet is no answer yet,
+///  because `/run` is empty after a boot and the first add must wait its bound for the handler;
+///  every other refusal stays a foreign answer the add reports.
+fn receipt_look_of(
     clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
     nonce: &str,
     operation: MountOperation,
+    read: Result<Option<CloneMountReceipt>, ReceiptsRefusal>,
 ) -> ReceiptLook {
-    let receipt: Option<CloneMountReceipt> = match origin_snapshot_receipts().read(clone_guid) {
+    let receipt: Option<CloneMountReceipt> = match read {
         Ok(found) => found,
+        Err(ReceiptsRefusal::DirectoryAbsent {
+            ..
+        }) => return ReceiptLook::None,
         Err(refusal) => return ReceiptLook::Foreign(refusal.message()),
     };
     let Some(found_receipt) = receipt else {
@@ -212,6 +227,20 @@ fn look_at_the_receipt(
         ));
     }
     return ReceiptLook::Answered(Box::new(found_receipt));
+}
+
+/// Read the receipt for this add's request.
+fn look_at_the_receipt(
+    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
+    nonce: &str,
+    operation: MountOperation,
+) -> ReceiptLook {
+    return receipt_look_of(
+        clone_guid,
+        nonce,
+        operation,
+        origin_snapshot_receipts().read(clone_guid),
+    );
 }
 
 /// Wait until the handler files an answer to this add's request,
@@ -241,9 +270,15 @@ fn wait_for_the_receipt(
 enum MountAskEnd {
     /// The mount stands at the private path.
     Mounted(PathBuf),
-    /// Today's order goes on,
-    /// with the one line naming why.
-    Today(String),
+    /// The older way goes on,
+    /// with the short reason a person reads and the detail the record keeps.
+    Today {
+        /// What was tried,
+        /// in plain words.
+        reason: String,
+        /// The full refusal words for the journal and the timing record.
+        detail: String,
+    },
 }
 
 /// Ask the root half for the origin snapshot mount and wait for its receipt.
@@ -259,14 +294,22 @@ fn ask_for_the_mount(
     match installed_root_half_names_the_request() {
         Ok(true) => {}
         Ok(false) => {
-            return Ok(MountAskEnd::Today(root_half_does_not_know_request(
-                "its help text carries no origin-snapshot-mount-request",
-            )));
+            return Ok(MountAskEnd::Today {
+                reason: String::from(
+                    "the installed root half does not know the origin snapshot mount request",
+                ),
+                detail: root_half_does_not_know_request(
+                    "its help text carries no origin-snapshot-mount-request",
+                ),
+            });
         }
         Err(said) => {
-            return Ok(MountAskEnd::Today(root_half_does_not_know_request(
-                said.as_str(),
-            )));
+            return Ok(MountAskEnd::Today {
+                reason: String::from(
+                    "the installed root half cannot be asked whether it mounts the origin snapshot",
+                ),
+                detail: root_half_does_not_know_request(said.as_str()),
+            });
         }
     }
     let Some(clone_guid) = record.clone_guid else {
@@ -278,10 +321,13 @@ fn ask_for_the_mount(
         .device
         .request_the_origin_snapshot_mount(record.clone_dataset.as_str(), request)
     {
-        return Ok(MountAskEnd::Today(format!(
-            "the origin snapshot mount request on {} could not be written ({error}), so this add goes on in today's order: the capture is taken before the snapshot",
-            record.clone_dataset
-        )));
+        return Ok(MountAskEnd::Today {
+            reason: String::from("the origin snapshot mount request could not be written"),
+            detail: format!(
+                "the origin snapshot mount request on {} could not be written ({error}), so this add goes on in today's order: the capture is taken before the snapshot",
+                record.clone_dataset
+            ),
+        });
     }
     steps.stops.after("origin-snapshot-mount-request");
     let receipt: CloneMountReceipt = match wait_for_the_receipt(
@@ -291,31 +337,42 @@ fn ask_for_the_mount(
     ) {
         ReceiptLook::Answered(receipt) => *receipt,
         ReceiptLook::None => {
-            return Ok(MountAskEnd::Today(format!(
-                "the root half did not answer the origin snapshot mount request for {} within {} milliseconds, so this add goes on in today's order: the capture is taken before the snapshot",
-                record.origin_snapshot,
-                the_mount_wait().as_millis()
-            )));
+            return Ok(MountAskEnd::Today {
+                reason: String::from(
+                    "the root half did not answer the origin snapshot mount request in time",
+                ),
+                detail: format!(
+                    "the root half did not answer the origin snapshot mount request for {} within {} milliseconds, so this add goes on in today's order: the capture is taken before the snapshot",
+                    record.origin_snapshot,
+                    the_mount_wait().as_millis()
+                ),
+            });
         }
         ReceiptLook::Foreign(said) => {
-            return Ok(MountAskEnd::Today(format!(
-                "the origin snapshot mount answer for {} cannot be read ({said}), so this add goes on in today's order: the capture is taken before the snapshot",
-                record.origin_snapshot
-            )));
+            return Ok(MountAskEnd::Today {
+                reason: String::from("the origin snapshot mount answer could not be read"),
+                detail: format!(
+                    "the origin snapshot mount answer for {} cannot be read ({said}), so this add goes on in today's order: the capture is taken before the snapshot",
+                    record.origin_snapshot
+                ),
+            });
         }
     };
     match receipt.outcome {
         ReceiptOutcome::Done => {}
         _ => {
-            return Ok(MountAskEnd::Today(format!(
-                "the root half answered the origin snapshot mount request for {} with `{}`{}, so this add goes on in today's order: the capture is taken before the snapshot",
-                record.origin_snapshot,
-                receipt.outcome.word(),
-                match receipt.said.as_deref() {
-                    Some(said) => format!(" ({said})"),
-                    None => String::new(),
-                }
-            )));
+            return Ok(MountAskEnd::Today {
+                reason: String::from("the root half refused the origin snapshot mount request"),
+                detail: format!(
+                    "the root half answered the origin snapshot mount request for {} with `{}`{}, so this add goes on in today's order: the capture is taken before the snapshot",
+                    record.origin_snapshot,
+                    receipt.outcome.word(),
+                    match receipt.said.as_deref() {
+                        Some(said) => format!(" ({said})"),
+                        None => String::new(),
+                    }
+                ),
+            });
         }
     }
     let root: PathBuf = match receipt
@@ -327,11 +384,14 @@ fn ask_for_the_mount(
         _ => origin_snapshot_mount_path(record.nonce.as_str()),
     };
     if !root.is_dir() {
-        return Ok(MountAskEnd::Today(format!(
-            "the root half answered the origin snapshot mount request for {} as done, and the private path {} shows no folder, so this add goes on in today's order: the capture is taken before the snapshot",
-            record.origin_snapshot,
-            root.display()
-        )));
+        return Ok(MountAskEnd::Today {
+            reason: String::from("the origin snapshot mount shows no folder"),
+            detail: format!(
+                "the root half answered the origin snapshot mount request for {} as done, and the private path {} shows no folder, so this add goes on in today's order: the capture is taken before the snapshot",
+                record.origin_snapshot,
+                root.display()
+            ),
+        });
     }
     steps.stops.after("origin-snapshot-mounted");
     return Ok(MountAskEnd::Mounted(root));
@@ -409,7 +469,13 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
     let request: OriginSnapshotMountRequest = request_of(steps, record, MountOperation::Mount)?;
     return match ask_for_the_mount(steps, record, &request)? {
         MountAskEnd::Mounted(root) => Ok(OriginSnapshotAccess::Mounted(root)),
-        MountAskEnd::Today(line) => Ok(OriginSnapshotAccess::Today(line)),
+        MountAskEnd::Today {
+            reason,
+            detail,
+        } => Ok(OriginSnapshotAccess::Today {
+            reason,
+            detail,
+        }),
     };
 }
 

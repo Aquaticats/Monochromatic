@@ -12,7 +12,12 @@
 //! expect(parse_request(request_text(r)).nonce).toEqual(r.nonce);
 //! ```
 
-use super::origin_snapshot_mount_path;
+use super::{
+    ReceiptLook,
+    origin_snapshot_mount_path,
+    receipt_look_of,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
@@ -71,6 +76,44 @@ fn the_request_the_add_writes_round_trips_through_the_root_half_reader() {
         parse_request(text.as_str()).expect("the root half reads the request the add wrote"),
         request,
         "every field the add writes reaches the root half unchanged"
+    );
+}
+
+/// An absent results folder is no answer yet,
+/// and another refusal stays a foreign answer.
+/// Why:
+///  `/run` is empty after each boot,
+/// so the first add's wait meets no folder and must wait its bound;
+///  a folder with the wrong mode or owner is still an answer the add reports at once.
+#[test]
+fn an_absent_results_directory_is_no_answer_yet_and_another_refusal_is_foreign() {
+    let dataset: DatasetGuid =
+        DatasetGuid::parse("9007199254740993").expect("a canonical decimal GUID");
+    let nonce: &str = "0123456789abcdef0123456789abcdef";
+    let absent: ReceiptLook = receipt_look_of(
+        dataset,
+        nonce,
+        MountOperation::Mount,
+        Err(ReceiptsRefusal::DirectoryAbsent {
+            path: PathBuf::from("/run/git-worktree-origin-snapshot-mount-results"),
+        }),
+    );
+    assert!(
+        matches!(absent, ReceiptLook::None),
+        "an absent results directory is no answer yet"
+    );
+    let other: ReceiptLook = receipt_look_of(
+        dataset,
+        nonce,
+        MountOperation::Mount,
+        Err(ReceiptsRefusal::DirectoryMode {
+            path: PathBuf::from("/run/git-worktree-origin-snapshot-mount-results"),
+            found: 0o700,
+        }),
+    );
+    assert!(
+        matches!(other, ReceiptLook::Foreign(_)),
+        "every other refusal stays a foreign answer"
     );
 }
 
