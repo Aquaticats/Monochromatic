@@ -28,9 +28,9 @@ import {
   isWholeBase,
   listBaseCandidates,
 } from './base-image-host.ts';
+import { cloudImageUrl, } from './base-image-conversion.ts';
 import {
   clearHalfMade,
-  cloudImageUrl,
   makeBase,
   removeOldBases,
 } from './base-image-making.ts';

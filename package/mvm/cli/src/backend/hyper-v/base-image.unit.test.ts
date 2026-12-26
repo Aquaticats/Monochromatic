@@ -55,6 +55,16 @@ const SCRATCH = await mkdtemp(join(
 ),);
 
 /**
+ Short runtime folder a hold socket path fits in.
+ */
+const SHORT_RUNTIME = await mkdtemp(join(
+  homedir(),
+  'temp',
+  'agent',
+  'mb-',
+),);
+
+/**
  Home directory for this test process, set before the package loads so its
  image cache lives inside it.
  */
@@ -96,16 +106,6 @@ const SSH_STAND_IN = join(
   import.meta.dirname,
   '../hosts/fixture.ssh-stand-in.ts',
 );
-
-/**
- Short runtime folder a hold socket path fits in.
- */
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'mb-',
-),);
 
 /**
  Image bytes the local server publishes, made up for this test.
@@ -427,7 +427,8 @@ await describe({
             },
           },);
           expect(first,).toContain(HYPERV_BASE_FOLDER_NAME,);
-          expect(first,).toMatch(/ubuntu-24\.04-amd64.*\.vhdx$/,);
+          expect(first.startsWith('ubuntu-24.04-amd64',),).toBe(true,);
+          expect(first.endsWith('.vhdx',),).toBe(true,);
           expect(firstLines.some(function making(line,) {
             return line.startsWith('making the Hyper-V base',);
           },),).toBe(true,);
@@ -484,70 +485,70 @@ await describe({
       fn: async () => {
         const { root, state, } = await worldOf();
         process.env.MVM_FAKE_SCP_DELAY_MS = '700';
-        try {
-          await withEnv(envOf({ root, state, },), async () => {
-            /**
-             First caller's lines.
-             */
-            const firstLines: string[] = [];
-            /**
-             Second caller's lines.
-             */
-            const secondLines: string[] = [];
-            /**
-             Both calls running at once.
-             */
-            const host = await hostEntry();
-            const firstCall = hyperVBaseOf({
-              host,
-              onLine: function collect(line,) {
-                firstLines.push(line,);
-              },
-            },);
-            await new Promise<void>(function pause(resolve,) {
-              setTimeout(
-                resolve,
-                150,
-              );
-            },);
-            const secondCall = hyperVBaseOf({
-              host,
-              onLine: function collect(line,) {
-                secondLines.push(line,);
-              },
-            },);
-            /**
-             Both paths answered.
-             */
-            const [first, second,] = await Promise.all([
-              firstCall,
-              secondCall,
-            ],);
-            expect(second,).toBe(first,);
-            expect(secondLines.some(function waiting(line,) {
-              return line.startsWith('waiting for the Hyper-V base on host x13-win',);
-            },),).toBe(true,);
-            expect(firstLines.filter(function making(line,) {
-              return line.startsWith('making the Hyper-V base',);
-            },),).toHaveLength(1,);
-            /**
-             Copies the stand-in scp logged.
-             */
-            const copied = (await readFile(
-              join(
-                state,
-                'scp-calls.log',
-              ),
-              'utf8',
-            ))
-              .split('\n',)
-              .filter(Boolean,);
-            expect(copied,).toHaveLength(1,);
+        using _unsetDelay = {
+          [Symbol.dispose](): void {
+            Reflect.deleteProperty(process.env, 'MVM_FAKE_SCP_DELAY_MS',);
+          },
+        };
+        await withEnv(envOf({ root, state, },), async () => {
+          /**
+           First caller's lines.
+           */
+          const firstLines: string[] = [];
+          /**
+           Second caller's lines.
+           */
+          const secondLines: string[] = [];
+          /**
+           Both calls running at once.
+           */
+          const host = await hostEntry();
+          const firstCall = hyperVBaseOf({
+            host,
+            onLine: function collect(line,) {
+              firstLines.push(line,);
+            },
           },);
-        }
-        finally {
-          Reflect.deleteProperty(process.env, 'MVM_FAKE_SCP_DELAY_MS',);
-        }
+          await new Promise<void>(function pause(resolve,) {
+            setTimeout(
+              resolve,
+              150,
+            );
+          },);
+          const secondCall = hyperVBaseOf({
+            host,
+            onLine: function collect(line,) {
+              secondLines.push(line,);
+            },
+          },);
+          /**
+           Both paths answered.
+           */
+          const [first, second,] = await Promise.all([
+            firstCall,
+            secondCall,
+          ],);
+          expect(second,).toBe(first,);
+          expect(secondLines.some(function waiting(line,) {
+            return line.startsWith('waiting for the Hyper-V base on host x13-win',);
+          },),).toBe(true,);
+          expect(firstLines.filter(function making(line,) {
+            return line.startsWith('making the Hyper-V base',);
+          },),).toHaveLength(1,);
+          /**
+           Copies the stand-in scp logged.
+           */
+          const copied = (await readFile(
+            join(
+              state,
+              'scp-calls.log',
+            ),
+            'utf8',
+          ))
+            .split('\n',)
+            .filter(Boolean,);
+          expect(copied,).toHaveLength(1,);
+        },);
       },
       timeout: 20_000,
     },),

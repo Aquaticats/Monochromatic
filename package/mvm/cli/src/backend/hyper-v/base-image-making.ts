@@ -7,18 +7,7 @@
  @module
  */
 
-import {
-  rm,
-  stat,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-
-import { IMAGES_DIR, } from '../../config.ts';
-import { downloadIfMissing, } from '../../image.ts';
-import { qemuImg, } from '../../qemu-img.ts';
-import { IMAGES, } from '../../registry.ts';
-import { fileDigest, } from '../../verify-image-download.ts';
-import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
+import { stat, } from 'node:fs/promises';
 import {
   readHostText,
   removeHostFile,
@@ -26,7 +15,6 @@ import {
 } from '../hosts/host-files.ts';
 import {
   baseFileNameAt,
-  HYPERV_BASE_IMAGE_URL_ENV,
   makingPathOf,
   hostPath,
   parseMakingRecord,
@@ -35,6 +23,7 @@ import {
   type HyperVBaseMaking,
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
+import { convertedBaseHere, } from './base-image-conversion.ts';
 import {
   childParentPaths,
   hashBaseOnHost,
@@ -48,143 +37,9 @@ import { MILLISECONDS_PER_SECOND, } from './base-image-facts.ts';
 
 //region Constants
 
-/**
- Cloud image file name of the Ubuntu 24.04 amd64 cloud image.
- */
-const UBUNTU_CLOUD_IMAGE_FILE_NAME = 'noble-server-cloudimg-amd64.img';
-
-/**
- Local file name of the converted dynamic VHDX kept in mvm's image cache.
- */
-const LOCAL_VHDX_FILE_NAME = 'hyper-v-ubuntu-24.04-amd64.vhdx';
-
-/**
- Block size of the dynamic VHDX conversion, the one the trial converted with
- in `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
- */
-const VHDX_BLOCK_SIZE = '2M';
-
-/**
- Sparse step of the qcow2 to raw conversion, the one the trial converted with.
- */
-const RAW_CONVERT_SPARSE_STEP = '4k';
-
 //endregion Constants
 
 //region Making the base
-
-/**
- Address of the Ubuntu 24.04 amd64 cloud image, the environment's own when it
- names one.
-
- @returns image address
- */
-export function cloudImageUrl(): string {
-  /**
-   Override the environment names, empty text when unset.
-   */
-  const override = (process.env[HYPERV_BASE_IMAGE_URL_ENV] ?? '').trim();
-  if (override !== '')
-    return override;
-  return IMAGES.ubuntu.url;
-}
-
-/**
- Downloads and checks Canonical's cloud image, and converts it here to a dynamic
- VHDX, reusing a conversion already cached locally.
-
- @param cloudImage - address of the cloud image
-
- @returns local path of the converted VHDX and its SHA-256
- */
-export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: string; },): Promise<{
-  readonly localPath: string;
-  readonly sha256: string;
-}> {
-  /**
-   Checked cloud image in mvm's image cache.
-   */
-  const source = await downloadIfMissing({
-    destPath: join(
-      IMAGES_DIR,
-      UBUNTU_CLOUD_IMAGE_FILE_NAME,
-    ),
-    integrity: 'ubuntu-sha256sums',
-    refresh: false,
-    tag: 'hyperVBaseOf',
-    url: cloudImage,
-  },);
-  /**
-   Converted dynamic VHDX in mvm's image cache.
-   */
-  const localPath = join(
-    IMAGES_DIR,
-    LOCAL_VHDX_FILE_NAME,
-  );
-  await writeCacheFileIntoPlace({
-    destPath: localPath,
-    write: async function convert(temporaryPath,) {
-      /**
-       Raw intermediate of the conversion, beside the temporary VHDX.
-       */
-      const rawPath = `${temporaryPath}.raw`;
-      /**
-       Removes the raw intermediate after either step.
-       */
-      await qemuImg({
-        args: [
-          'convert',
-          '-f',
-          'qcow2',
-          '-O',
-          'raw',
-          '-S',
-          RAW_CONVERT_SPARSE_STEP,
-          source,
-          rawPath,
-        ],
-      },)
-        .catch(async function removeAndRethrow(error: unknown,) {
-          await rm(
-            rawPath,
-            { force: true, },
-          );
-          throw error;
-        },);
-      await qemuImg({
-        args: [
-          'convert',
-          '-f',
-          'raw',
-          '-O',
-          'vhdx',
-          '-o',
-          `subformat=dynamic,block_size=${VHDX_BLOCK_SIZE}`,
-          rawPath,
-          temporaryPath,
-        ],
-      },)
-        .catch(async function removeAndRethrow(error: unknown,) {
-          await rm(
-            rawPath,
-            { force: true, },
-          );
-          throw error;
-        },);
-      await rm(
-        rawPath,
-        { force: true, },
-      );
-    },
-  },);
-  return {
-    localPath,
-    sha256: await fileDigest({
-      algorithm: 'sha256',
-      path: localPath,
-    },),
-  };
-}
 
 /**
  Makes one base on the host under the hold: writes the making record, uploads
@@ -266,11 +121,17 @@ export async function makeBase({
   /**
    Checksum of the host's file, when it could be hashed.
    */
-  const hostSha = await hashBaseOnHost({
-    alias,
-    file: path,
-  },)
-    .catch(async function hashFailed(error: unknown,) {
+  /**
+   Checksum of the host's file.
+   */
+  const hostSha = await (async function hashed(): Promise<string> {
+    try {
+      return await hashBaseOnHost({
+        alias,
+        file: path,
+      },);
+    }
+    catch (error: unknown) {
       await removeBase({
         alias,
         found: {
@@ -288,7 +149,8 @@ export async function makeBase({
         `the Hyper-V base ${fileName} uploaded to host ${alias} could not be hashed there, so it was removed: ${String(error,)}`,
         { cause: error, },
       );
-    },);
+    }
+  })();
   if (hostSha !== converted.sha256.toLowerCase()) {
     await removeBase({
       alias,
