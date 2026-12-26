@@ -1,8 +1,8 @@
 diff --git a/pnpm/crates/package-manager/src/minimum_release_age.rs b/pnpm/crates/package-manager/src/minimum_release_age.rs
-index 03d6e23..efde8c0 100644
+index 54e25bd..9ea39e2 100644
 --- a/pnpm/crates/package-manager/src/minimum_release_age.rs
 +++ b/pnpm/crates/package-manager/src/minimum_release_age.rs
-@@ -17,15 +17,15 @@ use pnpm_resolving_npm_resolver::MINIMUM_RELEASE_AGE_VIOLATION_CODE;
+@@ -36,15 +36,15 @@ use pnpm_resolving_npm_resolver::MINIMUM_RELEASE_AGE_VIOLATION_CODE;
  #[derive(Debug, Display, Error, Diagnostic)]
  pub enum MinimumReleaseAgeError {
      #[display(
@@ -21,7 +21,7 @@ index 03d6e23..efde8c0 100644
  
      #[diagnostic(
          code(ERR_PNPM_NO_MATURE_MATCHING_VERSION),
-@@ -152,7 +152,9 @@ where
+@@ -182,7 +182,9 @@ where
      }
  
      if policy_excludes == PolicyExcludes::Forbidden {
@@ -33,10 +33,10 @@ index 03d6e23..efde8c0 100644
  
      if !can_prompt {
 diff --git a/pnpm/crates/package-manager/src/minimum_release_age/tests.rs b/pnpm/crates/package-manager/src/minimum_release_age/tests.rs
-index df4acec..b94d873 100644
+index 322c80f..30ac26b 100644
 --- a/pnpm/crates/package-manager/src/minimum_release_age/tests.rs
 +++ b/pnpm/crates/package-manager/src/minimum_release_age/tests.rs
-@@ -126,10 +126,10 @@ async fn strict_no_save_is_rejected_only_once_a_pick_is_immature() {
+@@ -152,10 +152,10 @@ async fn strict_no_save_is_rejected_only_once_a_pick_is_immature() {
      .await
      .expect_err("an immature pick cannot be approved without saving");
  

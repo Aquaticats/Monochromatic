@@ -3,7 +3,7 @@
 
  The tones are made by `ffmpeg`'s `sine` source, which is on every machine this repository's desktop runner already
  needs, and the gain that reaches a target true peak is the target itself, because a sine at full scale reads 0 dBTP
- (`FULL_SCALE_SINE_TRUE_PEAK_DB`). The writer prints nothing: the caller reports what it wrote.
+ (`FULL_SCALE_SINE_TRUE_PEAK_DB`). The writer prints nothing: `runLibrary` reports what it wrote.
 
  @example
  ```ts
@@ -30,6 +30,11 @@ import {
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
+import {
+  LIBRARY_DIRECTORY,
+  LOOSE_LIBRARY_DIRECTORY,
+} from './capture-run.ts';
+import { galleryPaths, } from './gallery-paths.ts';
 import {
   FULL_SCALE_SINE_TRUE_PEAK_DB,
   GALLERY_FOLDERS,
@@ -306,4 +311,49 @@ export function looseOnlyEntries(): readonly GalleryEntry[] {
       },),
     };
   },);
+}
+
+/**
+ Writes the invented library: the gallery library and the loose-only library the template editor capture needs.
+
+ @throws CheckFailureError when `ffmpeg` fails on a file
+
+ @example
+ ```ts
+ await runLibrary();
+ ```
+ */
+export async function runLibrary(): Promise<void> {
+  /**
+   Tagged logger naming the command.
+   */
+  const rl = tagged({
+    tag: runLibrary.name,
+    l: logger,
+  },);
+  /**
+   The paths this command writes.
+   */
+  const paths = galleryPaths();
+  /**
+   The gallery library's files, written one at a time.
+   */
+  const gallery = await buildLibrary({
+    entries: galleryEntries(),
+    root: join(
+      paths.scratchRoot,
+      LIBRARY_DIRECTORY,
+    ),
+  },);
+  /**
+   The loose-only library's files.
+   */
+  const loose = await buildLibrary({
+    entries: looseOnlyEntries(),
+    root: join(
+      paths.scratchRoot,
+      LOOSE_LIBRARY_DIRECTORY,
+    ),
+  },);
+  rl.info(`wrote ${String(gallery.length,)} gallery tones and ${String(loose.length,)} loose ones`,);
 }

@@ -19,11 +19,12 @@ and until then the main worktree receives this document and nothing else.
 Two packages will change once accepted:
 `package/pi-plugin/openai-accounts` (new) and `package/pi-plugin/openai-fast` (edited).
 
-Upstream reminder issue:
-[#605](https://github.com/Aquaticat/Monochromatic/issues/605) holds a finished draft
-for `earendil-works/pi`.
-Posting it upstream is the user's action,
-not an agent action.
+Nothing is asked of Pi's maintainers.
+They answered the same request on 2026-10-21 and named a way that works without a change in Pi
+(see "Virtual-model router failover" under the rejected ways),
+and the owner decided on 2026-12-25 not to post the draft of
+[#605](https://github.com/Aquaticats/Monochromatic/issues/605)
+([the answer](../decision/owner-answers-of-2026-12-25-on-each-report-to-another-project.md)).
 
 ## Goal
 
@@ -151,6 +152,8 @@ Answers are cited by the interview question that produced them.
   upstream draft filed as reminder issue #605,
   labeled `ready-for-human`;
   the user posts it.
+  Replaced on 2026-12-25:
+  it is not posted.
 - Q34:
   non-secret state lives in `<agent-dir>/openai-accounts.json` at `0600`,
   with leases in a separate ephemeral file that carries no meaning after a crash.
@@ -661,9 +664,20 @@ so priority use spends an account's weekly allowance faster.
   Not reachable today.
   `resolveModel` hands a router the failed response only on a retry,
   and no retry is scheduled for this failure.
-  Upstreamed as reminder issue #605;
-  if it lands,
-  the `streamSimple` chain is deleted and failover moves to the route layer.
+  Still so in Pi 1.12.0,
+  read on 2026-12-25.
+  Pi's maintainers do not plan to change it
+  ([earendil-works/pi#11199](https://github.com/earendil-works/pi/issues/11199),
+  closed as not planned).
+  They name another way there:
+  "Errors pi doesn't retry (quota,
+  billing,
+  auth) don't reach the router.
+  For those,
+  an extension can handle `agent_end` or `agent_before_settle` and call `pi.setModel()`."
+  `agent_before_settle` may ask for one continuation of the run.
+  Compare that way with the `streamSimple` chain before the plugin is built;
+  neither has been tried here.
 - **Proactive background refresh of standby accounts.**
   Rejected by Q32 in favor of lazy refresh:
   about 200
@@ -771,8 +785,6 @@ Probes and checks:
 - Whether accounts span plans was asked and not answered.
   Both live accounts are Pro,
   so per-account rejection recording is implemented regardless and plan markers stay best-effort.
-- Posting the #605 draft upstream,
-  which is the user's action.
 
 ## Implementation sequence
 
