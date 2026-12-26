@@ -222,10 +222,10 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     remove(world.root.as_path());
 }
 
-/// A held commit keeps its service from ending at the idle exit,
-/// and the worktree's removal still ends it.
+/// A held commit that cannot be settled does not count the service busy:
+/// the service ends at its idle exit.
 #[test]
-fn a_service_with_a_held_commit_does_not_end_at_its_idle_exit() {
+fn a_service_with_a_conflicting_held_commit_ends_at_its_idle_exit() {
     let world: World = world("held-idle");
     let held: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held =
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held {
@@ -261,16 +261,11 @@ fn a_service_with_a_held_commit_does_not_end_at_its_idle_exit() {
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         serve(listener, &context, &settings);
     });
-    std::thread::sleep(Duration::from_millis(300));
-    assert!(
-        !thread.is_finished(),
-        "a held commit keeps the service from its idle exit"
-    );
-    std::fs::remove_dir_all(world.git_dir.as_path()).expect("the worktree's Git directory is gone");
     assert!(
         ended_within(thread),
-        "the removed worktree ends the service"
+        "a held commit that cannot be settled ends the service at its idle exit"
     );
+    assert_eq!(world.stopped(), None);
     remove(world.root.as_path());
 }
 

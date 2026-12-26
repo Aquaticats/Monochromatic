@@ -1,0 +1,228 @@
+//! Controls for the service's pause and busy count of held commits.
+use super::*;
+use super::support_tests::*;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_tasks::HeldTasks;
+
+#[test]
+fn a_conflict_alone_does_not_count_busy_or_wake_by_the_pause() {
+    let (root, repo, context) = world("held-service-conflict-idle");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    std::fs::write(repo.join(FIRST), b"other\n").expect("the other change");
+    git(repo.as_path(), &["add", "--", FIRST]);
+    git(repo.as_path(), &["commit", "--quiet", "--message", "other"]);
+    let (sender, mut receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let mut service: HeldService = HeldService::at_start(&[]);
+    let looked: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert!(looked.has_held);
+    assert!(!looked.has_waiting);
+    assert_eq!(
+        busy.load(Ordering::SeqCst),
+        0,
+        "a conflict keeps no service alive"
+    );
+    assert!(receiver.try_recv().is_err());
+    remove(root.as_path());
+}
+
+#[test]
+fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
+    let (root, repo, context) = world("held-service-waiting-busy");
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    std::fs::write(lock.as_path(), "").expect("the lock");
+    let (sender, mut receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let count: Rc<Cell<usize>> = count_settlements();
+    let mut tasks: HeldTasks<'_> = HeldTasks::start(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &Vec::new(),
+    );
+    assert_eq!(count.get(), 1, "the first look tries the settlement");
+    assert_eq!(busy.load(Ordering::SeqCst), 1);
+    let arrived: Received<Job> = tasks.receive(&mut receiver, Duration::from_secs(10));
+    assert!(
+        matches!(arrived, Received::Item(Job::Activity)),
+        "the pause wakes a waiting record"
+    );
+    tasks.look();
+    assert_eq!(count.get(), 2, "the pause tries the settlement once more");
+    assert_eq!(busy.load(Ordering::SeqCst), 1);
+    hooks::clear();
+    remove(root.as_path());
+}
+
+#[test]
+fn other_lock_files_in_the_common_directory_start_no_settlement() {
+    let (root, repo, context) = world("held-service-noise-locks");
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::write(lock.as_path(), "").expect("the lock");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let git_dir: PathBuf = repo.join(".git");
+    let count: Rc<Cell<usize>> = count_settlements();
+    let (sender, mut receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut tasks: HeldTasks<'_> = HeldTasks::start(
+        &context,
+        None,
+        Some(git_dir.as_path()),
+        &sender,
+        &busy,
+        &Vec::new(),
+    );
+    assert_eq!(count.get(), 1);
+    let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let stopper: Arc<AtomicBool> = Arc::clone(&stop);
+    let noise_dir: PathBuf = git_dir.clone();
+    let noise = std::thread::spawn(move || {
+        let quiet: PathBuf = noise_dir.join("other-session.lock");
+        while !stopper.load(Ordering::SeqCst) {
+            let _ = std::fs::write(quiet.as_path(), b"");
+            let _ = std::fs::remove_file(quiet.as_path());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    });
+    let began: Instant = Instant::now();
+    while began.elapsed() < Duration::from_millis(450) {
+        if let Received::Item(Job::Activity) = tasks.receive(&mut receiver, Duration::from_secs(10))
+        {
+            tasks.look();
+        }
+    }
+    stop.store(true, Ordering::SeqCst);
+    noise.join().expect("the noise thread");
+    let tried: usize = count.get();
+    assert!(
+        tried <= 5,
+        "only the pause schedule starts settlements while another session makes and removes locks, got {tried}"
+    );
+    hooks::clear();
+    remove(root.as_path());
+}
+
+#[test]
+fn a_waiting_record_lands_when_the_lock_goes_without_waiting_for_the_pause() {
+    let (root, repo, context) = world("held-service-lock-goes");
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::write(lock.as_path(), "").expect("the lock");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let (sender, _receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let mut service: HeldService = HeldService::at_start(&[]);
+    let first: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert!(first.has_waiting);
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let count: Rc<Cell<usize>> = count_settlements();
+    let landed: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert!(!landed.has_held);
+    assert_eq!(count.get(), 1, "the lock's going settles at once");
+    assert_eq!(subjects(repo.as_path()), "base\nheld one");
+    hooks::clear();
+    remove(root.as_path());
+}
+
+#[test]
+fn a_record_a_kill_left_after_the_branch_moved_lands_once() {
+    let (root, repo, context) = world("held-service-kill");
+    let held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    git(
+        repo.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            "refs/heads/main",
+            held.new.as_str(),
+            held.old.as_str(),
+        ],
+    );
+    mark_done(context.journal.as_path(), 1).expect("the finished record");
+    let (sender, _receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let mut service: HeldService = HeldService::at_start(&[]);
+    let looked: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert!(!looked.has_held);
+    assert_eq!(subjects(repo.as_path()), "base\nheld one");
+    assert!(
+        !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::path_of(
+            held.git_dir.as_path(),
+            1
+        )
+        .exists(),
+        "the record goes"
+    );
+    remove(root.as_path());
+}
+
+#[test]
+fn a_service_without_a_held_record_looks_at_nothing() {
+    let (root, _repo, context) = world("held-service-nothing");
+    let empty: PathBuf = root.join("repo/.git");
+    let (sender, mut receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let mut service: HeldService = HeldService::at_start(&[]);
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        for _ in 0..5 {
+            let held: HeldWait = service.look(
+                &context,
+                None,
+                Some(empty.as_path()),
+                &sender,
+                &busy,
+                &mut counted,
+            );
+            assert!(!held.has_held);
+            assert!(held.watch.is_none(), "no watch without a held record");
+        }
+    });
+    assert_eq!(entries.len(), 0, "nothing is said: {entries:?}");
+    assert_eq!(
+        busy.load(Ordering::SeqCst),
+        0,
+        "nothing counts the service busy"
+    );
+    assert!(receiver.try_recv().is_err(), "no wake is sent");
+    remove(root.as_path());
+}

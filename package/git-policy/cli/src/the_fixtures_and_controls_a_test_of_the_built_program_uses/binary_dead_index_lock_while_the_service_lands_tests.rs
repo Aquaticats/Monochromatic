@@ -819,7 +819,22 @@ fn a_held_commit_whose_client_is_gone_lands_by_itself() {
             );
         },
     );
-    assert!(!lock.exists(), "the lock is gone once the commit settled");
+    wait_for_event(
+        "the lock is gone and the index is clean once the commit settled",
+        SETTLED_PATIENCE,
+        &|| {
+            return !lock.exists()
+                && git_text(&fixture, repo.as_path(), &["status", "--porcelain=v1"]).is_empty();
+        },
+        &|| {
+            return format!(
+                "lock exists: {}; status: {:?}; service log: {}",
+                lock.exists(),
+                git_text(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+                service_log(fixture.root.as_path())
+            );
+        },
+    );
     drop(service);
     remove_settled(&fixture);
 }
@@ -911,7 +926,22 @@ fn a_living_git_of_this_checkout_holds_the_commit_and_then_it_lands_by_itself() 
             );
         },
     );
-    assert!(!lock.exists(), "the lock is gone once the commit settled");
+    wait_for_event(
+        "the lock is gone and the index is clean once the commit settled",
+        SETTLED_PATIENCE,
+        &|| {
+            return !lock.exists()
+                && git_text(&fixture, repo.as_path(), &["status", "--porcelain=v1"]).is_empty();
+        },
+        &|| {
+            return format!(
+                "lock exists: {}; status: {:?}; service log: {}",
+                lock.exists(),
+                git_text(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+                service_log(fixture.root.as_path())
+            );
+        },
+    );
     drop(service);
     remove_settled(&fixture);
 }

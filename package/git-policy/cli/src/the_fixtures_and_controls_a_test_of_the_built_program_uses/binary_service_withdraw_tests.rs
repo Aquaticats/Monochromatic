@@ -30,6 +30,7 @@ use super::commit::{
     git_text,
     remove_settled,
 };
+use crate::support_running_a_command_and_reading_the_answer::git;
 use super::service_commit::runtime_for;
 use super::service_landing_lock::{
     Held,
@@ -395,6 +396,41 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_holds_the_commit_and_it_land
         QUIET_NOTICE_SECONDS,
         &["--lock-ceiling-millis", SERVICE_CEILING_MILLIS],
     );
+    let remote: PathBuf = fixture.root.join("remote.git");
+    let remote_text: String = remote.to_string_lossy().into_owned();
+    assert!(
+        git(
+            &fixture,
+            fixture.root.as_path(),
+            &[
+                "init",
+                "--quiet",
+                "--bare",
+                "--initial-branch=main",
+                remote_text.as_str()
+            ]
+        )
+        .status
+        .success()
+    );
+    assert!(
+        git(
+            &fixture,
+            &repo,
+            &["remote", "add", "origin", remote_text.as_str()]
+        )
+        .status
+        .success()
+    );
+    assert!(
+        git(
+            &fixture,
+            &repo,
+            &["push", "--quiet", "--set-upstream", "origin", "main"]
+        )
+        .status
+        .success()
+    );
     let base: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
         .trim()
         .to_string();
@@ -445,6 +481,16 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_holds_the_commit_and_it_land
     wait_for("the held commit to land by itself", || {
         return subjects_since(&fixture, &repo, base.as_str()) == "foreign\nmessage of blocked\n";
     });
+    let blocked: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    wait_for(
+        "the landed held commit to reach the remote without a command",
+        || {
+            return std::fs::read_to_string(remote.join("refs/heads/main"))
+                .is_ok_and(|value| return value.trim() == blocked);
+        },
+    );
     remove_settled(&fixture);
 }
 
