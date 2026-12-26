@@ -509,46 +509,6 @@ impl Queue {
     }
 
     /// What:
-    ///      `pub fn display_paths(&self) -> Vec<String>` returns owned display strings in load order:
-    ///  each track's path relative to the queue's common root (e.g.
-    ///           `Artist/Album/01.flac`,
-    ///  or just `01.flac` when the whole queue is one folder).
-    /// Why:
-    ///       The UI shows the folder a track lives in,
-    ///  not just its filename,
-    ///  so pagination can group by folder;
-    ///  the absolute prefix is stripped.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// displayPaths(): string[] { return relativeDisplayPaths(this.tracks); }
-    /// ```
-    pub fn display_paths(&self) -> Vec<String> {
-        // What:     `crate::relpath::relative_display_paths(&self.tracks)`. Call the pure
-        //           path helper. `crate::` means "from this package's root"; `&self.tracks`
-        //           lends the `Vec<PathBuf>` (which coerces to the `&[PathBuf]` slice the
-        //           helper takes) read-only. Tail expression -> return.
-        // Why:      One source of truth for the common-prefix stripping, reused and
-        //           unit-tested in the `relpath` module.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return relativeDisplayPaths(this.tracks);
-        // ```
-        if self.index.names_are_file_names {
-            let mut names: Vec<String> = Vec::with_capacity(self.tracks.len());
-            for path in self.tracks.iter() {
-                names.push(crate::relpath::song_file_name(path));
-            }
-            return names;
-        }
-        return crate::relpath::relative_display_paths_in(
-            &self.tracks,
-            self.display_root.as_deref(),
-        );
-    }
-
-    /// What:
     ///      `pub fn set_display_root(&mut self, root: Option<PathBuf>)` names the opened folder that display names and
     ///  pages are relative to.
     /// Why:
@@ -1088,17 +1048,6 @@ impl Queue {
         return Some(track);
     }
 
-    /// Restores a relocated selected track without replacing the displayed-page scope.
-    pub fn restore_index_preserving_page(
-        &mut self,
-        track: usize,
-    ) -> Option<usize> {
-        if track >= self.tracks.len() {
-            return None;
-        }
-        self.rebuild_scope_order(Some(track));
-        return Some(track);
-    }
 }
 
 /// Free a list and its index on a thread of their own,
@@ -1144,6 +1093,21 @@ impl Default for Queue {
         return Queue::new();
     }
 }
+
+/// The display paths of the queue's tracks.
+/// What:
+///      `#[path = "queue_display_paths.rs"] mod display_paths;` declares the child module
+///           whose code lives in the sibling file `queue_display_paths.rs`.
+/// Why:
+///       The display path method fills a file of its own,
+///  and a child module reaches the private fields of `Queue` that it reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // queueDisplayPaths.ts: another method of the same Queue class
+/// ```
+#[path = "queue_display_paths.rs"]
+mod display_paths;
 
 /// What:
 ///      `#[path = "queue_transport.rs"] mod transport;` declares a child module

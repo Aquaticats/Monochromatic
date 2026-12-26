@@ -1511,6 +1511,66 @@ it needs owner authorization and was not built or measured.
   any host setting,
   TCC or permission change.
 
+## UTM by command with the permission given
+
+Tried on `m1` on 2026-12-25 between 21:33 and 21:44 with UTM 5.0.9,
+after the owner had allowed `sshd-keygen-wrapper` to control UTM.
+The bundle lay on the external drive,
+the machine had two processors and 2 GB.
+
+### Who may control UTM
+
+- **Over SSH:**
+  `utmctl list`,
+  `osascript`,
+  and a compiled program of ours that calls them,
+  all answered.
+- **From a launch agent of the signed-in user:**
+  `/opt/homebrew/bin/utmctl` and `/usr/bin/osascript` answered when the agent names them itself.
+  A compiled program of ours that calls `utmctl` from there raised a new question at the screen,
+  and UTM took no command until it was closed and opened again.
+  The owner had allowed that,
+  and no machine ran.
+
+### Linux machine
+
+- **Create by UTM's script:**
+  1.2 seconds,
+  in UTM's container on the internal disk.
+- **Bundle made by hand on the external drive:**
+  `config.plist` version 4,
+  raw disk,
+  seed as an ISO made with `hdiutil makehybrid`,
+  and a variable store made with `VZEFIVariableStore`.
+  `open -g -a /Applications/UTM.app <bundle>` puts it into UTM's list in 0.1 seconds.
+- **Start:**
+  `utmctl start <uuid>`,
+  no window;
+  `utmctl ip-address` answered after 7.9 seconds and SSH after 8.8.
+- **Command and file:**
+  exit code 7 with both streams apart,
+  and 128 KiB in and out with equal hashes,
+  all through SSH.
+- **Copy while the first ran:**
+  `cp -c -R` in 0.03 seconds and 16 KiB,
+  then a new identifier,
+  name and hardware address in `config.plist`.
+  The first copy got no address,
+  because cloud-init had written the first machine's hardware address into `/etc/netplan/50-cloud-init.yaml`.
+  Without the `match` and `set-name` lines there,
+  the next copy answered after 8.4 seconds beside the first.
+- **Stop and delete:**
+  `utmctl stop` in half a second,
+  `utmctl delete` in 0.9 seconds,
+  with the bundle on the external drive and the entry in the list.
+
+### By the source only
+
+`exec`,
+`file` and a picture without a window do not exist for machines on Apple's framework.
+UTM's own copy goes to the internal disk.
+UTM has nothing that ends a machine at a time.
+
 ## macOS on the Mac
 
 The macOS guest was made without a click by a small ad-hoc-signed Swift helper
