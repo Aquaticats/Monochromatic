@@ -229,7 +229,7 @@ export function modeIs(mode: number,): Condition {
  
  @example
  ```ts
- anyState();
+ const until: Condition = anyState;
  ```
  */
 export function anyState(): boolean {
