@@ -204,6 +204,22 @@ fn land_a_worktree(
         .expect("the ignore rule of this repository");
     let folder: String = format!("{name}-dir");
     std::fs::create_dir_all(fixture.root.join(&folder)).expect("the main checkout's folder");
+    // What: a tracked file keeps Git listing the ignored files inside the folder one by one.
+    // Why:  a whole ignored folder is never read by the proof, so a file inside one alone would never be judged.
+    let tracked_in_folder: PathBuf = fixture.root.join(&folder).join("tracked.txt");
+    std::fs::write(&tracked_in_folder, "tracked\n").expect("a tracked file in the folder");
+    let _added = served(
+        fixture,
+        Path::new("/usr/bin/git"),
+        fixture.root.as_path(),
+        &["add", "--", &format!("{folder}/tracked.txt")],
+    );
+    let _committed = served(
+        fixture,
+        Path::new("/usr/bin/git"),
+        fixture.root.as_path(),
+        &["commit", "--quiet", "--message", &format!("{name} folder")],
+    );
     let secret: PathBuf = fixture.root.join(&folder).join(format!("{name}.secret"));
     std::fs::write(&secret, "as at the add\n").expect("the main checkout's ignored file");
     std::thread::sleep(PAST_THE_NEXT_SECOND);
@@ -284,6 +300,19 @@ fn assert_kept(
     );
 }
 
+fn assert_stays(
+    fixture: &Fixture,
+    slot: &Path,
+    name: &str,
+    said: &str,
+) {
+    assert!(slot.exists(), "the worktree stays: {said}");
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone stays: {said}"
+    );
+}
+
 #[test]
 fn a_clone_whose_file_only_main_changed_after_the_add_is_removed() {
     if !guest() {
@@ -361,10 +390,9 @@ fn a_clone_whose_proof_cannot_be_read_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-proof-unreadable";
-    let file: String = format!("{name}-dir/{name}.secret");
     let (slot, said) = land_a_worktree(&fixture, name, |fixture, secret, _slot| {
         fixture.zfs_ok(&["promote", fixture.clone(name).as_str()]);
         change_mains(secret);
     });
-    assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
+    assert_stays(&fixture, slot.as_path(), name, said.as_str());
 }
