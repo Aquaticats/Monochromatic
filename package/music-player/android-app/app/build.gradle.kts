@@ -371,7 +371,7 @@ val rustToolchainIdentity: Provider<String> = providers.provider {
 }
 
 // What:
-// `hostTarget` reads the `host:` line from `rustc -vV`, for example `x86_64-unknown-linux-gnu`.
+// `rustHostTarget` reads the `host:` line from `rustc -vV`, for example `x86_64-unknown-linux-gnu`.
 // Why:
 // Both Cargo commands build for the host target by default, and declaring it as a task input makes a target change
 // part of the cache key.
@@ -380,7 +380,7 @@ val rustToolchainIdentity: Provider<String> = providers.provider {
 // ```ts
 // const hostTarget = rustcIdentity.split('\n').find((line) => line.startsWith('host: '))!.slice('host: '.length);
 // ```
-val hostTarget: Provider<String> = rustcIdentity.map { identity ->
+val rustHostTarget: Provider<String> = rustcIdentity.map { identity ->
     // What:
     // `lineSequence().firstOrNull` finds the one banner line that starts with `host: `, or null when none does.
     // Why:
@@ -787,7 +787,7 @@ val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.registe
     rustDirectory.set(headingNativeDir)
     sources.from(rustSourceInputs, uniffiBindgenSourceInputs)
     rustToolchain.set(rustToolchainIdentity)
-    hostTarget.set(hostTarget)
+    hostTarget.set(rustHostTarget)
     profile.set("release")
     features.set(musicPlayerRustFeatures)
     cargoEnvironment.set(rustEnvironmentInputs)
@@ -795,11 +795,11 @@ val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.registe
     outputDir.set(layout.buildDirectory.dir("generated/uniffi/kotlin"))
 }
 
-val buildHeadingHost by tasks.registering(BuildHeadingHostTask::class) {
+val buildHeadingHost: TaskProvider<BuildHeadingHostTask> = tasks.register<BuildHeadingHostTask>("buildHeadingHost") {
     rustDirectory.set(headingNativeDir)
     sources.from(rustSourceInputs)
     rustToolchain.set(rustToolchainIdentity)
-    hostTarget.set(hostTarget)
+    hostTarget.set(rustHostTarget)
     profile.set("debug")
     features.set(musicPlayerRustFeatures)
     cargoEnvironment.set(rustEnvironmentInputs)
