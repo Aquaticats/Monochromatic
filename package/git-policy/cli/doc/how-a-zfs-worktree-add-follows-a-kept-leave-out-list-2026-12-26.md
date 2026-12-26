@@ -84,6 +84,51 @@ A kept list entry whose folder is already gone from the clone after that is drop
 so a second add beside an earlier worktree fails no add;
 an entry still present is handled as before.
 The real-pool control compares the new list with a full walk of the second origin snapshot after the same nested worktrees are left out.
+
+## The killed add at its list write
+
+On the rented Google Cloud guest on 2026-12-26 at commit `cb23826e7be`,
+all four kill cases ran on the big tree,
+and the four pairs of adds left out the same 502 folders as their full walks.
+
+- `first-kill-before-list-write`:
+  walk,
+  502 entries over 66,007 folders walked;
+  no trash parent,
+  trash,
+  manifest or left-out record,
+  and no temporary list.
+- `first-kill-during-list-write`:
+  walk,
+  502 entries over 66,007 folders walked;
+  no trash parent,
+  trash,
+  manifest or left-out record,
+  and one temporary list.
+- `second-kill-before-list-write`:
+  list,
+  502 entries over 66,007 folders walked;
+  no trash parent,
+  trash,
+  manifest or left-out record,
+  and no temporary list.
+- `second-kill-during-list-write`:
+  list,
+  502 entries over 66,007 folders walked;
+  no trash parent,
+  trash,
+  manifest or left-out record,
+  and one temporary list.
+
+The temporary snapshot a proof takes is named `cli-git-changed-<ticks>`
+and carries the hold `%cli-git-changed`.
+OpenZFS releases that hold when the cleanup descriptor of `/dev/zfs` closes.
+On this guest the holder was the live commit service's unfinished-add look,
+with four `/dev/zfs` descriptors open,
+asking the facts of every object of the clone for about 131 s;
+the hold went when that try returned.
+The object loop now checks for a removal's give-way word every 64 objects,
+so a person's removal lets the try release its temporary snapshot and claim at once.
 A kept list found and followed writes no walk;
 the new list is the old list reconciled with the changed paths.
 

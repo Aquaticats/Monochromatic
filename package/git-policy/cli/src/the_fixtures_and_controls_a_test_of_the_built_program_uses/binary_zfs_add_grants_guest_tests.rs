@@ -1278,6 +1278,24 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let exclude: PathBuf = fixture.common().join("info").join("exclude");
+    let previous_exclude: String = std::fs::read_to_string(exclude.as_path()).unwrap_or_default();
+    let mut excluded: String = previous_exclude.clone();
+    if !excluded.lines().any(|held| return held == "account-list-tree/") {
+        excluded.push_str("account-list-tree/\n");
+    }
+    std::fs::create_dir_all(exclude.parent().expect("the info folder")).expect("the info folder");
+    std::fs::write(exclude.as_path(), excluded.as_bytes()).expect("the exclude grows");
+    // A walk long enough to give the kept-list route a positive asking budget.
+    for index in 0..1_000 {
+        let folder: PathBuf = fixture
+            .root
+            .join("account-list-tree")
+            .join(format!("g{index}"))
+            .join(".gradle");
+        std::fs::create_dir_all(folder.as_path()).expect("the ignored folder");
+        std::fs::write(folder.join("marker.txt"), b"gradle\n").expect("the ignored file");
+    }
     for grant in DECIDED {
         grant_to_the_account(&fixture, grant);
     }
@@ -1487,6 +1505,10 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     fixture.clear_the_slot("account-legacy");
     fixture.clear_the_slot("account-list-a");
     fixture.clear_the_slot("account-list-b");
+    let _removed: std::io::Result<()> =
+        std::fs::remove_dir_all(fixture.root.join("account-list-tree"));
+    std::fs::write(exclude.as_path(), previous_exclude.as_bytes())
+        .expect("the exclude is restored");
     for grant in DECIDED {
         withhold_from_the_account(&fixture, grant);
     }
