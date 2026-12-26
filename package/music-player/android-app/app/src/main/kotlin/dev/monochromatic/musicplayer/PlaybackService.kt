@@ -836,8 +836,6 @@ class PlaybackService : MediaSessionService() {
     private suspend fun walkListedFolder(
         treeUri: Uri,
         listed: List<Track>,
-        read: StoredSessionRead,
-        requestAtStart: Int,
     ) {
         /** Watches for a change of the library while the folder is read. */
         val installs = ScanInstalls(controller)
@@ -858,7 +856,6 @@ class PlaybackService : MediaSessionService() {
             val built: BuiltLibrary = withContext(Dispatchers.Default) { buildLibrary(tracks) }
             installs.whole(tracks) { controller.openBuilt(built, feedSearch = true) }
         }
-        restoreLastPlace(treeUri, read, requestAtStart)
         Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder, read again")
         walkFinishedForSelection = walk.complete
         if (walk.complete) controller.finishPendingSavedSelectionAfterWalk()
@@ -1620,6 +1617,20 @@ class PlaybackService : MediaSessionService() {
             // Named before the list arrives, so that opening this same folder meanwhile stops nothing.
             controller.listsFolder(heldTree?.toString())
             KeystoreNotices.folderListed(heldTree?.toString())
+            // What:     `lastPlaces.awaiting = heldTree != null` marks the folder's place awaited, and
+            //           `restoreLastPlace` starts that restore before the list's rows are built.
+            // Why:      the place and the row building are two independent steps, so the last song stands with
+            //           the first songs instead of waiting for every other row.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.lastPlaces.awaiting = heldTree !== null;
+            // if (heldTree !== null) this.restoreLastPlace(heldTree, read, requestAtStart, launchReopened);
+            // ```
+            lastPlaces.awaiting = heldTree != null
+            if (heldTree != null) {
+                restoreLastPlace(heldTree, read, requestAtStart, launchReopened = launchReopened)
+            }
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1813,7 +1824,6 @@ class PlaybackService : MediaSessionService() {
             // this.sessionRestored = true;
             // ```
             // Set before the first save can run, so that no save removes the selection that is still awaited.
-            lastPlaces.awaiting = heldTree != null
             sessionRestored = true
             // What:     `if (result == FinishLoadResult.KeptUserSelectionDuringLoad) { saveSession() }`
             //           saves immediately ONLY on the kept-tap path. `==` is value equality on the
@@ -1849,9 +1859,7 @@ class PlaybackService : MediaSessionService() {
             //   });
             // }
             // ```
-            if (heldTree != null) {
-                restoreLastPlace(heldTree, read, requestAtStart, launchReopened = launchReopened)
-            } else if (resolved.selectionLocked) {
+            if (resolved.selectionLocked) {
                 deferredSelectionJob = scope.launch {
                     /** Result of waiting for the locked saved selection and restoring it when it opens. */
                     val restored: DeferredSelectionRestore = sessionLoader.restoreWhenUnlocked()
@@ -2117,6 +2125,15 @@ class PlaybackService : MediaSessionService() {
         // this.loadJob?.cancel();
         // ```
         loadJob?.cancel()
+        // What:     `restoreLastPlace(treeUri, read, requestAtStart)` starts the folder's place restore before the
+        //           picked folder's rows are read.
+        // Why:      the last song and its place do not wait for the picked list's other rows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.restoreLastPlace(treeUri, read, requestAtStart);
+        // ```
+        restoreLastPlace(treeUri, read, requestAtStart)
         // What:     `loadJob = scope.launch { ... }` starts a new background coroutine and
         //           stores its `Job` (see the same pattern in `ensureLibraryLoaded`).
         // Why:      Scan the picked folder off the UI thread, with a cancelable handle.
@@ -2161,7 +2178,7 @@ class PlaybackService : MediaSessionService() {
             /** The list of this folder, or null when there is none to compare a walk with. */
             val listed: List<Track>? = if (indexed == null && !showsBatches) controller.listedRows() else null
             if (listed != null) {
-                walkListedFolder(treeUri = treeUri, listed = listed, read = read, requestAtStart = requestAtStart)
+                walkListedFolder(treeUri = treeUri, listed = listed)
                 return@launchLoad
             }
             /** Watches for a change of the library while the scan runs. */
@@ -2254,8 +2271,6 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // console.info(`[${LOG_TAG}] PlaybackService loaded ${tracks.length} tracks from picked folder`);
             // ```
-            // The picked folder's own last track and position follow once its file answered.
-            restoreLastPlace(treeUri, read, requestAtStart)
             Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder")
             if (rawIndexed != null) {
                 startBackgroundWalk(treeUri, rawIndexed)

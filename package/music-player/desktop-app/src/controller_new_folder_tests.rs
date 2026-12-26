@@ -27,7 +27,7 @@ use std::time::{
 };
 
 /// How long a test waits for what a held drive must not keep back.
-const PROMPT: Duration = Duration::from_secs(20);
+const PROMPT: Duration = crate::time_limits_for_tests::A_HANG;
 /// How long the drive of the timed tests takes for each question.
 const EACH_QUESTION: Duration = Duration::from_millis(500);
 /// A level no measurement of the fixture gives.

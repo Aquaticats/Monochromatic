@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 03:32 (UTC-05:00).
+State of 2026-12-26 04:59 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,20 +8,37 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is on its second run
+## Release 0.2.0 is on its third run
 
 The owner was told and the release branch merged on 2026-12-26 at 02:53.
-The first run,
-51918166737,
-published nothing:
-six jobs were red,
-none for a fault of the player.
-What it met is in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met";
-the mends are on main since 03:29.
-The second run was started from main at 03:30:
-[51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
-Do not start another one while it runs.
+Two runs published nothing,
+[51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
+and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
+What they met is in [the release runbook](../runbook/release-the-music-player.md),
+"Failure modes a previous run met".
+The mends are on main,
+the last of them since 04:57.
+The third run was started from main at 04:58:
+[51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706).
+State at 06:05:
+every build of the run is green except the Mac's,
+which never started:
+GitHub has no free Mac and drops the job after 15 minutes.
+Its second try is queued since 05:52.
+The unit `mp-release-mac-again-2` runs only the failed jobs again (`gh run rerun 51931393706 --failed`),
+up to eight times while no Mac is free,
+and stops when any other job is red
+(the checksum job is red as long as the Mac's file is missing).
+Its output is `mac-again.out` in the session's scratch folder `keep/release-0-2-0`.
+Without that unit,
+run that one command by hand once the run has ended.
+Do not start another run while this one is open,
+a dry run of the same workflow included:
+all of them share one queue.
+If another job is red,
+read every red job of the run and of its push checks,
+the Android ones too,
+before another run.
 
 When the run has ended:
 
@@ -36,25 +53,39 @@ When the run has ended:
 
 ## Running
 
-Each is one branch;
-the session reads its whole difference before it lands.
+The session reads the whole difference of a branch before it lands.
 
-- Windows notifications that are clicked:
-  `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`,
-  done and read;
-  one package's tests are looked at once more.
-  Lands after 0.2.0.
-- The last song among a million on Android,
-  `perf/music-player-android-app-the-last-song-sooner-among-a-million-songs`:
-  it comes back 24 s to 26 s after a restart,
-  long after the first songs stand there.
-  Lands after 0.2.0.
-- The single Flatpak file updates itself too,
-  `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`.
-  Lands after 0.2.0.
+Finished and on main since 05:30,
+for the release after 0.2.0
+(its changelog does not name them yet):
 
-- The USB stick cases that nobody had tried,
-  `test/music-player-desktop-app-the-usb-stick-cases-that-were-left-in-a-windows-guest`.
+- Windows notifications that are clicked.
+- The last song among a million on Android.
+- The single Flatpak file updates itself too.
+- The release tries its own public files
+  (job `verify-published`),
+  and the player's time limits are a job of the release
+  ([D184](../../package/music-player/design/decisions.md)).
+- The place in the song when a stick comes back under another letter,
+  and the USB stick cases that nobody had tried.
+- The two Windows builds of a release take less time
+  ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
+  the next release that is not an alpha shows how much.
+
+Still being worked on,
+each on its own branch:
+
+- Alphas of the player come out of the release workflow,
+  `feat/music-player-release-workflow-brings-out-alphas-without-the-long-gates`
+  ([D185](../../package/music-player/design/decisions.md)):
+  built and read;
+  its own tests have not run yet,
+  and an alpha must save no Alpine cache.
+  The first alpha may come before or after 0.2.0.
+- The release times the new version against the last one,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
+- Why Windows refuses to eject a stick while its songs are measured,
+  `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
 
 ## On the owner's phone
 

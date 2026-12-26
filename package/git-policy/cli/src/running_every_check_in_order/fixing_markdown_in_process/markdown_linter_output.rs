@@ -2,6 +2,7 @@
 //!  Read what one in-process `monochromatic-lint` fix run produced:
 //!  the fixed source and the findings it could not fix,
 //!  or the reason the run cannot be trusted.
+//!  The largest fixed file it accepts is the bound shared with the plain file reads.
 //! Why:
 //!  The linter's own contract (`package/linter/monochromatic-lint/src/run_embedded.rs`) is the executable's
 //!  `--stdin --fix` run with its one-rule configuration:
@@ -37,14 +38,12 @@ use monochromatic_lint::{
     },
 };
 
+/// The largest fixed file one lint fix may return.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
+
 /// The longest explanation quoted from the linter's own words,
 ///  in characters.
 pub const EXPLANATION_LIMIT: usize = 400;
-
-/// The most bytes of fixed source the policy accepts from one run:
-///  the bound the former child process had on its standard output,
-///  which allows a large file whose every link grows into an object URL.
-pub const MAX_FIXED_BYTES: usize = 64 << 20;
 
 /// The most bytes of findings the policy accepts from one run:
 ///  the bound the former child process had on its standard error.

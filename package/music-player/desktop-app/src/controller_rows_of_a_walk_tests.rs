@@ -29,7 +29,7 @@ use truepeak_core::KeystoreAnswer;
 /// Longest a test waits.
 /// Shorter than the longest a held folder stays held,
 /// so a list that waits for that folder is reported here.
-const PROMPT: Duration = Duration::from_secs(5);
+const PROMPT: Duration = crate::time_limits_for_tests::A_HANG;
 
 /// The files of the first folder with music.
 const FIRST_FOLDER: [&str; 4] = ["a1.flac", "a2.flac", "a3.flac", "a4.flac"];

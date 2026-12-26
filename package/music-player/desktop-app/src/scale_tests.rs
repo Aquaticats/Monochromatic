@@ -25,6 +25,8 @@
 //! });
 //! ```
 
+/// Holds a stage's time to its limit in a release build and only prints it in the ordinary suite.
+use super::time_limits_for_tests::hold_to_the_limit;
 use std::hint::black_box;
 use std::time::{
     Duration,
@@ -81,18 +83,7 @@ const VIEW_BAR_RELEASE: Duration = Duration::from_millis(100);
 /// The bar is the larger of the 100 ms target and 5 microseconds per row,
 /// so only pages above about 20,000 rows get the extra room,
 /// and a regression that grows with the library still breaks it by orders of magnitude.
-const PER_ROW_BAR: Duration = if cfg!(debug_assertions) {
-    Duration::from_micros(150)
-} else {
-    Duration::from_micros(5)
-};
-/// What:
-/// the same bar in debug builds,
-/// which run unoptimized code about twenty times slower.
-/// Why:
-/// the normal suite runs in debug;
-/// the bar still catches a stage that grows with the library.
-const VIEW_BAR_DEBUG: Duration = Duration::from_millis(2000);
+const PER_ROW_BAR: Duration = Duration::from_micros(5);
 
 /// What:
 /// `Stage` is one timed stage with its spread.
@@ -278,9 +269,10 @@ fn measure_window(
             .map_or(Duration::ZERO, |stage| return stage.median);
         let allowed: Duration =
             view_bar.max(PER_ROW_BAR * u32::try_from(page_len).unwrap_or(u32::MAX));
-        assert!(
-            slowest < allowed,
-            "{name} took {slowest:?} at {label}, over the {allowed:?} bar (page of {page_len})"
+        hold_to_the_limit(
+            slowest,
+            allowed,
+            &format!("{name} at {label}, page of {page_len}"),
         );
         extra.push(format!(
             "{name}: page_len={page_len} rows={}",
@@ -350,12 +342,7 @@ fn window_scale(
     artists: usize,
 ) {
     let library: SyntheticLibrary = build_library(artists, TRACKS_PER_ARTIST);
-    let view_bar: Duration = if cfg!(debug_assertions) {
-        VIEW_BAR_DEBUG
-    } else {
-        VIEW_BAR_RELEASE
-    };
-    measure_window(label, &library, view_bar);
+    measure_window(label, &library, VIEW_BAR_RELEASE);
 }
 
 /// What:

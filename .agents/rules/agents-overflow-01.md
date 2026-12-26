@@ -6,6 +6,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+DCB:
+Never run,
+or have an agent run,
+a catastrophic command,
+not even to test a guardrail;
+test those with moderately dangerous ones.
+
 FDL:
 `find` deletions:
 list matches with `-print`,
@@ -1000,9 +1007,3 @@ never amend it.
 Say so,
 ask the user to push if auto-push is off,
 and post a corrective commit comment unasked.
-
-KDT:
-Never set `GIT_AUTHOR_DATE`,
-`GIT_COMMITTER_DATE` or `--date`;
-a label naming a commit's time names one already made,
-never the commit that writes the label.

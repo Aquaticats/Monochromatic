@@ -7489,3 +7489,31 @@ of 2026-11-25:
   delete the line and its comment and reload the profile.
 
 The tests and the search are in [the security-key record](apparmor-stops-helium-from-finding-a-security-key.md).
+
+## `git` may use Homebrew's folder and `/var/tmp`, loaded 2026-12-26T05:33:15-05:00
+
+Homebrew's installer ended with "Permission denied" when `git init` made
+`/home/linuxbrew/.linuxbrew/Homebrew/.git`,
+in a folder the account owned.
+The audit log was not read;
+the same installer passed after these lines were appended and the profile reloaded,
+under the owner's "Always widen apparmor."
+of 2026-11-25:
+
+```text
+# /etc/apparmor.d/local/git
+owner /home/linuxbrew/.linuxbrew{,/**} rwlk -> /home/linuxbrew/.linuxbrew{,/**},
+owner /var/tmp/** rwlk -> /var/tmp/**,
+```
+
+- **What it opens:**
+  Git may read,
+  write,
+  lock and link the account's own files in both folders.
+  Homebrew builds from source in `/var/tmp`;
+  no refusal there was met.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/git.before-homebrew-2026-12-26` and reload the profile.
+
+The diagnosis is in
+[the Homebrew record](aur-brew-git-patch-of-2019-fails-and-the-git-profile-refuses-homebrews-folder.md).

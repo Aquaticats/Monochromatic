@@ -23,7 +23,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_holder_scan_where_only_a_writer_counts;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
@@ -280,7 +280,8 @@ fn nothing_holds_the_lock_open(
     lock: &Path,
     locked: ObjectId,
 ) -> bool {
-    let evidence: HolderEvidence = the_holder_scan(lock, locked.device, locked.inode);
+    let evidence: HolderEvidence =
+        the_holder_scan_where_only_a_writer_counts(lock, locked.device, locked.inode);
     return evidence.holders.is_empty() && !evidence.unresolved();
 }
 

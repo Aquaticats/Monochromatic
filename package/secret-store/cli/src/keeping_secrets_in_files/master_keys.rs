@@ -96,6 +96,23 @@ pub struct MasterKeys {
 /// class MasterKeys { /* ... */ }
 /// ```
 impl MasterKeys {
+    /// Just one,
+    /// as the usual one of this computer.
+    pub fn only(key: TheKey) -> MasterKeys {
+        return MasterKeys {
+            keys: vec![(MasterKeyName::this_computer(), key)],
+        };
+    }
+
+    /// The names of all that are at hand.
+    pub fn names(&self) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for (name, _) in &self.keys {
+            names.push(name.to_string());
+        }
+        return names;
+    }
+
     /// Adds one.
     pub fn add(
         &mut self,

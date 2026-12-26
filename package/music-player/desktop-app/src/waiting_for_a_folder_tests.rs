@@ -19,9 +19,9 @@ fn scratch(label: &str) -> PathBuf {
 }
 
 /// Poll until the waiter tells something,
-/// failing after five seconds.
+/// failing when the wait counts as a hang.
 fn next(waiting: &mut Waiting) -> Heard {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         if let Some(heard) = waiting.poll() {
             return heard;
@@ -102,10 +102,10 @@ fn dropping_the_wait_ends_its_looking() {
         Duration::from_secs(5),
         thread::current(),
     );
-    asks.recv_timeout(Duration::from_secs(5))
+    asks.recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("a first look");
     drop(waiting);
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     // The closure and its sender go when the thread ends.
     while asks.recv_timeout(Duration::from_millis(50)) != Err(RecvTimeoutError::Disconnected) {
         assert!(Instant::now() < deadline, "the looking thread ends");
