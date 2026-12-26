@@ -333,10 +333,11 @@ pub(crate) fn why_the_worktree_stays(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const snapshot = new SnapshotOfTheAdd(creation, admin);
+    // const snapshot = new SnapshotOfTheAdd(creation, worktree, admin);
     // ```
     let snapshot: SnapshotOfTheAdd<'_> = SnapshotOfTheAdd {
         creation,
+        worktree,
         admin,
         asked: OnceCell::new(),
     };
@@ -392,6 +393,8 @@ pub(crate) fn why_the_worktree_stays(
 struct SnapshotOfTheAdd<'a> {
     /// How the worktree was made.
     creation: &'a Creation,
+    /// The worktree whose root tells an ordinary copy from a btrfs snapshot.
+    worktree: &'a Path,
     /// The worktree's registration folder.
     admin: &'a Path,
     /// The answer,
@@ -410,7 +413,7 @@ impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
         if let Some(kept) = self.asked.get() {
             return *kept;
         }
-        let answered: Option<AddMoment> = the_moment_of(self.creation, self.admin);
+        let answered: Option<AddMoment> = the_moment_of(self.creation, self.worktree, self.admin);
         // What: `set` fills the cell, and `let _` drops the answer that says it was already full.
         // Why:  the next file reads the kept value.
         let _already_full = self.asked.set(answered);
@@ -433,12 +436,13 @@ impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
 /// ```
 fn the_moment_of(
     creation: &Creation,
+    worktree: &Path,
     admin: &Path,
 ) -> Option<AddMoment> {
     // What: `match` takes the two kinds of creation apart; `#[cfg(..)]` compiles the clone's arm on Linux alone.
     // Why:  the clone dates its files by its snapshot, the ordinary add by the record it writes after its copy.
     return match creation {
-        Creation::Ordinary => the_moment_of_an_ordinary_add(admin),
+        Creation::Ordinary => the_moment_of_an_ordinary_add(worktree, admin),
         #[cfg(target_os = "linux")]
         Creation::Clone(binding) => {
             match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_second_a_clones_origin_snapshot_was_taken::second_the_add_took_its_snapshot(binding, admin) {
@@ -476,16 +480,30 @@ fn the_moment_of(
 /// ```ts
 /// const record = lstat(join(admin, ADDED_RECORD_NAME)); return AddMoment.ordinary(record.mtime, record.mtime_nsec, admin);
 /// ```
-fn the_moment_of_an_ordinary_add(admin: &Path) -> Option<AddMoment> {
+fn the_moment_of_an_ordinary_add(
+    worktree: &Path,
+    admin: &Path,
+) -> Option<AddMoment> {
     use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME;
     use std::os::unix::fs::MetadataExt as _;
     let record: PathBuf = admin.join(ADDED_RECORD_NAME);
     return match std::fs::symlink_metadata(record.as_path()) {
-        Ok(metadata) => Some(AddMoment::ordinary(
-            metadata.mtime(),
-            u32::try_from(metadata.mtime_nsec()).unwrap_or(0),
-            admin,
-        )),
+        Ok(metadata) => {
+            let second: i64 = metadata.mtime();
+            let nanosecond: u32 = u32::try_from(metadata.mtime_nsec()).unwrap_or(0);
+            // What: `if in_a_btrfs_snapshot(..)` picks the snapshot rule when the worktree root is a snapshot subvolume.
+            // Why:  that add swapped in its source's tree with birth times older than the registration folder,
+            //       so it must not be judged by the ordinary copy's younger-birth rule.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return inABtrfsSnapshot(worktree) ? AddMoment.btrfsSnapshot(second, nanosecond) : AddMoment.ordinary(second, nanosecond, admin);
+            // ```
+            if in_a_btrfs_snapshot(worktree) {
+                return Some(AddMoment::btrfs_snapshot(second, nanosecond));
+            }
+            return Some(AddMoment::ordinary(second, nanosecond, admin));
+        }
         Err(error) => {
             log(format!(
                 "no ignored file of the worktree whose registration is {} can be shown unchanged since the add: the record of the add in {} cannot be read ({error})",
@@ -496,6 +514,49 @@ fn the_moment_of_an_ordinary_add(admin: &Path) -> Option<AddMoment> {
             None
         }
     };
+}
+
+/// What:
+///  Whether `worktree` is the root of a btrfs subvolume that is a snapshot of another subvolume.
+/// Why:
+///  The btrfs snapshot rung swaps such a snapshot into the destination whole;
+///  its root is inode 256 with a nonzero parent UUID,
+///  while a fresh subvolume the wrapper made for Git to fill has no parent UUID.
+///  A failed ioctl or another filesystem answers no.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inABtrfsSnapshot = (worktree) => isSubvolumeRoot(worktree) && subvolumeInfo(worktree).parentUuid !== zero;
+/// ```
+#[cfg(target_os = "linux")]
+fn in_a_btrfs_snapshot(worktree: &Path) -> bool {
+    use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info;
+    use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
+    if !is_subvolume_root(worktree).unwrap_or(false) {
+        return false;
+    }
+    // `match` on the ioctl answers yes only for a snapshot whose parent UUID is not all zero.
+    return match subvolume_info(worktree) {
+        Ok(info) => info.parent_uuid != [0; 16],
+        Err(_) => false,
+    };
+}
+
+/// What:
+///  Whether `worktree` is a btrfs snapshot on a system without that ioctl.
+/// Why:
+///  This build has no btrfs snapshot route,
+///  so no worktree it made is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inABtrfsSnapshot = (_worktree) => false;
+/// ```
+#[cfg(not(target_os = "linux"))]
+fn in_a_btrfs_snapshot(
+    _worktree: &Path,
+) -> bool {
+    return false;
 }
 
 /// What:
