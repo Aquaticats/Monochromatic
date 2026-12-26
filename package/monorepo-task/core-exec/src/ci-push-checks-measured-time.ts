@@ -11,11 +11,21 @@ import config from './ci-push-checks-measured-times-config.data.json' with { typ
  The list names measured-time lines carry.
  */
 export const MEASURED_TIME_LISTS: Readonly<Record<'packageTests' | 'packageTestFiles' | 'rustTests' | 'rustLint' | 'closurePackages', string>> = {
-  packageTests: config.lists.packageTests.name,
-  packageTestFiles: config.lists.packageTestFiles.name,
-  rustTests: config.lists.rustTests.name,
-  rustLint: config.lists.rustLint.name,
-  closurePackages: config.lists.closurePackages.name,
+  packageTests: config.lists
+    .packageTests
+    .name,
+  packageTestFiles: config.lists
+    .packageTestFiles
+    .name,
+  rustTests: config.lists
+    .rustTests
+    .name,
+  rustLint: config.lists
+    .rustLint
+    .name,
+  closurePackages: config.lists
+    .closurePackages
+    .name,
 };
 
 /**

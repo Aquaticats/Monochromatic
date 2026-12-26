@@ -35,7 +35,7 @@ export function measurementsOfLog({ text, }: { readonly text: string; },): Reado
      Where the measured-time word ends.
      */
     const tokenAt = rawLine.indexOf(MEASURED_TOKEN,);
-    if (tokenAt < 0) continue;
+    if (tokenAt === (-1)) continue;
     /**
      The list name, item and milliseconds after it.
      */
@@ -43,25 +43,26 @@ export function measurementsOfLog({ text, }: { readonly text: string; },): Reado
       .trim()
       .split(' ',);
     /**
-     The list name.
+     The list name, item and milliseconds.
      */
-    const list = words[0];
-    /**
-     The item.
-     */
-    const item = words[1];
-    /**
-     The measured time.
-     */
-    const measure = words[2];
-    if ((list === undefined) || (item === undefined) || (measure === undefined) || (measure === '')
-      || (!Number.isSafeInteger(Number(measure,),)) || (!LIST_NAMES.includes(list,))) continue;
+    const [list, item, measure,] = words;
+    if ((list === undefined) || (item === undefined)
+      || (measure === undefined)
+      || (measure === '')
+      || (!Number.isSafeInteger(Number(measure,),))
+      || (!LIST_NAMES.includes(list,))) continue;
     /**
      The table of this list.
      */
     const table = tables.get(list,) ?? new Map<string, number>();
-    table.set(item, Number(measure,),);
-    tables.set(list, table,);
+    table.set(
+      item,
+      Number(measure,),
+    );
+    tables.set(
+      list,
+      table,
+    );
   }
   return tables;
 }

@@ -46,7 +46,10 @@ function middleAndSpreadOf(measurements: readonly number[],): {
   /**
    The measurements from smallest to largest.
    */
-  const sorted = [...measurements,].toSorted(function ascending(left: number, right: number,): number {
+  const sorted = [...measurements,].toSorted(function ascending(
+    left: number,
+    right: number,
+  ): number {
     return left - right;
   },);
   /**
@@ -102,12 +105,21 @@ export function measurementsByListOf({ logs, }: { readonly logs: readonly string
        */
       const listSeries = series.get(list,) ?? new Map<string, readonly number[]>();
       for (const [item, milliseconds,] of items) {
-        listSeries.set(item, [
-          ...(listSeries.get(item,) ?? []).slice(0, RENEWAL.measurementsKept - 1,),
-          milliseconds,
-        ],);
+        listSeries.set(
+          item,
+          [
+            ...(listSeries.get(item,) ?? []).slice(
+              0,
+              RENEWAL.measurementsKept - 1,
+            ),
+            milliseconds,
+          ],
+        );
       }
-      series.set(list, listSeries,);
+      series.set(
+        list,
+        listSeries,
+      );
     }
   }
   return series;
@@ -124,25 +136,29 @@ export function measurementsByListOf({ logs, }: { readonly logs: readonly string
 
  @internal
  */
-function currentTableOf({ name, text, }: { readonly name: string; readonly text: string; },): Map<string, number> {
+function currentTableOf({
+  name,
+  text,
+}: {
+  readonly name: string;
+  readonly text: string
+},): Map<string, number> {
   /**
    The parsed JSON file.
    */
   const parsed: unknown = JSON.parse(text,);
   if (!isRecord(parsed,)) throw new Error(`measured-time list ${name} is not a JSON object`,);
-  if (name !== MEASURED_TIME_LISTS.packageTestFiles) {
-    return new Map(Object.entries(parsed,)
-      .filter(function isNumber(entry: readonly [string, unknown],): entry is readonly [string, number] {
-        return (typeof entry[1]) === 'number';
-      },),);
-  }
   /**
-   The flat table of nested file times.
+   The flat table of item times.
    */
   const table = new Map<string, number>();
-  for (const [folder, files,] of Object.entries(parsed,)) {
-    if (!isRecord(files,)) continue;
-    for (const [file, milliseconds,] of Object.entries(files,)) {
+  for (const [folder, value,] of Object.entries(parsed,)) {
+    if (name !== MEASURED_TIME_LISTS.packageTestFiles) {
+      if ((typeof value) === 'number') table.set(folder, value,);
+      continue;
+    }
+    if (!isRecord(value,)) continue;
+    for (const [file, milliseconds,] of Object.entries(value,)) {
       if ((typeof milliseconds) === 'number') table.set(`${folder}/${file}`, milliseconds,);
     }
   }
@@ -153,8 +169,6 @@ function currentTableOf({ name, text, }: { readonly name: string; readonly text:
  Renews one list's table from its measurements and the current tree.
 
  @param name - the list's name
-
- @param path - the list file's path
 
  @param text - the list file's current JSON text
 
@@ -168,27 +182,34 @@ function currentTableOf({ name, text, }: { readonly name: string; readonly text:
  */
 async function renewedTableOf({
   name,
-  path,
   text,
   measurements,
   pathExists,
 }: {
   readonly name: string;
-  readonly path: string;
   readonly text: string;
   readonly measurements: ReadonlyMap<string, readonly number[]>;
   readonly pathExists: (path: string) => Promise<boolean>;
-},): Promise<{ readonly table: Map<string, number>; readonly changed: boolean }> {
+},): Promise<{
+  readonly table: Map<string, number>;
+  readonly changed: boolean
+}> {
   /**
    The table the file currently holds.
    */
-  const before = currentTableOf({ name, text, },);
+  const before = currentTableOf({
+    name,
+    text,
+  },);
   /**
    The renewed table.
    */
   const after = new Map<string, number>();
   /* oxlint-disable eslint/no-await-in-loop -- one item path is checked at a time. */
-  for (const key of new Set([...before.keys(), ...measurements.keys(),],)) {
+  for (const key of new Set([
+    ...before.keys(),
+    ...measurements.keys(),
+  ],)) {
     if (!(await pathExists(key,))) continue;
     /**
      The item's times in the newest runs.
@@ -199,24 +220,39 @@ async function renewedTableOf({
      */
     const listed = before.get(key,);
     if (times === undefined) {
-      if (listed !== undefined) after.set(key, listed,);
+      if (listed !== undefined) after.set(
+        key,
+        listed,
+      );
       continue;
     }
     /**
      The item's middle measurement and spread.
      */
-    const { median, spread, } = middleAndSpreadOf(times,);
-    after.set(key, ((listed === undefined) || (Math.abs(median - listed) > spread)) ? median : listed,);
+    const {
+      median,
+      spread,
+    } = middleAndSpreadOf(times,);
+    after.set(
+      key,
+      ((listed === undefined) || (Math.abs(median - listed) > spread)) ? median : listed,
+    );
   }
   /* oxlint-enable eslint/no-await-in-loop */
   /**
    Whether any item changed.
    */
   const changed = (after.size !== before.size)
-    || [...before,].some(function differs([key, value,]: readonly [string, number],): boolean {
+    || [...before,].some(function differs([key, value,]: readonly [
+      string,
+      number
+    ],): boolean {
       return after.get(key,) !== value;
     },);
-  return { table: after, changed, };
+  return {
+    table: after,
+    changed,
+  };
 }
 
 /**
@@ -230,17 +266,32 @@ async function renewedTableOf({
 
  @internal
  */
-function listTextOf({ name, table, }: { readonly name: string; readonly table: ReadonlyMap<string, number>; },): string {
+function listTextOf({
+  name,
+  table,
+}: {
+  readonly name: string;
+  readonly table: ReadonlyMap<string, number>
+},): string {
   /**
    The keys in sorted order.
    */
-  const sortedKeys = [...table.keys(),].toSorted(function ascending(left: string, right: string,): number {
+  const sortedKeys = [...table.keys(),].toSorted(function ascending(
+    left: string,
+    right: string,
+  ): number {
     return left.localeCompare(right,);
   },);
   if (name !== MEASURED_TIME_LISTS.packageTestFiles) {
     return `${JSON.stringify(
-      Object.fromEntries(sortedKeys.map(function entryOf(key: string,): readonly [string, number] {
-        return [key, table.get(key,) ?? 0,];
+      Object.fromEntries(sortedKeys.map(function entryOf(key: string,): readonly [
+        string,
+        number
+      ] {
+        return [
+          key,
+          table.get(key,) ?? 0,
+        ];
       },),),
       null,
       2,
@@ -255,7 +306,10 @@ function listTextOf({ name, table, }: { readonly name: string; readonly table: R
      The package folder.
      */
     const folder = key.split('/')
-      .slice(0, PACKAGE_FOLDER_PARTS,)
+      .slice(
+      0,
+      PACKAGE_FOLDER_PARTS,
+      )
       .join('/');
     /**
      The file path inside it.
@@ -267,12 +321,27 @@ function listTextOf({ name, table, }: { readonly name: string; readonly table: R
      The files gathered for this folder.
      */
     const files = folders.get(folder,) ?? new Map<string, number>();
-    files.set(file, table.get(key,) ?? 0,);
-    folders.set(folder, files,);
+    files.set(
+      file,
+      table.get(key,) ?? 0,
+    );
+    folders.set(
+      folder,
+      files,
+    );
   }
   return `${JSON.stringify(
-    Object.fromEntries([...folders,].map(function entryOf([folder, files,]: readonly [string, Map<string, number>],): readonly [string, Record<string, number>] {
-      return [folder, Object.fromEntries(files,),];
+    Object.fromEntries([...folders,].map(function entryOf([folder, files,]: readonly [
+      string,
+      Map<string, number>
+    ],): readonly [
+      string,
+      Record<string, number>
+    ] {
+      return [
+        folder,
+        Object.fromEntries(files,),
+      ];
     },),),
     null,
     2,
@@ -318,11 +387,13 @@ export async function renewedMeasuredTimeFiles({
     /**
      The renewed table and whether it changed.
      */
-    const { table, changed, } = await renewedTableOf({
+    const {
+      table,
+      changed,
+    } = await renewedTableOf({
       name: spec.name,
-      path: spec.path,
       text,
-      measurements: measurements.get(spec.name,) ?? new Map<string, number>(),
+      measurements: measurements.get(spec.name,) ?? new Map<string, readonly number[]>(),
       pathExists,
     },);
     if (changed) files.push({

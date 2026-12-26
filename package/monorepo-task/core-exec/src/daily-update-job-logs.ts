@@ -158,7 +158,10 @@ export async function runLogOf({
   /**
    The jobs whose names start with one of the prefixes.
    */
-  const chosen = (await runJobsOf({ gh, runId, },))
+  const chosen = (await runJobsOf({
+    gh,
+    runId,
+  },))
     .filter(function printsMeasuredTimes(job: unknown,): boolean {
       /**
        The job's name.
