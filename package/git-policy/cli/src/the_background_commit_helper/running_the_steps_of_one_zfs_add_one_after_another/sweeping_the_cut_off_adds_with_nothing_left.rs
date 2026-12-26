@@ -19,6 +19,7 @@
 
 use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
+    live_owner_at_generation,
     take_claim,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
@@ -34,6 +35,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
     RecordRefusalAtTheFile,
     read_binding,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    is_leave_out_list_temp_name,
+    remove_lists_for_slot,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     SWEPT_CUT_OFF_ADD_SUFFIX,
@@ -307,6 +312,7 @@ fn leave_the_mark_and_remove_the_records(
         let path: PathBuf = home.join(name.as_str());
         let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
     }
+    remove_lists_for_slot(home, slot);
     return Ok(());
 }
 
@@ -407,7 +413,50 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
             }
         }
     }
+    remove_leave_out_list_temps_when_no_writer_lives(home.as_path());
     return lines;
+}
+
+/// Remove temporary kept-list files left by killed writers,
+/// when no live claim stands in the record folder.
+/// Why:
+///  A list write happens under its slot's claim,
+/// so while any claim is live,
+///  no temporary list in the folder is proven to have lost its writer;
+///  an unreadable claim also keeps every temporary list.
+fn remove_leave_out_list_temps_when_no_writer_lives(home: &Path) {
+    let Ok(listing) = std::fs::read_dir(home) else {
+        return;
+    };
+    let mut temps: Vec<PathBuf> = Vec::new();
+    for listed in listing {
+        let Ok(entry) = listed else {
+            return;
+        };
+        let Some(name) = entry.file_name().to_str().map(String::from) else {
+            continue;
+        };
+        if is_leave_out_list_temp_name(name.as_str()) {
+            temps.push(entry.path());
+        }
+        let Some((slot, generation)) = name.rsplit_once(".claim.").and_then(|(slot, number)| {
+            let generation: u64 = number.parse().ok()?;
+            if slot.is_empty() || generation == 0 {
+                return None;
+            }
+            return Some((slot, generation));
+        }) else {
+            continue;
+        };
+        let prefix: OsString = claim_prefix(slot);
+        match live_owner_at_generation(home, prefix.as_os_str(), generation) {
+            Ok(None) => {}
+            Ok(Some(_)) | Err(_) => return,
+        }
+    }
+    for path in temps {
+        let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
+    }
 }
 
 /// Controls stay out of the release executable.

@@ -40,6 +40,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 /// import { GIVEN_UP_FOLDER } from './given_up_clone_records';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::GIVEN_UP_FOLDER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    is_leave_out_list_temp_name,
+    list_file_owner,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLAIM_PREFIX_SEPARATOR,
     CLAIM_WORD,
@@ -220,6 +224,7 @@ fn read_name(
 ) {
     // The two folders the wrapper itself keeps beside its records hold no slot's record.
     if is_known_staging_name(name)
+        || is_leave_out_list_temp_name(name)
         || name == FORCED_ACTS_FOLDER
         || name == LEFT_OVER_FOLDER
         || name == GIVEN_UP_FOLDER
@@ -254,6 +259,8 @@ fn read_name(
         (record.slot, matches!(record.kind, RecordKind::Binding))
     } else if let Some(owner) = add_record_slot(name) {
         (String::from(owner), false)
+    } else if let Some((owner, _snapshot)) = list_file_owner(name) {
+        (owner, false)
     } else {
         slots.unknown(format!(
             "unrecognized entry {name:?} in {home:?}. This release writes no such name. Read it, and remove it only when nothing of yours, and no newer release, needs it."

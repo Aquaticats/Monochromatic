@@ -1701,6 +1701,25 @@ why,
 the size and count of the ignored files that will be copied from which source
 (counted by the copy's own selection and leave-out rule),
 and the form that is cloned.
+An add typed in a linked worktree whose destination is a slot under the main checkout's `.claude/worktrees`
+and that the main checkout would serve as a ZFS clone writes one note at the start on standard error:
+that this add copies the ignored files of the linked worktree one by one,
+that the same command for the main checkout clones in seconds with its ignored files and build folders,
+and the ready-to-paste command `git -C <main checkout> worktree add <the same words>`,
+with every word shell-quoted,
+the destination made absolute so the command names the same place,
+and `--` before the destination and its start.
+Without a commit-ish the command starts at the branch the typed worktree is on,
+or its commit when detached;
+a local commit-ish such as HEAD, @ or a Git-folder file is replaced by the commit it names,
+while branches,
+tags and commit ids stay as written,
+and a form without -b and without a commit-ish gains -b with the branch named after the path.
+When no command of the same meaning can be written,
+the note leaves the command away and says only the sentence.
+The note is absent for a quiet add,
+a destination elsewhere,
+and a computer where the main checkout has no ZFS route.
 The copy of a plain add is the same selection the clone way gives:
 ignored build folders are copied
 (owner's decision of 2026-11-02,
@@ -7011,6 +7030,15 @@ the second clone's record at `<slot>.compare-clone` while a recovery compares th
 and the second clone's destruction plan under the clone's GUID while its unmount is requested and until it is destroyed,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
+A kept leave-out list of an earlier add sits beside its slot's binding record at `<slot>.leave-out-list.<guid>.<txg>`,
+keyed by the origin snapshot's GUID and creation transaction group.
+It records the folders the earlier full leave-out walk left out,
+how many folders it walked and how long it took.
+A later add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of the recorded walk time;
+a refused `diff` permission makes it walk every folder and print one timing note.
+Asking needs the `diff` permission on the snapshots of the checkout dataset,
+granted with `zfs allow -d -u <account> diff <dataset>`;
+`doctor` reports it as the hint `diff-permission` when the device opens and the nine decided grants stand.
 A record this release cannot read,
 a record of another add at this slot,
 and a record whose phase is ahead of the live facts all refuse and change nothing.
@@ -29471,6 +29499,14 @@ Work handed to the service can continue after the add returns.
 The record covers only the work done before that return.
 A decline ends the progress notice and discards the attempted route's measurements before the ordinary route begins.
 Only the route that answers writes a timing line.
+Every add's line says `notes.cloneMade`,
+`yes` or `no`,
+and `notes.typedFrom`,
+`main checkout` or `linked worktree`,
+naming no path.
+When no clone was made,
+`notes.whyNoClone` gives the reason,
+including a decline of the ZFS route that handed the add to the ordinary route.
 
 The ordinary route records the steps it reaches in order.
 They include `recover`,

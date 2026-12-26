@@ -1245,6 +1245,15 @@ run the real Git unchanged.
   A normal add records no digest of the tree.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
+  A later add can follow the kept leave-out list an earlier add wrote at `<slot>.leave-out-list.<guid>.<txg>` beside the slot's binding record.
+  The list records the folders the earlier full walk left out and the walk's duration,
+  keyed by the origin snapshot's GUID and creation transaction group.
+  An add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of that walk time.
+  Asking needs the `diff` permission on the checkout dataset's snapshots,
+  granted with `zfs allow -d -u <account> diff <dataset>`.
+  Without it the add walks every folder,
+  adds one timing note,
+  and `doctor` reports the missing permission as a hint with the same command.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
   Right after a clone is made,
   before anybody can mount it,
@@ -14579,6 +14588,11 @@ and `otherMs` is the rest of `totalMs`),
 the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
+Every add also records `notes.cloneMade` (`yes` or `no`) and `notes.typedFrom` (`main checkout` or `linked worktree`,
+with no path);
+when `notes.cloneMade` is `no`,
+`notes.whyNoClone` states why,
+including a ZFS route decline that handed the add to the ordinary route.
 
 For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
