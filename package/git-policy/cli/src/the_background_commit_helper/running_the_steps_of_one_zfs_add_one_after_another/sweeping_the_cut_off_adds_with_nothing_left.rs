@@ -373,8 +373,7 @@ fn settle_this_slot(
 ///  keeping the claim generation files.
 /// Why:
 ///  Doctor must still tell a swept cut-off add from a folder a person deleted by hand,
-///  and writing the mark before removing anything keeps that truth if the pass is killed
-///  between the two.
+///  and writing the mark before removing anything keeps that truth if the pass is killed between the two.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
