@@ -258,8 +258,8 @@ export function parseLabels(list: string,): Record<string, string> {
 }
 
 /**
- Converts a gcloud duration word (`24h`, `10m`, `600s`) to the API's seconds
- duration (`86400s`).
+ Converts a gcloud duration word (`24h`, `10m`, `600s`) to the seconds text
+ Compute Engine's Duration object carries in its `seconds` field.
 
  @param word - gcloud duration
 
@@ -267,7 +267,7 @@ export function parseLabels(list: string,): Record<string, string> {
 
  @example
  ```ts
- durationSeconds('24h'); // '86400s'
+ durationSeconds('24h'); // '86400'
  ```
  */
 export function durationSeconds(word: string,): string {
@@ -300,7 +300,7 @@ export function durationSeconds(word: string,): string {
   const seconds = (last === '') ? 0 : Number(digits,) * (multiplier ?? 0);
   if (!Number.isFinite(seconds,))
     return '';
-  return `${String(seconds,)}s`;
+  return String(seconds,);
 }
 
 /**

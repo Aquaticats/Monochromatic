@@ -348,7 +348,7 @@ export function translateInstanceCreate({
         },],
         scheduling: {
           ...((terminationAction === '') ? {} : { instanceTerminationAction: terminationAction, }),
-          ...((maxRunDuration === '') ? {} : { maxRunDuration, }),
+          ...((maxRunDuration === '') ? {} : { maxRunDuration: { seconds: maxRunDuration, }, }),
           ...((maintenance === '') ? {} : { onHostMaintenance: maintenance, }),
           provisioningModel: model,
           ...((terminationAction === 'DELETE') ? { automaticRestart: false, } : {}),
