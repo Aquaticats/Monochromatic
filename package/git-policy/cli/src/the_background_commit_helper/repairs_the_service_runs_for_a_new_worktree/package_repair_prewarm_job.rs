@@ -65,7 +65,6 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
     Fill,
     Filled,
-    FillingStats,
     fill_one,
     fill_one_with_stats,
 };
