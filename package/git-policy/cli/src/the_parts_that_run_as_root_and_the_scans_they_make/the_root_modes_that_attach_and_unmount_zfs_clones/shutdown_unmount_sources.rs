@@ -220,12 +220,14 @@ pub trait SlotUnmounts {
 ///  and `umount2` of the slot's own name inside it.
 /// Why:
 ///  No force and no lazy detach,
-///  because the design forbids both:
-///  flags zero is the whole of the call.
+///  because the design forbids both,
+///  and `UMOUNT_NOFOLLOW` so the last component,
+///  the account's slot name,
+///  is not followed when the account has put a symbolic link there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// new LiveSlotUnmounts().unmountTheSlot('~/Mono', 'one'); // umount2('/proc/self/fd/N/one', 0)
+/// new LiveSlotUnmounts().unmountTheSlot('~/Mono', 'one'); // umount2('/proc/self/fd/N/one', UMOUNT_NOFOLLOW)
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub struct LiveSlotUnmounts;
@@ -253,9 +255,12 @@ impl SlotUnmounts for LiveSlotUnmounts {
                 return Err((libc::EINVAL, String::from("the slot's name holds a NUL")));
             }
         };
+        // The last component is the account's slot name, so without `UMOUNT_NOFOLLOW` a link there
+        // is followed and another filesystem is unmounted; with it a link at the slot makes
+        // `umount2` answer `EINVAL` and leaves the link and the other mount standing.
         // SAFETY: `named` is NUL-terminated and outlives the call, and no flag asks
         //  for force or lazy detach.
-        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
+        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), libc::UMOUNT_NOFOLLOW) };
         return if taken == 0 {
             Ok(())
         } else {

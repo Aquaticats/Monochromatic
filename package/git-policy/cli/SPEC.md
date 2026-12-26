@@ -12567,7 +12567,11 @@ The pass does five things in the design's order
   the slot as its mount point and the slot's folder's mount as its parent.
   A slot another handler already holds is therefore never proved here:
   it is left to that handler and its line says so.
-- It unmounts from the held descriptor with no force and no lazy detach.
+- It unmounts from the held descriptor with no force and no lazy detach,
+  and with `UMOUNT_NOFOLLOW` so a symbolic link the account puts at the slot's name is not followed:
+  the link stays,
+  the kernel answers `EINVAL` because the link is not a mount root,
+  and no other filesystem is unmounted.
   A mount the kernel answers `EBUSY` for stays exactly as it was,
   and the all-namespace holder scan names the namespaces that hold it,
   with the reads that could not be completed.
@@ -13073,8 +13077,22 @@ The turn then holds the `.claude/worktrees` folder by the no-crossing walk,
 drops the slot descriptor so the clone is not held busy,
 reads the mount table,
 requires the topmost mount at the canonical slot to be the clone's own mount by mount ID and source,
-and unmounts the clone at its slot with `umount2("/proc/self/fd/<parent descriptor>/<slot>", 0)`.
+and unmounts the clone at its slot with `umount2("/proc/self/fd/<parent descriptor>/<slot>", UMOUNT_NOFOLLOW)`.
 No force and no lazy detach are passed.
+`UMOUNT_NOFOLLOW` keeps the kernel from following a symbolic link at the last component:
+with the flag a link at the slot is not followed,
+the call answers `EINVAL` because the link is not a mount root (`fs/namespace.c` `ksys_umount`,
+`path_mounted`),
+and nothing is unmounted.
+A refused unmount names the errno,
+says nothing was unmounted,
+says what stands at the slot (a symbolic link and its target,
+a folder or another entry),
+and says where the clone's mount now stands in the table.
+A folder that is no link but put at the slot by the account,
+with the clone moved away or another mount on it,
+ends in that refusal or in the check after the call,
+never in `done` for another mount:
 It reads the table again and reports `done` only when the clone's mount ID is absent and no mount stands at the slot.
 A holder with an open file or a working directory in the clone or in a copy that follows the
 host's shared mounts makes the call answer `EBUSY`;
