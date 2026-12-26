@@ -28,9 +28,7 @@ use crate::ui_host::Host;
 /// Imports the key context that tells where the key was pressed.
 use crate::ui_keys::KeyContext;
 /// Imports the state accessors the playback actions read.
-use crate::ui_screen::{
-    read_screen,
-};
+use crate::ui_screen::read_screen;
 
 /// Seconds a plain seek moves.
 const SEEK_SHORT_SECONDS: f64 = 10.0;

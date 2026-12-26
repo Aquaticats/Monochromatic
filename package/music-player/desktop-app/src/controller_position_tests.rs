@@ -43,11 +43,11 @@ use std::time::Duration;
 
 // What:     `use monochromatic_debounced_folder_watch::{Change, DirtyPaths}` and `Command`.
 // Why:      The trash regression sends the watcher's structural removal command through the real controller.
+use crate::command::Command;
 use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };
-use crate::command::Command;
 
 // What:     `use crate::peakcache::CacheHandle;`.
 // Why:      `Controller::new` takes a cache handle; the degraded one touches no disk.
@@ -298,9 +298,10 @@ fn guard_removing_the_playing_track_clears_the_clock_and_a_late_tick_stays_at_ze
     assert!((rig.controller.audible_secs() - 0.5).abs() < 1e-9);
     let playing = rig.directory.join("t1.wav");
     std::fs::remove_file(&playing).expect("the playing file should be removed");
-    rig.controller.handle_command(Command::SourceChanged(Change::Paths(
-        DirtyPaths::single(playing, true),
-    )));
+    rig.controller
+        .handle_command(Command::SourceChanged(Change::Paths(DirtyPaths::single(
+            playing, true,
+        ))));
     assert_eq!(rig.controller.queue.current_path(), None);
     assert!(rig.controller.source.is_none());
     assert!(rig.controller.audio.spec().is_none());
@@ -318,7 +319,10 @@ fn guard_removing_the_playing_track_clears_the_clock_and_a_late_tick_stays_at_ze
         rig.controller.queue.current_path(),
         Some(&rig.directory.join("t2.wav"))
     );
-    assert_eq!(now_playing(&rig.seen).last().map(String::as_str), Some("t2.wav"));
+    assert_eq!(
+        now_playing(&rig.seen).last().map(String::as_str),
+        Some("t2.wav")
+    );
     assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
 }
 

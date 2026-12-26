@@ -43,10 +43,17 @@ fn next_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
-        if let Some(event) = library.take_events().into_iter().find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_))) {
+        if let Some(event) = library
+            .take_events()
+            .into_iter()
+            .find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_)))
+        {
             return event;
         }
-        assert!(Instant::now() < deadline, "the worker sent no event in time");
+        assert!(
+            Instant::now() < deadline,
+            "the worker sent no event in time"
+        );
         std::thread::sleep(Duration::from_millis(2));
     }
 }
@@ -81,7 +88,10 @@ fn rows_carried(tracks: usize) -> (usize, usize, usize) {
         },
         std::thread::current(),
     );
-    assert!(matches!(next_event(&library), MusicFolderEvent::Opened(Ok(_))));
+    assert!(matches!(
+        next_event(&library),
+        MusicFolderEvent::Opened(Ok(_))
+    ));
     let files: Vec<ObservedFile> = (0..tracks).map(made_up).collect();
     let look = || {
         return FolderLook {
@@ -98,23 +108,42 @@ fn rows_carried(tracks: usize) -> (usize, usize, usize) {
         library
             .record_measurement(
                 file.clone(),
-                Decision { gain: 0.5, kind: DecisionKind::FullScanExact, measured_peak: 0.5, duration_secs: 1.0 },
+                Decision {
+                    gain: 0.5,
+                    kind: DecisionKind::FullScanExact,
+                    measured_peak: 0.5,
+                    duration_secs: 1.0,
+                },
                 None,
             )
             .expect("measurement");
-        assert!(matches!(next_event(&library), MusicFolderEvent::Measured(Ok(_))));
+        assert!(matches!(
+            next_event(&library),
+            MusicFolderEvent::Measured(Ok(_))
+        ));
     }
     library.flush_facts().expect("flush");
-    let MusicFolderEvent::Flushed { changes: batch, .. } = next_event(&library) else {
+    let MusicFolderEvent::Flushed {
+        changes: batch,
+        ..
+    } = next_event(&library)
+    else {
         panic!("the flush was not answered");
     };
     library.look(look(), 1).expect("second look");
     let MusicFolderEvent::Looked(Ok(second)) = next_event(&library) else {
         panic!("the second look was not answered");
     };
-    assert!(second.look.known.is_empty(), "unchanged tracks are not listed to the controller");
+    assert!(
+        second.look.known.is_empty(),
+        "unchanged tracks are not listed to the controller"
+    );
     let rows = |changes: &FactChanges| return changes.facts.len() + changes.ended.len();
-    return (rows(&first.changes), rows(&batch), rows(&second.changes) + second.look.known.len());
+    return (
+        rows(&first.changes),
+        rows(&batch),
+        rows(&second.changes) + second.look.known.len(),
+    );
 }
 
 #[test]
@@ -133,10 +162,23 @@ fn controller_over(cache: CacheHandle) -> Controller {
 }
 
 /// One measured row.
-fn measured(path: &Path, gain: f32) -> FactChanges {
-    let level = Level { gain, measured_peak: 0.5, kind: DecisionKind::FullScanExact };
+fn measured(
+    path: &Path,
+    gain: f32,
+) -> FactChanges {
+    let level = Level {
+        gain,
+        measured_peak: 0.5,
+        kind: DecisionKind::FullScanExact,
+    };
     return FactChanges {
-        facts: vec![(path.to_path_buf(), KnownFact { duration_secs: Some(1.0), level: Some(level) })],
+        facts: vec![(
+            path.to_path_buf(),
+            KnownFact {
+                duration_secs: Some(1.0),
+                level: Some(level),
+            },
+        )],
         ended: Vec::new(),
         gains: vec![(path.to_path_buf(), gain, level.kind)],
     };
@@ -172,7 +214,10 @@ fn a_level_that_just_came_is_known_while_the_cache_thread_is_held() {
     let (release, held_at) = hold(&cache);
     controller.apply_fact_changes(measured(&track, 0.5));
     assert_eq!(controller.known_gain(&track), Some(0.5));
-    assert!(held_at.elapsed() < Duration::from_secs(2), "the controller waited for the cache's thread");
+    assert!(
+        held_at.elapsed() < Duration::from_secs(2),
+        "the controller waited for the cache's thread"
+    );
     release.send(()).expect("the cache's thread is held");
 }
 
@@ -187,7 +232,10 @@ fn a_forgotten_level_does_not_come_back_from_the_table_while_the_cache_thread_is
     let (release, held_at) = hold(&cache);
     cache.forget_gains(vec![track.clone()]);
     assert_eq!(cache.gain_of_path(&track), None);
-    assert!(held_at.elapsed() < Duration::from_secs(2), "forgetting waited for the cache's thread");
+    assert!(
+        held_at.elapsed() < Duration::from_secs(2),
+        "forgetting waited for the cache's thread"
+    );
     release.send(()).expect("the cache's thread is held");
     let _ = cache.read_stats();
     assert_eq!(cache.gain_of_path(&track), None);
@@ -210,7 +258,10 @@ fn a_quit_with_a_held_cache_thread_stores_no_other_tracks_name() {
     let saved = controller.session_over(stored);
     let waited = held_at.elapsed();
     assert_eq!(saved.selected_sealed, None);
-    assert!(waited < Duration::from_secs(2), "the quit waited {waited:?}");
+    assert!(
+        waited < Duration::from_secs(2),
+        "the quit waited {waited:?}"
+    );
     release.send(()).expect("the cache's thread is held");
 }
 
@@ -221,10 +272,17 @@ fn a_state_stored_while_the_cache_thread_is_held_is_stored_again_with_its_sealed
     let cache = CacheHandle::open_at(tree.path("cache"));
     let mut controller = controller_over(cache.clone());
     controller.source_root = Some(tree.path("library"));
-    let state = ListeningState { path: b"a.flac".to_vec(), position_secs: 3.0, written_at_nanos: 7 };
+    let state = ListeningState {
+        path: b"a.flac".to_vec(),
+        position_secs: 3.0,
+        written_at_nanos: 7,
+    };
     let (release, held_at) = hold(&cache);
     controller.store_listening_state_in_session(&state);
-    assert!(held_at.elapsed() < Duration::from_secs(2), "the pause waited for the cache's thread");
+    assert!(
+        held_at.elapsed() < Duration::from_secs(2),
+        "the pause waited for the cache's thread"
+    );
     let while_held = crate::session::Session::load();
     assert_eq!(while_held.selected_sealed, None);
     release.send(()).expect("the cache's thread is held");
@@ -232,7 +290,9 @@ fn a_state_stored_while_the_cache_thread_is_held_is_stored_again_with_its_sealed
     controller.poll_sealed_names();
     assert!(crate::session::Session::load().selected_sealed.is_some());
     assert!(matches!(
-        controller.sealed_selection.take(&cache, Path::new("a.flac"), Duration::ZERO),
+        controller
+            .sealed_selection
+            .take(&cache, Path::new("a.flac"), Duration::ZERO),
         Sealing::Sealed(_)
     ));
 }

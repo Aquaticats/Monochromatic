@@ -21,7 +21,7 @@ import {
   runChosenPortCommand,
   saveRunCommitTemplateAfterCommand,
 } from './run-commit-guest-phases.ts';
-import { acquireRunCommitLock, } from './run-commit-lock.ts';
+import { startRunCommitLocks, } from './run-commit-locks.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
@@ -94,20 +94,18 @@ export async function runCommitWithPorts({
     tag: logName,
     l,
   },);
+  if ((typeof validateName) !== 'function') throw new TypeError('run-commit needs a name validator',);
   /**
    Local preflight, names, result targets and guest script.
    */
   const plan = await prepareRunCommitPlan({
     args,
     root,
-    validateName,
   },);
   /**
-   Lock held for this worktree's template, so two callers do not update one template at once.
+   Lock holder moved to the chosen place's template name and released when this run ends.
    */
-  await using _machineLock = await acquireRunCommitLock({
-    name: plan.templateName,
-  },);
+  await using lockHolder = await startRunCommitLocks(plan,);
   /**
    Job identity the run's record belongs to and arguments every attempt reads:
    the recorded choice's numbers when the caller named neither and this provider
@@ -136,13 +134,17 @@ export async function runCommitWithPorts({
    */
   const attempts = await attemptsFor({
     args: effectiveArgs,
+    lockHolder,
     notePassover: function notePassover(reason: string,): void {
       passovers.push(reason,);
     },
     plan: {
+      digest: plan.digest,
+      ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
+      ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
       machineName: plan.machineName,
       root: plan.root,
-      templateName: plan.templateName,
+      words: plan.words,
     },
   },);
   if (attempts.length === 0) {
@@ -183,10 +185,13 @@ export async function runCommitWithPorts({
    */
   const chosen = await chooseAttempt({
     attempts: recordedAttempts,
-    machineName: plan.machineName,
+    digest: plan.digest,
+    ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
+    ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
+    lockHolder,
     passovers,
     rl,
-    templateName: plan.templateName,
+    words: plan.words,
   },);
   /**
    Chosen provider port.
@@ -195,7 +200,7 @@ export async function runCommitWithPorts({
   /**
    Full name the chosen provider knows the machine by.
    */
-  const fullName = port.fullNameOf(plan.machineName,);
+  const fullName = port.fullNameOf(chosen.machineName,);
   /**
    Line naming the offer the answer prints, and provider that ran the machine.
    */
@@ -210,7 +215,7 @@ export async function runCommitWithPorts({
     ...(job === undefined ? {} : { job, }),
     commandScript: plan.commandScript,
     machineCreateMilliseconds: performance.now() - createStartedAt,
-    machineName: plan.machineName,
+    machineName: chosen.machineName,
     quietReport: args.quietReport === true,
     results: plan.results,
     rl,
@@ -221,7 +226,8 @@ export async function runCommitWithPorts({
       plan,
       port,
     },),
-    templateName: plan.templateName,
+    templateName: chosen.templateName,
+    worktree: plan.words,
   },);
 }
 
@@ -262,6 +268,7 @@ async function runOnChosenPort({
   script,
   setupScript,
   templateName,
+  worktree,
 }: {
   readonly chosen: {
     readonly attempt: RunCommitAttempt;
@@ -284,6 +291,7 @@ async function runOnChosenPort({
   readonly script: string;
   readonly setupScript: string;
   readonly templateName: string;
+  readonly worktree: string;
 },): Promise<RunCommitOutcome> {
   /**
    Chosen provider port.
@@ -390,6 +398,7 @@ async function runOnChosenPort({
     templateName,
     templatePresent: chosen.templatePresent,
     templateState,
+    worktree,
   },);
   /**
    Whether the command did not finish cleanly because its machine or its
@@ -417,6 +426,7 @@ async function runOnChosenPort({
       templateName,
       templatePresent: chosen.templatePresent,
       templateState,
+      worktree,
     },);
   }
   /**

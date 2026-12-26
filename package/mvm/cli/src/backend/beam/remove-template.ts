@@ -8,7 +8,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { validateBeamName, } from './config.ts';
+import { validateBeamTemplateName, } from './config.ts';
 import { listBeamMachines, } from './machine-presence.ts';
 import {
   listBeamTemplates,
@@ -60,7 +60,7 @@ export async function beamRemoveCommitTemplate({
 }: {
   readonly name: string;
 },): Promise<void> {
-  validateBeamName(name,);
+  validateBeamTemplateName(name,);
   /**
    Logger scoped to this removal.
    */

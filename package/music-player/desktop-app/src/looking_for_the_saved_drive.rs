@@ -196,7 +196,7 @@ impl Search {
             searched: None,
             asked: None,
             refused: None,
-        }
+        };
     }
 
     /// Look once.
@@ -241,7 +241,7 @@ impl Search {
         if found.len() > 1 {
             return Looked::TwoFit;
         }
-        return Looked::Away
+        return Looked::Away;
     }
 
     /// Say what lies at the saved path.
@@ -312,7 +312,7 @@ impl Search {
         if is_empty(saved) {
             return AtPath::Another;
         }
-        return AtPath::Fits
+        return AtPath::Fits;
     }
 
     /// Whether the drive under the saved path has the saved identity.
@@ -340,7 +340,7 @@ impl Search {
             answer = Some(text == identity);
         }
         self.asked = Some((mounted.to_vec(), answer));
-        return answer
+        return answer;
     }
 
     /// The folders elsewhere that fit,
@@ -374,7 +374,12 @@ impl Search {
         // `match` as a value: the candidates come from the identity when there is one.
         let points: Vec<PathBuf> = match identity.as_deref() {
             Some(text) => self.drives.mounted_with(text),
-            None => self.drives.mounts().into_iter().map(crate::drive_of_the_folder::mount_point_of).collect(),
+            None => self
+                .drives
+                .mounts()
+                .into_iter()
+                .map(crate::drive_of_the_folder::mount_point_of)
+                .collect(),
         };
         let mut found: Vec<PathBuf> = Vec::new();
         for point in points {
@@ -392,7 +397,7 @@ impl Search {
             add_unless_already_there(&mut found, candidate);
         }
         self.searched = Some((mounted, found.clone()));
-        return found
+        return found;
     }
 }
 
@@ -477,7 +482,9 @@ pub(crate) fn is_the_same_folder(
     use std::os::unix::fs::MetadataExt;
     // `(Ok(a), Ok(b))` matches a pair of successes at once.
     match (std::fs::metadata(one), std::fs::metadata(other)) {
-        (Ok(first), Ok(second)) => return first.dev() == second.dev() && first.ino() == second.ino(),
+        (Ok(first), Ok(second)) => {
+            return first.dev() == second.dev() && first.ino() == second.ino();
+        }
         _ => return false,
     }
 }
@@ -579,8 +586,13 @@ fn file_identity(path: &Path) -> Option<(u32, u64)> {
     // const ok = getFileInformation(opened.fd, information);
     // if (!ok) return undefined;
     // ```
-    unsafe { GetFileInformationByHandle(HANDLE(opened.as_raw_handle()), std::ptr::from_mut(&mut information)) }
-        .ok()?;
+    unsafe {
+        GetFileInformationByHandle(
+            HANDLE(opened.as_raw_handle()),
+            std::ptr::from_mut(&mut information),
+        )
+    }
+    .ok()?;
     // What:     `u64::from(information.nFileIndexHigh) << 32` moves the high half up, `|` joins the low half,
     //           and `information.dwVolumeSerialNumber` is the disk's number.
     // Why:      Windows splits the file index into two 32-bit halves; the pair identifies the file or folder.
@@ -590,7 +602,8 @@ fn file_identity(path: &Path) -> Option<(u32, u64)> {
     // const index = (BigInt(information.fileIndexHigh) << 32n) | BigInt(information.fileIndexLow);
     // return [information.volumeSerialNumber, index];
     // ```
-    let index: u64 = (u64::from(information.nFileIndexHigh) << 32) | u64::from(information.nFileIndexLow);
+    let index: u64 =
+        (u64::from(information.nFileIndexHigh) << 32) | u64::from(information.nFileIndexLow);
     return folder_identity(information.dwVolumeSerialNumber, index);
 }
 

@@ -138,7 +138,9 @@ impl Gaps {
         let mut unread: Vec<Vec<u8>> = Vec::with_capacity(denied.len());
         for path in denied {
             // `if let Some(...)` runs only when the path does lie below the opened folder.
-            if let Some(relative) = crate::music_folder_library_service::path_below_root(opened, path) {
+            if let Some(relative) =
+                crate::music_folder_library_service::path_below_root(opened, path)
+            {
                 unread.push(relative);
             }
         }
@@ -150,12 +152,12 @@ impl Gaps {
     }
 }
 
+/// The same from the controller's side.
+#[cfg(test)]
+#[path = "drive_answer_controller_tests.rs"]
+mod controller_tests;
 /// The tests of what the player's own walk and planner make of an answer,
 /// against real folders and the in-memory drive.
 #[cfg(test)]
 #[path = "drive_answer_tests.rs"]
 pub(crate) mod tests;
-/// The same from the controller's side.
-#[cfg(test)]
-#[path = "drive_answer_controller_tests.rs"]
-mod controller_tests;

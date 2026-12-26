@@ -26,6 +26,7 @@ internal fun SweepLedger.planOver(
     retryFailed: Boolean,
     unreached: (String) -> Boolean = { false },
     measured: (String) -> Boolean = { false },
+    measuredAt: ((Int) -> Boolean)? = null,
 ): SweepPlan {
     /** The list, when its positions are those of [uris]. */
     val rows: PackedTracks? = list?.takeIf { it.size == uris.size }
@@ -35,6 +36,7 @@ internal fun SweepLedger.planOver(
         retryFailed = retryFailed,
         unreached = unreached,
         passedBy = measured,
+        passedAt = measuredAt?.takeIf { rows != null },
     )
 }
 
@@ -42,6 +44,7 @@ internal fun SweepLedger.planOver(
 internal fun signedSongs(
     uris: List<String>,
     list: PackedTracks?,
+    wantedAt: ((Int) -> Boolean)? = null,
     wanted: (String) -> Boolean,
 ): List<Pair<String, Long>> {
     /** The list, when its positions are those of [uris]. */
@@ -56,7 +59,7 @@ internal fun signedSongs(
     /** The places of the songs wanted. */
     val places = Places()
     for (at in uris.indices) {
-        if (wanted(uris[at])) {
+        if (wantedAt?.takeIf { rows != null }?.invoke(at) ?: wanted(uris[at])) {
             places.add(at)
         }
     }

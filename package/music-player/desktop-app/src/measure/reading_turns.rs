@@ -139,7 +139,10 @@ impl ReadingTurns {
     }
 
     /// Readers of `sweep` that have not moved for too long.
-    pub(crate) fn stalled(&self, sweep: u64) -> usize {
+    pub(crate) fn stalled(
+        &self,
+        sweep: u64,
+    ) -> usize {
         let turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
         // What:     `iter().filter(..).count()` counts the entries for which the closure `|reader|` is true.
         // Why:      The sweep's coordinator does not wait for a file that does not answer.
@@ -158,12 +161,19 @@ impl ReadingTurns {
     }
 
     /// True when a reader that is not held back has not moved for too long.
-    fn is_stalled(&self, reader: &Reader) -> bool {
-        return !reader.held && (self.now)().saturating_duration_since(reader.moved) > self.stalled_after;
+    fn is_stalled(
+        &self,
+        reader: &Reader,
+    ) -> bool {
+        return !reader.held
+            && (self.now)().saturating_duration_since(reader.moved) > self.stalled_after;
     }
 
     /// Waits for a place and takes it.
-    pub(crate) fn take(self: &Arc<ReadingTurns>, sweep: u64) -> Turn {
+    pub(crate) fn take(
+        self: &Arc<ReadingTurns>,
+        sweep: u64,
+    ) -> Turn {
         let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
             let mut counted: usize = 0;
@@ -202,7 +212,10 @@ impl ReadingTurns {
     }
 
     /// Forgets the running window.
-    fn new_window(&self, turns: &mut Turns) {
+    fn new_window(
+        &self,
+        turns: &mut Turns,
+    ) {
         turns.window_start = (self.now)();
         turns.bytes = 0;
         turns.pieces = 0;
@@ -249,7 +262,11 @@ impl Turn {
             if crate::sweep_gate::SweepGate::shared().is_quitting() {
                 return false;
             }
-            let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut turns = self
+                .turns
+                .turns
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             // What:     count the counted readers that hold their turn longer than this one.
             // Why:      When fewer are allowed, the newest ones pause between two pieces, not after their file.
             // A reader that holds a file on a leaving drive waits for nothing: its read is refused.
@@ -299,7 +316,11 @@ impl Turn {
 
     /// True when this reader is not held back and its last request has not moved for too long.
     pub(crate) fn is_silent(&self) -> bool {
-        let turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
+        let turns = self
+            .turns
+            .turns
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         for reader in &turns.readers {
             if reader.id == self.id {
                 return self.turns.is_stalled(reader);
@@ -310,8 +331,15 @@ impl Turn {
 
     /// Sets whether this reader is held back,
     /// and that it moved now.
-    fn mark(&self, held: bool) {
-        let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
+    fn mark(
+        &self,
+        held: bool,
+    ) {
+        let mut turns = self
+            .turns
+            .turns
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         for reader in &mut turns.readers {
             if reader.id == self.id {
                 reader.held = held;
@@ -322,22 +350,31 @@ impl Turn {
 
     /// Counts a piece that arrived,
     /// and judges the window when it is long enough.
-    pub(crate) fn has_read(&self, bytes: usize) {
+    pub(crate) fn has_read(
+        &self,
+        bytes: usize,
+    ) {
         self.mark(false);
-        let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut turns = self
+            .turns
+            .turns
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         turns.bytes += bytes as u64;
         turns.pieces += 1;
         let elapsed: Duration = (self.turns.now)().saturating_duration_since(turns.window_start);
         let allowed: usize = turns.count.allowed();
         // What:     `u32::try_from` converts the wider `usize` to `u32`, giving the largest on overflow.
         // Why:      The piece counter is a `u32`.
-        let needed: u32 = u32::try_from(allowed).unwrap_or(u32::MAX).saturating_mul(PIECES_FOR_A_RATE);
+        let needed: u32 = u32::try_from(allowed)
+            .unwrap_or(u32::MAX)
+            .saturating_mul(PIECES_FOR_A_RATE);
         if elapsed < WINDOW || turns.pieces < needed {
             return;
         }
         // A window in which something was heard first, or with too few readers, says nothing.
-        let undisturbed: bool = !self.turns.heard.is_raised()
-            && self.turns.heard.times_raised() == turns.raised_before;
+        let undisturbed: bool =
+            !self.turns.heard.is_raised() && self.turns.heard.times_raised() == turns.raised_before;
         if undisturbed && turns.readers.len() >= allowed {
             let rate: f64 = turns.bytes as f64 / elapsed.as_secs_f64();
             let next: usize = turns.count.next(rate);
@@ -355,7 +392,11 @@ impl Turn {
 impl Drop for Turn {
     /// Removes the reader and wakes the waiting ones.
     fn drop(&mut self) {
-        let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut turns = self
+            .turns
+            .turns
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         let mut left: Vec<Reader> = Vec::with_capacity(turns.readers.len());
         for reader in turns.readers.drain(..) {
             if reader.id != self.id {

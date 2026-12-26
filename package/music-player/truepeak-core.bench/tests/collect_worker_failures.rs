@@ -39,9 +39,7 @@ fn write_stand_in(
 
 /// Create a music root holding one file,
 ///  with stand-in `ffprobe` and `ffmpeg` returning a tiny valid measurement.
-fn write_measurement_fixture(
-    directory: &Path,
-) -> (PathBuf, OsString) {
+fn write_measurement_fixture(directory: &Path) -> (PathBuf, OsString) {
     let root = directory.join("music");
     fs::create_dir_all(&root).expect("make the music root");
     fs::write(root.join("track.wav"), b"").expect("write an audio file");

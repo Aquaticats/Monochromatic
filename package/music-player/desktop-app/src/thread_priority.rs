@@ -166,7 +166,11 @@ pub fn raise_current_thread_for_decode() -> bool {
         tracing::warn!(error = %error, "rtkit refused the decode thread priority; keeping normal priority");
         return false;
     }
-    tracing::info!(nice = DECODE_NICE_LEVEL, service = service.interface, "decode thread raised by rtkit");
+    tracing::info!(
+        nice = DECODE_NICE_LEVEL,
+        service = service.interface,
+        "decode thread raised by rtkit"
+    );
     return true;
 }
 

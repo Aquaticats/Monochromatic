@@ -24,6 +24,10 @@ import {
 } from './ci-push-checks-per-package-selection.ts';
 import { jobChangeOf, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import {
+  PUSH_CHECKS_WORKFLOW_PATH,
+  workflowJobChangeOfRange,
+} from './ci-push-checks-what-a-workflow-change-reaches.ts';
+import {
   WHOLE_TREE_START,
   type ChangedPaths,
   type RecordState,
@@ -278,6 +282,20 @@ export async function selectWindowsFirewallCrates({
     all: true,
     packages: [],
     reason: `${jobChange.value}, so it tests every package`,
+  };
+  /**
+   Whether the workflow changed the job's own part.
+   */
+  const workflowChange = await workflowJobChangeOfRange({
+    changed,
+    checkId: WINDOWS_FIREWALL_CHECK_ID,
+    headCommit,
+    textAt,
+  },);
+  if (workflowChange.workflowJobChanged === true) return {
+    all: true,
+    packages: [],
+    reason: `${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own part, so it tests every package`,
   };
   /**
    Each crate that reads a changed file, itself or through what it depends on, and an empty string for the others.
