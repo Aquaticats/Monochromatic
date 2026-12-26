@@ -165,8 +165,7 @@ export function unknownFileMillisecondsOf({
   /**
    The times of the package's measured files.
    */
-  const known = [...(fileTimes.get(folder,)
-    ?.values() ?? []),];
+  const known = [...(fileTimes.get(folder,) ?? new Map<string, number>()).values(),];
   if (known.length === 0) {
     return averageFileMillisecondsOf({
       folder,
