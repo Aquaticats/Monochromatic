@@ -142,3 +142,12 @@ and starts `format.rust.check`,
 the `test` task of `cli.container-tests`,
 of `cli.e2e` and of `cli.mutation`,
 each as a check of its own beside `lint.types`.
+
+## The pnpm pin follows the lock file
+
+On 2026-12-26 the recorded preparation script of the case `prepareTheMachine/success`
+in `cases.json` was edited over the parsed JSON,
+not recaptured:
+the daily toolchain lock update moved the pinned pnpm release from 12.30.1 to 12.31.0,
+so the script now names that release and its new x64 tarball digest,
+as the Rust builder reads both from `chromapm.lock.json`.
