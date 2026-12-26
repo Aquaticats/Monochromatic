@@ -1,4 +1,20 @@
-//! Win32 error code helper for pipe I/O.
+//! Two small conversions for pipe calls:
+//! a Windows error to its plain number,
+//! and a deadline to the milliseconds left.
+
+/// Imports the point of time a wait ends at.
+/// What:
+///     `Instant` is a point on a clock that never goes back;
+///     its sibling `SystemTime` follows the clock on the wall,
+///     which somebody can change.
+/// Why:
+///     `remaining_millis` measures from now to such a point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now() returns a number.
+/// ```
+use std::time::Instant;
 
 /// What:
 ///     `win32_code` extracts the low 16-bit Win32 error number from a `windows` crate error.
@@ -20,8 +36,6 @@ pub(crate) fn win32_code(error: &windows::core::Error) -> u32 {
     // ```
     return (error.code().0 as u32) & 0xFFFF;
 }
-
-use std::time::Instant;
 
 /// What:
 ///     `remaining_millis` returns the whole milliseconds left until `deadline`,
