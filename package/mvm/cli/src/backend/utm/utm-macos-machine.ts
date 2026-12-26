@@ -15,6 +15,7 @@ import { validateName, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
   beginHostMachine,
+  type HostAskMachineStates,
   hostsForBackend,
   readHostText,
   runOnHost,
@@ -210,6 +211,7 @@ export function macosMachineSize({
  ```
  */
 export async function createMacosMachine({
+  askStates,
   deleteAfter,
   host,
   memoryGiB,
@@ -217,6 +219,7 @@ export async function createMacosMachine({
   network,
   vcpus,
 }: {
+  readonly askStates?: HostAskMachineStates;
   readonly deleteAfter?: string;
   readonly host?: string;
   readonly memoryGiB?: number;
@@ -307,6 +310,7 @@ export async function createMacosMachine({
    What the create made.
    */
   const made: HostMadeMachine = await beginHostMachine({
+    ...(askStates === undefined ? {} : { askStates, }),
     backend: 'utm',
     endMachine: endMacosMachine,
     folder,

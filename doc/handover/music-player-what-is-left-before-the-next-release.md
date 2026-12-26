@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 03:32 (UTC-05:00).
+State of 2026-12-26 04:25 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,20 +8,30 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is on its second run
+## Release 0.2.0 waits for its third run
 
 The owner was told and the release branch merged on 2026-12-26 at 02:53.
-The first run,
-51918166737,
-published nothing:
-six jobs were red,
-none for a fault of the player.
-What it met is in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met";
-the mends are on main since 03:29.
-The second run was started from main at 03:30:
-[51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
-Do not start another one while it runs.
+Two runs published nothing,
+[51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
+and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
+What they met is in [the release runbook](../runbook/release-the-music-player.md),
+"Failure modes a previous run met".
+The mends for the desktop are on `fix/music-player-two-tests-wait-for-what-another-thread-still-does`.
+
+Before the third run is started,
+once,
+from main,
+with no other release run active and the tag absent:
+
+- that branch is on main,
+  with the whole check green on its last state;
+- `MediaIndexListingHeapTest` on Android is right every time.
+  It is red in about one run of four,
+  also in the push checks of the second run,
+  which refuse the release.
+  Its mend is on `fix/music-player-android-app-the-heap-tests-count-only-what-the-songs-hold`;
+- every red job of the push checks is read,
+  the Android ones too.
 
 When the run has ended:
 
@@ -37,24 +47,36 @@ When the run has ended:
 ## Running
 
 Each is one branch;
-the session reads its whole difference before it lands.
+the session reads its whole difference before it lands,
+and all of them land after 0.2.0.
 
 - Windows notifications that are clicked:
   `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`,
-  done and read;
-  one package's tests are looked at once more.
-  Lands after 0.2.0.
+  done,
+  read and tested.
 - The last song among a million on Android,
-  `perf/music-player-android-app-the-last-song-sooner-among-a-million-songs`:
-  it comes back 24 s to 26 s after a restart,
-  long after the first songs stand there.
-  Lands after 0.2.0.
+  `perf/music-player-android-app-the-last-song-sooner-among-a-million-songs`,
+  done and read;
+  its check runs.
 - The single Flatpak file updates itself too,
-  `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`.
-  Lands after 0.2.0.
-
+  `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`,
+  done and read.
+- The release times the new version against the last one,
+  `ci/music-player-the-release-times-the-new-version-against-the-last-one`,
+  with the test it runs,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`
+  ([D184](../../package/music-player/design/decisions.md)).
+- The release tries its own public files,
+  `ci/music-player-the-release-tries-its-own-public-files`.
 - The USB stick cases that nobody had tried,
-  `test/music-player-desktop-app-the-usb-stick-cases-that-were-left-in-a-windows-guest`.
+  `test/music-player-desktop-app-the-usb-stick-cases-that-were-left-in-a-windows-guest`:
+  the audit page,
+  the program that stopped Windows from ejecting the stick,
+  and the cases with a paused song.
+- The place in the song when a stick comes back under another letter,
+  `fix/music-player-desktop-app-a-folder-back-under-another-path-opens-at-the-place-in-the-song`:
+  it was lost in the Windows guest,
+  which the README says it is not.
 
 ## On the owner's phone
 

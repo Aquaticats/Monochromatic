@@ -23,8 +23,10 @@
  @module
  */
 
-import type { PackageOwnBuild, } from './ci-push-checks-package-tests-builds.ts';
-import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
+import type {
+  PackageOwnBuild,
+  PackageRunnerNeed,
+} from './ci-push-checks-package-tests-runner-needs.ts';
 
 /**
  What the window test of an Electron package needs: the compositor it starts is built from
