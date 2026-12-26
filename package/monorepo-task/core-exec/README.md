@@ -4311,7 +4311,7 @@ each through its own task of that package's `BUILD`:
   no job here has a device or an emulator,
   and every line that names an APK says so.
 
-The job runs the app check as a matrix job of two legs when the app check runs.
+The job runs the app check as a matrix job of three legs when the app check runs.
 `src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
 (`src/ci-push-checks-android-app-times.data.ts`),
 longest first,
@@ -4319,7 +4319,7 @@ with `test.instrumented.build` carrying its Pants `build.native` dependency and 
 The longest task,
 `test:unit:app`,
 takes one leg alone;
-the other leg runs every other task.
+the other two share every other task.
 A task no run has measured gets a 60 s default.
 The Kotlin linter's test stays with `lint:detekt`,
 because both build `package/linter/kotlin` and detekt reuses the Gradle output the tests left.
@@ -4329,7 +4329,7 @@ because both build `package/linter/kotlin` and detekt reuses the Gradle output t
 through `chromapm` from a plan narrowed to those tools beside a copy of the committed lock.
 The `test:unit:app` leg installs the Rust toolchain,
 JDK and Android SDK;
-the other leg installs the full set the app's tasks need;
+each other leg installs what its own tasks need;
 a run that selects only `linter-kotlin` installs only the JDK.
 `src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
 runs only its matrix leg's tasks whatever the ones before it came to,
