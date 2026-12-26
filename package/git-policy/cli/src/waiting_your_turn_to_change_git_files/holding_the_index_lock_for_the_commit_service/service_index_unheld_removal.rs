@@ -524,11 +524,10 @@ fn remove_when(
         }
     }
     proof.set_aside.push(lock_aside);
-    if let Some(pid_aside_path) = pid_aside {
-        if let Ok(()) = (platform.rename)(lock_pid_path(index).as_path(), pid_aside_path.as_path())
-        {
-            proof.set_aside.push(pid_aside_path);
-        }
+    if let Some(pid_aside_path) = pid_aside
+        && let Ok(()) = (platform.rename)(lock_pid_path(index).as_path(), pid_aside_path.as_path())
+    {
+        proof.set_aside.push(pid_aside_path);
     }
     return Unheld::Removed(proof);
 }
