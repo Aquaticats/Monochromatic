@@ -1022,7 +1022,7 @@ async function runWhole({
   /**
    Node preload that records every Node process start.
    */
-  const preload = join(ledgerDir, 'preload.mjs',);
+  const preload = join(sandbox.home, 'preload.mjs',);
   await writeFile(
     preload,
     [
