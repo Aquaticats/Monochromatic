@@ -31,18 +31,18 @@ pub(super) const BASE_MODE: u32 = 0o711;
 /// and nobody else may enter,
 /// list or exchange what stands in it.
 /// A group bit alone would reach every account sharing the account's primary group.
-pub(super) const MOUNT_FOLDER_MODE: u32 = 0o711;
+pub(super) const MOUNT_FOLDER_MODE: u32 = 0o710;
 /// The mode of the record folder:
 /// root owns it with read,
 /// write and search,
 /// the owning account gets read and search through a named-user ACL entry,
 /// and nobody else may list it.
-pub(super) const RECORDS_FOLDER_MODE: u32 = 0o755;
+pub(super) const RECORDS_FOLDER_MODE: u32 = 0o750;
 /// The mode of one record file:
 /// root owns it with read and write,
 /// the owning account gets read through a named-user ACL entry,
 /// and nobody else may read the nonce and paths it names.
-pub(super) const RECORD_FILE_MODE: u32 = 0o644;
+pub(super) const RECORD_FILE_MODE: u32 = 0o640;
 /// The bound of one record file.
 pub(super) const MAXIMUM_RECORD_BYTES: usize = 4096;
 /// The mount attributes of an origin snapshot mount.
