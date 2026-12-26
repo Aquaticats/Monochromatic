@@ -129,12 +129,6 @@ pub enum Unheld {
     Kept,
 }
 
-/// What every reason of a scan begins with when one process's descriptors were refused (`index_lock_holders.rs`,
-/// `scan_process`),
-/// as opposed to a scan cut at its bound or unable to list the processes,
-/// which say something else.
-pub(crate) const UNREADABLE_PROCESS_REASON: &str = "PID ";
-
 /// How many descriptors of this process (every thread's) name the file with this device and inode.
 /// A process that cannot be counted is not proven to hold none,
 /// so the count is then the largest there is.
