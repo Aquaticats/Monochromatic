@@ -511,8 +511,5 @@
   },
   "package/windows-firewall/windows-access-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/zfs/request-to-openzfs-kernel-device": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   }
 }
