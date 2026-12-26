@@ -88,8 +88,9 @@ pub(crate) enum OriginSnapshotAccess {
 pub(crate) fn installed_root_half_names_the_request() -> Result<bool, String> {
     let mut command: Command = Command::new(Path::new(ROOT_COPY_PATH));
     command.arg(HELP_ARGUMENT);
-    let output = output_of_within_bound(&mut command, PLUMBING_STEP_CEILING)
-        .map_err(|error| return format!("{ROOT_COPY_PATH} {HELP_ARGUMENT} did not answer ({error})"))?;
+    let output = output_of_within_bound(&mut command, PLUMBING_STEP_CEILING).map_err(|error| {
+        return format!("{ROOT_COPY_PATH} {HELP_ARGUMENT} did not answer ({error})");
+    })?;
     let text: String = format!(
         "{}\n{}",
         String::from_utf8_lossy(output.stdout.as_slice()),
@@ -178,7 +179,7 @@ enum ReceiptLook {
     /// The file is not there yet.
     None,
     /// The handler filed an answer to this add's request.
-    Answered(CloneMountReceipt),
+    Answered(Box<CloneMountReceipt>),
     /// Another request's,
     /// another operation's or a malformed answer stands in the folder.
     Foreign(String),
@@ -194,19 +195,21 @@ fn look_at_the_receipt(
         Ok(found) => found,
         Err(refusal) => return ReceiptLook::Foreign(refusal.message()),
     };
-    let Some(receipt) = receipt else {
+    let Some(found_receipt) = receipt else {
         return ReceiptLook::None;
     };
-    if receipt.nonce.as_str() != nonce || receipt.operation != operation || receipt.dataset != clone_guid
+    if found_receipt.nonce.as_str() != nonce
+        || found_receipt.operation != operation
+        || found_receipt.dataset != clone_guid
     {
         return ReceiptLook::Foreign(format!(
             "the receipt in {ORIGIN_SNAPSHOT_RECEIPTS_FOLDER} answers nonce {} and operation {}, and this add asked nonce {nonce} and operation {}",
-            receipt.nonce.as_str(),
-            receipt.operation.word(),
+            found_receipt.nonce.as_str(),
+            found_receipt.operation.word(),
             operation.word()
         ));
     }
-    return ReceiptLook::Answered(receipt);
+    return ReceiptLook::Answered(Box::new(found_receipt));
 }
 
 /// Wait until the handler files an answer to this add's request,
@@ -357,11 +360,8 @@ pub(crate) fn unmount_the_origin_snapshot(
             record.origin_snapshot
         )));
     }
-    let answer: ReceiptLook = wait_for_the_receipt(
-        clone_guid,
-        record.nonce.as_str(),
-        MountOperation::Unmount,
-    );
+    let answer: ReceiptLook =
+        wait_for_the_receipt(clone_guid, record.nonce.as_str(), MountOperation::Unmount);
     return match answer {
         ReceiptLook::Answered(receipt) if receipt.outcome == ReceiptOutcome::Done => {
             Ok(UnmountAskEnd::Gone)
@@ -395,8 +395,7 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<OriginSnapshotAccess, StepRefusal> {
-    let request: OriginSnapshotMountRequest =
-        request_of(steps, record, MountOperation::Mount)?;
+    let request: OriginSnapshotMountRequest = request_of(steps, record, MountOperation::Mount)?;
     return match ask_for_the_mount(steps, record, &request)? {
         MountAskEnd::Mounted(root) => Ok(OriginSnapshotAccess::Mounted(root)),
         MountAskEnd::Today(line) => Ok(OriginSnapshotAccess::Today(line)),

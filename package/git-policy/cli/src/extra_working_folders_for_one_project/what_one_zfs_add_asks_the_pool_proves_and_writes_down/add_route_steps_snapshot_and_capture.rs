@@ -73,10 +73,9 @@ pub fn step_snapshot(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    let capture_stands: bool =
-        read_capture(steps.home_path, steps.route.slot.as_str())
-            .map_err(StepRefusal::refused)?
-            .is_some();
+    let capture_stands: bool = read_capture(steps.home_path, steps.route.slot.as_str())
+        .map_err(StepRefusal::refused)?
+        .is_some();
     let snapshot_stands: bool = record.origin_snapshot_guid.is_some();
     let todays_order: bool = if capture_stands || snapshot_stands {
         // A standing capture was taken before its snapshot, and a standing snapshot
@@ -179,9 +178,13 @@ fn snapshot_and_inventory(
             }
         }
         Err(refusal) => {
-            return Err(StepRefusal::refused(refusal.message(
-                &steps.home_path.join(origin_inventory_name(steps.route.slot.as_str())),
-            )));
+            return Err(StepRefusal::refused(
+                refusal.message(
+                    &steps
+                        .home_path
+                        .join(origin_inventory_name(steps.route.slot.as_str())),
+                ),
+            ));
         }
     }
     record.origin_dataset = Some(steps.route.checkout_dataset.clone());
@@ -410,8 +413,10 @@ pub fn fall_back_to_todays_order(
     }
     record.clone_guid = None;
     record.clone_createtxg = None;
-    if let (Some(guid), Some(txg)) = (record.origin_snapshot_guid, record.origin_snapshot_createtxg)
-    {
+    if let (Some(guid), Some(txg)) = (
+        record.origin_snapshot_guid,
+        record.origin_snapshot_createtxg,
+    ) {
         steps
             .device
             .destroy_the_added_snapshot(
