@@ -45,7 +45,7 @@ fn word_bytes(word: &OsString) -> Vec<u8> {
 }
 
 #[cfg(unix)]
-fn quoted_word(word: &Vec<u8>) -> String {
+fn quoted_word(word: &[u8]) -> String {
     return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word);
 }
 
@@ -386,7 +386,7 @@ fn linked_worktree_note_when_main_served(
     let Some(words) = command else {
         return Some(format!("{sentence}."));
     };
-    let quoted_words: Vec<String> = words.iter().map(quoted_word).collect();
+    let quoted_words: Vec<String> = words.iter().map(Vec::as_slice).map(quoted_word).collect();
     return Some(format!(
         "{sentence}: `git -C {quoted_main} worktree add {}`",
         quoted_words.join(" ")

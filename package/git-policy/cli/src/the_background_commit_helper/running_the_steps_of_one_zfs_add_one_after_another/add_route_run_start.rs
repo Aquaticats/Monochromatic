@@ -33,7 +33,7 @@ pub(super) struct TheZfsStart {
 ///  A refusal keeps its own exit answer;
 ///  a leave sets why no clone was made and returns to the ordinary route.
 pub(super) enum TheZfsStartAnswer {
-    Start(TheZfsStart),
+    Start(Box<TheZfsStart>),
     Leave,
     Refused(ForwardedRun),
 }
@@ -114,9 +114,9 @@ pub(super) fn start_the_zfs_add(facts: &CopyFacts) -> TheZfsStartAnswer {
     if !crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_managed_attach_may_go_ahead(&runtime, facts.quiet) {
         return leave_without_a_clone("the managed attach may not run");
     }
-    return TheZfsStartAnswer::Start(TheZfsStart {
+    return TheZfsStartAnswer::Start(Box::new(TheZfsStart {
         common_dir: common_dir.clone(),
         plan,
         route,
-    });
+    }));
 }

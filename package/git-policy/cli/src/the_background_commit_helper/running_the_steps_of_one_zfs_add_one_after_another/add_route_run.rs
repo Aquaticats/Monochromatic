@@ -136,7 +136,7 @@ pub fn run_a_zfs_add(
     let start: TheZfsStart = match start_the_zfs_add(facts) {
         TheZfsStartAnswer::Leave => return None,
         TheZfsStartAnswer::Refused(refusal) => return Some(refusal),
-        TheZfsStartAnswer::Start(start) => start,
+        TheZfsStartAnswer::Start(start) => *start,
     };
     let context: GitContext = GitContext {
         real_git: real_git.to_path_buf(),
