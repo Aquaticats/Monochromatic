@@ -14,6 +14,11 @@ import {
   ROOT_IMPORTER,
   type EntryImpact,
 } from './ci-push-checks-package-tests-entry-impact.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 
 //region Reading JSON inputs
 
@@ -29,19 +34,19 @@ import {
  parsedObjectOf('{}'); // {}
  ```
  */
-function parsedObjectOf(text: string,): Readonly<Record<string, unknown>> | undefined {
+function parsedObjectOf(text: string,): Absence<Readonly<Record<string, unknown>>> {
   try {
     /**
      The parsed value.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (((typeof parsed) !== 'object') || (parsed === null) || Array.isArray(parsed,)) return undefined;
-    return parsed as Readonly<Record<string, unknown>>;
+    if (((typeof parsed) !== 'object') || (parsed === null) || Array.isArray(parsed,)) return NOTHING_FOUND;
+    return present(parsed as Readonly<Record<string, unknown>>,);
   }
   catch (error) {
     // A file that is not JSON answers `all`, which the caller reads as every package.
     void String(error,);
-    return undefined;
+    return NOTHING_FOUND;
   }
 }
 
@@ -57,9 +62,9 @@ function parsedObjectOf(text: string,): Readonly<Record<string, unknown>> | unde
  recordOf({}); // {}
  ```
  */
-function recordOf(value: unknown,): Readonly<Record<string, unknown>> | undefined {
-  if (((typeof value) !== 'object') || (value === null) || Array.isArray(value,)) return undefined;
-  return value as Readonly<Record<string, unknown>>;
+function recordOf(value: unknown,): Absence<Readonly<Record<string, unknown>>> {
+  if (((typeof value) !== 'object') || (value === null) || Array.isArray(value,)) return NOTHING_FOUND;
+  return present(value as Readonly<Record<string, unknown>>,);
 }
 
 /**
@@ -115,25 +120,30 @@ export function sandboxDepsImpactOf({
   /**
    The manifest at each end.
    */
-  const [earlier, later,] = [
+  const [readEarlier, readLater,] = [
     parsedObjectOf(before,),
     parsedObjectOf(after,),
   ];
-  if ((earlier === undefined) || (later === undefined)) return {
+  if ((!readEarlier.present) || (!readLater.present)) return {
     all: true,
     reason: 'sandbox-deps.json could not be read as its packages',
   };
   /**
    Each package's entry at each end.
    */
-  const [earlierPackages, laterPackages,] = [
-    recordOf(earlier.packages,),
-    recordOf(later.packages,),
+  const [readEarlierPackages, readLaterPackages,] = [
+    recordOf(readEarlier.value.packages,),
+    recordOf(readLater.value.packages,),
   ];
-  if ((earlierPackages === undefined) || (laterPackages === undefined)) return {
+  if ((!readEarlierPackages.present) || (!readLaterPackages.present)) return {
     all: true,
     reason: 'sandbox-deps.json could not be read as its packages',
   };
+  /**
+   The manifest's package entries at each end.
+   */
+  const earlierPackages = readEarlierPackages.value;
+  const laterPackages = readLaterPackages.value;
   /**
    The package folders whose entries changed.
    */
@@ -182,14 +192,19 @@ export function unitTestExemptImpactOf({
   /**
    The list at each end.
    */
-  const [earlier, later,] = [
+  const [readEarlier, readLater,] = [
     parsedObjectOf(before,),
     parsedObjectOf(after,),
   ];
-  if ((earlier === undefined) || (later === undefined)) return {
+  if ((!readEarlier.present) || (!readLater.present)) return {
     all: true,
     reason: 'unit_test_exempt_packages.json could not be read as JSON, so every package\'s test run fails',
   };
+  /**
+   The list's entries at each end.
+   */
+  const earlier = readEarlier.value;
+  const later = readLater.value;
   return {
     all: false,
     folders: changedKeysOf({

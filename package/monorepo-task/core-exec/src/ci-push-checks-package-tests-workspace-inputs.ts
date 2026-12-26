@@ -85,7 +85,7 @@ function unquoted(text: string,): string {
  */
 function workspaceSectionsOf(text: string,): {
   readonly sections: ReadonlyMap<string, readonly string[]>;
-  readonly catalog: ReadonlyMap<string, string> | undefined;
+  readonly catalog?: ReadonlyMap<string, string>;
 } {
   /**
    Each section's lines by its name.
@@ -102,14 +102,14 @@ function workspaceSectionsOf(text: string,): {
   /**
    The section the line read now belongs to.
    */
-  let current = '';
+  const at = { current: '', };
   for (const line of text.split('\n',)) {
     /**
      The line without leading spaces.
      */
     const trimmed = line.trimStart();
     if ((trimmed === '') || trimmed.startsWith('#')) {
-      sections.get(current,)
+      sections.get(at.current,)
         ?.push(line,);
       continue;
     }
@@ -123,23 +123,23 @@ function workspaceSectionsOf(text: string,): {
        */
       const colon = line.indexOf(':',);
       if (colon === (-1)) {
-        current = '';
+        at.current = '';
         continue;
       }
-      current = unquoted(line.slice(
+      at.current = unquoted(line.slice(
         0,
         colon,
       )
         .trim(),);
       sections.set(
-        current,
+        at.current,
         [line,],
       );
       continue;
     }
-    sections.get(current,)
+    sections.get(at.current,)
       ?.push(line,);
-    if (current !== 'catalog') continue;
+    if (at.current !== 'catalog') continue;
     if (indent !== CATALOG_ENTRY_INDENT) {
       catalogReadable.value = false;
       continue;
@@ -190,7 +190,7 @@ function workspaceSectionsOf(text: string,): {
   }
   return {
     sections,
-    catalog: catalogReadable.value && sections.has('catalog',) ? catalog : undefined,
+    ...(catalogReadable.value && sections.has('catalog',) ? { catalog, } : {}),
   };
 }
 
@@ -212,13 +212,12 @@ function catalogDependenciesOf(importerText: string,): ReadonlySet<string> {
    */
   const names = new Set<string>();
   /**
-   Whether the lines read now sit in a dependency list.
+   Whether the lines read now sit in a dependency list, and the dependency whose specifier line follows.
    */
-  let inList = false;
-  /**
-   The dependency whose specifier line follows.
-   */
-  let pending = '';
+  const at = {
+    inList: false,
+    pending: '',
+  };
   for (const line of importerText.split('\n',)) {
     /**
      The line without leading spaces.
@@ -230,23 +229,23 @@ function catalogDependenciesOf(importerText: string,): ReadonlySet<string> {
      */
     const indent = line.length - trimmed.length;
     if (indent === DEPENDENCY_LIST_INDENT) {
-      inList = trimmed.endsWith(':',)
+      at.inList = trimmed.endsWith(':',)
         && DEPENDENCY_LISTS.has(unquoted(trimmed.slice(
           0,
           -1,
         ),),);
-      pending = '';
+      at.pending = '';
       continue;
     }
-    if (!inList) continue;
+    if (!at.inList) continue;
     if (indent === DEPENDENCY_NAME_INDENT) {
-      pending = trimmed.endsWith(':',) ? unquoted(trimmed.slice(
+      at.pending = trimmed.endsWith(':',) ? unquoted(trimmed.slice(
         0,
         -1,
       ),) : '';
       continue;
     }
-    if ((indent !== DEPENDENCY_FIELD_INDENT) || (pending === '')) continue;
+    if ((indent !== DEPENDENCY_FIELD_INDENT) || (at.pending === '')) continue;
     /**
      Where the field's name ends.
      */
@@ -258,7 +257,7 @@ function catalogDependenciesOf(importerText: string,): ReadonlySet<string> {
     )
       .trim(),) !== 'specifier') continue;
     if (unquoted(trimmed.slice(colon + 1,)
-      .trim(),).startsWith('catalog:',)) names.add(pending,);
+      .trim(),).startsWith('catalog:',)) names.add(at.pending,);
   }
   return names;
 }
@@ -320,18 +319,18 @@ export function workspaceImpactOf({
     reason: 'the catalog of pnpm-workspace.yaml could not be read',
   };
   /**
+   The catalog entries at each end.
+   */
+  const earlierCatalog = earlier.catalog;
+  const laterCatalog = later.catalog;
+  /**
    The catalog tools whose version range changed.
    */
   const changedTools = [...new Set([
-    ...earlier.catalog
-      .keys(),
-    ...later.catalog
-      .keys(),
+    ...earlierCatalog.keys(),
+    ...laterCatalog.keys(),
   ],),].filter(function differs(name: string,): boolean {
-    return earlier.catalog
-      ?.get(name,)
-      !== later.catalog
-        ?.get(name,);
+    return earlierCatalog.get(name,) !== laterCatalog.get(name,);
   },);
   if (changedTools.length === 0) return {
     all: false,
