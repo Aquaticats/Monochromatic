@@ -310,13 +310,9 @@ function parseShape(shapeName: string, element: ParsedXmlElement, what: string,)
   if (shape === undefined)
     throw new AwsCallError(`aws ${what} printed something that is not XML`,);
   if (shape.kind === 'list') {
-    /**
-     Items of the list wrapper in document order.
-     */
-    const items = element.children.filter(function isItem(child,) {
-      return child.tag === shape.tag;
-    },);
-    return items.map(function parseItem(item,) {
+    // The CLI's XML parser takes every child element of a list wrapper as an
+    // item, whatever its tag: most wrappers hold `item`, some hold `member`.
+    return element.children.map(function parseItem(item,) {
       return parseShape(
         shape.member,
         item,
