@@ -1,7 +1,7 @@
 /**
- The "Package (Linux tarball)" step of `.github/workflows/ide-release.yml`: stages the built IDE with its launcher
- entry, licenses, notices and install notes, and writes the archive with fixed modes, order, owner and timestamps, so the
- same inputs give the same tar stream.
+ The "Package (Linux tarball)" step of a product's release workflow: stages the built program with its launcher entry,
+ licenses, notices and install notes, and writes the archive with fixed modes, order, owner and timestamps, so the same
+ inputs give the same tar stream.
 
  `cp`, `find`, `chmod`, `git`, `tar` and `gzip` run as they did in the shell step, so the bytes of the archive are
  theirs.
@@ -26,15 +26,12 @@ import {
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
-import { IDE_INSTALL_TEXT, } from './ide-release-install-text.ts';
-import {
-  IDE_APP_FOLDER,
-  IDE_DESKTOP_ENTRY,
-  IDE_PROGRAM_NAME,
-  ideNoticesName,
-  ideStageName,
-} from './ide-release-layout.ts';
 import { runTwoProgramPipelineOrEnd, } from './music-player-release-action-support.ts';
+import {
+  type ReleaseProduct,
+  releaseNoticesName,
+  releaseStageName,
+} from './product-release-layout.ts';
 
 /**
  Runs one command in the current folder and ends the step with its status when it fails.
@@ -156,17 +153,19 @@ async function setModes(
 }
 
 /**
- Stages and packs the archive. Reads `VERSION`, `ARCH`, `MACHINE`, `PROGRAM` (the built executable) and
- `RUNNER_TEMP`, whose `ide-assets` folder holds the notices and receives the archive.
+ Stages and packs the product's archive. Reads `VERSION`, `ARCH`, `MACHINE`, `PROGRAM` (the built executable) and
+ `RUNNER_TEMP`, whose `<product.id>-assets` folder holds the notices and receives the archive.
+
+ @param product - The product released
 
  @throws {@link StepExitError} With the failing command's status
 
  @example
  ```ts
- await packageIdeArchive();
+ await packageReleaseArchive(IDE_RELEASE_PRODUCT);
  ```
  */
-export async function packageIdeArchive(): Promise<void> {
+export async function packageReleaseArchive(product: ReleaseProduct,): Promise<void> {
   /**
    The released version.
    */
@@ -174,7 +173,8 @@ export async function packageIdeArchive(): Promise<void> {
   /**
    The name of the archive's top folder.
    */
-  const stageName = ideStageName({
+  const stageName = releaseStageName({
+    product,
     version,
     arch: requiredEnvironment('ARCH',),
   },);
@@ -187,14 +187,14 @@ export async function packageIdeArchive(): Promise<void> {
    */
   const assets = join(
     temporary,
-    'ide-assets',
+    `${product.id}-assets`,
   );
   /**
    The folder that holds the top folder.
    */
   const stageRoot = join(
     temporary,
-    'ide-stage',
+    `${product.id}-stage`,
   );
   /**
    The top folder of the archive.
@@ -206,7 +206,7 @@ export async function packageIdeArchive(): Promise<void> {
   /**
    The staged program.
    */
-  const program = `${stage}/bin/${IDE_PROGRAM_NAME}`;
+  const program = `${stage}/bin/${product.programName}`;
   await rm(
     stageRoot,
     {
@@ -233,7 +233,7 @@ export async function packageIdeArchive(): Promise<void> {
   await programOrEnd({
     file: 'cp',
     args: [
-      `${IDE_APP_FOLDER}/share/applications/${IDE_DESKTOP_ENTRY}`,
+      `${product.appFolder}/share/applications/${product.desktopEntry}`,
       `${stage}/share/applications/`,
     ],
   },);
@@ -248,7 +248,7 @@ export async function packageIdeArchive(): Promise<void> {
     file: 'cp',
     args: [
       '--recursive',
-      `${IDE_APP_FOLDER}/LICENSES`,
+      `${product.appFolder}/LICENSES`,
       `${stage}/LICENSES`,
     ],
   },);
@@ -257,14 +257,17 @@ export async function packageIdeArchive(): Promise<void> {
     args: [
       join(
         assets,
-        ideNoticesName(version,),
+        releaseNoticesName({
+          product,
+          version,
+        },),
       ),
       `${stage}/THIRD-PARTY-LICENSES.txt`,
     ],
   },);
   await writeFile(
     `${stage}/INSTALL.txt`,
-    IDE_INSTALL_TEXT.split('@MACHINE@',)
+    product.installText.split('@MACHINE@',)
       .join(requiredEnvironment('MACHINE',),),
     'utf8',
   );

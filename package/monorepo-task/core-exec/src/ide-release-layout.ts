@@ -6,33 +6,31 @@
  @module
  */
 
+import {
+  IDE_RELEASE_PRODUCT,
+  releaseNoticesName,
+  releaseStageName,
+} from './product-release-layout.ts';
+
 /**
  The IDE's package folder from the repository root.
  */
-export const IDE_APP_FOLDER = 'package/ide/app';
+export const IDE_APP_FOLDER = IDE_RELEASE_PRODUCT.appFolder;
 
 /**
  The program's file name.
  */
-export const IDE_PROGRAM_NAME = 'monochromatic-ide';
+export const IDE_PROGRAM_NAME = IDE_RELEASE_PRODUCT.programName;
 
 /**
  The launcher entry's file name.
  */
-export const IDE_DESKTOP_ENTRY = 'monochromatic.ide.desktop';
+export const IDE_DESKTOP_ENTRY = IDE_RELEASE_PRODUCT.desktopEntry;
 
 /**
  Every file an archive holds, from its top folder, in byte order.
  */
-export const IDE_ARCHIVE_FILES: readonly string[] = [
-  './INSTALL.txt',
-  './LICENSE',
-  './LICENSES/GPL-3.0-or-later.txt',
-  './LICENSES/LGPL-3.0-or-later.txt',
-  './THIRD-PARTY-LICENSES.txt',
-  `./bin/${IDE_PROGRAM_NAME}`,
-  `./share/applications/${IDE_DESKTOP_ENTRY}`,
-];
+export const IDE_ARCHIVE_FILES: readonly string[] = IDE_RELEASE_PRODUCT.archiveFiles;
 
 /**
  The top folder of an archive, which is its file name without `.tar.gz`.
@@ -57,7 +55,11 @@ export function ideStageName(
     readonly arch: string;
   },
 ): string {
-  return `ide-${version}-linux-${arch}`;
+  return releaseStageName({
+    product: IDE_RELEASE_PRODUCT,
+    version,
+    arch,
+  },);
 }
 
 /**
@@ -73,5 +75,8 @@ export function ideStageName(
  ```
  */
 export function ideNoticesName(version: string,): string {
-  return `ide-${version}-third-party-licenses.txt`;
+  return releaseNoticesName({
+    product: IDE_RELEASE_PRODUCT,
+    version,
+  },);
 }
