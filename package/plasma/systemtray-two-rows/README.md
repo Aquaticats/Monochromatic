@@ -57,7 +57,7 @@ a copy of the helper instrumented by the measurement run reported one run and ze
 40000 repeated fresh runs took 354 to 360 ms of QML wall time in two measurement runs.
 - Starting the QML runtime,
   loading the helper and reaching two rows took 25.3 to 31.1 ms of processor time,
-1.03 to 1.07 times the same panel without the helper over five measured runs and the test runs.
+1.02 to 1.07 times the same panel without the helper over five measured runs and the test runs.
 The speed test holds that ratio to 2.
 - The installer is a manual command,
   not part of the panel's startup:
