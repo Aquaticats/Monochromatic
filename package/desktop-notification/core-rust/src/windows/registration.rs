@@ -246,6 +246,45 @@ use crate::what_every_system_shares::notice::AppIdentity;
 /// import { NotificationError } from '../what_every_system_shares/notification_error';
 /// ```
 use crate::what_every_system_shares::notification_error::NotificationError;
+/// The COM class id Windows activates when a toast is clicked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WINDOWS_TOAST_ACTIVATOR_CLASS_ID } from '../lib';
+/// ```
+use crate::WINDOWS_TOAST_ACTIVATOR_CLASS_ID;
+/// Shell link and property store calls for the Start menu shortcut.
+use windows::Win32::Storage::EnhancedStorage::{
+    PKEY_AppUserModel_ID,
+    PKEY_AppUserModel_ToastActivatorCLSID,
+};
+use windows::Win32::System::Com::StructuredStorage::{
+    PROPVARIANT,
+    PROPVARIANT_0,
+    PROPVARIANT_0_0,
+    PROPVARIANT_0_0_0,
+};
+use windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER,
+    CoCreateInstance,
+    CoTaskMemFree,
+    IPersistFile,
+};
+use windows::Win32::System::Variant::{
+    VT_CLSID,
+    VT_LPWSTR,
+};
+use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
+use windows::Win32::UI::Shell::{
+    FOLDERID_Programs,
+    IShellLinkW,
+    SHGetKnownFolderPath,
+    ShellLink,
+};
+use windows::core::{
+    Interface as _,
+    PWSTR,
+};
 
 /// What:
 ///     `explain` sorts a Windows error into a reason a caller can act on.
@@ -372,6 +411,15 @@ fn stored_text(
     path: &HSTRING,
     name: &str,
 ) -> Option<Vec<u8>> {
+    return stored_text_at(HKEY_CURRENT_USER, path, name);
+}
+
+/// The stored bytes of the text value `name` of `root`'s key `path`.
+fn stored_text_at(
+    root: HKEY,
+    path: &HSTRING,
+    name: &str,
+) -> Option<Vec<u8>> {
     // What:
     //     `let mut size` is filled by Windows with how many bytes the value holds; a first call with no buffer asks
     //     only that. `&mut size` lends it to be written.
@@ -394,7 +442,7 @@ fn stored_text(
     // ```
     let asked = unsafe {
         RegGetValueW(
-            HKEY_CURRENT_USER,
+            root,
             path,
             &HSTRING::from(name),
             RRF_RT_REG_SZ,
@@ -421,7 +469,7 @@ fn stored_text(
     // `.as_mut_ptr().cast()` hands Windows the address of the buffer to fill.
     let read = unsafe {
         RegGetValueW(
-            HKEY_CURRENT_USER,
+            root,
             path,
             &HSTRING::from(name),
             RRF_RT_REG_SZ,
@@ -445,6 +493,136 @@ fn stored_text(
     // T | undefined
     // ```
     return Some(bytes);
+}
+
+/// The registry path of the toast activator class.
+fn activator_class_path() -> HSTRING {
+    return HSTRING::from(format!("Software\\Classes\\CLSID\\{WINDOWS_TOAST_ACTIVATOR_CLASS_ID}"));
+}
+
+/// The registry path of the toast activator class's LocalServer32 key.
+fn activator_local_server_path() -> HSTRING {
+    return HSTRING::from(format!(
+        "Software\\Classes\\CLSID\\{WINDOWS_TOAST_ACTIVATOR_CLASS_ID}\\LocalServer32"
+    ));
+}
+
+/// The command Windows runs to start the toast activator when the player is not running.
+fn activator_command() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
+    return Some(format!("\"{}\" -Embedding", exe.display()));
+}
+
+/// Write the LocalServer32 default value of the toast activator class.
+fn write_activator_command(command: &str) -> Result<(), NotificationError> {
+    let mut key = HKEY::default();
+    let path = activator_local_server_path();
+    let opened = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            &path,
+            None,
+            None,
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            None,
+            &mut key,
+            None,
+        )
+    };
+    opened.ok().map_err(explain)?;
+    let written = set_text(key, "", std::ffi::OsStr::new(command));
+    let _ = unsafe { RegCloseKey(key) };
+    return written;
+}
+
+/// Delete one key of the current person,
+/// ignoring one that is not there.
+fn delete_key(path: &HSTRING) -> Result<(), NotificationError> {
+    let deleted = unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, path) };
+    if deleted == ERROR_FILE_NOT_FOUND {
+        return Ok(());
+    }
+    return deleted.ok().map_err(explain);
+}
+
+/// The CLSID in the binary form the shortcut property takes.
+fn activator_guid() -> windows::core::GUID {
+    return windows::core::GUID::from_u128(0x6530226e_3368_47d6_8c3e_a6292772aec8);
+}
+
+/// Write the Start menu shortcut that names the app's toast activator class.
+/// Works with and without the setup file;
+/// the setup's own shortcut has the same path.
+fn ensure_start_menu_shortcut(
+    identity: &AppIdentity,
+    exe: &std::path::Path,
+) {
+    let name = format!("{}.lnk", identity.app_name);
+    let programs = match unsafe { SHGetKnownFolderPath(&FOLDERID_Programs, Default::default(), None) } {
+        Ok(path) => path,
+        Err(error) => {
+            tracing::warn!(%error, "the Start menu folder could not be found");
+            return;
+        }
+    };
+    let folder = unsafe { programs.to_string() }.unwrap_or_default();
+    unsafe { CoTaskMemFree(Some(programs.0.cast())) };
+    let shortcut = std::path::Path::new(&folder).join(name);
+    tracing::debug!(path = %shortcut.display(), "preparing the Start menu shortcut for toasts");
+    if let Some(parent) = shortcut.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let exe_text = HSTRING::from(exe.as_os_str());
+    let shortcut_text = HSTRING::from(shortcut.as_os_str());
+    let created = unsafe {
+        CoCreateInstance::<_, IShellLinkW>(&ShellLink, None, CLSCTX_INPROC_SERVER)
+            .and_then(|link| {
+                tracing::debug!("the shell link object was created");
+                link.SetPath(&exe_text)?;
+                link.SetArguments(&HSTRING::from(""))?;
+                let store: IPropertyStore = link.cast()?;
+                tracing::debug!("the shell link has a property store");
+                let id = HSTRING::from(identity.windows_app_user_model_id.as_str());
+                let id_value = PROPVARIANT {
+                    Anonymous: PROPVARIANT_0 {
+                        Anonymous: std::mem::ManuallyDrop::new(PROPVARIANT_0_0 {
+                            vt: VT_LPWSTR,
+                            Anonymous: PROPVARIANT_0_0_0 {
+                                pwszVal: PWSTR(id.as_ptr() as *mut u16),
+                            },
+                            ..Default::default()
+                        }),
+                    },
+                };
+                let key_id = PKEY_AppUserModel_ID;
+                store.SetValue(&raw const key_id, &raw const id_value)?;
+                tracing::debug!("the shortcut has the app id");
+                let mut class_id = activator_guid();
+                let class_value = PROPVARIANT {
+                    Anonymous: PROPVARIANT_0 {
+                        Anonymous: std::mem::ManuallyDrop::new(PROPVARIANT_0_0 {
+                            vt: VT_CLSID,
+                            Anonymous: PROPVARIANT_0_0_0 {
+                                puuid: &raw mut class_id,
+                            },
+                            ..Default::default()
+                        }),
+                    },
+                };
+                let key_class = PKEY_AppUserModel_ToastActivatorCLSID;
+                store.SetValue(&raw const key_class, &raw const class_value)?;
+                tracing::debug!("the shortcut has the toast activator class");
+                store.Commit()?;
+                let file: IPersistFile = link.cast()?;
+                file.Save(&shortcut_text, true)?;
+                Ok(())
+            })
+    };
+    match created {
+        Ok(()) => tracing::debug!(path = %shortcut.display(), "the Start menu shortcut carries the toast activator"),
+        Err(error) => tracing::warn!(%error, "the Start menu shortcut for toasts could not be written"),
+    }
 }
 
 /// What:
@@ -531,9 +709,21 @@ pub fn register(identity: &AppIdentity) -> Result<bool, NotificationError> {
         .icon_file
         .as_ref()
         .map(|file| return registry_bytes(file.as_os_str()));
+    let command = activator_command();
+    let activator_matches = stored_text(&path, "CustomActivator")
+        == Some(registry_bytes(std::ffi::OsStr::new(WINDOWS_TOAST_ACTIVATOR_CLASS_ID)));
+    let server_matches = command.as_deref().is_some_and(|text| {
+        return stored_text_at(HKEY_CURRENT_USER, &activator_local_server_path(), "")
+            == Some(registry_bytes(std::ffi::OsStr::new(text)));
+    });
+    if let Ok(exe) = std::env::current_exe() {
+        ensure_start_menu_shortcut(identity, &exe);
+    }
     // `Some(..)` wraps the expected bytes, so "no value" and "another value" both differ.
     if stored_text(&path, "DisplayName") == Some(registry_bytes(name))
         && stored_text(&path, "IconUri") == icon
+        && activator_matches
+        && server_matches
     {
         return Ok(false);
     }
@@ -570,11 +760,27 @@ pub fn register(identity: &AppIdentity) -> Result<bool, NotificationError> {
     {
         written = set_text(key, "IconUri", file.as_os_str());
     }
+    if written.is_ok() {
+        written = set_text(
+            key,
+            "CustomActivator",
+            std::ffi::OsStr::new(WINDOWS_TOAST_ACTIVATOR_CLASS_ID),
+        );
+    }
     // `unsafe`: the handle is closed once, also after a failed write; its answer changes nothing.
     let _ = unsafe { RegCloseKey(key) };
     if identity.icon_file.is_none() {
         // `let _`: deleting a value that is not there answers "not found", which is as wanted.
         let _ = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &path, &HSTRING::from("IconUri")) };
+    }
+    if written.is_ok() {
+        if let Some(text) = command.as_deref() {
+            written = write_activator_command(text);
+        } else {
+            written = Err(NotificationError::Other(
+                "the player's executable path could not be read".to_string(),
+            ));
+        }
     }
     // `.map(|()| true)` swaps the empty success for "it wrote".
     return written.map(|()| return true);
@@ -624,11 +830,14 @@ pub fn unregister(identity: &AppIdentity) -> Result<(), NotificationError> {
     }
     // `unsafe`: a call into Windows; it deletes a key that has no keys inside, which ours never has.
     let deleted = unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, &path) };
-    if deleted == ERROR_FILE_NOT_FOUND {
-        // `Ok(())` is success with nothing to hand back.
-        return Ok(());
-    }
-    return deleted.ok().map_err(explain);
+    let app_deleted = if deleted == ERROR_FILE_NOT_FOUND {
+        Ok(())
+    } else {
+        deleted.ok().map_err(explain)
+    };
+    app_deleted?;
+    delete_key(&activator_local_server_path())?;
+    return delete_key(&activator_class_path());
 }
 
 /// What:

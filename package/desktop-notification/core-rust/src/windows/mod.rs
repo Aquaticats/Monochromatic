@@ -30,6 +30,8 @@ mod poster;
 mod progress;
 /// The app's registration and its undoing.
 mod registration;
+/// The COM class Windows activates when a toast is clicked.
+mod toast_activator;
 /// What a failed call of Windows means to the caller.
 mod toast_errors;
 /// What:
@@ -83,6 +85,8 @@ pub use registration::{
     register,
     unregister,
 };
+/// Serves the COM class that receives toast activation and carries the foreground right.
+pub use toast_activator::serve as serve_toast_activations;
 
 /// What:
 ///     Tests that show real toasts in a signed-in session.

@@ -216,6 +216,7 @@ fn add_buttons<'a>(
     xml: &mut String,
     // `impl Iterator` is "anything that hands out pairs one by one".
     buttons: impl Iterator<Item = (&'a str, &'a str)>,
+    tag: &str,
 ) {
     // What:
     //     `Vec<T>` is a growable list; `Vec::new()` and `vec![..]` build one. Its sibling `&[T]` only borrows a list.
@@ -240,9 +241,10 @@ fn add_buttons<'a>(
         // ```
         let _ = write!(
             actions,
-            "<action content=\"{}\" arguments=\"{BUTTON_PREFIX}{}\" activationType=\"background\"/>",
+            "<action content=\"{}\" arguments=\"{BUTTON_PREFIX}{}|{}\" activationType=\"background\"/>",
             encode(label),
             encode(key),
+            encode(tag),
         );
     }
     if !actions.is_empty() {
@@ -276,6 +278,7 @@ pub fn notice_xml(
     // T | undefined
     // ```
     text_limit: Option<usize>,
+    tag: &str,
 ) -> String {
     // What:
     //     `.unwrap_or(x)` takes the value out of an `Option`, or `x` when there is none.
@@ -297,7 +300,8 @@ pub fn notice_xml(
     // `text ${value}`
     // ```
     let mut xml = format!(
-        "<toast launch=\"{BODY_ARGUMENTS}\"><visual><binding template=\"ToastGeneric\"><text>{}</text>",
+        "<toast launch=\"{BODY_ARGUMENTS}|{}\"><visual><binding template=\"ToastGeneric\"><text>{}</text>",
+        encode(tag),
         // What:
         //     `&value` lends the value to the call without giving it away; `&mut value` lends it so it can be changed.
         // Why:
@@ -346,6 +350,7 @@ pub fn notice_xml(
                 .buttons
                 .iter()
                 .map(|button| return (button.key.as_str(), button.label.as_str())),
+            tag,
         );
     }
     xml.push_str("</toast>");
@@ -361,16 +366,18 @@ pub fn progress_xml(
     title: &str,
     // `Option<(&str, &str)>` is "a key and a label, or no button".
     button: Option<(&str, &str)>,
+    tag: &str,
 ) -> String {
     // `{{` writes one brace: the toast's own binding syntax is `{name}`.
     let mut xml = format!(
-        "<toast launch=\"{BODY_ARGUMENTS}\"><visual><binding template=\"ToastGeneric\"><text>{}</text>\
+        "<toast launch=\"{BODY_ARGUMENTS}|{}\"><visual><binding template=\"ToastGeneric\"><text>{}</text>\
          <progress value=\"{{{PROGRESS_VALUE}}}\" status=\"{{{PROGRESS_STATUS}}}\"/></binding></visual>\
          <audio silent=\"true\"/>",
+        encode(tag),
         encode(title),
     );
     // `.into_iter()` hands out the one pair, or none.
-    add_buttons(&mut xml, button.into_iter());
+    add_buttons(&mut xml, button.into_iter(), tag);
     xml.push_str("</toast>");
     return xml;
 }
@@ -387,7 +394,20 @@ pub fn progress_xml(
 /// const pressedKey = (args: string): string | undefined => ...
 /// ```
 pub fn pressed_key(arguments: &str) -> Option<&str> {
-    return arguments.strip_prefix(BUTTON_PREFIX);
+    return arguments
+        .strip_prefix(BUTTON_PREFIX)
+        .map(|rest| return rest.split('|').next().unwrap_or(rest));
+}
+
+/// The tag of the toast a press reports,
+/// when the arguments carry one.
+pub fn pressed_tag(arguments: &str) -> Option<&str> {
+    return arguments.split_once('|').map(|(_, tag)| return tag);
+}
+
+/// What a press carries before the tag.
+pub fn without_tag(arguments: &str) -> &str {
+    return arguments.split('|').next().unwrap_or(arguments);
 }
 
 /// What:

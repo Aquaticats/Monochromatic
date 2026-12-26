@@ -182,6 +182,7 @@ dependencies = [
  "objc2-user-notifications",
  "tracing",
  "windows",
+ "windows-core",
  "zbus",
  "zruntime",
 ]

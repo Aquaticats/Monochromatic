@@ -9,7 +9,10 @@
 /// ```ts
 /// import { PostedToast } from './posted_toast';
 /// ```
-use super::PostedToast;
+use super::{
+    PostedToast,
+    activate,
+};
 
 /// What:
 ///     `#[test]` marks a function the test runner calls;
@@ -44,4 +47,32 @@ fn a_retired_toast_is_not_shown_again() {
     // expect(a).toEqual(b);
     // ```
     assert!(toast.show(true).is_ok());
+}
+
+#[test]
+fn an_activation_reaches_the_toast_whose_tag_it_names() {
+    let heard = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let record = std::sync::Arc::clone(&heard);
+    let toast = PostedToast::new(
+        "id",
+        "test-activation-tag".to_string(),
+        "group",
+        false,
+        String::new(),
+        None,
+        move |what| {
+            record
+                .lock()
+                .expect("no other holder")
+                .push(format!("{what:?}"));
+        },
+    );
+    activate("body|test-activation-tag");
+    assert_eq!(heard.lock().expect("no other holder").len(), 1);
+    assert!(heard.lock().expect("no other holder")[0].contains("body"));
+    toast.retire();
+    activate("body|test-activation-tag");
+    assert_eq!(heard.lock().expect("no other holder").len(), 1);
+    activate("body|another-tag");
+    assert_eq!(heard.lock().expect("no other holder").len(), 1);
 }

@@ -56,6 +56,9 @@ use std::sync::PoisonError;
 /// // Built in: every object reference is shared.
 /// ```
 use std::sync::Arc;
+use std::sync::Weak;
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
 /// What:
 ///     `HSTRING` is Windows' own kind of text,
@@ -68,30 +71,6 @@ use std::sync::Arc;
 /// // Built in: a string.
 /// ```
 use ::windows::core::HSTRING;
-
-/// What:
-///     `IInspectable` is any Windows object,
-///     before it is asked which one it is.
-/// Why:
-///     A press hands over one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// unknown
-/// ```
-use ::windows::core::IInspectable;
-
-/// What:
-///     `Interface` is the trait whose `cast` asks a Windows object for another of its faces;
-///     `as _` brings the method in without a name.
-/// Why:
-///     The press is read from the plain object.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A type guard.
-/// ```
-use ::windows::core::Interface as _;
 
 /// What:
 ///     `XmlDocument` is Windows' XML document,
@@ -137,17 +116,6 @@ use ::windows::UI::Notifications::NotificationData;
 /// 'succeeded' | 'failed' | 'notFound'
 /// ```
 use ::windows::UI::Notifications::NotificationUpdateResult;
-
-/// What:
-///     `ToastActivatedEventArgs` is what a press reports.
-/// Why:
-///     It holds the arguments of what was pressed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// NotificationEvent
-/// ```
-use ::windows::UI::Notifications::ToastActivatedEventArgs;
 
 /// What:
 ///     `ToastDismissalReason` is why a toast left the screen.
@@ -237,6 +205,16 @@ use crate::windows::toast_xml::PROGRESS_STATUS;
 /// import { PROGRESS_VALUE } from './toast_xml';
 /// ```
 use crate::windows::toast_xml::PROGRESS_VALUE;
+/// Arguments of a press.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pressed_tag, without_tag } from './toast_xml';
+/// ```
+use crate::windows::toast_xml::{
+    pressed_tag,
+    without_tag,
+};
 
 /// What:
 ///     `Heard` is what Windows reports of a toast;
@@ -296,6 +274,35 @@ pub struct Content {
     /// Set once the toast is withdrawn or replaced:
     /// it is then never shown again.
     gone: bool,
+}
+
+/// The toasts this run can still deliver an activation to,
+/// by tag.
+static POSTED: OnceLock<Mutex<HashMap<String, Weak<PostedToast>>>> = OnceLock::new();
+
+/// The table of posted toasts.
+fn posted_toasts() -> &'static Mutex<HashMap<String, Weak<PostedToast>>> {
+    return POSTED.get_or_init(|| return Mutex::new(HashMap::new()));
+}
+
+/// Route an activation from the COM activator to the toast whose tag its arguments carry.
+pub(crate) fn activate(arguments: &str) {
+    let Some(tag) = pressed_tag(arguments) else {
+        tracing::debug!(%arguments, "a toast activation carried no toast tag");
+        return;
+    };
+    let found = posted_toasts()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(tag)
+        .and_then(Weak::upgrade);
+    match found {
+        Some(toast) => {
+            tracing::debug!(tag = %toast.tag, %arguments, "Windows activated a toast through its COM activator");
+            toast.pressed(without_tag(arguments).to_string());
+        }
+        None => tracing::debug!(%arguments, "a toast activation named a toast this run does not hold"),
+    }
 }
 
 /// What:
@@ -386,7 +393,7 @@ impl PostedToast {
         // ```ts
         // // Built in: every object reference is shared.
         // ```
-        return Arc::new(PostedToast {
+        let toast = Arc::new(PostedToast {
             // What:
             //     `.to_string()` copies a borrowed text (`&str`) into an owned one (`String`), which may be kept.
             // Why:
@@ -416,6 +423,11 @@ impl PostedToast {
                 gone: false,
             }),
         });
+        posted_toasts()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(toast.tag.clone(), Arc::downgrade(&toast));
+        return toast;
     }
 
     /// The toast's own name among the app's toasts.
@@ -568,56 +580,6 @@ impl PostedToast {
         // ```ts
         // const same = x;
         // ```
-        let pressed = Arc::clone(self);
-        // What:
-        //     `|input| ...` is a function written in place; `move` before it makes it take the variables it uses with it instead of borrowing them.
-        // Why:
-        //     Windows calls it at a press.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // (input) => ...
-        // ```
-        toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(
-            move |_, args| {
-                // `.as_ref()` looks at the maybe-missing object; `.cast` asks it for the press's face.
-                let arguments = args
-                    .as_ref()
-                    // What:
-                    //     `.and_then(f)` goes on with a second step that can itself fail, only when the first succeeded.
-                    // Why:
-                    //     Each step may come up empty.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // await first().then(second)
-                    // ```
-                    .and_then(|object| return object.cast::<ToastActivatedEventArgs>().ok())
-                    .and_then(|activated| return activated.Arguments().ok())
-                    // What:
-                    //     `.map(f)` changes the value inside a `Result` or `Option` and leaves failure or nothing as it is; `.map_err(f)` changes only the failure.
-                    // Why:
-                    //     The arguments become an ordinary text.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // value === undefined ? undefined : f(value)
-                    // ```
-                    .map(|words| return words.to_string_lossy())
-                    // What:
-                    //     `.unwrap_or(x)` takes the value out of an `Option`, or `x` when there is none.
-                    // Why:
-                    //     A press without arguments counts as none.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // value ?? x
-                    // ```
-                    .unwrap_or_default();
-                pressed.pressed(arguments);
-                return Ok(());
-            },
-        ))?;
         let dismissed = Arc::clone(self);
         toast.Dismissed(&TypedEventHandler::<
             ToastNotification,
@@ -728,6 +690,7 @@ impl PostedToast {
     pub fn remove(&self) -> ::windows::core::Result<()> {
         let mut content = self.content();
         content.gone = true;
+        self.unregister();
         return ToastNotificationManager::History()?.RemoveGroupedTagWithId(
             &HSTRING::from(self.tag.as_str()),
             &HSTRING::from(self.group),
@@ -740,6 +703,23 @@ impl PostedToast {
     /// another toast takes its tag.
     pub fn retire(&self) {
         self.content().gone = true;
+        self.unregister();
+    }
+
+    /// Forget this toast for activations when the table still names it.
+    fn unregister(&self) {
+        let mut table = posted_toasts()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let own = table.get(&self.tag).is_some_and(|held| {
+            return match held.upgrade() {
+                Some(toast) => std::ptr::eq(Arc::as_ptr(&toast), self as *const PostedToast),
+                None => true,
+            };
+        });
+        if own {
+            table.remove(&self.tag);
+        }
     }
 
     /// The object that shows this app's toasts.

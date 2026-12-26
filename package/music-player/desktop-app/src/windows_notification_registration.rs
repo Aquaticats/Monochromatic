@@ -135,4 +135,5 @@ fn register_this_player() {
         Ok(wrote) => tracing::info!(wrote, "the player is registered for Windows notifications"),
         Err(error) => tracing::warn!(error = %error, "the player could not register for Windows notifications"),
     }
+    monochromatic_desktop_notification::windows::serve_toast_activations();
 }
