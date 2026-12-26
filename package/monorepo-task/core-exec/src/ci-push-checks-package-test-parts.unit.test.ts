@@ -310,6 +310,11 @@ await describe({
               ),);
               expect(part.files.length,).toBeGreaterThan(0,);
             }
+            // Only the first part carries what the package has beside its unit test files.
+            expect(partition.parts[0]?.includesOtherWork,).toBe(true,);
+            for (const part of partition.parts.slice(1,)) {
+              expect(part.includesOtherWork,).toBe(false,);
+            }
           },
         },),
         it({
