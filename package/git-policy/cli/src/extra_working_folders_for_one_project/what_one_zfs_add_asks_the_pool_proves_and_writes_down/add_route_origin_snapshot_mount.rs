@@ -63,13 +63,7 @@ pub(crate) enum OriginSnapshotAccess {
     Mounted(PathBuf),
     /// The root half never answered and its mount could not be proved gone,
     /// so the clone and snapshot are left to the commit service and Git's own checkout makes the worktree.
-    Unproved {
-        /// What was tried,
-        /// in plain words.
-        reason: String,
-        /// The full words for the record.
-        detail: String,
-    },
+    Unproved,
     /// The add goes on in the older way,
     /// with the short reason a person reads and the detail the record keeps.
     Today {
@@ -362,13 +356,9 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
     return match ask_for_the_mount(steps, record, &request)? {
         MountAskEnd::Mounted(root) => Ok(OriginSnapshotAccess::Mounted(root)),
         MountAskEnd::Today {
-            reason,
-            detail,
             unmount_first: true,
-        } => Ok(OriginSnapshotAccess::Unproved {
-            reason,
-            detail,
-        }),
+            ..
+        } => Ok(OriginSnapshotAccess::Unproved),
         MountAskEnd::Today {
             reason,
             detail,

@@ -892,11 +892,11 @@ fn the_acl_entries_name_only_the_account_and_leave_others_out() {
             )
         };
         assert!(read >= 4, "the entry carries an ACL xattr: {read}");
-        let read: usize = read as usize;
+        let count: usize = read as usize;
         assert_eq!(&bytes[0..4], &2u32.to_le_bytes(), "POSIX ACL version 2");
         let mut entries: Vec<(u16, u16, u32)> = Vec::new();
         let mut at: usize = 4;
-        while at + 8 <= read {
+        while at + 8 <= count {
             entries.push((
                 u16::from_le_bytes([bytes[at], bytes[at + 1]]),
                 u16::from_le_bytes([bytes[at + 2], bytes[at + 3]]),

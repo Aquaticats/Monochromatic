@@ -221,13 +221,7 @@ pub(crate) enum OriginSnapshotStepEnd {
     WentOn,
     /// The root half never answered and its mount was not proved gone,
     /// so the clone and snapshot are left to the commit service.
-    LeavingTheClone {
-        /// What was tried,
-        /// in plain words.
-        reason: String,
-        /// The full words for the record.
-        detail: String,
-    },
+    LeavingTheClone,
 }
 
 pub(crate) fn step_origin_snapshot_mount(
@@ -237,13 +231,7 @@ pub(crate) fn step_origin_snapshot_mount(
     let access: OriginSnapshotAccess = ask_for_the_origin_snapshot_mount(steps, record)?;
     return match access {
         OriginSnapshotAccess::Mounted(_root) => Ok(OriginSnapshotStepEnd::WentOn),
-        OriginSnapshotAccess::Unproved {
-            reason,
-            detail,
-        } => Ok(OriginSnapshotStepEnd::LeavingTheClone {
-            reason,
-            detail,
-        }),
+        OriginSnapshotAccess::Unproved => Ok(OriginSnapshotStepEnd::LeavingTheClone),
         OriginSnapshotAccess::Today {
             reason,
             detail,

@@ -138,10 +138,8 @@ pub(crate) fn run_proof_attempts(
                 begin_step("zfsOriginSnapshotMount"),
                 step_origin_snapshot_mount(steps, record),
             )?;
-            if let crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_capture::OriginSnapshotStepEnd::LeavingTheClone
-            {
-                ..
-            } = step_end
+            if let crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_capture::OriginSnapshotStepEnd::LeavingTheClone =
+                step_end
             {
                 say_while_running(
                     format!(
