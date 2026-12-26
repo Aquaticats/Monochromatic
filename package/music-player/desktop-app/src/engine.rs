@@ -815,7 +815,7 @@ fn run(
         tx: self_tx,
         worker: thread::current(),
         updates,
-        drive_wait,
+        drive_wait: std::sync::Arc::clone(&drive_wait),
     };
     // What:     `controller.sweep_sink = sink_from(move |report| sweep_sender.send(...));` wraps a callable that
     //           owns a clone of the engine's command sender into the sink type: each report becomes a

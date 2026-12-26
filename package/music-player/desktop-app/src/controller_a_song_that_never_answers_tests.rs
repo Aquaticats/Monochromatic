@@ -436,7 +436,6 @@ fn a_hung_seek_is_ended_by_pause_and_the_engine_answers() {
         select: Some(song.clone()),
         play: true,
     });
-    let mut updates = updates;
     until_yielding("the song plays", Duration::from_secs(5), || {
         return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
             return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("long.wav"));
@@ -489,7 +488,7 @@ fn open_b_then_next_sent_together_plays_the_next_song() {
     let b = copy_fixture(&folder, "b-hung.flac", "tone.flac");
     let c = copy_fixture(&folder, "c-good.wav", "tone.wav");
     let hung = HungFileRead::hang(&b);
-    let (updates_out, mut updates) = mpsc::channel();
+    let (updates_out, updates) = mpsc::channel();
     let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
             let _ = updates_out.send(update);
@@ -554,7 +553,7 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
     let a = copy_fixture(&folder, "a.wav", "tone.wav");
     let b = copy_fixture(&folder, "b.wav", "tone.wav");
     let mut hung = HungFileRead::hang(&a);
-    let (updates_out, mut updates) = mpsc::channel();
+    let (updates_out, updates) = mpsc::channel();
     let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
             let _ = updates_out.send(update);
@@ -648,7 +647,7 @@ fn pause_or_toggle_leaves_the_hung_song_selected_paused_and_play_opens_it() {
         hung.release();
         rig.engine.send(Command::Play);
         rig.wait_for(Duration::from_secs(5), |update| {
-            return matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("a-hung.flac"));
+            return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("a-hung.flac"));
         });
     }
 }
