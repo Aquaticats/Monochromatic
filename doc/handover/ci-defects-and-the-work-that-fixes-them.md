@@ -96,9 +96,8 @@ Being worked on:
   54,
   79 and 221 packages of about 230,
   and all of them nine times:
-  six times because a program the test job loads changed,
-  and otherwise for the locks,
-  the root and files every package reads.
+  in five of these only because a program the test job loads changed,
+  and in four because the rest of the push reaches nearly every package by itself.
 - **A changed program that runs the tests is tried on a sample**,
   as the owner chose on 2026-12-26
   ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).

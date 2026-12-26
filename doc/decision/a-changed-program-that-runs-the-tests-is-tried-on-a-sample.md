@@ -18,10 +18,16 @@ does every package have to be tested right then?
 Fourteen real pushes to `main` of 2026-12-25,
 with the selection that follows the imports of the changed files:
 
-- In three of them such a program had changed.
+- In three of them such a program had changed and nothing else called for nearly every package.
   They test all of about 230 packages today,
   and would test 13,
   44 and 54 without that rule.
+- In two more only a program that chooses packages had changed,
+  which the test job loads too:
+  17 packages each without the rule.
+- In three more such a program had changed as well,
+  but the rest of the push reaches 227 packages or more by itself,
+  so the rule makes no difference there.
 - Testing every package takes about 107 machine-minutes in up to six of the 20 machines all sessions share.
 
 ## The decision
