@@ -99,6 +99,8 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
 
  @param allowedFolders - folders whose built files the turn may read
 
+ @param allowedOrigins - origins of loopback servers the turn may request
+
  @param answerFirstUse - for the built page, fills the first use and waits for its right answer; absent for the control
 
  @param what - what was timed, in the words the error uses
@@ -111,13 +113,14 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
 
  @example
  ```ts
- const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, answerFirstUse, what, servedFolders, },);
+ const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, allowedOrigins, answerFirstUse, what, servedFolders, },);
  ```
  */
 export async function pageTurnMs({
   browser,
   targetUrl,
   allowedFolders,
+  allowedOrigins = [],
   answerFirstUse,
   what,
   servedFolders,
@@ -125,6 +128,7 @@ export async function pageTurnMs({
   readonly browser: Browser;
   readonly targetUrl: string;
   readonly allowedFolders: readonly string[];
+  readonly allowedOrigins?: readonly string[];
   readonly answerFirstUse?: (page: Page,) => Promise<void>;
   readonly what: string;
   readonly servedFolders: readonly RequestPrefixServedFromFolder[];
@@ -153,6 +157,7 @@ export async function pageTurnMs({
     context,
     page,
     allowedFolders,
+    allowedOrigins,
     urlsRequestedElsewhere,
     servedFolders,
   },);
