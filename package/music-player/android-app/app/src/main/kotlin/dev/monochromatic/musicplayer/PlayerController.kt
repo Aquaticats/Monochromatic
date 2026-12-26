@@ -960,9 +960,6 @@ class PlayerController(private val engine: AudioEngine) {
                 earlySavedRestore = null
                 pendingSavedSelection = early
                 forgetLoadedTrack()
-                if (!isLoading) {
-                    restorePendingSavedSelection()
-                }
                 refresh(followCurrent = true)
                 return@setOnLoadFailed
             }
