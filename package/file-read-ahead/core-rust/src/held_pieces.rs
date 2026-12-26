@@ -3,6 +3,17 @@
 
 /// Import the file's size and time.
 use super::Stamp;
+/// Import why a read failed.
+/// What:
+///     `Why` is the system's kind of error and its words.
+/// Why:
+///     The record tells every waiting reader the same failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Why } from './drive';
+/// ```
+use super::drive::Why;
 /// Import the record of which pieces are held,
 /// kept so the next missing one is found at once.
 /// What:
@@ -123,33 +134,6 @@ pub enum Readiness {
     /// or nothing more will ever be read:
     /// a read answers an error at once.
     Failing,
-}
-
-/// What:
-///     Why a read failed:
-///     the system's kind of error and its words.
-/// Why:
-///     An `io::Error` cannot be copied,
-///     and every waiting reader needs one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Why = { kind: string; words: string };
-/// ```
-pub(super) struct Why {
-    /// The system's class of the error.
-    pub(super) kind: std::io::ErrorKind,
-    /// What it said.
-    pub(super) words: String,
-}
-
-/// Handing the failure to a waiting reader.
-impl Why {
-    /// A fresh error that says the same.
-    pub(super) fn to_error(&self) -> std::io::Error {
-        // `.clone()` copies the text, since the record keeps its own.
-        return std::io::Error::new(self.kind, self.words.clone());
-    }
 }
 
 /// How long the failed tries of a piece may take together

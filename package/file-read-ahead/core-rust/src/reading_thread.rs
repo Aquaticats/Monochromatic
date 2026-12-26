@@ -6,13 +6,13 @@ use super::drive::{
     Opener,
     RaiseSign,
     Stamp,
+    Why,
 };
 /// Import the shared record.
 use super::held_pieces::{
     PIECE_BYTES,
     Shared,
     State,
-    Why,
 };
 /// Import the shared pointer.
 use std::sync::Arc;
