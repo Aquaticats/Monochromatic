@@ -477,7 +477,7 @@ await describe({
           ))
             .split('\n',)
             .filter(Boolean,);
-          expect(copied, JSON.stringify(copied),).toHaveLength(1,);
+          expect(copied.length, JSON.stringify(copied),).toBe(1,);
         },);
       },
       timeout: 20_000,
@@ -549,7 +549,7 @@ await describe({
           ))
             .split('\n',)
             .filter(Boolean,);
-          expect(copied, JSON.stringify(copied),).toHaveLength(1,);
+          expect(copied.length, JSON.stringify(copied),).toBe(1,);
         },);
       },
       timeout: 20_000,
@@ -726,7 +726,7 @@ await describe({
             },
           },);
           expect(path,).not.toBe(oldPath,);
-          expect(await readdir(folder,), JSON.stringify(await readdir(folder,)),).toContain(oldName,);
+          expect((await readdir(folder,)).includes(oldName,),).toBe(true,);
           expect(lines.some(function kept(line,) {
             return line.includes('kept the old Hyper-V base',)
               && line.includes(oldName,);

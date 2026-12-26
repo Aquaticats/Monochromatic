@@ -420,7 +420,7 @@ async function runPowerShellScript({
       return {
         status: 0,
         stderr: '',
-        stdout: `LENGTH ${String((await stat(file,)).size,)}${await readFile(
+        stdout: `LENGTH ${String((await stat(file,)).size,)}\n${await readFile(
           recordPath,
           'utf8',
         )}`,
