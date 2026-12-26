@@ -2199,6 +2199,34 @@ impl Fixture {
         step: &str,
         release: &Path,
     ) -> Output {
+        let mut command: Command = self.the_waking_command(step, release);
+        let child: Child = spawn_owned(&mut command).expect("the command starts");
+        self.serve_the_real_handler_until_end(&child);
+        return output_of_the_started_child(child);
+    }
+
+    /// The same command while no root handler runs,
+    /// so a clone that stands unmounted is still unmounted when the service's try looks at it.
+    /// Why:
+    ///  One pass of the root handler mounts such a clone,
+    ///  and the try would then find it mounted and keep the record's phase.
+    fn a_command_that_wakes_the_service_while_nothing_mounts(
+        &self,
+        step: &str,
+        release: &Path,
+    ) -> Output {
+        let mut command: Command = self.the_waking_command(step, release);
+        return output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the waking command runs and answers within the arm's ceiling");
+    }
+
+    /// The command that reaches a commit service of its own,
+    /// with the step that service holds at.
+    fn the_waking_command(
+        &self,
+        step: &str,
+        release: &Path,
+    ) -> Command {
         let mut command: Command = self.wrapper_command_at(self.root.as_path(), NEXT_COMMAND);
         // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
         let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
@@ -2214,9 +2242,7 @@ impl Fixture {
             )
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", step)
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release);
-        let child: Child = spawn_owned(&mut command).expect("the command starts");
-        self.serve_the_real_handler_until_end(&child);
-        return output_of_the_started_child(child);
+        return command;
     }
 
     /// Serve the built root handler until `met` answers true.
