@@ -8,6 +8,31 @@
 /// The kinds of report a stream's error callback gets.
 use cpal::ErrorKind;
 
+/// What:
+///     `matches!` answers whether the value is one of the listed forms;
+///     `!` negates it.
+///     A glitch,
+///     a refused real-time priority and a change the system followed by itself
+///     (macOS moving its default-output stream) leave the stream playing;
+///     every other report ends it.
+/// Why:
+///     Windows ends the stream when the default device changes (`StreamInvalidated`) or goes
+///     (`DeviceNotAvailable`),
+///     macOS pauses it when no device is left,
+///     ALSA stops its thread;
+///     each needs a new stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const endsStream = (kind: ErrorKind): boolean => !["xrun", "realtimeDenied", "deviceChanged"].includes(kind);
+/// ```
+fn ends_stream(kind: ErrorKind) -> bool {
+    return !matches!(
+        kind,
+        ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged
+    );
+}
+
 /// What an error that may mean a pull-out leaves for the engine's thread to look into.
 /// What:
 ///     `u8` is a small whole number (not `u32`):
@@ -20,11 +45,11 @@ use cpal::ErrorKind;
 /// ```ts
 /// const NOTHING = 0, ROUTE_ENDED = 1, DEVICE_NOT_AVAILABLE = 2;
 /// ```
-const NOTHING: u8 = 0;
+pub(super) const NOTHING: u8 = 0;
 /// The stream or its route ended or changed.
-const ROUTE_ENDED: u8 = 1;
+pub(super) const ROUTE_ENDED: u8 = 1;
 /// The device itself is not available.
-const DEVICE_NOT_AVAILABLE: u8 = 2;
+pub(super) const DEVICE_NOT_AVAILABLE: u8 = 2;
 
 /// What:
 ///     `Option<u8>` is "a note or nothing".
@@ -35,7 +60,7 @@ const DEVICE_NOT_AVAILABLE: u8 = 2;
 /// ```ts
 /// function noteFor(kind: ErrorKind): number | undefined
 /// ```
-fn note_for(kind: ErrorKind) -> Option<u8> {
+pub(super) fn note_for(kind: ErrorKind) -> Option<u8> {
     // What:     `match` picks by the variant; `|` is "or", `_` every other one.
     //           `Some(x)` is "there is one", `None` "there is none".
     // Why:      Three kinds can follow a pulled plug.
@@ -67,7 +92,7 @@ fn note_for(kind: ErrorKind) -> Option<u8> {
 /// ```ts
 /// function pulledOut(note: number, namesOutlive: boolean, openedOn: string | undefined, present: string[] | undefined): boolean
 /// ```
-fn pulled_out(
+pub(super) fn pulled_out(
     note: u8,
     names_outlive_devices: bool,
     opened_on: Option<&str>,
@@ -111,7 +136,7 @@ fn pulled_out(
 /// ```
 #[cfg(any(target_os = "windows", test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum AudioService {
+pub(super) enum AudioService {
     /// The service runs under this process id.
     Running(u32),
     /// The service is not running (stopped or starting or stopping).
@@ -131,7 +156,7 @@ enum AudioService {
 /// function serviceRestarted(opened: AudioService | undefined, now: AudioService | undefined): boolean
 /// ```
 #[cfg(any(target_os = "windows", test))]
-fn service_restarted(
+pub(super) fn service_restarted(
     opened: Option<AudioService>,
     now: Option<AudioService>,
 ) -> bool {
@@ -155,7 +180,7 @@ fn service_restarted(
 /// function defaultOutputChanged(isRender: boolean, isConsole: boolean): boolean { return isRender && isConsole; }
 /// ```
 #[cfg(any(target_os = "windows", test))]
-fn default_output_changed(
+pub(super) fn default_output_changed(
     is_render: bool,
     is_console: bool,
 ) -> bool {

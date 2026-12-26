@@ -38,8 +38,8 @@ use std::thread::Thread;
 ///     the Windows Audio cache is rebuilt (`Cannot change thread mode after it is set`);
 ///     reading the concrete default endpoint and its changes needs these calls directly.
 use windows::Win32::Foundation::{
-    RPC_E_CHANGED_MODE,
     PROPERTYKEY,
+    RPC_E_CHANGED_MODE,
 };
 use windows::Win32::Media::Audio::{
     DEVICE_STATE_ACTIVE,
@@ -163,11 +163,10 @@ fn with_com<T>(work: impl FnOnce() -> Option<T>) -> Option<T> {
 /// function withEnumerator<T>(work: (enumerator: IMMDeviceEnumerator) => T | undefined): T | undefined
 /// ```
 fn with_enumerator<T>(work: impl FnOnce(&IMMDeviceEnumerator) -> Option<T>) -> Option<T> {
-    return with_com(|| {
-        unsafe {
-            let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-            return work(&enumerator);
-        }
+    return with_com(|| unsafe {
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        return work(&enumerator);
     });
 }
 
@@ -186,7 +185,10 @@ pub(super) fn default_output_device(host: &cpal::Host) -> Option<cpal::Device> {
     let wanted = with_enumerator(current_default_id)?;
     let devices = host.output_devices().ok()?;
     for device in devices {
-        let matches = device.id().ok().is_some_and(|id| return id.id() == wanted.as_str());
+        let matches = device
+            .id()
+            .ok()
+            .is_some_and(|id| return id.id() == wanted.as_str());
         if matches {
             return Some(device);
         }
@@ -207,21 +209,21 @@ pub(super) fn default_output_device(host: &cpal::Host) -> Option<cpal::Device> {
 /// function outputIds(): string[] | undefined
 /// ```
 pub(super) fn output_ids() -> Option<Vec<String>> {
-    return with_enumerator(|enumerator| {
-        unsafe {
-            let collection = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).ok()?;
-            let count = collection.GetCount().ok()?;
-            let mut ids = Vec::with_capacity(count as usize);
-            for index in 0..count {
-                let Ok(device) = collection.Item(index) else {
-                    continue;
-                };
-                if let Some(id) = endpoint_id(&device) {
-                    ids.push(id);
-                }
+    return with_enumerator(|enumerator| unsafe {
+        let collection = enumerator
+            .EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)
+            .ok()?;
+        let count = collection.GetCount().ok()?;
+        let mut ids = Vec::with_capacity(count as usize);
+        for index in 0..count {
+            let Ok(device) = collection.Item(index) else {
+                continue;
+            };
+            if let Some(id) = endpoint_id(&device) {
+                ids.push(id);
             }
-            return Some(ids);
         }
+        return Some(ids);
     });
 }
 
@@ -248,7 +250,8 @@ pub(super) fn audio_service() -> Option<AudioService> {
                     (&mut status as *mut SERVICE_STATUS_PROCESS).cast::<u8>(),
                     std::mem::size_of::<SERVICE_STATUS_PROCESS>(),
                 );
-                let read = QueryServiceStatusEx(service, SC_STATUS_PROCESS_INFO, Some(bytes), &mut needed);
+                let read =
+                    QueryServiceStatusEx(service, SC_STATUS_PROCESS_INFO, Some(bytes), &mut needed);
                 let _ = CloseServiceHandle(service);
                 match read {
                     Ok(()) => {
@@ -402,12 +405,12 @@ impl Drop for DefaultWatch {
     /// Why:
     ///     `Drop` may run on the closing thread,
     ///     which has not initialized COM yet.
-    fn drop(
-        &mut self,
-    ) {
+    fn drop(&mut self) {
         unsafe {
             let started = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-            let _ = self.enumerator.UnregisterEndpointNotificationCallback(&self.client);
+            let _ = self
+                .enumerator
+                .UnregisterEndpointNotificationCallback(&self.client);
             if started.is_ok() {
                 CoUninitialize();
             }
@@ -434,13 +437,16 @@ pub(super) fn watch_default(
             return None;
         }
         let watch = (|| -> Option<DefaultWatch> {
-            let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
             let client: IMMNotificationClient = DefaultChanged {
                 changed,
                 worker,
             }
             .into();
-            enumerator.RegisterEndpointNotificationCallback(&client).ok()?;
+            enumerator
+                .RegisterEndpointNotificationCallback(&client)
+                .ok()?;
             return Some(DefaultWatch {
                 enumerator,
                 client,

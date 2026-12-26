@@ -106,7 +106,6 @@ use std::thread::Thread;
 /// ```ts
 /// import type { HostTrait } from "cpal";
 /// ```
-#[cfg(not(target_os = "windows"))]
 use cpal::traits::HostTrait;
 /// What:
 ///      `use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};`.
@@ -211,31 +210,6 @@ use monochromatic_sound_engine::MeterSnapshot;
 /// const FILL_FRAMES_FLOOR = 2048;
 /// ```
 pub const FILL_FRAMES_FLOOR: usize = 2_048;
-
-/// What:
-///     `matches!` answers whether the value is one of the listed forms;
-///     `!` negates it.
-///     A glitch,
-///     a refused real-time priority and a change the system followed by itself
-///     (macOS moving its default-output stream) leave the stream playing;
-///     every other report ends it.
-/// Why:
-///     Windows ends the stream when the default device changes (`StreamInvalidated`) or goes
-///     (`DeviceNotAvailable`),
-///     macOS pauses it when no device is left,
-///     ALSA stops its thread;
-///     each needs a new stream.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const endsStream = (kind: ErrorKind): boolean => !["xrun", "realtimeDenied", "deviceChanged"].includes(kind);
-/// ```
-fn ends_stream(kind: ErrorKind) -> bool {
-    return !matches!(
-        kind,
-        ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged
-    );
-}
 
 /// What:
 ///     `Option<String>` is an owned text or nothing.
@@ -976,6 +950,14 @@ mod windows;
 /// ```
 #[path = "output_cpal_judging.rs"]
 mod judging;
+/// The Windows judging rules,
+/// re-exported for the Windows helpers and their tests.
+#[cfg(any(target_os = "windows", test))]
+use judging::{
+    AudioService,
+    default_output_changed,
+    service_restarted,
+};
 /// The judging rules that hold on every system,
 /// re-exported for this module.
 use judging::{
@@ -985,14 +967,6 @@ use judging::{
     ends_stream,
     note_for,
     pulled_out,
-};
-/// The Windows judging rules,
-/// re-exported for the Windows helpers and their tests.
-#[cfg(any(target_os = "windows", test))]
-use judging::{
-    AudioService,
-    default_output_changed,
-    service_restarted,
 };
 
 /// Which reports end a stream.
