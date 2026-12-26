@@ -219,10 +219,7 @@ fn a_track_being_measured_is_closed_once_it_is_in_memory_whole() {
     let mut source = for_measuring(track);
     let start = Instant::now();
     while is_open(&path) {
-        assert!(
-            start.elapsed() < A_HANG,
-            "the file stayed open"
-        );
+        assert!(start.elapsed() < A_HANG, "the file stayed open");
         std::thread::sleep(Duration::from_millis(2));
     }
     let mut bytes = Vec::new();

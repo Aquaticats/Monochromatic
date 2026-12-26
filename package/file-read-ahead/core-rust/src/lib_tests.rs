@@ -19,8 +19,8 @@ use std::time::{
     Instant,
 };
 
-/// How long a test waits for something that has to come
-/// before it says that it never came.
+/// How long a test waits for something that has to come.
+/// It only ends a test that would wait for ever.
 const A_HANG: Duration = Duration::from_secs(300);
 
 /// What the pretended drive does and has done.
@@ -672,9 +672,7 @@ fn an_interruptible_reader_ends_its_wait_for_size_and_the_file_goes_on() {
         AMPLE,
         Box::new(|| return Box::new(())),
     );
-    opened
-        .recv_timeout(A_HANG)
-        .expect("the opener started");
+    opened.recv_timeout(A_HANG).expect("the opener started");
     let (answered_out, answered) = std::sync::mpsc::channel();
     let waiting = held.clone();
     std::thread::spawn(move || {

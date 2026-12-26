@@ -453,10 +453,7 @@ fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
     signalled.notify_all();
     let whole_start = Instant::now();
     while !held.is_whole() {
-        assert!(
-            whole_start.elapsed() < A_HANG,
-            "the held FLAC became whole"
-        );
+        assert!(whole_start.elapsed() < A_HANG, "the held FLAC became whole");
         std::thread::sleep(Duration::from_millis(1));
     }
     let (whole_held_provenance, whole_held_bones) =

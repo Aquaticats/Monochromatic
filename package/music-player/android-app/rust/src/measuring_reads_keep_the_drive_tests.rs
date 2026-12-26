@@ -1005,8 +1005,7 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
 fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns =
-        Arc::new(ReadingTurns::new(A_HANG).with_moment(Duration::from_millis(10)));
+    let turns = Arc::new(ReadingTurns::new(A_HANG).with_moment(Duration::from_millis(10)));
     let full_gate = Gate::closed();
     let (paused_sender, paused_receiver) = mpsc::channel();
     let (full_done_tx, full_done_rx) = mpsc::channel();
@@ -1060,9 +1059,7 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
         ));
     }
     for handle in handles {
-        let _ignored = handle
-            .recv_timeout(A_HANG)
-            .expect("a reader ends");
+        let _ignored = handle.recv_timeout(A_HANG).expect("a reader ends");
     }
     full_gate.open();
     full_done_rx

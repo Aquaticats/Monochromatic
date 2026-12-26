@@ -46,10 +46,10 @@ use std::time::Duration;
 /// ```ts
 /// import { waitForRegistration } from './drop_target_server';
 /// ```
-use super::wait_for_registration;
 /// How long a test waits for something that has to come
 /// before it says that it never came.
 use super::super::hand_over_tests::A_HANG;
+use super::wait_for_registration;
 
 /// What:
 ///     `a_thread_that_does_not_answer_does_not_hold_the_start` checks that a silent thread

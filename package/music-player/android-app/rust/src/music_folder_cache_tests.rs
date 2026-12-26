@@ -916,9 +916,7 @@ fn next(worker: &Arc<MusicFolderLibraryWorker>) -> Option<Event> {
     thread::spawn(move || {
         let _ = sender.send(waiting.wait_event());
     });
-    return receiver
-        .recv_timeout(A_HANG)
-        .expect("an answer or the end");
+    return receiver.recv_timeout(A_HANG).expect("an answer or the end");
 }
 
 pub(crate) fn opened(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
@@ -1135,11 +1133,7 @@ fn releasing_an_owner_wakes_its_reader_and_leaves_nothing_behind() {
         let _ = sender.send(waiting.wait_event().is_none());
     });
     release(number);
-    assert!(
-        receiver
-            .recv_timeout(A_HANG)
-            .expect("the reader wakes")
-    );
+    assert!(receiver.recv_timeout(A_HANG).expect("the reader wakes"));
     assert!(owner(number).is_none());
     release(number);
     // A call that looked the owner up before the release does nothing.
@@ -1274,11 +1268,7 @@ fn a_second_owner_closed_while_waiting_stops_waiting() {
         .expect("the second owner asks before it waits");
     closed.store(true, Ordering::SeqCst);
     crate::music_folder_one_owner_per_folder::wake_waiting_claims();
-    assert!(
-        receiver
-            .recv_timeout(A_HANG)
-            .expect("the wait ends")
-    );
+    assert!(receiver.recv_timeout(A_HANG).expect("the wait ends"));
     drop(held);
 }
 
