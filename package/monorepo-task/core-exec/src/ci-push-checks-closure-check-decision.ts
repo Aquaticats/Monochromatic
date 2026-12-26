@@ -11,7 +11,7 @@ import {
   CLOSURE_RUST_CHECK_ID,
   decodeClosureRecordState,
 } from './ci-push-checks-closure-record-state.ts';
-import { closureToolLockChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
+import { closureToolLockRowsChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
@@ -209,7 +209,7 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
-      toolLockChanged: await closureToolLockChangeOfRange({
+      toolLockChange: await closureToolLockRowsChangeOfRange({
         changed: requestChanged,
         headCommit,
         textAt,
@@ -303,7 +303,7 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
-    toolLockChanged: await closureToolLockChangeOfRange({
+    toolLockChange: await closureToolLockRowsChangeOfRange({
       changed,
       headCommit,
       textAt,
@@ -362,7 +362,7 @@ export async function decideClosureRustCheck({
     run: true,
     start: record.commit,
     reason: selection.all
-      ? selection.reason ?? 'a shared input changed, so it checks every Rust package'
+      ? selection.reason ?? 'shared inputs changed, so it checks every Rust package'
       : redCount > 0
         ? `checks ${String(packageCount,)} Rust package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
         : `checks ${String(packageCount,)} changed Rust package(s) since ${shortCommit}`,

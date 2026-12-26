@@ -10,8 +10,9 @@
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   PNPM_LOCK_PATH,
-  testToolsOf,
   TOOL_LOCK_PATH,
+  toolLockChangesOf,
+  TOOLS_THAT_RUN_TESTS,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import {
   lockImpactOf,
@@ -100,8 +101,8 @@ export async function lockImpactOfRange({
 }
 
 /**
- Whether the change of the tool lock between two commits moved a tool that runs the tests, or left a lock that cannot be
- read.
+ What the change of the tool lock between two commits did to the tools that run the tests: whether both locks could be
+ read, and which of those rows differ.
 
  @param start - the commit the range starts at
 
@@ -109,14 +110,14 @@ export async function lockImpactOfRange({
 
  @param textAt - reads one file at one commit
 
- @returns whether every package is tested for it
+ @returns whether the locks could be read, and each changed row's key
 
  @example
  ```ts
- await movesAToolThatRunsTests({ start, headCommit, textAt });
+ await testToolLockChangesOfRange({ start, headCommit, textAt });
  ```
  */
-export async function movesAToolThatRunsTests({
+export async function testToolLockChangesOfRange({
   start,
   headCommit,
   textAt,
@@ -124,17 +125,22 @@ export async function movesAToolThatRunsTests({
   readonly start: string;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
-},): Promise<boolean> {
+},): Promise<{
+  readonly readable: boolean;
+  readonly rows: readonly string[];
+}> {
   /**
-   The tools that run a test at each end of the range.
+   The tool lock at each end of the range.
    */
-  const [before = '', after = '',] = (await endsOfRange({
+  const [before = '', after = '',] = await endsOfRange({
     start,
     headCommit,
     path: TOOL_LOCK_PATH,
     textAt,
-  },)).map(function toolsOfLock(text: string,): string {
-    return testToolsOf(text,);
   },);
-  return (before === '') || (before !== after);
+  return toolLockChangesOf({
+    before,
+    after,
+    names: TOOLS_THAT_RUN_TESTS,
+  },);
 }

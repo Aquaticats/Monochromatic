@@ -14,10 +14,10 @@ import {
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
-  keptRedPackagesOf,
   selectTestedPackages,
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
+import { keptRedPackagesOf, } from './ci-push-checks-package-tests-selected-packages.ts';
 import { PACKAGE_TESTS_SHARED_INPUT_PATTERNS, } from './ci-push-checks-package-tests-shared-inputs.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
@@ -159,6 +159,7 @@ export async function decideBrowserTestsCheck({
             },)),
           },),
           rootInputsShared: true,
+          everyPackageAction: 'runs every package\'s browser tests',
           ...(await rootBuildOfRange({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),

@@ -14,7 +14,8 @@ import {
 } from './ci-push-checks-closure-record-state.ts';
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
+import { sharedPathsAmong, } from './ci-push-checks-per-package-selection.ts';
+import { namedListOf, sharedInputsChangedOf, } from './ci-push-checks-reason-lists.ts';
 import {
   orderedCrateFoldersOf,
   reachedCratesOf,
@@ -177,6 +178,12 @@ export function allClosurePackages({ cargoFolders, }: {
  @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
    which leaves that file a shared input
 
+ @param toolLockChange - what the tool lock change did to the rows the closure rule reads, or nothing when it was not
+   read, which selects every package
+
+ @param toolLockChanged - whether the tool lock changed a tool or the Rust toolchain the closure rule reads, for a
+   caller that gives no row detail
+
  @returns every Rust package, or the selected package folders ordered
 
  @example
@@ -192,6 +199,7 @@ export function selectClosurePackages({
   rootBuild,
   jobFiles,
   workflowJobChanged,
+  toolLockChange,
   toolLockChanged,
 }: {
   readonly changed: ChangedPaths;
@@ -201,6 +209,10 @@ export function selectClosurePackages({
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
   readonly workflowJobChanged?: boolean;
+  readonly toolLockChange?: {
+    readonly readable: boolean;
+    readonly rows: readonly string[];
+  };
   readonly toolLockChanged?: boolean;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
@@ -220,30 +232,43 @@ export function selectClosurePackages({
     patterns: CLOSURE_SHARED_READ_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
   },);
-  if (pathsForWorkflowJobOf({
-    paths: pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
+  /**
+   The changed paths that matched the shared inputs of every Rust package's closure check.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths: pathsForWorkflowJobOf({
+      paths: pathsForSharedInputsOf({
+        paths,
+        rootBuildWasRead: rootBuild !== undefined,
+      },),
+      ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
     },),
-    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
-  },)
-    .some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
-        path,
-        patterns: shared,
-      },);
-    },)) {
+    patterns: shared,
+  },);
+  if (sharedChanged.length > 0) {
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
+      reason: `${sharedInputsChangedOf(sharedChanged)}, so it checks every Rust package`,
     };
   }
-  if ((toolLockChanged === true)
-    || ((toolLockChanged === undefined) && paths.includes('chromapm.lock.json',))) {
+  if ((toolLockChange !== undefined) && ((!toolLockChange.readable) || (toolLockChange.rows.length > 0))) {
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
-      reason: 'the tool lock changed a tool or the Rust toolchain the closure rule reads, so it checks every Rust package',
+      reason: toolLockChange.readable
+        ? `chromapm.lock.json changed the row(s) ${namedListOf(toolLockChange.rows)} the closure rule reads, so it checks every Rust package`
+        : 'chromapm.lock.json could not be read as a tool lock by the closure rule, so it checks every Rust package',
+    };
+  }
+  if ((toolLockChange === undefined)
+    && (paths.includes('chromapm.lock.json',)
+      ? (toolLockChanged ?? true)
+      : false)) {
+    return {
+      all: true,
+      packages: allClosurePackages({ cargoFolders, },),
+      reason: 'chromapm.lock.json changed the row(s) the closure rule reads, so it checks every Rust package',
     };
   }
   if (rootBuild?.all === true) return {

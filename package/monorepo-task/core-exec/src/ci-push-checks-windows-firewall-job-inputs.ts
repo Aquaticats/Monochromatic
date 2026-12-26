@@ -7,7 +7,15 @@
  @module
  */
 
-import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
+import {
+  toolLockChangesOf,
+  type ToolLockChange,
+} from './ci-push-checks-tool-lock-rows.ts';
+import { sharedPathsAmong, } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   NOTHING_FOUND,
@@ -191,15 +199,13 @@ export async function jobChangeOf({
   readonly textAt: CommitTextReader;
 },): Promise<Absence<string>> {
   /**
-   The first changed path every change of which changes the job.
+   The changed paths every change of which changes the job.
    */
-  const input = paths.find(function isInput(path: string,): boolean {
-    return isAmongSharedPaths({
-      path,
-      patterns: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
-    },);
+  const inputs = sharedPathsAmong({
+    paths,
+    patterns: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
   },);
-  if (input !== undefined) return present(`${input} is part of the job`,);
+  if (inputs.length > 0) return present(`${sharedInputsChangedOf(inputs)} as part of the job`,);
   if (paths.includes(TOOL_LOCK_PATH,)) {
     /**
      The tool lock at each end of the range.
@@ -210,8 +216,21 @@ export async function jobChangeOf({
       headCommit,
       textAt,
     },);
-    if ((jobToolsOf(before,) === '') || ((jobToolsOf(before,)) !== (jobToolsOf(after,)))) {
-      return present(`${TOOL_LOCK_PATH} changed the Rust toolchain or cargo-nextest`,);
+    /**
+     What the lock change did to the rows the job installs.
+     */
+    const change: ToolLockChange = toolLockChangesOf({
+      before,
+      after,
+      names: [
+        'rust',
+        'cargo-nextest',
+      ],
+    },);
+    if ((!change.readable) || (change.rows.length > 0)) {
+      return present(change.readable
+        ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(change.rows)} the job installs`
+        : `${TOOL_LOCK_PATH} could not be read as a tool lock`,);
     }
   }
   return NOTHING_FOUND;

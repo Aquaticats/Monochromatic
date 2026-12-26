@@ -9,7 +9,7 @@ import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { contentInputsImpactOfRange, } from './ci-push-checks-package-tests-content-inputs.ts';
 import {
   lockImpactOfRange,
-  movesAToolThatRunsTests,
+  testToolLockChangesOfRange,
 } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
@@ -17,24 +17,28 @@ import {
   sharedPatternsOfPackageTests,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
+import {
+  keptRedPackagesOf,
+  readersOf,
+} from './ci-push-checks-package-tests-selected-packages.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
-import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
-import type {
-  PackageTestTarget,
-  TestablePackages,
-} from './ci-push-checks-package-tests-targets.ts';
+import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
 import {
   changedFoldersOf,
-  isAmongSharedPaths,
   orderedFoldersOf,
+  sharedPathsAmong,
   withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -78,82 +82,6 @@ export type CommitTextReader = (request: {
 //region Selecting the packages one range tests
 
 /**
- The red packages a selection must keep: one that no longer declares a unit test target stays red until its tests run
- again, so a lost target cannot turn a red package green. A package that another check now runs, that an exemption names,
- or that the tree no longer holds is let go.
-
- @param redPackages - packages the last record said were red
-
- @param testable - what can be tested
-
- @param graph - the dependency graph, whose folders hold a manifest
-
- @returns the red packages to keep selected
-
- @example
- ```ts
- keptRedPackagesOf({ redPackages: ['package/a/core'], testable, graph });
- ```
- */
-export function keptRedPackagesOf({
-  redPackages,
-  testable,
-  graph,
-}: {
-  readonly redPackages: readonly string[];
-  readonly testable: Pick<TestablePackages, 'present' | 'leftOut'>;
-  readonly graph: DependencyGraph;
-},): readonly string[] {
-  /**
-   The folders the commit still holds a package in.
-   */
-  const present = new Set([
-    ...testable.present,
-    ...graph.folderOfName
-      .values(),
-  ],);
-  return redPackages.filter(function isKept(folder: string,): boolean {
-    return present.has(folder,) && (!testable.leftOut
-      .has(folder,));
-  },);
-}
-
-/**
- The packages whose tests declare they read one of the changed paths.
-
- @param paths - the changed paths
-
- @param tested - the test targets
-
- @returns those packages
-
- @example
- ```ts
- readersOf({ paths: ['.github/workflows/push-checks.yml'], tested });
- ```
- */
-export function readersOf({
-  paths,
-  tested,
-}: {
-  readonly paths: readonly string[];
-  readonly tested: ReadonlyMap<string, PackageTestTarget>;
-},): readonly string[] {
-  return [...tested.values(),]
-    .filter(function readsAChange(target: PackageTestTarget,): boolean {
-      return paths.some(function isRead(path: string,): boolean {
-        return anyPathMatches({
-          path,
-          patterns: target.outsideReads,
-        },);
-      },);
-    },)
-    .map(function folderOfTarget(target: PackageTestTarget,): string {
-      return target.folder;
-    },);
-}
-
-/**
  The packages one range tests: the changed ones, those whose resolved dependencies changed, every package that depends on
  one of those, every package whose test declares it reads a changed path, and the red ones.
 
@@ -177,6 +105,8 @@ export function readersOf({
  @param rootInputsShared - whether the inputs the root `BUILD` gives every test select every package, which the browser
    tests check keeps and this check no longer does
 
+ @param everyPackageAction - what the check does when every package is selected, for the reason line
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -194,6 +124,7 @@ export async function selectTestedPackages({
   rootBuild,
   sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   rootInputsShared = false,
+  everyPackageAction = 'tests every package',
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -204,6 +135,7 @@ export async function selectTestedPackages({
   readonly rootBuild?: RootBuildImpact;
   readonly sharedInputPatterns?: readonly string[];
   readonly rootInputsShared?: boolean;
+  readonly everyPackageAction?: string;
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -226,39 +158,54 @@ export async function selectTestedPackages({
     catalogueWasRead: catalogue.retasked !== undefined,
     rootInputsShared,
   },);
-  if ((changed.start === WHOLE_TREE_START)
-    || pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
-    },)
-      .some(function isShared(path: string,): boolean {
-        return isAmongSharedPaths({
-          path,
-          patterns: shared,
-        },);
-      },)) {
+  if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
+    };
+  }
+  /**
+   The changed paths that matched the shared inputs of every package's tests.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths: pathsForSharedInputsOf({
+      paths,
+      rootBuildWasRead: rootBuild !== undefined,
+    },),
+    patterns: shared,
+  },);
+  if (sharedChanged.length > 0) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${sharedInputsChangedOf(sharedChanged)}, so it ${everyPackageAction}`,
     };
   }
   if (rootBuild?.all === true) {
     return {
       all: true,
       packages: [],
-      reason: `${rootBuild.reason}, so it tests every package`,
+      reason: `${rootBuild.reason}, so it ${everyPackageAction}`,
     };
   }
-  if (paths.includes(TOOL_LOCK_PATH,) && (await movesAToolThatRunsTests({
-    start: changed.start,
-    headCommit,
-    textAt,
-  },))) {
-    return {
-      all: true,
-      packages: [],
-      reason: 'the tool lock changed a tool that runs the tests, so it tests every package',
-    };
+  if (paths.includes(TOOL_LOCK_PATH,)) {
+    /**
+     What the range's change of the tool lock did to the tools that run the tests.
+     */
+    const toolChange = await testToolLockChangesOfRange({
+      start: changed.start,
+      headCommit,
+      textAt,
+    },);
+    if ((!toolChange.readable) || (toolChange.rows.length > 0)) {
+      return {
+        all: true,
+        packages: [],
+        reason: toolChange.readable
+          ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(toolChange.rows)} that run the tests, so it ${everyPackageAction}`
+          : `${TOOL_LOCK_PATH} could not be read as a tool lock, so it ${everyPackageAction}`,
+      };
+    }
   }
   /**
    What the range's change of the workspace's lock reaches, when it changed the lock.
@@ -277,7 +224,7 @@ export async function selectTestedPackages({
     return {
       all: true,
       packages: [],
-      reason: `${impact.reason}, so it tests every package`,
+      reason: `${impact.reason}, so it ${everyPackageAction}`,
     };
   }
   /**
@@ -293,7 +240,7 @@ export async function selectTestedPackages({
     return {
       all: true,
       packages: [],
-      reason: `${content.reason}, so it tests every package`,
+      reason: `${content.reason}, so it ${everyPackageAction}`,
     };
   }
   /**

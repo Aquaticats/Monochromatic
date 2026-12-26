@@ -18,7 +18,7 @@ import {
 import {
   PNPM_LOCK_PATH,
   TOOL_LOCK_PATH,
-  toolRowsOf,
+  toolLockChangesOf,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
@@ -123,6 +123,56 @@ export async function oxlintLockImpactOfRange({
  await oxlintToolLockChanged({ changed, headCommit, textAt });
  ```
  */
+export async function oxlintToolLockChangeOfRange({
+  changed,
+  headCommit,
+  textAt,
+}: {
+  readonly changed: ChangedPaths;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
+},): Promise<{
+  readonly readable: boolean;
+  readonly rows: readonly string[];
+}> {
+  if ((changed.start === WHOLE_TREE_START) || (!changed.paths
+    .has(TOOL_LOCK_PATH,))) return { readable: true, rows: [], };
+  /**
+   The tool lock at the range's two ends.
+   */
+  const [before = '', after = '',] = await Promise.all([
+    changed.start,
+    headCommit,
+  ].map(async function textAtCommit(commit: string,): Promise<string> {
+    return await lockTextAt({
+      commit,
+      path: TOOL_LOCK_PATH,
+      textAt,
+    },);
+  },),);
+  return toolLockChangesOf({
+    before,
+    after,
+    names: OXLINT_TOOL_LOCK_ROWS,
+  },);
+}
+
+/**
+ Whether the tool lock changed a tool row that runs the Oxlint check, or left a lock that cannot be read.
+
+ @param changed - the check's range
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @returns whether every package is linted for it
+
+ @example
+ ```ts
+ await oxlintToolLockChanged({ changed, headCommit, textAt });
+ ```
+ */
 export async function oxlintToolLockChanged({
   changed,
   headCommit,
@@ -132,31 +182,13 @@ export async function oxlintToolLockChanged({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Promise<boolean> {
-  if ((changed.start === WHOLE_TREE_START) || (!changed.paths
-    .has(TOOL_LOCK_PATH,))) return false;
   /**
-   The tool lock rows at the range's two ends.
+   What the tool lock change did to the rows that run the lint.
    */
-  const rows = await Promise.all([
-    changed.start,
+  const change = await oxlintToolLockChangeOfRange({
+    changed,
     headCommit,
-  ].map(async function rowsAt(commit: string,): Promise<string> {
-    /**
-     The tool lock text at this commit.
-     */
-    const text = await lockTextAt({
-      commit,
-      path: TOOL_LOCK_PATH,
-      textAt,
-    },);
-    return toolRowsOf({
-      text,
-      names: OXLINT_TOOL_LOCK_ROWS,
-    },);
-  },),);
-  /**
-   The tool lock rows at the start and head commits.
-   */
-  const [before = '', after = '',] = rows;
-  return (before === '') || (before !== after);
+    textAt,
+  },);
+  return (!change.readable) || (change.rows.length > 0);
 }

@@ -9,6 +9,7 @@
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   TOOL_LOCK_PATH,
+  toolLockChangesOf,
   toolRowsOf,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { CLOSURE_RUST_TOOL_LOCK_ROWS, } from './ci-push-checks-closure-rust-inputs.data.ts';
@@ -83,6 +84,54 @@ export async function closureToolLockChangedOfRange({
 }
 
 /**
+ What the change of the tool lock between two commits did to the rows the closure rule job reads: whether both locks
+ could be read, and which of those rows differ.
+
+ @param start - the commit the range starts at
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @returns whether the locks could be read, and each changed row's key
+
+ @example
+ ```ts
+ await closureToolLockChangeOf({ start, headCommit, textAt });
+ ```
+ */
+async function closureToolLockChangeOf({
+  start,
+  headCommit,
+  textAt,
+}: {
+  readonly start: string;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
+},): Promise<{
+  readonly readable: boolean;
+  readonly rows: readonly string[];
+}> {
+  /**
+   The tool lock at each end of the range.
+   */
+  const [before = '', after = '',] = await Promise.all([
+    start,
+    headCommit,
+  ].map(async function textOfLock(commit: string,): Promise<string> {
+    return await textAt({
+      commit,
+      path: TOOL_LOCK_PATH,
+    },);
+  },),);
+  return toolLockChangesOf({
+    before,
+    after,
+    names: CLOSURE_RUST_TOOL_LOCK_ROWS,
+  },);
+}
+
+/**
  Whether a range's change of the paths includes the tool lock's rows changing, for the closure rule check.
 
  @param changed - the check's range
@@ -110,6 +159,44 @@ export async function closureToolLockChangeOfRange({
   if ((changed.start === WHOLE_TREE_START) || (!changed.paths
     .has(TOOL_LOCK_PATH,))) return false;
   return await closureToolLockChangedOfRange({
+    start: changed.start,
+    headCommit,
+    textAt,
+  },);
+}
+
+/**
+ What a range's change of the tool lock did to the rows the closure rule job reads, or nothing when the range changed no
+ tool lock.
+
+ @param changed - the check's range
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @returns what the lock change did, or nothing when it did not include the lock
+
+ @example
+ ```ts
+ await closureToolLockRowsChangeOfRange({ changed, headCommit, textAt });
+ ```
+ */
+export async function closureToolLockRowsChangeOfRange({
+  changed,
+  headCommit,
+  textAt,
+}: {
+  readonly changed: ChangedPaths;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
+},): Promise<{
+  readonly readable: boolean;
+  readonly rows: readonly string[];
+} | undefined> {
+  if ((changed.start === WHOLE_TREE_START) || (!changed.paths
+    .has(TOOL_LOCK_PATH,))) return undefined;
+  return await closureToolLockChangeOf({
     start: changed.start,
     headCommit,
     textAt,

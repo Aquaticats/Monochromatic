@@ -19,9 +19,13 @@ import {
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
 import {
-  isAmongSharedPaths,
+  sharedPathsAmong,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
 import {
   isRustCrateFolder,
   orderedCrateFoldersOf,
@@ -29,7 +33,7 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
-import { toolRowsOf, } from './ci-push-checks-package-tests-shared-inputs.ts';
+import { toolLockChangesOf, } from './ci-push-checks-package-tests-shared-inputs.ts';
 import {
   EXCUSE_LIST,
   excuseListOf,
@@ -293,16 +297,24 @@ export async function selectRustLintCrates({
    The changed paths, in the order the range listed them.
    */
   const paths = [...changed.paths,];
-  if ((changed.start === WHOLE_TREE_START)
-    || paths.some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
-        path,
-        patterns: RUST_LINT_SHARED_INPUT_PATTERNS,
-      },);
-    },)) {
+  if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
+    };
+  }
+  /**
+   The changed paths that matched the shared inputs of every crate's lint.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths,
+    patterns: RUST_LINT_SHARED_INPUT_PATTERNS,
+  },);
+  if (sharedChanged.length > 0) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${sharedInputsChangedOf(sharedChanged)}, so it lints every crate`,
     };
   }
   if (paths.includes(TOOL_LOCK_PATH,)) {
@@ -320,20 +332,20 @@ export async function selectRustLintCrates({
       },),
     ],);
     /**
-     The rows that lint Rust at the start of the range.
+     What the lock change did to the rows that lint Rust.
      */
-    const rowsBefore = toolRowsOf({
-      text: before,
+    const toolChange = toolLockChangesOf({
+      before,
+      after,
       names: TOOLS_THAT_LINT_RUST,
     },);
-    if ((rowsBefore === '') || (rowsBefore !== toolRowsOf({
-      text: after,
-      names: TOOLS_THAT_LINT_RUST,
-    },))) {
+    if ((!toolChange.readable) || (toolChange.rows.length > 0)) {
       return {
         all: true,
         packages: [],
-        reason: 'the tool lock changed the Rust toolchain or Zig, so it lints every crate',
+        reason: toolChange.readable
+          ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(toolChange.rows)} that lint Rust, so it lints every crate`
+          : `${TOOL_LOCK_PATH} could not be read as a tool lock, so it lints every crate`,
       };
     }
   }
