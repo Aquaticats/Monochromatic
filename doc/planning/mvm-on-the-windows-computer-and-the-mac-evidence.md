@@ -1924,13 +1924,29 @@ the times below are the 2 GiB run.
   a create with 20 s ended in 33.15 s with
   `the time given ran out ... the start had taken 32.2 s so far, and nothing is left`;
   no machine,
-  folder,
-  task or note remained.
+  folder or task remained.
   A create with 240 s answered in 23.0 s and the host removed it by itself
   227.3 s later,
   with no machine,
-  folder,
-  task or note left.
+  folder or task left.
+  The deadline task no longer writes `notes.json` at all:
+  `mvm` owns that file.
+  In the last run the timed machine's `destroy.ps1` named neither `notes.json`
+  nor `mvmNotes`;
+  after the host removed the machine,
+  folder and task,
+  its ready note still stood until the next `list`,
+  which cleared it and left `notes.json` empty.
+  The same run created a machine in 20.59 s,
+  ran a command in it in 2.66 s (it reported its own machine name),
+  listed it,
+  destroyed it in 4.07 s,
+  and created a timed machine in 22.12 s;
+  the timed machine was gone 32.25 s after its deadline,
+  and after the next `list` the host held only the base,
+  `notes.json` and another run's `winapp` folder.
+  A listing or the next create of that name clears a ready note whose machine
+  the host no longer lists.
   Reading the task settings through `Format-List` wrapped property names,
   so the settings read now prints the three values as plain lines.
 - The relay program now prints its port and host process number,
