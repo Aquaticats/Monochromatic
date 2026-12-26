@@ -168,8 +168,15 @@ impl PlacesByHash {
         hash: u64,
     ) -> PlacesFromHash<'_> {
         // An empty table has no cell to start at; the walk ends before reading one.
-        let mask: usize = if self.cells.is_empty() { 0 } else { self.cells.len() - 1 };
-        return PlacesFromHash { cells: &self.cells, at: hash as usize & mask };
+        let mask: usize = if self.cells.is_empty() {
+            0
+        } else {
+            self.cells.len() - 1
+        };
+        return PlacesFromHash {
+            cells: &self.cells,
+            at: hash as usize & mask,
+        };
     }
 
     /// What:

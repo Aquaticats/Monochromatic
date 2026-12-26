@@ -80,7 +80,9 @@ use std::os::fd::RawFd;
 /// -2 when the descriptor could not be duplicated,
 /// -3 for no engine.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineHoldNext<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineHoldNext<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -104,11 +106,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
             return -2;
         }
     };
-    let token_number = if token > 0 {
-        token.cast_unsigned()
-    } else {
-        0
-    };
+    let token_number = if token > 0 { token.cast_unsigned() } else { 0 };
     if engine_ref.hold_next_file(token_number, std::fs::File::from(owned)) {
         return 0;
     }
@@ -175,7 +173,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// -3 for no engine,
 /// -4 when the worker is gone.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineLoadNext<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineLoadNext<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -204,7 +204,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// -3 for no engine,
 /// -4 when the worker is gone.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineLoadAgain<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineLoadAgain<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

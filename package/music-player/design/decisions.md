@@ -6353,3 +6353,23 @@ are tried in an emulator,
 a guest or on a runner,
 and nothing waits for the owner.
 Both answers came through the session that collected the open questions.
+
+### D181. The Flatpak's update source lies at Cloudflare, and the release workflow signs it (2026-12-25T20:40:42-05:00)
+
+Asked through the question tool where the Flatpak repository of D153 should live,
+the owner chose "Cloudflare storage",
+against the recommended GitHub repository of its own.
+Asked who holds the key that signs the updates,
+the owner chose "The release workflow (Recommended)".
+
+As the options said,
+that means a storage bucket of its own with an access key of its own,
+the signing key in the secrets of the release workflow,
+and an encrypted backup of it beside the Android key.
+Files are uploaded in the order that never shows a half update:
+everything new first,
+the summary that names it last.
+What was tried and measured is in
+[the page about the Flatpak repository of our own](../../../doc/planning/music-player-desktop-the-flatpak-repository-of-our-own.md).
+The next release does not wait for it,
+because the single file ships either way.

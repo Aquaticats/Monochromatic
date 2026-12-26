@@ -116,12 +116,17 @@ fn paths_keep_exact_utf16_long_paths_and_lone_surrogates() {
     // const surrogateUnits = [67, 58, 92, 0xd800, 97, 0xdc00, 46, 102, 108, 97, 99];
     // ```
     let surrogate_units: Vec<u16> = vec![
-        u16::from(b'C'), u16::from(b':'), u16::from(b'\\'),
+        u16::from(b'C'),
+        u16::from(b':'),
+        u16::from(b'\\'),
         0xD800,
         u16::from(b'a'),
         0xDC00,
-        u16::from(b'.'), u16::from(b'f'), u16::from(b'l'),
-        u16::from(b'a'), u16::from(b'c'),
+        u16::from(b'.'),
+        u16::from(b'f'),
+        u16::from(b'l'),
+        u16::from(b'a'),
+        u16::from(b'c'),
     ];
     // What:     `paths` is the two fixture paths.
     // Why:      One encode/decode round trip checks both rules together.
@@ -141,7 +146,7 @@ fn paths_keep_exact_utf16_long_paths_and_lone_surrogates() {
     // ```ts
     // const bytes = encodeRequest(paths);
     // ```
-    let bytes: Vec<u8> = encode_request(&paths, true);
+    let bytes: Vec<u8> = encode_request(&paths, true, false);
     // What:     `decoded` is the decoded request.
     // Why:      Comparing exact units proves no lossy conversion happened, and the playing flag survives.
     //
@@ -165,7 +170,14 @@ fn paths_keep_exact_utf16_long_paths_and_lone_surrogates() {
     // ```ts
     // expect(decoded.startPlaying).toBe(true);
     // ```
-    assert!(decoded.start_playing, "the start-playing flag survives the request");
+    assert!(
+        decoded.start_playing,
+        "the start-playing flag survives the request"
+    );
+    assert!(
+        !decoded.complete,
+        "an ordinary request is not a complete dropped list"
+    );
     // What:     `for (left, right) in paths.iter().zip(decoded.paths.iter())` compares each path pair.
     // Why:      The exact UTF-16 units are what the rule requires.
     //

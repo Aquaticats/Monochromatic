@@ -437,7 +437,7 @@ function problemsOfRun({
 
  @param release - asset names the release holds, or a miss that carries the `gh` error when the release could not be read
 
- @param shipsReleaseArchives - false for a library crate, which has no GitHub release to check archives in
+ @param shipsReleaseArchives - false for a crate whose registry entry names no GitHub release
 
  @returns the lines to print and whether everything is in place
 
@@ -526,7 +526,7 @@ export function formatPublishResult({
       cratesIoLine,
       shipsReleaseArchives
         ? `release ${tag} assets: ${assetText}`
-        : `release ${tag}: none, a library crate has no GitHub release`,
+        : `release ${tag}: none, the registry names no GitHub release for the crate`,
       problems.length === 0 ? `PUBLISHED ${tag}` : `PUBLISH CHECK FAILED: ${problems.join('; ')}`,
     ],
     ok: problems.length === 0,

@@ -2,6 +2,8 @@
 
 /// Import the app folder the notes are read from.
 use super::traits::AppFolder;
+/// Import the file kind for named files.
+use crate::appended_records::FileKind;
 /// Import the record file trait for positioned tail reads.
 use crate::appended_records::RecordFile;
 /// Import the frame mark and maximum frame width used to find the last record.
@@ -9,8 +11,6 @@ use crate::appended_records::{
     MARK,
     MAX_FRAME_BYTES,
 };
-/// Import the file kind for named files.
-use crate::appended_records::FileKind;
 /// Import the standard I/O result type.
 use std::io;
 

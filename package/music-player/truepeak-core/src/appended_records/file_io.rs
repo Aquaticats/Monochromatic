@@ -1,5 +1,28 @@
 //! Positioned writes across Unix and Windows for the appended-record writer.
 
+/// Import the file type the writer works on.
+/// What:
+///     `std::fs::File` is an open operating-system file handle.
+/// Why:
+///     The module writes through an already-open file,
+///     never through a path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FileHandle } from "node:fs/promises";
+/// ```
+use std::fs::File;
+/// Import the standard I/O error types.
+/// What:
+///     `io::Result` and `io::Error` report short writes and system failures.
+/// Why:
+///     The public writer returns the same `io::Result` channel.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
+/// ```
+use std::io;
 /// Import the Unix positioned-write extension on Unix targets.
 /// What:
 ///     `FileExt` gives `write_at` on an open Unix file.
@@ -24,29 +47,6 @@ use std::os::unix::fs::FileExt;
 /// ```
 #[cfg(windows)]
 use std::os::windows::fs::FileExt;
-/// Import the file type the writer works on.
-/// What:
-///     `std::fs::File` is an open operating-system file handle.
-/// Why:
-///     The module writes through an already-open file,
-///     never through a path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FileHandle } from "node:fs/promises";
-/// ```
-use std::fs::File;
-/// Import the standard I/O error types.
-/// What:
-///     `io::Result` and `io::Error` report short writes and system failures.
-/// Why:
-///     The public writer returns the same `io::Result` channel.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
-/// ```
-use std::io;
 
 /// What:
 ///     `pub(super) fn write_all_at(file: &File, bytes: &[u8], offset: u64) -> io::Result<()>`

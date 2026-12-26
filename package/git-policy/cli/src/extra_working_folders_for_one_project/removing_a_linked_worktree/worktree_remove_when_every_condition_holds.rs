@@ -45,16 +45,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 // import { handlePath } from '../fs_beneath';
 // ```
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::Boundary;` imports the record of one
-//           subvolume or mount point found below a directory.
-// Why:      A volume this program did not make below the worktree decides whether the
-//           removal goes around it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { type Boundary } from '../subvolume_remove_walk';
-// ```
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
 //           imports the clear of the snapshots one add made ahead of another.
 // Why:      Those pools stand in the registration this removal empties after the
@@ -65,24 +55,6 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 // import { clearThePoolsAheadOfAWorktree } from './worktree_removal_clears_the_ahead_pool';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
-// What:     `what_stands_below` is the walk below a worktree, `WhatStandsBelow` what it met;
-//           `an_untold_worktree_below..` ask that answer about registrations that name no folder, and
-//           `typed_refusal` words a refusal for a typed removal.
-// Why:      A tree that holds a volume is never given to Git, and a tree that holds such a worktree stays.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { whatStandsBelow } from './worktree_removal_goes_around_a_foreign_volume';
-// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::{
-    WhatStandsBelow,
-    what_stands_below,
-};
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::{
-    an_untold_worktree_below,
-    an_untold_worktree_below_a_tree_not_yet_walked,
-};
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::{Held, hold};` imports the
 //           directories one removal holds open, and the hold that opens them.
 // Why:      The hold is what makes every later destroy and proof answer for the directories
@@ -111,21 +83,16 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     VolumesBelow,
     take_the_pending_deletions_below,
 };
-// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::{RemoveOperations, REMOVAL_OPTION};`
-//           imports the seam the checks are answered through, and the name of the
-//           mount option that lets a regular user destroy a subvolume.
+// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::RemoveOperations;`
+//           imports the seam the checks are answered through.
 // Why:      Every check here is asked of the operations it was handed, so a control
-//           runs the same order on a stand-in, and the mount option is what its answer
-//           about the destroy is compared with.
+//           runs the same order on a stand-in.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { REMOVAL_OPTION, type RemoveOperations } from './worktree_remove_operations';
+// import { type RemoveOperations } from './worktree_remove_operations';
 // ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::{
-    REMOVAL_OPTION,
-    RemoveOperations,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::RemoveOperations;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;` imports the endings a
 //           removal answers with.
 // Why:      This file produces every one of them, and its caller reads which happened.
@@ -135,16 +102,19 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // import type { RemoveOutcome } from './worktree_remove_outcome';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
-// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::Registration;` imports the record of which
-//           worktree registration a directory belongs to.
-// Why:      Everything this file does is done for one registration and no other, and the first
-//           condition below reads it.
+// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_what_the_conditions_allow_before_the_hold::{RemovalTheConditionsAllowToHold, what_the_conditions_allow_before_the_hold};`
+//           imports the conditions before the hold and the facts the removal goes on with.
+// Why:      The checks from the registration through the volumes below are read in one step,
+//           and the hold and destroy go on with what they allow.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { Registration } from './worktree_remove_registry';
+// import { whatTheConditionsAllowBeforeTheHold, type RemovalTheConditionsAllowToHold } from './worktree_remove_what_the_conditions_allow_before_the_hold';
 // ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::Registration;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_what_the_conditions_allow_before_the_hold::{
+    RemovalTheConditionsAllowToHold,
+    what_the_conditions_allow_before_the_hold,
+};
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_the_conditions_before_the_destroy::{...};` imports the one
 //           function that answers each condition a removal asks before its destroy.
 // Why:      Each answer is a subject of its own, and this file reads the order they are asked in
@@ -152,17 +122,12 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { aRegistrationThatIsServedAndUnlocked, noConversionRecordStandsBesideIt, noGitWorkIsLeftNamedByNothing, noGitWorkWasStrandedAfterTheProof, noProcessWorksInTheWorktree, noSubmoduleRepositoryStandsInTheRegistration, noWorktreeIsRegisteredInsideIt, noWorktreeWasAddedInsideItAfterTheProof, theNamesAndTheLockStillHold } from './worktree_remove_the_conditions_before_the_destroy';
+// import { noCutOffAddChangedBeforeTheDestroy, noGitWorkWasStrandedAfterTheProof, noSubmoduleRepositoryStandsInTheRegistration, noWorktreeWasAddedInsideItAfterTheProof, theNamesAndTheLockStillHold } from './worktree_remove_the_conditions_before_the_destroy';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_the_conditions_before_the_destroy::{
-    a_registration_that_is_served_and_unlocked,
-    no_conversion_record_stands_beside_it,
     no_cut_off_add_changed_before_the_destroy,
-    no_git_work_is_left_named_by_nothing,
     no_git_work_was_stranded_after_the_proof,
-    no_process_works_in_the_worktree,
     no_submodule_repository_stands_in_the_registration,
-    no_worktree_is_registered_inside_it,
     no_worktree_was_added_inside_it_after_the_proof,
     the_names_and_the_lock_still_hold,
 };
@@ -246,115 +211,36 @@ pub fn remove_with(
     request: &RemoveRequest<'_>,
 ) -> RemoveOutcome {
     let target: &Path = request.plan.target.as_path();
-    // What:     the registration the directory belongs to, or the ending that leaves the removal to
-    //           Git when no registration serves it or its lock stands.
-    // Why:      every condition below is answered for that registration and no other.
-    let registration: Registration =
-        match a_registration_that_is_served_and_unlocked(request, target) {
-            // What:     `Ok(found)` is the registration the condition answered.
-            // Why:      the conditions below ask it for the registration's own Git directory.
-            Ok(found) => found,
-            // What:     `Err(outcome)` is the ending the condition answered, returned here
-            //           unchanged.
-            // Why:      Git decides, so this sequence has nothing left to ask.
-            // What:     this arm matches only the outcome that hands the tree to real Git, and only when unforced.
-            // Why:      Git's removal asks nothing about a worktree inside, so one whose registration names no folder
-            //           is looked for before the tree is handed over.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (outcome === 'leftToGit' && !force) { const why = anUntoldWorktreeBelow(); if (why) return refused(why); }
-            // ```
-            Err(RemoveOutcome::LeftToGit) if !request.plan.force => {
-                return match an_untold_worktree_below_a_tree_not_yet_walked(
-                    request.common_dir,
-                    target,
-                ) {
-                    Some(reason) => RemoveOutcome::Refused(typed_refusal(target, reason.as_str())),
-                    None => RemoveOutcome::LeftToGit,
-                };
-            }
-            Err(outcome) => return outcome,
-        };
-    // What:     whether a process works in the worktree. A build, an agent's session or a pager that
-    //           stood there loses the folder and every file it holds at once, and the program fails
-    //           the moment it opens a file.
-    // Why:      it is asked before anything is handed to Git or destroyed, because both of those
-    //           delete the tree, and a forced removal asks nothing.
-    if let Some(outcome) = no_process_works_in_the_worktree(request, target, &registration) {
-        return outcome;
-    }
-    // What:     whether the destroy would leave Git work named by nothing. A form this removal does
-    //           not serve goes on to real Git, whose own removal deletes a commit only the
-    //           worktree's `HEAD` names and an edit a mark hides without a word.
-    // Why:      an unforced removal is refused here, and the forced one is the person's own
-    //           instruction, which deletes the same set Git's own does.
-    if let Some(outcome) = no_git_work_is_left_named_by_nothing(request, target, &registration) {
-        return outcome;
-    }
-    // What:     whether a worktree this repository registers inside the one the person named goes
-    //           with the destroy. It takes that worktree's checkout and its own Git directory, so
-    //           its tracked edit and the record that names it are then named by nothing.
-    // Why:      both landed routes ask this as the destroy comes, and a forced removal is the
-    //           person's own instruction and asks nothing.
-    if let Some(outcome) = no_worktree_is_registered_inside_it(request, target) {
-        return outcome;
-    }
-    if !operations.is_subvolume_root(target) {
-        debug(TAG, format!("{} is not a subvolume; Git removes it file by file unless a volume it did not make stands below it", target.display()).as_str());
-    }
-    // What:     whether a conversion left a record beside the worktree, which keeps it until the
-    //           person finishes or discards the copy.
-    // Why:      the copy is named by the journal in the registration this removal deletes, so a
-    //           removal now would leave it behind with nothing to find it by.
-    if let Some(outcome) = no_conversion_record_stands_beside_it(target, &registration) {
-        return outcome;
-    }
-    let cut_off: bool = if request.plan.force {
-        false
-    } else {
-        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index(
-            request.context,
-            target,
-            registration.admin.as_path(),
-            request.common_dir,
-        ) {
-            Ok(found) => found,
-            Err(reason) => return RemoveOutcome::Refused(reason),
-        }
-    };
-    let destroy: bool = operations.is_subvolume_root(target) && operations.removal_allowed(target);
-    if !destroy && operations.is_subvolume_root(target) {
-        debug(
-            TAG,
-            format!(
-                "the mount of {} lacks {REMOVAL_OPTION}; the worktree is removed file by file",
-                target.display()
-            )
-            .as_str(),
-        );
-    }
-    // A tree that holds a subvolume or a mount point this program did not make is never given to Git: Git's own removal
-    // deletes what is mounted at a mount point, and it unlinks the files of a nested worktree before the kernel can refuse
-    // anything. The look is the one every route makes, and it changes nothing.
-    let below: WhatStandsBelow = what_stands_below(target);
-    // What:     `!request.plan.force && let Some(reason) = ..` asks only for an unforced removal.
-    // Why:      the same walk met the `.git` files inside, and one may name a registration that cannot say where its
-    //           worktree is.
+    // What:     what the conditions before the hold allow, or the ending that stops the removal here.
+    // Why:      the checks from the registration through the volumes below are read in their fixed order
+    //           in one step, and the hold and destroy go on with the facts it answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!force) { const why = anUntoldWorktreeBelow(commonDir, below); if (why) return refused(why); }
+    // const allowed = whatTheConditionsAllowBeforeTheHold(operations, request); // throws an outcome
     // ```
-    if !request.plan.force
-        && let Some(reason) = an_untold_worktree_below(request.common_dir, &below)
-    {
-        return RemoveOutcome::Refused(typed_refusal(target, reason.as_str()));
-    }
-    let foreign: Vec<Boundary> = below.volumes;
-    if !destroy && foreign.is_empty() && !cut_off {
-        return RemoveOutcome::LeftToGit;
-    }
+    let allowed: RemovalTheConditionsAllowToHold =
+        match what_the_conditions_allow_before_the_hold(operations, request) {
+            // What:     `Ok(found)` is what the conditions allowed the removal to go on with.
+            // Why:      the hold and the destroy read these facts.
+            Ok(found) => found,
+            // What:     `Err(outcome)` is the ending that stops the removal before it holds the worktree.
+            // Why:      the caller answers it unchanged.
+            Err(outcome) => return outcome,
+        };
+    // What:     the facts the conditions allowed, taken out of the record.
+    // Why:      the rest of this removal reads each fact by its own name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { registration, cutOff, destroy, foreign } = allowed;
+    // ```
+    let RemovalTheConditionsAllowToHold {
+        registration,
+        cut_off,
+        destroy,
+        foreign,
+    } = allowed;
     let held: Held = match hold(target, &registration) {
         Ok(held) => held,
         Err(reason) => {

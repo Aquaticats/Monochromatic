@@ -57,6 +57,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+// Copies bytes by reading and writing so no block clone waits for a write round.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 
 /// What:
 ///  Turns the result of one filesystem step into a Git failure that names the step.
@@ -123,9 +125,11 @@ fn copy_tree(
             std::os::unix::fs::symlink(std::fs::read_link(entry.path())?, &target)?;
             // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
             #[cfg(not(unix))]
-            std::fs::copy(entry.path(), &target).map(|_| ())?;
+            copy_file_bytes_by_reading_and_writing(entry.path().as_path(), target.as_path())
+                .map(|_| ())?;
         } else {
-            std::fs::copy(entry.path(), &target)?;
+            let _copied =
+                copy_file_bytes_by_reading_and_writing(entry.path().as_path(), target.as_path())?;
         }
     }
     return Ok(());

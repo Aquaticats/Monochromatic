@@ -12,6 +12,7 @@
 
 use std::path::PathBuf;
 
+use git_policy_cli_container_tests::remote_ready_program_build::ReadyProgram;
 use git_policy_cli_container_tests::remote_verdict_checks_machine::{
     ChecksCallEnd,
     ChecksMachineHad,
@@ -191,6 +192,33 @@ fn a_green_gate_runs_its_checks_on_a_second_machine_and_ends_both() {
             .contains("checks machine: the checks' own output")
     );
     assert!(ran.said().contains("check test.unit: exit 0"));
+}
+
+#[test]
+fn a_built_program_is_copied_before_the_gate_waits_for_the_checks_machine() {
+    let mut machine = gate_machine(Ok(second_machine(Some(0), Some(answer_of(COMMIT, [0, 0])))));
+    machine.program = ReadyProgram::Built {
+        path: PathBuf::from("/made-up/program"),
+        build_seconds: 3,
+    };
+    let ran = run(&machine, &["zb-r1"], fetched());
+    assert_eq!(ran.status, Ok(0), "{}", ran.said());
+    assert!(
+        position(&machine, "program-built") < position(&machine, "checks-had"),
+        "the copy ended before the wait for the checks machine"
+    );
+    let calls = machine.calls.borrow();
+    let push = calls
+        .order
+        .iter()
+        .position(|done| return done == "host-command")
+        .expect("the program is pushed");
+    let had = calls
+        .order
+        .iter()
+        .position(|done| return done == "checks-had")
+        .expect("the checks machine is waited for");
+    assert!(push < had, "{:?}", calls.order);
 }
 
 #[test]

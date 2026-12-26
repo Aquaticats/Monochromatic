@@ -34,6 +34,11 @@ use crate::search_index::{
 };
 /// Imports the function that finds the folder part of a name.
 use crate::search_index_batch::folder_of;
+/// Imports the folder matching and track scanning that query finishing reads.
+use crate::search_index_query_scan::{
+    folder_matches,
+    track_matches,
+};
 /// Imports the ranked candidate type and the best-first selection.
 use crate::search_index_rank::{
     Ranked,
@@ -41,11 +46,6 @@ use crate::search_index_rank::{
 };
 /// Imports the single-character cached answer that the whole index warms.
 use crate::search_index_top::single_character_tracks;
-/// Imports the folder matching and track scanning that query finishing reads.
-use crate::search_index_query_scan::{
-    folder_matches,
-    track_matches,
-};
 /// Imports the result view that row building and folder matching read.
 use crate::search_index_view::ResultView;
 /// Imports the matcher helpers that split a query and find its highlights.

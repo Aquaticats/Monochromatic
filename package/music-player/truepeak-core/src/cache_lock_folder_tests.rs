@@ -95,7 +95,9 @@ fn renew(
     view: &[Listed],
     fresh: &[usize],
 ) -> std::io::Result<u64> {
-    let marks: Vec<bool> = (0..view.len()).map(|index| return fresh.contains(&index)).collect();
+    let marks: Vec<bool> = (0..view.len())
+        .map(|index| return fresh.contains(&index))
+        .collect();
     return cache.relock(view, &marks, &vec![None; view.len()]);
 }
 
@@ -103,7 +105,13 @@ fn renew(
 fn folders(root: &Path) -> BTreeSet<String> {
     return fs::read_dir(root.join("locks"))
         .expect("locks folder")
-        .map(|entry| return entry.expect("entry").file_name().to_string_lossy().into_owned())
+        .map(|entry| {
+            return entry
+                .expect("entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned();
+        })
         .collect();
 }
 
@@ -170,7 +178,10 @@ fn changes_without_a_mark_renew_the_folder() {
         let written = renew(&mut cache, &view, &[]).expect("renewal");
         assert!(written > 0, "change {step} was not renewed");
     }
-    assert!(opens(&scratch.0, &view), "half the files changed one by one");
+    assert!(
+        opens(&scratch.0, &view),
+        "half the files changed one by one"
+    );
 }
 
 /// Another unit's folder stays.
@@ -232,9 +243,15 @@ fn a_table_in_another_form_counts_as_empty() {
     renew(&mut open(&scratch.0), &view, &[]).expect("renewal");
     let after = folders(&scratch.0);
     assert_eq!(after.len(), 1, "one folder for the unit renewed");
-    assert!(after.is_disjoint(&before), "a new folder, the named ones are gone");
+    assert!(
+        after.is_disjoint(&before),
+        "a new folder, the named ones are gone"
+    );
     assert!(opens(&scratch.0, &view));
-    assert!(!opens(&scratch.0, &other), "the other unit's locks are missing");
+    assert!(
+        !opens(&scratch.0, &other),
+        "the other unit's locks are missing"
+    );
     renew(&mut open(&scratch.0), &other, &[]).expect("the other unit again");
     assert!(opens(&scratch.0, &other) && opens(&scratch.0, &view));
 }
