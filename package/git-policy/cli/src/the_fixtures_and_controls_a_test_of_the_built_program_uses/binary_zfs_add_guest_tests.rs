@@ -7205,6 +7205,10 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 
 //endregion The live checkout changes between the snapshot and the proof
 
+/// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
+#[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]
+mod claims_and_kept;
+
 /// The root half's origin snapshot mount arm runs inside the add suite.
 #[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]
 mod origin_snapshot_mount;

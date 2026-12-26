@@ -1,0 +1,320 @@
+//! Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
+//! Each asserts that the person's edit stands or that the finished worktree is recorded as filled and usable.
+
+use super::{
+    Fixture,
+    PROOF_RETRY_FILE,
+    guest,
+    output_of_the_started_child,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use std::os::unix::process::ExitStatusExt as _;
+use std::path::PathBuf;
+use std::process::{
+    Child,
+    Command,
+};
+
+/// The release file the held-fill controls use.
+const HELD_FILL_RELEASE: &str = "/root/zfs-claims-held-fill-release";
+
+/// Remove stale release files for one arm.
+fn a_release(path: &str) -> PathBuf {
+    let release: PathBuf = PathBuf::from(path);
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    return release;
+}
+
+/// Kill one add after its exchange removed the capture.
+fn kill_after_the_exchange_removed_the_capture(
+    fixture: &Fixture,
+    name: &str,
+) -> String {
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut command: Command = fixture.add_command(name, Some("capture-removed"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add after the exchange removed its capture"
+    );
+    return name.to_string();
+}
+
+/// Leave a held clone whose fill was killed after its leave-outs step.
+fn kill_a_held_copies_fill(
+    fixture: &Fixture,
+    name: &str,
+) -> Child {
+    let _old = fixture.root_half_without_the_request();
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let release: PathBuf = a_release(HELD_FILL_RELEASE);
+    let mut command: Command = fixture.add_command(name, Some("leave-outs"));
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture,proof")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let first: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written between the capture and the snapshot for the held fill\n",
+        "write between capture and snapshot for the held fill arm",
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the capture hold");
+    let second: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &child,
+        release.as_path(),
+        first.as_str(),
+    );
+    assert!(
+        !second.is_empty(),
+        "the add reached its proof hold after the mount"
+    );
+    let slot: PathBuf = fixture.slot(name);
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone is mounted at the slot when the holder starts"
+    );
+    let holder: Child = fixture.start_a_mount_namespace_holder(slot.as_path());
+    assert!(
+        Fixture::process_mounts_file(&holder, slot.as_path()),
+        "the holder's namespace copies the clone's mount at the slot"
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof hold");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the held clone's fill after its leave-outs: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    assert!(
+        fixture.home().join(format!("{name}.settle")).is_file(),
+        "the killed held clone's fill left its settle marker"
+    );
+    return holder;
+}
+
+/// An edit saved while a repeated add compares the tree stands and the add refuses.
+#[test]
+fn a_persons_edit_during_a_repeated_adds_comparison_keeps_the_tree() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("claim-edit-compare"));
+    let name: &str = "claim-edit-compare";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut killed_command: Command = fixture.add_command(name, Some("index"));
+    let killed_child: Child = spawn_owned(&mut killed_command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&killed_child);
+    let killed: std::process::Output = output_of_the_started_child(killed_child);
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    let release: PathBuf = a_release("/root/zfs-claims-edit-compare-release");
+    let slot: PathBuf = fixture.slot(name);
+    let mut resumed: Command = fixture.add_command(name, None);
+    resumed
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "recovery-comparison")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut resumed).expect("the repeated add starts");
+    let _waiting: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    let tracked: PathBuf = slot.join(PROOF_RETRY_FILE);
+    let edited: &[u8] = b"edited during the comparison\n";
+    std::fs::write(tracked.as_path(), edited).expect("the tracked edit saves");
+    let added: PathBuf = slot.join("written-during-comparison.txt");
+    let written: &[u8] = b"new file during the comparison\n";
+    std::fs::write(added.as_path(), written).expect("the new file saves");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the comparison");
+    fixture.serve_the_real_handler_until_end(&child);
+    let finished = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the tracked edit stands"),
+        edited,
+        "the tracked edit stands after the repeated add answered ({:?}): {said}",
+        finished.status.code()
+    );
+    assert_eq!(
+        std::fs::read(added.as_path()).expect("the new file stands"),
+        written,
+        "the new file stands after the repeated add answered ({:?}): {said}",
+        finished.status.code()
+    );
+    assert!(
+        !finished.status.success(),
+        "the repeated add refuses and keeps the tree instead of filling over the change: {said}"
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// An edit in a held clone whose fill was killed stands and the add refuses.
+#[test]
+fn a_persons_edit_in_a_held_copies_resumed_fill_keeps_the_tree() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("claim-held-edit"));
+    let name: &str = "claim-held-edit";
+    let holder: Child = kill_a_held_copies_fill(&fixture, name);
+    let slot: PathBuf = fixture.slot(name);
+    let tracked: PathBuf = slot.join(PROOF_RETRY_FILE);
+    let edited: &[u8] = b"edited in the half-filled held clone\n";
+    std::fs::write(tracked.as_path(), edited).expect("the edit saves");
+    let added: PathBuf = slot.join("written-in-held-fill.txt");
+    let written: &[u8] = b"new file in the half-filled held clone\n";
+    std::fs::write(added.as_path(), written).expect("the new file saves");
+    let finished = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the tracked edit stands"),
+        edited,
+        "the tracked edit stands after the resumed held fill answered ({:?}): {said}",
+        finished.status.code()
+    );
+    assert_eq!(
+        std::fs::read(added.as_path()).expect("the new file stands"),
+        written,
+        "the new file stands after the resumed held fill answered ({:?}): {said}",
+        finished.status.code()
+    );
+    assert!(
+        !finished.status.success(),
+        "the resumed held fill refuses and keeps the changed tree: {said}"
+    );
+    fixture.end_a_mount_namespace_holder(holder);
+    fixture.clear_the_slot(name);
+}
+
+/// A held clone whose fill was killed and nobody changed is finished by the same add.
+#[test]
+fn an_unchanged_held_copies_killed_fill_is_finished() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("claim-held-unchanged"));
+    let name: &str = "claim-held-unchanged";
+    let holder: Child = kill_a_held_copies_fill(&fixture, name);
+    let finished = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert!(
+        finished.status.success(),
+        "the unchanged half-filled held clone is finished by the same add: {said}"
+    );
+    let record = fixture
+        .binding(name)
+        .expect("the finished add has a binding");
+    assert_eq!(
+        record.phase,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Filled,
+        "the finished held clone is recorded as filled"
+    );
+    let slot: PathBuf = fixture.slot(name);
+    assert_eq!(
+        std::fs::read(slot.join(PROOF_RETRY_FILE)).expect("the worktree's file"),
+        b"written between the capture and the snapshot for the held fill\n",
+        "the worktree is the checkout the add asked for"
+    );
+    fixture.end_a_mount_namespace_holder(holder);
+    fixture.clear_the_slot(name);
+}
+
+/// A whole exchanged worktree recorded `cloned` is not destroyed after a person's edit.
+#[test]
+fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("claim-cloned-edit"));
+    let name: &str = "claim-cloned-edit";
+    kill_after_the_exchange_removed_the_capture(&fixture, name);
+    let slot: PathBuf = fixture.slot(name);
+    let written: PathBuf = slot.join("kept-work.txt");
+    let bytes: &[u8] = b"written after the exchange\n";
+    std::fs::write(written.as_path(), bytes).expect("the person's file");
+    assert!(fixture.unmount(name), "the clone was mounted");
+    fixture.select_recovery_program();
+    let release: PathBuf = a_release("/root/zfs-claims-cloned-edit-release");
+    let asked = fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
+    assert!(asked.status.success());
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
+    let _old = fixture.root_half_without_the_request();
+    let resumed = fixture.run_add(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        !resumed.status.success(),
+        "the resumed add refuses and keeps the exchanged clone: {said}"
+    );
+    assert!(
+        said.contains("frozen capture that proves it is gone"),
+        "the refusal names the missing capture: {said}"
+    );
+    let clone: String = fixture.clone(name);
+    assert!(
+        fixture.dataset_stands(clone.as_str()),
+        "the exchanged clone stands"
+    );
+    fixture.zfs_ok(&["mount", clone.as_str()]);
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the person's file stands"),
+        bytes,
+        "the add destroyed no file the person wrote"
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// A whole exchanged worktree recorded `cloned` is finished and usable after it is remounted.
+#[test]
+fn a_whole_worktree_recorded_cloned_is_recorded_filled() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("claim-cloned-filled"));
+    let name: &str = "claim-cloned-filled";
+    kill_after_the_exchange_removed_the_capture(&fixture, name);
+    assert!(fixture.unmount(name), "the clone was mounted");
+    fixture.select_recovery_program();
+    let release: PathBuf = a_release("/root/zfs-claims-cloned-filled-release");
+    let asked = fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
+    assert!(asked.status.success());
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
+    let clone: String = fixture.clone(name);
+    fixture.zfs_ok(&["mount", clone.as_str()]);
+    let slot: PathBuf = fixture.slot(name);
+    let status = fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
+    assert!(
+        status.status.success(),
+        "a command inside the whole worktree recorded cloned succeeds: {said}"
+    );
+    assert!(
+        !said.contains("cannot be settled"),
+        "the whole worktree is not refused as unsettled: {said}"
+    );
+    let record = fixture
+        .binding(name)
+        .expect("the finished add has a binding");
+    assert_eq!(
+        record.phase,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Filled,
+        "the finished worktree is recorded as filled"
+    );
+    fixture.clear_the_slot(name);
+}
