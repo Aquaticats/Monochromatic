@@ -1868,18 +1868,12 @@ await describe({
       name: 'the nested compositor\'s build cache',
       children: [
         it({
-          name: 'computes the key, restores the build before the Rust tests step, and saves it only from main after a fresh build',
+          name: 'hashes the source in the key, restores the build before the Rust tests step, and saves it only from main after a fresh build',
           fn: async () => {
             /**
              The Rust tests job's steps, in the order the runner runs them.
              */
             const steps = stepsOf({ job: jobOf({ id: 'rust-tests', },), },);
-            /**
-             Where the key step stands.
-             */
-            const keyAt = steps.findIndex(function isKey(step: WorkflowStep,): boolean {
-              return (step.fields.get('id',) ?? '') === 'compositor-cache';
-            },);
             /**
              Where the restore step stands.
              */
@@ -1898,18 +1892,13 @@ await describe({
             const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
               return step.fields.get('name',) === 'Save the nested compositor build';
             },);
-            expect(keyAt,).toBeGreaterThanOrEqual(0,);
-            expect(restoreAt,).toBeGreaterThan(keyAt,);
+            expect(restoreAt,).toBeGreaterThanOrEqual(0,);
             expect(testAt,).toBeGreaterThan(restoreAt,);
             expect(saveAt,).toBeGreaterThan(testAt,);
             /**
-             The key step.
+             The key both cache steps use.
              */
-            const keyStep = steps[keyAt];
-            expect(keyStep?.fields.get('run',),)
-              .toBe('node package/monorepo-task/core-exec/src/ci-push-checks-nested-compositor-cache-key.ts',);
-            expect(keyStep?.fields.get('if',) ?? '',).toContain('check-rust-tests-runs == \'true\'',);
-            expect(keyStep?.fields.get('continue-on-error',),).toBe('true',);
+            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
             /**
              The restore step and its lines without indentation.
              */
@@ -1919,7 +1908,7 @@ await describe({
             },);
             expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
             expect(restoreLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
-            expect(restoreLines,).toContain(`key: \${{ steps.compositor-cache.outputs.key }}`,);
+            expect(restoreLines,).toContain(keyLine,);
             // No restore-key prefix: a changed part must never restore an older build.
             expect(restoreLines.some(function isPrefix(line: string,): boolean {
               return line.startsWith('restore-keys:',);
@@ -1939,7 +1928,10 @@ await describe({
             },);
             expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
             expect(saveLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
-            expect(saveLines,).toContain(`key: \${{ steps.compositor-cache.outputs.key }}`,);
+            expect(saveLines,).toContain(keyLine,);
+            expect(steps.some(function isOurKeyStep(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'compositor-cache';
+            },),).toBe(false,);
           },
         },),
       ],

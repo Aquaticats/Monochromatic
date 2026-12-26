@@ -51,7 +51,9 @@ export {
   cachedCompositorVerdictOf,
   compositorFailureOf,
   drawingLinesOf,
+  WINDOW_COMPOSITOR_BINARY_PATH,
   WINDOW_COMPOSITOR_BUILD_TASK,
+  WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
   type CachedCompositorVerdict,
   type CompositorPreparation,
 } from './ci-push-checks-rust-tests-window-compositor.ts';

@@ -3542,15 +3542,16 @@ so that a program built for its tests is not built again on another runner,
 and no crate waits for the compositor's build before its tests start.
 The compositor is built once a leg,
 or taken from the GitHub cache when its key matches a build `main` saved.
-`ci-push-checks-nested-compositor-cache-key.ts` hashes its own source,
-every Cargo path dependency,
-its lock file,
-the locked Rust toolchain,
-the linked system libraries
-and the runner image into the key,
+The workflow's `hashFiles` hashes its own source and build,
+its Cargo manifest and lock file,
+the locked Rust toolchain
+and the Cargo config the build reads
+into the key,
 so a changed part never restores an older build.
+Its only path dependency is a dev-dependency absent from the release build,
+and a test fails if that changes.
 A restored build is checked before a test uses it:
-it must start and print the name and version its manifest declares.
+its `--version` must end with status 0.
 A missing,
 unreachable or unusable cached build makes the leg build the compositor as before,
 and the step's log says so.
@@ -3647,7 +3648,7 @@ about 9 GB of it in steady use
 ([the caching policy](../../../doc/decision/ci-caching.md)).
 What the crates of one leg would save by sharing a build directory is not measured.
 The one entry this check writes is the nested compositor's release binary,
-restored only when the key program's digest matches,
+restored only when the `hashFiles` key matches,
 saved only by a run of `main` after a fresh build,
 and pruned under the `nested-compositor-v1` family.
 

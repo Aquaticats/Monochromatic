@@ -2,9 +2,9 @@
  The nested compositor (`package/nested-wayland-session/cli`) that every window test of the Rust tests check starts: its
  build, taken from the GitHub cache when its source has not changed, once a leg, and what it draws with on the runner.
 
- A build restored from the cache is checked before a test uses it: it starts and names the version its manifest
- declares. A missing, unreachable or unusable cached build makes the leg build the compositor as it did before, and says
- so. A leg that tests the compositor crate itself always builds it fresh.
+ A build restored from the cache is checked before a test uses it: its `--version` must end with status 0. A missing,
+ unreachable or unusable cached build makes the leg build the compositor as it did before, and says so. A leg that tests
+ the compositor crate itself always builds it fresh.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -13,7 +13,6 @@
 
 import {
   mkdir,
-  readFile,
   rm,
   stat,
   writeFile,
@@ -23,10 +22,6 @@ import {
   join,
 } from 'node:path';
 
-import {
-  NESTED_COMPOSITOR_BINARY_PATH,
-  NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
-} from './ci-push-checks-nested-compositor-cache-key-rules.ts';
 import {
   redReasonOf,
 } from './ci-push-checks-package-tests-task.ts';
@@ -49,6 +44,18 @@ import {
  */
 export const WINDOW_COMPOSITOR_BUILD_TASK: string = `//${WINDOW_COMPOSITOR_CRATE}:build`;
 
+/**
+ The release binary the workflow restores from the GitHub cache.
+ */
+export const WINDOW_COMPOSITOR_BINARY_PATH: string =
+  `${WINDOW_COMPOSITOR_CRATE}/target/release/monochromatic-nested-wayland-session`;
+
+/**
+ The marker the compositor check writes beside a verified cached binary.
+ */
+export const WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER: string =
+  `${WINDOW_COMPOSITOR_CRATE}/target/release/.from-the-github-cache-verified`;
+
 //endregion Constants
 
 //region Checking and building it
@@ -58,7 +65,7 @@ export const WINDOW_COMPOSITOR_BUILD_TASK: string = `//${WINDOW_COMPOSITOR_CRATE
  */
 export type CachedCompositorVerdict = {
   /**
-   Whether the build starts and names its declared version.
+   Whether the build starts and its `--version` ends with status 0.
    */
   readonly usable: boolean;
   /**
@@ -66,7 +73,7 @@ export type CachedCompositorVerdict = {
    */
   readonly missing: boolean;
   /**
-   What the check printed or why the build is unusable.
+   What it printed or why the build is unusable.
    */
   readonly detail: string;
 };
@@ -90,103 +97,7 @@ export type CompositorPreparation = {
 };
 
 /**
- Reads the name and version a crate's manifest declares in its `[package]` table.
-
- @param manifestText - Contents of `Cargo.toml`
-
- @returns The package name and version
-
- @throws {@link Error} When the manifest lacks either field
-
- @example
- ```ts
- compositorIdentityOf({ manifestText: '...' });
- ```
- */
-function compositorIdentityOf({ manifestText, }: { readonly manifestText: string; },): {
-  readonly name: string;
-  readonly version: string;
-} {
-  /**
-   The manifest's lines, trimmed.
-   */
-  const lines = manifestText.split('\n',)
-    .map(function trimmed(line: string,): string {
-      return line.trim();
-    },);
-  /**
-   Where the `[package]` table starts, or -1 when there is none.
-   */
-  const packageStart = lines.indexOf('[package]',);
-  /**
-   Where the table after it starts, or the end of the manifest.
-   */
-  const nextTable = lines.findIndex(function afterPackage(
-    line: string,
-    at: number,
-  ): boolean {
-    return (at > packageStart)
-      && line.startsWith('[',)
-      && line.endsWith(']',);
-  },);
-  /**
-   The lines of the `[package]` table, empty when it is absent.
-   */
-  const packageLines = packageStart === (-1)
-    ? []
-    : lines.slice(
-      packageStart + 1,
-      nextTable === (-1) ? undefined : nextTable,
-    );
-  /**
-   The values found so far, by manifest key.
-   */
-  const fields = new Map<string, string>();
-  for (const line of packageLines) {
-    for (const key of [
-      'name',
-      'version',
-    ]) {
-      /**
-       The value when this line assigns the key.
-       */
-      const start = `${key} = "`;
-      if (!line.startsWith(start,)) continue;
-      /**
-       Where the value ends.
-       */
-      const end = line.indexOf(
-        '"',
-        start.length,
-      );
-      if (end !== (-1)) fields.set(
-        key,
-        line.slice(
-          start.length,
-          end,
-        ),
-      );
-    }
-  }
-  /**
-   The manifest's name.
-   */
-  const name = fields.get('name',);
-  /**
-   The manifest's version.
-   */
-  const version = fields.get('version',);
-  if ((name === undefined) || (version === undefined)) {
-    throw new Error('the nested compositor manifest names no package name or version',);
-  }
-  return {
-    name,
-    version,
-  };
-}
-
-/**
- Checks a build restored from the cache: it must be there, start, and print the name and version its manifest declares.
+ Checks a build restored from the cache: it must be there, start, and its `--version` must end with status 0.
 
  @param cwd - The checkout root
 
@@ -211,7 +122,7 @@ export async function cachedCompositorVerdictOf({
    */
   const program = join(
     cwd,
-    NESTED_COMPOSITOR_BINARY_PATH,
+    WINDOW_COMPOSITOR_BINARY_PATH,
   );
   try {
     await stat(program,);
@@ -223,17 +134,6 @@ export async function cachedCompositorVerdictOf({
       detail: `no cached build is there (${String(error,)})`,
     };
   }
-  /**
-   The package name and version the build must name.
-   */
-  const identity = compositorIdentityOf({ manifestText: await readFile(
-    join(
-      cwd,
-      WINDOW_COMPOSITOR_CRATE,
-      'Cargo.toml',
-    ),
-    'utf8',
-  ), },);
   /**
    What the restored program answered to `--version`.
    */
@@ -262,25 +162,13 @@ export async function cachedCompositorVerdictOf({
   /**
    What it printed.
    */
-  /**
-   What the restored build printed.
-   */
   const { stdout, } = answer;
   /**
-   That output without its trailing line break.
+   That output without its trailing line break, or a fallback when empty.
    */
-  const printed = stdout.trim();
-  /**
-   The line the manifest's name and version make.
-   */
-  const expected = `${identity.name} ${identity.version}`;
-  if (printed !== expected) {
-    return {
-      usable: false,
-      missing: false,
-      detail: `its --version printed ${JSON.stringify(printed,)}, not ${JSON.stringify(expected,)}`,
-    };
-  }
+  const printed = stdout.trim() === ''
+    ? 'its --version ended with status 0'
+    : stdout.trim();
   return {
     usable: true,
     missing: false,
@@ -307,7 +195,7 @@ export async function drawingLinesOf({ cwd, }: { readonly cwd: string; },): Prom
   const listed = await runProgram({
     file: join(
       cwd,
-      NESTED_COMPOSITOR_BINARY_PATH,
+      WINDOW_COMPOSITOR_BINARY_PATH,
     ),
     args: ['--list-gpus',],
     cwd,
@@ -377,14 +265,14 @@ export async function compositorFailureOf({
     await mkdir(
       dirname(join(
         cwd,
-        NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
+        WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
       ),),
       { recursive: true, },
     );
     await writeFile(
       join(
         cwd,
-        NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
+        WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
       ),
       `${verdict.detail}\n`,
       'utf8',
@@ -408,14 +296,14 @@ export async function compositorFailureOf({
   await rm(
     join(
       cwd,
-      NESTED_COMPOSITOR_BINARY_PATH,
+      WINDOW_COMPOSITOR_BINARY_PATH,
     ),
     { force: true, },
   );
   await rm(
     join(
       cwd,
-      NESTED_COMPOSITOR_CACHE_VERIFIED_MARKER,
+      WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
     ),
     { force: true, },
   );

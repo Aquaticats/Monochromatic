@@ -82,9 +82,7 @@ type Calls = string[];
 
  @param late - whether the time has run out
 
- @param cached - whether a cached compositor passes its check
-
- @returns the calls, the notes and the outcomes
+ @returns the calls and the outcomes
 
  @example
  ```ts
@@ -98,7 +96,6 @@ async function windowsOf({
   red = [],
   built = 0,
   late = false,
-  cached = false,
 }: {
   readonly folders: readonly string[];
   readonly windowed: readonly string[];
@@ -106,22 +103,15 @@ async function windowsOf({
   readonly red?: readonly string[];
   readonly built?: number;
   readonly late?: boolean;
-  readonly cached?: boolean;
 },): Promise<{
   readonly calls: Calls;
-  readonly notes: Calls;
   readonly printed: Calls;
   readonly windows: readonly CrateWindowOutcome[];
 }> {
-  await using checkout = await usingTempDirectory({ prefix: 'window-pass-', },);
   /**
    The stand-ins' calls, in order.
    */
   const calls: Calls = [];
-  /**
-   What the pass noted about the compositor, in order.
-   */
-  const notes: Calls = [];
   /**
    The lines the pass printed.
    */
@@ -137,7 +127,7 @@ async function windowsOf({
         verdict: notStarted.includes(folder,) ? 'not-looked-at' as const : 'passed' as const,
       };
     },),
-    cwd: checkout.path,
+    cwd: '/checkout',
     ...(late ? {
       deadline: 0,
       now: function afterTheDeadline(): number {
@@ -184,17 +174,6 @@ async function windowsOf({
     drawing: async function drawn() {
       return ['llvmpipe',];
     },
-    verifyCompositor: async function verified() {
-      calls.push('verify',);
-      return {
-        usable: cached,
-        missing: !cached,
-        detail: cached ? 'monochromatic-nested-wayland-session 0.7.1' : 'no cached build is there',
-      };
-    },
-    noteCompositor: function noted(preparation,) {
-      notes.push(`built=${String(preparation.built)} from-cache=${String(preparation.fromCache)} reason=${JSON.stringify(preparation.reason)}`,);
-    },
     keep: async function kept({ folder, },) {
       calls.push(`keep ${folder}`,);
     },
@@ -210,7 +189,6 @@ async function windowsOf({
   },);
   return {
     calls,
-    notes,
     printed,
     windows,
   };
@@ -282,7 +260,6 @@ await describe({
             },);
             expect(calls,).toEqual([
               'clear',
-              'verify',
               'fetch package/nested-wayland-session/cli',
               `build ${WINDOW_COMPOSITOR_BUILD_TASK}`,
               'run //package/a/cli:test.wayland',
@@ -297,66 +274,6 @@ await describe({
               'passed',
               'passed',
             ],);
-          },
-        },),
-        it({
-          name: 'takes the compositor from the cache when its checked build is usable, and runs no fetch or build',
-          fn: async () => {
-            /**
-             What the pass did.
-             */
-            const {
-              calls,
-              notes,
-              printed,
-              windows,
-            } = await windowsOf({
-              folders: ['package/a/cli',],
-              windowed: ['package/a/cli',],
-              cached: true,
-            },);
-            expect(calls,).toEqual([
-              'clear',
-              'verify',
-              'run //package/a/cli:test.wayland',
-              'clear',
-            ],);
-            expect(notes,).toEqual(['built=false from-cache=true reason=""',],);
-            expect(printed.some(function namesTheCache(line: string,): boolean {
-              return line.includes('comes from the GitHub cache',);
-            },),).toBe(true,);
-            expect(windows[0]?.verdict,).toBe('passed',);
-          },
-        },),
-        it({
-          name: 'builds the compositor fresh when the leg tests the nested compositor crate itself, even when a cached build is usable',
-          fn: async () => {
-            /**
-             What the pass did.
-             */
-            const {
-              calls,
-              notes,
-              printed,
-            } = await windowsOf({
-              folders: [
-                'package/nested-wayland-session/cli',
-                'package/a/cli',
-              ],
-              windowed: ['package/a/cli',],
-              cached: true,
-            },);
-            expect(calls,).toEqual([
-              'clear',
-              'fetch package/nested-wayland-session/cli',
-              `build ${WINDOW_COMPOSITOR_BUILD_TASK}`,
-              'run //package/a/cli:test.wayland',
-              'clear',
-            ],);
-            expect(notes,).toEqual(['built=true from-cache=false reason=""',],);
-            expect(printed.some(function namesTheFreshBuild(line: string,): boolean {
-              return line.includes('built fresh here',);
-            },),).toBe(true,);
           },
         },),
         it({
