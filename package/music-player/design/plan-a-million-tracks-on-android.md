@@ -1,10 +1,13 @@
 # Android: holding a list of a million tracks
 
-A plan,
-not yet built.
+The design and its measurements.
 The project supports libraries of about a million tracks,
 on phones too ([decisions](decisions.md)).
-Today the app runs out of Java heap far below that.
+The app holds a million songs over restarts;
+the newest figures are under "In the running app:
+a first start,
+five restarts and a rescan".
+"What the app holds today" and the designs describe the state before the packed list.
 
 ## Recommendation
 
@@ -1611,3 +1614,48 @@ and after that first song `OpeningRead.buildMatched` stopped comparing,
 so every later song was added to `built`.
 The branch `fix/music-player-android-app-a-start-holds-one-copy-of-a-million-songs`
 compares only with the whole list and keeps comparing after a differing song.
+
+### In the running app: a first start, five restarts and a rescan, 2026-12-26T03:27:35+00:00
+
+A release build with every mend of this plan up to "one copy of a million songs at a start",
+on an emulator of a rented machine,
+256 MB heap limit,
+1,000,000 invented songs of a provider of its own,
+the app killed with `kill -9` between the starts and watched for 330 s after each.
+The songs are tiny,
+so the figures say nothing about a phone's storage or decoding.
+
+- First start:
+  the first songs stand 2.5 s after the folder is chosen,
+  all are read after 246 s,
+  and the longest standstill is 34 frames (it was 11.6 s).
+- Every restart lived for its 330 s
+  (before,
+  the app died of memory after 184 s and 171 s).
+- The window is drawn after 0.73 s to 0.84 s.
+- The whole list stands 5.2 s to 5.7 s after the start (it was 44 s).
+  The first restart took 15.6 s and does not count:
+  the trial's own diagnostics stopped every thread twice a second.
+- The longest standstill of a restart is 31 to 39 frames;
+  the fifth had none of 30 or more.
+- The Java heap holds at most 161 MB after a collection,
+  in every restart.
+  Up to 230 MB were seen between two collections.
+- The rescan found one new song among the million,
+  without a restart of the app;
+  the heap held 170 MB after a collection meanwhile.
+
+Seen in the same trial and not good yet:
+
+- The last song and its place come back 60 s to 61 s after the start.
+  `MusicFolderOwner.finishOpened` hands them over with the last run of rows,
+  although the first run already carries them.
+- The measuring service is asked for 38 s after the walk ends and begins 61 s after that.
+- While songs are measured,
+  `TrackMeasures` reads the 120 rows of the page about 75 times a second,
+  each time on the main thread too,
+  although the visible rows stay the same.
+- A song tapped while songs are measured and the folder is read again sounded after 4.3 s,
+  against 0.27 s on the first start.
+  The main thread stood for 1.5 s of it (89 frames) between the tap's row and the start of the song,
+  which was already in memory.

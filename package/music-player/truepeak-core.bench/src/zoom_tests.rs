@@ -229,7 +229,7 @@ fn the_measures_count_clamps_and_average_over_every_track() {
     let all_tracks = 4;
     let measures = measure_zoom(
         &rows,
-        &|_| return margin_db,
+        &MarginRule::Fixed(margin_db),
         policy.max_too_loud_db,
         policy.ceiling_dbtp,
         all_tracks,
@@ -282,12 +282,9 @@ fn a_per_row_margin_covers_only_the_group_it_names() {
     let unsafe_margin_db = 0.5;
     let measures = measure_zoom(
         &rows,
-        &|row| {
-            if row.safe {
-                return safe_margin_db;
-            } else {
-                return unsafe_margin_db;
-            }
+        &MarginRule::Provenance {
+            safe_db: safe_margin_db,
+            hot_db: unsafe_margin_db,
         },
         policy.max_too_loud_db,
         policy.ceiling_dbtp,
@@ -307,7 +304,7 @@ fn an_empty_row_set_measures_nothing() {
     let policy = default_policy();
     let measures = measure_zoom(
         &[],
-        &|_| return 0.5,
+        &MarginRule::Fixed(0.5),
         policy.max_too_loud_db,
         policy.ceiling_dbtp,
         0,
