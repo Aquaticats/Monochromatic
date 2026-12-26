@@ -80,6 +80,7 @@ async function writeVanishingBase64({
 
 await describe({
   name: 'a note gone before its read is no note',
+  concurrency: 1,
   children: [
     it({
       name: 'skips a Mac note removed between listing and reading without a warning',
