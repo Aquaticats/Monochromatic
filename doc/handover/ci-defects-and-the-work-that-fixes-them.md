@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T21:06-05:00.
+as of 2026-12-25T21:59-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -51,31 +51,19 @@ their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder
 
 Being worked on:
 
-- **Three checks choose every package for files they do not read**,
-  measured in three whole runs of `main` on 2026-12-25.
-  In run 51848198654 a README,
-  a `package.json` and a list for another check,
-  together with `pnpm-lock.yaml`,
-  `sandbox-deps.json` and `speed_test_entries.json`,
-  chose every package for the closure rule (54 machine-minutes),
-  Oxlint (31) and the TypeScript tests (102),
-  of 335 in all.
-  Clippy has a narrow list of its own and took 12.
-  Each has such a list now,
-  together on `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
-  all tests green (run 51873312694);
-  a writer clears 224 findings of style.
-  For the range of that run they choose 4 of 75 crates,
-  116 of 227 packages for Oxlint and 121 of 233 for the tests;
-  `speed_test_entries.json` alone had chosen all of the last.
-  The two other ranges still choose everything,
-  one for a change of the job's own programs and one for a new version of the bundler.
-- `feat/monorepo-task-core-exec-the-bundles-github-built-are-taken-with-one-command`:
-  a red check of the committed plugin bundles throws away the right files it built.
-  A writer lets the run keep them and a command take them.
-  The daily update moves the bundler and builds nothing on the owner's computer,
-  so it left nine bundles behind on 2026-12-25;
-  it calls that command next.
+- **The closure rule,
+  Oxlint and the TypeScript tests have narrow lists of what they read** since 2026-12-25T21:41-05:00.
+  For the range of run 51848198654 they choose 4 of 75 crates,
+  116 of 227 packages for Oxlint and 121 of 233 for the tests,
+  where each chose everything.
+  The first whole run of `main` with them is to show what that saves;
+  the runs before spent 91 of 309 machine-minutes on the first two.
+- `feat/monorepo-task-core-exec-the-daily-update-takes-the-bundles-github-built`:
+  the daily update moves the bundler and builds nothing on the owner's computer,
+  so it left nine committed plugin bundles behind on 2026-12-25.
+  Since 21:57 that day a red check of the bundles keeps the files it built and `task-take-plugin-bundles` takes them,
+  only from runs a writer of this repository started.
+  A writer lets the update call it.
 - `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
   the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
   A writer divides the files of such a package over machines by their measured times,
@@ -89,8 +77,8 @@ Being worked on:
   (highest 226,
   lowest 9).
   A writer builds it.
-- two follow-ups of the three narrow lists,
-  which start by themselves once those are on `main`:
+- two follow-ups of the narrow lists,
+  a writer each:
   a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
   which it did in at least five of ten ranges,
   and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
@@ -98,8 +86,6 @@ Being worked on:
   one writer for each:
   `file-manager/variant-electron`,
   `ide/app`,
-  `plasma/systemtray-two-rows` (landing),
-  `windows-firewall/service-app` together with `windows-access-rust`,
   `windows-firewall/pop-up-app`,
   and both packages of `browser-selector`.
 
@@ -338,12 +324,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **12 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T21:06-05:00,
-  beside `config/mount-860`,
-  a new package without an entry,
-  which its session was told about.
-  Eight have a writer or a landing,
+- **9 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T21:45-05:00.
+  Five have a writer,
   and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,

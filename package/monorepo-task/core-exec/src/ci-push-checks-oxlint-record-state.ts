@@ -7,7 +7,7 @@
  @module
  */
 
-import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.ts';
+import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-inputs.data.ts';
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 
 export {
@@ -41,20 +41,13 @@ export const OXLINT_ALL_PACKAGES = '*';
 
 //region The paths every package's lint reads
 
-/**
- The top-level files and folders whose change changes what every package's lint reads: the plan's own shared inputs, which
- select every check, and what only the linter reads.
+export { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-inputs.data.ts';
 
- The root Oxlint configuration and its shared configuration package decide the rules and plugins; the plugin packages
- hold the rule implementations the shared configuration resolves at configuration time; and the TypeScript configuration
- packages decide what type-aware lint sees.
+/**
+ The top-level files and folders whose change changes what every package's lint reads, defined in
+ `ci-push-checks-oxlint-inputs.data.ts`.
  */
-export const OXLINT_SHARED_READ_PATTERNS: readonly string[] = [
-  ...SHARED_INPUT_PATTERNS,
-  'package/config/oxlint/',
-  'package/config/typescript/',
-  'package/oxlint-plugin/',
-];
+export const OXLINT_SHARED_READ_PATTERNS: readonly string[] = OXLINT_SHARED_INPUT_PATTERNS;
 
 /**
  Whether one changed path changes what every package's lint reads.
