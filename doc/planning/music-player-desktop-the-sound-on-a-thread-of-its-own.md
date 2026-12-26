@@ -1078,8 +1078,10 @@ the carryover (`pending`,
 the play gate,
 the staged next song as an opaque `u64` ticket,
 and the `LateGainChange` of `truepeak-core`.
-`AudioSpec` moved too,
-from desktop `decode.rs` into the crate as `audio_spec.rs`;
+`AudioSpec` moved too:
+desktop `decode.rs` now re-exports `truepeak_core::AudioSpec`
+through the crate's `audio_spec.rs`,
+so player and crate share one format type;
 no file,
 list or song is named by it.
 Methods,
@@ -1117,6 +1119,7 @@ the format,
 the carryover,
 the play gate,
 the staged next song and the late gain state are in the crate's `ring_producer.rs`;
+the plain records are in `ring_producer_records.rs`;
 the gain and clamp of every pushed chunk,
 the carryover push and the staged return moved with them;
 `AudioSpec` is in the crate's `audio_spec.rs` and desktop `decode.rs` re-exports it.
