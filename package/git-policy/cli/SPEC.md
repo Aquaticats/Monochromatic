@@ -18286,6 +18286,9 @@ It is judged as above without the two questions about `HEAD`,
 and written also where the settings or the repository cannot be read.
 So a command killed from there on,
 a hand-over that declines and a settle that ends on another record's error leave the push queued.
+A merge that landed over carried work owes its push even where the settings name no remote to push to and hold no `origin`:
+the person's uncommitted bytes stayed in the checkout,
+and the merge that landed is still handed to the service.
 A running service that knows the repository takes it by itself,
 and otherwise a later command that finds it waiting wakes the service.
 
