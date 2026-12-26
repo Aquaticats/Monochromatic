@@ -659,26 +659,26 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`
-and started with `flatpak run dev.monochromatic.musicplayer`.
-The runtime comes from Flathub.
-A single file brings no updates:
+Installed from the player's own repository it is updated by `flatpak update`:
+
+```sh
+flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
+```
+
+A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`.
+It brings no updates:
 install the file of a newer release over it.
+Both start with `flatpak run dev.monochromatic.musicplayer`,
+and the runtime comes from Flathub.
 The installation gives the player the Music folder permission from the start,
 and the manifest lets it ask the system about drives so an eject lets go of them.
 
-**Written by Claude.**
-A remote repository is planned but **not yet available**:
-no Worker,
-bucket or workflow secret exists yet.
+Each release adds its build to the repository
+([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
 The two description files
 [`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
 [`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
-hold the placeholder signing key the release step replaces before upload;
-[the runbook](../../../doc/runbook/music-player-flatpak-repository.md)
-creates the bucket,
-Worker,
-secrets and key.
+hold a placeholder where the release step puts the public signing key before the upload.
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the unsigned repository folder `dist/flatpak/repo`

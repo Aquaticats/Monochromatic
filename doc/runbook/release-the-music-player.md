@@ -7,14 +7,18 @@ and to rotate or restore the Android signing key.
 The design and its reasons are in `doc/decision/music-player-releases.md`.
 The workflow is `.github/workflows/music-player-release.yml`.
 
-## What a person does
+## What only a person can do
 
-- Log in to GitHub with permission to push to `main` and publish releases.
-- Approve the version and changelog,
-  then merge the version bump into `main` to start the production run.
-- Supply the Android release key secrets when rotating the key,
-  or restore the key from its encrypted backup if it is lost.
-- Confirm the published downloads and their use on your own devices.
+- Sign in with `gh auth login`,
+  when `gh auth status` says that this computer is not signed in to GitHub any more.
+- Bring back the age identity file that opens the encrypted backup of the signing keys,
+  when it is missing on this computer.
+
+Everything else is commands.
+Merging a changed version into `main` starts the production run by itself,
+so the owner is told once more before that merge
+(`package/music-player/design/decisions.md`,
+D178).
 
 ## Default release path
 
@@ -83,7 +87,8 @@ One release holds one file per platform and a checksum file:
   the one release file without the version in its name;
   an unsigned single file built in the freedesktop SDK,
   with the desktop notices inside,
-  that runs on the Flathub runtime)
+  that runs on the Flathub runtime and brings no updates;
+  the repository named after this list does)
 - `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`
   (one APK per ABI,
   no universal APK;
