@@ -80,6 +80,9 @@ export async function runWindowsMachineHostScript({
       .encode(script,),
     path: scriptPath,
   },);
+  /**
+   Cleanup removing the uploaded script when the call ends.
+   */
   await using _cleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
       try {
