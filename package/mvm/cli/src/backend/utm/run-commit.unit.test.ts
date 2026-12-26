@@ -236,7 +236,7 @@ async function utmRows(): Promise<readonly Record<string, unknown>[]> {
     ),);
     if (((typeof parsed) !== 'object') || (parsed === null))
       return [];
-    const rows = (parsed as { readonly rows?: unknown; }).rows;
+    const {rows} = (parsed as { readonly rows?: unknown; });
     return Array.isArray(rows,) ? rows as readonly Record<string, unknown>[] : [];
   }
   catch (error: unknown) {

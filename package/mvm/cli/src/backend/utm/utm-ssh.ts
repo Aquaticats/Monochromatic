@@ -235,7 +235,11 @@ export async function utmGuestStreamExec({
       },),
     ],
     {
-      stdio: ['ignore', 'pipe', 'pipe',],
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
     },
   );
   if ((child.stdout === null) || (child.stderr === null))

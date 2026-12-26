@@ -172,7 +172,10 @@ else if ((pullFile !== '') && (remoteCommand.includes('cat',) || remoteCommand.i
      */
     const encoded = bytes.toString('base64',);
     for (let at = 0; at < encoded.length; at += 76) {
-      writeOut(`${encoded.slice(at, at + 76)}\n`,);
+      writeOut(`${encoded.slice(
+        at,
+        at + 76
+      )}\n`,);
     }
   }
   else

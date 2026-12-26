@@ -69,7 +69,7 @@ export const UTM_COPY_RESIZE_COMMAND = 'sudo growpart /dev/vda 1 || true; sudo r
  Bytes in one gibibyte, turning the shared default disk size into bytes for
  `truncate` and `stat`.
  */
-const BYTES_PER_GIBIBYTE = 1_024 * 1_024 * 1_024;
+const BYTES_PER_GIBIBYTE = 1_073_741_824;
 
 //endregion Constants
 

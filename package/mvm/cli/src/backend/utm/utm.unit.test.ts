@@ -27,7 +27,7 @@ import {
 
 import {
   basePrepareCommand,
-  DEFAULT_DISK_SIZE,
+  DEFAULT_LINUX_DISK_GIB,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   makeUtmMachine,
@@ -930,7 +930,12 @@ await describe({
         expect(hdiutilAt,).toBeGreaterThan(removedAt,);
         expect(script,).toContain('mkdir -p "$folder/seed"',);
         expect(script,).toContain('> "$folder/seed/user-data"',);
-        expect(script,).toMatch(/hdiutil makehybrid[^\n]*"\$folder\/seed"/,);
+        /**
+         Line that makes the seed ISO, which names the folder it is made of.
+         */
+        const [hdiutilLine,] = script.slice(hdiutilAt,)
+          .split('\n',);
+        expect(hdiutilLine,).toContain('"$folder/seed"',);
       },
     },),
     it({
@@ -976,7 +981,11 @@ await describe({
           const copiedDisk = await stat(
             join(note?.folder ?? '', 'grown.utm', 'Data', 'disk.raw',),
           );
-          expect(copiedDisk.size,).toBe(Number.parseInt(DEFAULT_DISK_SIZE,) * 1_024 * 1_024 * 1_024,);
+          /**
+           Bytes in one gibibyte.
+           */
+          const bytesPerGibibyte = 1_073_741_824;
+          expect(copiedDisk.size,).toBe(DEFAULT_LINUX_DISK_GIB * bytesPerGibibyte,);
           const baseAfter = await readFile(baseDisk,);
           expect(baseAfter.equals(baseBefore,),).toBe(true,);
           const guestCalls = (await readFile(guestLog, 'utf8',))
