@@ -105,6 +105,18 @@ const LOOK_EVERY: Duration = Duration::from_millis(1);
 /// Pause after a turn before the next one starts.
 const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(100);
 
+/// What:
+/// How long the window is left to come to rest before the click and before the close.
+/// Why:
+/// A person neither clicks nor closes in the frame in which something appears;
+/// the first frame after the click compiles Mesa's shaders on a machine whose shader cache was empty,
+/// which is not wait time a person sees.
+/// No time is counted in this pause.
+const REACTION_PAUSE: Duration = Duration::from_millis(250);
+
+/// The folder under the test's folder where Mesa keeps its compiled shaders for every turn of a run.
+const SHADER_CACHE_FOLDER: &str = "mesa-shader-cache";
+
 /// The click point on the first track row of the wide window,
 /// in pixels.
 const FIRST_ROW_CLICK_X: i32 = 700;
@@ -233,6 +245,8 @@ pub struct PlayerArms {
     /// where turn homes,
     /// logs go.
     folder: PathBuf,
+    /// The shader cache folder shared by every turn of a run.
+    shader_cache: PathBuf,
     /// The invented songs folder every turn opens.
     pub library: PathBuf,
     /// The programs that take turns,
@@ -253,12 +267,15 @@ pub fn open_player_arms(
 ) -> PlayerArms {
     let socket: PathBuf = folder.runtime().join("control");
     let library: PathBuf = make_songs(&folder.path);
+    let shader_cache: PathBuf = folder.path.join(SHADER_CACHE_FOLDER);
+    fs::create_dir_all(&shader_cache).expect("make the shared shader cache folder");
     let compositor: headless::CompositorForTimedStarts =
         headless::CompositorForTimedStarts::open(folder);
     return PlayerArms {
         compositor,
         socket,
         folder: folder.path.clone(),
+        shader_cache,
         library,
         arms,
         turns_taken: 0,
@@ -377,6 +394,9 @@ impl PlayerArms {
         let mut command: Command = self.compositor.command(&program);
         command
             .env("HOME", &home)
+            // A person's computer keeps Mesa's compiled shaders;
+            // every turn gets a fresh HOME, so one cache folder is shared by all turns and the warm-up fills it.
+            .env("MESA_SHADER_CACHE_DIR", &self.shader_cache)
             .env(COLOR_SCHEME_VARIABLE, COLOR_SCHEME)
             .current_dir(&home)
             .arg(&self.library)
@@ -401,6 +421,7 @@ impl PlayerArms {
             );
             std::thread::sleep(LOOK_EVERY);
         };
+        std::thread::sleep(REACTION_PAUSE);
         let before_click: String = fs::read_to_string(&log_path).unwrap_or_default();
         assert!(
             !before_click.contains("\"playing\":true"),
@@ -419,6 +440,7 @@ impl PlayerArms {
         );
         wait_until_playing(&log_path, &mut child, click_started);
         let until_plays: Duration = click_started.elapsed();
+        std::thread::sleep(REACTION_PAUSE);
         let close_started: Instant = Instant::now();
         let close_reply: String = ask(&self.socket, "close 0");
         assert_eq!(
