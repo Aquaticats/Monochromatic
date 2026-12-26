@@ -52,6 +52,19 @@ mod windows_entry {
     pub fn run() -> i32 {
         // `std::env::args()` reads the command words as owned UTF-8 strings.
         let arguments: Vec<String> = std::env::args().collect();
+        // Planted cost for the speed test: this loop adds processor cycles to every help answer.
+        const PLANTED_COST_ITERATIONS: u64 = 100_000_000;
+        if arguments.iter().any(|word| return word == "--help") {
+            let mut planted: u64 = 1;
+            for _ in 0..PLANTED_COST_ITERATIONS {
+                planted = std::hint::black_box(
+                    planted
+                        .wrapping_mul(6364136223846793005)
+                        .wrapping_add(1442695040888963407),
+                );
+            }
+            let _ = std::hint::black_box(planted);
+        }
         return wfwc_command_app::win::run_program(arguments.as_slice());
     }
 }
