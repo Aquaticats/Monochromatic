@@ -54,9 +54,11 @@ import {
 } from './repo-tools-setup-npm-installs.ts';
 import {
   appendToRunnerFile,
+  isExecutable,
   readJsonFile,
   requiredEnvironment,
   runStep,
+  say,
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
@@ -87,6 +89,51 @@ const PLATFORMS: ReadonlyMap<string, PlatformNames> = new Map([
  Where the tools' versions and archives are recorded, relative to the checkout the step runs in.
  */
 const LOCK_PATH = 'chromapm.lock.json';
+
+/**
+ Tools a runner may already carry a working program of, whose download would buy nothing: GitHub's Ubuntu images ship
+ PowerShell 7, and the tests of `package/async-prompt/cli` need a working `pwsh` rather than the locked version.
+ */
+const TOOLS_A_RUNNER_ALREADY_HAS: ReadonlySet<string> = new Set(['pwsh',],);
+
+/**
+ Whether a program of this name is executable in one folder of `PATH`.
+
+ @param name - Program name to find
+
+ @returns Whether `PATH` holds an executable of that name
+
+ @example
+ ```ts
+ const present = await programAlreadyOnPath('pwsh',);
+ ```
+ */
+async function programAlreadyOnPath(name: string,): Promise<boolean> {
+  /**
+   The raw `PATH` value this process has, empty when it has none.
+   */
+  const pathValue = process.env
+    .PATH
+    ?? '';
+  /**
+   The folders `PATH` lists, in search order.
+   */
+  const folders = pathValue
+    .split(':',)
+    .filter(function nonEmpty(folder: string,): boolean {
+      return folder !== '';
+    },);
+  /**
+   Which of those folders hold an executable of that name.
+   */
+  const found = await Promise.all(folders.map(function check(folder: string,): Promise<boolean> {
+    return isExecutable(join(
+      folder,
+      name,
+    ),);
+  },),);
+  return found.includes(true,);
+}
 
 //endregion What each runner platform downloads
 
@@ -152,6 +199,20 @@ async function installOneTool(
     readonly lockCache: Map<string, unknown>;
   },
 ): Promise<string> {
+  if (!KNOWN_TOOLS.has(tool,)) {
+    sayOnStandardError(
+      `::error::repo-tools-setup: unknown tool '${tool}'. The tools input takes names separated by blanks, from: ${[...KNOWN_TOOLS,].join(', ',)}.`,
+    );
+    throw new StepExitError(1,);
+  }
+  /**
+   The program this tool installs, which is the name searched for on `PATH` when the runner may already have it.
+   */
+  const program = programOf(tool,);
+  if (TOOLS_A_RUNNER_ALREADY_HAS.has(tool,) && (await programAlreadyOnPath(program,))) {
+    say(`repo-tools-setup: ${program} is already on PATH, so it is not downloaded`,);
+    return binDirectory;
+  }
   /**
    Empty folder this tool installs into, under the runner's own temporary folder.
    */
@@ -159,12 +220,6 @@ async function installOneTool(
     requiredEnvironment('RUNNER_TEMP',),
     'tool-',
   ),);
-  if (!KNOWN_TOOLS.has(tool,)) {
-    sayOnStandardError(
-      `::error::repo-tools-setup: unknown tool '${tool}'. The tools input takes names separated by blanks, from: ${[...KNOWN_TOOLS,].join(', ',)}.`,
-    );
-    throw new StepExitError(1,);
-  }
   /**
    Where this tool stands in the workspace, when its own install holds it rather than the lock.
    */
@@ -243,6 +298,8 @@ async function installOneTool(
       : {}),
     // age's archive holds `age-keygen` beside `age`, and a job that encrypts needs both.
     ...(tool === 'age' ? { extractWholeFolder: true, } : {}),
+    // PowerShell's archive is flat at its root, with `pwsh` beside the DLLs and modules it loads.
+    ...(tool === 'pwsh' ? { extractWholeFolder: true, } : {}),
   },);
   return binDirectory;
 }

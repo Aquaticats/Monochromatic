@@ -8,6 +8,7 @@
 import {
   listedFoldersOf,
   longestFirstShardFoldersOf,
+  namespaceMachineMatrix,
   shardCountOfWork,
   shardMatrixOf,
   type PackageShard,
@@ -17,6 +18,7 @@ import {
   CRATE_TEST_MILLISECONDS,
   DEFAULT_CRATE_TEST_MILLISECONDS,
 } from './ci-push-checks-rust-tests-times.data.ts';
+import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The measured shard sizing
 
@@ -29,6 +31,14 @@ export const RUST_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
  The time one shard spends before its first crate starts.
  */
 export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
+
+/**
+ How many times faster one Namespace machine finishes the tests than GitHub's machines beside each other do. It is one, so
+ the check stays on GitHub, as long as a leg tests one crate after another: all crates took 39 minutes on one machine of
+ 16 processors on 2026-12-26 with nothing built before (run 51965926356), and the longest of GitHub's ten legs took 31
+ that night (run 51937708363).
+ */
+export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 1;
 
 //endregion The measured shard sizing
 
@@ -55,6 +65,8 @@ export function crateTestMillisecondsOf(folder: string,): number {
 
  @param packages - the plan's crate list, or empty when nothing is selected
 
+ @param runnerName - the name of the runner the plan runs on, or empty for a GitHub machine
+
  @returns one JSON line holding the matrix's legs as an array
 
  @example
@@ -62,7 +74,13 @@ export function crateTestMillisecondsOf(folder: string,): number {
  rustTestsShardMatrixOf({ packages: '' }); // '[{"shard":1,"shards":1}]'
  ```
  */
-export function rustTestsShardMatrixOf({ packages, }: { readonly packages: string; },): string {
+export function rustTestsShardMatrixOf({
+  packages,
+  runnerName = '',
+}: {
+  readonly packages: string;
+  readonly runnerName?: string;
+},): string {
   /**
    The selected folders, each once.
    */
@@ -79,6 +97,11 @@ export function rustTestsShardMatrixOf({ packages, }: { readonly packages: strin
     },
     0,
   );
+  if (takesNamespaceMachine({
+    estimatedMilliseconds: estimated,
+    timesFaster: RUST_TESTS_TIMES_FASTER_ON_NAMESPACE,
+    runnerName,
+  },)) return namespaceMachineMatrix();
   // More shards than crates would leave a shard with nothing to test, which the step refuses.
   return shardMatrixOf({
     shards: Math.min(

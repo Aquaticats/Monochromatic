@@ -474,6 +474,7 @@ export async function decideRun({
     baseCommit: kind === 'request' ? compared.commit : '',
     dayStart: kind === 'schedule' ? compared.commit : '',
     checks: CHECK_CATALOGUE,
+    runnerName: environmentOf('RUNNER_NAME',),
     graph,
     cargoFolders: cargoFoldersOf(manifests,),
     recordOf: recordOfCheck,

@@ -166,6 +166,8 @@ function toStandardOutput(text: string,): void {
 
  @param environment - variables it is given beside this process's own
 
+ @param write - where the output goes, defaulting to standard output
+
  @returns its status and output, with why in the output when it could not be started
 
  @example
@@ -180,6 +182,7 @@ export async function runStreamed({
   limitMilliseconds = PART_LIMIT_MILLISECONDS,
   heldOutputMilliseconds = HELD_OUTPUT_MILLISECONDS,
   environment = {},
+  write,
 }: {
   readonly file: string;
   readonly args: readonly string[];
@@ -187,7 +190,12 @@ export async function runStreamed({
   readonly limitMilliseconds?: number;
   readonly heldOutputMilliseconds?: number;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
+  /**
+   Where the program's output goes: the given writer, or the step's standard output.
+   */
+  const writeOutput = write ?? toStandardOutput;
   /**
    The process, leading a group of its own so that what it starts can be stopped with it.
    */
@@ -221,7 +229,7 @@ export async function runStreamed({
      */
     const print = boundedLinesWriter({
       limit: LOG_LINE_LIMIT,
-      write: toStandardOutput,
+      write: writeOutput,
     },);
     stream.setEncoding('utf8',)
       .on(
@@ -247,8 +255,7 @@ export async function runStreamed({
         String(heldOutputMilliseconds / MILLISECONDS_PER_SECOND,)
       } s; that process is left running\n`;
       pieces.push(why,);
-      process.stdout
-        .write(why,);
+      writeOutput(why,);
     },
   },);
   try {
@@ -274,8 +281,7 @@ export async function runStreamed({
      Why the program did not run.
      */
     const why = `Error: ${file} could not be started: ${String(error,)}\n`;
-    process.stdout
-      .write(why,);
+    writeOutput(why,);
     return {
       status: NOT_STARTED_STATUS,
       output: `${pieces.join('',)}${why}`,

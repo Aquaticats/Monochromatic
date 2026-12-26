@@ -35,10 +35,18 @@ What runs there:
   The plan keeps its checkout on a cache volume and takes 8 to 10 seconds with it,
   85 without
   (run 51948310189).
+- Clippy and the closure rule over the Rust crates,
+  whenever the selected crates would hold GitHub's machines at least twelve minutes longer.
+  Each takes one machine of 16 processors,
+  which keeps what the last run built.
+  A smaller selection stays on GitHub,
+  because twelve minutes is what the owner named and the month's minutes are limited.
 - The Mac file of every release of the music player
   ([the player's decision](music-player-releases.md)).
 
-The other long jobs of the push checks follow,
+The other long jobs of the push checks,
+the Android app and the Git wrapper's among them,
+follow,
 as [the register of CI defects](../handover/ci-defects-and-the-work-that-fixes-them.md) says.
 
 What stays on GitHub's machines:
