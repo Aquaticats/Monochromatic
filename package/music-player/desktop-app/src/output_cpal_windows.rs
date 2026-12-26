@@ -47,6 +47,7 @@ use windows::Win32::Media::Audio::{
     ERole,
     IMMDevice,
     IMMDeviceEnumerator,
+    IMMNotificationClient,
     IMMNotificationClient_Impl,
     MMDeviceEnumerator,
     eConsole,
