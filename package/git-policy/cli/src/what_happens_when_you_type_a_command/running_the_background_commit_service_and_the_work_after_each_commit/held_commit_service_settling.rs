@@ -239,6 +239,7 @@ impl HeldService {
         };
         let mut woke: Vec<PathBuf> = Vec::new();
         let mut present: HashSet<(PathBuf, u64)> = HashSet::new();
+        let mut live_scans: HashMap<PathBuf, Option<HolderIdentity>> = HashMap::new();
         for held in &records {
             let key: (PathBuf, u64) = (held.git_dir.clone(), held.seq);
             present.insert(key.clone());
@@ -272,7 +273,10 @@ impl HeldService {
                 });
                 let known: Option<HolderIdentity> = match holder {
                     Some(found) => Some(found),
-                    None if seen.is_none() || !same_locks => live_git_holder(held),
+                    None if seen.is_none() || !same_locks => live_scans
+                        .entry(held.index.clone())
+                        .or_insert_with(|| return live_git_holder(held))
+                        .clone(),
                     None => None,
                 };
                 self.waiting_seen.insert(
@@ -315,7 +319,10 @@ impl HeldService {
                 Settled::WaitsForLocks(_) => {
                     let now: WaitingState = waiting_state_now(context, held);
                     let live_holder: Option<HolderIdentity> = if now.pid_holder.is_none() {
-                        live_git_holder(held)
+                        live_scans
+                            .entry(held.index.clone())
+                            .or_insert_with(|| return live_git_holder(held))
+                            .clone()
                     } else {
                         None
                     };
@@ -411,6 +418,11 @@ mod reference_lock_look_tests;
 #[cfg(test)]
 #[path = "held_commit_service_long_wait_tests.rs"]
 mod long_wait_tests;
+
+/// Controls for several records sharing a live-Git scan stay out of the release executable.
+#[cfg(test)]
+#[path = "held_commit_service_many_records_tests.rs"]
+mod many_records_tests;
 
 /// Controls for two settlements of one record at once stay out of the release executable.
 #[cfg(test)]

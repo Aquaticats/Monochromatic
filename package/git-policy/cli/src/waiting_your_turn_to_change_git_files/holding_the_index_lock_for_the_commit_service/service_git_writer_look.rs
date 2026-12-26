@@ -362,6 +362,7 @@ pub(crate) fn live_git_writer_in_repository(
     index: &Path,
     lock_ctime_ms: i64,
 ) -> Option<i64> {
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::note("live-git-writer-scan");
     let git_dir: PathBuf = canonical_or_self(index.parent().unwrap_or(Path::new(".")));
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return None;
