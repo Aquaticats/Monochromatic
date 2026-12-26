@@ -17,7 +17,7 @@
 use super::super::*;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::owe_the_push_if_the_branch_holds_the_merge_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_a_branch_that_moved::a_branch_that_moved_awaiting;
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::checking_whether_a_merge_landed_in_the_branch::{
     the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting,
     the_merge_is_in_the_branch_awaiting,
 };

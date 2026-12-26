@@ -12,6 +12,8 @@
 //!   the steps shared by the recovery of an interrupted merge and the settling of a moved branch.
 //! - `merge_isolation_recovery_reads.rs`:
 //!   what the recovery of a merge reads to decide whose checkout this is and whether it began.
+//! - `checking_whether_a_merge_landed_in_the_branch.rs`:
+//!   whether a merge whose commit and carried work a record names is already in the branch.
 //! - `merge_isolation_handing_over_finished_merges.rs`:
 //!   the push record a merge's branch owes before the merge's record goes,
 //!   and the hand-over of every merge a recovery put on its branch.
@@ -53,6 +55,9 @@
 //!   what a later command does with a merge parked because it conflicted:
 //!   drop it when its branch is gone or already contained,
 //!   and land it once the branch merges cleanly.
+//! - `stopped_merge_git_runs.rs`:
+//!   real Git run for a stopped merge beside staged files,
+//!   and the listings read from it.
 //! - `merge_isolation_recovery_a_branch_that_moved.rs`:
 //!   what a recovery does when the branch is not at the commit the merge was computed on.
 //! - `merge_isolation_recovery.rs`:
@@ -73,9 +78,6 @@
 //! - `merge_isolation_recovery_before_the_merge.rs`:
 //!   the merges a dead process left,
 //!   finished or discarded before this merge reads the checkout.
-//! - `stopped_merge_git_runs.rs`:
-//!   real Git run for a stopped merge beside staged files,
-//!   and the listings read from it.
 //! - `stopped_merge_put_in_place.rs`:
 //!   the private Git directory of such a merge and the steps that put it into the worktree.
 //! - `stopped_merge_left_by_a_dead_process.rs`:
@@ -159,6 +161,9 @@ pub mod merge_isolation_recovery_parked_conflict;
 
 /// What the recovery of a merge reads to decide whose checkout this is and whether it began.
 pub mod merge_isolation_recovery_reads;
+
+/// Whether a merge whose commit and carried work a record names is already in the branch.
+pub mod checking_whether_a_merge_landed_in_the_branch;
 
 /// The records and side refs a settled merge leaves behind,
 /// and the refusal that carries whether it began.

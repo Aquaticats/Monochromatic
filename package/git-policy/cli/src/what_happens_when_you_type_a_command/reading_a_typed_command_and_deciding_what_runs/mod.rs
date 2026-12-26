@@ -152,6 +152,8 @@
 //!   the commit service units of worktrees that no longer exist,
 //!   and the batches an earlier release left open for this worktree.
 //!
+//! - `waiting_for_a_held_commit_to_land_before_a_saved_merge.rs`:
+//!   waiting for another program to land a held commit whose lock is gone before a saved merge is made or installed.
 //! - `first_step_of_a_command.rs`:
 //!   the startup step of a wrapped,
 //!   read-only or direct command:
@@ -474,6 +476,9 @@ pub mod lfs_install_arguments;
 /// One `git lfs install` read from the words after its `install` word,
 /// which the rewrite and its notice read once.
 mod lfs_install_request;
+
+/// Waiting for a held commit whose lock is gone to land before a saved merge is made or installed.
+pub mod waiting_for_a_held_commit_to_land_before_a_saved_merge;
 
 /// The startup step of a command:
 /// isolated merges whose process died,

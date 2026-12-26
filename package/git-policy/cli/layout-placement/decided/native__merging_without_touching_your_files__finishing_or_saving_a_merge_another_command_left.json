@@ -52,5 +52,11 @@
     "folder": "finishing_or_saving_a_merge_another_command_left",
     "file": "merge_isolation_handing_over_finished_merges",
     "why": "It hands the branch of a merge that another command finished to the automatic push, beside the recovery that finishes such merges."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/checking_whether_a_merge_landed_in_the_branch.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "checking_whether_a_merge_landed_in_the_branch",
+    "why": "It checks whether a merge whose commit and carried work a record names is already in the branch, split out of the recovery reads by role."
   }
 }

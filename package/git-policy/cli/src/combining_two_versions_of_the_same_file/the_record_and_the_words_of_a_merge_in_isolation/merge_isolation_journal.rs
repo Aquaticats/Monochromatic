@@ -33,7 +33,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::{
         },
         why_a_file_step_failed::{
             RecoveryError,
-            io_failure,
         },
     },
     text_time_and_records_written_like_javascript::compact_json_records::{

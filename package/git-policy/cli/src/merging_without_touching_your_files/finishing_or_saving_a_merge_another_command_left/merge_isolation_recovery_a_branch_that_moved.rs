@@ -38,7 +38,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// Where recovery runs Git.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether the merge's commit is behind the head the branch moved to.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::checking_whether_a_merge_landed_in_the_branch::{
     the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting,
     the_merge_is_in_the_branch_awaiting,
 };

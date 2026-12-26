@@ -25,8 +25,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
     resolve_commit_awaiting,
     symbolic_ref_awaiting,
-    the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting,
 };
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::checking_whether_a_merge_landed_in_the_branch::the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::partly_installed;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     Installed,
