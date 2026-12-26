@@ -424,7 +424,6 @@ export async function hashBaseOnHost({
    */
   const hashed = await runPowerShell({
     alias,
-    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
     script: hashBaseScript({ file, },),
   },);
   if (hashed.status !== 0) {

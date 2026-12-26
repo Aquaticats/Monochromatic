@@ -19,7 +19,6 @@ import { pressWindowsBootKeyScript, } from './windows-base-wait-script.ts';
 import { HYPERV_WINDOWS_INSTALL_MACHINE_NAME, } from './windows-base-facts.ts';
 import {
   DIRECT_LOOK_MILLISECONDS,
-  keepStallPicture,
   parseWindowsDirectLook,
   parseWindowsStallLines,
   WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS,
@@ -115,10 +114,6 @@ export async function watchWindowsInstall({
     path: waitScriptPath,
   },);
   /**
-   Moment the stall was reported last, so one stall is named once.
-   */
-  let stallReported = false;
-  /**
    Computer name PowerShell Direct answered with.
    */
   const readyName = (await (async function waitForAnswer(): Promise<string> {
@@ -154,28 +149,6 @@ export async function watchWindowsInstall({
         onLine(`could not empty the discs or change the boot order on host ${alias}: the install disk passed ${String(WINDOWS_DISC_RELEASE_BYTES,)} bytes`,);
       if (look.stdout.includes('RESTARTED ',))
         onLine(`restarted the install machine on host ${alias} from its disk after emptying the discs`,);
-      if ((lines.stallSeconds !== undefined) && (!stallReported)) {
-        stallReported = true;
-        /**
-         Kept copy of the stall picture, empty when it could not be brought over.
-         */
-        let keptPicture = '';
-        if (lines.picturePath !== undefined) {
-          try {
-            keptPicture = await keepStallPicture({
-              alias,
-              hostPath: lines.picturePath,
-              moment: Date.now(),
-            },);
-          }
-          catch (error: unknown) {
-            keptPicture = `could not be brought over: ${caughtValueText(error,)}`;
-          }
-        }
-        onLine(`waiting on host ${alias}: the install disk (${String(lines.stallDiskBytes ?? -1,)} bytes) has not grown and PowerShell Direct has not answered for ${String(lines.stallSeconds,)} s`
-          + (keptPicture === '' ? '' : `; thumbnail of the machine saved at ${keptPicture}`)
-          + (lines.pictureFailed === undefined ? '' : `; thumbnail failed: ${lines.pictureFailed}`),);
-      }
       if (parsed.kind === 'gone')
         throw new Error(`the Windows base install machine ${machineId} on host ${alias} vanished before PowerShell Direct answered`,);
       if (parsed.kind === 'ready')
