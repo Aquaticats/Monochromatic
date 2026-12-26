@@ -81,6 +81,7 @@ export async function watchWindowsInstall({
   onLine,
   password,
   startedAt,
+  waitScriptPath,
 }: {
   readonly alias: string;
   readonly diskPath: string;
@@ -90,20 +91,13 @@ export async function watchWindowsInstall({
   readonly onLine: (line: string,) => void;
   readonly password: string;
   readonly startedAt: number;
+  readonly waitScriptPath: string;
 },): Promise<string> {
   /**
    Path of the stall picture on the host.
    */
   const stallPicturePath = hostPath({
     parts: [`mvm-windows-stall-${String(now,)}.png`,],
-    root: folder,
-  },);
-  /**
-   Path of the wait script on the host, run as a file because its encoded
-   text is longer than the Windows command line accepts.
-   */
-  const waitScriptPath = hostPath({
-    parts: [`mvm-windows-wait-${String(now,)}.ps1`,],
     root: folder,
   },);
   await (await import('./create-local-files.ts',)).writeHostBinary({

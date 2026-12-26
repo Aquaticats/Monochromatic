@@ -270,6 +270,10 @@ export async function makeWindowsBase({
   /**
    Computer name PowerShell Direct answered with.
    */
+  const waitScriptPath = hostPath({
+    parts: [`mvm-windows-wait-${String(now,)}.ps1`,],
+    root: folder,
+  },);
   const readyName = await watchWindowsInstall({
     alias,
     diskPath,
@@ -279,6 +283,7 @@ export async function makeWindowsBase({
     onLine,
     password,
     startedAt,
+    waitScriptPath,
   },);
   /**
    What the guest shutdown answered.
