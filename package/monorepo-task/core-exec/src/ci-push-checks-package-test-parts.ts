@@ -22,8 +22,8 @@ import {
 /**
  The sum of file run seconds one part of a package's unit test files aims for: 16 minutes, which are four on the clock of
  GitHub's four-processor runners. Measured on 2026-12-25 in run 51901013856, the 213 files of `package/mvm/cli` took
- about 1,860 processor seconds and the slowest of them 93 s, so that package runs in two parts of about 232 s. The 226
- files of `package/monorepo-task/core-exec` took 596 s and stay whole, because every part builds what the package needs
+ about 1,860 processor seconds and the slowest of them 93 s, so that package runs in parts of at most four minutes. The
+ 226 files of `package/monorepo-task/core-exec` took 596 s and stay whole, because every part builds what the package needs
  once more, which took that package as long as its tests.
  */
 export const PACKAGE_PART_TARGET_MILLISECONDS: number = 960_000;
