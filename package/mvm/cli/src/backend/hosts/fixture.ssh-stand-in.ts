@@ -1741,7 +1741,7 @@ async function runPowerShellScript({
      Whether the legacy read catches a failure and rethrows only while the file stands.
      */
     const legacyCatchesGone = script.includes(
-      `catch { if (Test-Path -LiteralPath ${powerShellQuote(legacy,)} -PathType Leaf) { throw } }`,
+      `catch { if (Test-Path -LiteralPath '${legacy}' -PathType Leaf) { throw } }`,
     );
     try {
       /**
