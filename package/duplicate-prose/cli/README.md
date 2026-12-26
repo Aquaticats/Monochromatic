@@ -9,7 +9,7 @@ and scores their nearest pairs with Voyage's rerankers:
 - `duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line.
 - `duplicate-prose embed` leaves a Voyage vector for each passage in one SQLite file.
 - `duplicate-prose score` scores the five nearest neighbours of each passage with `rerank-3-lite`
-  and scores pairs from 0.55 up again with `rerank-2.5` and the plan's instruction.
+  and scores pairs from 0.65 up again with `rerank-2.5` and the plan's instruction.
 
 Reports,
 groups and dismissals are not built yet.
@@ -223,10 +223,13 @@ Every other pair is sent to `rerank-3-lite` in both directions and averaged:
 - Endpoint:
   `https://api.voyageai.com/v1/rerank`.
 - One passage is `query` and the passages compared with it are `documents`.
-- `truncation` is `false`.
+- `truncation` is `false`,
+  except for a passage longer than the 8000 tokens Voyage's rerankers read of a query:
+  that one is asked with `true`,
+  and its first part decides.
 - Each passed direction is a stored score under `rerank-3-lite` and the empty instruction.
 
-A pair whose average is 0.55 or more
+A pair whose average is 0.65 or more
 (`SECOND_MODEL_THRESHOLD`,
 from the plan)
 is scored again by `rerank-2.5` in both directions and averaged,
@@ -275,7 +278,8 @@ and a refusal as too large is sent again in two halves;
 a single refused text stops with an error.
 
 Voyage's limits for one rerank request are 1000 documents and 600000 tokens,
-counted as query tokens times documents plus the tokens of all documents
+counted as query tokens times documents plus the tokens of all documents,
+and 8000 tokens for the query
 (`https://docs.voyageai.com/docs/reranker`,
 read on 2026-12-26).
 Rerank requests are split under both limits,
@@ -353,7 +357,7 @@ The scoring tests cover:
 - a changed text is asked again;
 - the same file and a configured never-compared pair are left out;
 - equal texts cost no request and leave score 1 for both models;
-- only pairs from 0.55 up reach `rerank-2.5`,
+- only pairs from 0.65 up reach `rerank-2.5`,
   with the instruction in front of the query;
 - the process ended in the middle keeps its committed answers and resumes the rest;
 - scores returned in another order are stored by document index;

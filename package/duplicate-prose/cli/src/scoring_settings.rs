@@ -14,7 +14,7 @@
 //! // scoringSettings.ts
 //! export const NEAREST_NEIGHBOURS_PER_PASSAGE = 5;
 //! export const DEFAULT_SEARCH_THREADS = 4;
-//! export const SECOND_MODEL_THRESHOLD = 0.55;
+//! export const SECOND_MODEL_THRESHOLD = 0.65;
 //! ```
 
 /// Import `Duration` for the commit batch wait.
@@ -56,13 +56,20 @@ pub const DEFAULT_SEARCH_THREADS: usize = 4;
 /// What:
 ///     The first model's average from which a pair is scored again by the second model.
 /// Why:
-///     The accepted plan's "Proposed first version" step 4 scores what is left from 0.55 up again with `rerank-2.5` and the instruction.
+///     The owner chose 0.65 on 2026-12-26,
+///     after the first run over this repository:
+///     42 percent of the pairs passed the first value,
+///     0.55,
+///     and the second model costs more than the first.
+///     Every judged pair that the report shows passes 0.65
+///     (`doc/planning/finding-prose-that-says-the-same-thing-twice.md`,
+///     "Which pairs the second model reads").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SECOND_MODEL_THRESHOLD = 0.55;
+/// const SECOND_MODEL_THRESHOLD = 0.65;
 /// ```
-pub const SECOND_MODEL_THRESHOLD: f64 = 0.55;
+pub const SECOND_MODEL_THRESHOLD: f64 = 0.65;
 
 /// What:
 ///     The score of two passages with the same text in different files.
