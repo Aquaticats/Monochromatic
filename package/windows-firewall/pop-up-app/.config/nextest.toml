@@ -1,0 +1,9 @@
+# cargo-nextest reads this file from the package folder,
+# because the package is its own workspace root.
+
+# The speed test prints what it saw and every counted turn's processor cycles, so a reader of the log can set its
+# bound again (doc/troubleshooting/nextest-hides-a-passing-tests-output.md).
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'binary(how_fast_the_popup_shows_its_question)'
+success-output = 'immediate'

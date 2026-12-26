@@ -305,6 +305,36 @@ await describe({
           },
         },),
         it({
+          name: 'leaves a package manifest whose only change is version out of the shared inputs and out of its own package',
+          fn: async () => {
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: [
+                'package/config/oxlint/package.json',
+                'package/example/core/package.json',
+                'package/example/core/src/wait.ts',
+              ], },),
+              graph: GRAPH,
+              redPackages: [],
+              versionOnlyManifestPaths: new Set([
+                'package/config/oxlint/package.json',
+                'package/example/core/package.json',
+              ],),
+            },),).toStrictEqual({
+              all: false,
+              packages: ['package/app/core', 'package/consumer/core', 'package/example/core',],
+            },);
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: ['package.json',], },),
+              graph: GRAPH,
+              redPackages: [],
+              versionOnlyManifestPaths: new Set(['package.json',],),
+            },),).toStrictEqual({
+              all: false,
+              packages: [],
+            },);
+          },
+        },),
+        it({
           name: 'selects every package when the configuration, rules or a shared lint input changes, or the range is the whole tree',
           fn: async () => {
             for (const path of ['oxlint.config.ts', 'package/config/oxlint/src/index.ts', 'package/oxlint-plugin/tsdoc/src/index.ts', 'package/monorepo-task/core-exec/src/oxlint-wrapper.ts', 'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',]) {
@@ -358,6 +388,77 @@ await describe({
             expect(decision.start,).toBe(RECORDED,);
             expect(decision.packages,).toBe('package/app/core package/consumer/core package/example/core package/red/core',);
             expect(decision.record,).toBe('on-success',);
+          },
+        },),
+        it({
+          name: 'reads changed package manifests by their content and leaves a version-only manifest out of the range',
+          fn: async () => {
+            const texts: Readonly<Record<string, string>> = {
+              [`${RECORDED}:package/config/oxlint/package.json`]: '{"name":"@monochromatic-dev/config-oxlint","version":"1.0.0"}',
+              [`${HEAD}:package/config/oxlint/package.json`]: '{"name":"@monochromatic-dev/config-oxlint","version":"1.0.1"}',
+              [`${RECORDED}:package/example/core/package.json`]: '{"name":"@example/core","version":"1.0.0","description":"before"}',
+              [`${HEAD}:package/example/core/package.json`]: '{"name":"@example/core","version":"1.0.1","description":"after"}',
+            };
+            const decision = await decideOxlintCheck({
+              record: {
+                kind: 'found',
+                commit: RECORDED,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: rangeOf({ paths: [], },),
+              changedPathsFrom: async function changed() {
+                return rangeOf({ paths: [
+                  'package/config/oxlint/package.json',
+                  'package/example/core/package.json',
+                ], },);
+              },
+              graph: GRAPH,
+              headCommit: HEAD,
+              textAt: async function read({ commit, path, },) {
+                const text = texts[`${commit}:${path}`];
+                if (text === undefined) throw new Error(`unexpected read of ${commit}:${path}`,);
+                return text;
+              },
+            },);
+            expect(decision.run,).toBe(true,);
+            expect(decision.packages,).toBe('package/app/core package/consumer/core package/example/core',);
+            const onlyVersion = await decideOxlintCheck({
+              record: {
+                kind: 'found',
+                commit: RECORDED,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: rangeOf({ paths: [], },),
+              changedPathsFrom: async function changed() {
+                return rangeOf({ paths: ['package/config/oxlint/package.json',], },);
+              },
+              graph: GRAPH,
+              headCommit: HEAD,
+              textAt: async function read({ commit, path, },) {
+                const text = texts[`${commit}:${path}`];
+                if (text === undefined) throw new Error(`unexpected read of ${commit}:${path}`,);
+                return text;
+              },
+            },);
+            expect(onlyVersion.run,).toBe(false,);
+            expect(onlyVersion.packages,).toBe('',);
+            const notRead = await decideOxlintCheck({
+              record: {
+                kind: 'found',
+                commit: RECORDED,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: rangeOf({ paths: [], },),
+              changedPathsFrom: async function changed() {
+                return rangeOf({ paths: ['package/config/oxlint/package.json',], },);
+              },
+              graph: GRAPH,
+            },);
+            expect(notRead.run,).toBe(true,);
+            expect(notRead.packages,).toBe(OXLINT_ALL_PACKAGES,);
           },
         },),
         it({

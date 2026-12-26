@@ -125,7 +125,7 @@ async function connectionCommand({
    */
   const way = ((await gcloudSocketFolder()) === NO_SOCKET_FOLDER)
     ? NO_DIRECT_WAY
-    : directWay({
+    : await directWay({
       name,
       target,
     },);

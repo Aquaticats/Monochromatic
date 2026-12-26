@@ -32,7 +32,7 @@ use serde::Deserialize;
 ///  identity,
 ///  shape,
 ///  the full true peak,
-///  and the per-second Catmull-Rom bin peaks (all linear amplitudes from the shared meter).
+///  and the per-second true-peak bin peaks (all linear amplitudes from the shared meter).
 #[derive(Clone, Debug, Deserialize)]
 pub struct Track {
     /// Absolute path,
@@ -102,29 +102,59 @@ fn validate_track(track: &Track) -> Result<()> {
 ///  but the file is too large to read as one string.
 pub fn load_tracks(path: &Path) -> Result<Vec<Track>> {
     // Open the corpus file; a missing file is a hard error the caller surfaces.
-    let file = File::open(path)
-        .with_context(|| return format!("open corpus {}", path.display()))?;
+    // What:     `.context(format!(...))?` attaches the open-error text without a
+    //           closure and propagates failure with `?`.
+    // Why:      The closure rule reports `with_context` closures; a built string
+    //           keeps the same message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = openCorpus(path, `open corpus ${path}`);
+    // ```
+    let file = File::open(path).context(format!("open corpus {}", path.display()))?;
     let reader = BufReader::new(file);
     // Parse each non-empty line into a Track, collecting failures into the error channel.
     let mut tracks = Vec::new();
     for (index, line) in reader.lines().enumerate() {
         let line_number = index + 1;
-        let text = line.with_context(|| {
-            return format!("read corpus {} line {line_number}", path.display());
-        })?;
+        // What:     `.context(format!(...))?` adds the read-error line number and
+        //           propagates a read failure without a closure.
+        // Why:      Same message as the removed closure form.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const text = readLine(line, `read corpus ${path} line ${lineNumber}`);
+        // ```
+        let text = line.context(format!("read corpus {} line {line_number}", path.display()))?;
         if text.trim().is_empty() {
             continue;
         }
-        let track: Track = serde_json::from_str(&text).with_context(|| {
-            return format!("parse corpus {} line {line_number}", path.display());
-        })?;
-        validate_track(&track).with_context(|| {
-            return format!(
-                "invalid track {} in corpus {} line {line_number}",
-                track.path,
-                path.display()
-            );
-        })?;
+        // What:     `serde_json::from_str::<Track>(&text)` parses one line; `&text`
+        //           borrows the queued text without moving it; `.context` and `?`
+        //           attach the parse-error location and propagate failure.
+        // Why:      One malformed line must name its corpus and line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const track = JSON.parse(text) as Track;
+        // ```
+        let track: Track = serde_json::from_str(&text).context(format!(
+            "parse corpus {} line {line_number}",
+            path.display()
+        ))?;
+        // What:     `validate_track(&track)` borrows the track; `.context` and `?`
+        //           attach the invalid-track location and propagate failure.
+        // Why:      A bad track must name its path and corpus line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // validateTrack(track, `invalid track ${track.path} in corpus ${path} line ${lineNumber}`);
+        // ```
+        validate_track(&track).context(format!(
+            "invalid track {} in corpus {} line {line_number}",
+            track.path,
+            path.display()
+        ))?;
         tracks.push(track);
     }
     return Ok(tracks);

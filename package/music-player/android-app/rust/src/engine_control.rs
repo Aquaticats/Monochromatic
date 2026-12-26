@@ -327,6 +327,16 @@ pub(crate) struct Control {
     /// Whether the failure last counted followed a play,
     /// a seek or a load.
     pub(crate) output_failure_asked: AtomicBool,
+    /// What:
+    ///     `callback_asks: AtomicU64` counts the buffers the open output asked the
+    ///     realtime callback to fill.
+    /// Why:
+    ///     A stream the system silently stops calling is told apart from a live one
+    ///     by whether this counter still moves while a track plays.
+    ///     The callback adds one with `Relaxed`;
+    ///     no lock,
+    ///     no clock and no allocation.
+    pub(crate) callback_asks: AtomicU64,
 }
 
 /// What:
@@ -494,6 +504,7 @@ impl Control {
             output_refused: AtomicBool::new(false),
             output_failures: AtomicU64::new(0),
             output_failure_asked: AtomicBool::new(false),
+            callback_asks: AtomicU64::new(0),
         };
     }
 

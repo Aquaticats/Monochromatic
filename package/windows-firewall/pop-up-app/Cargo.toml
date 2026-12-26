@@ -13,6 +13,11 @@ homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/window
 name = "wfwc-popup"
 path = "src/main.rs"
 
+# The empty Slint window the pop-up's speed test times the pop-up against; it is not installed.
+[[bin]]
+name = "wfwc-popup-empty-window"
+path = "src/bin/empty_window.rs"
+
 [dependencies]
 # The one place that writes every word a person reads, including the window's labels and sentences.
 monochromatic-windows-firewall-rule-core = { path = "../rule-core-rust", version = "=0.1.0" }
@@ -21,7 +26,11 @@ serde_json = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 slint = { workspace = true, default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2", "unstable-winit-030"] }
-windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+# Takes turns of the pop-up's start and the empty window's, and judges the processor-cycle ratio (tests/how_fast_the_popup_asks_its_question.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
 slint-build = { workspace = true }

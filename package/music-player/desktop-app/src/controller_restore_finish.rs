@@ -1,4 +1,5 @@
-//! Controller restore methods for page updates and walk completion.
+//! Controller restore methods for page updates and walk completion;
+//! applying selection and loading on a full queue lives in `controller_restore_finish_full_queue.rs`.
 
 /// Imports the owned path type used by the finish methods.
 use std::path::PathBuf;
@@ -46,6 +47,10 @@ use super::RestoreEvent;
 /// import { PreparedList } from './prepared_track_list';
 /// ```
 use crate::prepared_track_list::PreparedList;
+
+/// Applying selection and loading on a full queue.
+#[path = "controller_restore_finish_full_queue.rs"]
+mod full_queue;
 
 /// State kept after the walk finished while the first-album notice waits for the late keystore answer.
 /// What:
@@ -426,42 +431,4 @@ impl Controller {
         }
     }
 
-    /// Applies selection and loading on a full queue.
-    /// It handles gain lookup and pause and saved position.
-    fn finish_restore_from_full_queue(
-        &mut self,
-        position: f64,
-        effective_selected: Option<PathBuf>,
-    ) {
-        let saved_position: Option<usize> = match effective_selected.as_ref() {
-            Some(selected) => self.queue.position_of_path(selected),
-            None => None,
-        };
-        match saved_position {
-            Some(index) => {
-                self.queue.play_index(index);
-            }
-            None => {
-                self.queue.clear_selection();
-            }
-        }
-        self.start_queue_measurement();
-        self.emit(Update::Library(self.queue.shared_tracks()));
-        self.emit(Update::Queue(self.queue.names()));
-        self.emit_source_root();
-        self.emit(Update::PlaybackMode(self.queue.playback_mode()));
-        self.playing = false;
-        let loaded: bool = self.load_current();
-        if !loaded {
-            self.emit_no_track();
-        }
-        self.emit(Update::Playing(false));
-        if loaded
-            && position > 0.0
-            && saved_position.is_some()
-            && self.queue.current_index() == saved_position
-        {
-            self.seek(position);
-        }
-    }
 }

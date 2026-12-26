@@ -1,4 +1,4 @@
-# Shared true-peak core for the music player: the Catmull-Rom meter, the
+# Shared true-peak core for the music player: the true-peak meter, the
 # attenuate-only gain math, the decoded-audio source trait, window-placement math,
 # the versioned policy identity that keys the cache, the probe resolver, the track
 # fingerprint and the SQLite decision cache. Both apps depend on this crate by path
@@ -14,7 +14,7 @@ version = "0.4.0"
 edition = "2024"
 license = "LGPL-3.0-or-later"
 publish = false
-description = "Shared true-peak meter, attenuate-only gain math, and versioned policy identity for the desktop and Android music players. Catmull-Rom inter-sample peak estimation feeding a -1 dBTP normalization gain."
+description = "Shared true-peak meter, attenuate-only gain math, and versioned policy identity for the desktop and Android music players. What lies between two samples is worked out from the forty around them and feeds a -1 dBTP normalization gain."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
@@ -102,3 +102,8 @@ sha2 = ">=0.11.3"
 sysinfo = { version = ">=0.40.5", default-features = false }
 tracing = ">=0.1.45"
 twox-hash = { version = ">=2.1.5", default-features = false }
+
+# The meter's tests work out what a true peak is with a filter of 129 samples at 32 points between every two samples.
+# Without optimization that took 22 seconds of the suite, with the first level about one.
+[profile.test]
+opt-level = 1

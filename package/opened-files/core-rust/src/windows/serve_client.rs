@@ -95,33 +95,51 @@ use super::wire::{
     ACCEPTED_BYTE,
     read_request,
 };
-use crate::Opened;
-/// Imports the delivery queue and the open value.
+/// Imports what one opening of songs carries.
 /// What:
-///     `DeliveryState` receives a complete dropped list directly;
-///     `Opened` carries its paths and start-playing flag.
+///     `Opened` holds the paths,
+///     the token that lets a window come to the front and whether to start playing.
+/// Why:
+///     A complete list from another start is handed on as one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Opened } from '../lib';
+/// ```
+use crate::Opened;
+/// Imports the delivery queue.
+/// What:
+///     `DeliveryState` receives a complete dropped list directly.
 /// Why:
 ///     A complete list skips the gather and goes straight to the program's callback or queue.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { DeliveryState } from '../delivery';
-/// import { Opened } from '../lib';
 /// ```
 use crate::delivery::DeliveryState;
-/// Imports the Win32 handle type and the pipe disconnect call.
+/// Imports the Win32 handle type.
 /// What:
-///     `HANDLE` is Win32's opaque kernel-handle value;
-///     `DisconnectNamedPipe` releases a connected pipe instance for the next client.
+///     `HANDLE` is Win32's opaque kernel-handle value.
 /// Why:
-///     The server and its I/O calls pass raw handles,
-///     and each served client ends with a disconnect.
+///     The server and its I/O calls pass raw handles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type HANDLE = number;
 /// ```
 use windows::Win32::Foundation::HANDLE;
+/// Imports the call that ends the talk with one client.
+/// What:
+///     `DisconnectNamedPipe` frees a connected pipe for the next client.
+/// Why:
+///     One pipe serves every later start,
+///     one after the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 call; in Node: socket.destroy()
+/// ```
 use windows::Win32::System::Pipes::DisconnectNamedPipe;
 
 /// What:
