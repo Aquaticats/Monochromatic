@@ -109,7 +109,7 @@ pub fn removal(locks: &[PathBuf]) -> String {
 /// ```ts
 /// const HELD_COMMIT_LANDS_BY_ITSELF = 'this commit is kept and lands by itself once the lock is gone';
 /// ```
-pub const HELD_COMMIT_LANDS_BY_ITSELF: &str =
+const HELD_COMMIT_LANDS_BY_ITSELF: &str =
     "this commit is kept and lands by itself once the lock is gone";
 
 /// What:

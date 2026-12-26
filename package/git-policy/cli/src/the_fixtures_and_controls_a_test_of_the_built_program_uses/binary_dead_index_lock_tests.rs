@@ -36,6 +36,8 @@ use super::merge_never_fails::hold_the_index_open_until_the_scan_sees_it;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+/// The bounded wait for a child this file has ended.
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::support_observation::{
     Observed,
     observe,
@@ -45,6 +47,9 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
+
+/// How long an ended child may take to be reaped before the test goes on.
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// The kernel's spelling of the computer's first process namespace.
 const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
@@ -236,7 +241,7 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         }
         if let Some(mut running) = older_git {
             running.kill().expect("the older Git ends");
-            let _waited = running.wait();
+            let _waited: std::io::Result<std::process::ExitStatus> = wait_within(running, PATIENCE);
         }
         let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
         assert_eq!(added.code, Some(128), "{kind}: {said}");
@@ -250,8 +255,9 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
     }
 }
 
-/// The state of 2026-12-25: an empty lock with no PID file, and nobody living uses it.
-///  removes the dead lock and stages.
+/// The state of 2026-12-25:
+/// an empty lock with no PID file that nobody living uses is removed,
+/// and the add stages.
 #[test]
 fn an_add_removes_a_dead_empty_lock_with_no_living_git_using_it() {
     let fixture: Fixture = fixture("dead-lock-add-unowned");

@@ -38,6 +38,10 @@ use super::service_landing_lock::{
     service_with_arguments,
 };
 use super::service_landing_selection::base_repository;
+use super::service_reference_lock::{
+    held_record_of,
+    wait_for,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
@@ -374,13 +378,14 @@ fn a_landing_that_starts_as_the_bound_passes_is_reported_as_landed() {
 }
 
 /// The service's own wait for a foreign lock reaches its ceiling before the client's:
-/// the landing is withdrawn before anything moved,
-/// the built commit is kept on a side ref that the message names,
-/// the person's staged changes stand,
-/// and the client ends with the error that names the foreign program and says what to run;
-/// a restart lands nothing.
+/// the commit is held,
+/// kept under its own record and named to the client,
+/// and nothing is withdrawn;
+/// when the foreign program lets go,
+/// a service that was started again meanwhile lands it by itself,
+/// once.
 #[test]
-fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_keeps_it() {
+fn a_foreign_lock_that_outlasts_the_service_ceiling_holds_the_commit_and_it_lands() {
     let fixture: Fixture = fixture("withdraw-service-ceiling");
     let repo: PathBuf = base_repository(&fixture);
     let name: String = format!("wd-lock-{}", std::process::id());
@@ -422,7 +427,11 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
         .trim(),
         "message of blocked"
     );
-    assert_eq!(open_batches(&fixture), 1);
+    assert_eq!(
+        held_record_of(repo.as_path()).new,
+        commit,
+        "the held record names the built commit"
+    );
     drop(service);
     let _restarted: Held =
         service_with_arguments(&fixture, name.as_str(), QUIET_NOTICE_SECONDS, &[]);
@@ -433,11 +442,8 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
         "{}",
         String::from_utf8_lossy(&held.stderr)
     );
-    std::thread::sleep(CLIENT_CEILING * 2);
-    let landed: String = subjects_since(&fixture, &repo, base.as_str());
-    assert!(
-        landed == "foreign\n" || landed == "foreign\nmessage of blocked\n",
-        "the held commit lands at most once: {landed:?}"
-    );
+    wait_for("the held commit to land by itself", || {
+        return subjects_since(&fixture, &repo, base.as_str()) == "foreign\nmessage of blocked\n";
+    });
     remove_settled(&fixture);
 }

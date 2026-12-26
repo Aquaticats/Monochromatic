@@ -610,8 +610,9 @@ fn a_lock_a_gone_git_left_does_not_end_a_merge() {
         let ended: Ended = run_acting_on_line(&mut command, "no longer runs", &mut || {});
         assert_eq!(ended.code, Some(0), "staged={staged}: {}", ended.stderr);
         assert!(
-            ended.stderr.contains("the merge clears that lock"),
-            "the line says what a merge does with it: {}",
+            ended.stderr.contains("removed the empty index lock")
+                && ended.stderr.contains("the command goes on"),
+            "the line says what became of the lock and that the merge goes on: {}",
             ended.stderr
         );
         assert!(
