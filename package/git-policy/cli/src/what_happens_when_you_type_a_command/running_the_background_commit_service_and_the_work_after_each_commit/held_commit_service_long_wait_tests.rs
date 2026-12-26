@@ -226,13 +226,13 @@ fn look_cost_measurement() {
     std::fs::write(lock.as_path(), b"").expect("the lock");
     let mut sleeping: Vec<Child> = Vec::new();
     for _ in 0..2000 {
-        if let Ok(child) = Command::new("/bin/sleep")
+        let mut command: Command = Command::new("/bin/sleep");
+        command
             .arg("120")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-        {
+            .stderr(Stdio::null());
+        if let Ok(child) = spawn_owned(&mut command) {
             sleeping.push(child);
         }
     }
