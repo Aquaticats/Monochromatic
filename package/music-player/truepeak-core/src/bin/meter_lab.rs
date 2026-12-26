@@ -1,5 +1,7 @@
-//! Temporary lab comparing block symmetric polyphase filters against the cubic meter.
+#![feature(portable_simd)]
+//! Temporary lab comparing SIMD block filters against the cubic meter.
 use std::hint::black_box;
+use std::simd::f32x4;
 use std::time::Instant;
 use truepeak_core::TruePeakMeter;
 
@@ -60,11 +62,10 @@ fn median(values: &mut [f64]) -> f64 {
     return values[values.len() / 2];
 }
 
-// 8 phases x 52 taps, Kaiser beta 3.0, block 32, delay 25
+// 8 phases x 52 taps, Kaiser beta 3.0, delay 25
 const C8_52B3_H: usize = 25;
 const C8_52B3_T: usize = 52;
 const C8_52B3_PAIRS: usize = 26;
-const C8_52B3_P: usize = 4;
 const C8_52B3_PLUS: [[f32; 4]; 26] = [
     [-0.0010671705, -0.0019716983, -0.0025761512, -0.0027884337],
     [0.0012952719, 0.0023933637, 0.0031272621, 0.0033850221],
@@ -121,57 +122,62 @@ const C8_52B3_MINUS: [[f32; 4]; 26] = [
     [-0.021758054, -0.025869802, -0.016556072, 0.0],
     [0.41812374, 0.3007387, 0.15727211, 0.0],
 ];
+fn C8_52B3_load(work: &[f32], index: usize) -> f32x4 {
+    let values: [f32; 4] = work[index..index + 4].try_into().unwrap();
+    return f32x4::from_array(values);
+}
 fn C8_52B3_channel(work: &[f32], count: usize) -> f32 {
     let mut peak = 0.0f32;
     for index in 0..count { peak = peak.max(work[25 + index].abs()); }
     let mut start = 0usize;
     while start < count {
         let lanes = (count - start).min(4);
-        let base = 51 + start;
-        let mut p0 = [0.0f32; 4];
-        let mut p1 = [0.0f32; 4];
-        let mut p2 = [0.0f32; 4];
-        let mut p3 = [0.0f32; 4];
-        let mut m0 = [0.0f32; 4];
-        let mut m1 = [0.0f32; 4];
-        let mut m2 = [0.0f32; 4];
+        let mut p0 = f32x4::splat(0.0);
+        let mut p1 = f32x4::splat(0.0);
+        let mut p2 = f32x4::splat(0.0);
+        let mut p3 = f32x4::splat(0.0);
+        let mut m0 = f32x4::splat(0.0);
+        let mut m1 = f32x4::splat(0.0);
+        let mut m2 = f32x4::splat(0.0);
         for a in 0..26 {
             let j = 51 - a;
             let ap = C8_52B3_PLUS[a];
             let am = C8_52B3_MINUS[a];
-            for lane in 0..4 {
-                let xa = work[base + lane - a];
-                let xj = work[base + lane - j];
-                let sp = xa + xj;
-                let sm = xa - xj;
-                p0[lane] += ap[0] * sp;
-                p1[lane] += ap[1] * sp;
-                p2[lane] += ap[2] * sp;
-                p3[lane] += ap[3] * sp;
-                m0[lane] += am[0] * sm;
-                m1[lane] += am[1] * sm;
-                m2[lane] += am[2] * sm;
-            }
+            let xa = C8_52B3_load(work, 51 + start - a);
+            let xj = C8_52B3_load(work, 51 + start - j);
+            let sp = xa + xj;
+            let sm = xa - xj;
+            p0 += sp * f32x4::splat(ap[0]);
+            p1 += sp * f32x4::splat(ap[1]);
+            p2 += sp * f32x4::splat(ap[2]);
+            p3 += sp * f32x4::splat(ap[3]);
+            m0 += sm * f32x4::splat(am[0]);
+            m1 += sm * f32x4::splat(am[1]);
+            m2 += sm * f32x4::splat(am[2]);
         }
+        let values = [
+            (p0 + m0).to_array(),
+            (p0 - m0).to_array(),
+            (p1 + m1).to_array(),
+            (p1 - m1).to_array(),
+            (p2 + m2).to_array(),
+            (p2 - m2).to_array(),
+            p3.to_array(),
+        ];
         for lane in 0..lanes {
-            peak = peak.max((p0[lane] + m0[lane]).abs());
-            peak = peak.max((p0[lane] - m0[lane]).abs());
-            peak = peak.max((p1[lane] + m1[lane]).abs());
-            peak = peak.max((p1[lane] - m1[lane]).abs());
-            peak = peak.max((p2[lane] + m2[lane]).abs());
-            peak = peak.max((p2[lane] - m2[lane]).abs());
-            peak = peak.max(p3[lane].abs());
+            for phase in 0..7 {
+                peak = peak.max(values[phase][lane].abs());
+            }
         }
         start += lanes;
     }
     return peak;
 }
 
-// 8 phases x 48 taps, Kaiser beta 4.0, block 32, delay 23
+// 8 phases x 48 taps, Kaiser beta 4.0, delay 23
 const C8_48B4_H: usize = 23;
 const C8_48B4_T: usize = 48;
 const C8_48B4_PAIRS: usize = 24;
-const C8_48B4_P: usize = 4;
 const C8_48B4_PLUS: [[f32; 4]; 24] = [
     [-0.0005401363, -0.00099591424, -0.0012995881, -0.0014060795],
     [0.00074375931, 0.0013720082, 0.0017908713, 0.0019378041],
@@ -224,57 +230,62 @@ const C8_48B4_MINUS: [[f32; 4]; 24] = [
     [-0.021801091, -0.025912084, -0.016579218, 0.0],
     [0.41796464, 0.30052167, 0.15712168, 0.0],
 ];
+fn C8_48B4_load(work: &[f32], index: usize) -> f32x4 {
+    let values: [f32; 4] = work[index..index + 4].try_into().unwrap();
+    return f32x4::from_array(values);
+}
 fn C8_48B4_channel(work: &[f32], count: usize) -> f32 {
     let mut peak = 0.0f32;
     for index in 0..count { peak = peak.max(work[23 + index].abs()); }
     let mut start = 0usize;
     while start < count {
         let lanes = (count - start).min(4);
-        let base = 47 + start;
-        let mut p0 = [0.0f32; 4];
-        let mut p1 = [0.0f32; 4];
-        let mut p2 = [0.0f32; 4];
-        let mut p3 = [0.0f32; 4];
-        let mut m0 = [0.0f32; 4];
-        let mut m1 = [0.0f32; 4];
-        let mut m2 = [0.0f32; 4];
+        let mut p0 = f32x4::splat(0.0);
+        let mut p1 = f32x4::splat(0.0);
+        let mut p2 = f32x4::splat(0.0);
+        let mut p3 = f32x4::splat(0.0);
+        let mut m0 = f32x4::splat(0.0);
+        let mut m1 = f32x4::splat(0.0);
+        let mut m2 = f32x4::splat(0.0);
         for a in 0..24 {
             let j = 47 - a;
             let ap = C8_48B4_PLUS[a];
             let am = C8_48B4_MINUS[a];
-            for lane in 0..4 {
-                let xa = work[base + lane - a];
-                let xj = work[base + lane - j];
-                let sp = xa + xj;
-                let sm = xa - xj;
-                p0[lane] += ap[0] * sp;
-                p1[lane] += ap[1] * sp;
-                p2[lane] += ap[2] * sp;
-                p3[lane] += ap[3] * sp;
-                m0[lane] += am[0] * sm;
-                m1[lane] += am[1] * sm;
-                m2[lane] += am[2] * sm;
-            }
+            let xa = C8_48B4_load(work, 47 + start - a);
+            let xj = C8_48B4_load(work, 47 + start - j);
+            let sp = xa + xj;
+            let sm = xa - xj;
+            p0 += sp * f32x4::splat(ap[0]);
+            p1 += sp * f32x4::splat(ap[1]);
+            p2 += sp * f32x4::splat(ap[2]);
+            p3 += sp * f32x4::splat(ap[3]);
+            m0 += sm * f32x4::splat(am[0]);
+            m1 += sm * f32x4::splat(am[1]);
+            m2 += sm * f32x4::splat(am[2]);
         }
+        let values = [
+            (p0 + m0).to_array(),
+            (p0 - m0).to_array(),
+            (p1 + m1).to_array(),
+            (p1 - m1).to_array(),
+            (p2 + m2).to_array(),
+            (p2 - m2).to_array(),
+            p3.to_array(),
+        ];
         for lane in 0..lanes {
-            peak = peak.max((p0[lane] + m0[lane]).abs());
-            peak = peak.max((p0[lane] - m0[lane]).abs());
-            peak = peak.max((p1[lane] + m1[lane]).abs());
-            peak = peak.max((p1[lane] - m1[lane]).abs());
-            peak = peak.max((p2[lane] + m2[lane]).abs());
-            peak = peak.max((p2[lane] - m2[lane]).abs());
-            peak = peak.max(p3[lane].abs());
+            for phase in 0..7 {
+                peak = peak.max(values[phase][lane].abs());
+            }
         }
         start += lanes;
     }
     return peak;
 }
 
-// 8 phases x 44 taps, Kaiser beta 3.0, block 32, delay 21
+// 8 phases x 44 taps, Kaiser beta 3.0, delay 21
 const C8_44B3_H: usize = 21;
 const C8_44B3_T: usize = 44;
 const C8_44B3_PAIRS: usize = 22;
-const C8_44B3_P: usize = 4;
 const C8_44B3_PLUS: [[f32; 4]; 22] = [
     [-0.00128551, -0.0023746339, -0.0031022753, -0.0033577959],
     [0.0016108554, 0.0029760642, 0.0038883448, 0.0042087359],
@@ -323,57 +334,62 @@ const C8_44B3_MINUS: [[f32; 4]; 22] = [
     [-0.021794104, -0.025917884, -0.016589007, 0.0],
     [0.41822901, 0.30087524, 0.15736412, 0.0],
 ];
+fn C8_44B3_load(work: &[f32], index: usize) -> f32x4 {
+    let values: [f32; 4] = work[index..index + 4].try_into().unwrap();
+    return f32x4::from_array(values);
+}
 fn C8_44B3_channel(work: &[f32], count: usize) -> f32 {
     let mut peak = 0.0f32;
     for index in 0..count { peak = peak.max(work[21 + index].abs()); }
     let mut start = 0usize;
     while start < count {
         let lanes = (count - start).min(4);
-        let base = 43 + start;
-        let mut p0 = [0.0f32; 4];
-        let mut p1 = [0.0f32; 4];
-        let mut p2 = [0.0f32; 4];
-        let mut p3 = [0.0f32; 4];
-        let mut m0 = [0.0f32; 4];
-        let mut m1 = [0.0f32; 4];
-        let mut m2 = [0.0f32; 4];
+        let mut p0 = f32x4::splat(0.0);
+        let mut p1 = f32x4::splat(0.0);
+        let mut p2 = f32x4::splat(0.0);
+        let mut p3 = f32x4::splat(0.0);
+        let mut m0 = f32x4::splat(0.0);
+        let mut m1 = f32x4::splat(0.0);
+        let mut m2 = f32x4::splat(0.0);
         for a in 0..22 {
             let j = 43 - a;
             let ap = C8_44B3_PLUS[a];
             let am = C8_44B3_MINUS[a];
-            for lane in 0..4 {
-                let xa = work[base + lane - a];
-                let xj = work[base + lane - j];
-                let sp = xa + xj;
-                let sm = xa - xj;
-                p0[lane] += ap[0] * sp;
-                p1[lane] += ap[1] * sp;
-                p2[lane] += ap[2] * sp;
-                p3[lane] += ap[3] * sp;
-                m0[lane] += am[0] * sm;
-                m1[lane] += am[1] * sm;
-                m2[lane] += am[2] * sm;
-            }
+            let xa = C8_44B3_load(work, 43 + start - a);
+            let xj = C8_44B3_load(work, 43 + start - j);
+            let sp = xa + xj;
+            let sm = xa - xj;
+            p0 += sp * f32x4::splat(ap[0]);
+            p1 += sp * f32x4::splat(ap[1]);
+            p2 += sp * f32x4::splat(ap[2]);
+            p3 += sp * f32x4::splat(ap[3]);
+            m0 += sm * f32x4::splat(am[0]);
+            m1 += sm * f32x4::splat(am[1]);
+            m2 += sm * f32x4::splat(am[2]);
         }
+        let values = [
+            (p0 + m0).to_array(),
+            (p0 - m0).to_array(),
+            (p1 + m1).to_array(),
+            (p1 - m1).to_array(),
+            (p2 + m2).to_array(),
+            (p2 - m2).to_array(),
+            p3.to_array(),
+        ];
         for lane in 0..lanes {
-            peak = peak.max((p0[lane] + m0[lane]).abs());
-            peak = peak.max((p0[lane] - m0[lane]).abs());
-            peak = peak.max((p1[lane] + m1[lane]).abs());
-            peak = peak.max((p1[lane] - m1[lane]).abs());
-            peak = peak.max((p2[lane] + m2[lane]).abs());
-            peak = peak.max((p2[lane] - m2[lane]).abs());
-            peak = peak.max(p3[lane].abs());
+            for phase in 0..7 {
+                peak = peak.max(values[phase][lane].abs());
+            }
         }
         start += lanes;
     }
     return peak;
 }
 
-// 8 phases x 40 taps, Kaiser beta 3.0, block 32, delay 19
+// 8 phases x 40 taps, Kaiser beta 3.0, delay 19
 const C8_40B3_H: usize = 19;
 const C8_40B3_T: usize = 40;
 const C8_40B3_PAIRS: usize = 20;
-const C8_40B3_P: usize = 4;
 const C8_40B3_PLUS: [[f32; 4]; 20] = [
     [-0.0014316772, -0.0026442274, -0.0034541764, -0.0037385765],
     [0.0018307451, 0.0033819309, 0.0044183537, 0.0047823232],
@@ -418,46 +434,52 @@ const C8_40B3_MINUS: [[f32; 4]; 20] = [
     [-0.021820353, -0.02595261, -0.016612685, 0.0],
     [0.41830028, 0.30096747, 0.15742619, 0.0],
 ];
+fn C8_40B3_load(work: &[f32], index: usize) -> f32x4 {
+    let values: [f32; 4] = work[index..index + 4].try_into().unwrap();
+    return f32x4::from_array(values);
+}
 fn C8_40B3_channel(work: &[f32], count: usize) -> f32 {
     let mut peak = 0.0f32;
     for index in 0..count { peak = peak.max(work[19 + index].abs()); }
     let mut start = 0usize;
     while start < count {
         let lanes = (count - start).min(4);
-        let base = 39 + start;
-        let mut p0 = [0.0f32; 4];
-        let mut p1 = [0.0f32; 4];
-        let mut p2 = [0.0f32; 4];
-        let mut p3 = [0.0f32; 4];
-        let mut m0 = [0.0f32; 4];
-        let mut m1 = [0.0f32; 4];
-        let mut m2 = [0.0f32; 4];
+        let mut p0 = f32x4::splat(0.0);
+        let mut p1 = f32x4::splat(0.0);
+        let mut p2 = f32x4::splat(0.0);
+        let mut p3 = f32x4::splat(0.0);
+        let mut m0 = f32x4::splat(0.0);
+        let mut m1 = f32x4::splat(0.0);
+        let mut m2 = f32x4::splat(0.0);
         for a in 0..20 {
             let j = 39 - a;
             let ap = C8_40B3_PLUS[a];
             let am = C8_40B3_MINUS[a];
-            for lane in 0..4 {
-                let xa = work[base + lane - a];
-                let xj = work[base + lane - j];
-                let sp = xa + xj;
-                let sm = xa - xj;
-                p0[lane] += ap[0] * sp;
-                p1[lane] += ap[1] * sp;
-                p2[lane] += ap[2] * sp;
-                p3[lane] += ap[3] * sp;
-                m0[lane] += am[0] * sm;
-                m1[lane] += am[1] * sm;
-                m2[lane] += am[2] * sm;
-            }
+            let xa = C8_40B3_load(work, 39 + start - a);
+            let xj = C8_40B3_load(work, 39 + start - j);
+            let sp = xa + xj;
+            let sm = xa - xj;
+            p0 += sp * f32x4::splat(ap[0]);
+            p1 += sp * f32x4::splat(ap[1]);
+            p2 += sp * f32x4::splat(ap[2]);
+            p3 += sp * f32x4::splat(ap[3]);
+            m0 += sm * f32x4::splat(am[0]);
+            m1 += sm * f32x4::splat(am[1]);
+            m2 += sm * f32x4::splat(am[2]);
         }
+        let values = [
+            (p0 + m0).to_array(),
+            (p0 - m0).to_array(),
+            (p1 + m1).to_array(),
+            (p1 - m1).to_array(),
+            (p2 + m2).to_array(),
+            (p2 - m2).to_array(),
+            p3.to_array(),
+        ];
         for lane in 0..lanes {
-            peak = peak.max((p0[lane] + m0[lane]).abs());
-            peak = peak.max((p0[lane] - m0[lane]).abs());
-            peak = peak.max((p1[lane] + m1[lane]).abs());
-            peak = peak.max((p1[lane] - m1[lane]).abs());
-            peak = peak.max((p2[lane] + m2[lane]).abs());
-            peak = peak.max((p2[lane] - m2[lane]).abs());
-            peak = peak.max(p3[lane].abs());
+            for phase in 0..7 {
+                peak = peak.max(values[phase][lane].abs());
+            }
         }
         start += lanes;
     }
@@ -500,7 +522,7 @@ fn main() {
         let mut work = vec![0.0f32; history + frames + 64];
         let mut times = Vec::new();
         let mut peak_value = 0.0f32;
-        for round in 0..9 {
+        for _round in 0..9 {
             let start = Instant::now();
             let mut peak = 0.0f32;
             for channel in 0..channels {
