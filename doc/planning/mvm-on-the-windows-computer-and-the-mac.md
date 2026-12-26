@@ -465,7 +465,17 @@ with tests against stand-ins for the host's programs and one real run:
 9.  Development tools in the bases,
     then `run-commit` for each system.
 10. `auto` knows the hosts,
-    as the owner decides.
+    as the owner decides:
+    it asks hyper-v and utm places only for jobs no cloud or local machine offers (macOS,
+    Arm)
+    and for overflow only after every cloud and this workstation refused;
+    a host that is off,
+    asleep,
+    unreachable or has no hosts file costs no create time and never fails a create another place can do;
+    a host without memory for the size is passed over with a line saying so;
+    the answer names the place and why it was chosen;
+    the provider record carries the host alias,
+    so every follow-up call reaches it.
 
 ## Still to be tried
 

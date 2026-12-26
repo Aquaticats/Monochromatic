@@ -76,6 +76,17 @@ Write `~/.config/mvm/hosts.jsonc` (`MVM_HOSTS_FILE` names another path) and list
 ```
 
 Without the file those three backends refuse with a line showing how to write it.
+`auto` knows the `hyper-v` and `utm` hosts without naming one:
+it asks them first for jobs no other place offers (a macOS image,
+an Arm image),
+and for the rest only when every cloud and this workstation refused.
+A host that is off,
+asleep,
+unreachable or has no hosts file costs an `auto` create no time it would not spend anyway,
+and never fails a create another place can do.
+A host without free memory for the machine's size is passed over with a line saying so.
+The answer names the host place and why it was chosen,
+and the provider record keeps the host alias so every follow-up call reaches it.
 Name a host with `--host <ssh-alias>`;
 where only one host offers the backend,
 `--host` can be left out.

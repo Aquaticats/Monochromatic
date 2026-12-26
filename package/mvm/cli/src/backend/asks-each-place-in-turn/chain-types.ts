@@ -93,6 +93,9 @@ export function backendAt({
   readonly providers: ChainProviders;
   readonly place: ChainPlaceName;
 },): Backend {
+  /**
+   Backend of the named place, when the chain holds it.
+   */
   const backend = ((place === 'hyper-v') || (place === 'utm')) ? providers[place] : providers[place];
   if (backend === undefined)
     throw new Error(`the auto provider does not hold the ${place} backend`,);
