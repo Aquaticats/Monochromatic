@@ -29,6 +29,7 @@ use std::path::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct OriginSnapshotMountRecord {
     pub(crate) clone: String,
+    pub(crate) slot: String,
     pub(crate) dataset_guid: DatasetGuid,
     pub(crate) nonce: RequestNonce,
     pub(crate) source: String,
@@ -47,8 +48,9 @@ impl OriginSnapshotMountRecord {
             None => String::from("none"),
         };
         return format!(
-            "v1\nclone={}\ndatasetGuid={}\nnonce={}\nsource={}\nsnapshotGuid={}\nsnapshotCreatetxg={}\naccount={}\nownerPid={}\nownerBirth={}\nmountId={}\n",
+            "v1\nclone={}\nslot={}\ndatasetGuid={}\nnonce={}\nsource={}\nsnapshotGuid={}\nsnapshotCreatetxg={}\naccount={}\nownerPid={}\nownerBirth={}\nmountId={}\n",
             self.clone,
+            self.slot,
             self.dataset_guid.file_name(),
             self.nonce.as_str(),
             self.source,
@@ -66,7 +68,8 @@ impl OriginSnapshotMountRecord {
         if lines.next()? != "v1" {
             return None;
         }
-        let mut clone: Option<String> = None;
+        let mut clone_text: Option<String> = None;
+        let mut slot_text: Option<String> = None;
         let mut dataset: Option<DatasetGuid> = None;
         let mut nonce: Option<RequestNonce> = None;
         let mut source: Option<String> = None;
@@ -79,7 +82,8 @@ impl OriginSnapshotMountRecord {
         for line in lines {
             let (key, value) = line.split_once('=')?;
             match key {
-                "clone" => clone = Some(String::from(value)),
+                "clone" => clone_text = Some(String::from(value)),
+                "slot" => slot_text = Some(String::from(value)),
                 "datasetGuid" => dataset = Some(DatasetGuid::parse(value).ok()?),
                 "nonce" => nonce = Some(RequestNonce::parse(value).ok()?),
                 "source" => source = Some(String::from(value)),
@@ -97,8 +101,14 @@ impl OriginSnapshotMountRecord {
                 _ => return None,
             }
         }
+        let clone: String = clone_text?;
+        let slot: String = match slot_text {
+            Some(value) => value,
+            None => String::from(clone.rsplit('/').next().unwrap_or(clone.as_str())),
+        };
         return Some(OriginSnapshotMountRecord {
-            clone: clone?,
+            clone,
+            slot,
             dataset_guid: dataset?,
             nonce: nonce?,
             source: source?,

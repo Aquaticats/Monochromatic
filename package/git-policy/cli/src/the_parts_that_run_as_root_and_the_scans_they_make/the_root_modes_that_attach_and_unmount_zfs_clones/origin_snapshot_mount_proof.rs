@@ -173,9 +173,8 @@ pub(super) fn prove_request(
     if !owner_still_runs(request.owner_pid, request.owner_birth.as_str()) {
         return Err((
             "owner-gone",
-            format!(
-                "the add process {} with birth identity `{}` no longer runs, so its snapshot mount is refused",
-                request.owner_pid, request.owner_birth
+            String::from(
+                "the add process the request names cannot be seen running with its recorded birth identity in the root process namespace, so its snapshot mount is refused",
             ),
         ));
     }
