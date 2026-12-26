@@ -40,34 +40,6 @@ package dev.monochromatic.musicplayer.core
 // path, so `..` can never escape the chosen tree. The clamping in this file protects
 // the pure path-grammar invariants (depth, single-line display), not file access.
 
-// What:     `private const val SEPARATOR: Char = '/'` declares a file-private,
-//           compile-time constant named `SEPARATOR` whose type is `Char` and whose
-//           value is the single character `/`. Breaking down each keyword:
-//           - `private` limits visibility to THIS file (other files cannot see it).
-//           - `const` means the value is known at compile time and inlined at every
-//             use site (stronger than a plain `val`, which is merely read-once).
-//           - `val` is a read-only binding (Kotlin's immutable `let`/`const`); the
-//             opposite is `var` (reassignable).
-//           - `: Char` is the type. `Char` is a SINGLE 16-bit character, written
-//             with single quotes `'/'`. The sibling the reader might expect is
-//             `String` (zero-or-more characters, written with DOUBLE quotes `"/"`).
-// Why:      The sanitizer below compares one character at a time against this value,
-//           so it must be a `Char`, not a length-1 `String`. Naming it also keeps the
-//           bare `'/'` literal from being scattered around.
-// Gotcha:   TS uses `"/"` (double quotes) for both strings and "single characters".
-//           Kotlin's single quotes `'/'` are NOT an alternate string syntax; they
-//           specifically mean `Char`, and `'/' == "/"` would not even compile.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SEPARATOR = "/"; // a length-1 string; TS has no Char type
-// ```
-/**
- * Defines separator value for this music-player component; the TypeScript-oriented notes above explain its
- * source and use.
- */
-private const val SEPARATOR: Char = '/'
-
 // What:     `private const val SEPARATOR_REPLACEMENT: Char = '∕'` declares another
 //           file-private compile-time `Char` constant. Its value is U+2215 DIVISION
 //           SLASH (`∕`), a character that LOOKS like `/` but is not the real path
@@ -191,14 +163,14 @@ fun sanitizeComponent(name: String): String =
             // In TS you'd write (pseudocode):
             // ```ts
             // // return (
-            // //   character === SEPARATOR ? SEPARATOR_REPLACEMENT
+            // //   character === PATH_SEPARATOR_CHAR ? SEPARATOR_REPLACEMENT
             // //   : isISOControl(character) ? CONTROL_REPLACEMENT
             // //   : character
             // // );
             // ```
             when {
-                // What:     `character == SEPARATOR -> SEPARATOR_REPLACEMENT` is one
-                //           `when` arm. The condition `character == SEPARATOR` compares
+                // What:     `character == PATH_SEPARATOR_CHAR -> SEPARATOR_REPLACEMENT` is one
+                //           `when` arm. The condition `character == PATH_SEPARATOR_CHAR` compares
                 //           this `Char` to the `/` constant; `->` separates the
                 //           condition from the value `SEPARATOR_REPLACEMENT` (the
                 //           look-alike `∕`) that the arm yields when true.
@@ -211,9 +183,9 @@ fun sanitizeComponent(name: String): String =
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (character === SEPARATOR) return SEPARATOR_REPLACEMENT;
+                // if (character === PATH_SEPARATOR_CHAR) return SEPARATOR_REPLACEMENT;
                 // ```
-                character == SEPARATOR -> SEPARATOR_REPLACEMENT
+                character == PATH_SEPARATOR_CHAR -> SEPARATOR_REPLACEMENT
                 // What:     `character.isISOControl() -> CONTROL_REPLACEMENT` is the
                 //           second `when` arm. `character.isISOControl()` is a stdlib
                 //           method on `Char` returning a `Boolean`: true when the
@@ -282,7 +254,7 @@ fun sanitizeComponent(name: String): String =
 // ```ts
 // function joinDisplayPath(prefix: string, name: string): string {
 //   const segment = sanitizeComponent(name);
-//   return prefix === "" ? segment : `${prefix}${SEPARATOR}${segment}`;
+//   return prefix === "" ? segment : `${prefix}${PATH_SEPARATOR}${segment}`;
 // }
 // ```
 /**
@@ -306,28 +278,28 @@ fun joinDisplayPath(prefix: String, name: String): String {
      * source and use.
      */
     val segment = sanitizeComponent(name)
-    // What:     `return if (prefix.isEmpty()) segment else "$prefix$SEPARATOR$segment"`.
+    // What:     `return if (prefix.isEmpty()) segment else "$prefix$PATH_SEPARATOR$segment"`.
     //           Several pieces:
     //           - `if (...) ... else ...` is used here as an EXPRESSION (it produces a
     //             value), so `return` returns whichever branch is chosen, just like a
     //             TS ternary.
     //           - `prefix.isEmpty()` is a stdlib `String` method returning `Boolean`,
     //             true when the string has length 0.
-    //           - the `else` branch `"$prefix$SEPARATOR$segment"` is a Kotlin STRING
-    //             TEMPLATE: inside double quotes, `$prefix`, `$SEPARATOR`, and
-    //             `$segment` are spliced in by value (`$SEPARATOR` interpolates the
+    //           - the `else` branch `"$prefix$PATH_SEPARATOR$segment"` is a Kotlin STRING
+    //             TEMPLATE: inside double quotes, `$prefix`, `$PATH_SEPARATOR`, and
+    //             `$segment` are spliced in by value (`$PATH_SEPARATOR` interpolates the
     //             `Char` `/`). It yields `<prefix>/<segment>`.
     // Why:      A file directly in the chosen tree root has an empty `prefix`, so we
     //           return just the bare sanitized segment with no leading separator;
     //           otherwise we glue the parent path, a `/`, and the new segment into one
     //           level deeper.
-    // Gotcha:   `$SEPARATOR` splices a `Char` directly into a string; there is no
+    // Gotcha:   `$PATH_SEPARATOR` splices a `Char` directly into a string; there is no
     //           explicit `.toString()`. In TS you would just interpolate the length-1
     //           string the same way.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return prefix === "" ? segment : `${prefix}${SEPARATOR}${segment}`;
+    // return prefix === "" ? segment : `${prefix}${PATH_SEPARATOR}${segment}`;
     // ```
-    return if (prefix.isEmpty()) segment else "$prefix$SEPARATOR$segment"
+    return if (prefix.isEmpty()) segment else "$prefix$PATH_SEPARATOR$segment"
 }

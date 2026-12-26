@@ -10,16 +10,6 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `private const val DECK_PATH_SEPARATOR: Char = '/'` separates the segments of a display path.
-// Why:      Display paths use `/`, so the directory part and the file name are cut on the same character.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const DECK_PATH_SEPARATOR = "/";
-// ```
-/** Separator between the segments of a display path. */
-private const val DECK_PATH_SEPARATOR: Char = '/'
-
 // What:     `fun deckFolderLabelFor(displayPath: String, pageLabel: String): String` names a track's folder.
 // Why:      The deck's heading shows the folder before the title. A track at the root of its page has no directory
 //           part, so the page name stands in for the folder, and nothing playing gives an empty label.
@@ -41,9 +31,9 @@ fun deckFolderLabelFor(displayPath: String, pageLabel: String): String {
         return ""
     }
     /** Path of the directory that holds the file, which is empty when the file sits at the root of its page. */
-    val parentPath: String = displayPath.substringBeforeLast(DECK_PATH_SEPARATOR, "")
+    val parentPath: String = displayPath.substringBeforeLast(PATH_SEPARATOR_CHAR, "")
     /** Innermost directory name of the path, which is the last segment of the parent path. */
-    val directory: String = parentPath.substringAfterLast(DECK_PATH_SEPARATOR)
+    val directory: String = parentPath.substringAfterLast(PATH_SEPARATOR_CHAR)
     if (directory.isEmpty()) {
         return pageLabel
     }

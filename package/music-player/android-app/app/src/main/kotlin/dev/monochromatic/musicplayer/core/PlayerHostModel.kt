@@ -120,16 +120,6 @@ data class TemplatePreviewTrack(
 // ```
 /** Pure rules the player host applies to the library, Search results, and template texts. */
 object PlayerHostModel {
-    // What:     `private const val PATH_SEPARATOR: Char = '/'` separates the segments of a display path.
-    // Why:      The template fields split a display path into its file name and folder, so the separator is named once.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const PATH_SEPARATOR = "/";
-    // ```
-    /** Separator between the segments of a display path. */
-    private const val PATH_SEPARATOR: Char = '/'
-
     // What:     `private const val EXTENSION_SEPARATOR: Char = '.'` separates a file name from its extension.
     // Why:      The `ext` field is the text after the last dot, and a dot at the start marks a hidden file.
     //
@@ -388,7 +378,7 @@ object PlayerHostModel {
                 /** Row at this position of the page. */
                 val entry: PageEntry = page.entries[position]
                 /** True when this track's display path names the folder it sits in. */
-                val sitsInFolder: Boolean = entry.name.contains(PATH_SEPARATOR)
+                val sitsInFolder: Boolean = entry.name.contains(PATH_SEPARATOR_CHAR)
                 if (inFolderOnly && !sitsInFolder) {
                     continue
                 }
@@ -487,11 +477,11 @@ object PlayerHostModel {
     /** Builds the template fields of one track from its display path, its duration, and its exact peak. */
     private fun trackFieldsOf(displayPath: String, lengthSec: Double?, measure: TrackMeasure?): TrackFields {
         /** File name, which is the last segment of the display path. */
-        val fileName: String = displayPath.substringAfterLast(PATH_SEPARATOR)
+        val fileName: String = displayPath.substringAfterLast(PATH_SEPARATOR_CHAR)
         /** Folder path that holds the file, empty for a file at the library root. */
-        val parentPath: String = displayPath.substringBeforeLast(PATH_SEPARATOR, "")
+        val parentPath: String = displayPath.substringBeforeLast(PATH_SEPARATOR_CHAR, "")
         /** Innermost folder name, which is the last segment of the parent path. */
-        val folderName: String = parentPath.substringAfterLast(PATH_SEPARATOR)
+        val folderName: String = parentPath.substringAfterLast(PATH_SEPARATOR_CHAR)
         /** File name without its extension, which the row title shows too. */
         val title: String = trackTitleFor(displayPath)
         return TrackFields(

@@ -37,45 +37,16 @@ package dev.monochromatic.musicplayer.core
 // allowlist, touch no disk, and return the same output for the same input. That
 // is what lets the desktop and Android sides agree on what counts as audio.
 
-// What:     `private const val SEPARATOR: Char = '/'`. Declares a compile-time
-//           constant named `SEPARATOR` holding the single character `'/'`.
-//           - `private` limits visibility to THIS file (other files cannot see it).
-//           - `const` means the value is known at compile time and inlined at every
-//             use site — stricter than a plain `val`, which is merely "assigned once
-//             at runtime".
-//           - `val` means read-only (cannot be reassigned), the opposite of `var`.
-//           - `: Char` is the type. `Char` is a SINGLE 16-bit UTF-16 code unit, not a
-//             string. Siblings a TS reader might expect instead: `String` (a sequence
-//             of chars) — TS has no dedicated char type at all.
-//           - `'/'` uses SINGLE quotes, which in Kotlin means a `Char` literal;
-//             DOUBLE quotes `"/"` would be a `String`.
-// Why:      The path-splitting code below asks "where is the last `/`?" to isolate the
-//           final path component; naming the slash once keeps that intent legible and
-//           prevents a stray typo'd literal.
-// Gotcha:   `'/'` (single quotes) is a `Char` in Kotlin but would be a SyntaxError in
-//           TS, where single and double quotes both make strings. Do not read `'/'` as
-//           a TS string literal.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SEPARATOR = "/"; // one-char string; TS has no Char type
-// ```
-/**
- * Defines separator value for this music-player component; the TypeScript-oriented notes above explain its
- * source and use.
- */
-private const val SEPARATOR: Char = '/'
-
 // What:     `private const val EXTENSION_DOT: Char = '.'`. Same construct as the line
 //           above, declaring a file-private compile-time `Char` constant holding the
 //           dot `'.'` that separates a filename from its extension.
 //           - `private` / `const` / `val` / `: Char` / single-quoted literal all mean
-//             exactly what they did for `SEPARATOR` above.
+//             exactly what they did for the separator constant.
 //           Sibling type the reader might expect: `String` (`"."`); we use `Char`
 //           because the extension search works one character at a time.
 // Why:      The extension-extraction code asks "where is the last `.`?"; naming it
-//           keeps that search self-documenting and matches `SEPARATOR`'s style.
-// Gotcha:   Single quotes = `Char`, not a TS-style string. Same trap as `SEPARATOR`.
+//           keeps that search self-documenting and matches the shared separator's style.
+// Gotcha:   Single quotes = `Char`, not a TS-style string. Same trap as the separator.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -177,7 +148,7 @@ val AUDIO_EXTENSIONS: Set<String> = setOf(
  * Defines file name of behavior for this music-player component; the TypeScript-oriented notes above explain its
  * call shape and effects.
  */
-private fun fileNameOf(path: String): String = path.substringAfterLast(SEPARATOR)
+private fun fileNameOf(path: String): String = path.substringAfterLast(PATH_SEPARATOR_CHAR)
 
 // What:     `fun isAppleDoubleSidecar(path: String): Boolean` declares a PUBLIC top-level
 //           predicate. `Boolean` is Kotlin's true/false type, the direct sibling of TS
@@ -363,7 +334,7 @@ fun isAudioFile(path: String): Boolean {
     // ```ts
     // if (isAndroidTrashedName(path.slice(path.lastIndexOf("/") + 1))) return false;
     // ```
-    if (isAndroidTrashedName(path.substringAfterLast('/'))) {
+    if (isAndroidTrashedName(path.substringAfterLast(PATH_SEPARATOR_CHAR))) {
         return false
     }
     // What:     `val extension = extensionOf(path) ?: return false`. Two concepts on one

@@ -21,16 +21,6 @@ package dev.monochromatic.musicplayer.core
 // ```
 import dev.monochromatic.musicplayer.Track
 
-// What:     `private const val PATH_SEPARATOR: String = "/"` is the separator between display path segments.
-// Why:      Display paths use `/`, and the split must cut on the same character the path builders join with.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const PATH_SEPARATOR = "/";
-// ```
-/** Separator between the segments of a relative display path. */
-private const val PATH_SEPARATOR: String = "/"
-
 // What:     `private const val CURRENT_DIRECTORY: String = "."` is the segment that names the current directory.
 // Why:      Such segments are dropped so that `A/./x.flac` groups exactly like `A/x.flac`, as in RelPath.kt.
 //

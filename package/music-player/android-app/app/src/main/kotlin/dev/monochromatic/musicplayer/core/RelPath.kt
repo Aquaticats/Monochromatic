@@ -19,11 +19,11 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-/** The separator between the segments of a track path, which pagination and the UI also expect. */
-private const val SEPARATOR = "/"
+/** The separator between the segments of a display path, shared by every core path reader. */
+internal const val PATH_SEPARATOR: String = "/"
 
 /** The separator as a character, for scans that read a path in place. */
-private const val SEPARATOR_CHAR = '/'
+internal const val PATH_SEPARATOR_CHAR: Char = '/'
 
 /** Segment that names the directory itself and is ignored. */
 private const val CURRENT = "."
@@ -41,7 +41,7 @@ private const val PARENT = ".."
 // ```
 /** Splits [path] at `/` and drops the empty segments and the `.` and `..` markers. */
 private fun normalComponents(path: String): List<String> =
-    path.split(SEPARATOR).filter { segment -> segment.isNotEmpty() && segment != CURRENT && segment != PARENT }
+    path.split(PATH_SEPARATOR).filter { segment -> segment.isNotEmpty() && segment != CURRENT && segment != PARENT }
 
 // What:     `private fun isMeaningful(path: String, start: Int, end: Int): Boolean` tests one segment in place.
 // Why:      A segment counts when it is not empty and not a `.` or `..` marker; testing it by range avoids a substring.
@@ -131,7 +131,7 @@ internal class CommonPrefix(
         var start = 0
         while (start <= path.length) {
             /** Offset of the separator that ends this segment, or the path length for the last one. */
-            val stop: Int = path.indexOf(SEPARATOR_CHAR, start).let { found -> if (found < 0) path.length else found }
+            val stop: Int = path.indexOf(PATH_SEPARATOR_CHAR, start).let { found -> if (found < 0) path.length else found }
             if (isMeaningful(path, start, stop)) {
                 if (rootMatching && root != null && named < root.size &&
                     (root[named].length != stop - start || !path.regionMatches(start, root[named], 0, stop - start))
@@ -184,7 +184,7 @@ internal fun relativeOf(path: String, strip: Int): String {
     var start = 0
     while (start <= path.length) {
         /** Offset of the separator that ends this segment, or the path length for the last one. */
-        val stop: Int = path.indexOf(SEPARATOR_CHAR, start).let { found -> if (found < 0) path.length else found }
+        val stop: Int = path.indexOf(PATH_SEPARATOR_CHAR, start).let { found -> if (found < 0) path.length else found }
         if (isMeaningful(path, start, stop)) {
             if (named == strip) {
                 keptFrom = start
@@ -201,7 +201,7 @@ internal fun relativeOf(path: String, strip: Int): String {
     if (normal) {
         return if (strip == 0) path else path.substring(keptFrom)
     }
-    return normalComponents(path).drop(strip).joinToString(SEPARATOR)
+    return normalComponents(path).drop(strip).joinToString(PATH_SEPARATOR)
 }
 
 // What:     `fun relativeDisplayPaths(tracks: List<String>): List<String>` is the one public function of this file.
