@@ -284,6 +284,7 @@ fn git_uses_this_index_and_started_before(
         return false;
     };
     for entry in descriptors.flatten() {
+        let number: std::ffi::OsString = entry.file_name();
         let Ok(target) = std::fs::read_link(entry.path()) else {
             continue;
         };
@@ -292,7 +293,18 @@ fn git_uses_this_index_and_started_before(
             text = stripped.to_owned();
         }
         let resolved: PathBuf = canonical_or_self(Path::new(text.as_str()));
-        if resolved.parent().map(canonical_or_self).as_deref() == Some(git_dir) {
+        if resolved.parent().map(canonical_or_self).as_deref() != Some(git_dir) {
+            continue;
+        }
+        // Only a descriptor opened for writing is a holder of a lock or of a file directly in this Git directory;
+        //  a reader is no holder, and a record that cannot be read keeps nothing.
+        let record_path: PathBuf = process.join("fdinfo").join(number);
+        let Ok(record) = read_plain_text_at(record_path.as_path(), GIT_FILE_LIMIT) else {
+            continue;
+        };
+        if monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
+            record.as_str(),
+        ) {
             return true;
         }
     }
