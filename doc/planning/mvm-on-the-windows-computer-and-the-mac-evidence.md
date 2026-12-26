@@ -2261,3 +2261,45 @@ the temporary attempt
 folder and the sandbox were gone,
 and no mvm-* scheduled task remained.
 The winapp installation stays for the later tasks.
+
+## Screenshot and network none on the Mac, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run through `node package/mvm/cli/src/cli.ts` on the Mac with the worktree's own source,
+one machine at a time;
+all attempts were destroyed and nothing of ours remained under `/Volumes/MacData/mvm`.
+
+### What each kind can do
+
+- **Windows for Arm:**
+  `mvm --backend utm screenshot <name> <file>` asks QEMU's monitor socket in the attempt folder for `screendump`,
+  receives an 800x600 or 1024x768 P6 PPM without any window,
+  refuses a missing socket,
+  QEMU's `Display output is not active.` or an all-black frame without writing a file,
+  and encodes PNG on this computer.
+  On the real run,
+  `wscreen1` was created in 34.0 s,
+  its 1024x768 desktop PNG was saved in 1.27 s (1014032 bytes),
+  and it was destroyed in 10.9 s.
+  `--network none` is refused:
+  adding UTM's own virtio-serial guest-agent device (`virtio-serial-pci` or `virtio-serial-pci-non-transitional` with `virtserialport,chardev=org.qemu.guest_agent,name=org.qemu.guest_agent.0`) made a fresh copy of the kept Windows base enter Automatic Repair ("Diagnosing your PC") on two runs,
+  while the unchanged starter booted the desktop in 34 s;
+  QEMU's monitor carries only screen,
+  keys and power-off,
+  not commands or files.
+- **Linux:**
+  a copy runs on UTM's Apple backend (`Backend Apple` in its `config.plist`,
+  no QEMU process and no QEMU monitor socket),
+  `utmctl exec` and `utmctl file push` answer `Operation not supported by the backend.`,
+  and the bundle's `Serial` is only a PTY.
+  `--network none` and `screenshot` are refused with that reason.
+  The real create of `lprobe` took 32.9 s (including key generation),
+  its refusal wrote no file,
+  and its destroy took 2.9 s.
+- **macOS:**
+  Virtualization.framework exposes the screen only through a `VZVirtualMachineView` window (`VZVirtualMachineView.h`),
+  the helper opens no window and the framework has no pixel readback call;
+  the trial's guest `screencapture` also failed.
+  `--network none` and `screenshot` are refused with that reason;
+  the refusal wrote no file.
