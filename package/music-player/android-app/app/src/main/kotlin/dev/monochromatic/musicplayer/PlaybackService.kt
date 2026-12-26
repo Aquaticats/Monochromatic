@@ -1774,7 +1774,8 @@ class PlaybackService : MediaSessionService() {
                     // A load that another got between keeps what plays, as after a track tapped while it ran.
                     /** Which way the load ended. */
                     var ended: FinishLoadResult = FinishLoadResult.KeptUserSelectionDuringLoad
-                    installs.whole(tracks) {
+                    /** Whether the whole list was installed. */
+                    val installed: Boolean = installs.whole(tracks) {
                         // What:     `fun install()` is a function inside this block, which assigns `ended`.
                         // Why:      it runs with or without the looked-at row being kept.
                         //
@@ -1786,12 +1787,14 @@ class PlaybackService : MediaSessionService() {
                         fun install() {
                             ended = if (complete && final != null) {
                                 controller.finishBuilt(final.built, loadSession, feedSearch = false)
-                                    .also { outcome.complete() }
                             } else {
                                 controller.finishLoad(tracks, loadSession)
                             }
                         }
                         if (listTookPlace) controller.keepingTheLookedAtRow(::install) else install()
+                    }
+                    if (installed && complete && final != null) {
+                        outcome.complete()
                     }
                     ended
                 }
@@ -2228,13 +2231,16 @@ class PlaybackService : MediaSessionService() {
                 if (!complete && tracks.isEmpty()) {
                     controller.libraryLoadFailed()
                 } else {
-                    installs.whole(tracks) {
+                    /** Whether the whole list was installed. */
+                    val installed: Boolean = installs.whole(tracks) {
                         if (complete && final != null) {
                             controller.openBuilt(final.built, feedSearch = false)
-                            outcome.complete()
                         } else {
                             controller.openLibrary(tracks)
                         }
+                    }
+                    if (installed && complete && final != null) {
+                        outcome.complete()
                     }
                 }
             } finally {

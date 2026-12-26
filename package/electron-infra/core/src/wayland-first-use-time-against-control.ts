@@ -36,6 +36,8 @@ import {
   defaultNestedWaylandBinary,
   defaultRepoRoot,
   type WaylandBoundaryFixture,
+  type WaylandPlaced,
+  valueOrMadeFromPlace,
 } from './wayland-constants.js';
 import { assertPathAccessible, } from './wayland-control.js';
 import { emptyElectronWindowSource, } from './wayland-empty-electron-window.js';
@@ -107,17 +109,18 @@ export type FirstUseWithinTimesOfAnEmptyWindowOptions = {
    */
   readonly statePathEnvironmentVariable: string;
   /**
-   How the first use is performed and what state proves it was answered.
+   How the first use is performed and what state proves it was answered, or a function of the run's throwaway fixture
+   place that makes it after the app's folder there is ready.
    */
-  readonly firstUse: WaylandFirstUse;
+  readonly firstUse: WaylandPlaced<WaylandFirstUse>;
   /**
    Counted turns of each side before the first verdict.
    */
   readonly rounds?: number;
   /**
-   Variables the app under test reads.
+   Variables the app under test reads, or a function of the run's throwaway fixture place that makes them.
    */
-  readonly appEnvironment?: Readonly<Record<string, string>>;
+  readonly appEnvironment?: WaylandPlaced<Readonly<Record<string, string>>>;
   /**
    Repository root, defaulting from the package root.
    */
@@ -212,6 +215,27 @@ export async function expectFirstUseWithinTimesOfAnEmptyWindow(
    */
   await using fixture: WaylandBoundaryFixture = await createWaylandFixture();
   /**
+   Throwaway folder pair the caller may fill before the app starts.
+   */
+  const place = {
+    homePath: fixture.homePath,
+    root: fixture.root,
+  };
+  /**
+   Variables the app gets, made from the fixture when the caller gave a function.
+   */
+  const resolvedAppEnvironment = await valueOrMadeFromPlace({
+    place,
+    value: appEnvironment,
+  },);
+  /**
+   First use after the caller made it from the fixture.
+   */
+  const resolvedFirstUse = await valueOrMadeFromPlace({
+    place,
+    value: firstUse,
+  },);
+  /**
    The compositor, hosting nothing but its sleeping Node process, with the session it gives to the apps timed into it.
    */
   await using session = await startTimedWaylandSession({
@@ -222,7 +246,7 @@ export async function expectFirstUseWithinTimesOfAnEmptyWindow(
    What every timed app gets.
    */
   const appSessionEnv = {
-    ...appEnvironment,
+    ...resolvedAppEnvironment,
     ...session.sessionEnv,
     WAYLAND_DISPLAY: session.display,
     DBUS_SESSION_BUS_ADDRESS: session.bus,
@@ -293,10 +317,10 @@ export async function expectFirstUseWithinTimesOfAnEmptyWindow(
     const answer = await processorMsUntilFirstUseAnswered({
       appDir,
       appSessionEnv,
-      commands: firstUse.commands ?? [],
+      commands: resolvedFirstUse.commands ?? [],
       electron,
-      expected: firstUse.expected,
-      ...(firstUse.shownBefore === undefined ? {} : { shownBefore: firstUse.shownBefore, }),
+      expected: resolvedFirstUse.expected,
+      ...(resolvedFirstUse.shownBefore === undefined ? {} : { shownBefore: resolvedFirstUse.shownBefore, }),
       logPath,
       socketPath: fixture.socketPath,
       statePath,

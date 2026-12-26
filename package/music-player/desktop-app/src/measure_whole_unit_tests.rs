@@ -106,49 +106,6 @@ fn opens_by_time_locks(
     return unlocked.opened == truepeak_core::PrivacyCacheOpened::TimeLock;
 }
 
-/// Changes while the app is open,
-/// each looked at by a sweep of the changed file alone.
-#[cfg(target_os = "linux")]
-#[test]
-fn single_changes_seen_while_open_leave_locks_that_open() {
-    let root = relock_unique_root("whole-unit-open");
-    let library_dir = root.join("library");
-    let cache_dir = root.join("cache");
-    let paths = folder(&library_dir);
-    start(&library_dir, &cache_dir, &paths).close();
-    for round in 0..CHANGES {
-        let cache = start(&library_dir, &cache_dir, &paths);
-        set_time(&paths[round], 1_800_000_000 + round as u64);
-        cache.refresh_listings(std::slice::from_ref(&paths[round]));
-        run_sweep_and_wait(&cache, vec![paths[round].clone()]);
-        cache.close();
-    }
-    assert!(
-        opens_by_time_locks(&cache_dir, &paths),
-        "no lock opens the folder after {CHANGES} single changes seen while open"
-    );
-}
-
-/// Changes while the app is closed,
-/// each followed by a start.
-#[cfg(target_os = "linux")]
-#[test]
-fn single_changes_between_starts_leave_locks_that_open() {
-    let root = relock_unique_root("whole-unit-closed");
-    let library_dir = root.join("library");
-    let cache_dir = root.join("cache");
-    let paths = folder(&library_dir);
-    start(&library_dir, &cache_dir, &paths).close();
-    for round in 0..CHANGES {
-        set_time(&paths[round], 1_800_000_000 + round as u64);
-        start(&library_dir, &cache_dir, &paths).close();
-    }
-    assert!(
-        opens_by_time_locks(&cache_dir, &paths),
-        "no lock opens the folder after {CHANGES} single changes between starts"
-    );
-}
-
 /// A sweep after a change can name a file that did not change beside one that did,
 /// as when a whole folder's permissions are set while one file is edited.
 /// Here the unchanged one is the file with the smallest record,
@@ -341,3 +298,8 @@ fn a_run_ended_by_sigterm_had_written_the_locks() {
     let paths: Vec<PathBuf> = (0..FILES).map(|index| return library_dir.join(format!("Track {index:02}.wav"))).collect();
     assert!(opens_by_time_locks(&root.join("cache"), &paths), "the locks were written");
 }
+
+/// Single-file changes while open and between starts leave the locks open.
+#[cfg(test)]
+#[path = "measure_whole_unit_changes_tests.rs"]
+mod changes_tests;

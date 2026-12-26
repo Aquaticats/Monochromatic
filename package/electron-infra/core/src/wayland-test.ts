@@ -25,6 +25,8 @@ import {
   defaultNestedWaylandBinary,
   defaultRepoRoot,
   socketReadyDeadlineMs,
+  type WaylandPlaced,
+  valueOrMadeFromPlace,
   windowBoundaryPassedMark,
   windowEvidenceOfTestsFolder,
   windowReadyDeadlineMs,
@@ -77,16 +79,20 @@ export type WaylandBoundaryStep = {
 export type WaylandElectronBoundaryTestOptions = {
   readonly appDir?: string;
   /**
-   Variables the app under test reads. The app gets none of the test process's own beyond `PATH`, so a variable a test
-   sets for itself does not reach it.
+   Variables the app under test reads, or a function of the run's throwaway fixture place that makes them. The app gets
+   none of the test process's own beyond `PATH`, so a variable a test sets for itself does not reach it.
    */
-  readonly appEnvironment?: Readonly<Record<string, string>>;
+  readonly appEnvironment?: WaylandPlaced<Readonly<Record<string, string>>>;
   readonly nestedWaylandBinary?: string;
   readonly packageRoot: string;
   readonly repoRoot?: string;
   readonly screenshotName?: string;
   readonly statePathEnvironmentVariable: string;
-  readonly steps: readonly WaylandBoundaryStep[];
+  /**
+   State checkpoints and optional control commands, or a function of the run's throwaway fixture place that makes
+   them after the app's folder there is ready.
+   */
+  readonly steps: WaylandPlaced<readonly WaylandBoundaryStep[]>;
 };
 
 //endregion Boundary-test vocabulary
@@ -319,13 +325,34 @@ export async function runWaylandElectronBoundaryTest(
    Temp fixture shared by nested compositor and control client.
    */
   await using fixture = await createWaylandFixture();
+  /**
+   Throwaway folder pair the caller may fill before the app starts.
+   */
+  const place = {
+    homePath: fixture.homePath,
+    root: fixture.root,
+  };
+  /**
+   Variables the app gets, made from the fixture when the caller gave a function.
+   */
+  const resolvedAppEnvironment = await valueOrMadeFromPlace({
+    place,
+    value: appEnvironment,
+  },);
+  /**
+   Steps after the caller made them from the fixture.
+   */
+  const resolvedSteps = await valueOrMadeFromPlace({
+    place,
+    value: steps,
+  },);
 
   /**
    Nested compositor process hosting Electron.
    */
   const child = spawnNestedWaylandElectron({
     appDir: resolvedAppDir,
-    appEnvironment,
+    appEnvironment: resolvedAppEnvironment,
     fixture,
     nestedWaylandBinary: resolvedNestedWaylandBinary,
     statePathEnvironmentVariable,
@@ -346,7 +373,7 @@ export async function runWaylandElectronBoundaryTest(
       deadlineMs: windowReadyDeadlineMs,
     },);
 
-    for (const step of steps)
+    for (const step of resolvedSteps)
       // oxlint-disable-next-line eslint/no-await-in-loop -- steps intentionally observe state after each command group.
       await runBoundaryStep({
         socketPath: fixture.socketPath,
@@ -375,7 +402,7 @@ export async function runWaylandElectronBoundaryTest(
 
   await waitForSuccessfulExit({ child, },);
   process.stdout
-    .write(`${windowBoundaryPassedMark}: ${String(steps.length,)} observed state(s) matched in the nested compositor.\n`,);
+    .write(`${windowBoundaryPassedMark}: ${String(resolvedSteps.length,)} observed state(s) matched in the nested compositor.\n`,);
 }
 
 //endregion Boundary-test driver

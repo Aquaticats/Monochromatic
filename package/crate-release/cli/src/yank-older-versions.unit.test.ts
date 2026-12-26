@@ -266,7 +266,22 @@ await describe({
             const result = await record({ indexes: { base: [printed(indexLine({ version: '0.3.0' }))] } });
             expect(result.status).toBe(0);
             expect(result.yanked).toEqual([]);
-            expect(result.lines).toEqual(['crates.io offers no older version of base']);
+            expect(result.lines).toEqual(['crates.io offers no older version of base to yank']);
+          },
+        }),
+        it({
+          name: 'leaves the newest stable version on offer for a release candidate, says so, and yanks the rest',
+          fn: async () => {
+            const index = printed([
+              indexLine({ version: '0.1.1' }),
+              indexLine({ version: '0.2.0' }),
+              indexLine({ version: '0.3.0-rc.1' }),
+              indexLine({ version: '0.3.0-rc.2' }),
+            ].join('\n'));
+            const result = await record({ indexes: { base: [index] }, yankOptions: { ...options, version: '0.3.0-rc.2' } });
+            expect(result.status).toBe(0);
+            expect(versionsIn(result.yanked)).toEqual(['0.1.1', '0.3.0-rc.1']);
+            expect(result.lines[0]).toContain('base 0.2.0 stays on offer');
           },
         }),
         it({
@@ -343,6 +358,7 @@ await describe({
               const result = await record({ indexes: { user: [printed(indexLine({ version: '1.0.0', needs: { base: `=${pinned}` } }))] } });
               expect(result.status).toBe(0);
               expect(result.lines.at(-1)).toContain(`user 1.0.0 still asks for base =${pinned}, which is yanked now`);
+              expect(result.lines.at(-1)).toContain(`Release user next, so that it asks for base ${options.version}`);
             }
           },
         }),
