@@ -1,0 +1,355 @@
+//! What:
+//!     Reads stored reranker scores by model,
+//!     instruction and both text hashes,
+//!     and writes several rerank answers and their cost rows in one transaction.
+//! Why:
+//!     A score stays when files move and is asked again only when a text changes,
+//!     and one writer thread commits several requests at once so a power loss costs at most a second.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // rerank_store.ts
+//! class ScoreLookup { score(model, instruction, querySha256, documentSha256): number | undefined }
+//! VectorStore.prototype.recordRerankBatch = function (answers, freeScores) { ... };
+//! ```
+
+/// Import the borrow type of the prepared statement.
+/// What:
+///     `Statement<'connection>` borrows the connection while the lookup statement lives;
+///     its sibling `Connection` owns the database handle.
+/// Why:
+///     Preparing the score lookup once avoids compiling the same SQL for every candidate pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a cached prepared statement.
+/// ```
+use rusqlite::Statement;
+/// Import the SQLite parameter macro and optional-row extension.
+/// What:
+///     `params!` binds query values in order;
+///     `OptionalExtension::optional` turns the no-row error into `None`.
+/// Why:
+///     A missing stored score is a normal answer,
+/// not an error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: statement.get(...) returns undefined when no row matches.
+/// ```
+use rusqlite::{
+    OptionalExtension,
+    params,
+};
+
+/// Import the open store from the parent module.
+/// What:
+///     `VectorStore` owns the connection and path these methods extend.
+/// Why:
+///     The lookup and batch write live beside the schema that creates `rerank_scores`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { VectorStore } from './vector_store.ts';
+/// ```
+use super::VectorStore;
+
+/// What:
+///     One directional reranker score ready to store.
+/// Why:
+///     A score is keyed by model,
+///     instruction and the SHA-256 of the query text and document text in the direction asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoredScore = { model: string; instruction: string; querySha256: Uint8Array; documentSha256: Uint8Array; score: number };
+/// ```
+pub(crate) struct StoredScore {
+    /// The reranker model name that produced the score.
+    pub model: &'static str,
+    /// The instruction prepended to the query,
+    /// empty for the first model.
+    pub instruction: &'static str,
+    /// The SHA-256 of the query passage text.
+    pub query_sha256: [u8; 32],
+    /// The SHA-256 of the document passage text.
+    pub document_sha256: [u8; 32],
+    /// The relevance score Voyage returned.
+    pub score: f64,
+}
+
+/// What:
+///     One paid rerank request's scores and its cost row.
+/// Why:
+///     The writer thread receives several of these and commits their scores and cost rows together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RerankAnswerRecord = { model: string; instruction: string; requestedAt: string; querySha256: Uint8Array; documentScores: [Uint8Array, number][]; tokens: number; usDollars: number };
+/// ```
+pub(crate) struct RerankAnswerRecord {
+    /// The reranker model name of this request.
+    pub model: &'static str,
+    /// The instruction prepended to the query,
+    /// empty for the first model.
+    pub instruction: &'static str,
+    /// The ISO 8601 time the request was sent.
+    pub requested_at: String,
+    /// The SHA-256 of the query passage text.
+    pub query_sha256: [u8; 32],
+    /// Each document hash with its returned score in request document order.
+    pub document_scores: Vec<([u8; 32], f64)>,
+    /// The real token count Voyage reported.
+    pub tokens: u64,
+    /// The US dollars this request cost from the model's price row.
+    pub us_dollars: f64,
+}
+
+/// What:
+///     One prepared lookup of stored directional rerank scores.
+/// Why:
+///     Candidate pair checks ask for up to four stored scores per pair,
+///     so preparing the query once keeps the whole pass fast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ScoreLookup { score(model, instruction, querySha256, documentSha256): number | undefined }
+/// ```
+pub(crate) struct ScoreLookup<'connection> {
+    /// The prepared `SELECT score FROM rerank_scores ...` statement.
+    statement: Statement<'connection>,
+    /// The path named in error messages.
+    path: std::path::PathBuf,
+    /// The command name printed in error messages.
+    command: &'static str,
+}
+
+/// What:
+///     Prepares and runs the stored-score lookup.
+/// Why:
+///     The score command needs the same key rule in estimate and real runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ScoreLookup { /* methods below */ }
+/// ```
+impl ScoreLookup<'_> {
+    /// What:
+    ///     Returns one stored directional score when the key matches.
+    /// Why:
+    ///     A missing row means Voyage must be asked for this direction,
+    ///     while a present row means the answer is already paid for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// score(model: string, instruction: string, querySha256: Uint8Array, documentSha256: Uint8Array): number | undefined
+    /// ```
+    pub(crate) fn score(
+        &mut self,
+        model: &str,
+        instruction: &str,
+        query_sha256: &[u8; 32],
+        document_sha256: &[u8; 32],
+    ) -> Result<Option<f64>, String> {
+        // `query_row(...).optional()` returns `Some(score)` or `None` when no row matches.
+        return self
+            .statement
+            .query_row(
+                params![model, instruction, query_sha256, document_sha256],
+                |row| return row.get::<_, f64>(0),
+            )
+            .optional()
+            .map_err(|error| {
+                return format!(
+                    "{}: cannot read a stored rerank score: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                    self.path.display(),
+                    self.command
+                );
+            });
+    }
+}
+
+/// What:
+///     Rerank-score storage operations on the open store.
+/// Why:
+///     They live in their own file so the store's open and migration code stays under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class VectorStore { /* methods added by this module */ }
+/// ```
+impl VectorStore {
+    /// What:
+    ///     Prepares the stored-score lookup on this connection.
+    /// Why:
+    ///     A version 1 file has no `rerank_scores` table yet,
+    ///     so its lookup answers `None` for every key.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// prepareScoreLookup(): ScoreLookup | undefined
+    /// ```
+    pub(crate) fn prepare_score_lookup(&self) -> Result<Option<ScoreLookup<'_>>, String> {
+        if self.schema_version_value < 2 {
+            // `None` says the database predates the score table, so no score is stored yet.
+            return Ok(None);
+        }
+        // `prepare` compiles the key lookup once for every candidate pair.
+        let statement = self
+            .connection
+            .prepare(
+                "SELECT score FROM rerank_scores WHERE model = ?1 AND instruction = ?2 AND query_sha256 = ?3 AND document_sha256 = ?4",
+            )
+            .map_err(|error| {
+                return format!(
+                    "{}: cannot prepare the stored-score lookup: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                    self.path.display(),
+                    self.command
+                );
+            })?;
+        return Ok(Some(ScoreLookup {
+            statement,
+            path: self.path.clone(),
+            command: self.command,
+        }));
+    }
+
+    /// What:
+    ///     Writes several rerank answers,
+    ///     their cost rows and any free scores in one transaction.
+    /// Why:
+    ///     One writer thread gathers answers for at most a second and commits them together,
+    ///     so a busy disk does not wait once per request and a power loss costs at most that second.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordRerankBatch(answers: RerankAnswerRecord[], freeScores: StoredScore[]): void
+    /// ```
+    pub(crate) fn record_rerank_batch(
+        &mut self,
+        answers: &[RerankAnswerRecord],
+        free_scores: &[StoredScore],
+    ) -> Result<(), String> {
+        if answers.is_empty() && free_scores.is_empty() {
+            return Ok(());
+        }
+        // `transaction()` starts one SQLite transaction that commits or rolls back as a unit.
+        let transaction = self.connection.transaction().map_err(|error| {
+            return format!(
+                "{}: cannot start the rerank answer transaction: {error}; check that the file is writable and not locked, then run duplicate-prose {} again",
+                self.path.display(),
+                self.command
+            );
+        })?;
+        // The block drops the prepared statements before the transaction is committed.
+        {
+            // `prepare` compiles the score insert once for every score in the batch.
+            let mut score_insert = transaction
+                .prepare(
+                    "INSERT OR REPLACE INTO rerank_scores (model, instruction, query_sha256, document_sha256, score) VALUES (?1, ?2, ?3, ?4, ?5)",
+                )
+                .map_err(|error| {
+                    return format!(
+                        "{}: cannot prepare the rerank score insert: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                        self.path.display(),
+                        self.command
+                    );
+                })?;
+            for free_score in free_scores {
+                // `execute` binds the key and the score of one equal-text pair.
+                score_insert
+                    .execute(params![
+                        free_score.model,
+                        free_score.instruction,
+                        &free_score.query_sha256,
+                        &free_score.document_sha256,
+                        free_score.score
+                    ])
+                    .map_err(|error| {
+                        return format!(
+                            "{}: cannot store one free rerank score: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                            self.path.display(),
+                            self.command
+                        );
+                    })?;
+            }
+            for answer in answers {
+                for (document_sha256, score) in &answer.document_scores {
+                    // `execute` binds one directional score of this answer.
+                    score_insert
+                        .execute(params![
+                            answer.model,
+                            answer.instruction,
+                            &answer.query_sha256,
+                            document_sha256,
+                            score
+                        ])
+                        .map_err(|error| {
+                            return format!(
+                                "{}: cannot store one rerank score: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                                self.path.display(),
+                                self.command
+                            );
+                        })?;
+                }
+            }
+        }
+        // `prepare` compiles the one request cost-row insert for the whole batch.
+        let mut request_insert = transaction
+            .prepare(
+                "INSERT INTO requests (requested_at, model, text_count, tokens, us_dollars) VALUES (?1, ?2, ?3, ?4, ?5)",
+            )
+            .map_err(|error| {
+                return format!(
+                    "{}: cannot prepare the rerank request insert: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                    self.path.display(),
+                    self.command
+                );
+            })?;
+        for answer in answers {
+            // `text_count` is the number of documents this rerank request scored.
+            let text_count: i64 = i64::try_from(answer.document_scores.len()).map_err(|error| {
+                return format!(
+                    "{}: cannot record the rerank request's document count: {error}; report this defect and run duplicate-prose {} again",
+                    self.path.display(),
+                    self.command
+                );
+            })?;
+            // `token_count` converts the unsigned token total to SQLite's signed integer type.
+            let token_count: i64 = i64::try_from(answer.tokens).map_err(|error| {
+                return format!(
+                    "{}: cannot record the rerank request's token count: {error}; report this defect and run duplicate-prose {} again",
+                    self.path.display(),
+                    self.command
+                );
+            })?;
+            // `execute` writes one request row with its time, model, document count, tokens and dollars.
+            request_insert
+                .execute(params![
+                    answer.requested_at,
+                    answer.model,
+                    text_count,
+                    token_count,
+                    answer.us_dollars
+                ])
+                .map_err(|error| {
+                    return format!(
+                        "{}: cannot store the rerank request cost row: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                        self.path.display(),
+                        self.command
+                    );
+                })?;
+        }
+        // Drop the statement before commit so the transaction is not busy.
+        drop(request_insert);
+        // `commit` makes every score and cost row of this batch durable together.
+        transaction.commit().map_err(|error| {
+            return format!(
+                "{}: cannot commit the rerank answer transaction: {error}; check that the file is writable and not locked, then run duplicate-prose {} again",
+                self.path.display(),
+                self.command
+            );
+        })?;
+        return Ok(());
+    }
+}

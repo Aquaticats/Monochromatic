@@ -150,7 +150,7 @@ pub fn keys_for_ssh(
         if !rule.ssh_key {
             continue;
         }
-        let opened: Result<SshKey, String> = match held.secrets.read(&rule.name, &held.key) {
+        let opened: Result<SshKey, String> = match held.secrets.read(&rule.name, &held.keys) {
             Ok(text) => read_key(rule.name.as_text(), &text),
             Err(problem) => Err(problem.to_string()),
         };

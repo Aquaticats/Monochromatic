@@ -525,6 +525,14 @@ your own for a fix one command verifies,
 the agent that holds the context before a fresh one;
 keep briefs short.
 
+1GO:
+When one thing needs another,
+do both in one go:
+whatever needs it does it,
+right there.
+Split them only when together cannot work or costs more.
+Never run a part first when the whole runs anyway.
+
 RQB:
 Batch planned changes before costly checks,
 reuse valid results,

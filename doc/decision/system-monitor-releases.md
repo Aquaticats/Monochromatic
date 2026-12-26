@@ -8,7 +8,8 @@ through the question tool and in messages.
 and [the runbook](../runbook/release-the-system-monitor.md) says how to cut one.
 How it is built is Claude's,
 and open to the owner's veto.
-Nothing is released yet.
+[0.1.0](https://github.com/Aquaticats/Monochromatic/releases/tag/system-monitor-v0.1.0) is the first release,
+published on 2026-12-26.
 
 ## The owner's answers
 
@@ -73,12 +74,17 @@ whose reasons hold here too:
   with the program,
   its menu entry,
   its licenses and install notes.
-- Published only from a commit whose tests the push checks passed
-  ([why](a-product-release-takes-a-commit-the-push-checks-passed.md)).
+- Published only after its own tests passed in the same run
+  ([why](#the-tests-run-inside-the-release)),
+  and after the built files were checked on a real computer
+  ([why](#one-run-publishes-the-files-that-were-checked)).
 - No crates.io:
   the crates it is built from are not there.
 
 It differs from the IDE's in these points:
+
+- The tests run inside the release,
+  and no job waits for the push checks.
 
 - The build is `cargo build --release --locked` on the runner and not in a container,
   because the program has no grammars or runtime folder to prepare.
@@ -87,7 +93,70 @@ It differs from the IDE's in these points:
   because the program has no About screen.
 - `0.1.0` was on `main` before the workflow was,
   so no push releases it.
-  A push that raises the version in `package/system-monitor/app/Cargo.toml` releases that version for real.
+  A push that raises the version in `package/system-monitor/app/Cargo.toml` starts the release of that version.
+
+## The tests run inside the release
+
+The owner wrote on 2026-12-26 at about 04:06 (-05:00):
+
+> On publish - the publish workflow should include the tests directly
+> and we shouldn't waste time and compute to run tests separately.
+
+Until then a job named `proof` waited for the push checks to pass the released commit,
+or started them on a branch of its own,
+as [the IDE and the music player do](a-product-release-takes-a-commit-the-push-checks-passed.md).
+In trial run 51924114304 it waited 13 minutes and no test ran,
+while the whole Intel/AMD build took under 8.
+
+**Written by Claude**,
+how it is built now:
+
+- The Intel/AMD leg of the `build` job runs the tests of every crate whose code is in the program,
+  the window test included.
+- The program's tests are built with the settings of the release,
+  so each library is compiled once for both,
+  and the window test starts the very program that is published.
+  In trial run 51926643607 they still had the settings of development:
+  compiling them took 6 minutes,
+  for tests that run in under 5 seconds.
+- The crate that asks ZFS is tested through `test.debug`,
+  its Rust tests alone.
+  Its `test` task also builds a container image for the checks of its own test machine.
+  That took 3 minutes there and failed,
+  because the Podman of Ubuntu 24.04 does not know `pull --policy`.
+- The ARM leg runs no tests,
+  as before.
+
+## One run publishes the files that were checked
+
+The owner also wrote that day,
+about the rule `1GO` in `AGENTS.md`:
+
+> And it should also prohibit running one part before running the whole anyway.
+
+Until then a release was a dry run,
+a check of its files on a real computer,
+and a second run that tested and built everything again.
+What was published was not what had been checked.
+
+**Written by Claude**,
+how it is built now:
+
+- A real release tests and builds,
+  then stops at the job `checked`.
+- Its environment,
+  `system-monitor-release`,
+  asks for an approval.
+  Whoever checked the files of that run gives it,
+  a Claude session included:
+  it says that the files were checked,
+  not that the owner agreed to publish.
+- After it,
+  exactly those files are attested and published.
+  A rejection ends the run and publishes nothing.
+- A push that raises the version stops there too.
+- A dry run needs no approval.
+  It is for changes of the workflow itself.
 
 ## What was checked before the release
 
@@ -98,3 +167,26 @@ and both Radeon cards were found.
 The program compares the module's layout with that of OpenZFS 2.4.4,
 so this also shows that 2.4.5 has the same one.
 No window was opened in that check.
+
+The files of release run [51931519046](https://github.com/Aquaticats/Monochromatic/actions/runs/51931519046)
+were checked the same day,
+before the approval,
+by the Claude session that gave it:
+
+- The tests passed in that run:
+  218 of the program with its window test,
+  58 of the readings,
+  12 of the mounted volumes
+  and 239 of the ZFS requests.
+- The Intel/AMD archive opened on the owner's computer,
+  in the nested compositor on its graphics card.
+  It showed 42% used for the pool,
+  and `zfs list` gave 42.4%.
+- Both archives name the compiler that built them in their license notices.
+
+After publishing,
+the downloaded files were the checked ones,
+byte for byte.
+The published program was installed in `~/.local` of that computer
+and ran on its desktop.
+Nobody has started the ARM build beyond `--version` on GitHub's machine.
