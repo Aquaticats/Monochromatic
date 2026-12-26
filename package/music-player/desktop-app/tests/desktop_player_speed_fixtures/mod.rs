@@ -106,6 +106,9 @@ const FIRST_ROW_CLICK_X: i32 = 700;
 /// in pixels.
 const FIRST_ROW_CLICK_Y: i32 = 80;
 
+/// What the compositor answers to `windows` while it shows none.
+const NO_WINDOW: &str = "ok 0";
+
 /// The environment variable that names the other player's program.
 pub const BASELINE_VARIABLE: &str = "MUSIC_PLAYER_SPEED_BASELINE";
 
@@ -192,7 +195,7 @@ fn ask(
 /// Both 0.1.21 and this build print one of these lines once the folder's list is projected;
 /// a folder opened whole prints "queue projected",
 /// and rows put together from batches print the reconciled line.
-fn rows_are_drawn(log: &str) -> bool {
+fn rows_are_in_the_window(log: &str) -> bool {
     return log.contains("queue projected") || log.contains("reconciled in the window");
 }
 
@@ -314,7 +317,7 @@ fn wait_for_no_window(
     began: Instant,
 ) {
     loop {
-        if ask(socket, "windows") == "ok 0" {
+        if ask(socket, "windows") == NO_WINDOW {
             return;
         }
         assert!(
@@ -323,6 +326,18 @@ fn wait_for_no_window(
         );
         std::thread::sleep(LOOK_EVERY);
     }
+}
+
+/// What:
+/// Says whether the compositor lists a window,
+/// which it does from the player's first drawn frame on.
+/// Why:
+/// The player's log says that its list is in the window before the window has drawn anything.
+/// Only both together mean that a person sees songs,
+/// and a click before the first frame reaches nothing.
+fn a_window_is_on_the_screen(socket: &Path) -> bool {
+    let reply: String = ask(socket, "windows");
+    return reply.starts_with("ok ") && reply != NO_WINDOW;
 }
 
 impl PlayerArms {
@@ -365,7 +380,7 @@ impl PlayerArms {
         let mut child: Child = command.spawn().expect("start the music player");
         let until_songs: Duration = loop {
             let text: String = fs::read_to_string(&log_path).unwrap_or_default();
-            if rows_are_drawn(&text) {
+            if rows_are_in_the_window(&text) && a_window_is_on_the_screen(&self.socket) {
                 break started.elapsed();
             }
             let ended: Option<ExitStatus> = child.try_wait().expect("ask whether the player ended");

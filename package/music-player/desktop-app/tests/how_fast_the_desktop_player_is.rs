@@ -73,7 +73,7 @@ const SLOWEST_ALLOWED_RATIO: f64 = 1.25;
 
 /// What:
 /// How far the control's two arms,
-/// which run one the same program,
+/// which run one and the same program,
 /// may differ before a run says nothing.
 /// Why:
 /// The same limit the async-prompt speed test uses for its two shells with one program.
