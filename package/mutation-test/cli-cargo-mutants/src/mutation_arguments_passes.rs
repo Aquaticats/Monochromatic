@@ -10,12 +10,12 @@
 //! // type Passes = 1 | 2;
 //! ```
 
+/// Import the flag name in the rejection sentence.
+use crate::mutation_arguments_constants::PASSES_FLAG;
 /// Import the message helper that prints an absent value as `undefined`.
 use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// Import the optional-text renderer used by the exact error message.
 use crate::mutation_arguments_json_text::optional_text;
-/// Import the flag name in the rejection sentence.
-use crate::mutation_arguments_constants::PASSES_FLAG;
 /// Import the serializer trait so this enum writes as the number 1 or 2.
 use serde::Serializer;
 

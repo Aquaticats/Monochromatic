@@ -14,67 +14,6 @@
 //! ```
 
 /// What:
-///  `CampaignRecordError` is the shared failure returned by ledger operations.
-/// Why:
-///  Identity clashes and operating-system failures must keep their TypeScript class names and codes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // throw new CargoMutantsToolingError(message);
-/// ```
-use crate::campaign_record_error::CampaignRecordError;
-/// What:
-///  `JsObject`,
-///  `JsValue`,
-///  `evidence_json`,
-///  `stringify_compact` and `stringify_pretty` are the ordered JSON helpers.
-/// Why:
-///  Identity files are compared and written with JavaScript key order and escaping.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.stringify(record, null, 2) + '\n'
-/// ```
-use crate::campaign_record_json::{
-    JsObject,
-    JsValue,
-};
-/// Import the evidence writer and compact stringifier.
-use crate::campaign_record_json_write::{
-    evidence_json,
-    stringify_compact,
-};
-/// What:
-///  `parse_json` reads an existing identity file into the ordered JSON tree.
-/// Why:
-///  The identity check compares parsed fields and reports torn JSON as a syntax error.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.parse(existing)
-/// ```
-use crate::campaign_record_json_parse::parse_json;
-/// What:
-///  `CampaignPasses` names the one-pass or two-pass mode an identity file records.
-/// Why:
-///  A directory started in one mode refuses a run in the other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // passes?: 2
-/// ```
-use crate::campaign_record_passes::CampaignPasses;
-/// What:
-///  `sha256_hex` computes the SHA-256 digest whose prefix names a campaign directory.
-/// Why:
-///  The crate has no hash dependency and the key must match the TypeScript key.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // createHash('sha256').update(text).digest('hex')
-/// ```
-use crate::campaign_record_sha256::sha256_hex;
-/// What:
 ///  The constants name the report directory,
 ///  seed file,
 ///  attempt prefix,
@@ -100,6 +39,67 @@ use crate::campaign_record_constants::{
     WORLD_WRITABLE_MODE,
 };
 /// What:
+///  `CampaignRecordError` is the shared failure returned by ledger operations.
+/// Why:
+///  Identity clashes and operating-system failures must keep their TypeScript class names and codes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // throw new CargoMutantsToolingError(message);
+/// ```
+use crate::campaign_record_error::CampaignRecordError;
+/// What:
+///  `JsObject`,
+///  `JsValue`,
+///  `evidence_json`,
+///  `stringify_compact` and `stringify_pretty` are the ordered JSON helpers.
+/// Why:
+///  Identity files are compared and written with JavaScript key order and escaping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.stringify(record, null, 2) + '\n'
+/// ```
+use crate::campaign_record_json::{
+    JsObject,
+    JsValue,
+};
+/// What:
+///  `parse_json` reads an existing identity file into the ordered JSON tree.
+/// Why:
+///  The identity check compares parsed fields and reports torn JSON as a syntax error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.parse(existing)
+/// ```
+use crate::campaign_record_json_parse::parse_json;
+/// Import the evidence writer and compact stringifier.
+use crate::campaign_record_json_write::{
+    evidence_json,
+    stringify_compact,
+};
+/// What:
+///  `CampaignPasses` names the one-pass or two-pass mode an identity file records.
+/// Why:
+///  A directory started in one mode refuses a run in the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // passes?: 2
+/// ```
+use crate::campaign_record_passes::CampaignPasses;
+/// What:
+///  `join_path` builds a record path from an evidence or attempt directory and a fixed name.
+/// Why:
+///  Every ledger path uses the same Node `path.join` behavior.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { join } from 'node:path';
+/// ```
+use crate::campaign_record_path::join_path;
+/// What:
 ///  `ScoredNames` is the typed set of four scored-name lists the ledger reads and seeds.
 /// Why:
 ///  The ledger returns and consumes one record type for all outcomes.
@@ -109,6 +109,16 @@ use crate::campaign_record_constants::{
 /// // import type { ScoredNames } from './campaign-ledger.ts';
 /// ```
 use crate::campaign_record_scored_names::ScoredNames;
+/// What:
+///  `sha256_hex` computes the SHA-256 digest whose prefix names a campaign directory.
+/// Why:
+///  The crate has no hash dependency and the key must match the TypeScript key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // createHash('sha256').update(text).digest('hex')
+/// ```
+use crate::campaign_record_sha256::sha256_hex;
 /// What:
 ///  `HashSet` is a hash table that reports whether a name was already seen.
 ///  Its sibling `BTreeSet` sorts keys,
@@ -153,16 +163,6 @@ use std::io;
 /// // chmod(path, 0o777)
 /// ```
 use std::os::unix::fs::PermissionsExt;
-/// What:
-///  `join_path` builds a record path from an evidence or attempt directory and a fixed name.
-/// Why:
-///  Every ledger path uses the same Node `path.join` behavior.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { join } from 'node:path';
-/// ```
-use crate::campaign_record_path::join_path;
 
 /// What:
 ///  `CreatedAttempt` is the number and path of a newly created attempt directory.
@@ -1085,8 +1085,8 @@ pub fn record_campaign_identity(
         // ```ts
         // const keyPartsMatch = JSON.stringify(storedKeyParts) === wantedKeyParts;
         // ```
-        let key_parts_match = stringify_compact(&stored_key_parts)
-            == stringify_compact(&wanted_key_parts);
+        let key_parts_match =
+            stringify_compact(&stored_key_parts) == stringify_compact(&wanted_key_parts);
         // What: Require image,
         //  command and conditions to all match the stored campaign.
         // Why:  A match with another pass mode is the mode refusal;

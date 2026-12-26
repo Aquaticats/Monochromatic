@@ -9,17 +9,17 @@
 //! expect(await currentProcessIdentity()).toEqual({ pid, birth, namespace });
 //! ```
 
-/// Import the current identity function and record under test.
-use super::{
-    ProcessIdentity,
-    current_process_identity,
-};
 /// Import helper builders from the sibling test sidecar.
 use super::tests::{
     disposable_tree,
     plant_process,
     stat_text,
     write_fixture,
+};
+/// Import the current identity function and record under test.
+use super::{
+    ProcessIdentity,
+    current_process_identity,
 };
 /// Import the shared failure type.
 use crate::claim_identity_errors::ClaimIdentityError;

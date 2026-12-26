@@ -19,6 +19,12 @@ mod gate_slot_old_holder;
 #[path = "gate_slot_support/gate_slot_tree.rs"]
 mod gate_slot_tree;
 
+use crate::gate_slot_legacy_asserts::{
+    assert_error_matches,
+    assert_standing,
+    expected_bool,
+    file_exists,
+};
 use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_legacy_hold::{
     HoldLegacyLockInput,
     LegacyHold,
@@ -29,20 +35,20 @@ use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_legacy_probe::{
     probe_legacy_lock,
     probe_legacy_lock_default,
 };
-use crate::gate_slot_legacy_asserts::{
-    assert_error_matches,
-    assert_standing,
-    expected_bool,
-    file_exists,
-};
 use serde_json::Value;
 use std::fs;
-use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+use std::os::unix::fs::{
+    FileTypeExt,
+    PermissionsExt,
+};
 use std::path::Path;
 use tempfile::TempDir;
 
 /// Replays one legacy lock fixture case in its disposable directory.
-fn replay_row(row: &Value, root: &Path) {
+fn replay_row(
+    row: &Value,
+    root: &Path,
+) {
     let id: &str = gate_slot_fixture_load::text(row, "id");
     let case: &Value = row.get("case").expect("legacy case object");
     let setup: &str = gate_slot_fixture_load::text(case, "setup");
@@ -53,31 +59,39 @@ fn replay_row(row: &Value, root: &Path) {
     let slot_text: &str = slot_file.to_str().expect("UTF-8 fixture path");
     match setup {
         "absent" => {
-            let standing =
-                probe_legacy_lock_default(slot_text, true).expect("absent probe");
+            let standing = probe_legacy_lock_default(slot_text, true).expect("absent probe");
             assert_standing(id, standing, value);
-            assert_eq!(file_exists(slot_file.as_path()), expected_bool(value, "exists"));
+            assert_eq!(
+                file_exists(slot_file.as_path()),
+                expected_bool(value, "exists")
+            );
         }
         "free-file" => {
             fs::write(slot_file.as_path(), "").expect("empty lock file");
-            let standing =
-                probe_legacy_lock_default(slot_text, true).expect("retire free file");
+            let standing = probe_legacy_lock_default(slot_text, true).expect("retire free file");
             assert_standing(id, standing, value);
-            assert_eq!(file_exists(slot_file.as_path()), expected_bool(value, "exists"));
+            assert_eq!(
+                file_exists(slot_file.as_path()),
+                expected_bool(value, "exists")
+            );
         }
         "free-probe-only" => {
             fs::write(slot_file.as_path(), "").expect("empty lock file");
-            let standing =
-                probe_legacy_lock_default(slot_text, false).expect("probe only");
+            let standing = probe_legacy_lock_default(slot_text, false).expect("probe only");
             assert_standing(id, standing, value);
-            assert_eq!(file_exists(slot_file.as_path()), expected_bool(value, "exists"));
+            assert_eq!(
+                file_exists(slot_file.as_path()),
+                expected_bool(value, "exists")
+            );
         }
         "held" => {
             let mut holder = gate_slot_old_holder::start_old_holder(slot_file.as_path());
-            let standing =
-                probe_legacy_lock_default(slot_text, true).expect("held probe");
+            let standing = probe_legacy_lock_default(slot_text, true).expect("held probe");
             assert_standing(id, standing, value);
-            assert_eq!(file_exists(slot_file.as_path()), expected_bool(value, "exists"));
+            assert_eq!(
+                file_exists(slot_file.as_path()),
+                expected_bool(value, "exists")
+            );
             holder.kill();
         }
         "killed" => {
@@ -85,28 +99,41 @@ fn replay_row(row: &Value, root: &Path) {
             let before = probe_legacy_lock_default(slot_text, true).expect("before kill");
             holder.kill();
             let after = probe_legacy_lock_default(slot_text, true).expect("after kill");
-            assert_eq!(before.as_str(), gate_slot_fixture_load::text(value, "before"), "{id}: before");
-            assert_eq!(after.as_str(), gate_slot_fixture_load::text(value, "after"), "{id}: after");
-            assert_eq!(file_exists(slot_file.as_path()), expected_bool(value, "exists"));
+            assert_eq!(
+                before.as_str(),
+                gate_slot_fixture_load::text(value, "before"),
+                "{id}: before"
+            );
+            assert_eq!(
+                after.as_str(),
+                gate_slot_fixture_load::text(value, "after"),
+                "{id}: after"
+            );
+            assert_eq!(
+                file_exists(slot_file.as_path()),
+                expected_bool(value, "exists")
+            );
         }
         "directory" => {
             if id.contains("probe directory") {
                 let path = root.join("evidence");
                 fs::create_dir(path.as_path()).expect("evidence directory");
                 let mut holder = gate_slot_old_holder::start_old_holder(path.as_path());
-                let held = probe_legacy_lock_default(
-                    path.to_str().expect("UTF-8 path"),
-                    false,
-                )
-                .expect("directory held probe");
+                let held = probe_legacy_lock_default(path.to_str().expect("UTF-8 path"), false)
+                    .expect("directory held probe");
                 holder.kill();
-                let free = probe_legacy_lock_default(
-                    path.to_str().expect("UTF-8 path"),
-                    false,
-                )
-                .expect("directory free probe");
-                assert_eq!(held.as_str(), gate_slot_fixture_load::text(value, "held"), "{id}: held");
-                assert_eq!(free.as_str(), gate_slot_fixture_load::text(value, "free"), "{id}: free");
+                let free = probe_legacy_lock_default(path.to_str().expect("UTF-8 path"), false)
+                    .expect("directory free probe");
+                assert_eq!(
+                    held.as_str(),
+                    gate_slot_fixture_load::text(value, "held"),
+                    "{id}: held"
+                );
+                assert_eq!(
+                    free.as_str(),
+                    gate_slot_fixture_load::text(value, "free"),
+                    "{id}: free"
+                );
                 assert_eq!(
                     fs::symlink_metadata(path.as_path())
                         .map(|metadata| return metadata.is_dir())
@@ -152,7 +179,12 @@ fn replay_row(row: &Value, root: &Path) {
                     program: None,
                     attempts_left: None,
                 });
-                assert_error_matches(id, &outcome.expect_err("directory refused"), &value["outcome"], root_text.as_str());
+                assert_error_matches(
+                    id,
+                    &outcome.expect_err("directory refused"),
+                    &value["outcome"],
+                    root_text.as_str(),
+                );
                 assert_eq!(
                     fs::symlink_metadata(slot_file.as_path())
                         .map(|metadata| return metadata.is_dir())
@@ -176,7 +208,12 @@ fn replay_row(row: &Value, root: &Path) {
                 program: None,
                 attempts_left: None,
             });
-            assert_error_matches(id, &outcome.expect_err("pipe refused"), &value["outcome"], root_text.as_str());
+            assert_error_matches(
+                id,
+                &outcome.expect_err("pipe refused"),
+                &value["outcome"],
+                root_text.as_str(),
+            );
             let is_fifo: bool = fs::symlink_metadata(slot_file.as_path())
                 .map(|metadata| return metadata.file_type().is_fifo())
                 .unwrap_or(false);
@@ -188,7 +225,12 @@ fn replay_row(row: &Value, root: &Path) {
             std::os::unix::fs::symlink(target.as_path(), slot_file.as_path())
                 .expect("symlink lock file");
             let outcome = probe_legacy_lock_default(slot_text, true);
-            assert_error_matches(id, &outcome.expect_err("symlink refused"), &value["outcome"], root_text.as_str());
+            assert_error_matches(
+                id,
+                &outcome.expect_err("symlink refused"),
+                &value["outcome"],
+                root_text.as_str(),
+            );
             assert_eq!(
                 fs::symlink_metadata(slot_file.as_path())
                     .map(|metadata| return metadata.file_type().is_symlink())
@@ -219,9 +261,20 @@ fn replay_row(row: &Value, root: &Path) {
             let during = probe_legacy_lock_default(slot_text, false).expect("during");
             lock.release();
             let after = probe_legacy_lock_default(slot_text, false).expect("after");
-            assert_eq!(during.as_str(), gate_slot_fixture_load::text(value, "during"), "{id}: during");
-            assert_eq!(after.as_str(), gate_slot_fixture_load::text(value, "after"), "{id}: after");
-            assert_eq!(file_exists(slot_file.as_path()), expected_bool(value, "exists"));
+            assert_eq!(
+                during.as_str(),
+                gate_slot_fixture_load::text(value, "during"),
+                "{id}: during"
+            );
+            assert_eq!(
+                after.as_str(),
+                gate_slot_fixture_load::text(value, "after"),
+                "{id}: after"
+            );
+            assert_eq!(
+                file_exists(slot_file.as_path()),
+                expected_bool(value, "exists")
+            );
         }
         "busy-and-missing" => {
             let mut holder = gate_slot_old_holder::start_old_holder(slot_file.as_path());
@@ -270,8 +323,16 @@ fn replay_row(row: &Value, root: &Path) {
                     after_locking: None,
                     attempts_left: None,
                 });
-                assert_error_matches(id, &found.expect_err("probe failed closed"), &value["outcome"], root_text.as_str());
-                assert_eq!(file_exists(slot_file.as_path()), expected_bool(value, "exists"));
+                assert_error_matches(
+                    id,
+                    &found.expect_err("probe failed closed"),
+                    &value["outcome"],
+                    root_text.as_str(),
+                );
+                assert_eq!(
+                    file_exists(slot_file.as_path()),
+                    expected_bool(value, "exists")
+                );
             }
         }
     }
