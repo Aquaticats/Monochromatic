@@ -5772,7 +5772,10 @@ its Clippy runs for the Windows and macOS code
 and its `format.rust.check` checks;
 the repository linter tasks whose name is `lint.monochromatic-lint`;
 and what the Rust tests job and the container tests job would choose from the `BUILD` files,
-window tests included and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.
+window tests and inspections included and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.
+The Rust tests job runs every `inspect.*` task of each selected crate after its tests,
+chosen by the task's name from its `BUILD` file unless a group below names it,
+so a new inspection runs without an edit to the job or the list.
 
 `src/ci-push-checks-test-tasks-no-job-runs.data.ts` spreads the list over sibling data files:
 `ci-push-checks-test-tasks-no-job-runs-groups.data.ts` holds the test task groups,
@@ -5806,6 +5809,8 @@ an unrun inspection not reported,
 a wrapper taken for a task,
 a composite `lint` with an empty body taken for a task,
 the job running what a crate's `test` runs,
+an unlisted crate inspection not run by the Rust tests job,
+a listed crate inspection taken as run by the Rust tests job,
 the browser job's task not read,
 the plan's reading of the root `BUILD` leaving a package's other test tasks out,
 a container task not counted as run,

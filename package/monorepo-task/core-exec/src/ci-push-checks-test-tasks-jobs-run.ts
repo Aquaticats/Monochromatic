@@ -33,6 +33,7 @@ import { declaresOxlintTask, } from './ci-push-checks-oxlint-program.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
+import { inspectTaskAddressesOf, } from './ci-push-checks-rust-tests-inspections.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
 import {
@@ -322,7 +323,8 @@ export function tasksJobsRun({
     exemptions: CRATE_TEST_EXEMPTIONS,
   },);
   /**
-   The test task of each of those crates, and its window test when it declares one, which the same job runs.
+   The test task of each of those crates, its window test when it declares one, and its inspections that the list does
+   not leave out, which the same job runs.
    */
   const crates = [...tested.tested
     .keys(),]
@@ -341,7 +343,12 @@ export function tasksJobsRun({
         ...(targets.has(CRATE_WINDOW_TEST_TARGET_NAME,) ? [CRATE_WINDOW_TEST_TARGET_NAME,] : []),
       ].map(function addressOfName(started: string,): string {
         return `//${folder}:${started}`;
-      },);
+      },)
+        .concat(inspectTaskAddressesOf({
+          folder,
+          buildText: buildTexts.get(folder,) ?? '',
+          isListed,
+        },),);
     },);
   /**
    The targets reached so far.

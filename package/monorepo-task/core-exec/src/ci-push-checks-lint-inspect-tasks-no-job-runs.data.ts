@@ -164,23 +164,16 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     ],
   },
   {
-    reason: 'runs the nested Wayland session\'s release binary in a nested compositor, which needs a graphics card or desktop session, and the slint-viewer, D-Bus or bwrap tools its checks use',
+    reason: 'needs a graphics card: inspect.headless checks the dmabuf v4 path and client dmabuf buffers, and inspect.headless-gpu runs a session on every render node and expects auto to keep a GPU default on a host that has one',
     tasks: [
-      '//package/nested-wayland-session/cli:inspect.accent-color',
-      '//package/nested-wayland-session/cli:inspect.cli',
-      '//package/nested-wayland-session/cli:inspect.clipboard',
-      '//package/nested-wayland-session/cli:inspect.color-scheme',
       '//package/nested-wayland-session/cli:inspect.headless',
       '//package/nested-wayland-session/cli:inspect.headless-gpu',
-      '//package/nested-wayland-session/cli:inspect.input',
-      '//package/nested-wayland-session/cli:inspect.launcher',
-      '//package/nested-wayland-session/cli:inspect.notifications',
+    ],
+  },
+  {
+    reason: 'needs a running Plasma session to compare the fake services with the live host\'s D-Bus interfaces; it skips when the host session bus has no org.kde.kuiserver owner, and tests/fake_services/contract.rs compares the same interfaces with Plasma 6.7.5\'s XML fixtures on every push',
+    tasks: [
       '//package/nested-wayland-session/cli:inspect.plasma-host-contract',
-      '//package/nested-wayland-session/cli:inspect.plasma-jobs',
-      '//package/nested-wayland-session/cli:inspect.pointer-title',
-      '//package/nested-wayland-session/cli:inspect.resize-callbacks',
-      '//package/nested-wayland-session/cli:inspect.scale',
-      '//package/nested-wayland-session/cli:inspect.stalled-parent',
     ],
   },
 ];

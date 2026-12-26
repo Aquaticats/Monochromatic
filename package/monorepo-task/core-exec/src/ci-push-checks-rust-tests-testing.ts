@@ -61,6 +61,14 @@ export {
   withoutColorCodes,
 } from './ci-push-checks-rust-tests-task.ts';
 export {
+  inspectionRedReasonOf,
+  inspectionTasksIn,
+  inspectTaskAddressesOf,
+  testCrateInspections,
+  withInspectionOutcomes,
+  type CrateInspectionOutcome,
+} from './ci-push-checks-rust-tests-inspections.ts';
+export {
   crateWindowTaskIn,
   testCrateWindows,
 } from './ci-push-checks-rust-tests-window.ts';

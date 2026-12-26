@@ -653,6 +653,44 @@ run_shell_command(
           },
         },),
         it({
+          name: 'counts an unlisted inspection of a crate as run by the Rust tests job',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/crate/BUILD': buildFileOf([
+                  {
+                    name: 'test',
+                    runnable: 'cargo',
+                  },
+                  { name: 'inspect.check', },
+                ],),
+                'package/demo/crate/Cargo.toml': '[package]\n',
+              },
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves a listed crate inspection out of the Rust tests job, so the list and the job agree',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/crate/BUILD': buildFileOf([
+                  {
+                    name: 'test',
+                    runnable: 'cargo',
+                  },
+                  { name: 'inspect.check', },
+                ],),
+                'package/demo/crate/Cargo.toml': '[package]\n',
+              },
+              groups: [{
+                reason: 'needs a device',
+                tasks: ['//package/demo/crate:inspect.check',],
+              },],
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'refuses a listed task that a workflow runs',
           fn: async () => {
             expect(await foundIn({
