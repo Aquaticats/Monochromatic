@@ -350,7 +350,12 @@ pub(crate) fn the_held_ending(
         held.new.as_str(),
     );
     let waiting: usize = held_commit_record::list(held.git_dir.as_path()).0.len();
-    let words: String = held_commit_words::answer(held, short.as_str(), waiting);
+    let words: String = held_commit_words::answer(
+        held,
+        short.as_str(),
+        waiting,
+        held_commit_words::after_an_earlier(held),
+    );
     // What: The held commit's words go to the thread that writes standard error.
     // Why:  The exit status already says the result, and a reader that stopped draining must not
     //       keep the commit's own answer from returning.

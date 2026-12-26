@@ -95,6 +95,9 @@ pub struct ARefusedBatch<'a> {
     pub held_at: Instant,
     /// How many requests the batch carries.
     pub requests: usize,
+    /// Whether an earlier held commit of this branch waits for a lock,
+    /// so this commit lands after that one.
+    pub behind_earlier: bool,
 }
 
 /// What:
@@ -159,7 +162,12 @@ The branch moves as soon as the lock is gone. {}",
                 refused.new,
             );
             let held_now: usize = list(refused.first.git_dir.as_path()).0.len();
-            let answer: String = answer(&held_batch, short.as_str(), held_now);
+            let answer: String = answer(
+                &held_batch,
+                short.as_str(),
+                held_now,
+                refused.behind_earlier,
+            );
             refused.announce.announce(Announce::Holder(waiting(
                 &held_batch,
                 short.as_str(),

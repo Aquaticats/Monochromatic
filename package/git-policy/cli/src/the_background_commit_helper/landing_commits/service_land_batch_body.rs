@@ -39,6 +39,16 @@ use crate::the_background_commit_helper::landing_commits::service_land_attempt_v
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::the_background_commit_helper::landing_commits::service_land_settings::Settings;
+use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
+use crate::the_background_commit_helper::landing_commits::service_land_hold_a_batch::{
+    ARefusedBatch,
+    hold_the_batch,
+};
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words;
+use std::path::PathBuf;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announcer;
 use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::{
     StatRefreshedBeforeTheLock,
@@ -68,7 +78,11 @@ pub(crate) fn land_batch_body(
 ) -> Result<Vec<Outcome>, FailureCode> {
     let mut the: TheAttempt<'_> =
         TheAttempt::of(context, seq, requests, announce, timing, settings)?;
+    // A control lets a lock go here, while this new batch is about to be tried.
+    service_fault::reach("before-a-batch-reads-the-branch");
+    let held_ahead: Option<Vec<PathBuf>> = locks_of_a_held_commit_ahead(&the);
     loop {
+        let attempt_began: Instant = Instant::now();
         the.timing.attempts += 1;
         // What an earlier attempt of this batch could not prove about its own reference says nothing about this one: a batch a
         //  moved branch sends back is built again, and this attempt writes the reference for itself.
@@ -79,6 +93,14 @@ pub(crate) fn land_batch_body(
             WhatTheReadsSay::Finish(answer) => return Ok(answer),
         }
         let built: WhatTheBatchBuilt = build_the_batch(&mut the)?;
+        if let Some(locks) = held_ahead.as_ref() {
+            return hold_behind_an_earlier_held_commit(
+                &mut the,
+                &built,
+                locks.clone(),
+                attempt_began,
+            );
+        }
         // What: the stat data Git records for the entries whose files moved, learned on a copy of the index.
         // Why:  finding them asks the file system about every tracked file, and no other commit of the worktree may
         //  wait for that, so it is done before the index lock is asked for.
@@ -116,4 +138,89 @@ pub(crate) fn land_batch_body(
         }
         return Ok(finish_the_attempt(&mut the, built, held, &refreshed));
     }
+}
+
+/// What:
+///  The locks that keep an earlier held commit of this branch off it,
+///  after settling every held commit of this worktree in batch order.
+/// Why:
+///  A new commit of a branch may never pass an earlier held commit of that branch,
+///  and a held commit whose lock is gone lands now so the new batch reads the branch it left.
+///  A held commit that conflicts or cannot be moved stands in nobody's way,
+///  and only a wait for locks holds the new batch behind it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function locksOfAHeldCommitAhead(the): PathBuf[] | undefined {
+///   const settled = all(the.git, the.first.gitDir, Clearing.Proved);
+///   for (const [earlier, outcome] of settled) {
+///     if (earlier.reference.bytes() !== the.first.reference.bytes()) continue;
+///     if (outcome.kind === 'waitsForLocks') return outcome.locks;
+///   }
+///   return undefined;
+/// }
+/// ```
+fn locks_of_a_held_commit_ahead(the: &TheAttempt<'_>) -> Option<Vec<PathBuf>> {
+    let (settled, _damaged) = all(&the.git, the.first.git_dir.as_path(), Clearing::Proved);
+    for (earlier, outcome) in settled {
+        if earlier.reference.bytes() != the.first.reference.bytes() {
+            continue;
+        }
+        if let Settled::WaitsForLocks(locks) = outcome {
+            return Some(locks);
+        }
+    }
+    return None;
+}
+
+/// What:
+///  Keeps a new batch behind an earlier held commit of its branch,
+///  naming the same locks,
+///  without trying the branch write.
+/// Why:
+///  Trying the write could land the new commit first if the lock went meanwhile,
+///  and waiting for the lock would spend the landing's wait before holding it anyway.
+///  The intent and the start record are written first,
+///  as a held batch keeps them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdBehindAnEarlierHeldCommit(the, built, locks, heldAt): Result<Outcome[]> {
+///   takeWhatTheBatchOwes(the, built);
+///   return holdTheBatch({ ...the, built, locks, heldAt, behindEarlier: true });
+/// }
+/// ```
+fn hold_behind_an_earlier_held_commit(
+    the: &mut TheAttempt<'_>,
+    built: &WhatTheBatchBuilt,
+    locks: Vec<PathBuf>,
+    held_at: Instant,
+) -> Result<Vec<Outcome>, FailureCode> {
+    take_what_the_batch_owes(the, built);
+    let words: String = format!(
+        "An earlier held commit of this branch waits for {}, so this commit waits behind it and lands after it. Nothing proves that a Git process still holds {}. If no Git process is using this repository, remove {} with `{}`.",
+        held_commit_words::locks_named(locks.as_slice()),
+        held_commit_words::locks_named(locks.as_slice()),
+        if locks.len() == 1 { "it" } else { "them" },
+        held_commit_words::removal(locks.as_slice())
+    );
+    let refused: ARefusedBatch<'_> = ARefusedBatch {
+        git: &the.git,
+        context: the.context,
+        repository: the.repository,
+        first: the.first,
+        seq: the.seq,
+        intent: &built.intent,
+        scratch: the.scratch.as_str(),
+        new: built.new.as_str(),
+        reflog: &built.reflog,
+        locks,
+        words,
+        announce: the.announce,
+        timing: &mut *the.timing,
+        held_at,
+        requests: the.requests.len(),
+        behind_earlier: true,
+    };
+    return hold_the_batch(refused);
 }

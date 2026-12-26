@@ -154,6 +154,7 @@ pub(crate) fn hold_the_index_lock(
                 timing: &mut *the.timing,
                 held_at: lock_waited_from,
                 requests: the.requests.len(),
+                behind_earlier: false,
             };
             return Ok(TheIndexLock::Finish(hold_the_batch(refused)));
         }

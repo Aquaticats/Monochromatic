@@ -174,6 +174,7 @@ pub(crate) fn judge_the_refused_move(
                     timing: &mut *the.timing,
                     held_at: since,
                     requests: the.requests.len(),
+                    behind_earlier: false,
                 };
                 return Ok(WhatTheRefusalSays::Finish(hold_the_batch(refused)));
             }

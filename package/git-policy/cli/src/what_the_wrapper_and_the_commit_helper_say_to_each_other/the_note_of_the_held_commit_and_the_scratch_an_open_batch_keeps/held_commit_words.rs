@@ -111,6 +111,46 @@ pub fn removal(locks: &[PathBuf]) -> String {
 /// ```
 const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept and lands by itself as soon as the lock is gone: the worktree's service moves the branch while it runs, and a command in that worktree settles it otherwise; a conflict with the branch stays held";
 
+/// What the answer of a held commit that waits behind an earlier one says becomes of it:
+///  the commit is kept,
+///  and lands after the earlier held commit of its branch once the lock is gone.
+/// Why:
+///  A commit that was asked for while an earlier commit of its branch was held
+///  waits behind that one,
+///  and the person is told its place in the order the commits were made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_COMMIT_LANDS_AFTER_AN_EARLIER = 'this commit is kept and lands after the earlier held commit of its branch';
+/// ```
+const HELD_COMMIT_LANDS_AFTER_AN_EARLIER: &str = "this commit is kept and lands after the earlier held commit of this branch, in the order the commits were made, as soon as the lock is gone: the worktree's service moves the branch past that earlier commit first and then this one while it runs, and a command in that worktree settles them the same way otherwise; a conflict with the branch stays held";
+
+/// What:
+///  Whether an earlier held commit of the same branch and worktree still waits for a lock.
+/// Why:
+///  A person who reads the answer of a held commit is told that it lands after the earlier one
+///  only when that earlier held commit really stands in front of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function afterAnEarlier(held): boolean {
+///   return list(held.gitDir).some((other) => other.seq < held.seq && sameBranch(other, held) && locksNow(other).length > 0);
+/// }
+/// ```
+pub fn after_an_earlier(held: &Held) -> bool {
+    let (records, _damaged) =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(held.git_dir.as_path());
+    for earlier in records {
+        if earlier.seq < held.seq
+            && earlier.git_dir == held.git_dir
+            && earlier.reference.bytes() == held.reference.bytes()
+            && !crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::locks_now(&earlier).is_empty()
+        {
+            return true;
+        }
+    }
+    return false;
+}
 /// What:
 ///  The words a commit ends with when a lock nothing proves gone kept its branch write from happening,
 ///  on standard error,
@@ -132,10 +172,16 @@ pub fn answer(
     held: &Held,
     commit: &str,
     waiting: usize,
+    after_earlier: bool,
 ) -> String {
+    let lands: &str = if after_earlier {
+        HELD_COMMIT_LANDS_AFTER_AN_EARLIER
+    } else {
+        HELD_COMMIT_LANDS_BY_ITSELF
+    };
     return format!(
         "the commit {commit} is held: {} has not moved yet, because {} stands in the way and nothing proves that a Git process still holds \
-it. If no Git process is using this repository, remove it with `{}`; the commit is kept at `{}` either way. {HELD_COMMIT_LANDS_BY_ITSELF}. {}",
+it. If no Git process is using this repository, remove it with `{}`; the commit is kept at `{}` either way. {lands}. {}",
         branch_of(&held.reference),
         locks_named(held.locks.as_slice()),
         removal(held.locks.as_slice()),
@@ -183,8 +229,13 @@ pub fn waiting(
     commit: &str,
     standing: &[PathBuf],
 ) -> String {
+    let lands: &str = if after_an_earlier(held) {
+        HELD_COMMIT_LANDS_AFTER_AN_EARLIER
+    } else {
+        HELD_COMMIT_LANDS_BY_ITSELF
+    };
     return format!(
-        "the commit {commit} for {} is held: the branch has not moved yet, and it waits for {}. {HELD_COMMIT_LANDS_BY_ITSELF}; if no Git process is \
+        "the commit {commit} for {} is held: the branch has not moved yet, and it waits for {}. {lands}; if no Git process is \
 using this repository, remove it with `{}`.",
         branch_of(&held.reference),
         locks_named(standing),

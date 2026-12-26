@@ -20543,6 +20543,7 @@ so a kill between the move and its index install still leaves what the next comm
 The answer is `ServiceMessage::Held` with the words,
 the client prints them and exits `0`,
 and the commit is on the side reference.
+A commit held behind an earlier held commit of its branch is told that it is kept and lands after that one.
 The service's line about the hold says what the answer says:
 the commit is kept,
 the branch moves when the lock is gone,
@@ -20587,6 +20588,11 @@ Several held commits stay in batch order:
 while an earlier one of a branch waits for a lock,
 the later ones of that branch wait with it,
 also when the lock goes between the two looks.
+Before a new batch lands,
+the landing settles the held commits of its worktree in batch order,
+and a new commit of a branch whose earlier held commit still waits for a lock is held at once behind it,
+with the same locks named and without trying the branch write or spending `REFERENCE_LOCK_WAIT`;
+a held commit that conflicts or cannot be moved stands in nobody's way.
 The branch and the index move together:
 when another program takes the index lock after the look,
 the commit waits for that lock too.
@@ -20676,6 +20682,7 @@ red first:
 `a_held_commit_lands_once_the_lock_is_gone`,
 `a_held_commit_lands_on_the_branch_another_session_moved`,
 `a_held_commit_that_conflicts_keeps_its_record_and_names_the_paths`,
+`a_new_commit_never_passes_a_held_one_of_its_branch`,
 `a_record_reads_back_as_it_was_written`,
 `holding_writes_the_record_the_intent_describes`,
 and the binary controls `a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_when_it_goes`,

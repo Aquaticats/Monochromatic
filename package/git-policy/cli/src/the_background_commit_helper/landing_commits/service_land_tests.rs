@@ -4382,3 +4382,89 @@ fn an_index_lock_refused_for_a_storage_reason_whose_keep_is_refused_leaves_the_c
     );
     remove(world.root.as_path());
 }
+
+/// What:
+///  A new commit asked for while an earlier commit of its branch is held
+///  never passes it,
+///  even when the lock goes while the new commit is being tried.
+/// Why:
+///  The new commit of the same file holds the earlier change too:
+///  if it landed first,
+///  the earlier commit would be carried onto it as already there
+///  and drop out of the branch's history.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdFirstBehindLock(); hooks.set('before-a-batch-reads-the-branch', unlock); const second = land(secondRequest()); expect(subjects()).toEqual(['message of first', 'message of second']);
+/// ```
+#[test]
+fn a_new_commit_never_passes_a_held_one_of_its_branch() {
+    let world: World = world("service-land-new-behind-held");
+    let file: &str = "same.txt";
+    std::fs::write(world.repo.join(file), b"base\n").expect("the base file");
+    git(world.repo.as_path(), &["add", "--", file]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("the lock's folder")).expect("the lock's folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    let first: CommitRequest = request(&world, "first", file, "first\n");
+    let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    assert!(
+        matches!(held.as_slice(), [Outcome::Held { .. }]),
+        "the first commit is held behind the lock: {held:?}"
+    );
+    let mut second: CommitRequest = request(&world, "second", file, "first\nsecond\n");
+    let gone: PathBuf = lock.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "before-a-batch-reads-the-branch",
+        std::rc::Rc::new(move || {
+            std::fs::remove_file(gone.as_path()).expect("the lock goes while the second is tried");
+        }),
+    );
+    let mut outcomes =
+        land_batch(&world.context, 2, std::slice::from_ref(&second)).expect("answered");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    if matches!(outcomes.as_slice(), [Outcome::RetryPrepare { .. }]) {
+        second = request(&world, "second", file, "first\nsecond\n");
+        outcomes = land_batch(&world.context, 3, std::slice::from_ref(&second))
+            .expect("landed after the first");
+    }
+    let _settled = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        world.repo.join(".git").as_path(),
+        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
+    );
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Landed { .. }]),
+        "the second commit lands after the first: {outcomes:?}"
+    );
+    assert_eq!(
+        subjects(&world, base.as_str()),
+        vec!["message of first", "message of second"],
+        "both commits are in the history in the order they were made"
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["show", format!("HEAD~1:{file}").as_str()]
+        ),
+        "first\n",
+        "the first commit keeps its own content"
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["show", format!("HEAD:{file}").as_str()]
+        ),
+        "first\nsecond\n",
+        "the second commit keeps its own content"
+    );
+    remove(world.root.as_path());
+}
