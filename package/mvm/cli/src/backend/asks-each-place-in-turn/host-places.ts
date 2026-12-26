@@ -14,15 +14,15 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  readHostsFile,
-  type HostBackendKind,
-} from '../hosts/config.ts';
+import { readHostsFile, } from '../hosts/config.ts';
 import {
   describeGiB,
   hostAvailableMemoryBytes,
 } from '../hosts/host-memory.ts';
-import type { ProviderRecord, } from '../provider-records.ts';
+import type {
+  HostProviderName,
+  ProviderRecord,
+} from '../provider-records.ts';
 import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
@@ -59,7 +59,7 @@ export type HostPlaceReason = 'macOS' | 'Arm' | 'overflow';
  */
 export type HostPlace = {
   readonly alias: string;
-  readonly backend: HostBackendKind;
+  readonly backend: HostProviderName;
 };
 
 /**
@@ -276,7 +276,7 @@ async function writeHostRecord({
 }: {
   readonly args: VirtualCreateRequest;
   readonly ctx: VirtualContext;
-  readonly backend: HostBackendKind;
+  readonly backend: HostProviderName;
   readonly alias: string;
   readonly providerName?: string;
 },): Promise<ProviderRecord> {
@@ -419,7 +419,7 @@ export async function tryHostPlaces({
       args,
       backend: place.backend,
       ctx,
-      providerName: made.providerName,
+      ...(made.providerName === undefined ? {} : { providerName: made.providerName, }),
     },);
     /**
      Sentence naming the place and why it was chosen.

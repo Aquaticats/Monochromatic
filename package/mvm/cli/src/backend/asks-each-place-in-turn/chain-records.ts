@@ -9,6 +9,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type {
+  ChainPlaceName,
   ProviderName,
   ProviderRecord,
 } from '../provider-records.ts';
@@ -160,7 +161,7 @@ export async function newRecord({
 }: {
   readonly ctx: VirtualContext;
   readonly name: string;
-  readonly provider: ProviderName;
+  readonly provider: ChainPlaceName;
   readonly state: ProviderRecord['state'];
   readonly zone?: string;
   readonly project?: string;

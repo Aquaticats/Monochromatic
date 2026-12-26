@@ -56,7 +56,7 @@ type Place = {
 /**
  Builds one stand-in place whose create fails with `failCreate` when set.
  */
-function placeOf(kind: ProviderName,): Place {
+function placeOf(kind: ProviderName | 'hyper-v' | 'utm',): Place {
   /**
    Machines this stand-in holds.
    */
