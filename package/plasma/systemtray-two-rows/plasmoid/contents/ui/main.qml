@@ -141,7 +141,15 @@ PlasmoidItem {
     //           `status !== HiddenStatus || editMode`.
     // Why:      Makes this helper occupy 0px width and 0px column spacing in
     //           normal use while automatically appearing in Panel Edit Mode so
-    //           it can be selected or removed.
+    //           it can be selected or removed. A `Binding` and not
+    //           `Plasmoid.status:`, because the speed test loads this file
+    //           beside stand-ins written in QML, which cannot offer an attached
+    //           property; KDE's own desktop widget sets values of its applet so too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // effect(() => { this.plasmoid.status = PlasmaCore.Types.HiddenStatus; });
+    // ```
     Binding {
         target: Plasmoid
         property: "status"
