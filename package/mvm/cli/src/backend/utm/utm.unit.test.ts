@@ -333,8 +333,6 @@ await describe({
             ],
             state: world.state,
           });
-          const raw = await runUtmctl({ alias: world.alias, args: ['list',], },);
-          expect(JSON.stringify(raw.stdout),).toContain('UUID-1',);
           const rows = await utmBackend.list({ host: world.alias, },);
           expect(rows.map(function stateOf(row,) {
             return row.state;

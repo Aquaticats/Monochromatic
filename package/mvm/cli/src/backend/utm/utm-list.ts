@@ -42,7 +42,7 @@ export function parseUtmList(text: string,): readonly UtmListRow[] {
      Trimmed line.
      */
     const trimmed = line.trim();
-    if ((trimmed === '') || trimmed.startsWith('UUID',))
+    if ((trimmed === '') || trimmed.startsWith('UUID ',))
       continue;
     /**
      Whitespace-split fields, the name being everything after the status.
