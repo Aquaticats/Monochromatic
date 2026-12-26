@@ -34,6 +34,8 @@ use crate::refresh_scale_support::{
 };
 use crate::relpath::display_names_below;
 use crate::sweep_report::SweepReport;
+/// Holds a time to its limit in a release build and only prints it in the ordinary suite.
+use crate::time_limits_for_tests::hold_to_the_limit;
 use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
@@ -57,23 +59,15 @@ const LIST_RUNS: usize = if cfg!(debug_assertions) { 2 } else { 5 };
 /// measured in release at 1,000,000 tracks the handler takes about a millisecond;
 /// the bar is tens of times that,
 /// so host noise does not fail it and a return of the walk (more than a second) does.
-/// The debug bar allows unoptimized code.
-const REPLACE_BAR: Duration = if cfg!(debug_assertions) {
-    Duration::from_millis(500)
-} else {
-    Duration::from_millis(50)
-};
+const REPLACE_BAR: Duration = Duration::from_millis(50);
 
 /// The bar for the longest turn of the engine's thread while a change is taken in:
 /// until that turn ends no press is answered.
 /// A turn takes about what the change costs,
 /// whatever the size of the library,
-/// so a list made or gone through on that thread fails it in either build.
-const TURN_BAR: Duration = if cfg!(debug_assertions) {
-    Duration::from_millis(400)
-} else {
-    Duration::from_millis(50)
-};
+/// so a list made or gone through on that thread fails it.
+/// `TURN_WALKED_BAR` counts the same in every build.
+const TURN_BAR: Duration = Duration::from_millis(50);
 
 /// The most tracks a turn of the engine's thread may go through while a change of a thousand files is taken in.
 /// It counts what `crate::walked::note` is told,
@@ -391,10 +385,7 @@ fn one_replaced_file_in_a_million_tracks_costs_milliseconds_not_a_walk() {
         "one replaced file at 1,000,000 tracks: handler until the new peak is shown",
         &mut shown,
     );
-    assert!(
-        median <= REPLACE_BAR,
-        "the handler took {median:?} for one replaced file; a walk of the library would take over a second"
-    );
+    hold_to_the_limit(median, REPLACE_BAR, "the handler of one replaced file");
     assert_eq!(
         scale.controller.queue.len(),
         1_000_000,
@@ -454,13 +445,11 @@ fn one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place() {
         "one added or deleted file at 1,000,000 tracks: until the window is told the list",
         &mut listed,
     );
-    assert!(
-        added_median <= TURN_BAR,
-        "an added file took {added_median:?}"
-    );
-    assert!(
-        deleted_median <= TURN_BAR,
-        "a deleted file took {deleted_median:?}"
+    hold_to_the_limit(added_median, TURN_BAR, "the longest turn for an added file");
+    hold_to_the_limit(
+        deleted_median,
+        TURN_BAR,
+        "the longest turn for a deleted file",
     );
 }
 
@@ -617,10 +606,10 @@ fn no_change_in_a_million_tracks_holds_the_engines_thread() {
             "{label}: a turn of the engine's thread went through {} tracks",
             taken.walked
         );
-        assert!(
-            taken.longest_turn <= TURN_BAR,
-            "{label}: a turn of the engine's thread took {:?}",
-            taken.longest_turn
+        hold_to_the_limit(
+            taken.longest_turn,
+            TURN_BAR,
+            &format!("{label}: the longest turn"),
         );
     }
 }

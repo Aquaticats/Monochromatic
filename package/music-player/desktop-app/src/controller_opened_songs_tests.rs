@@ -15,6 +15,8 @@ use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::session::Session;
 use crate::sweep_report::SweepReport;
+/// Holds a time to its limit in a release build and only prints it in the ordinary suite.
+use crate::time_limits_for_tests::hold_to_the_limit;
 use std::path::{
     Path,
     PathBuf,
@@ -34,19 +36,7 @@ const PROMPT: Duration = Duration::from_secs(20);
 /// In a release build,
 /// which is what a person runs,
 /// it is the same as a visit's press bar in `controller_visit_tests`.
-/// The normal suite runs unoptimized code:
-/// there GitHub's Windows machine took 600 to 641 ms alone and 646 to 667 ms beside other tests
-/// (six turns each,
-/// run 51919914798,
-/// 2026-12-26),
-/// where the release build had taken 339 ms.
-/// So its bar is the one the other scale tests have for such a build,
-/// which still catches a stage that looks through the whole list once for each song.
-const OPENING_BAR: Duration = if cfg!(debug_assertions) {
-    Duration::from_millis(2000)
-} else {
-    Duration::from_millis(500)
-};
+const OPENING_BAR: Duration = Duration::from_millis(500);
 
 struct Rig {
     tree: TempTree,
@@ -905,11 +895,7 @@ fn opening_ten_thousand_songs_is_within_the_stated_bar() {
             && controller.queue.current_path() == Some(&first);
     });
     let took: Duration = started.elapsed();
-    println!("OPENED 10000 SONGS in {took:?}");
-    assert!(
-        took < OPENING_BAR,
-        "opening 10,000 songs took {took:?}, longer than the bar {OPENING_BAR:?}"
-    );
+    hold_to_the_limit(took, OPENING_BAR, "opening 10,000 songs");
 }
 
 #[test]
