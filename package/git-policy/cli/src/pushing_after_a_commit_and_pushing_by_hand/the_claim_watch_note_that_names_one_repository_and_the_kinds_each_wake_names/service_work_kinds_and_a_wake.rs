@@ -78,7 +78,6 @@ pub const SLOW_KINDS: &[WorkKind] = &[
     WorkKind::SubvolumeDelete,
     WorkKind::Trash,
     WorkKind::SnapshotAhead,
-    WorkKind::Review,
     WorkKind::LandedSweep,
 ];
 
