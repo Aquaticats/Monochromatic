@@ -134,7 +134,6 @@ fn the_root_half_help_marker_is_recognised_in_a_help_text() {
     );
 }
 
-
 /// A receipt of another operation or nonce is no answer yet;
 /// only a fresh matching one answers.
 #[test]
@@ -169,13 +168,25 @@ fn a_receipt_of_another_operation_is_no_answer_yet() {
     );
     let before: String = mount_receipt.text();
     assert!(
-        matches!(fresh_answer(ReceiptLook::Answered(Box::new(mount_receipt.clone())), Some(before.as_str())), ReceiptLook::None),
+        matches!(
+            fresh_answer(
+                ReceiptLook::Answered(Box::new(mount_receipt.clone())),
+                Some(before.as_str())
+            ),
+            ReceiptLook::None
+        ),
         "a receipt unchanged since the request was written does not answer it"
     );
     let mut other = mount_receipt;
     other.time = String::from("2026-12-26T00:00:01-05:00");
     assert!(
-        matches!(fresh_answer(ReceiptLook::Answered(Box::new(other)), Some(before.as_str())), ReceiptLook::Answered(_)),
+        matches!(
+            fresh_answer(
+                ReceiptLook::Answered(Box::new(other)),
+                Some(before.as_str())
+            ),
+            ReceiptLook::Answered(_)
+        ),
         "a receipt that differs from the one before the request answers it"
     );
 }

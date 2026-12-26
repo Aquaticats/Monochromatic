@@ -45,8 +45,8 @@ use std::path::PathBuf;
 use super::add_route_origin_snapshot_receipts::ReceiptLook;
 use super::add_route_origin_snapshot_receipts::installed_root_half_names_the_request;
 use super::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
-use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
 use super::add_route_origin_snapshot_receipts::standing_receipt_text;
+use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
 
 /// What the add does about the origin snapshot mount.
 /// Why:
@@ -299,8 +299,12 @@ pub(crate) fn unmount_the_origin_snapshot(
             record.origin_snapshot
         )));
     }
-    let answer: ReceiptLook =
-        wait_for_the_receipt(clone_guid, record.nonce.as_str(), MountOperation::Unmount, previous.as_deref());
+    let answer: ReceiptLook = wait_for_the_receipt(
+        clone_guid,
+        record.nonce.as_str(),
+        MountOperation::Unmount,
+        previous.as_deref(),
+    );
     return match answer {
         ReceiptLook::Answered(receipt) if receipt.outcome == ReceiptOutcome::Done => {
             Ok(UnmountAskEnd::Gone)

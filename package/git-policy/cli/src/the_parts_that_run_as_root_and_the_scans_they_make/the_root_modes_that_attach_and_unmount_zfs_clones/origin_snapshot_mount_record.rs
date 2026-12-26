@@ -172,7 +172,7 @@ pub(super) fn write_record(
             .open(staging.as_path())?;
         file.set_permissions(std::fs::Permissions::from_mode(RECORD_FILE_MODE))?;
         file.write_all(record.text().as_bytes())?;
-        std::fs::rename(staging.as_path(), path.as_path())
+        return std::fs::rename(staging.as_path(), path.as_path());
     };
     if let Err(error) = write() {
         let _stale: std::io::Result<()> = std::fs::remove_file(staging.as_path());

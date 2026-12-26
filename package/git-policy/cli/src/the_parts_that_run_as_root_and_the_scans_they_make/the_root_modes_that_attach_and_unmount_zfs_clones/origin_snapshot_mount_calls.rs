@@ -199,8 +199,8 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         };
         let mut names: Vec<String> = Vec::new();
         for entry in listed.flatten() {
-            let name: String = entry.file_name().to_string_lossy().into_owned();
-            let handle: File = match open_entry_without_following(&parent, name.as_str()) {
+            let listed_name: String = entry.file_name().to_string_lossy().into_owned();
+            let handle: File = match open_entry_without_following(&parent, listed_name.as_str()) {
                 Ok(handle) => handle,
                 Err(error) if error.raw_os_error() == Some(libc::ENOENT) => continue,
                 Err(error) => return Err(error.to_string()),
@@ -208,10 +208,10 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             let point_id: u64 = mount_id_of(&handle).map_err(|error| return error.to_string())?;
             if point_id != base_id {
                 return Err(format!(
-                    "the snapshot mount in `{name}` still stands as mount {point_id}, so its folder stays"
+                    "the snapshot mount in `{listed_name}` still stands as mount {point_id}, so its folder stays"
                 ));
             }
-            names.push(name);
+            names.push(listed_name);
         }
         for entry_name in names {
             let handle: File = match open_entry_without_following(&parent, entry_name.as_str()) {

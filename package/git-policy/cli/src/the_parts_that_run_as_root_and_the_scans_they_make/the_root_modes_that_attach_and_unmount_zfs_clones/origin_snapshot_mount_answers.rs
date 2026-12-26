@@ -125,8 +125,8 @@ pub(super) fn unmount_for_request(
             },
         },
     };
-    if let Some(expected_id) = expected_id
-        && let Err((errno, said)) = calls.unmount(&parent, MOUNT_POINT_NAME, expected_id)
+    if let Some(recorded_id) = expected_id
+        && let Err((errno, said)) = calls.unmount(&parent, MOUNT_POINT_NAME, recorded_id)
     {
         let receipt: CloneMountReceipt = receipt_of(
             verified,
@@ -292,14 +292,22 @@ pub(super) fn take_record_away(
         };
         match expected_id {
             Ok(None) => {}
-            Ok(Some(expected_id)) => {
-                if let Err((_errno, said)) = calls.unmount(&held, MOUNT_POINT_NAME, expected_id) {
+            Ok(Some(recorded_id)) => {
+                if let Err((_errno, said)) = calls.unmount(&held, MOUNT_POINT_NAME, recorded_id) {
                     warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
                     gone_or_taken = false;
                 }
             }
             Err(said) => {
-                warn(TAG, format!("the origin snapshot mount of `{}` at {} could not be read ({why}): {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
+                warn(
+                    TAG,
+                    format!(
+                        "the origin snapshot mount of `{}` at {} could not be read ({why}): {said}",
+                        record.clone,
+                        places.mount_path(&record.nonce).display()
+                    )
+                    .as_str(),
+                );
                 gone_or_taken = false;
             }
         }
