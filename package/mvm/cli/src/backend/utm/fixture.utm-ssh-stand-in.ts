@@ -444,6 +444,7 @@ if (!args.includes('--entitlements')) { process.stderr.write('no entitlements na
  @returns exit status
  */
 async function main(): Promise<number> {
+  const mainStartedAt = Date.now();
   /**
    Words after the stand-in program's own name.
    */
@@ -702,6 +703,16 @@ async function main(): Promise<number> {
   return 0;
 }
 
-process.exitCode = await main();
+const mainCode = await main();
+if (process.env.MVM_TEST_HOST_TIMING === '1') {
+  await appendFile(
+    join(state, 'host-timings.jsonl'),
+    `${JSON.stringify({
+      elapsedMs: Date.now() - mainStartedAt,
+      remote: process.argv.slice(-1,)[0]?.slice(0, 80),
+    })}\n`,
+  );
+}
+process.exitCode = mainCode;
 
 //endregion One invocation

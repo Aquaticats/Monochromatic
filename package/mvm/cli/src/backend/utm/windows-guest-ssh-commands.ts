@@ -328,11 +328,17 @@ export async function waitForWindowsGuestSsh({
     /**
      Bound of this probe, never below the minimum or the deadline.
      */
-    const probeBound = Math.max(MIN_PROBE_BOUND_MS, remaining,);
+    const probeBound = Math.max(
+      MIN_PROBE_BOUND_MS,
+      remaining,
+    );
     /**
      Bound of this probe capped at the probe bound.
      */
-    const probeLimit = Math.min(SSH_PROBE_BOUND_MS, probeBound,);
+    const probeLimit = Math.min(
+      SSH_PROBE_BOUND_MS,
+      probeBound,
+    );
     /**
      Answer of one SSH probe.
      */
@@ -348,7 +354,8 @@ export async function waitForWindowsGuestSsh({
     /**
      Whether the probe answered ready.
      */
-    const ready = probe.stdout.includes('MVM_READY',);
+    const ready = probe.stdout
+      .includes('MVM_READY',);
     if ((probe.exitCode === 0) && ready)
       return;
     /**
@@ -381,7 +388,10 @@ export async function waitForWindowsGuestSsh({
     if (afterProbe > 0) {
       // oxlint-disable-next-line no-await-in-loop -- wait between probes
       await delay(
-        Math.min(SSH_PROBE_PAUSE_MS, afterProbe,),
+        Math.min(
+          SSH_PROBE_PAUSE_MS,
+          afterProbe,
+        ),
       );
     }
   }

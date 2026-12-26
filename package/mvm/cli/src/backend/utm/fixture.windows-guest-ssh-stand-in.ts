@@ -144,12 +144,16 @@ else {
   /**
    Command body inside the script's try block.
    */
-  const tryBody = (tryStart === -1)
+  const missingStart = tryStart < 0;
+  const missingEnd = tryEnd < 0;
+  const tryBody = missingStart
     ? ''
-    : script.slice(
-      tryStart + 6,
-      tryEnd,
-    );
+    : missingEnd
+      ? ''
+      : script.slice(
+        tryStart + 6,
+        tryEnd,
+      );
   /**
    First explicit whole-line exit status the command body carries, when one does.
    */
