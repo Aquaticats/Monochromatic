@@ -298,7 +298,9 @@ pub fn key_path(id: &str) -> Result<HSTRING, NotificationError> {
     // ```
     if id.is_empty() || id.contains('\\') {
         // `Err` is the failure case; `format!` builds the sentence.
-        return Err(NotificationError::Other(format!("not an AppUserModelID: {id:?}")));
+        return Err(NotificationError::Other(format!(
+            "not an AppUserModelID: {id:?}"
+        )));
     }
     // What:
     //     `Ok(...)` builds the success case of `Result`.
@@ -328,7 +330,11 @@ pub fn key_path(id: &str) -> Result<HSTRING, NotificationError> {
 /// ```
 fn registry_bytes(value: &std::ffi::OsStr) -> Vec<u8> {
     // `.chain([0])` adds the ending zero; `.flat_map` splits each unit into its two bytes.
-    return value.encode_wide().chain([0]).flat_map(u16::to_le_bytes).collect();
+    return value
+        .encode_wide()
+        .chain([0])
+        .flat_map(u16::to_le_bytes)
+        .collect();
 }
 
 /// Write one text value of an open key.
@@ -521,9 +527,14 @@ pub fn register(identity: &AppIdentity) -> Result<bool, NotificationError> {
     // ```ts
     // (input) => ...
     // ```
-    let icon = identity.icon_file.as_ref().map(|file| return registry_bytes(file.as_os_str()));
+    let icon = identity
+        .icon_file
+        .as_ref()
+        .map(|file| return registry_bytes(file.as_os_str()));
     // `Some(..)` wraps the expected bytes, so "no value" and "another value" both differ.
-    if stored_text(&path, "DisplayName") == Some(registry_bytes(name)) && stored_text(&path, "IconUri") == icon {
+    if stored_text(&path, "DisplayName") == Some(registry_bytes(name))
+        && stored_text(&path, "IconUri") == icon
+    {
         return Ok(false);
     }
     // `HKEY::default()` is an empty handle for Windows to fill.
@@ -596,7 +607,8 @@ pub fn unregister(identity: &AppIdentity) -> Result<(), NotificationError> {
     // ```ts
     // await first().then(second)
     // ```
-    let cleared = ToastNotificationManager::History().and_then(|history| return history.ClearWithId(&id));
+    let cleared =
+        ToastNotificationManager::History().and_then(|history| return history.ClearWithId(&id));
     // What:
     //     `tracing::debug!` writes a log line with named values; `%value` writes it as readable text and `?value` in its debugging form.
     // Why:

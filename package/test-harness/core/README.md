@@ -65,6 +65,53 @@ is for tests that start a server:
 keeps reading afterwards,
 and fails with everything printed when the server ends first.
 
+## A web page's first answer against an empty page
+
+`@monochromatic-dev/test-harness-core/ts/time-against-control-of-a-built-page.ts`
+is the Node-only helper every web page's speed test uses in a Playwright `*.browser.test.ts` run by the browser job.
+`expectBuiltPageWithinTimesOfAnEmptyOne` launches one headless Chromium with `browserType.launchServer`,
+loads the page from its built `file://` URL or from the package's own loopback `http://` server until it has drawn,
+calls `answerFirstUse` to fill the first input and wait until the right answer is shown,
+and times the turn in Chromium's `Performance.getMetrics` `TaskDuration`,
+the page main thread's processor time the browser reports.
+It takes turns with an empty HTML page in the same browser,
+compares them through `expectWithinTimesOfControl`,
+and fails when the page takes more than `mostTimes` times the empty page.
+For a built page the empty page is a local `file://` page in a temporary folder;
+for a served page it is served by a loopback HTTP server the helper starts on a free port and closes when the scope ends,
+so the control pays for the same way of loading.
+A page that reads a fixed remote address names it in `servedFolders`,
+a list of `urlPrefix`,
+`folder` and `contentType` entries,
+so its requests under those prefixes are answered from disk with no request on the network.
+A served request whose path would leave its folder is answered with a forbidden status and one whose file is missing
+with a not-found status.
+A file page may request its built folder and a served page its own loopback origin,
+beside the inline `data:` and `blob:` URLs a self-contained page carries:
+everything else is blocked and fails the test with its URL.
+A served page's URL must name a loopback host,
+and the helper's own empty page server listens only on loopback.
+
+A test file that uses it needs no browser fixture and skips the other browser projects itself,
+because `Performance.getMetrics` comes from Chromium's CDP.
+Its own test passes `chromium` from `@playwright/test`,
+the built page's file URL or served page's loopback URL,
+and `answerFirstUse`,
+which waits for the page's own right answer and asserts it.
+The module path contains `time-against-control`,
+the shared helper module part the package test kinds check recognizes as a speed test.
+A page's test sets `mostTimes` to one and a half times the highest ratio of five measurements of unchanged code,
+with the spread and the machine recorded beside the constant.
+
+`@monochromatic-dev/test-harness-core/ts/done-search-page-speed-support.ts`
+is the one fixture the two Done packages' search page speed tests read.
+It starts the package's own server on a free loopback port with a throwaway home and a disposable SQLite database,
+seeds made-up tasks through the create endpoint,
+and types the first search query until the made-up task's card is shown,
+then reports the answer it saw.
+It lives here because both Done packages resolve this package's `/ts/*` source subpath,
+while neither package's TypeScript project includes the other package's folder.
+
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath

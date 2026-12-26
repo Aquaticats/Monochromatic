@@ -39,6 +39,25 @@ internal enum class MusicFolderPlace {
     GONE,
 }
 
+/**
+ * What can be left to run at a folder's first answer.
+ *
+ * The keeper of the list and the measuring both wait for that answer. A large folder answers so late that both
+ * are waiting at once, so each has a place of its own.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type AtFirstAnswer = 'keepTheList' | 'startMeasuring';
+ * ```
+ */
+internal enum class AtFirstAnswer {
+    /** The folder's list is written down for the next start. */
+    KEEP_THE_LIST,
+
+    /** Measuring asks again whether there is work. */
+    START_MEASURING,
+}
+
 // What:     `internal class KnownTrack(...)` declares a class. Its parameters may be null (`?`) and
 //           are not fields themselves: the two `private val ...Held` lines store them as plain
 //           numbers, `Float` (32-bit) and `Double` (64-bit), with `NaN` standing for none. A
@@ -207,6 +226,18 @@ internal class MusicFolderKnownLevels(
     /** The newest list given to [adopt] that is not taken up yet. */
     private var offered: PackedTracks? = null
 
+    /**
+     * What:     the list the app holds now, adopted whether or not its columns have been taken up yet.
+     * Why:      everyone asking for the app's list gets it at once, without waiting for the address index to be built.
+     */
+    private var adopted: PackedTracks? = null
+
+    /**
+     * What:     whether [adopt] with null let the list go.
+     * Why:      a plain list that is not packed leaves no packed list for the service to measure.
+     */
+    private var listReleased: Boolean = false
+
     /** Whether the newest [adopt] asked to let the list go. */
     private var releaseOffered: Boolean = false
 
@@ -225,8 +256,8 @@ internal class MusicFolderKnownLevels(
     /** Callers of [await] still waiting. */
     private val waiters: MutableList<Waiter> = ArrayList()
 
-    /** Actions to run at the first answer, one for each folder. */
-    private val atAnswer: MutableMap<String, () -> Unit> = HashMap()
+    /** Actions to run at the first answer, one for each folder and purpose. */
+    private val atAnswer: MutableMap<Pair<String, AtFirstAnswer>, () -> Unit> = HashMap()
 
     /** Told the folder whose levels now belong in the private cache. */
     var becamePrivate: (String) -> Unit = {}
@@ -237,8 +268,22 @@ internal class MusicFolderKnownLevels(
     /** Told each list the app holds once its columns have the levels, on the thread that took it up. */
     var tookUp: (PackedTracks) -> Unit = {}
 
-    /** The list the app holds, as last taken up, or null while none is. */
-    fun listHeld(): PackedTracks? = synchronized(lock) { current?.list }
+    /**
+     * What:     the list the app holds, as last adopted, or null while none is.
+     * Why:      the opening and the measuring service ask the list in memory without reading the file or waiting.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * listHeld(): PackedTracks | null { return this.released ? null : (this.adopted ?? this.current?.list ?? null); }
+     * ```
+     */
+    fun listHeld(): PackedTracks? = synchronized(lock) {
+        if (listReleased) {
+            null
+        } else {
+            adopted ?: current?.list
+        }
+    }
 
     /** Forgets everything about the earlier folder; [next] is null without a chosen folder. */
     fun switched(next: String?) {
@@ -266,13 +311,15 @@ internal class MusicFolderKnownLevels(
                 current = null
                 offered = null
                 releaseOffered = false
+                adopted = null
+                listReleased = false
             } else {
                 current?.list?.forgetAllKnown()
             }
             local.clear()
             askedEarly.clear()
             if (previous != null) {
-                atAnswer.remove(previous)
+                takeWaiting(previous)
                 // `filter` and `forEach` are TS's array methods; `it` is the one argument.
                 waiters.filter { it.folder == previous }.forEach { it.answer.complete(MusicFolderPlace.GONE) }
                 waiters.removeAll { it.folder == previous }
@@ -534,6 +581,11 @@ internal class MusicFolderKnownLevels(
         }
     }
 
+    /** Takes out every action that waits for [asked]'s answer. Called with [lock] held. */
+    private fun takeWaiting(asked: String): List<() -> Unit> =
+        // `entries` lists the purposes in order; `mapNotNull` is TS's `map` that leaves out what is null.
+        AtFirstAnswer.entries.mapNotNull { what -> atAnswer.remove(asked to what) }
+
     /** Completes every waiter and action whose answer is there. Called with [lock] held. */
     private fun wake() {
         /** Folder held now. */
@@ -543,7 +595,7 @@ internal class MusicFolderKnownLevels(
             waiters.remove(waiter)
         }
         if (ready(null)) {
-            atAnswer.remove(current)?.let { action -> later(action) }
+            takeWaiting(current).forEach { action -> later(action) }
         }
     }
 
@@ -620,6 +672,9 @@ internal class MusicFolderKnownLevels(
     fun adopt(list: PackedTracks?) {
         synchronized(lock) {
             offered = list
+            // The list is the app's from now on, so an asker needs neither the file nor the columns' index.
+            adopted = list
+            listReleased = list == null
             releaseOffered = list == null
             if (carrying) {
                 return
@@ -627,6 +682,32 @@ internal class MusicFolderKnownLevels(
             carrying = true
         }
         later { takeUpOffered() }
+    }
+
+    /**
+     * What:     takes [list] as the list whose columns hold levels from now on, when no list holds them yet.
+     * Why:      the opened folder's levels then stand in the rows of the list in memory instead of a map by address.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * takeColumns(opened: string, list: PackedTracks, ticket: number) {
+     *   const levels = list.byAddress;
+     *   if (wanted(opened, ticket) && this.current === null && this.former === null) this.current = levels;
+     * }
+     * ```
+     */
+    fun takeColumns(opened: String, list: PackedTracks, ticket: Int) {
+        // Built outside the lock: the index reads every row.
+        /** [list] with its index of addresses. */
+        val levels: LevelsOfPackedList = list.byAddress
+        synchronized(lock) {
+            if (!wanted(opened, ticket)) {
+                return
+            }
+            if (current == null && former == null) {
+                current = levels
+            }
+        }
     }
 
     /** Takes up the offered lists one after another, until none is left. */
@@ -836,13 +917,13 @@ internal class MusicFolderKnownLevels(
         }
     }
 
-    /** Runs [action] once [asked]'s looks are answered; a later call for the same folder replaces it. */
-    fun atFirstAnswer(asked: String, action: () -> Unit) {
+    /** Runs [action] once [asked]'s looks are answered; a later call for the same [what] and folder replaces it. */
+    fun atFirstAnswer(asked: String, what: AtFirstAnswer, action: () -> Unit) {
         synchronized(lock) {
             if (asked == folder && ready(null)) {
                 later(action)
             } else {
-                atAnswer[asked] = action
+                atAnswer[asked to what] = action
             }
         }
     }

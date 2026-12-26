@@ -317,8 +317,9 @@ Tracker searches on 2026-10-05:
 - Pull requests in `microsoft/typescript-go` for `exit notification context canceled`:
   nothing.
 
-No report of the `exit` notification case was found,
-so a new issue is the fitting artifact.
+No report of the `exit` notification case was found that day.
+One was filed a week later;
+see "Decision" in this section.
 
 1.  Is it really upstream's fault?
     Yes.
@@ -377,73 +378,37 @@ One open point for upstream:
 with the change,
 `exit` without `shutdown` also ends with status 0,
 where the protocol asks for 1.
-The draft says so.
 
 Decision:
-fileable after a human has read the trace and rerun the probe.
-Not filed.
+post nothing,
+checked again on 2026-12-25.
 
-~~~md
-Title: Language server prints `context canceled` and exits with status 1 after `shutdown` + `exit`
+- The fault still exists in `typescript@7.1.2` and in the nightly `7.2.0-dev.20261217.1`.
+  In a clean `node:24` container each was asked three times to end with `shutdown` then `exit`:
+  status 1 and `context canceled` every time.
+  Closing standard input after `shutdown` gave status 0 and no output every time.
+- Somebody else reported it on 2026-10-12,
+  a week after the searches of 2026-10-05:
+  [microsoft/TypeScript#64742][ts-64742],
+  "Language server (tsc --lsp) exits with code 1 after `shutdown` and `exit`".
+  It is open,
+  labelled `Bug`,
+  in the milestone `Backlog`.
+- That report has the same symptom,
+  a runnable reproduction,
+  the same way through the source and the same expected status.
+  Nothing in this page is missing there,
+  so there is no comment to post.
+- A fix is open:
+  [microsoft/TypeScript#64894][ts-64894],
+  "Fix LSP exit status after shutdown".
+- The project's rules for reports written with an AI changed as well.
+  They now ask for the form `agent.yml`,
+  and its guidance says to leave out root causes and proposed fixes,
+  which the draft kept here until 2026-12-25 was built around.
 
-### Search terms
-
-context canceled, lsp, exit notification, shutdown, exit code
-
-### Version
-
-typescript@7.0.2 (also `main` at ca197b7b: `Run` and `handleExit` are unchanged)
-
-### Steps
-
-1.  Start `tsc --lsp --stdio`, send `initialize` and `initialized`.
-2.  Send `shutdown`, wait for its response.
-3.  Send the `exit` notification.
-
-### Actual
-
-The process prints `context canceled` on stderr and exits with status 1.
-The same happens when `exit` is sent without `shutdown`.
-Closing stdin instead of sending `exit` gives status 0 and no output.
-
-### Expected
-
-Status 0 and no output after `shutdown` + `exit`
-(LSP: "The server should exit with success code 0 if the shutdown request has been received before").
-
-### Cause
-
-`handleExit` returns `io.EOF`; `dispatchLoop` handles it with `lspExit(nil)`, so the next
-`requestQueue.Get(ctx)` returns `context.Canceled`, which is what the errgroup reports.
-`Run` only lets `io.EOF` through (`!errors.Is(err, io.EOF) && ctx.Err() != nil`, where `ctx` is the
-errgroup's context and is always cancelled at that point), and `cmd/tsgo/lsp.go` prints the error and returns 1.
-
-### Possible fix
-
-```diff
- 		req, err := s.requestQueue.Get(ctx)
- 		if err != nil {
-+			if errors.Is(context.Cause(ctx), io.EOF) {
-+				return io.EOF
-+			}
- 			return err
- 		}
-...
- 			} else if errors.Is(err, io.EOF) {
--				lspExit(nil)
-+				lspExit(io.EOF)
-```
-
-With this, `exit` without a prior `shutdown` also exits 0; tracking whether `shutdown` was received
-would be needed to return 1 there. #64276 fixed the same message for the sync API server.
-
-### Disclosure
-
-This report was prepared with AI assistance. The trace was checked against the v7.0.2 tag, and the change was
-verified by building the server before and after it and running a stdio probe over six shutdown sequences.
-A human has reviewed: (to be filled in before filing).
-~~~
-
+[ts-64742]: https://github.com/microsoft/TypeScript/issues/64742
+[ts-64894]: https://github.com/microsoft/TypeScript/pull/64894
 [ts-64242]: https://github.com/microsoft/TypeScript/issues/64242
 [ts-64276]: https://github.com/microsoft/TypeScript/pull/64276
 

@@ -424,15 +424,16 @@ await describe({
     //region Containers
 
     it({
-      name: 'makes cachyos-plain in a Beam container from that image and never asks Cloud Run, cheaper as it is',
+      name: 'makes cachyos-plain in a Beam container from that image when the cheaper machine is full, and never asks Cloud Run, cheaper as it is',
       fn: async () => {
         await using world = await buildWorld({},);
+        world.failures.set('gcloud', FULL,);
         /**
          What the create answered.
          */
         const made = await world.backend.create({ image: 'cachyos-plain', name: 'dev-01', },);
         expect(made.provider,).toBe('beam-container',);
-        expect(world.asked,).toEqual(['beam-container cachyos-plain',],);
+        expect(world.asked,).toEqual(['gcloud cachyos-plain', 'beam-container cachyos-plain',],);
         expect(world.read,).not.toContain('Cloud Run offers',);
         expect((made.notes ?? []).join(' ',),).toContain('Google Cloud (gcloud-run) was left out',);
         expect((made.notes ?? []).join(' ',),).toContain('mvm has none there for its cachyos-plain image',);
@@ -536,8 +537,9 @@ await describe({
       name: 'passes the named image to the machine a run makes, leaving out the same places',
       fn: async () => {
         await using world = await buildWorld({},);
+        world.failures.set('gcloud', FULL,);
         await world.backend.run({ image: 'cachyos-plain', words: ['true',], },);
-        expect(world.asked,).toEqual(['beam-container cachyos-plain',],);
+        expect(world.asked,).toEqual(['gcloud cachyos-plain', 'beam-container cachyos-plain',],);
       },
     },),
     it({
@@ -640,15 +642,14 @@ await describe({
       },
     },),
     it({
-      name: 'moves on to a Google Cloud machine, and not to Cloud Run, when the Beam container that can make the image is full',
+      name: 'gives cachyos-plain to the cheapest place that can make it, a Google Cloud machine, and not to a Cloud Run job as cheap',
       fn: async () => {
         await using world = await buildWorld({},);
-        world.failures.set('beam-container', FULL,);
         /**
          What the create answered.
          */
         const made = await world.backend.create({ image: 'cachyos-plain', name: 'dev-01', },);
-        expect(world.asked,).toEqual(['beam-container cachyos-plain', 'gcloud cachyos-plain',],);
+        expect(world.asked,).toEqual(['gcloud cachyos-plain',],);
         expect(made.provider,).toBe('gcloud',);
         expect((made.notes ?? []).join(' ',),).toContain('Google Cloud (gcloud-run) was left out',);
       },

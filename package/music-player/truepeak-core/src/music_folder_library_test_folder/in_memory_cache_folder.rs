@@ -140,7 +140,66 @@ use std::io;
 use std::sync::{
     Arc,
     Mutex,
+    atomic::{
+        AtomicU64,
+        AtomicUsize,
+        Ordering,
+    },
 };
+
+/// What:
+///     `FolderCounts` counts what a folder is asked for,
+///     using atomic counters.
+/// Why:
+///     a measurement reads them without taking the folder lock,
+///     and a write scales with these counts.
+#[derive(Default)]
+pub(crate) struct FolderCounts {
+    /// How many times the folder was listed.
+    pub(crate) lists: AtomicUsize,
+    /// How many files were opened for reading.
+    pub(crate) open_reads: AtomicUsize,
+    /// How many files were opened for appending.
+    pub(crate) open_appends: AtomicUsize,
+    /// How many new files were created.
+    pub(crate) creates: AtomicUsize,
+    /// How many positioned reads the handles were asked for.
+    pub(crate) reads: AtomicUsize,
+    /// How many bytes those reads asked for.
+    pub(crate) read_bytes: AtomicU64,
+    /// How many positioned writes the handles were asked for.
+    pub(crate) writes: AtomicUsize,
+    /// How many bytes those writes asked for.
+    pub(crate) write_bytes: AtomicU64,
+    /// How many times files were forced to the drive.
+    pub(crate) syncs: AtomicUsize,
+}
+
+/// What:
+///     `FolderCountsSnapshot` is a copy of one folder's counters at a moment.
+/// Why:
+///     a test prints and compares one stable record.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FolderCountsSnapshot {
+    /// List calls.
+    pub(crate) lists: usize,
+    /// Opens for reading.
+    pub(crate) open_reads: usize,
+    /// Opens for appending.
+    pub(crate) open_appends: usize,
+    /// New files created.
+    pub(crate) creates: usize,
+    /// Positioned read calls.
+    pub(crate) reads: usize,
+    /// Bytes asked for by those reads.
+    pub(crate) read_bytes: u64,
+    /// Positioned write calls.
+    pub(crate) writes: usize,
+    /// Bytes asked for by those writes.
+    pub(crate) write_bytes: u64,
+    /// Forced syncs.
+    pub(crate) syncs: usize,
+}
 
 /// What:
 /// `InMemoryCache` is one in-memory cache folder that tests clone and share.
@@ -190,6 +249,12 @@ pub(crate) struct CacheState {
     /// Whether files take no additions,
     /// as on a mount of a drive that only takes whole files.
     pub(crate) takes_no_additions: bool,
+    /// Whether writes are noted in the journal.
+    /// The measurement of a large write turns this off,
+    /// because each note copies the whole file.
+    pub(crate) note_steps: bool,
+    /// What the folder was asked for.
+    pub(crate) counts: Arc<FolderCounts>,
 }
 
 /// What:
@@ -211,383 +276,6 @@ pub(crate) struct StoredFile {
     /// The clock value at the file's last write,
     /// which a listing reports as the modification time.
     pub(crate) modified_nanos: i128,
-}
-
-/// What:
-/// `impl InMemoryCache` holds the test-facing constructors and observers of the fixture.
-/// Why:
-/// tests build and inspect the folder through these calls without touching the locks or fault queue directly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class InMemoryCache { new(); failOnce(fault); failWithEnospc(fault); clearFaults(); putRaw(name, bytes); names(); bytes(name); size(name); reads(); deletes(); }
-/// ```
-impl InMemoryCache {
-    /// What:
-    /// `fn new() -> InMemoryCache` builds an empty cache folder with clock at one and no armed fault.
-    /// Why:
-    /// every test starts from a clean folder whose modification times start at a known value.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function newInMemoryCache(): InMemoryCache { return { files: new Map(), clock: 1n, faults: new Faults(), reads: [], deletes: 0, nextTemp: 1n }; }
-    /// ```
-    pub(crate) fn new() -> InMemoryCache {
-        // What:     Build the shared state with empty files, clock one, an empty fault queue and the first temporary number. Tail expression.
-        // Why:      the first write makes the clock two and the first temporary name uses number one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { state: { files: new Map(), clock: 1n, faults: new Faults(), reads: [], deletes: 0, nextTemp: 1n } };
-        // ```
-        return InMemoryCache {
-            state: Arc::new(Mutex::new(CacheState {
-                files: HashMap::new(),
-                clock: Arc::new(Mutex::new(1)),
-                faults: Arc::new(Mutex::new(Faults::new())),
-                reads: Vec::new(),
-                deletes: 0,
-                next_temp: 1,
-                journal: Arc::new(Mutex::new(Vec::new())),
-                next_id: 1,
-                takes_no_additions: false,
-            })),
-        };
-    }
-
-    /// What:
-    /// `fn fail_once(&self, fault: Fault)` arms one fault to fire at the next matching cache operation.
-    /// Why:
-    /// a test can make one list,
-    /// open,
-    /// create or delete call fail without breaking the later ones.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// failOnce(fault: Fault): void { this.state.faults.list.push(fault); }
-    /// ```
-    pub(crate) fn fail_once(
-        &self,
-        fault: Fault,
-    ) {
-        // What:     Lock the cache state, clone the fault queue's handle and push the fault into it.
-        // Why:      the queue sits behind its own lock inside the state, so pushing needs that second lock.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.state.faults.push(fault);
-        // ```
-        self.state.lock().expect("cache state").faults.lock().expect("faults").push(fault);
-    }
-
-    /// What:
-    /// `fn fail_with_enospc(&self, fault: Fault)` arms one fault that answers Linux's storage-full error.
-    /// Why:
-    /// the decision reads a no-space write error as a full drive,
-    /// and the job of the fixture is to produce that error from a write.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// failWithEnospc(fault: Fault): void { this.state.faults.failWithEnospc(fault); }
-    /// ```
-    pub(crate) fn fail_with_enospc(
-        &self,
-        fault: Fault,
-    ) {
-        // What:     Lock the cache state and the fault queue, then arm the fault with the storage-full kind and number.
-        // Why:      both locks wrap the fault change, as the previous direct field writes did.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const guard = this.state; guard.faults.failWithEnospc(fault);
-        // ```
-        let guard = self.state.lock().expect("cache state");
-        let mut faults = guard.faults.lock().expect("faults");
-        faults.fail_with_enospc(fault);
-    }
-
-    /// Refuses from now on every addition to a file,
-    /// and every read through a handle a new file is written by.
-    pub(crate) fn take_no_additions(&self) {
-        self.state.lock().expect("cache state").takes_no_additions = true;
-    }
-
-    /// What:
-    /// `fn clear_faults(&self)` disarms every waiting fault of this cache folder.
-    /// Why:
-    /// a test clears faults before asserting a step that must succeed.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// clearFaults(): void { this.state.faults.clear(); }
-    /// ```
-    pub(crate) fn clear_faults(&self) {
-        // What:     Clone the fault queue's handle out of the cache state and clear the queue.
-        // Why:      the queue is its own mutex, so clearing it needs only that lock.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const faults = this.state.faults; faults.clear();
-        // ```
-        let faults = self.state.lock().expect("cache state").faults.clone();
-        let mut guard = faults.lock().expect("faults");
-        guard.clear();
-    }
-
-    /// What:
-    /// `fn put_raw(&self, name: &str, bytes: Vec<u8>) -> Arc<Mutex<StoredFile>>` stores a file under `name` with the clock's next time,
-    /// returning its shared handle.
-    /// Why:
-    /// a test seeds a cache file with exact bytes without going through the writer,
-    /// and keeps the handle to change its bytes or time later.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// putRaw(name: string, bytes: Uint8Array): StoredFile { const modified = ++clock; const file = { bytes, modifiedNanos: modified }; files.set(name, file); return file; }
-    /// ```
-    pub(crate) fn put_raw(
-        &self,
-        name: &str,
-        bytes: Vec<u8>,
-    ) -> Arc<Mutex<StoredFile>> {
-        // What:     Lock the cache state while the file and its time are added.
-        // Why:      the clock and file map change together.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const guard = this.state;
-        // ```
-        let mut guard = self.state.lock().expect("cache state");
-        // What:     Block that advances the clock and reads its new value as the file's time.
-        // Why:      the block ends the clock lock before the file goes into the map.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const modified = ++guard.clock;
-        // ```
-        let modified = {
-            // What:     Clone the clock's shared handle out of the cache state.
-            // Why:      the block ends the clock lock before the file goes into the map.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const clock = guard.clock;
-            // ```
-            let clock = guard.clock.clone();
-            // What:     Lock the clock for the increment.
-            // Why:      each stored file gets a strictly later time.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const clockGuard = clock;
-            // ```
-            let mut clock_guard = clock.lock().expect("clock");
-            // What:     Advance the clock by one.
-            // Why:      the new file's time differs from every earlier one.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // clockGuard++;
-            // ```
-            *clock_guard += 1;
-            // What:     Read the new clock value as this file's time. Tail expression of the block.
-            // Why:      the caller sees the time the file was stored at.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return clockGuard;
-            // ```
-            *clock_guard
-        };
-        // What:     Wrap the bytes and time in a new stored file behind its own mutex.
-        // Why:      open handles share the stored file through this lock.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const file = { bytes, modifiedNanos: modified };
-        // ```
-        let id = guard.next_id;
-        guard.next_id += 1;
-        let file = Arc::new(Mutex::new(StoredFile {
-            id,
-            bytes,
-            modified_nanos: modified,
-        }));
-        // What:     Put the file in the map under its OS name and keep a shared handle to return.
-        // Why:      later listings and opens find it by name.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // guard.files.set(name, file);
-        // ```
-        guard.files.insert(OsString::from(name), file.clone());
-        // What:     Return the stored file's shared handle. Tail expression.
-        // Why:      the caller can change its bytes or time after seeding it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return file;
-        // ```
-        return file;
-    }
-
-    /// The steps noted since the start.
-    pub(crate) fn journal(&self) -> Vec<Step> {
-        return self.state.lock().expect("cache state").journal.lock().expect("journal").clone();
-    }
-
-    /// What:
-    /// `fn names(&self) -> Vec<String>` lists every stored file name in sorted order as lossy text.
-    /// Why:
-    /// tests assert which files exist after a write,
-    /// rewrite or delete without depending on hash-map order.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// names(): string[] { return [...this.files.keys()].map(String).sort(); }
-    /// ```
-    pub(crate) fn names(&self) -> Vec<String> {
-        // What:     Lock the cache state while the names are copied out.
-        // Why:      the map must not change under the collection.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const guard = this.state;
-        // ```
-        let guard = self.state.lock().expect("cache state");
-        // What:     Map each key to its lossy text copy and collect the results into one owned list.
-        // Why:      tests compare file names as text.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let names = [...guard.files.keys()].map((name) => String(name));
-        // ```
-        let mut names: Vec<String> = guard
-            .files
-            .keys()
-            .map(|name| return name.to_string_lossy().into_owned())
-            .collect();
-        // What:     Sort the names in ascending order.
-        // Why:      hash-map order is arbitrary and a test must see a stable list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // names.sort();
-        // ```
-        names.sort();
-        // What:     Return the sorted names. Tail expression.
-        // Why:      the caller compares them with the expected files.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return names;
-        // ```
-        return names;
-    }
-
-    /// What:
-    /// `fn bytes(&self, name: &str) -> Option<Vec<u8>>` returns a copy of one stored file's bytes,
-    /// or `None` when absent.
-    /// Why:
-    /// tests compare the exact file content the library wrote.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// bytes(name: string): Uint8Array | undefined { return this.files.get(name)?.bytes.slice(); }
-    /// ```
-    pub(crate) fn bytes(
-        &self,
-        name: &str,
-    ) -> Option<Vec<u8>> {
-        // What:     Lock the cache state while the file is looked up.
-        // Why:      the map must not change under the lookup.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const guard = this.state;
-        // ```
-        let guard = self.state.lock().expect("cache state");
-        // What:     Look the file up by its OS name; `?` answers `None` from the function when it is absent.
-        // Why:      a test that expects a missing file gets `None`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const file = guard.files.get(name); if (file === undefined) return undefined;
-        // ```
-        let file = guard.files.get(&OsString::from(name))?;
-        // What:     Lock the file and return a copy of its bytes in a present `Some`. Tail expression.
-        // Why:      the copy outlives the locks.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return file.bytes.slice();
-        // ```
-        return Some(file.lock().expect("file").bytes.clone());
-    }
-
-    /// What:
-    /// `fn size(&self, name: &str) -> Option<u64>` returns one stored file's byte length,
-    /// or `None` when absent.
-    /// Why:
-    /// tests assert a file's size after a rewrite or a delete without comparing its bytes.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// size(name: string): bigint | undefined { return this.bytes(name)?.length; }
-    /// ```
-    pub(crate) fn size(
-        &self,
-        name: &str,
-    ) -> Option<u64> {
-        // What:     Read the file's bytes through `bytes` and map their length to `u64`. Tail expression.
-        // Why:      the length is the size a listing would report.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const bytes = this.bytes(name); return bytes === undefined ? undefined : BigInt(bytes.length);
-        // ```
-        return self.bytes(name).map(|bytes| return bytes.len() as u64);
-    }
-
-    /// What:
-    /// `fn reads(&self) -> Vec<String>` copies the names opened for reading so far.
-    /// Why:
-    /// tests assert that a launch reads only the device's own two files before showing the library.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reads(): string[] { return this.state.reads.slice(); }
-    /// ```
-    pub(crate) fn reads(&self) -> Vec<String> {
-        // What:     Lock the cache state and clone the read-name list. Tail expression.
-        // Why:      the caller gets its own copy after the lock is released.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.state.reads.slice();
-        // ```
-        return self.state.lock().expect("cache state").reads.clone();
-    }
-
-    /// What:
-    /// `fn deletes(&self) -> usize` reports how many files were deleted.
-    /// Why:
-    /// tests assert that an old file is deleted only after the new one was written and read back.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// deletes(): number { return this.state.deletes; }
-    /// ```
-    pub(crate) fn deletes(&self) -> usize {
-        // What:     Lock the cache state and read the delete counter. Tail expression.
-        // Why:      the count proves whether a rewrite deleted the older file.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.state.deletes;
-        // ```
-        return self.state.lock().expect("cache state").deletes;
-    }
 }
 
 /// What:
@@ -620,6 +308,7 @@ impl CacheFolder for InMemoryCache {
         // const guard = this.state;
         // ```
         let guard = self.state.lock().expect("cache state");
+        guard.counts.lists.fetch_add(1, Ordering::SeqCst);
         // What:     Fire an armed `List` fault; `?` returns that error early.
         // Why:      the branch where a folder cannot be listed is reachable here.
         //
@@ -704,7 +393,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("openRead");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::OpenRead)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::OpenRead)?;
         // What:     Look the file up by name and clone its shared handle, or answer not-found early.
         // Why:      the opened handle shares the stored file with the folder.
         //
@@ -713,7 +406,10 @@ impl CacheFolder for InMemoryCache {
         // const file = guard.files.get(name)?.clone(); if (file === undefined) throw notFound;
         // ```
         let Some(file) = guard.files.get(name).cloned() else {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "no such in-memory file"));
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "no such in-memory file",
+            ));
         };
         // What:     Record the opened name as lossy text in the read list.
         // Why:      a test asserts which files the library opened for reading.
@@ -723,6 +419,7 @@ impl CacheFolder for InMemoryCache {
         // guard.reads.push(String(name));
         // ```
         guard.reads.push(name.to_string_lossy().into_owned());
+        guard.counts.open_reads.fetch_add(1, Ordering::SeqCst);
         // What:     Build a handle over the stored file with the shared clock and fault queue, marked as not new.
         // Why:      this handle belongs to an existing file, so its writes count as appends.
         //
@@ -737,6 +434,8 @@ impl CacheFolder for InMemoryCache {
             is_new: false,
             write_only: false,
             journal: guard.journal.clone(),
+            note_steps: guard.note_steps,
+            counts: guard.counts.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -777,10 +476,17 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("openAppend");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::OpenAppend)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::OpenAppend)?;
         // rclone's mount with its defaults refuses to open an existing file for writing into it.
         if guard.takes_no_additions {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "files take no additions"));
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "files take no additions",
+            ));
         }
         // What:     Look the file up by name and clone its shared handle, or answer not-found early.
         // Why:      the opened handle shares the stored file with the folder.
@@ -790,8 +496,12 @@ impl CacheFolder for InMemoryCache {
         // const file = guard.files.get(name)?.clone(); if (file === undefined) throw notFound;
         // ```
         let Some(file) = guard.files.get(name).cloned() else {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "no such in-memory file"));
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "no such in-memory file",
+            ));
         };
+        guard.counts.open_appends.fetch_add(1, Ordering::SeqCst);
         // What:     Build a handle over the stored file with the shared clock and fault queue, marked as not new.
         // Why:      this handle belongs to an existing file, so its writes count as appends.
         //
@@ -806,6 +516,8 @@ impl CacheFolder for InMemoryCache {
             is_new: false,
             write_only: false,
             journal: guard.journal.clone(),
+            note_steps: guard.note_steps,
+            counts: guard.counts.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -855,6 +567,7 @@ impl CacheFolder for InMemoryCache {
         // const guard = this.state;
         // ```
         let mut guard = self.state.lock().expect("cache state");
+        guard.counts.creates.fetch_add(1, Ordering::SeqCst);
         // What:     Fire an armed `CreateTemp` fault; `?` returns that error early.
         // Why:      the branch where the temporary file cannot be made is reachable here.
         //
@@ -862,7 +575,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("createTemp");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::CreateTemp)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::CreateTemp)?;
         // What:     Take the next temporary number and advance the counter.
         // Why:      each temporary name is distinct so no earlier one is overwritten.
         //
@@ -887,7 +604,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // const tempName = `.${String(finalName)}.${tempIndex}.tmp`;
         // ```
-        let temp_name: OsString = OsString::from(format!(".{}.{}.tmp", final_name.to_string_lossy(), temp_index));
+        let temp_name: OsString = OsString::from(format!(
+            ".{}.{}.tmp",
+            final_name.to_string_lossy(),
+            temp_index
+        ));
         // What:     Refuse when a file with the temporary name already exists.
         // Why:      the temporary name must be fresh so its bytes start empty.
         //
@@ -948,7 +669,12 @@ impl CacheFolder for InMemoryCache {
         // ```
         let id = guard.next_id;
         guard.next_id += 1;
-        guard.journal.lock().expect("journal").push(Step::Created { name: temp_name.clone(), file: id });
+        if guard.note_steps {
+            guard.journal.lock().expect("journal").push(Step::Created {
+                name: temp_name.clone(),
+                file: id,
+            });
+        }
         let temp_file = Arc::new(Mutex::new(StoredFile {
             id,
             bytes: Vec::new(),
@@ -969,7 +695,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("writeNew");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::WriteNew)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::WriteNew)?;
         // What:     Build a handle over the temporary file marked as new.
         // Why:      a new handle fires the read-back and sync-new faults.
         //
@@ -984,6 +714,8 @@ impl CacheFolder for InMemoryCache {
             is_new: true,
             write_only: guard.takes_no_additions,
             journal: guard.journal.clone(),
+            note_steps: guard.note_steps,
+            counts: guard.counts.clone(),
         };
         // What:     Box the handle and run the caller's write function on it, keeping the result.
         // Why:      the caller writes the whole new file through this one handle.
@@ -1025,7 +757,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("renameNew");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::RenameNew)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::RenameNew)?;
         // What:     Refuse when a file with the final name already exists.
         // Why:      the rename must land on a name nobody uses.
         //
@@ -1054,11 +790,16 @@ impl CacheFolder for InMemoryCache {
         // guard.files.set(finalName, file);
         // ```
         guard.files.insert(final_name.to_os_string(), file);
-        {
+        if guard.note_steps {
             let mut journal = guard.journal.lock().expect("journal");
-            journal.push(Step::Renamed { from: temp_name.clone(), to: final_name.to_os_string() });
+            journal.push(Step::Renamed {
+                from: temp_name.clone(),
+                to: final_name.to_os_string(),
+            });
             // As `DesktopCacheFolder` does: the folder is forced after a facts file is renamed.
-            if parse_file_name(final_name).is_some_and(|parsed| return parsed.kind == FileKind::Facts) {
+            if parse_file_name(final_name)
+                .is_some_and(|parsed| return parsed.kind == FileKind::Facts)
+            {
                 journal.push(Step::FolderForced);
             }
         }
@@ -1069,7 +810,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("afterRename");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::AfterRename)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::AfterRename)?;
         // What:     `Ok(())` reports the new file is in place. Tail expression.
         // Why:      the library reads the file back next.
         //
@@ -1119,7 +864,10 @@ impl CacheFolder for InMemoryCache {
         // if (!guard.files.delete(name)) throw notFound;
         // ```
         if guard.files.remove(name).is_none() {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "no such in-memory file"));
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "no such in-memory file",
+            ));
         }
         // What:     Count this successful deletion by one.
         // Why:      a test asserts whether a rewrite deleted the older file.
@@ -1129,7 +877,11 @@ impl CacheFolder for InMemoryCache {
         // guard.deletes++;
         // ```
         guard.deletes += 1;
-        guard.journal.lock().expect("journal").push(Step::Deleted { name: name.to_os_string() });
+        if guard.note_steps {
+            guard.journal.lock().expect("journal").push(Step::Deleted {
+                name: name.to_os_string(),
+            });
+        }
         // What:     `Ok(())` reports the file is gone. Tail expression.
         // Why:      the library can go on with its next step.
         //

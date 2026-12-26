@@ -3,29 +3,42 @@
 **Written by Claude**,
 from the code and tests read on 2026-12-25
 and a measurement on a rented machine the same day.
+**Revised by Claude** on 2026-12-25:
+the tapped song's estimate and measuring take the held bytes.
+**Revised by Claude** on 2026-12-25T22:09:28+00:00:
+item 3 now states the turns that keep one song's pieces together on the card,
+and the Android native tests that hold it.
 The owner has not reviewed this page and may overrule any point.
 
 ## What a person feels now
 
-On the desktop, the measurement found no felt cost of measuring beside the music:
+On the desktop,
+the measurement found no felt cost of measuring beside the music:
 no gap in the sound and no underrun on the machine's own disk,
 the imitated hard disk,
 the slow card or the distant share,
-while 209, 142, 323 and 145 songs were measured in the same window;
+while 209,
+142,
+323 and 145 songs were measured in the same window;
 a click on a song sounded within 64 ms while measuring on the three local storages,
 on the fast disk some 20 ms later than without,
 which nobody hears;
 and the longest turn of the engine thread was not longer with measuring
-except by 1.8 ms on the fast disk, where both were under 7 ms.
+except by 1.8 ms on the fast disk,
+where both were under 7 ms.
 The desktop's current-track worker at normal priority,
 the third place in the earlier draft,
 showed no felt cost and asks for no change.
-Two Android mends are being built:
-#135, the visible measuring gives way to the music
-(branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`),
-and #136, the next song is read ahead
-(branch `perf/music-player-android-app-the-next-song-is-read-ahead-into-memory`).
-No Android figures are given here.
+On Android the visible measuring gives way to the music,
+and the next song is read ahead into memory.
+On a Pixel 6 the music had no underrun while 130 songs a minute were measured beside it;
+the version before measured 128 beside music.
+With the player in front and no music it measured 160 a minute,
+where the version before measured 129.
+A press on Next started the song from memory in six of six presses,
+two of them right behind a repeat.
+**Written by Claude**,
+from trials with the owner's phone on 2026-12-25.
 
 ## The figures
 
@@ -194,37 +207,119 @@ ten-second windows:
 ## The ranked list now
 
 1. **A gap in the music while an Android foreground service measures.**
-   The service runs at default priority with half the cores
-   and its reads take no turns behind playback.
-   Being built as #135
-   (branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`).
-   No figures here.
+   Mended on 2026-12-25:
+   its threads run at a lower priority than the music (nice 9),
+   and its reads take turns behind what is heard
+   (`rust/src/measuring_reads_take_turns.rs`).
+   On a Pixel 6 no underrun was counted.
 2. **A slow start on Android when an unmeasured song is tapped.**
-   Its gain resolves on another thread while the engine reads the same file,
-   and a folder-file estimate reads a FLAC whole again for probe inputs.
-   Its smallest mend is to feed the probe inputs from the read-ahead bytes
-   the decoder already has,
-   as desktop's `truepeak.rs::inputs_from_held` does.
-   Also being built as #136:
-   the next song is read ahead into memory
-   (branch `perf/music-player-android-app-the-next-song-is-read-ahead-into-memory`).
-   No figures here.
-3. **A slower first measuring on a card that pays for every file change.**
+   The estimate now takes the bytes the engine holds or is reading:
+   the engine lists its held playing and next files by device,
+   inode,
+   size and time
+   (`read_ahead_held_file.rs`),
+   and a second open of the same unchanged file reads those bytes
+   for the probe inputs
+   (`service_jni_support.rs::probe_inputs_from_fd`),
+   and for the measuring openers
+   (`decode.rs::open_borrowed_fd`,
+   `open_borrowed_fd_for_measuring`).
+   A file the engine does not hold,
+   or one changed meanwhile,
+   is read through its descriptor as before.
+   The probe reads only what `probe_inputs_from_bytes` needs:
+   the first four bytes for an MP3 or an Opus file,
+   the ten-byte ID3v2 header and four bytes after its tag and footer for an ID3-prefixed file,
+   and four bytes `fLaC` for a FLAC's lossless provenance.
+   FLAC bones need the whole stream's frame walk,
+   so a FLAC still being read gives the lossless bucket without bones
+   (10% coverage instead of the 7% bones dial),
+   and that estimate may differ from the whole-file one;
+   once the held FLAC is whole in memory its bones come from memory
+   and the numbers match the whole file.
+   The estimate never waits for the whole file.
+   On the crate's imitated slow drive (3 ms a read),
+   a tapped song without a level asked the drive for 2,000,088 bytes before and 1,000,044 after;
+   the first sound took 56.656,
+   7.536 and 7.522 ms before and 7.487,
+   7.537 and 7.483 ms after,
+   and the first estimate 53.445,
+   74.027 and 74.739 ms before and 3.220,
+   3.267 and 6.410 ms after,
+   three runs each.
+   No phone figures here.
+3. **A measuring reader keeps its song's turn on a card that pays for every file change.**
    Android's charging job reads several files at once;
    an earlier imitated-card run took 2,323 ms with four readers against 1,100 ms with one.
-   Smallest mend:
-   port `how_many_readers.rs::ReaderCount` to Android's sweeps,
-   or keep one reader on removable storage.
+   Now a reader keeps the drive while it keeps asking for the next piece of its song,
+   and lets another reader go when it has not asked for a moment,
+   when its song is whole in memory,
+   or when it ends or fails
+   (`measuring_reads_take_turns.rs::TakingTurns`).
+   What is heard still goes before every measuring read and waits behind one piece at most.
+   On the crate's imitated card model,
+   eight songs of 32 pieces at 3 ms a piece and 6 ms a change of file,
+   after three rounds in turns:
+   four readers took 875.8 ms against 875.2 ms for one (median ratio 1.001),
+   and before the change 2.279 s against 875.1 ms (median ratio 2.604),
+   where the before arm is the same card with one turn per read.
+   On the crate's fast drive that answers at once with an 8 ms decoder between pieces,
+   after three rounds in turns:
+   four readers took 520.0 ms against 516.8 ms before (median ratio 1.006),
+   and one took 2,066.3 ms.
+   On a fast drive with pieces back to back,
+   file changes fell from 256 to 8 for the same eight songs.
+   Music asked for in the middle waited behind at most one measuring read,
+   and at most one measuring read ran while the playing song was read
+   (`music_asked_for_in_the_middle_waits_behind_one_piece_at_most`).
+   A hanging reader,
+   one that ends early and one whose memory is full:
+   each lets the others go on and keeps its song's pieces together.
+   **Written by Claude**,
+   from the crate's tests on a rented machine on 2026-12-25;
+   no phone figures are given.
+   The tests in that file are:
+   `pieces_of_one_song_follow_each_other_with_four_readers`,
+   `the_card_costs_no_more_with_four_readers_than_with_one_after`,
+   `a_fast_drive_with_a_decoder_that_needs_time_keeps_four_readers_as_fast_as_before`,
+   `music_asked_for_in_the_middle_waits_behind_one_piece_at_most`,
+   `a_hanging_reader_keeps_nobody_from_reading`,
+   `a_reader_that_ends_early_lets_the_others_go_on`
+   and `a_reader_whose_memory_is_full_lets_the_others_go_on`
+   in `package/music-player/android-app/rust/src/measuring_reads_keep_the_drive_tests.rs`.
 4. **A warm phone on battery while the player is open.**
-   The foreground service has no charging rule,
-   and Android asks no thermal status.
-   Smallest mend:
-   cut the service to one thread above `THERMAL_STATUS_LIGHT`.
+   From `THERMAL_STATUS_MODERATE` on the app measures with one thread (`PlayerInFront.kt`);
+   on a Pixel 6 that was 34 to 71 songs a minute.
+   The foreground service has no charging rule.
 5. **A cloud library downloaded while the app runs.**
-   D165 already accepted this download;
-   a quit can still leave a process stuck in a kernel read of the cloud mount.
-   Smallest mend:
-   stop starting new measuring reads as soon as quit begins.
+   D165 already accepted this download.
+   A quit now raises one shared quit sign as soon as the quit is asked for
+   (`desktop-app/src/engine_quit_from_any_thread.rs::EngineQuit::quit` calls
+   `desktop-app/src/sweep_gate.rs::SweepGate::close`),
+   and every new measuring read checks that sign before it starts:
+   the next piece of a song (`desktop-app/src/measure/reading_turns.rs::Turn::wait_to_read`,
+   `desktop-app/src/measure/paced_reads.rs::PacedFile::read`),
+   the next song (`desktop-app/src/measure.rs::run_worker`,
+   `desktop-app/src/measure/one_track.rs::measure_one`),
+   the next folder of the walk (`desktop-app/src/folders_read_ahead.rs::Shared::is_over`,
+   `desktop-app/src/folder_listing.rs::read_folder_listing_telling`),
+   the next song read ahead (`desktop-app/src/read_ahead.rs::fresh`,
+   `desktop-app/src/files_on_the_drive.rs::Counted`),
+   and the header reads of the list (`desktop-app/src/duration_probe.rs::probe_audio_header`,
+   through `desktop-app/src/files_on_the_drive.rs::refuse_while_the_drive_leaves`).
+   A read already in the kernel cannot be called back;
+   what was measured until then and the place stay as they were,
+   and the quit keeps the waits it already had.
+   Held by tests over the crate's own imitated drives:
+   `measure/drive_in_memory_tests::a_quit_in_the_middle_of_a_long_song_starts_no_more_reads`,
+   `folders_read_ahead_tests::a_quit_while_folders_are_walked_starts_no_next_folder`,
+   `read_ahead_tests::a_quit_starts_no_next_song_read_ahead`,
+   `measure_peek_tests::a_quit_starts_no_header_read_of_the_list`,
+   `files_on_the_drive_tests::a_quit_refuses_every_open_file_read_and_folder_listing`,
+   `controller_quit_tests::a_quit_keeps_the_levels_measured_until_then_and_the_place`,
+   `engine_quit_tests::a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had`
+   and `engine_quit_tests::a_drive_that_hangs_in_one_read_ends_the_process_in_time`.
+   **Written by Claude.**
 
 The desktop's current-track worker at normal priority is off this list:
 the figures ask for no change.
@@ -275,10 +370,15 @@ the figures ask for no change.
   `folders_read_ahead_tests.rs::a_trial_of_four_waits_while_a_song_file_is_open`).
 - Android's charging job takes turns:
   no measuring read starts while the playing song is read,
-  and one measuring read is out at a time
-  (`measuring_reads_take_turns.rs::ReadingTurns::take`),
-  held by `measuring_reads_take_turns_tests.rs`
+  and one measuring reader asks the drive at a time,
+  keeping the drive while it asks for its song's pieces
+  and letting another reader go after a moment without an ask,
+  when its song is whole,
+  or when it ends or fails
+  (`measuring_reads_take_turns.rs::TakingTurns`).
+  `measuring_reads_take_turns_tests.rs` holds the turns,
   with `a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_several`.
+  `measuring_reads_keep_the_drive_tests.rs` holds the kept pieces.
   The foreground service's reads take no turns
   (`ChargingSweepThreads.kt::letChargingReadsGiveWay` names only `ChargingSweepThread`).
 
@@ -343,26 +443,66 @@ the figures ask for no change.
   then decodes the file for the sweep;
   the README records each uncached Ogg/Opus opened twice.
 - Android folder-file measuring reads the file to decode,
-  reads it whole again for FLAC probe inputs when estimating
-  (`service_jni_support.rs::probe_inputs_from_fd`),
-  and reads head and tail again for content identity
-  (`service_jni_support.rs::content_id_from_fd`).
-  `resolve_and_cache` reads head and tail and then decodes the whole file.
+  and a second open of the same unchanged file the engine holds takes its held bytes
+  for the probe inputs,
+  the content identity's head and tail,
+  and both measuring openers
+  (`read_ahead_held_file.rs`,
+  `service_jni_support.rs::probe_inputs_from_fd`,
+  `decode.rs::open_borrowed_fd`,
+  `open_borrowed_fd_for_measuring`).
+  A file the engine does not hold still reads its descriptor whole for probe inputs
+  and reads head and tail for content identity.
 - Android's start gain runs on IO threads (`NormalizationGainResolver.kt::resolve`)
   while the engine reads the same file ahead,
-  because Android does not share held bytes with measuring;
+  and its probe inputs find the engine's held bytes by the open file's identity;
   desktop's `decode.rs::open` joins a held file.
 
 ## What is missing on one app
 
-- Desktop has the next-track read ahead and skips the playing track in the sweep
+- Desktop reads the next track ahead and leaves the playing track out of the sweep
   (`measure.rs::run_sweep`).
-  Android has neither:
-  its sweep plans the playing track too,
-  and it reads only the playing track ahead.
-- Android's foreground service reads do not wait behind the playing song.
+  Android reads the playing track and the next track ahead into memory
+  (`NextTrackAhead.kt`,
+  `RustEngine.kt::prepareNext`,
+  `tryOpenNext`,
+  `rust/src/read_ahead.rs`),
+  while its sweep still plans the playing track too
+  (`PreparedSweep.kt`,
+  `PeakSweepService.kt`).
+- Desktop's measuring reads wait behind what is heard
+  (`what_is_heard_goes_first.rs::HeardFirst`,
+  `measure/paced_reads.rs::PacedFile::read`).
+  Android's foreground service and charging job now both take turns behind the playing song
+  (`MeasuringSweepThreads.kt::takeMeasuringSeat`,
+  `PeakMeasurer.kt::warmTrackBlocking`,
+  `rust/src/measuring_reads_take_turns.rs`,
+  `rust/src/read_ahead_source.rs::for_measuring`).
 - Desktop asks several folders ahead (`folders_read_ahead.rs`);
-  Android's walk reads one folder at a time (`SafTreeSource.kt::query`).
-- Desktop has no battery rule and its current-track worker runs at normal priority.
-- Desktop closes a measured file after decode;
-  Android reads it into memory first so a card can leave.
+  Android's walk asks four folders ahead (`SafTreeSource.kt::query`,
+  `FolderWalkAhead.kt`,
+  `FOLDER_ASKERS`),
+  fixed by measurement:
+  on 400 folders at 30 ms over a provider serving many calls at once,
+  four askers took 0.255 (0.249 to 0.256) of one asker's time,
+  and on 10,000 flat folders at 1 ms 0.264 (0.263 to 0.267);
+  four bounds the answered cursors held to four.
+- Desktop has no battery rule and its current-track worker runs at normal priority
+  (`measure.rs::run_sweep`,
+  `peak_swap.rs::spawn_current_track_measurement`).
+  Android's charging job requires charging (`PeakSweepScheduler.kt::enqueue`),
+  the foreground service starts after a library load or rescan with no charging rule
+  (`PlaybackService.kt` calls `PeakSweepService.startIfNeeded`),
+  and its thermal status lowers measuring to one thread from `THERMAL_STATUS_MODERATE`
+  (`PlayerInFront.kt::severalMayMeasure`).
+- Desktop keeps a measured file open until its decode ends
+  (`files_on_the_drive.rs::Counted`,
+  `measure/one_track.rs::measure_one`).
+  Android keeps a measured file in memory when it fits the room left beside the heard files,
+  closing the drive file once it is whole
+  (`rust/src/read_ahead_source.rs::for_measuring`,
+  `rust/src/read_ahead_tests.rs::a_track_being_measured_is_closed_once_it_is_in_memory_whole`),
+  and reads the file itself to the end when it does not fit.
+
+**Written by Claude**,
+from the source read on 2026-12-25.

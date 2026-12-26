@@ -128,6 +128,154 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
 }
 
 /// What:
+///     A quit on a drive that answers finishes within the waits a quit already had.
+/// Why:
+///     the mend stops new measuring reads at once and adds no wait to a quit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const engine = spawnEngine();
+/// engine.send(openRoot(root));
+/// await queueUpdate();
+/// const started = performance.now();
+/// engine.quit();
+/// expect(performance.now() - started).toBeLessThanOrEqual(SESSION_SAVE_WAIT + ENGINE_END_WAIT);
+/// ```
+#[test]
+fn a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had() {
+    let root = saved_library("answering-quit");
+    let (opened_out, opened) = mpsc::channel::<()>();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            if matches!(update, Update::Queue(_)) {
+                let _ = opened_out.send(());
+            }
+        },
+        CacheHandle::open_degraded(),
+        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+    );
+    engine.send(Command::OpenRoot {
+        root: root.clone(),
+        select: Some(root.join("tone.flac")),
+        play: false,
+    });
+    opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
+    let started = Instant::now();
+    engine.quit();
+    let took: Duration = started.elapsed();
+    assert!(took <= SESSION_SAVE_WAIT + ENGINE_END_WAIT, "the quit took {took:?}");
+    assert_eq!(Session::load().source_root, Some(root));
+}
+
+/// What:
+///     The name that marks the child process of the hung-read test.
+/// Why:
+///     the child hangs a read in the kernel and must still be ended by the quit timer.
+#[cfg(unix)]
+const HUNG_READ_CHILD: &str = "MP_TEST_HUNG_READ_CHILD";
+/// What:
+///     The name of the folder the child opens.
+/// Why:
+///     the child replaces the track there with a fifo after the folder is listed.
+#[cfg(unix)]
+const HUNG_READ_ROOT: &str = "MP_TEST_HUNG_READ_ROOT";
+/// What:
+///     How long the child waits for its hung read to reach the kernel.
+/// Why:
+///     a test that never reaches the read fails instead of hanging.
+#[cfg(unix)]
+const HUNG_READ_BEGINS_WITHIN: Duration = Duration::from_secs(10);
+/// What:
+///     How much longer than the exit timer the parent allows the child to start and end.
+/// Why:
+///     the child starts a test binary,
+///     then the timer ends it at its own time.
+#[cfg(unix)]
+const CHILD_START_ALLOWANCE: Duration = Duration::from_secs(2);
+
+/// What:
+///     A drive that hangs in one read still lets the process end in the time it ended in before.
+/// Why:
+///     the quit timer does not wait for a read already in the kernel.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const child = spawnTestProcess({ env: { [HUNG_READ_CHILD]: '1', [HUNG_READ_ROOT]: root } });
+/// const took = performance.now() - started;
+/// expect(child.status).toBe(0);
+/// expect(took).toBeLessThan(PROCESS_EXIT_WAIT + CHILD_START_ALLOWANCE);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_drive_that_hangs_in_one_read_ends_the_process_in_time() {
+    // What: `var_os` tells the child from the parent by a variable only the child carries.
+    // Why: the child is the process that may be ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.env[HUNG_READ_CHILD] !== undefined) { ... }
+    // ```
+    if std::env::var_os(HUNG_READ_CHILD).is_some() {
+        let root = PathBuf::from(std::env::var_os(HUNG_READ_ROOT).expect("the parent named the folder"));
+        let (opened_out, opened) = mpsc::channel::<()>();
+        let engine = Engine::spawn_with_cache_and_audio(
+            move |update| {
+                if matches!(update, Update::Queue(_)) {
+                    let _ = opened_out.send(());
+                }
+            },
+            CacheHandle::open_degraded(),
+            |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        );
+        engine.send(Command::OpenRoot {
+            root: root.clone(),
+            select: None,
+            play: false,
+        });
+        opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
+        let track = root.join("tone.flac");
+        std::fs::remove_file(&track).expect("the fixture is removed");
+        let made = std::process::Command::new("mkfifo").arg(&track).status().expect("mkfifo runs");
+        assert!(made.success(), "the fifo is made");
+        engine.send(Command::SelectIndex(0));
+        let deadline = Instant::now() + HUNG_READ_BEGINS_WITHIN;
+        while !crate::files_on_the_drive::a_file_is_open() {
+            assert!(Instant::now() < deadline, "the hung read never began");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        end_the_process_after(PROCESS_EXIT_WAIT);
+        engine.quit();
+        std::thread::sleep(PROCESS_EXIT_WAIT * 2);
+        panic!("the process was not ended");
+    }
+    let root = saved_library("hung-read");
+    let track = root.join("tone.flac");
+    let module: &str = module_path!()
+        .split_once("::")
+        .map_or(module_path!(), |(_crate_name, rest)| return rest);
+    let name: String = format!("{module}::a_drive_that_hangs_in_one_read_ends_the_process_in_time");
+    let started = Instant::now();
+    let child: std::process::Output = std::process::Command::new(
+        std::env::current_exe().expect("the test program has a path"),
+    )
+    .args([name.as_str(), "--exact", "--nocapture"])
+    .env(HUNG_READ_CHILD, "1")
+    .env(HUNG_READ_ROOT, root.display().to_string())
+    .output()
+    .expect("the test program starts again");
+    let took: Duration = started.elapsed();
+    let printed = String::from_utf8_lossy(&child.stdout);
+    assert!(child.status.success(), "the child ended with {}: {printed}", child.status);
+    assert!(!printed.contains("test result"), "the child was not ended: {printed}");
+    assert!(
+        took < PROCESS_EXIT_WAIT + CHILD_START_ALLOWANCE,
+        "the hung read held the process for {took:?}"
+    );
+    let _ = std::fs::remove_file(&track);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// What:
 ///     The name of an environment variable that only the child process of one test carries.
 ///     `&str` is borrowed text built into the program;
 ///     its sibling `String` owns a growable copy.

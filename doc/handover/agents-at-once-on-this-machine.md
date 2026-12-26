@@ -257,7 +257,9 @@ on the owner's "Apply both now",
 at 2026-11-22T21:07:36-05:00 and at runtime only
 (a reboot puts both back):
 `vm.watermark_scale_factor` from 10 to 125,
-and the multi-generation LRU's `min_ttl_ms` from 100 to 1000.
+and the multi-generation LRU's `min_ttl_ms` from 100 to 1000,
+which went back to 100 on 2026-12-25 after it closed most desktop programs
+([what happened](../troubleshooting/linux-closes-the-desktop-with-memory-and-swap-free-when-min-ttl-ms-is-1000.md)).
 The owner kept 125 for now on 2026-11-23,
 after learning that the distribution once shipped that value and removed it,
 and chose no disk swap for now.

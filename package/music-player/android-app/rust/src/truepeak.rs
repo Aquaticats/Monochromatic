@@ -84,6 +84,9 @@ use truepeak_core::{
 /// ```ts
 /// export { truePeakInterleaved } from "truepeak-core";
 /// ```
+#[cfg(target_os = "android")]
+/// The host build has no JNI entry that calls this re-export,
+/// so only the Android build uses it.
 pub use truepeak_core::true_peak_interleaved;
 
 /// What:
@@ -297,13 +300,7 @@ pub fn resolve_current_with_probe_inputs(
         inner: source,
     };
     // Use the one shared playback measurement decision.
-    return resolve_for_playback(
-        &default_policy(),
-        &mut adapter,
-        provenance,
-        bones,
-        false,
-    );
+    return resolve_for_playback(&default_policy(), &mut adapter, provenance, bones, false);
 }
 
 /// What:

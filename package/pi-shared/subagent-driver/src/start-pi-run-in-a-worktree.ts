@@ -23,7 +23,6 @@ import {
 
 import { WORKTREE_LAUNCHER_USAGE, } from './parse-worktree-launcher-options.ts';
 import { worktreeLauncherOptionsInTheCheckout, } from './reading-the-worktree-launchers-options.ts';
-import { startAPiRunInAWorktree, } from './starting-a-pi-run-in-a-worktree.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
@@ -55,6 +54,10 @@ const {
   session,
   ...options
 } = read.options;
+/**
+ The start sequence, loaded only after the command line was accepted.
+ */
+const { startAPiRunInAWorktree, } = await import('./starting-a-pi-run-in-a-worktree.ts',);
 /**
  The status the start sequence ended with.
  */

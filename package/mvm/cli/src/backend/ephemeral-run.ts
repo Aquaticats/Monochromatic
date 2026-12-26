@@ -16,7 +16,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { isoWithOffset, } from './asks-each-place-in-turn/chain-records.ts';
+import { isoWithOffset, } from './iso-with-offset.ts';
 import {
   createProviderRecordStore,
   isRecordProviderName,

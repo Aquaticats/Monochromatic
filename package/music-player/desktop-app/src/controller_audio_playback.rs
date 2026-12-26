@@ -46,16 +46,17 @@ use monochromatic_file_read_ahead::Readiness;
 use std::path::Path;
 
 /// What:
-///      `use crate::audio_meter::MeterReporter` brings the once-a-second reporter for the output's counters.
+///      `use monochromatic_sound_engine::MeterReporter` brings the once-a-second reporter for the output's counters
+///      from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///      The engine loop owns one,
 ///  and these methods feed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MeterReporter } from "./audioMeter";
+/// import { MeterReporter } from "monochromatic-sound-engine";
 /// ```
-use crate::audio_meter::MeterReporter;
+use monochromatic_sound_engine::MeterReporter;
 /// What:
 ///      `use crate::command::Update` brings the engine-to-window message enum.
 /// Why:
@@ -91,19 +92,26 @@ use crate::controller::Controller;
 /// ```
 use crate::decode::AudioSpec;
 /// What:
-///      `use crate::playback::{...}` brings the display-name extraction and the per-sample gain stage.
+///      `use crate::playback::file_name_of` brings the display-name extraction.
 /// Why:
-///      Every sample pushed through the output is gained and clamped there,
-///  and the announced title comes from the file name.
+///      The announced title comes from the file name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fileNameOf, processSample } from "./playback";
+/// import { fileNameOf } from "./playback";
 /// ```
-use crate::playback::{
-    file_name_of,
-    process_sample,
-};
+use crate::playback::file_name_of;
+/// What:
+///      `use monochromatic_sound_engine::process_sample` brings the per-sample gain and clamp stage
+///      from the sound engine crate (`package/sound-engine/core-rust`).
+/// Why:
+///      Every sample pushed through the output is gained and clamped there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { processSample } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::process_sample;
 
 /// What:
 ///      `impl Controller` with the four methods that announce the playing track,
@@ -733,7 +741,7 @@ impl Controller {
         &self,
         reporter: &mut MeterReporter,
     ) {
-        let Some(output) = self.output.as_ref() else {
+        let Some(output) = self.keeper.output() else {
             return;
         };
         let now = std::time::Instant::now();

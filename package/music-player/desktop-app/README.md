@@ -133,6 +133,7 @@ a single watched Source Root and broad codec coverage.
    the rule is to measure and cache on disk and cache in memory aggressively,
    and only evict what doesn't fit.
    A library also holds the device's own music-folder cache in its hidden `.monochromatic-music-player` folder:
+   the files are readable beside the music,
    opening or restoring a library shows that file's saved list and levels at once,
    then makes one walk to edit the list in place,
    send the look to the worker,
@@ -215,7 +216,8 @@ a single watched Source Root and broad codec coverage.
    A write that works takes the folder out of that record,
    and the opening after it sleeps again.
    Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
-   A folder opened for the first time shows its rows in batches while it is walked.
+   A folder opened for the first time shows the rows it has found while it is walked;
+   see [A folder being read for the first time](#a-folder-being-read-for-the-first-time).
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -395,6 +397,19 @@ a path that is missing,
 denied or silent never does,
 so that a drive that is gone does not open the folder that lists every drive.
 
+## A folder being read for the first time
+
+While a folder is read for the first time without a saved list,
+the window lists the songs found so far as soon as the walk reports them,
+and again each time their number has doubled,
+or when the walk waits for a folder so rows are not kept back.
+The folder a person is looking at stays on the screen when more rows arrive.
+A row pressed during the walk plays at once;
+while no track is loaded the transport stays off.
+The first rows of an imitated distant share appeared after 2.7,
+2.8 and 6.5 seconds;
+the cause of the last time is not known.
+
 ## Songs and folders opened from outside
 
 A file manager hands the songs you open to the player on its command line,
@@ -474,33 +489,49 @@ and `music-player` takes any number of songs and folders there.
   stays in the list at its named place,
   and the first song that answered is selected and sounds meanwhile.
   A path that is not a song is passed over.
-- On Linux a start with songs hands them to a player already running on the session bus
-  through `org.freedesktop.Application.Open`
+- On Linux every start goes to the player already running on the session bus
   ([`opened-files`](../../opened-files/core-rust/README.md),
-  Written by Claude),
-  and ends successfully before it opens a window,
+  Written by Claude;
+  D175):
+  with songs or a folder it sends them through `org.freedesktop.Application.Open`,
+  and without songs it sends `Activate`,
+  then ends successfully before it opens a window,
   a cache or a sound output.
-  The running player takes them as a visit with its own Auto-play on select setting
-  and playback mode,
-  and gives the bus name up as the first step of its quit.
-  A start without songs is still a player of its own.
-  When songs arrive from a later start,
-  the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
+  A folder named on the command line is handed over like a song and opens as that folder,
+  as a first start does.
+  The running player takes the files as a visit with its own Auto-play on select setting and playback mode,
+  and plays at once when the later start passed `--start-playing`;
+  a later start with `--start-playing` and no songs sends that wish in `Activate`'s platform data,
+  and the running player goes on playing what stands in its deck when paused,
+  and does nothing when it already plays;
+  it gives the bus name up as the first step of its quit.
+  `--licenses` prints the notices and exits before asking the session bus.
+  A holder that refuses the call or does not answer within the bound leaves the later start its own program,
+  so a hung player locks nobody out.
+  For songs the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
   on a second `wayland-client` connection over winit's display),
-  and on X11 with winit's `focus_window` after unminimizing.
+  and on X11 with winit's `focus_window` after unminimizing;
+  for `Activate` it does the same with the token the call carried.
   A token that is absent,
   empty or only whitespace is not sent;
   after one second without a focus event the window calls `request_user_attention` so a person sees something happen,
-  and a focus event cancels that wait (Written by Claude,
-  2026-12-25,
-  not approved;
-  tried with the real player on GNOME 46 under Ubuntu 24.04 on a rented machine:
+  and a focus event cancels that wait.
+  Both desktop entries set `DBusActivatable=true` and ship a D-Bus service file:
+  the native entry `monochromatic.music-player.desktop` with `share/dbus-1/services/monochromatic.music-player.service`,
+  and the Flatpak entry `dev.monochromatic.musicplayer.desktop` with its service file installed at `/app/share/dbus-1/services/`.
+  A file manager activating the entry therefore sends `Open` or `Activate` directly,
+  with no command-line length limit.
+  The native archive's service file carries `/usr/bin/music-player` as its full path;
+  `INSTALL.txt` writes the user's `~/.local/bin/music-player` path in its place.
+  The player was tried on GNOME 46 under Ubuntu 24.04 on a rented machine:
   opening a song in Files brought the player forward and played it,
   also from minimized and with several songs;
   a later start from a terminal without a token showed the "one" is ready notice,
   and the shell's own activate of that notice brought the player forward;
-  with the player already in front no notice appeared.
-  X11 was not shown (no window manager activation in the plain Xvfb attempt)).
+  with the player already in front no notice appeared (Written by Claude,
+  2026-12-25,
+  not approved);
+  X11 was not shown (no window manager activation in the plain Xvfb attempt).
   `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
   it wraps winit's window and one standing-window request,
   and no other package consumes it.
@@ -558,6 +589,26 @@ and `music-player` takes any number of songs and folders there.
   and the privacy question for a song in Downloads,
   Desktop or Documents;
   the steps are in the plan's list under "macOS".
+- On Windows every start goes to the player already running through a local named pipe named for the application,
+  the Windows session and the person's SID,
+  with a DACL that allows only that person
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude;
+  D171,
+  D175):
+  a later start gives the pipe's owner process the foreground right (`AllowSetForegroundWindow`),
+  sends its paths as exact UTF-16 code units and `--start-playing` or sends nothing,
+  waits for the one-byte answer within the crate's bound and ends,
+  and a hung owner leaves the start its own player.
+  A later start with `--start-playing` and no songs asks the running player to go on playing its paused deck,
+  and the running player does nothing when it already plays.
+  The owner gathers one burst of later starts and its own paths into one sorted list,
+  with a 100 ms quiet window after the last arrival and a 2 s longest window,
+  so Explorer starting one process for each selected song opens one list instead of one visit after another.
+  The running window is restored when minimized,
+  brought forward with `SetForegroundWindow`,
+  or flashed in the taskbar when Windows refuses.
+  No setup and no registry entry are needed for this hand-over.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -607,6 +658,14 @@ or macOS privacy protection).
 These words are proposed and not decided.
 
 ## Flatpak
+
+A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`
+and started with `flatpak run dev.monochromatic.musicplayer`.
+The runtime comes from Flathub.
+A single file brings no updates:
+install the file of a newer release over it.
+The installation gives the player the Music folder permission from the start,
+and the manifest lets it ask the system about drives so an eject lets go of them.
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the unsigned repository folder `dist/flatpak/repo`
@@ -1041,8 +1100,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `is_lost`);
    `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
   that the controller owns and fills.
-  The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
-  and opens it again after a loss (`src/controller_lost_output.rs`).
+  The controller holds either one as a `SoundOutput` from the sound engine crate,
+  which is `package/sound-engine/core-rust/src/output.rs`,
+  and opens it again after a loss through `OutputKeeper`
+  (`package/sound-engine/core-rust/src/output_keeper.rs`);
+  `src/controller_lost_output.rs` builds the ring and maps its notices to window messages.
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
@@ -1050,10 +1112,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/playback.rs`:
    device-free playback helpers,
    kept apart so they are unit-testable:
-   the per-sample gain-and-clamp stage,
-   frame-to-seconds conversion,
-   recursive folder expansion,
+   recursive folder expansion
    and the audio-file test.
+   The per-sample gain-and-clamp stage,
+   frame-to-seconds conversion
+   and the audible playback clock live in `package/sound-engine/core-rust`
+   (`monochromatic_sound_engine`).
   Folder scans enqueue only files whose extension is in the audio allowlist (flac,
    wav/wave,
    mp3,
@@ -1471,6 +1535,57 @@ and pins GNU ld for the GNU target.
 Why,
 and what was measured:
 `doc/decision/music-player-windows-linkers.md`.
+
+### Installing with the setup file
+
+Download `music-player-<version>-windows-x64-setup.exe`,
+or `music-player-<version>-windows-arm64-setup.exe` on an arm64 PC,
+from the release assets and run it once.
+It installs for the current account only and asks no rights question;
+Windows warns that it does not know the publisher,
+so choose **More info** and **Run anyway**.
+No program starts with Windows.
+Afterwards Music Player is in the Start menu,
+under **Open with** and in **Default apps**,
+and Windows' media panel names it.
+The setup file is built from `windows/music-player.iss` with Inno Setup;
+its name,
+version,
+audio file types and the mutex the running player holds are checked against the program by tests.
+The build uses the Inno Setup 6 that GitHub's Windows images carry (6.7.1 on `windows-2025` and `windows-11-arm`
+on 2026-12-25) and pins no Inno Setup version.
+Inno Setup's latest releases on 2026-12-25 were 6.7.4 and 7.1.1;
+its license permits use including commercial projects and requests a commercial license from commercial users.
+Its x64 compiler runs on arm64 Windows 11 through emulation and its scripts can build arm64 installers,
+but one setup file carries one architecture's program:
+the x64,
+x64 GNU and arm64 jobs each build their own setup from the same script.
+
+It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+an uninstaller beside it,
+a Start menu shortcut,
+and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
+`HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
+`HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
+Windows' own records of the person's chosen default are not removed by the uninstaller.
+The plain program in the release stays available and writes none of this.
+
+Removing Music Player under Windows' **Installed apps** removes the program,
+the shortcut and those registry entries.
+The person's settings and cache stay:
+`%APPDATA%\monochromatic\musicplayer\config` and `%LOCALAPPDATA%\monochromatic\musicplayer\cache`.
+The uninstaller says so when it finishes,
+and its confirmation names what stays.
+
+While the player runs,
+the setup and the uninstaller ask to close it first instead of leaving files behind;
+the running player holds the named mutex `Monochromatic.MusicPlayer.Running` and the script checks it with `AppMutex`.
+A newer setup installed over an older one keeps the settings and the person's chosen defaults.
+An older setup installed over a newer one replaces the program with the older version and also keeps the settings
+and chosen defaults.
+The setup is not signed with a developer identity,
+so SmartScreen warns about it as it does about the plain program;
+the signing decision is in [`doc/decision/desktop-app-code-signing.md`](../../../doc/decision/desktop-app-code-signing.md).
 
 ### MSVC build (`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`)
 
@@ -2168,9 +2283,19 @@ macOS and Windows alike (D152),
 and opens a page as Text size does:
 beside the list in a wide window,
 filling the window with Back in a narrow one.
-The page is empty until it gets entries for what a system can refuse the player,
-on macOS too,
-where the folders it can deny come with a later task.
+On Linux the page holds its title alone.
+On macOS and Windows it holds one row,
+**Notifications**,
+saying what notifications are for,
+what goes without them and whether they are allowed now,
+**Allowed** or **Not allowed**,
+or **Not known yet** on Windows before a first toast.
+A press on macOS asks the person while the system still shows its question,
+and otherwise opens the system's notification settings;
+on Windows it opens Windows' notification settings.
+The row is read again at startup,
+when the window comes to the front and when the page opens,
+and while the system's question waits the window says what notifications are for (D170).
 In a narrow window Back takes the keyboard when the page opens,
 and Back or Escape return to the list with the row focused;
 in a wide window the keyboard stays on the list,
@@ -2301,9 +2426,10 @@ A tap resolves its row in the list last shown,
 not in a new search.
 A query that matches nothing says the library is still being scanned until the scan completes (D69).
 On an ordinary open,
-browse rows wait for the whole walk,
-because pages need every name.
-A restore lists the saved track's page first.
+browse rows appear as the walk reports them,
+first as soon as it reports any and again each time the number found has doubled,
+or when the walk waits for a folder;
+a restore lists the saved track's page first.
 
 The walk uses the file type of each directory entry and calls `is_file` only for symlinks.
 For each audio file it also reads size and times (`folder_listing.rs`),
@@ -2338,7 +2464,13 @@ builds the two tracks it previews and no others.
 Two things on the window's thread still grow with the list:
 a new queue makes one name per track and builds the page index,
 and a new list frees the one it replaces.
-The folder picker grows with the number of folders at each projection.
+The folder picker builds only the names in view.
+A list of 256 folders or fewer is made ready when the picker opens;
+a larger list is laid out on a thread of its own,
+half a second after a new list arrives,
+also while the picker is closed.
+Whoever opens the picker sooner sees its pane empty until that is done;
+with two panes the old names stay until the new ones are ready.
 The sweep reports measures in chunks that are written in place;
 a projection is requested only when a chunk touches the selected page,
 and at most four times a second.
@@ -3473,6 +3605,10 @@ so files added,
 removed,
 or renamed since the last run self-correct without a stale entry surviving.
 A command-line path takes precedence over a saved session.
+A session file that names the saved track only in plain text,
+as versions before 0.1.21 wrote it,
+loads its folder,
+position and other settings with no selected track.
 
 Every change of `session.json` reads the file,
 sets its own part and replaces the file with no other writer of the same player in between,
@@ -3525,8 +3661,9 @@ and the `xdg-user-dir` fallback is compiled out entirely (it is gated `#[cfg(uni
 ## Why a folder cannot be written
 
 `src/folder_write_failure.rs` gives the situation and the design's text after a real write to a folder failed.
-Nothing calls it yet;
-showing the notice is a later task.
+The folder's library calls it after a write fails;
+`FolderWriteNotifier` posts the notice as a system notification (D147)
+and Settings shows the same line while the folder cannot be written.
 It writes nothing itself and never calls `access`,
 because the design says only a real write decides whether a folder can be written.
 

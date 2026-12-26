@@ -1,21 +1,26 @@
 //! One open handle over a file of the in-memory cache folder.
 
-/// Import the trait the reader and writer call.
-use crate::appended_records::RecordFile;
 /// Import the faults a handle fires.
 use super::faults::{
     Fault,
     Faults,
 };
 /// Import the stored file a handle acts on.
-use super::in_memory_cache_folder::StoredFile;
+use super::in_memory_cache_folder::{
+    FolderCounts,
+    StoredFile,
+};
 /// Import the steps a handle notes.
 use super::steps::{
     Journal,
     Step,
 };
+/// Import the trait the reader and writer call.
+use crate::appended_records::RecordFile;
 /// Import the I/O result and error types.
 use std::io;
+/// Import the atomic ordering the handle uses to count accesses.
+use std::sync::atomic::Ordering;
 /// Import the shared,
 /// locked state.
 use std::sync::{
@@ -47,6 +52,10 @@ pub(super) struct InMemoryRecordFile {
     pub(super) write_only: bool,
     /// Where writes and forces are noted.
     pub(super) journal: Journal,
+    /// Whether writes and forces are noted.
+    pub(super) note_steps: bool,
+    /// What this handle is asked for.
+    pub(super) counts: Arc<FolderCounts>,
 }
 
 /// What:
@@ -104,12 +113,19 @@ impl RecordFile for InMemoryRecordFile {
         // if (this.isNew) this.faults.maybe("readBackNew");
         // ```
         if self.is_new {
-            self.faults.lock().expect("faults").maybe(Fault::ReadBackNew)?;
+            self.faults
+                .lock()
+                .expect("faults")
+                .maybe(Fault::ReadBackNew)?;
         }
         if self.write_only {
             // Error 5 is "input/output error", what rclone's mount answered on 2026-12-24.
             return Err(io::Error::from_raw_os_error(5));
         }
+        self.counts.reads.fetch_add(1, Ordering::SeqCst);
+        self.counts
+            .read_bytes
+            .fetch_add(buffer.len() as u64, Ordering::SeqCst);
         // What:     Lock the stored file for the walk over its bytes.
         // Why:      the read takes the first and last byte index from one snapshot of the bytes.
         //
@@ -137,7 +153,10 @@ impl RecordFile for InMemoryRecordFile {
         // if (start + buffer.length > Number.MAX_SAFE_INTEGER) throw new Error("offset overflow");
         // ```
         let Some(end) = start.checked_add(buffer.len()) else {
-            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "offset overflow"));
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "offset overflow",
+            ));
         };
         // What:     An end past the stored bytes is an unexpected-end-of-file error named "short in-memory read".
         // Why:      the reader learns a record was cut short instead of panicking on the slice.
@@ -147,7 +166,10 @@ impl RecordFile for InMemoryRecordFile {
         // if (end > guard.bytes.length) throw new Error("short in-memory read");
         // ```
         if end > guard.bytes.len() {
-            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "short in-memory read"));
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "short in-memory read",
+            ));
         }
         // What:     Copy the stored bytes from `start` to `end` into the caller's buffer.
         // Why:      the caller receives exactly the bytes at that offset.
@@ -191,8 +213,15 @@ impl RecordFile for InMemoryRecordFile {
         // if (!this.isNew) this.faults.maybe("appendWrite");
         // ```
         if !self.is_new {
-            self.faults.lock().expect("faults").maybe(Fault::AppendWrite)?;
+            self.faults
+                .lock()
+                .expect("faults")
+                .maybe(Fault::AppendWrite)?;
         }
+        self.counts.writes.fetch_add(1, Ordering::SeqCst);
+        self.counts
+            .write_bytes
+            .fetch_add(bytes.len() as u64, Ordering::SeqCst);
         // What:     Lock the stored file while its bytes change.
         // Why:      the write fills a gap and copies the new bytes under one lock.
         //
@@ -245,7 +274,12 @@ impl RecordFile for InMemoryRecordFile {
         // guard.bytes.set(bytes, start);
         // ```
         guard.bytes[start..end].copy_from_slice(bytes);
-        self.journal.lock().expect("journal").push(Step::Wrote { file: guard.id, bytes: guard.bytes.clone() });
+        if self.note_steps {
+            self.journal.lock().expect("journal").push(Step::Wrote {
+                file: guard.id,
+                bytes: guard.bytes.clone(),
+            });
+        }
         // What:     Lock the shared clock for the modification time.
         // Why:      every write advances it so a listing sees a new time.
         //
@@ -301,7 +335,11 @@ impl RecordFile for InMemoryRecordFile {
         // ```ts
         // this.file.bytes.length = Number(length);
         // ```
-        self.file.lock().expect("file").bytes.resize(length as usize, 0);
+        self.file
+            .lock()
+            .expect("file")
+            .bytes
+            .resize(length as usize, 0);
         // What:     `Ok(())` reports the new length is in place. Tail expression.
         // Why:      the writer can go on with the shortened file.
         //
@@ -330,10 +368,19 @@ impl RecordFile for InMemoryRecordFile {
         // ```ts
         // this.faults.maybe(this.isNew ? "syncNew" : "appendSync"); this.journal.push({ kind: "forced", file: this.file.id });
         // ```
-        let fault = if self.is_new { Fault::SyncNew } else { Fault::AppendSync };
+        let fault = if self.is_new {
+            Fault::SyncNew
+        } else {
+            Fault::AppendSync
+        };
         self.faults.lock().expect("faults").maybe(fault)?;
+        self.counts.syncs.fetch_add(1, Ordering::SeqCst);
         let id: u64 = self.file.lock().expect("file").id;
-        self.journal.lock().expect("journal").push(Step::Forced { file: id });
+        if self.note_steps {
+            self.journal.lock().expect("journal").push(Step::Forced {
+                file: id,
+            });
+        }
         return Ok(());
     }
 }

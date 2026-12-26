@@ -311,6 +311,7 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
     rig.controller
         .handle_command(Command::OpenNamedWithSavedSettings {
             paths: vec![first.clone()],
+            start_playing: false,
         });
     rig.turn_until("the handed-over song was not selected", |controller| {
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&first);
@@ -330,6 +331,7 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
     rig.controller
         .handle_command(Command::OpenNamedWithSavedSettings {
             paths: vec![second.clone()],
+            start_playing: false,
         });
     rig.turn_until("the second handed-over song was not selected", |controller| {
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&second);
@@ -339,6 +341,43 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
         rig.controller.queue.playback_mode(),
         PlaybackMode::ShuffleAll
     );
+}
+
+#[test]
+fn a_later_start_with_start_playing_plays_even_when_auto_play_is_off() {
+    let mut rig = Rig::new("handed-over-start-playing");
+    let quiet = Session {
+        auto_play_on_select: false,
+        ..Session::default()
+    };
+    quiet.save().expect("the session is written");
+    let song = rig.tree.path("other/p.flac");
+    rig.controller
+        .handle_command(Command::OpenNamedWithSavedSettings {
+            paths: vec![song.clone()],
+            start_playing: true,
+        });
+    rig.turn_until("the handed-over song was not selected", |controller| {
+        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&song);
+    });
+    assert!(
+        rig.controller.playing,
+        "--start-playing plays even with Auto-play off"
+    );
+}
+
+#[test]
+fn a_play_command_starts_a_paused_deck_and_leaves_a_playing_one_alone() {
+    let mut rig = Rig::new("activation-play");
+    rig.visit("other/p.flac", false, false);
+    rig.wait_for_the_named_song("other/p.flac");
+    assert!(!rig.controller.playing, "the deck starts paused");
+    rig.controller.handle_command(Command::Play);
+    assert!(rig.controller.playing, "Play starts the paused deck");
+    let before: usize = rig.updates.lock().expect("sink").len();
+    rig.controller.handle_command(Command::Play);
+    assert!(rig.controller.playing, "the deck keeps playing");
+    assert_eq!(rig.updates.lock().expect("sink").len(), before, "Play while playing does nothing");
 }
 
 #[test]

@@ -1,42 +1,5 @@
 //! Opening one library reads only this installation's two own files.
 
-/// Import the record types read from the two files.
-use crate::appended_records::{
-    FileKind,
-    ListeningState,
-    ReadOutcome,
-    Record,
-    file_name,
-    parse_file_name,
-    read_records,
-};
-/// Import the file name checks of the record reader.
-use std::ffi::{
-    OsStr,
-    OsString,
-};
-/// Import the I/O result type.
-use std::io;
-/// Import the cache identity and the in-memory facts holder.
-use crate::policy::CacheIdentity;
-/// What:
-/// imports `crate::facts_of_a_library::LibraryFacts` so opening can reach the shared types and helpers it names.
-use crate::facts_of_a_library::LibraryFacts;
-/// Import the cache-folder trait and the entry shape it lists.
-use super::traits::CacheFolder;
-/// Import the app-folder trait the open method takes.
-use super::traits::AppFolder;
-/// Import the library type,
-/// its open answer and its facts shapes.
-use super::{MusicFolderLibrary, OpenAnswer};
-/// Import the launch entry and level shapes returned by opening.
-use crate::facts_of_a_library::{
-    LaunchEntry,
-    Level,
-};
-/// What:
-/// imports `super::types::CacheFileEntry` so opening can reach the shared types and helpers it names.
-use super::types::CacheFileEntry;
 /// Import the reader of both own files at once.
 /// What:
 ///     `super::both_own_files::open_both_own_files` is in a sibling file of this one.
@@ -65,6 +28,46 @@ pub(crate) use super::own_file_slot::{
 };
 /// Import the last-record reader and note helpers.
 use super::state::read_last_record;
+/// Import the app-folder trait the open method takes.
+use super::traits::AppFolder;
+/// Import the cache-folder trait and the entry shape it lists.
+use super::traits::CacheFolder;
+/// What:
+/// imports `super::types::CacheFileEntry` so opening can reach the shared types and helpers it names.
+use super::types::CacheFileEntry;
+/// Import the library type,
+/// its open answer and its facts shapes.
+use super::{
+    MusicFolderLibrary,
+    OpenAnswer,
+};
+/// Import the record types read from the two files.
+use crate::appended_records::{
+    FileKind,
+    ListeningState,
+    ReadOutcome,
+    Record,
+    file_name,
+    parse_file_name,
+    read_records,
+};
+/// What:
+/// imports `crate::facts_of_a_library::LibraryFacts` so opening can reach the shared types and helpers it names.
+use crate::facts_of_a_library::LibraryFacts;
+/// Import the launch entry and level shapes returned by opening.
+use crate::facts_of_a_library::{
+    LaunchEntry,
+    Level,
+};
+/// Import the cache identity and the in-memory facts holder.
+use crate::policy::CacheIdentity;
+/// Import the file name checks of the record reader.
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+/// Import the I/O result type.
+use std::io;
 
 /// What:
 /// `OpenedFacts` is the facts holder and slot opening built from the own facts file.
@@ -103,7 +106,6 @@ pub(crate) struct OpenedListening {
     /// Count of valid listening records in the chosen file.
     pub(crate) total_records: u64,
 }
-
 
 /// What:
 /// `fn own_names(entries: &[CacheFileEntry], installation: u64, kind: FileKind) -> Vec<(u64, OsString)>`
@@ -248,7 +250,9 @@ pub(crate) fn open_facts(
                     newer_format,
                 });
             }
-            ReadOutcome::NewerVersion { .. } => {
+            ReadOutcome::NewerVersion {
+                ..
+            } => {
                 // What:     Record that the highest own file is newer and leave it protected.
                 // Why:      a newer format is left alone and this app writes its own file above it.
                 //
@@ -358,7 +362,10 @@ pub(crate) fn open_listening(
                     total_records,
                 });
             }
-            ReadOutcome::NewerVersion { .. } | ReadOutcome::Unrecognized => {
+            ReadOutcome::NewerVersion {
+                ..
+            }
+            | ReadOutcome::Unrecognized => {
                 let _ = index;
                 protected.push(name.clone());
             }
@@ -448,7 +455,8 @@ impl super::MusicFolderLibrary {
         // const [openedFacts, openedListening] = await openBothOwnFiles(folder, entries, writerNumber, identity);
         // ```
         let listed_ms: u128 = began.elapsed().as_millis();
-        let (opened_facts, opened_listening) = open_both_own_files(folder.as_ref(), &entries, writer_number, identity)?;
+        let (opened_facts, opened_listening) =
+            open_both_own_files(folder.as_ref(), &entries, writer_number, identity)?;
         let files_ms: u128 = began.elapsed().as_millis() - listed_ms;
         let launch_list: Vec<LaunchEntry> = opened_facts.facts.launch_list();
         let levels: Vec<(Vec<u8>, Level)> = launch_list
@@ -465,8 +473,7 @@ impl super::MusicFolderLibrary {
             entries = entries.len(),
             "opened the music folder's files"
         );
-        let earlier_write_worked: bool =
-            opened_facts.slot.exists || opened_listening.slot.exists;
+        let earlier_write_worked: bool = opened_facts.slot.exists || opened_listening.slot.exists;
         let answer: OpenAnswer = OpenAnswer {
             launch_list,
             levels,
@@ -498,5 +505,4 @@ impl super::MusicFolderLibrary {
         };
         return Ok((library, answer));
     }
-
 }

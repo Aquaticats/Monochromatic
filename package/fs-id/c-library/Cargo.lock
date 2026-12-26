@@ -44,7 +44,9 @@ dependencies = [
 name = "monochromatic-fs-id-c-library"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "monochromatic-fs-id",
+ "monochromatic-speed-comparison-in-turns",
 ]
 
 [[package]]
@@ -54,6 +56,10 @@ dependencies = [
  "libc",
  "windows-sys 0.101.0",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "pin-project-lite"

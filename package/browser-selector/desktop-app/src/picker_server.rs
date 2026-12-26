@@ -26,7 +26,7 @@
 //!   the command line,
 //!   the start and the end.
 //!
-//! The Linux files that keep the pages a waiting server's next window needs in memory are part of this
+//! The files that keep the pages a waiting server's next window needs in memory are part of this
 //! program:
 //! - `client_file_kept_in_memory_on_linux.rs`:
 //!   the client's program file.
@@ -34,6 +34,16 @@
 //!   the server's mappings and present pages.
 //! - `server_private_pages_on_linux.rs`:
 //!   the server's own private pages.
+//! - `byte_intervals.rs`:
+//!   adding and subtracting byte intervals.
+//! - `file_page_priority_on_linux.rs`:
+//!   which files are offered first.
+//! - `file_pages_helper_on_linux.rs`:
+//!   one helper program and its conversation.
+//! - `present_file_pages_on_linux.rs`:
+//!   finding the server's present file pages.
+//! - `held_file_pages_record_on_linux.rs`:
+//!   the keeper's record and its pass outcome.
 //! - `held_file_pages_on_linux.rs`:
 //!   the helper programs and the file pages they hold.
 //! - `server_pages_kept_in_memory_on_linux.rs`:
@@ -230,6 +240,15 @@ mod picker_server_open_requests;
 /// ```
 #[path = "client_file_kept_in_memory_on_linux.rs"]
 mod client_file_kept_in_memory;
+/// The bounded log lines about changes to the browser list.
+#[path = "lines_about_changes_to_the_browser_list_on_linux.rs"]
+mod lines_about_changes_to_the_browser_list;
+/// What a changed path means and why a change wakes the reading thread.
+#[path = "changes_waking_the_browser_list_reading_thread_on_linux.rs"]
+mod changes_waking_the_browser_list_reading_thread;
+/// The thread that hears GIO's monitor.
+#[path = "gio_monitor_thread_of_the_browser_list_on_linux.rs"]
+mod gio_monitor_thread_of_the_browser_list;
 /// The browser list kept in memory and read again only after a folder it comes from changes.
 #[path = "browser_list_kept_in_memory_on_linux.rs"]
 mod browser_list_kept_in_memory;
@@ -247,6 +266,20 @@ mod mapped_pages;
 /// The server's own private pages kept in memory.
 #[path = "server_private_pages_on_linux.rs"]
 mod server_private_pages;
+/// Adding and subtracting byte intervals.
+mod byte_intervals;
+/// Which files are offered to helpers first.
+#[path = "file_page_priority_on_linux.rs"]
+mod file_page_priority;
+/// One helper program and its conversation.
+#[path = "file_pages_helper_on_linux.rs"]
+mod file_pages_helper;
+/// Finding the server's present file pages.
+#[path = "present_file_pages_on_linux.rs"]
+mod present_file_pages;
+/// The keeper's record and its pass outcome.
+#[path = "held_file_pages_record_on_linux.rs"]
+mod held_file_pages_record;
 /// The helper programs that hold the server's file pages in memory.
 #[path = "held_file_pages_on_linux.rs"]
 mod held_file_pages;

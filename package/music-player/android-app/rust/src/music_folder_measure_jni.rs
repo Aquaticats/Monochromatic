@@ -7,35 +7,6 @@
 //!      `nativeWarmTrack` writes what it measures into the private cache,
 //!           and a folder that can be written must be the only place for levels.
 
-/// Import the calling convention types.
-/// What:
-///     `Env` is the handle for calling into Java,
-///     `EnvUnowned` is that handle as Java first passes it,
-///     `JClass`,
-///     `JString` and `JDoubleArray` are references to a Java class,
-///     string and `double[]`.
-/// Why:
-///     both exported functions take and return these.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a TS caller passes values directly.
-/// ```
-use jni::{
-    Env,
-    EnvUnowned,
-    objects::{
-        JClass,
-        JDoubleArray,
-        JString,
-    },
-    sys::{
-        jdouble,
-        jfloat,
-        jint,
-        jlong,
-    },
-};
 /// Import the helper that runs a body with a usable `Env`.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,6 +50,35 @@ use crate::service_jni_support::{
 use crate::{
     decode,
     truepeak,
+};
+/// Import the calling convention types.
+/// What:
+///     `Env` is the handle for calling into Java,
+///     `EnvUnowned` is that handle as Java first passes it,
+///     `JClass`,
+///     `JString` and `JDoubleArray` are references to a Java class,
+///     string and `double[]`.
+/// Why:
+///     both exported functions take and return these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a TS caller passes values directly.
+/// ```
+use jni::{
+    Env,
+    EnvUnowned,
+    objects::{
+        JClass,
+        JDoubleArray,
+        JString,
+    },
+    sys::{
+        jdouble,
+        jfloat,
+        jint,
+        jlong,
+    },
 };
 /// Import the measured level itself.
 /// What:
@@ -204,7 +204,9 @@ impl<'local> JniBody<'local, JDoubleArray<'local>> for MeasureBody<'_, 'local> {
 /// Why:
 ///     the music folder's file is filled from the answer.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMeasureTrack<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMeasureTrack<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     fd: jint,
@@ -231,7 +233,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMea
 ///     which the measuring handed over as two halves,
 ///     so no file is opened here.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeStoreMeasured<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeStoreMeasured<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -250,11 +254,20 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSto
     let Some(service) = service_ref(handle) else {
         return;
     };
-    let Some(request) = read_listed(&mut env, "nativeStoreMeasured", &unit, &folder, &name, size, mtime_ns) else {
+    let Some(request) = read_listed(
+        &mut env,
+        "nativeStoreMeasured",
+        &unit,
+        &folder,
+        &name,
+        size,
+        mtime_ns,
+    ) else {
         return;
     };
     // What:     `as u64` takes a Java long's bits as they are.
-    let content: u128 = (u128::from(content_high as u64) << u64::BITS) | u128::from(content_low as u64);
+    let content: u128 =
+        (u128::from(content_high as u64) << u64::BITS) | u128::from(content_low as u64);
     service.await_unlocked();
     service.put(
         request.unit,

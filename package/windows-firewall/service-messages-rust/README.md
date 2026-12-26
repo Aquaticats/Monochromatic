@@ -110,6 +110,20 @@ sends and reads with overlapped calls bounded by the time limit.
 The shared overlapped stream and pipe creation in `pipe_io` serve the service,
 this client and the console's private raised pipe alike.
 
+## Speed test
+
+`tests/time_grows_with_message_size.rs` times `decode_server_message` over one stopped-list reply
+carrying many refused entries,
+at one count and at four times that count.
+A reply's length is the service's,
+not the caller's,
+so the growth of thread processor time is measured against the helper's bound of eight.
+Five runs on 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
+c3-standard-4,
+16 GiB,
+Intel Xeon Platinum 8481C CPU @ 2.70 GHz)
+measured 3.97 to 4.01 times for four times the entries.
+
 ## Checks
 
 ```sh

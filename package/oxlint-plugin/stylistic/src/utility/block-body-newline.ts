@@ -60,12 +60,25 @@ export type BodyBraces = {
 /**
  Parameters for {@link bracedContent}.
  */
-type BracedContentParams = BodyBraces & {
+type BodyContentParams = BodyBraces & {
   /**
-   Rule context whose `tokensAndComments` list supplies body content.
+   Rule context whose token lookups supply body content.
    */
   readonly context: Context;
 };
+
+/**
+ First and last source units inside one body braces pair.
+ */
+export type BodyContent = {
+  readonly first: SyntaxUnit;
+  readonly last: SyntaxUnit;
+};
+
+/**
+ Sentinel returned by {@link bodyContent} when a body has no interior token or comment.
+ */
+export const NO_BODY_CONTENT: unique symbol = Symbol('oxlint-stylistic:block-body-newline:braces without a token or comment between',);
 
 /**
  Parameters for {@link firstBraceInNode}.
@@ -309,47 +322,76 @@ export function lastBraceInNode({
 }
 
 /**
- Returns token and comment units strictly inside body braces.
+ Returns the first and last token or comment strictly inside body braces.
  
  Comments count as body content for this rule: a comment-only block is not
  empty and must place the comment after `{` and `}` after the comment. A truly
- empty block has no tokens or comments between braces and is ignored.
+ empty block has no tokens or comments between braces and is ignored. Token
+ lookups stop at the first and last interior units instead of scanning every
+ token inside each nested body.
  
- @returns source units inside the braces, in source order
+ @returns first and last interior units, or {@link NO_BODY_CONTENT} when the body is empty
  
  @example
  ```ts
- const content = bracedContent({ context, openBrace, closeBrace });
+ const content = bodyContent({ context, openBrace, closeBrace });
  ```
  */
-export function bracedContent({
+export function bodyContent({
   context,
   openBrace,
   closeBrace,
-}: ForeignBorrowed<Readonly<BracedContentParams>>,): readonly SyntaxUnit[] {
+}: ForeignBorrowed<Readonly<BodyContentParams>>,): BodyContent | typeof NO_BODY_CONTENT {
+  /* oxlint-disable typescript/no-unsafe-type-assertion -- Brace units came from SourceCode token lookups and carry every host token field, though SyntaxUnit keeps only the fields this rule reads */
+  /**
+   Opening brace widened to the token shape token lookups accept.
+   */
+  const openToken = openBrace as unknown as Parameters<Context['sourceCode']['getTokenAfter']>[0];
+  /**
+   Closing brace widened to the token shape token lookups accept.
+   */
+  const closeToken = closeBrace as unknown as Parameters<Context['sourceCode']['getTokenBefore']>[0];
+  /* oxlint-enable typescript/no-unsafe-type-assertion */
+  /**
+   First token or comment after the opening brace.
+   */
+  const first = context.sourceCode
+    .getTokenAfter(
+    openToken,
+    { includeComments: true, },
+    );
+  /**
+   Last token or comment before the closing brace.
+   */
+  const last = context.sourceCode
+    .getTokenBefore(
+    closeToken,
+    { includeComments: true, },
+    );
+  if ((first === null) || (last === null))
+    return NO_BODY_CONTENT;
+  /**
+   Range of the candidate first interior unit.
+   */
+  const firstRange = rangeOfUnit(first,);
+  /**
+   Range of the candidate last interior unit.
+   */
+  const lastRange = rangeOfUnit(last,);
+  /**
+   Range of the closing brace.
+   */
+  const [closeStart,] = rangeOfUnit(closeBrace,);
   /**
    Offset immediately after the opening brace.
    */
   const [, openEnd,] = rangeOfUnit(openBrace,);
-  /**
-   Offset where the closing brace starts.
-   */
-  const [closeStart,] = rangeOfUnit(closeBrace,);
-
-  /**
-   Full token and comment stream for the current file.
-   */
-  const { tokensAndComments, } = context.sourceCode;
-
-  return tokensAndComments.filter(function isInsideBody(
-    unit: ForeignBorrowed<SyntaxUnit>,
-  ): boolean {
-    /**
-     Range of the candidate source unit.
-     */
-    const [unitStart, unitEnd,] = rangeOfUnit(unit,);
-    return (unitStart >= openEnd) && (unitEnd <= closeStart);
-  },);
+  if ((firstRange[0] >= closeStart) || (lastRange[1] <= openEnd))
+    return NO_BODY_CONTENT;
+  return {
+    first,
+    last,
+  };
 }
 
 //endregion Token helpers
@@ -415,6 +457,54 @@ export function lineOfUnitEnd({
 //region Indentation helpers
 
 /**
+ Finds the first source unit whose start offset is at or after the given
+ offset.
+ 
+ @param tokensAndComments - source units ordered by start offset
+ 
+ @param offset - lower bound offset to seek
+ 
+ @returns index of the first unit starting at or after offset
+ */
+function lowerBoundUnitStart({
+  tokensAndComments,
+  offset,
+}: {
+  readonly tokensAndComments: readonly SyntaxUnit[];
+  readonly offset: number;
+},): number {
+  /**
+   Lowest candidate index still consistent with ordered unit starts.
+   */
+  let low = 0;
+  /**
+   One past the highest candidate index still consistent with ordered unit starts.
+   */
+  let high = tokensAndComments.length;
+  while (low < high) {
+    /**
+     Midpoint unit index probed this round.
+     */
+    const middle = (low + high) >> 1;
+    /**
+     Candidate source unit at midpoint.
+     */
+    const unit = tokensAndComments[middle];
+    /**
+     Start offset of the midpoint unit, or infinity when absent.
+     */
+    const unitStart = unit === undefined
+      ? Number.POSITIVE_INFINITY
+      : rangeOfUnit(unit,)[0];
+    if (unitStart < offset)
+      low = middle + 1;
+    else
+      high = middle;
+  }
+  return low;
+}
+
+/**
  Counts unmatched braces before current body on same source line.
  
  @param tokensAndComments - Foreign source units scanned in order.
@@ -438,13 +528,26 @@ function sameLineBraceDepth({
    Running unmatched opening-brace depth.
    */
   let depth = 0;
-  for (const unit of tokensAndComments) {
+  /**
+   First unit starting on the current line or later.
+   */
+  const firstIndex = lowerBoundUnitStart({
+    tokensAndComments,
+    offset: lineStart,
+  },);
+  for (let index = firstIndex; index < tokensAndComments.length; index += 1) {
+    /**
+     Source unit at the current scan position.
+     */
+    const unit = tokensAndComments[index];
+    if (unit === undefined)
+      break;
     /**
      Candidate unit start offset.
      */
     const [unitStart,] = rangeOfUnit(unit,);
-    if ((unitStart < lineStart) || (unitStart >= openStart))
-      continue;
+    if (unitStart >= openStart)
+      break;
     if (isOpeningBrace(unit,)) {
       depth++;
       continue;

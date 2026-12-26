@@ -217,7 +217,9 @@ export { runCommitWithPorts, } from './backend/run-commit/run-commit-core.ts';
 export * from './backend/run-owned-machines.ts';
 export * from './backend/create-timeout.ts';
 export {
+  declareThatThisProgramRunsItsOwnWorkers,
   printBackgroundMessages,
+  scriptOfThisProgramsWorkers,
   startDetachedProcess,
   writeBackgroundMessage,
 } from './backend/background-process.ts';
@@ -229,6 +231,7 @@ export * from './backend/podman/index.ts';
 export * from './backend/beam-container/index.ts';
 export * from './backend/gcloud-run/index.ts';
 export * from './backend/gcloud-run/offers.ts';
+export * from './backend/gcloud/gone-run-machine-sweep-when.ts';
 export * from './backend/container-routes/route-store.ts';
 export {
   createProviderRecordStore,
@@ -347,6 +350,20 @@ export * from './destroy.ts';
  */
 export { domainXml, } from './domain-xml.ts';
 export * from './exec.ts';
+/**
+ The two ssh exec functions, exposed for built-artifact verification: the input
+ a guest command reads and the words it is given are read there, and a test of
+ them needs no machine.
+
+ @internal
+ */
+export { sshExec as hetznerSshExec, } from './backend/hetzner/ssh.ts';
+/**
+ The OVHcloud ssh exec function, exposed for built-artifact verification.
+
+ @internal
+ */
+export { sshExec as ovhSshExec, } from './backend/ovh/ssh.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
 export * from './fixed-image-templates.ts';

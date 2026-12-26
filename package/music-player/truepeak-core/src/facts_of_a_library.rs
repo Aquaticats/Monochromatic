@@ -24,16 +24,6 @@
 //! `look`,
 //! `takeover`.
 
-/// Public data shapes of the library facts.
-mod types;
-/// One fact for each path,
-/// in little memory.
-mod store;
-/// Path,
-/// name,
-/// level,
-/// and candidate matching shared by looks and take-overs.
-mod recognition;
 /// The library facts map,
 /// its loading,
 /// launch list,
@@ -43,9 +33,33 @@ mod recognition;
 mod library;
 /// Applying one look at the opened folder.
 mod look;
+/// Path,
+/// name,
+/// level,
+/// and candidate matching shared by looks and take-overs.
+mod recognition;
+/// One fact for each path,
+/// in little memory.
+mod store;
 /// Taking over another device's records.
 mod takeover;
+/// Public data shapes of the library facts.
+mod types;
 
+/// Re-exports the library facts holder.
+/// What:
+///     `LibraryFacts` holds one library's facts in memory and says what to write.
+/// Why:
+///     One name is the entry point for loading,
+///     looking,
+///     taking over,
+///     and rewriting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { LibraryFacts } from "./facts_of_a_library/library";
+/// ```
+pub use self::library::LibraryFacts;
 /// Re-exports the public data shapes.
 /// What:
 ///     `Level`,
@@ -69,20 +83,6 @@ pub use self::types::{
     ObservedFile,
     TakeOverReport,
 };
-/// Re-exports the library facts holder.
-/// What:
-///     `LibraryFacts` holds one library's facts in memory and says what to write.
-/// Why:
-///     One name is the entry point for loading,
-///     looking,
-///     taking over,
-///     and rewriting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { LibraryFacts } from "./facts_of_a_library/library";
-/// ```
-pub use self::library::LibraryFacts;
 
 /// The unit tests of the library facts module.
 #[cfg(test)]

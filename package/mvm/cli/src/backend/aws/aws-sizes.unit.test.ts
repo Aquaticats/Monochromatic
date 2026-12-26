@@ -7,6 +7,9 @@
 
 import {
   mkdir,
+  readFile,
+  readdir,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -24,8 +27,12 @@ import {
   AWS_CALL_ATTEMPTS,
   AWS_OWN_PROFILE,
   createCallLine,
+  KEPT_INSTANCE_TYPES_MAX_AGE_MS,
+  KEPT_SPOT_PRICES_MAX_AGE_MS,
+  keptOffersPath,
   maskAwsText,
   QUOTED_END_CHARACTERS,
+  readKeptOffers,
 } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -173,6 +180,90 @@ function rowsOf(stdout: string,): readonly string[] {
 }
 
 /**
+ The AWS data folder of a case's sandbox.
+
+ @param sandbox - sandbox of the case
+
+ @returns the folder
+ */
+function awsDataOf(sandbox: Sandbox,): string {
+  return join(
+    sandbox.home,
+    '.local',
+    'share',
+    'mvm',
+    'aws',
+  );
+}
+
+/**
+ The one kept offers file of a case's sandbox, when one was written.
+
+ @param sandbox - sandbox of the case
+
+ @returns its path, or why none stands
+ */
+async function keptOffersFileOf(sandbox: Sandbox,): Promise<string> {
+  /**
+   Names in the AWS data folder.
+   */
+  const names = await readdir(awsDataOf(sandbox,),);
+  /**
+   Names of kept offers files.
+   */
+  const offers = names.filter(function isOffers(name,) {
+    return name.startsWith('kept-offers-',);
+  },);
+  if (offers.length !== 1) {
+    throw new Error(`expected one kept offers file, found ${String(offers.length,)}: ${names.join(', ',)}`,);
+  }
+  return join(
+    awsDataOf(sandbox,),
+    offers[0] ?? '',
+  );
+}
+
+/**
+ Rewrites every kept answer's read time to one moment.
+
+ @param path - kept offers file
+
+ @param readAt - time to write
+ */
+async function ageKeptOffers(path: string, readAt: string,): Promise<void> {
+  /**
+   Parsed kept answers.
+   */
+  const content = JSON.parse(await readFile(
+    path,
+    'utf8',
+  ),) as {
+    instanceTypes?: { readAt: string; types: unknown[]; };
+    quotas?: Record<string, { readAt: string; spot: number; onDemand: number; }>;
+    spotPrices?: Record<string, { readAt: string; prices: unknown[]; }>;
+    onDemandPrices?: Record<string, { readAt: string; prices: unknown[]; }>;
+  };
+  if (content.instanceTypes !== undefined)
+    content.instanceTypes = { ...content.instanceTypes, readAt, };
+  if (content.quotas !== undefined)
+    content.quotas = Object.fromEntries(Object.entries(content.quotas,).map(function aged([region, entry,]) {
+      return [region, { ...entry, readAt, },] as const;
+    },),);
+  if (content.spotPrices !== undefined)
+    content.spotPrices = Object.fromEntries(Object.entries(content.spotPrices,).map(function aged([region, entry,]) {
+      return [region, { ...entry, readAt, },] as const;
+    },),);
+  if (content.onDemandPrices !== undefined)
+    content.onDemandPrices = Object.fromEntries(Object.entries(content.onDemandPrices,).map(function aged([region, entry,]) {
+      return [region, { ...entry, readAt, },] as const;
+    },),);
+  await writeFile(
+    path,
+    JSON.stringify(content,),
+  );
+}
+
+/**
  The service and operation of a call, with its region.
 
  @param call - argument list
@@ -233,6 +324,7 @@ await describe({
         const first = lines[1] ?? '';
         expect(first.startsWith('* m7i.xlarge spot in eu-west-1 (4 vCPUs, 16 GiB): 0.07 USD per hour in zone eu-west-1a, from Amazon\'s spot price history read on ',),).toBe(true,);
         expect(first.endsWith(', excluding tax, disk and public address  <- the one a create would take',),).toBe(true,);
+        expect(first,).not.toContain(')}',);
         expect(lines[2],).toContain('0.08 USD per hour in zone us-east-1b',);
         expect(lines[4],).toContain('0.19 USD per hour, from the AWS price list read on ',);
         expect(lines[5],).toBe('Amazon\'s limit for Standard instance types is 32 vCPUs for spot and 32 for on-demand in eu-west-1, us-east-1; what already runs there is not subtracted',);
@@ -303,7 +395,7 @@ await describe({
     //region Calls
 
     it({
-      name: 'asks a fixed set of calls, and reads the types and price lists once a day',
+      name: 'asks once, then only for the sign-in until a kept answer ages out',
       fn: async () => {
         await using made = await awsCase(WORLD,);
         await made.mvm(['sizes',],);
@@ -324,10 +416,235 @@ await describe({
         await made.mvm(['sizes',],);
         const second = (await made.calls()).slice(first.length,)
           .map(namedCall,);
-        expect(second.toSorted(),).toEqual(first.filter(function askedEveryTime(call,) {
-          return !(call.startsWith('pricing',) || call.startsWith('ec2 describe-instance-types',));
-        },)
-          .toSorted(),);
+        expect(second,).toEqual([
+          'ec2 describe-regions us-east-1',
+        ],);
+      },
+    },),
+    it({
+      name: 'asks an aged answer again, and keeps the young ones',
+      fn: async () => {
+        await using made = await awsCase(WORLD,);
+        await made.mvm(['sizes',],);
+        /**
+         Calls made by the first listing.
+         */
+        const first = await made.calls();
+        /**
+         The kept offers file.
+         */
+        const path = await keptOffersFileOf(made.sandbox,);
+        /**
+         Kept answers before aging.
+         */
+        const content = JSON.parse(await readFile(
+          path,
+          'utf8',
+        ),) as {
+          spotPrices?: Record<string, { readAt: string; }>;
+        };
+        if (content.spotPrices !== undefined)
+          content.spotPrices = Object.fromEntries(Object.entries(content.spotPrices,).map(function aged([region, entry,]) {
+            return [region, {
+              ...entry,
+              readAt: new Date(Date.now() - KEPT_SPOT_PRICES_MAX_AGE_MS,).toISOString(),
+            },] as const;
+          },),);
+        await writeFile(
+          path,
+          JSON.stringify(content,),
+        );
+        await made.mvm(['sizes',],);
+        const second = (await made.calls()).slice(first.length,)
+          .map(namedCall,);
+        expect(second.toSorted(),).toEqual([
+          'ec2 describe-regions us-east-1',
+          'ec2 describe-spot-price-history eu-west-1',
+          'ec2 describe-spot-price-history us-east-1',
+        ],);
+        await ageKeptOffers(
+          path,
+          new Date(Date.now() - KEPT_INSTANCE_TYPES_MAX_AGE_MS,).toISOString(),
+        );
+        const beforeThird = (await made.calls()).length;
+        await made.mvm(['sizes',],);
+        const third = (await made.calls()).slice(beforeThird,)
+          .map(namedCall,);
+        expect(third,).toContain('ec2 describe-instance-types us-east-1',);
+        expect(third.filter(function quota(call,) {
+          return call.startsWith('service-quotas',);
+        },).length,).toBe(4,);
+        expect(third.filter(function pricing(call,) {
+          return call.startsWith('pricing',);
+        },).length,).toBe(2,);
+        expect(third.filter(function spot(call,) {
+          return call.startsWith('ec2 describe-spot-price-history',);
+        },).length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'asks anew after the kept file is damaged',
+      fn: async () => {
+        await using made = await awsCase(WORLD,);
+        await made.mvm(['sizes',],);
+        /**
+         Calls made by the first listing.
+         */
+        const first = await made.calls();
+        /**
+         The kept offers file.
+         */
+        const path = await keptOffersFileOf(made.sandbox,);
+        /**
+         Its whole content.
+         */
+        const whole = await readFile(
+          path,
+          'utf8',
+        );
+        await writeFile(
+          path,
+          whole.slice(
+            0,
+            -9,
+          ),
+        );
+        await made.mvm(['sizes',],);
+        const second = (await made.calls()).slice(first.length,)
+          .map(namedCall,);
+        expect(second,).toContain('ec2 describe-instance-types us-east-1',);
+        expect(second.filter(function pricing(call,) {
+          return call.startsWith('pricing',);
+        },).length,).toBe(2,);
+        await writeFile(
+          path,
+          whole.replace(
+            '"vcpus":4',
+            '"vcpus":"four"',
+          ),
+        );
+        const beforeThird = (await made.calls()).length;
+        await made.mvm(['sizes',],);
+        const third = (await made.calls()).slice(beforeThird,)
+          .map(namedCall,);
+        expect(third,).toContain('ec2 describe-instance-types us-east-1',);
+      },
+    },),
+    it({
+      name: 'keeps the file in the AWS data folder, readable by its owner alone, holding no account, ARN or profile',
+      fn: async () => {
+        await using made = await awsCase(WORLD,);
+        const profile = `AdministratorAccess-${ACCOUNT}`;
+        const result = await made.mvm(['sizes',], { MVM_AWS_PROFILE: profile, },);
+        expect(result.exitCode,).toBe(0,);
+        /**
+         The kept offers file.
+         */
+        const path = await keptOffersFileOf(made.sandbox,);
+        /**
+         Its stat record.
+         */
+        const info = await stat(path,);
+        expect(info.mode & 0o777,).toBe(0o600,);
+        /**
+         Its whole content.
+         */
+        const content = await readFile(
+          path,
+          'utf8',
+        );
+        expect(content,).not.toContain(ACCOUNT,);
+        expect(content,).not.toContain('arn:',);
+        expect(content,).not.toContain(profile,);
+        expect(content,).not.toContain('@',);
+        expect(Object.keys(await readKeptOffers(path,),).toSorted(),).toEqual([
+          'instanceTypes',
+          'onDemandPrices',
+          'quotas',
+          'spotPrices',
+        ],);
+      },
+    },),
+    it({
+      name: 'does not answer from kept offers once the sign-in has ended',
+      fn: async () => {
+        await using made = await awsCase(WORLD,);
+        await made.mvm(['sizes',],);
+        /**
+         Calls made before the sign-in ended.
+         */
+        const first = (await made.calls()).length;
+        await writeFile(
+          join(made.state, 'world.json',),
+          JSON.stringify({
+            ...WORLD,
+            signIn: {
+              message: 'Error when retrieving token from sso: Token has expired and refresh failed',
+              status: 255,
+            },
+          },),
+        );
+        const result = await made.mvm(['sizes',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stdout,).toBe('',);
+        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login --profile mvm`',],);
+        expect((await made.calls()).slice(first,).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'another profile sees nothing of what the first kept',
+      fn: async () => {
+        await using made = await awsCase(WORLD,);
+        await made.mvm(['sizes',],);
+        /**
+         Calls made by the first profile.
+         */
+        const first = await made.calls();
+        const other = 'another-sign-in';
+        await made.mvm(['sizes',], { MVM_AWS_PROFILE: other, },);
+        const second = (await made.calls()).slice(first.length,)
+          .map(namedCall,);
+        expect(second,).toContain('ec2 describe-instance-types us-east-1',);
+        expect(second.filter(function pricing(call,) {
+          return call.startsWith('pricing',);
+        },).length,).toBe(2,);
+        expect(second.filter(function quota(call,) {
+          return call.startsWith('service-quotas',);
+        },).length,).toBe(4,);
+        /**
+         Names in the AWS data folder.
+         */
+        const names = await readdir(awsDataOf(made.sandbox,),);
+        expect(names.filter(function isOffers(name,) {
+          return name.startsWith('kept-offers-',);
+        },).length,).toBe(2,);
+        for (const name of names)
+          expect(name,).not.toContain('another-sign-in',);
+      },
+    },),
+    it({
+      name: 'leaves one whole kept file when two programs read at once',
+      fn: async () => {
+        await using made = await awsCase(WORLD,);
+        const [left, right,] = await Promise.all([
+          made.mvm(['sizes',],),
+          made.mvm(['sizes',],),
+        ],);
+        expect(left.exitCode,).toBe(0,);
+        expect(right.exitCode,).toBe(0,);
+        /**
+         The kept offers file.
+         */
+        const path = await keptOffersFileOf(made.sandbox,);
+        /**
+         Its parsed content.
+         */
+        const parsed: unknown = JSON.parse(await readFile(
+          path,
+          'utf8',
+        ),);
+        expect(parsed,).toBeTypeOf('object',);
+        expect(parsed,).not.toBeNull();
       },
     },),
     it({
@@ -381,33 +698,42 @@ await describe({
           'm7i.xlarge on-demand in eu-west-1',
           'm7i.2xlarge on-demand in eu-west-1',
         ],);
+        /**
+         Calls made by the first listing.
+         */
+        const first = (await made.calls()).length;
+        await made.mvm(['sizes',],);
+        expect((await made.calls()).slice(first,)
+          .map(namedCall,),).toEqual(['ec2 describe-regions us-east-1',],);
       },
     },),
     it({
       name: 'uses kept instance types a day old when they cannot be read anew',
       fn: async () => {
         await using made = await awsCase({ regions: { 'eu-west-1': WEST, }, typesRefuses: REFUSAL, },);
-        const lists = join(made.sandbox.home, 'lists',);
-        await mkdir(lists, { recursive: true, },);
+        const dir = awsDataOf(made.sandbox,);
+        await mkdir(dir, { recursive: true, },);
         await writeFile(
-          join(lists, 'aws-ec2-instance-types.json',),
+          keptOffersPath({
+            dir,
+            profile: AWS_OWN_PROFILE,
+          },),
           JSON.stringify({
-            entries: [{
-              architectures: ['x86_64',],
-              burstable: false,
-              memoryGiB: 16,
-              name: PLAIN.name,
-              usageClasses: ['on-demand', 'spot',],
-              vcpus: PLAIN.vcpus,
-              virtualization: ['hvm',],
-            },],
-            readOn: '2026-12-01',
-            savedAt: '2026-12-01T00:00:00.000Z',
-            source: 'aws ec2 describe-instance-types --include-unsupported-in-region',
-            version: 1,
+            instanceTypes: {
+              readAt: '2026-12-01T12:00:00',
+              types: [{
+                architectures: ['x86_64',],
+                burstable: false,
+                memoryGiB: 16,
+                name: PLAIN.name,
+                usageClasses: ['on-demand', 'spot',],
+                vcpus: PLAIN.vcpus,
+                virtualization: ['hvm',],
+              },],
+            },
           },),
         );
-        const result = await made.mvm(['sizes',], { MVM_PRICE_LISTS_DIR: lists, },);
+        const result = await made.mvm(['sizes',],);
         expect(result.exitCode,).toBe(0,);
         expect(rowsOf(result.stdout,)[0],).toBe('m7i.xlarge spot in eu-west-1',);
       },
@@ -846,19 +1172,23 @@ await describe({
       name: 'uses a price list older than a day when it cannot be read anew, naming its day',
       fn: async () => {
         await using made = await awsCase({ pricingRefuses: REFUSAL, regions: { 'eu-west-1': WEST, }, },);
-        const lists = join(made.sandbox.home, 'lists',);
-        await mkdir(lists, { recursive: true, },);
+        const dir = awsDataOf(made.sandbox,);
+        await mkdir(dir, { recursive: true, },);
         await writeFile(
-          join(lists, 'aws-ec2-on-demand-eu-west-1.json',),
+          keptOffersPath({
+            dir,
+            profile: AWS_OWN_PROFILE,
+          },),
           JSON.stringify({
-            entries: [{ instanceType: 'm7i.xlarge', usdPerHour: 0.18, },],
-            readOn: '2026-12-01',
-            savedAt: '2026-12-01T00:00:00.000Z',
-            source: 'aws pricing get-products --service-code AmazonEC2',
-            version: 1,
+            onDemandPrices: {
+              'eu-west-1': {
+                prices: [{ instanceType: 'm7i.xlarge', usdPerHour: 0.18, },],
+                readAt: '2026-12-01T12:00:00',
+              },
+            },
           },),
         );
-        const result = await made.mvm(['sizes',], { MVM_PRICE_LISTS_DIR: lists, },);
+        const result = await made.mvm(['sizes',],);
         expect(result.stdout,).toContain('0.18 USD per hour, from the stale AWS price list dated 2026-12-01 (refresh failed:',);
       },
     },),
@@ -897,7 +1227,6 @@ await describe({
       { args: ['update',], command: 'update', },
       { args: ['remove-template', 'x',], command: 'remove-template', },
       { args: ['remove-network', 'x',], command: 'remove-network', },
-      { args: ['remove-image', 'x',], command: 'remove-image', },
       { args: ['screenshot', 'x', 'shot.png',], command: 'screenshot', },
     ].map(function notBuiltCase({
       args,
@@ -910,7 +1239,7 @@ await describe({
           const result = await made.mvm(args,);
           expect(result.exitCode,).toBe(1,);
           expect(said(result.stderr,),).toEqual([
-            `mvm: mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers, run-commit and sizes work there`,
+            `mvm: mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers, remove-image, run-commit and sizes work there`,
           ],);
           expect(result.stdout,).toBe('',);
           expect(await made.calls(),).toEqual([],);

@@ -24,10 +24,13 @@ import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import { tellOwnerAllFull, } from './create-all-full.ts';
 import {
-  drawsOnSameFamilyQuota,
+  offersLeftOpen,
+  quotaReachOf,
+  type QuotaDraw,
+} from './offers-a-full-quota-leaves-open.ts';
+import {
   everyPlaceFull,
   failureKindOf,
-  quotaReachOf,
   WORKSTATION_PROVIDERS,
   type ProviderRefusalKind,
   refusalsNotAboutRoom,
@@ -70,9 +73,33 @@ type OfferPass = {
 };
 
 /**
- Asks the offers in order until one makes the machine. A refusal for a whole
- provider's quota leaves that provider's other offers out of this pass, and a
- refusal for one family's quota puts them behind the other providers' offers.
+ What says which quota one attempt draws on.
+
+ @param create - create arguments of the attempt
+
+ @param provider - provider it asks
+
+ @returns both, as a quota's reach is read from them
+
+ @example
+ ```ts
+ whatAnAttemptDrawsOn(attempt).provider; // 'gcloud'
+ ```
+ */
+function whatAnAttemptDrawsOn({
+  create,
+  provider,
+}: RunCommitAttempt,): QuotaDraw {
+  return {
+    create,
+    provider,
+  };
+}
+
+/**
+ Asks the offers in order until one makes the machine. A refusal for a quota
+ leaves out of this pass the other offers that draw on the same one, and the rest
+ keep the order of their prices.
 
  @param attempts - offers in price order
 
@@ -174,13 +201,22 @@ async function askOffers({
       const reason = caughtValueText(error,);
       refusals.push(`${attempt.provider}: ${reason}`,);
       state.lastError = error;
-      kinds.push({
-        kind: failureKindOf({
-          error,
-          provider: attempt.provider,
-        },),
+      /**
+       Kind of this refusal.
+       */
+      const kind = failureKindOf({
+        error,
         provider: attempt.provider,
       },);
+      kinds.push({
+        kind,
+        provider: attempt.provider,
+      },);
+      /**
+       Whether a signal ended the create. Whoever sent it wants the job nowhere
+       else, this workstation included.
+       */
+      const interrupted = kind === 'interrupted';
       /**
        How far the refusing quota reaches.
        */
@@ -188,13 +224,13 @@ async function askOffers({
         error,
         provider: attempt.provider,
       },);
-      if ((reach === 'none') && (!attempt.port
-        .isRecoverableCreateFailure(error,))) {
+      if (interrupted || ((reach === 'none') && (!attempt.port
+        .isRecoverableCreateFailure(error,)))) {
         /**
          This workstation, when it stands last for its load: it has not been asked
          yet, and takes what no other place takes.
          */
-        const here = WORKSTATION_PROVIDERS.has(attempt.provider,)
+        const here = (interrupted || WORKSTATION_PROVIDERS.has(attempt.provider,))
           ? []
           : rest.filter(function onThisWorkstation(other,) {
             return WORKSTATION_PROVIDERS.has(other.provider,);
@@ -216,29 +252,12 @@ async function askOffers({
       if (reach === 'none')
         continue;
       quotaRefused.add(attempt.provider,);
-      if (reach === 'whole-provider') {
-        state.queue = rest.filter(function ofAnotherProvider(other,) {
-          return other.provider !== attempt.provider;
-        },);
-        continue;
-      }
-      /**
-       Offers that another family, region or model may still take.
-       */
-      const open = rest.filter(function asksAnotherQuota(other,) {
-        return !drawsOnSameFamilyQuota({
-          other,
-          refused: attempt,
-        },);
+      state.queue = offersLeftOpen({
+        drawOf: whatAnAttemptDrawsOn,
+        reach,
+        refused: attempt,
+        rest,
       },);
-      state.queue = [
-        ...open.filter(function ofAnotherProvider(other,) {
-          return other.provider !== attempt.provider;
-        },),
-        ...open.filter(function ofThisProvider(other,) {
-          return other.provider === attempt.provider;
-        },),
-      ];
     }
   }
   return {

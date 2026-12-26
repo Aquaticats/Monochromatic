@@ -34,11 +34,6 @@ use crate::search_index_batch::{
     prepare_batch,
     prepare_folders_only,
 };
-/// Imports the folder record type and its heap estimator for snapshot and part tables.
-use crate::search_index_records::{
-    FolderRecord,
-    folder_table_heap_bytes,
-};
 /// Imports the part types and snapshot type that the replacement methods read and publish.
 use crate::search_index_parts::{
     IndexSnapshot,
@@ -50,6 +45,11 @@ use crate::search_index_parts_answers::{
     AnswerMap,
     answers_for_parts,
     answers_heap_bytes,
+};
+/// Imports the folder record type and its heap estimator for snapshot and part tables.
+use crate::search_index_records::{
+    FolderRecord,
+    folder_table_heap_bytes,
 };
 /// Imports the part storage that a swapped part fills with new paths and shared titles.
 use crate::search_index_storage::PartStorage;
@@ -125,7 +125,6 @@ impl IndexSnapshot {
         snapshot.answers = answers_for_parts(&snapshot);
         return snapshot;
     }
-
 
     /// What:
     /// `heap_bytes` estimates the memory one snapshot holds:
@@ -244,9 +243,7 @@ fn swapped_part<S: AsRef<str>>(
 /// ```ts
 /// const prepareReplaceLibraryParts = (paths: string[]): Part[] => paths.length === 0 ? [] : [new Part(0, prepareBatch(paths))];
 /// ```
-pub(crate) fn prepare_replace_library_parts<S: AsRef<str>>(
-    paths: &[S],
-) -> Vec<Arc<Part>> {
+pub(crate) fn prepare_replace_library_parts<S: AsRef<str>>(paths: &[S]) -> Vec<Arc<Part>> {
     // An empty library has no parts, matching a fresh empty index.
     if paths.is_empty() {
         return Vec::new();

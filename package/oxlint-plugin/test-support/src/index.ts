@@ -33,3 +33,7 @@ export {
   type TempFixtureFile,
   uniqueRuleCodes,
 } from './fixture-runs.ts';
+export {
+  type RuleOptionsByRule,
+  runPluginRulesThroughOxlint,
+} from './run-plugin-rules-through-oxlint.ts';

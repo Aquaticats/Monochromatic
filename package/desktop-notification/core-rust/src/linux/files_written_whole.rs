@@ -143,7 +143,10 @@ impl Unfinished {
         // ```
         let (Some(folder), Some(name)) = (target.parent(), target.file_name()) else {
             // `io::Error::other` makes an error of a message of our own.
-            return Err(io::Error::other(format!("{} names no file in a folder", target.display())));
+            return Err(io::Error::other(format!(
+                "{} names no file in a folder",
+                target.display()
+            )));
         };
         // `?` hands an error to the caller and otherwise goes on.
         fs::create_dir_all(folder)?;
