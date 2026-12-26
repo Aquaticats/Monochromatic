@@ -107,11 +107,19 @@ jobs:
   # publish need this job. It starts no other run and waits for none. A dry run does the same, so it shows what a real
   # release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
+    name: tests (${{ matrix.part }})
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The window tests compile the IDE a second time, with its `gui` feature, and share nothing with its own tests.
+        # On one runner the job took 33 minutes beside builds of 20: 20 for the tests and 11 for the window tests (trial
+        # run 51938422124, 2026-12-26).
+        part: [unit, window]
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
-    # to its own limit. The measured release tests took 20 minutes (run 51800331214, 2026-12-25).
+    # to its own limit.
     timeout-minutes: 90
     permissions:
       contents: read
@@ -126,6 +134,7 @@ jobs:
       uses: ./.github/actions/release-rust-tests
       with:
         product: ide
+        part: ${{ matrix.part }}
 
   # One native build per architecture: the repository's task CLI runs the bounded podman container, then the gates, then
   # the archive and the notices file are written, verified a second time from the archive and uploaded.
