@@ -28,7 +28,6 @@ pub const LEAVE_OUT_RULES_VERSION: u32 = 1;
 /// The bytes that begin a list file.
 const MAGIC: &[u8; 8] = b"MGLVOUT1";
 
-
 /// The largest list file read whole.
 /// Why:
 ///  The design measured 5,253,551 bytes for 66,562 folder records;
@@ -70,7 +69,6 @@ pub struct ObjectIdentity {
     /// The mode bits whose file type tells a folder from a file or link.
     pub mode: u32,
 }
-
 
 /// One folder a full walk leaves out,
 /// with its identity in the list's snapshot.

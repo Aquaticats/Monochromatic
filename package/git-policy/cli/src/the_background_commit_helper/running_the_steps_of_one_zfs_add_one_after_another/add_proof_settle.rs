@@ -167,7 +167,7 @@ pub(crate) fn settle_this_attempt_for_a_retry(
         )?;
         remove_capture(steps.home_path, steps.route.slot.as_str());
         remove_kept_path(steps.home_path, steps.route.slot.as_str());
-        crate::extra_working_folders_for_one_project::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(steps.home_path, steps.route.slot.as_str());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(steps.home_path, steps.route.slot.as_str());
         remove_settle_marker(steps.home_path, steps.route.slot.as_str())
             .map_err(StepRefusal::refused)?;
         return Ok(RetrySettleEnd::Retry);
@@ -416,9 +416,8 @@ pub(crate) fn resume_a_proof_settle(
         };
     }
     if record.phase == Phase::Settling && record.settle_reason == Some(SettleReason::Proof) {
-        let reason: String = String::from(
-            "a killed command left the slot settling; the add continues its fallback",
-        );
+        let reason: String =
+            String::from("a killed command left the slot settling; the add continues its fallback");
         return match finish_with_gits_own_checkout(steps, record, reason.as_str())? {
             FallbackEnd::FellBack(lines) => Ok(ResumedSettle::FellBack(lines)),
             FallbackEnd::Filled(trash) => Ok(ResumedSettle::Filled(trash)),

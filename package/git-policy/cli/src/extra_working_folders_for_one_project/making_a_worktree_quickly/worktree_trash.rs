@@ -139,7 +139,6 @@ fn under_a_nested_copy(
     return false;
 }
 
-
 /// What:
 ///  Set aside,
 /// inside a fresh snapshot of the main checkout,
@@ -192,7 +191,6 @@ pub(crate) fn prune_snapshot_for_a_zfs_add(
 ) -> Result<Pruned, String> {
     return prune_snapshot_with(stage, source, destination, Some(route));
 }
-
 
 /// What:
 ///  The same leave-out for one add whose destination is `destination`.
