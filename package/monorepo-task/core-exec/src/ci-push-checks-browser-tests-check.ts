@@ -14,10 +14,7 @@ import {
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { PLAYWRIGHT_TEST_KINDS, } from './ci-push-checks-browser-tests-kinds.ts';
 import { browserSuiteMillisecondsOf, } from './ci-push-checks-browser-tests-shards.ts';
-import {
-  sampleTestRunWaysOf,
-  selectionWithSampleOf,
-} from './ci-push-checks-package-tests-sample.ts';
+import { selectionWithSampleOf, } from './ci-push-checks-package-tests-sample.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   selectTestedPackages,
@@ -176,24 +173,23 @@ export async function decideBrowserTestsCheck({
             reachedPackages,
             changedJobFiles,
           },) {
+            /**
+             Every way the job tells suites apart: the task of each test kind.
+             */
+            const allWays = PLAYWRIGHT_TEST_KINDS.map(function taskOf(kind,): string {
+              return kind.task;
+            },);
             return selectionWithSampleOf({
               reachedPackages,
               changedJobFiles,
-              sample: sampleTestRunWaysOf({
-                profile: {
-                  candidates: new Set(suites.tested.keys(),),
-                  allWays: PLAYWRIGHT_TEST_KINDS.map(function taskOf(kind,): string {
-                    return kind.task;
-                  },),
-                  waysOf: function waysOfSuite(folder: string,): readonly string[] {
-                    return suites.suiteKinds?.get(folder,) ?? PLAYWRIGHT_TEST_KINDS.map(function taskOf(kind,): string {
-                      return kind.task;
-                    },);
-                  },
-                  costOf: browserSuiteMillisecondsOf,
+              profile: {
+                candidates: suites.tested.keys(),
+                allWays,
+                waysOf: function waysOfSuite(folder: string,): readonly string[] {
+                  return suites.suiteKinds?.get(folder,) ?? allWays;
                 },
-              },),
-              candidates: new Set(suites.tested.keys(),),
+                costOf: browserSuiteMillisecondsOf,
+              },
               runs: 'browser tests',
             },);
           },

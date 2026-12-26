@@ -48,7 +48,6 @@ import {
 } from './ci-push-checks-reason-lists.ts';
 import {
   CORE_EXEC_PACKAGE_FOLDER,
-  sampleTestRunWaysOf,
   selectionWithSampleOf,
 } from './ci-push-checks-package-tests-sample.ts';
 import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
@@ -281,17 +280,14 @@ export function selectOxlintPackages({
     ...selectionWithSampleOf({
       reachedPackages,
       changedJobFiles,
-      sample: sampleTestRunWaysOf({
-        profile: {
-          candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
-          allWays: lintable?.sample?.allWays ?? ['linted',],
-          waysOf: lintable?.sample?.waysOf ?? function linted(): readonly string[] {
-            return ['linted',];
-          },
-          ...(lintable?.sample?.costOf === undefined ? {} : { costOf: lintable.sample.costOf, }),
+      profile: {
+        candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
+        allWays: lintable?.sample?.allWays ?? ['linted',],
+        waysOf: lintable?.sample?.waysOf ?? function linted(): readonly string[] {
+          return ['linted',];
         },
-      },),
-      candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
+        ...(lintable?.sample?.costOf === undefined ? {} : { costOf: lintable.sample.costOf, }),
+      },
       always: [CORE_EXEC_PACKAGE_FOLDER,],
       runs: 'lint',
     },),

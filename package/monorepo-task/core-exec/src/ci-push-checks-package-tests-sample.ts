@@ -261,8 +261,8 @@ export function sampleTestRunWaysOf({
 export function selectionWithSampleOf(request: {
   readonly reachedPackages: readonly string[];
   readonly changedJobFiles: readonly string[];
-  readonly sample: TestRunSample;
-  readonly candidates: ReadonlySet<string>;
+  readonly profile?: SampleProfile;
+  readonly tested?: ReadonlyMap<string, PackageTestTarget>;
   readonly always?: readonly string[];
   readonly runs?: string;
 },): {
@@ -270,12 +270,23 @@ export function selectionWithSampleOf(request: {
   readonly note: string
 } {
   /**
+   The sample of ways in the commit under test.
+   */
+  const sample = sampleTestRunWaysOf({
+    ...(request.tested === undefined ? {} : { tested: request.tested, }),
+    ...(request.profile === undefined ? {} : { profile: request.profile, }),
+  },);
+  /**
+   The packages the check can pick the sample from.
+   */
+  const candidates = new Set(request.profile?.candidates ?? request.tested?.keys() ?? [],);
+  /**
    The packages selected before the sample.
    */
   const beforeSample = orderedFoldersOf([
     ...request.reachedPackages,
     ...(request.always ?? []).filter(function isCandidate(folder: string,): boolean {
-      return request.candidates.has(folder,);
+      return candidates.has(folder,);
     },),
   ],);
   /**
@@ -283,11 +294,8 @@ export function selectionWithSampleOf(request: {
    */
   const alreadySelected = new Set(beforeSample,);
   return {
-    packages: orderedFoldersOf([
-      ...beforeSample,
-      ...request.sample.sample,
-    ],),
-    note: `a program that runs the ${request.runs ?? 'tests'} changed: ${namedListOf(request.changedJobFiles,)}; the sample adds ${String(request.sample.sample.filter(function isAdded(folder: string,): boolean {
+    packages: orderedFoldersOf([...beforeSample, ...sample.sample,],),
+    note: `a program that runs the ${request.runs ?? 'tests'} changed: ${namedListOf(request.changedJobFiles,)}; the sample adds ${String(sample.sample.filter(function isAdded(folder: string,): boolean {
       return !alreadySelected.has(folder,);
     },).length,)} package(s)`,
   };

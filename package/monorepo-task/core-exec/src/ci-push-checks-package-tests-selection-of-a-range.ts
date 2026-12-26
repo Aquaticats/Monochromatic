@@ -35,7 +35,6 @@ import {
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import {
   CORE_EXEC_PACKAGE_FOLDER,
-  sampleTestRunWaysOf,
   selectionWithSampleOf,
 } from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
@@ -409,8 +408,7 @@ export async function selectTestedPackages({
       ? selectionWithSampleOf({
         reachedPackages,
         changedJobFiles,
-        sample: sampleTestRunWaysOf({ tested: testable.tested, },),
-        candidates: new Set(testable.tested.keys(),),
+        tested: testable.tested,
         always: [CORE_EXEC_PACKAGE_FOLDER,],
       },)
       : sampleSelectionOf({ reachedPackages, changedJobFiles, },)),

@@ -339,9 +339,11 @@ export async function packageInputsOf({
    */
   const fileCounts = new Map<string, number>();
   for (const path of jobResolution.paths) {
-    if (folderOfPath(path,).present) {
-      fileCounts.set(folderOfPath(path,).value, (fileCounts.get(folderOfPath(path,).value,) ?? 0) + 1,);
-    }
+    /**
+     The package folder the path sits in, when it sits in one.
+     */
+    const folder = folderOfPath(path,);
+    if (folder.present) fileCounts.set(folder.value, (fileCounts.get(folder.value,) ?? 0) + 1,);
   }
   /**
    What the package tests check can test, with the files its job runs.
