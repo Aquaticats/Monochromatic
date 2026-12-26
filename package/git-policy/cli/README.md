@@ -1088,8 +1088,8 @@ run the real Git unchanged.
   so a rerun or a removal recognises the clone as already set aside.
   The commit service looks through a set-aside clone once the worktree stands,
   one at a time at low priority:
-  it destroys a clone that holds only what the add made it with,
-  and keeps a clone that holds anything else.
+  it destroys a clone that holds only what the add made it with and that clone's origin snapshot together,
+  and keeps a clone that holds anything else with its origin snapshot.
   A clone the service cannot compare is tried a few times,
   then left as it is for `git monochromatic-git-policy-cli doctor`,
   which also names a set-aside folder whose record cannot be read.

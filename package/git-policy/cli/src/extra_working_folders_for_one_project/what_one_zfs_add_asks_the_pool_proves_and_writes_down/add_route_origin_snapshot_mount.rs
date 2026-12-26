@@ -72,8 +72,6 @@ pub(crate) enum OriginSnapshotAccess {
         reason: String,
         /// The full refusal words for the journal and the timing record.
         detail: String,
-        /// Whether a mount request was written and its unmount must be awaited before destroying the snapshot.
-        unmount_first: bool,
     },
 }
 
@@ -140,6 +138,10 @@ fn request_of(
 enum MountAskEnd {
     /// The mount stands at the private path.
     Mounted(PathBuf),
+    /// The mount was requested and its answer proved no mount,
+    /// or never came,
+    /// so the clone and snapshot are left to the commit service.
+    Unproved,
     /// The older way goes on,
     /// with the short reason a person reads and the detail the record keeps.
     Today {
@@ -148,8 +150,6 @@ enum MountAskEnd {
         reason: String,
         /// The full refusal words for the journal and the timing record.
         detail: String,
-        /// Whether a mount request was written and its unmount must be awaited before destroying the snapshot.
-        unmount_first: bool,
     },
 }
 
@@ -173,7 +173,6 @@ fn ask_for_the_mount(
                 detail: root_half_does_not_know_request(
                     "its help text carries no origin-snapshot-mount-request",
                 ),
-                unmount_first: false,
             });
         }
         Err(said) => {
@@ -182,7 +181,6 @@ fn ask_for_the_mount(
                     "the installed root half cannot be asked whether it mounts the origin snapshot",
                 ),
                 detail: root_half_does_not_know_request(said.as_str()),
-                unmount_first: false,
             });
         }
     }
@@ -202,7 +200,6 @@ fn ask_for_the_mount(
                 "the origin snapshot mount request on {} could not be written ({error}), so this add goes on in today's order: the capture is taken before the snapshot",
                 record.clone_dataset
             ),
-            unmount_first: false,
         });
     }
     steps.stops.after("origin-snapshot-mount-request");
@@ -214,27 +211,10 @@ fn ask_for_the_mount(
     ) {
         ReceiptLook::Answered(receipt) => *receipt,
         ReceiptLook::None => {
-            return Ok(MountAskEnd::Today {
-                reason: String::from(
-                    "the root half did not answer the origin snapshot mount request in time",
-                ),
-                detail: format!(
-                    "the root half did not answer the origin snapshot mount request for {} within {} milliseconds, so this add goes on in today's order: the capture is taken before the snapshot",
-                    record.origin_snapshot,
-                    the_mount_wait().as_millis()
-                ),
-                unmount_first: true,
-            });
+            return Ok(MountAskEnd::Unproved);
         }
-        ReceiptLook::Foreign(said) => {
-            return Ok(MountAskEnd::Today {
-                reason: String::from("the origin snapshot mount answer could not be read"),
-                detail: format!(
-                    "the origin snapshot mount answer for {} cannot be read ({said}), so this add goes on in today's order: the capture is taken before the snapshot",
-                    record.origin_snapshot
-                ),
-                unmount_first: true,
-            });
+        ReceiptLook::Foreign(_said) => {
+            return Ok(MountAskEnd::Unproved);
         }
     };
     match receipt.outcome {
@@ -251,7 +231,6 @@ fn ask_for_the_mount(
                         None => String::new(),
                     }
                 ),
-                unmount_first: false,
             });
         }
     }
@@ -264,15 +243,7 @@ fn ask_for_the_mount(
         _ => origin_snapshot_mount_path(record.nonce.as_str()),
     };
     if !root.is_dir() {
-        return Ok(MountAskEnd::Today {
-            reason: String::from("the origin snapshot mount shows no folder"),
-            detail: format!(
-                "the root half answered the origin snapshot mount request for {} as done, and the private path {} shows no folder, so this add goes on in today's order: the capture is taken before the snapshot",
-                record.origin_snapshot,
-                root.display()
-            ),
-            unmount_first: true,
-        });
+        return Ok(MountAskEnd::Unproved);
     }
     steps.stops.after("origin-snapshot-mounted");
     return Ok(MountAskEnd::Mounted(root));
@@ -355,18 +326,13 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
     let request: OriginSnapshotMountRequest = request_of(steps, record, MountOperation::Mount)?;
     return match ask_for_the_mount(steps, record, &request)? {
         MountAskEnd::Mounted(root) => Ok(OriginSnapshotAccess::Mounted(root)),
-        MountAskEnd::Today {
-            unmount_first: true,
-            ..
-        } => Ok(OriginSnapshotAccess::Unproved),
+        MountAskEnd::Unproved => Ok(OriginSnapshotAccess::Unproved),
         MountAskEnd::Today {
             reason,
             detail,
-            unmount_first: false,
         } => Ok(OriginSnapshotAccess::Today {
             reason,
             detail,
-            unmount_first: false,
         }),
     };
 }

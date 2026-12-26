@@ -457,7 +457,8 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
 }
 
 /// A root half that never answers finishes with Git's own checkout,
-/// leaving the attempted clone and snapshot standing for the commit service.
+/// leaving the attempted clone and snapshot to the commit service,
+/// which removes both together when nobody wrote into the clone.
 #[test]
 fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the_clone_to_the_service()
  {
@@ -469,15 +470,12 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
     let name: &str = "silent-root-half";
     fixture.clear_the_slot(name);
     let old_snapshot_name = Rc::new(RefCell::new(String::new()));
-    let old_snapshot = Rc::new(RefCell::new(None));
     let old_clone = Rc::new(RefCell::new(None));
     let seen_snapshot_name = Rc::clone(&old_snapshot_name);
-    let seen_snapshot = Rc::clone(&old_snapshot);
     let seen_clone = Rc::clone(&old_clone);
     let output: Output = run_add_answering_origin_with(&fixture, name, &mut |_request| {
         let record: BindingRecord = fixture.binding(name).expect("the request left a binding");
         *seen_snapshot_name.borrow_mut() = record.origin_snapshot.clone();
-        *seen_snapshot.borrow_mut() = record.origin_snapshot_guid;
         *seen_clone.borrow_mut() = record.clone_guid;
     });
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -494,22 +492,40 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
         "Git's own checkout made the worktree pointer"
     );
     assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
-    assert!(
-        fixture.snapshot_stands(old_snapshot_name.borrow().as_str()),
-        "the unanswered attempt's snapshot stands for the next sweep"
+    let snapshot_name: String = old_snapshot_name.borrow().clone();
+    let clone_name: String = fixture.clone(name);
+    let mut snapshot_stands: bool = fixture.snapshot_stands(snapshot_name.as_str());
+    let mut clone_stands: bool = fixture.dataset_stands(clone_name.as_str());
+    let started: std::time::Instant = std::time::Instant::now();
+    while snapshot_stands != clone_stands && started.elapsed() < WAIT {
+        std::thread::sleep(POLL);
+        snapshot_stands = fixture.snapshot_stands(snapshot_name.as_str());
+        clone_stands = fixture.dataset_stands(clone_name.as_str());
+    }
+    println!(
+        "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
     );
-    assert!(
-        fixture.dataset_stands(fixture.clone(name).as_str()),
-        "the unanswered attempt's clone stands for the commit service"
-    );
-    let clone_guid: String = fixture.dataset_guid(fixture.clone(name).as_str());
     assert_eq!(
-        Some(clone_guid),
-        old_clone
-            .borrow()
-            .map(|guid| return guid.file_name().to_string()),
-        "the clone that stands is the unanswered attempt's own"
+        snapshot_stands, clone_stands,
+        "the unanswered attempt's snapshot and clone stay together or the commit service removes both"
     );
+    assert!(
+        said.contains("commit service"),
+        "the add says the attempt is left to the commit service: {said}"
+    );
+    if snapshot_stands {
+        assert_eq!(
+            Some(fixture.dataset_guid(clone_name.as_str())),
+            old_clone
+                .borrow()
+                .map(|guid| return guid.file_name().to_string()),
+            "the clone that stands is the unanswered attempt's own"
+        );
+        assert!(
+            said.contains("asked the commit service to look through"),
+            "the attempt still standing is one the commit service was asked to look through: {said}"
+        );
+    }
     fixture.clear_the_slot(name);
     _restore.forget();
 }

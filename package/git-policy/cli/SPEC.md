@@ -6647,6 +6647,8 @@ and every step reads the state a kill at the step before it leaves:
   the worktree is made by Git's own checkout at the same slot,
   and one line says why the add took longer and what is left for the service;
   a late mount goes by the ordinary sweep because its record names an ended add.
+  The commit service removes an untouched set-aside clone together with its origin snapshot,
+  and keeps both with a clone that holds anything of a person's.
 - The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,
   bounded by the protocol's provisional mount-request deadline,
