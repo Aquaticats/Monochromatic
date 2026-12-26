@@ -38,13 +38,7 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     Handled,
     RecoveryReport,
 };
-use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_queue_received_on_the_runtime::Received;
-use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Job;
-use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::{
-    Arrival,
-    HeldWatch,
-    wait_next,
-};
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::HeldWatch;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
     Fingerprint,
     fingerprint_of,
@@ -71,10 +65,7 @@ use std::sync::atomic::{
     Ordering,
 };
 use std::time::Duration;
-use tokio::sync::mpsc::{
-    UnboundedReceiver,
-    UnboundedSender,
-};
+use tokio::sync::mpsc::UnboundedSender;
 
 /// The first pause between looks at a held commit's lock where no watch can be set.
 /// Why this number:
@@ -89,10 +80,11 @@ use tokio::sync::mpsc::{
 /// ```
 pub(crate) const HELD_LOCK_POLL_FIRST: Duration = Duration::from_millis(50);
 
-/// The longest pause between looks at a held commit's lock where no watch can be set.
+/// The longest pause between looks at a held commit's lock while the branch write waits.
 /// Why this number:
-///  a file system that refuses inotify makes the service look by itself;
-///  doubling to 2 s keeps a release seen within two seconds while a long-lived held commit costs
+///  the watch sees the lock go straight away,
+/// so the pause is only for a Git that ended without touching its lock;
+///  doubling to 2 s keeps such an end seen within two seconds while a long-lived held commit costs
 ///  one look every two seconds and no more.
 ///  It was not measured on a file system that refuses inotify,
 ///  as none served this round.
@@ -112,10 +104,12 @@ pub(crate) const HELD_LOCK_POLL_LARGEST: Duration = Duration::from_secs(2);
 pub(crate) struct HeldWait {
     /// Whether a held record still stands after the look.
     pub(crate) has_held: bool,
+    /// Whether a held record still waits for its lock to go.
+    pub(crate) has_waiting: bool,
     /// The watch to sleep on,
     /// nothing when no record stands or no watch could be set.
     pub(crate) watch: Option<HeldWatch>,
-    /// The pause to wait before looking again where no watch could be set.
+    /// The pause to wait before looking again while a record waits for its lock.
     pub(crate) fallback_pause: Duration,
 }
 
@@ -131,6 +125,9 @@ pub(crate) struct HeldService {
     /// The batch numbers a start recovery just tried and left held,
     /// skipped on the first look so they are not tried and said twice.
     skip: HashSet<u64>,
+    /// Whether this look follows a pause,
+    /// the only look that tries a waiting record again unchanged.
+    pause: bool,
 }
 
 impl HeldService {
@@ -156,6 +153,7 @@ impl HeldService {
             waiting: HashSet::new(),
             fallback: HELD_LOCK_POLL_FIRST,
             skip,
+            pause: false,
         };
     }
 
@@ -170,6 +168,20 @@ impl HeldService {
     /// ```
     pub(crate) fn grow(&mut self) {
         self.fallback = self.fallback.saturating_mul(2).min(HELD_LOCK_POLL_LARGEST);
+    }
+
+    /// What:
+    ///  Marks the next look as one that follows a pause.
+    /// Why:
+    ///  Only a pause tries a waiting record whose branch and locks are unchanged,
+    ///  for a Git that ended without touching its lock.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// service.pause_due()
+    /// ```
+    pub(crate) fn pause_due(&mut self) {
+        self.pause = true;
     }
 
     /// What:
@@ -197,6 +209,7 @@ impl HeldService {
         counted: &mut bool,
     ) -> HeldWait {
         let records: Vec<Held> = self.records_of(context, instance, own_git_dir);
+        let pause: bool = std::mem::take(&mut self.pause);
         let watch: Option<HeldWatch> = if records.is_empty() {
             None
         } else {
@@ -214,7 +227,7 @@ impl HeldService {
                 self.waiting.insert(key);
                 continue;
             }
-            if same && !self.waiting.contains(&key) {
+            if same && !(pause && self.waiting.contains(&key)) {
                 continue;
             }
             let settled: Settled = one(&context.git, held, Clearing::Proved);
@@ -257,33 +270,42 @@ impl HeldService {
                 }
             }
         }
+        for directory in woke {
+            let _sent = work.send((directory, None));
+        }
         self.last.retain(|key, _| present.contains(key));
         self.waiting.retain(|key| present.contains(key));
         self.skip.clear();
         let has_held: bool = records.iter().any(|held| {
             return path_of(held.git_dir.as_path(), held.seq).exists();
         });
-        if !has_held {
+        let has_waiting: bool = self.waiting.iter().any(|key| present.contains(key));
+        if !has_waiting {
             self.fallback = HELD_LOCK_POLL_FIRST;
+        }
+        if !has_held {
             if *counted {
                 busy.fetch_sub(1, Ordering::SeqCst);
                 *counted = false;
             }
             return HeldWait {
                 has_held: false,
+                has_waiting: false,
                 watch: None,
                 fallback_pause: self.fallback,
             };
         }
-        if !*counted {
+        if has_waiting && !*counted {
             busy.fetch_add(1, Ordering::SeqCst);
             *counted = true;
         }
-        for directory in woke {
-            let _sent = work.send((directory, None));
+        if !has_waiting && *counted {
+            busy.fetch_sub(1, Ordering::SeqCst);
+            *counted = false;
         }
         return HeldWait {
             has_held: true,
+            has_waiting,
             watch,
             fallback_pause: self.fallback,
         };
@@ -333,152 +355,20 @@ impl HeldService {
     }
 }
 
-/// What:
-///  The serving loop's held commit state and the places it looks and wakes.
-/// Why:
-///  One value carries the service,
-///  its count of busy and its wait between looks,
-///  so the loop starts it once and looks again with one call after each batch.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tasks = HeldTasks.start(context, instance, ownGitDir, work, busy, reports);
-/// tasks.receive(receiver, wait); tasks.look();
-/// ```
-pub(crate) struct HeldTasks<'a> {
-    /// The landing context the settlement runs in.
-    context: &'a LandContext,
-    /// The instance this service answers to.
-    instance: Option<&'a str>,
-    /// The worktree's own Git directory.
-    own_git_dir: Option<&'a Path>,
-    /// The after-commit work channel.
-    work: &'a UnboundedSender<Wake>,
-    /// How many things keep the service from its idle exit.
-    busy: &'a Arc<AtomicUsize>,
-    /// The service's memory of the held commits it looked at.
-    service: HeldService,
-    /// Whether this value counted itself busy.
-    counted: bool,
-    /// What the last look found.
-    wait: HeldWait,
-}
-
-impl<'a> HeldTasks<'a> {
-    /// What:
-    ///  Starts the held commit state and looks once.
-    /// Why:
-    ///  A held record an earlier service left is settled at this service's start.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// HeldTasks.start(context, instance, ownGitDir, work, busy, reports)
-    /// ```
-    pub(crate) fn start(
-        context: &'a LandContext,
-        instance: Option<&'a str>,
-        own_git_dir: Option<&'a Path>,
-        work: &'a UnboundedSender<Wake>,
-        busy: &'a Arc<AtomicUsize>,
-        reports: &[RecoveryReport],
-    ) -> Self {
-        let mut tasks: Self = Self {
-            context,
-            instance,
-            own_git_dir,
-            work,
-            busy,
-            service: HeldService::at_start(reports),
-            counted: false,
-            wait: HeldWait {
-                has_held: false,
-                watch: None,
-                fallback_pause: HELD_LOCK_POLL_FIRST,
-            },
-        };
-        tasks.look();
-        return tasks;
-    }
-
-    /// What:
-    ///  Looks at the held commits again and updates the wait.
-    /// Why:
-    ///  The loop calls this after each batch and after an activity item.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// tasks.look()
-    /// ```
-    pub(crate) fn look(&mut self) {
-        self.wait = self.service.look(
-            self.context,
-            self.instance,
-            self.own_git_dir,
-            self.work,
-            self.busy,
-            &mut self.counted,
-        );
-    }
-
-    /// What:
-    ///  Waits for the next queued item or the change of a held commit's lock or branch,
-    ///  entered from the serving loop's thread.
-    /// Why:
-    ///  A change and a fallback look come back as an activity item,
-    ///  so the loop takes the same path it takes for any queued job and then looks at the held commits again;
-    ///  a timeout with nothing held ends as the service's idle bound always did.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// tasks.receive(receiver, wait)
-    /// ```
-    pub(crate) fn receive(
-        &mut self,
-        receiver: &mut UnboundedReceiver<Job>,
-        wait: Duration,
-    ) -> Received<Job> {
-        let bound: Duration = effective_wait(wait, &self.wait);
-        return match wait_next(receiver, Some(bound), self.wait.watch.as_ref()) {
-            Arrival::Job(job) => Received::Item(job),
-            Arrival::Changed => Received::Item(Job::Activity),
-            Arrival::TimedOut if self.wait.has_held => {
-                // The lock file may stand while the Git that holds it ends, and that changes no file to watch:
-                //  the growing pause bounds how long a held commit waits for a look at its state again,
-                //  watch or no watch.
-                self.service.grow();
-                self.wait.fallback_pause = self.service.fallback;
-                Received::Item(Job::Activity)
-            }
-            Arrival::TimedOut => Received::Timeout,
-            Arrival::Closed => Received::Closed,
-        };
-    }
-}
-
-/// What:
-///  The wait bound with the growing pause of a file system without a watch.
-/// Why:
-///  With a watch the bound is the service's own;
-///  without one the fallback pause is the smaller bound that makes it look again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// effectiveWait(wait, held) // watch ? wait : min(wait, fallback)
-/// ```
-fn effective_wait(
-    wait: Duration,
-    held: &HeldWait,
-) -> Duration {
-    if held.has_held {
-        return wait.min(held.fallback_pause);
-    }
-    return wait;
-}
-
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "held_commit_service_settling_tests.rs"]
 mod tests;
+
+/// Shared fixtures for the controls of the settling stay out of the release executable.
+#[cfg(test)]
+#[path = "held_commit_service_settling_support_tests.rs"]
+mod support_tests;
+
+/// Controls for the pause and busy count stay out of the release executable.
+#[cfg(test)]
+#[path = "held_commit_service_pause_tests.rs"]
+mod pause_tests;
 
 /// Controls for two settlements of one record at once stay out of the release executable.
 #[cfg(test)]

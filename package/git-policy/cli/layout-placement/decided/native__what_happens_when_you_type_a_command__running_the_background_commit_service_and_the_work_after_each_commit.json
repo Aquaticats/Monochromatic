@@ -16,5 +16,11 @@
     "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
     "file": "held_commit_service_watch_and_push",
     "why": "It holds the fingerprint and watch directories of a held commit and promotes the push each landed held commit owes, the parts of the service's settlement."
+  },
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_tasks.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "held_commit_service_tasks",
+    "why": "It carries the serving loop's held commit state and its wait between looks, so the loop starts it once and looks again with one call after each batch."
   }
 }

@@ -291,7 +291,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         settings.instance.as_deref(),
         settings.own_git_dir.as_deref(),
     );
-    let mut held = crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HeldTasks::start(
+    let mut held = crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_tasks::HeldTasks::start(
         &in_the_landing,
         settings.instance.as_deref(),
         settings.own_git_dir.as_deref(),

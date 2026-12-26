@@ -38,9 +38,6 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tokio::sync::mpsc::UnboundedReceiver;
 
-/// The end of a lock's name.
-const LOCK_SUFFIX: &[u8] = b".lock";
-
 /// What:
 ///  One directory the service watches and the names in it that matter.
 /// Why:
@@ -233,9 +230,6 @@ impl HeldWatch {
             if mask & libc::IN_Q_OVERFLOW != 0 || event_ends_watch(mask) {
                 return true;
             }
-            if name.ends_with(LOCK_SUFFIX) {
-                return true;
-            }
             if let Some(names) = self.names_by_descriptor.get(&descriptor)
                 && names.iter().any(|wanted| wanted.as_slice() == name)
             {
@@ -298,26 +292,25 @@ async fn receive_or_watch_awaiting(
                 let Ok(mut guard) = ready else {
                     return Arrival::Changed;
                 };
-                let changed = match guard.try_io(|inner| {
-                    let mut buffer: [u8; 4096] = [0; 4096];
-                    // SAFETY: the buffer is valid for its length and the descriptor is open.
-                    let read: isize = unsafe {
-                        libc::read(inner.get_ref().as_raw_fd(), buffer.as_mut_ptr().cast(), buffer.len())
-                    };
-                    if read < 0 {
-                        return Err(std::io::Error::last_os_error());
+                loop {
+                    match guard.try_io(|inner| {
+                        let mut buffer: [u8; 4096] = [0; 4096];
+                        // SAFETY: the buffer is valid for its length and the descriptor is open.
+                        let read: isize = unsafe {
+                            libc::read(inner.get_ref().as_raw_fd(), buffer.as_mut_ptr().cast(), buffer.len())
+                        };
+                        if read < 0 {
+                            return Err(std::io::Error::last_os_error());
+                        }
+                        let count: usize = usize::try_from(read).unwrap_or(0);
+                        return Ok(watch.arrived(&buffer[..count]));
+                    }) {
+                        Ok(Ok(true)) => return Arrival::Changed,
+                        Ok(Ok(false)) => {}
+                        Ok(Err(_)) => return Arrival::Changed,
+                        Err(_would_block) => break,
                     }
-                    let count: usize = usize::try_from(read).unwrap_or(0);
-                    return Ok(watch.arrived(&buffer[..count]));
-                }) {
-                    Ok(Ok(arrived)) => arrived,
-                    Ok(Err(_)) => true,
-                    Err(_would_block) => false,
-                };
-                if changed {
-                    return Arrival::Changed;
                 }
-                guard.clear_ready();
             }
             _ = &mut timer => return Arrival::TimedOut,
         }
