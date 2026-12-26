@@ -5,6 +5,12 @@
 # Why retry: argon2id KDF needs 1GB RAM + 4 threads. At login the desktop
 # environment is also starting, causing CPU/memory contention that can make
 # the KDF produce wrong results silently. A short delay + retry fixes this.
+#
+# Only a failure is shown on the desktop, on the channel "860 drive"; a mount that worked says nothing there (the owner,
+# 2026-12-25). Showing it needs /usr/bin/node and the checkout in /home/user/Monochromatic. Without them the failure
+# stands in this unit's journal alone, and the unit ends as it would have.
+#
+# This file is kept in package/config/mount-860 of that repository; its README says how to install a change.
 [Unit]
 Description=Unlock and mount 860 drive
 After=local-fs.target
@@ -15,12 +21,17 @@ StartLimitBurst=5
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/bash -c '\
-  notify() { \
-    runuser -u user -- env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
-      notify-send -a "mount-860" "$1" "$2" -i "$3" 2>/dev/null || true; \
+  tell_about_failure() { \
+    echo "mount-860: $1"; \
+    runuser -u user -- env HOME=/home/user XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+      /usr/bin/node /home/user/Monochromatic/package/desktop-notification/core/src/bin/post-notification.ts \
+      --app-name="mount-860" --app-icon="dialog-error" --title="860 drive" --body="$1" \
+      --channel-name="monochromatic-860-drive" --channel-title="860 drive" --channel-icon="drive-harddisk" \
+      --channel-description="The drive could not be unlocked or mounted" \
+      || echo "mount-860: the desktop could not be told, so the failure stands only here"; \
   }; \
   if mountpoint -q /mnt/encrypted; then \
-    notify "860 drive" "Already mounted" drive-harddisk; \
+    echo "mount-860: already mounted"; \
     exit 0; \
   fi; \
   unlocked=0; \
@@ -37,13 +48,11 @@ ExecStart=/bin/bash -c '\
     fi; \
   done; \
   if [ "$unlocked" -eq 0 ]; then \
-    notify "860 drive" "Failed to unlock LUKS volume after 3 attempts" dialog-error; \
+    tell_about_failure "Failed to unlock LUKS volume after 3 attempts"; \
     exit 1; \
   fi; \
-  if mount -o compress=zstd:3,noatime,user_subvol_rm_allowed,discard=async,x-gvfs-show /dev/mapper/crypt_sda /mnt/encrypted; then \
-    notify "860 drive" "Mounted to /mnt/encrypted" drive-harddisk; \
-  else \
-    notify "860 drive" "Unlocked but failed to mount" dialog-error; \
+  if ! mount -o compress=zstd:3,noatime,user_subvol_rm_allowed,discard=async,x-gvfs-show /dev/mapper/crypt_sda /mnt/encrypted; then \
+    tell_about_failure "Unlocked but failed to mount"; \
     exit 1; \
   fi'
 ExecStop=/bin/bash -c '\

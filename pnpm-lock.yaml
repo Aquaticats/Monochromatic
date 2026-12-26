@@ -1818,6 +1818,8 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/config/mount-860: {}
+
   package/config/opensnitch-ebpf-module-rebuild:
     devDependencies:
       '@monochromatic-dev/config-rolldown':

@@ -283,8 +283,9 @@ and on the owner's machine the switch stood after the first one.
     (0.1.0-alpha.12 was never published,
     because another merge touched the package between the version commit and the publish run).
 
-Outside the repository,
-`/etc/systemd/system/mount-860.service` on the owner's computer still starts `notify-send`,
+### The 860 drive
+
+`/etc/systemd/system/mount-860.service` on the owner's computer started `notify-send`,
 as the owner's account,
 to say how the mount of the 860 drive went.
 Found on 2026-12-25.
@@ -293,3 +294,33 @@ The owner chose the same day that it tells about failures only,
 through this repository's package,
 on a channel named "860 drive"
 ([the answer](owner-answers-of-2026-12-25-on-the-questions-backlog.md#the-860-drive)).
+
+The changed unit is `package/config/mount-860/mount-860.service`.
+It posts through a command of the notification package,
+`package/desktop-notification/core/src/bin/post-notification.ts`,
+which any script or unit can use.
+Installing it needs the owner's `sudo`,
+and `package/config/mount-860/README.md` holds the one command;
+until then the installed unit still starts `notify-send`.
+
+Tried on 2026-12-25 in a container with systemd,
+with stand-ins for `cryptsetup`,
+`mount` and `mountpoint` and a notification service that records:
+
+- The unlock fails three times:
+  the notice "Failed to unlock LUKS volume after 3 attempts",
+  and the unit ends with 1.
+- The mount fails:
+  the notice "Unlocked but failed to mount",
+  and the unit ends with 1.
+- The mount works,
+  or the drive is mounted already:
+  no notice,
+  and the unit is active.
+- The mount fails while Node,
+  the checkout or the desktop is missing:
+  the failure and "the desktop could not be told" stand in the journal,
+  and the unit ends with 1.
+
+The installed unit ended the same way in the same cases.
+The real drive and the real unit were not touched.
