@@ -386,7 +386,7 @@ impl LandedSweep {
 /// ```ts
 /// registered.find((one) => one.worktree === worktree)
 /// ```
-fn registration_of_worktree<'a>(
+pub(super) fn registration_of_worktree<'a>(
     registered: &'a [RegisteredWorktree],
     worktree: &Path,
 ) -> Option<&'a RegisteredWorktree> {

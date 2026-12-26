@@ -33,7 +33,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     record_removal_extra,
     record_removed_worktree,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::sweep_landed_worktrees_for_record;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_entry::sweep_landed_worktrees_for_record;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
 use crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING;

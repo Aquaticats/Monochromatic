@@ -10,7 +10,7 @@
 //! const fixture = aRepositoryWithAWorktree(); const sweep = sweepLandedWorktrees(...); expect(sweep.removed).toHaveLength(1);
 //! ```
 
-use super::{
+use super::super::worktree_landed_removal_entry::{
     sweep_landed_worktrees,
     sweep_landed_worktrees_for_record,
 };

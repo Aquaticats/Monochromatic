@@ -49,10 +49,7 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  Examine every kept landed worktree a later sweep remembers,
