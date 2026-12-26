@@ -40,39 +40,16 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     LandedPlace,
     LandedSweep,
     LandedSweepProgress,
+    registration_of_worktree,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
-use std::collections::HashSet;
-use std::path::{
-    Path,
-    PathBuf,
+use std::collections::{
+    HashMap,
+    HashSet,
 };
-
-/// What:
-///  The registration whose worktree is the path a kept record remembers,
-///  or `None` when no registration names that path.
-/// Why:
-///   A kept worktree is remembered by its path,
-///  so a worktree the person removed takes its retry record with it,
-///  and a named function takes the place of a closure that captured the record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// registered.find((one) => one.worktree === worktree)
-/// ```
-fn registration_of_worktree<'a>(
-    registered: &'a [RegisteredWorktree],
-    worktree: &Path,
-) -> Option<&'a RegisteredWorktree> {
-    for one in registered {
-        if one.worktree == worktree {
-            return Some(one);
-        }
-    }
-    return None;
-}
+use std::path::PathBuf;
 
 /// What:
 ///  Examine every kept landed worktree a later sweep remembers,
@@ -98,6 +75,11 @@ pub(super) fn retry_remembered(
     sweep: &mut LandedSweep,
     progress: &LandedSweepProgress<'_>,
 ) {
+    // What: the finished branches of each destination branch, read once for the whole pass.
+    // Why:  every remembered worktree of one destination asks the same question and would otherwise start Git
+    //       three or four times each.
+    let mut finished_by_destination: HashMap<String, Result<HashSet<String>, String>> =
+        HashMap::new();
     for remembered in earlier_kept {
         if progress.control.stop_if_requested(sweep) {
             return;
@@ -279,12 +261,16 @@ pub(super) fn retry_remembered(
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         }
-        let finished: HashSet<String> = match finished_branches(
-            place.context,
-            place.common_dir,
-            lineage,
-            remembered.destination.as_str(),
-        ) {
+        let finished_entry = match finished_by_destination.entry(remembered.destination.clone()) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(slot) => slot.insert(finished_branches(
+                place.context,
+                place.common_dir,
+                lineage,
+                remembered.destination.as_str(),
+            )),
+        };
+        let finished: &HashSet<String> = match finished_entry {
             Ok(found) => found,
             Err(reason) => {
                 sweep.kept.push(KeptWorktree {
@@ -305,7 +291,8 @@ pub(super) fn retry_remembered(
             remembered.branch.as_str(),
             remembered.tip.as_str(),
             remembered.destination.as_str(),
-            &finished,
+            finished,
+            remembered.landed_commit.as_deref(),
         ) {
             Ok(Some(builder)) => {
                 sweep.kept.push(KeptWorktree {

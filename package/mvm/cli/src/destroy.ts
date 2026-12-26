@@ -405,10 +405,12 @@ export async function destroy({
   validateName(word,);
   /**
    Kept local run-commit templates now, so a template name is answered as a
-   template instead of as a missing machine.
+   template instead of as a missing machine, unless a machine of that name stands.
    */
   const templates = await listLocalRunCommitTemplates({ dir: localRunCommitTemplatesDir(), },);
-  if (templates.includes(word,)) {
+  if (templates.includes(word,)
+    && (!(await listVms()).includes(word,))
+    && (!(await pathExists(machineFolder({ name: word, },))))) {
     throw new Error(
       `the name ${word} is a kept local run-commit template, not a machine: remove it with \`mvm --backend libvirt remove-template ${word}\``,
     );

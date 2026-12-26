@@ -8,6 +8,7 @@
 import { VM_PREFIX, } from '../../config.ts';
 import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
 import type { SizeFloors, } from '../size-request.ts';
+import { beamNameLimitSentence, } from '../machine-name-rules.ts';
 import type { BeamTier, } from './config.ts';
 import { BeamCreateFailureError, } from './failure.ts';
 import type { BeamMachine, } from './records.ts';
@@ -75,11 +76,7 @@ export function beamCreateReason(reason: string,): string {
       || (limit <= VM_PREFIX.length)
   )
     return reason;
-  /**
-   Remaining space after adding the same prefix the create sent.
-   */
-  const available = limit - VM_PREFIX.length;
-  return `${reason} mvm adds the ${VM_PREFIX} prefix before asking Beam. Use at most ${String(available,)} characters for the name you give mvm, using lowercase letters, digits or hyphens with no leading or trailing hyphen`;
+  return `${reason} ${beamNameLimitSentence(limit,)}`;
 }
 
 /**

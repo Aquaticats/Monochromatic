@@ -317,7 +317,8 @@ new `deltas/`,
 new `delta-indexes/`,
 new `summaries/<hash>.*` files,
 the ref and `config`.
-Then replace `summary.idx` and `summary` and their detached signatures last,
+Then replace the summary files last,
+with `summary` last of all,
 through a temporary name and atomic rename where the host allows it.
 The measured Flatpak 1.14.6 requested `summary.idx` and the content-addressed `summaries/<hash>.idx.sig`,
 so with those hashed files already present,
@@ -556,7 +557,7 @@ but the Workers Free plan allows 100,000 requests per day and 10 ms CPU per requ
 How the release workflow would publish:
 a new Worker or bucket and Cloudflare API token would be added;
 after building the repo,
-the workflow uploads all immutable files first and writes `summary.idx` last,
+the workflow uploads all immutable files first and writes `summary` last,
 as the trial proved.
 What a person types:
 `flatpak remote-add --if-not-exists music-player https://<worker>.aquaticat.workers.dev/music-player.flatpakrepo`,
@@ -572,7 +573,7 @@ unlimited storage and objects per bucket,
 5 TiB per object,
 free egress,
 and the free tier covers this tree for a long time;
-object uploads fit the measured last-write-of-`summary.idx` order;
+object uploads fit the measured last-write-of-`summary` order;
 no vendor new to the project.
 Cons:
 requires a new bucket or Worker route and a new credential secret;
@@ -776,6 +777,181 @@ no overlap rotation can be signed.
 [flatpak-repositories]: https://docs.flatpak.org/en/latest/repositories.html
 [flatpak-bundles]: https://docs.flatpak.org/en/latest/single-file-bundles.html
 [flatpak-builder-signing]: https://github.com/flatpak/flatpak-docs/blob/5a6b0c1df0921e503b75b2f6e4bdf335404c0989/docs/flatpak-builder.rst#L54-L72
+## What the local Worker trial measures, 2026-12-26T05:37
+
+**Written by Claude.**
+The trial is
+[`publish-and-update-flatpak-repository-trial.ts`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts),
+run by `pants --no-pantsd run //:music-player-flatpak-repository-trial`
+on one rented machine.
+It runs against `wrangler dev --local` on port 8787 and a logging proxy on port 8788,
+with a fresh bucket state for every cut scenario.
+Every figure below is seconds,
+PUTs,
+PUT bytes,
+GETs and GET bytes from the proxy log.
+
+- First publication into an empty bucket:
+  1 s,
+  42 PUTs,
+  16,350 bytes.
+- Install from `music-player.flatpakref` with signature checked by Flatpak:
+  0 s,
+  9 GETs,
+  7,359 bytes.
+  A second client installed the same way with the same figures.
+- Second version:
+  publish 1 s,
+  37 PUTs,
+  14,074 bytes;
+  client update 0 s,
+  22 GETs,
+  10,116 bytes
+  (delta index,
+  superblock and delta,
+  not a full bundle).
+- Cut upload of version 3 after 5 PUTs:
+  publish failed in 1 s,
+  6 PUTs,
+  4,276 bytes,
+  1 PUT refused;
+  the client stayed on version 2 after 1 GET of 1,158 bytes,
+  and a fresh client installed version 2 (9 GETs,
+  7,437 bytes).
+  The next publish repaired it in 1 s,
+  37 PUTs,
+  14,074 bytes;
+  the client updated to version 3 in 0 s,
+  14 GETs,
+  5,060 bytes,
+  and the other client in 0 s,
+  22 GETs,
+  10,116 bytes.
+- Republishing version 3 uploaded 0 files (0 PUTs,
+  16 GETs,
+  5,627 bytes) and said
+  `already holds`.
+- Wrong signing key refused:
+  status 1,
+  0 s,
+  2 GETs,
+  1,494 bytes at `flatpak remote-add`.
+- Wrong write token refused:
+  status 1,
+  1 s,
+  1 PUT refused (141 bytes),
+  18 GETs,
+  7,821 bytes.
+- Whole trial including the cut sweeps:
+  157 s.
+
+### Every mutable-file cut
+
+The trial derived the mutable PUT count from a run (no typed number):
+the first publication had 10 mutable PUTs (42 total),
+and version 2 over version 1 had 8 mutable PUTs (37 total).
+
+For the first publication,
+the bucket was reset for each cut,
+the publish was cut at mutable PUT k for every k from 1 to 10,
+both clients tried to install the partially published repository,
+then the next publish finished and both clients held version 1.
+Cuts at k = 1 to 8:
+both installs failed (status 1).
+Cuts at k = 9 and 10:
+both installs succeeded from `summary.idx` before `repo/summary` was uploaded.
+
+For version 2 over version 1,
+the bucket was reset,
+version 1 was published and installed into the old client,
+then the version 2 publish was cut at mutable PUT k for every k from 1 to 8.
+Every cut left both clients on version 1 (fresh install and old client update exited 0);
+the next publish finished and both clients then held version 2.
+The upload order and the probe were the fix for the hole where a run cut
+after `repo/summary` said `already holds` while `repo/summary.idx` was old.
+
+### The moment when a new summary signature meets the old summary index
+
+Flatpak 1.14.6,
+`common/flatpak-dir.c`:
+`flatpak_dir_remote_fetch_summary_index` fetches `summary.idx` at line 12331,
+computes its SHA-256,
+requests `summaries/<digest>.idx.sig` and falls back to `summary.idx.sig` at
+lines 12359 to 12367,
+and calls `remote_verify_signature` at lines 12379 to 12382.
+`remote_verify_signature` calls `ostree_repo_gpg_verify_data` at
+`common/flatpak-dir.c:12225` and
+`ostree_gpg_verify_result_require_valid_signature` at line 12231.
+On a mismatch the client gets the signature error;
+OSTree 2024.5 `src/libostree/ostree-gpg-verify-result.c:719` to `773`
+sets `OSTREE_GPG_ERROR_INVALID_SIGNATURE` and returns false.
+Flatpak returns false from `flatpak_dir_remote_fetch_summary_index` without retrying;
+`common/flatpak-dir.c:12689` to `12709` propagates the error as a hard failure
+unless the caller asked for an optional state.
+The previous cached summary on disk is not replaced because caching happens
+only after verification at lines 12392 to 12396.
+
+### The legacy summary pair
+
+OSTree 2024.5 `src/libostree/ostree-repo-pull.c` fetches `summary.sig` first
+at lines 4134 to 4149,
+and `summary` at lines 4192 to 4198,
+then verifies them together with `ostree_repo_verify_summary` at lines 4243 to 4245.
+If a new `summary.sig` is present with the old `summary`,
+verification fails and the error propagates at lines 4283 to 4284
+when the summary came from the network;
+there is no retry and no old-summary fallback.
+A cached summary whose cached signature differs is not loaded
+(lines 4169 to 4172).
+That is why the upload order puts `summary.idx.sig` before `summary.idx`,
+`summary.sig` before `summary`,
+and `repo/summary` last,
+and why the probe asks for `repo/summary`.
+In the trial the gap from `PUT /repo/summary.idx.sig` to `PUT /repo/summary.idx`
+was 24 ms (both publishes);
+no client fetched in that gap.
+
+## The single Flatpak file updates itself, 2026-12-26T03:20:36-05:00
+
+**Written by Claude.**
+
+The trial is
+[`trial-single-flatpak-file-updates-itself.ts`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/trial-single-flatpak-file-updates-itself.ts),
+run as root on a rented Ubuntu machine with Flatpak 1.14.6 and OSTree 2024.5.
+It made five signed bundles and one unsigned bundle with throwaway keys,
+served the repository through a local Node HTTP server implementing the Worker's GET,
+HEAD and PUT routes,
+and published through the release step.
+
+What it observed:
+
+- Wrong-key publish refused with status 1,
+  named `package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc`
+  and said `Nothing was uploaded.`;
+  no repository file was written.
+- Version 1 publish uploaded 42 files,
+  16,390 bytes.
+- The unsigned bundle with the embedded key was refused:
+  `GPG verification enabled, but no signatures found`.
+- The signed single file installed with origin `musicplayer-origin`,
+  `url=http://127.0.0.1:8788/repo/`,
+  `gpg-verify=true`,
+  `gpg-verify-summary=true`,
+  and the throwaway public key listed.
+- Publishing version 2 and running `flatpak update --user --noninteractive --no-deps`
+  brought the installed marker from 1 to 2.
+- With the server stopped,
+  installing version 1 succeeded and `flatpak update` stayed at 1 with
+  `Warning: Treating remote fetch error as non-fatal`;
+  after the server returned,
+  the same update brought it to 2.
+- Installing through `music-player.flatpakref` gave version 3 with origin `music-player`;
+  installing the version 4 bundle over it gave version 4 with origin `music-player`;
+  publishing version 5 updated it to 5.
+- The run sent 335 HTTP requests,
+  190 of them PUTs,
+  and took 28 s of trial time after the machine was ready.
+
 [flatpak-import-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-import-bundle.xml
 [flatpak-update-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-update-repo.xml
 [flatpak-remote-modify]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-remote-modify.xml

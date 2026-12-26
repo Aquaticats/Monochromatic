@@ -58,21 +58,18 @@ pub(crate) enum Unheld {
 /// What:
 ///  Which evidence of disuse a removal acts on.
 /// Why:
-///   The service removes a lock no living record or live Git using this index stands behind,
-/// while a merge that waited on a PID file naming a number this table does not have removes that very lock;
-/// both are the owner's,
-/// from 2026-11-07 ("Service removes it") and from the answer for a held `index.lock`,
-/// and only the requirement on the PID file differs.
+///   The service and a merge both remove a lock no living record or live Git using this index stands behind,
+/// on the owner's answer of 2026-11-07 ("Service removes it"):
+/// no usable record names a live maker of this lock,
+/// no PID file stands beside it or the one beside it names nobody,
+/// and no live Git process using this index started at or before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Disuse = 'pid-file-of-a-gone-process' | 'unowned';
+/// type Disuse = 'unowned';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Disuse {
-    /// The Git lock PID file names a number this process table does not have,
-    /// which is what a Git that was killed leaves.
-    PidFileOfAGoneProcess,
     /// No usable record names a live maker of this lock:
     /// no PID file stands beside it,
     /// or the one beside it names nobody,
@@ -118,14 +115,11 @@ pub(crate) fn journal_words(proof: &Proof) -> String {
 /// disuse === 'unowned' ? 'no Git lock PID file names a live maker of it and no live Git process started at or before it,' : 'its Git lock PID file names PID N, which this table does not have,';
 /// ```
 fn disuse_words(proof: &Proof) -> String {
-    return match (proof.disuse, proof.gone_pid) {
-        (Disuse::PidFileOfAGoneProcess, Some(pid)) => format!(
+    return match proof.gone_pid {
+        Some(pid) => format!(
             "its Git lock PID file names PID {pid}, which this process table does not have,"
         ),
-        (Disuse::PidFileOfAGoneProcess, None) => {
-            String::from("its Git lock PID file names a process this process table does not have,")
-        }
-        (Disuse::Unowned, _) => String::from(
+        None => String::from(
             "no Git lock PID file names a live maker of it and no live Git process started at or before it,",
         ),
     };
@@ -170,14 +164,11 @@ pub(crate) fn told_words(proof: &Proof) -> String {
 /// disuse === 'unowned' ? 'no Git lock PID file named a live maker of it and no live Git process started at or before it' : `its Git lock PID file named PID ${pid}, which this table does not have`;
 /// ```
 fn told_disuse_words(proof: &Proof) -> String {
-    return match (proof.disuse, proof.gone_pid) {
-        (Disuse::PidFileOfAGoneProcess, Some(pid)) => {
+    return match proof.gone_pid {
+        Some(pid) => {
             format!("its Git lock PID file named PID {pid}, which this process table does not have")
         }
-        (Disuse::PidFileOfAGoneProcess, None) => {
-            String::from("its Git lock PID file named a process this table does not have")
-        }
-        (Disuse::Unowned, _) => String::from(
+        None => String::from(
             "no Git lock PID file named a live maker of it and no live Git process started at or before it",
         ),
     };

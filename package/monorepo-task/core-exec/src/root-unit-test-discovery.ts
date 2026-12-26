@@ -75,6 +75,7 @@ import {
   runTestFileUnderLimit,
   TEST_FILE_LIMIT_MILLISECONDS,
 } from './run-one-test-file-under-a-limit.ts';
+import { unitTestFilesAtATime, } from './root-unit-test-discovery-workers.ts';
 
 /**
  The Git file lister, loaded from where it lies. The push checks' Android job runs this program without installing the
@@ -350,7 +351,10 @@ async function fileWorkerPlan(fileCount: number,): Promise<{
   /**
    Value used by this step.
    */
-  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount,),);
+  const processors = unitTestFilesAtATime({
+    processors: await availableProcessors(),
+    fileCount,
+  },);
   /**
    Value used by this step.
    */

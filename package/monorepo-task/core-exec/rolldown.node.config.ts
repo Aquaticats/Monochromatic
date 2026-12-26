@@ -52,6 +52,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-build.ts',
     './src/testing-chromapm.ts',
     './src/ci-push-checks-testing.ts',
+    './src/ci-push-checks-ignored-range-testing.ts',
     './src/ci-push-checks-closure-testing.ts',
     './src/ci-push-checks-package-testing.ts',
     './src/ci-push-checks-browser-tests-testing.ts',

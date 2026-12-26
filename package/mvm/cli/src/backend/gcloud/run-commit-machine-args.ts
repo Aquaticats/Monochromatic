@@ -20,9 +20,14 @@ import {
 } from './create-arguments.ts';
 import type {
   GcloudCreateAttempt,
+  GcloudCreateOption,
   GcloudProvisioningModel,
 } from './create-size.ts';
+import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
+import { runCommitMachineLabels, } from './run-commit-disk-owner.ts';
+import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
 import type { GcloudAnswer, } from './runner.ts';
+import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 //region Arguments
 
@@ -154,6 +159,63 @@ export function runCommitInstanceArgs({
 
 //endregion Arguments
 
+//region One option's instance
+
+/**
+ Full words of one Google Cloud `run-commit` option's `gcloud compute
+ instances create` command, with the run's labels and the one command end.
+
+ @param diskName - boot disk name the machine attaches
+
+ @param option - priced option the command tries
+
+ @param request - machine request
+
+ @param setup - resolved project, plan and route
+
+ @returns the words after `gcloud`
+
+ @example
+ ```ts
+ const args = runCommitOptionInstanceCreateArgs({ diskName: 'mvm-wt-a', option, request, setup });
+ ```
+ */
+export function runCommitOptionInstanceCreateArgs({
+  diskName,
+  option,
+  request,
+  setup,
+}: {
+  readonly diskName: string;
+  readonly option: GcloudCreateOption;
+  readonly request: RunCommitCreateRequest;
+  readonly setup: Pick<GcloudRunCommitSetup, 'fullName' | 'hostMark' | 'project' | 'publicKey' | 'route'>;
+},): readonly string[] {
+  return [
+    'compute',
+    'instances',
+    'create',
+    setup.fullName,
+    ...runCommitInstanceArgs({
+      attempt: option.attempt,
+      deleteAfter: gcloudOneCommandDeleteAfter(),
+      diskName,
+      labels: runCommitMachineLabels({
+        hostMark: setup.hostMark,
+        name: request.name,
+        runName: request.templateName,
+      },),
+      model: option.model,
+      projectArgs: setup.project
+        .projectArgs,
+      publicKey: setup.publicKey,
+      route: setup.route,
+    },),
+  ];
+}
+
+//endregion One option's instance
+
 //region Refusals
 
 /**
@@ -179,6 +241,45 @@ export function isBusyTemplateRefusal(answer: GcloudAnswer,): boolean {
     || text.includes('attached to another instance',)
     || text.includes('resource_in_use_by_another_resource',)
     || text.includes('resource in use by another resource',);
+}
+
+/**
+ Whether one failed create refused its boot disk as a resource that cannot be
+ found, naming that same disk.
+
+ Compute Engine answers the HTTP 400 `Invalid value for field
+ 'resource.disks[0].source' ... The referenced disk resource cannot be found`
+ for a boot disk deleted after the listing and before the instance create, as
+ recorded in the 2026-12-26 incident.
+
+ @param answer - what the create command answered
+
+ @param diskName - name of the kept template disk the create attached
+
+ @returns whether the refusal names this disk as the missing boot disk
+
+ @example
+ ```ts
+ isMissingTemplateDiskRefusal({ answer, diskName: 'mvm-wt-0123456789ab' }); // true for that disk's not-found answer
+ ```
+ */
+export function isMissingTemplateDiskRefusal({
+  answer,
+  diskName,
+}: {
+  readonly answer: GcloudAnswer;
+  readonly diskName: string;
+},): boolean {
+  if (answer.timedOut || (answer.status === undefined)
+    || (answer.status === 0))
+    return false;
+  /**
+   Lower-cased words of both streams, read only here and never quoted.
+   */
+  const text = `${answer.stderr}${answer.stdout}`.toLowerCase();
+  return text.includes('resource.disks[0].source',)
+    && text.includes('referenced disk resource cannot be found',)
+    && text.includes(diskName.toLowerCase(),);
 }
 
 //endregion Refusals

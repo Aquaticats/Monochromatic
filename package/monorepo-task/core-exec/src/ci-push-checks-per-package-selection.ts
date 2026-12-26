@@ -20,6 +20,40 @@ import {
 //region Reading the changed paths
 
 /**
+ The changed paths that match some shared input patterns, each once, ordered by path.
+
+ @param paths - the changed paths of a range
+
+ @param patterns - the shared inputs of one check
+
+ @returns the changed paths that count as shared, ordered by path
+
+ @example
+ ```ts
+ sharedPathsAmong({ paths: ['pants.toml', 'README.md'], patterns: ['pants.toml'] }); // ['pants.toml']
+ ```
+ */
+export function sharedPathsAmong({
+  paths,
+  patterns,
+}: {
+  readonly paths: Iterable<string>;
+  readonly patterns: readonly string[];
+},): readonly string[] {
+  return [...new Set([...paths,].filter(function isShared(path: string,): boolean {
+    return isAmongSharedPaths({
+      path,
+      patterns,
+    },);
+  },),),].toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
+    return left.localeCompare(right,);
+  },);
+}
+
+/**
  Whether one changed path is one of some shared inputs: a pattern ending in a folder separator holds every path under that
  folder, one ending in a star every path that starts with what precedes it, and any other pattern one path.
 
@@ -217,6 +251,10 @@ export type PackageSelection = {
    Why every package is selected, when that is more exact than the check's own words.
    */
   readonly reason?: string;
+  /**
+   A sentence a reason line adds for a selection less than every package.
+   */
+  readonly note?: string;
 };
 
 /**

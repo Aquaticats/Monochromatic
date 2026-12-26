@@ -21,52 +21,7 @@ import {
   type PackageProbe,
 } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
-/**
- Minimal Canvas2D context covering every method the texture painter calls.
- */
-const FAKE_CONTEXT = {
-  fillStyle: '',
-  font: '',
-  textAlign: '',
-  textBaseline: '',
-  lineJoin: '',
-  strokeStyle: '',
-  lineWidth: 0,
-  fillRect: function fillRect() {},
-  strokeText: function strokeText() {},
-  fillText: function fillText() {},
-  measureText: function measureText() {
-    return { width: 10, };
-  },
-  save: function save() {},
-  restore: function restore() {},
-  translate: function translate() {},
-  rotate: function rotate() {},
-};
-
-/**
- Minimal canvas object handed back by the stubbed `document.createElement`.
- */
-type FakeCanvas = {
-  width: number;
-  height: number;
-  getContext: (kind: string,) => typeof FAKE_CONTEXT;
-};
-
-/**
- Creates a canvas stand-in whose context is {@link FAKE_CONTEXT}.
- 
- @returns Fake canvas object.
- */
-function makeFakeCanvas(): FakeCanvas {
-  return {
-    width: 0,
-    height: 0,
-    getContext: function getContext() {
-      return FAKE_CONTEXT;
-    },
-  };
-}
+import { documentWithFakeCanvases, } from './document-with-fake-canvases-fixture.ts';
 
 const PROBES: readonly PackageProbe[] = [
   {
@@ -142,30 +97,9 @@ await describe({
       name: 'releases the previous colour generation when the colour mapping changes',
       fn: async () => {
         /**
-         Original document descriptor, restored when the fake document leaves scope.
+         Stand-in `document` counting the canvases it hands out.
          */
-        const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document',);
-        /**
-         Number of canvases the stub has handed out so far.
-         */
-        let createdCanvases = 0;
-        using restore = {
-          [Symbol.dispose](): void {
-            if (originalDocument === undefined)
-              Reflect.deleteProperty(globalThis, 'document',);
-            else
-              Object.defineProperty(globalThis, 'document', originalDocument,);
-          },
-        };
-        Object.defineProperty(globalThis, 'document', {
-          configurable: true,
-          value: {
-            createElement: function createElement() {
-              createdCanvases += 1;
-              return makeFakeCanvas();
-            },
-          },
-        },);
+        using fakeDocument = documentWithFakeCanvases();
 
         /**
          Indices visible to the scatter factory; every fixture probe stays visible.
@@ -178,7 +112,7 @@ await describe({
           bounds: BOUNDS_A,
           visibleIndices,
         },);
-        expect(createdCanvases,).toBe(PROBES.length,);
+        expect(fakeDocument.createdCanvases(),).toBe(PROBES.length,);
 
         buildLeafScatterLayer({
           probes: PROBES,
@@ -186,7 +120,7 @@ await describe({
           bounds: BOUNDS_A,
           visibleIndices,
         },);
-        expect(createdCanvases,).toBe(PROBES.length,);
+        expect(fakeDocument.createdCanvases(),).toBe(PROBES.length,);
 
         buildLeafScatterLayer({
           probes: PROBES,
@@ -194,19 +128,19 @@ await describe({
           bounds: BOUNDS_B,
           visibleIndices,
         },);
-        expect(createdCanvases,).toBe(PROBES.length * 2,);
+        expect(fakeDocument.createdCanvases(),).toBe(PROBES.length * 2,);
 
         /**
          Canvases created before returning to the first colour generation.
          */
-        const createdBeforeReturn = createdCanvases;
+        const createdBeforeReturn = fakeDocument.createdCanvases();
         buildLeafScatterLayer({
           probes: PROBES,
           state: STATE_A,
           bounds: BOUNDS_A,
           visibleIndices,
         },);
-        expect(createdCanvases,).toBeGreaterThan(createdBeforeReturn,);
+        expect(fakeDocument.createdCanvases(),).toBeGreaterThan(createdBeforeReturn,);
       },
     },),
   ],

@@ -115,6 +115,7 @@ fn short_path(folder: &Path) -> (File, PathBuf) {
 fn a_message_comes_out_as_it_went_in() {
     let question = Question::ForAProgram {
         path: String::from("/opt/é \"x\"\n"),
+        folder: String::from("/"),
     };
     let line = as_line(&question).expect("can be written");
     assert_eq!(line.iter().filter(|byte| return **byte == b'\n').count(), 1);
@@ -129,6 +130,8 @@ fn a_message_comes_out_as_it_went_in() {
         }],
         go_between: String::from("127.0.0.1:1"),
         for_ssh: None,
+        by_folder: true,
+        programs: vec![String::from("/usr/bin/restic")],
     };
     assert_eq!(
         from_line::<Answer>(&as_line(&answer).expect("can be written")).expect("can be read"),

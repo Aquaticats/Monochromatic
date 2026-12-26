@@ -1356,6 +1356,9 @@ ssh -i <key> <guest-user>@<guest-address> "echo READY; exit 7"
   `uname -m` printed `aarch64`.
 - The guest address came from `utmctl ip-address <uuid>`;
   that command printed `started, <guest-address>`.
+  (On 2026-12-26 it printed the address alone,
+  so the state word came from the command beside it in this probe;
+  `mvm` reads the address alone.)
 - The direct `vfkit` trial never reached SSH.
 
 ### Run a command with both streams and its status on Linux on the Mac
@@ -1570,6 +1573,27 @@ the machine had two processors and 2 GB.
 `file` and a picture without a window do not exist for machines on Apple's framework.
 UTM's own copy goes to the internal disk.
 UTM has nothing that ends a machine at a time.
+
+### A base made by `mvm` from start to end, 2026-12-26T03:25:07-05:00
+
+`main` at `d9c8481c40f`,
+in a folder of its own on the external drive.
+The first `create` was killed with `SIGKILL` while its base ran in UTM;
+its note,
+its folder and the running machine stayed behind.
+The next `create` ended that machine by the identifier in the note,
+made the base anew and answered with a machine:
+
+- 148.8 s for all of it together,
+  with the download of Ubuntu's image;
+- a command 1.7 s,
+  exit code 7 came back as 7;
+- a file of 3 MB there in 1.1 s and back in 1.1 s,
+  equal;
+- a second machine from the finished base 35.2 s;
+- `destroy` 4.7 and 5.9 s;
+  afterwards `list` and `leftovers` named nothing
+  and no launch agent of `mvm` was left.
 
 ## macOS on the Mac
 
@@ -1797,6 +1821,45 @@ it was not built or measured.
   by both Apple's licence and the Virtualization framework limit;
   two were never run together here.
 
+### One macOS machine through `mvm`, 2026-12-26T00:09:51-05:00
+
+`mvm --backend utm --host m1 create mac-trial --image macos --memory 4 --vcpus 2`
+built and signed the helper on the Mac below `/Volumes/MacData/mvm/macos-helper`,
+copied the kept base with `cp -c -R`,
+gave the copy its own identity,
+started it with the helper,
+found its lease in the Mac's DHCP leases,
+installed the machine's own key,
+and answered after 20 s.
+An earlier attempt refused before making anything because the memory check saw
+6.6 GiB programs could have and 4 GiB is more than half,
+as the design says.
+`exec mac-trial -- 'echo READY; uname -m; exit 7'` printed `READY`,
+`arm64`,
+and returned status 7 in 2 s.
+`push` of a text file took 3 s,
+`pull` back took 2 s,
+and `cmp` found the two files equal.
+The first SSH call printed OpenSSH's host-key warning with the guest address;
+`LogLevel=ERROR` was added to the macOS guest's ssh options afterwards.
+`destroy mac-trial` attempted `sudo shutdown -h now` in the guest,
+then asked the helper to stop it,
+which reached the forced stop,
+removed the attempt folder and the note,
+and answered after 11 s.
+Afterwards `/Volumes/MacData/mvm` held only the kept Linux base folder,
+the helper folder (`macos-helper`,
+its binary and its source),
+an empty `notes.json`,
+and no helper process ran.
+The stand-in tests carry the same create,
+run,
+file round trip,
+end,
+delete-after,
+and clean-up of a cut-off create,
+and check the base's files keep their bytes and modification times.
+
 [differencing-disks]: <https://learn.microsoft.com/en-us/previous-versions/tn-archive/cc720381(v=ws.10)>
 
 ## Windows for Arm on the Mac
@@ -1860,3 +1923,178 @@ It was installed with Microsoft's public setup key and not activated.
   activation,
   Windows Update,
   TPM and Secure Boot.
+
+## Real run of the Hyper-V backend on 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run from the worktree through `node package/mvm/cli/src/cli.ts` on `x13-win`
+with two vCPUs and 2 GiB per machine,
+using the read-only base already on the host.
+A first create at the default 8 GiB was destroyed at once and remade at 2 GiB;
+the times below are the 2 GiB run.
+
+- create `hvr1`:
+  27.96 s,
+  including clean-up of an earlier cut-off note;
+  the next create `hvr2` beside it:
+  39.50 s;
+  list showing both:
+  2.28 s.
+- exec with exit status 7 and both streams apart:
+  4.85 s;
+  stdout held `stdout-line` only and stderr held `stderr-line` only.
+- push of 131072 random bytes:
+  3.63 s;
+  pull back:
+  3.98 s;
+  SHA-256 of local and pulled bytes were equal.
+- destroy `hvr1`:
+  4.71 s and 5.10 s on two runs;
+  destroy `hvr2`:
+  6.75 s;
+  destroy of the cut-off machine:
+  3.21 s;
+  list after each showed no machine.
+- A create cut off during its maker left a machine still standing;
+  the next create of that name refused with the machine identifier,
+  because the cut-off script printed a machine it had found and the caller
+  counted any found machine as left.
+  The script now prints `MACHINE` only when the machine still stands after
+  removal.
+  Rerun after the change:
+  a create cut off with its note present and the
+  machine stopped was cleared by the next create,
+  which answered in 29.38 s
+  and reported its own machine name;
+  destroy took 6.84 s.
+- `--delete-after` registered its task and the task fired while this
+  computer's kept connection was closed;
+  no `mvm-*` task and no machine of the run stood at the end.
+  The earlier two creates with `--delete-after` (35 s and 50 s) failed their
+  SSH readiness wait with status 255 after 120 s because a create took 28 to
+  40 s,
+  the host task removed the machine at its deadline,
+  and the create kept
+  asking for 120 s without seeing the deadline or the gone machine.
+  The deadline now counts from the create start,
+  and a create whose deadline
+  passed or whose machine is gone ends with the time taken and nothing left.
+  Rerun:
+  a create with 20 s ended in 33.15 s with
+  `the time given ran out ... the start had taken 32.2 s so far, and nothing is left`;
+  no machine,
+  folder or task remained.
+  A create with 240 s answered in 23.0 s and the host removed it by itself
+  227.3 s later,
+  with no machine,
+  folder or task left.
+  The deadline task no longer writes `notes.json` at all:
+  `mvm` owns that file.
+  In the last run the timed machine's `destroy.ps1` named neither `notes.json`
+  nor `mvmNotes`;
+  after the host removed the machine,
+  folder and task,
+  its ready note still stood until the next `list`,
+  which cleared it and left `notes.json` empty.
+  The same run created a machine in 20.59 s,
+  ran a command in it in 2.66 s (it reported its own machine name),
+  listed it,
+  destroyed it in 4.07 s,
+  and created a timed machine in 22.12 s;
+  the timed machine was gone 32.25 s after its deadline,
+  and after the next `list` the host held only the base,
+  `notes.json` and another run's `winapp` folder.
+  A listing or the next create of that name clears a ready note whose machine
+  the host no longer lists.
+  Reading the task settings through `Format-List` wrapped property names,
+  so the settings read now prints the three values as plain lines.
+- The relay program now prints its port and host process number,
+  listens on an operating-system-chosen loopback port,
+  serves each connection on its own task with a 1.5 s guest connect limit,
+  and is ended by the process number it printed when the call ends.
+  The relay left on port 40000 by an earlier run of this work was stopped by
+  its process number after its decoded command line showed `RELAY_LISTENING`
+  and its listener was on 127.0.0.1:40000;
+  no other process was stopped.
+- The seed asks the Default Switch for DHCP and the host reads the address by
+  the machine's own hardware address into `guest-ip.txt`;
+  two machines made
+  together from two names whose characters sum alike answered in 22.85 s and
+  33.47 s,
+  both reported their own machine name,
+  and their addresses differed.
+- At the end the host had no machine in `C:\ProgramData\mvm`,
+  no `mvm-*` scheduled task,
+  and the run's files and relays were gone;
+  the base,
+  `notes.json` and another run's `winapp` folder stood.
+
+## One real run of the Windows Sandbox backend through mvm
+
+**Written by Claude**,
+2026-12-26,
+unapproved and non-final.
+The measurements below are from one real invocation on x13-win through the
+branch feat/mvm-cli-windows-sandbox-on-the-windows-computer.
+Before the start the host reported 21.8 GiB of memory programs could have and
+no mvm-* temporary scheduled task.
+
+### winapp on the host
+
+winapp 0.9.0 (x64 release zip,
+SHA-256 matching the Microsoft release) and
+its four runtime DLLs stand in C:\ProgramData\mvm\winapp.
+winapp needs outgoing connections for its own program file,
+C:\ProgramData\mvm\winapp\winapp.exe,
+so a firewall that asks must allow that one program to use the network;
+no port,
+folder or other setting is needed.
+
+### Create, copy, run and end
+
+The sandbox was created under the identity 62b44978-73c6-4be8-a42d-56db06de3300
+through a temporary scheduled task named mvm-sbx-<attempt> in the signed-in
+session, non-elevated; every winapp target call named that identity with
+--expect-sandbox, and the task script minimized any Windows Sandbox window.
+
+- mvm --backend windows-sandbox --host x13-win create sb-1:
+  exit 0 in 27.778 s,
+  note ready with the identity above,
+  wsb list --raw showing that sandbox.
+- push of a host .cmd file:
+  exit 0 in 15.323 s.
+- exec sb-1 -- cmd.exe /c mvm-real-both.cmd:
+  exit 7 in 7.915 s,
+  stdout mvm-real-stdout-line,
+  stderr mvm-real-stderr-line.
+- push of a 65536-byte binary:
+  exit 0 in 9.087 s.
+- pull of that binary:
+  exit 0 in 9.348 s;
+  both SHA-256 values equal.
+- destroy sb-1:
+  exit 0 in 23.658 s;
+  wsb list --raw was empty,
+  no
+  WindowsSandbox process stood,
+  and no mvm-* scheduled task remained.
+
+A first binary push with the file encoded inside the PowerShell command failed
+in 3.8 s with the kept SSH connection to host x13-win broke before the command
+answered:
+the base64 text of 65536 bytes exceeded the Windows command-line
+limit.
+The upload was moved onto standard input;
+the times above are after
+that fix.
+
+### What stayed on the host
+
+After the run,
+C:\ProgramData\mvm held winapp (the program and its DLLs),
+the existing notes.json and a folder of another run;
+the temporary attempt
+folder and the sandbox were gone,
+and no mvm-* scheduled task remained.
+The winapp installation stays for the later tasks.

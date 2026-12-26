@@ -1,0 +1,72 @@
+import { Theme } from "theme.slint";
+
+// The strip at the right edge of the window: a button that opens the menu, and the scroll bar below it.
+// It has a place of its own, so neither of the two ever lies over a graph.
+export component RightEdge inherits Rectangle {
+    // How far the page is scrolled, how far it can be, and how much of it is seen.
+    in property <length> scrolled;
+    in property <length> farthest;
+    in property <length> seen;
+    callback scroll-to(place: length);
+    callback open-menu();
+
+    out property <length> button-size: 24px;
+
+    button := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: root.button-size;
+        height: root.button-size;
+        accessible-role: AccessibleRole.button;
+        accessible-label: "Menu";
+        accessible-action-default => { root.open-menu(); }
+        clicked => { root.open-menu(); }
+
+        Rectangle {
+            border-radius: 4px;
+            background: button.has-hover ? Theme.selected : transparent;
+        }
+        for line in 3: Rectangle {
+            x: 5px;
+            y: 6px + line * 5px;
+            width: 14px;
+            height: 2px;
+            background: button.has-hover ? Theme.text : Theme.quiet-text;
+        }
+    }
+
+    track := TouchArea {
+        y: root.button-size + 4px;
+        width: root.button-size;
+        height: root.height - self.y;
+        visible: root.farthest > 0px;
+
+        property <length> free: self.height - thumb.height;
+        // Where on the thumb the pointer took hold of it.
+        property <length> held-at;
+
+        function follow() {
+            root.scroll-to(clamp((self.mouse-y - self.held-at) / self.free, 0, 1) * root.farthest);
+        }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                if self.mouse-y >= thumb.y && self.mouse-y <= thumb.y + thumb.height {
+                    self.held-at = self.mouse-y - thumb.y;
+                } else {
+                    // A click beside the thumb brings its middle there.
+                    self.held-at = thumb.height / 2;
+                    self.follow();
+                }
+            }
+        }
+        moved => { self.follow(); }
+
+        thumb := Rectangle {
+            width: track.has-hover || track.pressed ? 10px : 6px;
+            height: min(parent.height, max(28px, parent.height * root.seen / (root.seen + root.farthest)));
+            y: parent.free * root.scrolled / max(1px, root.farthest);
+            border-radius: self.width / 2;
+            background: track.pressed ? Theme.text : Theme.quiet-text;
+        }
+    }
+}

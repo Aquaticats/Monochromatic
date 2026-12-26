@@ -23,6 +23,7 @@ import {
   stopRemindersDecision,
 } from './decision.ts';
 import { readGatewayKey, } from './gateway-key.ts';
+import { speaksOfPeerSession, } from './live-peer-session-evidence.ts';
 import {
   judgeSituation,
   JUDGE_SWITCH_ENV,
@@ -172,7 +173,7 @@ function createStopRemindersHandler(
       worked,
       tasks,
       notificationQueued,
-      livePeerEvidence,
+      livePeers,
       questionOpen,
       questionClosedUnanswered,
       previousReminders,
@@ -362,7 +363,12 @@ function createStopRemindersHandler(
         verdict,
         backgroundTasks: event.background_tasks ?? [],
         questionAlreadyAsked,
-        livePeerEvidence,
+        livePeerEvidence: livePeers.live,
+        replySpeaksOfPeer: speaksOfPeerSession({
+          prose: finalProse,
+          message,
+          peerNames: livePeers.names,
+        },),
       },);
       // Debug, not info: console.info writes to stdout, which a hook reserves for its JSON output.
       l.debug(`Jev verdict ${verdict.situation} at ${String(verdict.probability,)}: ${action.kind} (${action.why})`,);

@@ -1,6 +1,7 @@
 /**
  The files the package tests job itself runs: the programs its steps and its checks start, and everything they import. A
- change to one selects every package; the rest of the package that holds most of them is tested like any package.
+ change to one selects `package/monorepo-task/core-exec`, what the push reaches, and the sample of test ways; the rest
+ of the package that holds most of them is tested like any package.
 
  They are read from the commit under test, so no list of files is kept: the programs the job's steps and its composite
  actions start, the programs the `BUILD` targets the job runs start, the program the link on the job's search path
@@ -21,7 +22,11 @@ import {
   type TargetAddress,
 } from './ci-push-checks-build-targets.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
-import { importSpecifiersOf, } from './ci-push-checks-oxlint-import-specifiers.ts';
+import {
+  importClosureOf,
+  type JobFileResolution,
+} from './ci-push-checks-job-files-import-closure.ts';
+import { judgingStepTextsOf, } from './ci-push-checks-job-steps.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
   GUARD_FOLDER_NAME,
@@ -253,148 +258,10 @@ export function programsOfRunTargets({
 
 //region Following what the programs import
 
-/**
- What following one file's imports found.
- */
-type Imports = {
-  /**
-   The files its relative imports name.
-   */
-  readonly files: readonly string[];
-  /**
-   The workspace packages its other imports name.
-   */
-  readonly packages: readonly string[];
-};
-
-/**
- The files and workspace packages one program imports.
-
- @param path - the program's repository-relative path
-
- @param text - its text
-
- @returns the files its relative imports name and the packages its scoped ones do
-
- @example
- ```ts
- importsOf({ path: 'package/a/b/src/c.ts', text: "import './d.ts';" }); // { files: ['package/a/b/src/d.ts'], packages: [] }
- ```
- */
-function importsOf({
-  path,
-  text,
-}: {
-  readonly path: string;
-  readonly text: string;
-},): Imports {
-  /**
-   Every specifier the program imports.
-   */
-  const specifiers = importSpecifiersOf({ text, },);
-  return {
-    files: specifiers.filter(function isRelative(specifier: string,): boolean {
-      return specifier.startsWith('.',);
-    },)
-      .map(function fileOf(specifier: string,): string {
-        return posix.join(
-          posix.dirname(path,),
-          specifier,
-        );
-      },),
-    packages: specifiers.filter(function isScoped(specifier: string,): boolean {
-      return specifier.startsWith('@',);
-    },)
-      .map(function packageOf(specifier: string,): string {
-        return specifier.split('/',)
-          .slice(
-          0,
-          2,
-          )
-          .join('/',);
-      },),
-  };
-}
-
-/**
- The programs some entries start and everything they import, as paths of this repository: a file for each relative import,
- and the source folder of each workspace package imported by name.
-
- @param entries - the programs started
-
- @param textsOf - reads the files of the commit under test, leaving out what it does not hold
-
- @param folderOfName - the folder of each workspace package by name
-
- @returns each file, and each imported package's source folder with a closing `/`
-
- @example
- ```ts
- await importClosureOf({ entries: ['package/a/b/src/c.ts'], textsOf, folderOfName });
- ```
- */
-export async function importClosureOf({
-  entries,
-  textsOf,
-  folderOfName,
-}: {
-  readonly entries: readonly string[];
-  readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
-  readonly folderOfName: ReadonlyMap<string, string>;
-},): Promise<readonly string[]> {
-  /**
-   The files found so far.
-   */
-  const files = new Set<string>();
-  /**
-   The package source folders found so far.
-   */
-  const folders = new Set<string>();
-  /**
-   The files still to read, one wave of imports at a time.
-   */
-  const wave = { paths: [...new Set(entries,),], };
-  /* oxlint-disable eslint/no-await-in-loop -- each wave of files is named by the one before it. */
-  while (wave.paths
-    .length
-    > 0) {
-    /**
-     This wave's texts.
-     */
-    const texts = await textsOf(wave.paths,);
-    for (const path of texts.keys()) files.add(path,);
-    /**
-     What this wave imports.
-     */
-    const imported = [...texts.keys(),].map(function importsOfFile(path: string,): Imports {
-      return importsOf({
-        path,
-        text: texts.get(path,) ?? '',
-      },);
-    },);
-    for (const found of imported) {
-      for (const name of found.packages) {
-        /**
-         The folder of a package of this workspace, or nothing for one from a registry.
-         */
-        const folder = folderOfName.get(name,);
-        if (folder !== undefined) folders.add(`${folder}/src/`,);
-      }
-    }
-    wave.paths = [
-      ...new Set(imported.flatMap(function filesOfImports(found: Imports,): readonly string[] {
-        return found.files;
-      },),),
-    ].filter(function isUnread(path: string,): boolean {
-      return !files.has(path,);
-    },);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  return [
-    ...files,
-    ...folders,
-  ];
-}
+export {
+  importClosureOf,
+  type JobFileResolution,
+} from './ci-push-checks-job-files-import-closure.ts';
 
 //endregion Following what the programs import
 
@@ -415,7 +282,10 @@ export async function importClosureOf({
 
  @param folderOfName - the folder of each workspace package by name
 
- @returns each file, and each imported package's source folder, or nothing for a commit without the workflow
+ @param resolution - the tree's paths and workspace packages, which makes the closure exact files
+
+ @returns each file, and, without a resolution, each imported package's source folder, or nothing for a commit without
+   the workflow
 
  @throws {@link SelectionError} when the workflow holds no such job
 
@@ -430,12 +300,14 @@ export async function jobProgramFilesOf({
   buildTextOf,
   textsOf,
   folderOfName,
+  resolution,
 }: {
   readonly job: string;
   readonly runTasks?: readonly string[];
   readonly buildTextOf: (folder: string,) => string;
   readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
   readonly folderOfName: ReadonlyMap<string, string>;
+  readonly resolution?: JobFileResolution;
 },): Promise<readonly string[]> {
   /**
    The workflow that holds the job.
@@ -450,9 +322,16 @@ export async function jobProgramFilesOf({
     job,
   },);
   /**
-   The text of every composite action the job uses.
+   The lines of the steps whose programs can change what a package's check says.
    */
-  const actions = await textsOf(actionFilesUsedBy(jobText,),);
+  const judgedText = judgingStepTextsOf({
+    job,
+    jobText,
+  },);
+  /**
+   The text of every composite action the job's judging steps use.
+   */
+  const actions = await textsOf(actionFilesUsedBy(judgedText,),);
   /**
    Each `BUILD` file's targets, read once.
    */
@@ -472,7 +351,7 @@ export async function jobProgramFilesOf({
           ),
         ]),
       ...[
-        jobText,
+        judgedText,
         ...actions.values(),
       ].flatMap(function programsOfStep(text: string,): readonly string[] {
         return programsStartedBy(text,);
@@ -499,6 +378,7 @@ export async function jobProgramFilesOf({
     ],
     textsOf,
     folderOfName,
+    ...(resolution === undefined ? {} : { resolution, }),
   },);
 }
 
@@ -515,7 +395,9 @@ export async function jobProgramFilesOf({
 
  @param folderOfName - the folder of each workspace package by name
 
- @returns each file, and each imported package's source folder
+ @param resolution - the tree's paths and workspace packages, which makes the closure exact files
+
+ @returns each file, and, without a resolution, each imported package's source folder
 
  @example
  ```ts
@@ -528,12 +410,14 @@ export async function jobFilesOf({
   buildTextOf,
   textsOf,
   folderOfName,
+  resolution,
 }: {
   readonly job: string;
   readonly testable: TestablePackages;
   readonly buildTextOf: (folder: string,) => string;
   readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
   readonly folderOfName: ReadonlyMap<string, string>;
+  readonly resolution?: JobFileResolution;
 },): Promise<readonly string[]> {
   return await jobProgramFilesOf({
     job,
@@ -549,6 +433,7 @@ export async function jobFilesOf({
     buildTextOf,
     textsOf,
     folderOfName,
+    ...(resolution === undefined ? {} : { resolution, }),
   },);
 }
 

@@ -328,8 +328,7 @@ class LevelsStandInThePackedListTest {
 
     /**
      * Asking about a track the list does not hold does not go through the list: it costs about as much with a
-     * hundred times the tracks. Comparing every row, as [PackedTracks.positionOfUri] does, would cost a hundred
-     * times as much.
+     * hundred times the tracks. Comparing every row would cost a hundred times as much.
      */
     @Test(timeout = 60_000L)
     fun aMissingTrackIsNotSearchedRowByRow() {

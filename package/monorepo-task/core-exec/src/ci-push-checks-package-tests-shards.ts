@@ -33,10 +33,10 @@ export {
   packageTestWorkPartOf,
   packageTestWorksOf,
   packageTestWorksOfSelection,
-  testedPackageMillisecondsOf,
   workKeyOf,
   type PackageTestWork,
 } from './ci-push-checks-package-test-parts-of-packages.ts';
+export { testedPackageMillisecondsOf, } from './ci-push-checks-package-test-file-times.ts';
 
 //region The measured shard sizing
 
@@ -56,7 +56,7 @@ export const PACKAGE_TESTS_SETUP_MILLISECONDS: number = 100_000;
 
 //region Sizing and filling the shards
 
-export { TYPE_CHECK_MILLISECONDS, } from './ci-push-checks-package-test-parts-of-packages.ts';
+export { TYPE_CHECK_MILLISECONDS, } from './ci-push-checks-package-test-file-times.ts';
 
 /**
  Each work item one selected package list makes, in package order.

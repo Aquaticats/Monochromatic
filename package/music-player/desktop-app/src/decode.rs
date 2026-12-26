@@ -199,7 +199,20 @@ mod recognise;
 #[path = "decode_heard.rs"]
 mod heard;
 /// Hands the opening on under this module's name.
+#[cfg(test)]
 pub(crate) use heard::open_heard;
+/// What:
+///     `open_heard_interruptible` is the heard-track opener that a newer command can end
+///     while it waits for the drive.
+/// Why:
+///     Callers outside this module open a track through it so an opening that a newer command
+///     overrides stops waiting instead of holding the engine thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { openHeardInterruptible } from './decode_heard';
+/// ```
+pub(crate) use heard::open_heard_interruptible;
 
 /// What:
 ///      `use symphonia::core::meta::MetadataOptions;` imports the tag/meta reader knobs

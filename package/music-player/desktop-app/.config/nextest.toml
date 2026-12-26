@@ -1,11 +1,26 @@
 # nextest settings for every run of this package's tests.
 #
-# The tests named here assert how long one step of the search index or of a list edit takes
-# against a bar in milliseconds or seconds, on a library of a hundred thousand or a million tracks.
-# Beside the other tests they measure those tests' load and not the player:
-# on a Windows laptop with 16 threads a push took 3.2 s against its 2 s bar in the whole suite.
-# Each of them therefore takes every test thread, so nextest runs nothing beside it.
-# No time limit is changed and nothing is repeated.
+# The tests named in the `limits` profile assert how long one step of the search index or of a list edit takes
+# against a bar in milliseconds or seconds, on a library of a thousand or a million tracks.
+# In a release build hold_to_the_limit fails a test that passes its bar; in the ordinary suite it only prints the time.
+# hold_to_the_limit checks NEXTEST_TEST_NAME against default-filter in every build, so a caller missing here fails the ordinary suite.
+# The `default` profile's overrides keep each timing test alone beside the other tests, so it measures its own work.
 [[profile.default.overrides]]
 filter = "test(=search_scale_tests::search_index_scale_100k) | test(=search_scale_tests::search_index_scale_1m) | test(=refresh_scale_tests::one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place) | test(=refresh_scale_tests::no_change_in_a_million_tracks_holds_the_engines_thread)"
 threads-required = "num-test-threads"
+# Starts them first: they must run alone, and nextest's list order would otherwise reach them only after the
+# first tests of the library binary have been dispatched.
+priority = 100
+
+# The two picker-cost tests cost allocations, not wall time, and are the longest tests that run beside others:
+# 182 s and 80 s in release run 51922051945. Nextest starts the binary's tests only after the library's, so they
+# began at 365 s and set the tail of the suite (547 s wall, against 444 s when the measured durations are
+# scheduled longest-first). Starting them early moves that tail onto the short tests; no time bar is added.
+[[profile.default.overrides]]
+filter = "test(=test_modules::ui_picker_cost_tests::the_drawn_picker_costs_the_same_at_any_number_of_folders) | test(=test_modules::ui_picker_cost_tests::making_a_list_ahead_costs_the_window_the_same_at_any_number_of_folders)"
+priority = 90
+
+[profile.limits]
+inherits = "default"
+test-threads = 1
+default-filter = "test(/a_named_song_is_loaded_within_the_press_bar_while_the_walk_is_held|opening_ten_thousand_songs_is_within_the_stated_bar|scale_1k_window_is_bounded_by_the_page|scale_10k_window_is_bounded_by_the_page|scale_100k_window_is_bounded_by_the_page|scale_1m_window_is_bounded_by_the_page|search_index_scale_1k|search_index_scale_10k|search_index_scale_100k|search_index_scale_1m|one_replaced_file_in_a_million_tracks_costs_milliseconds_not_a_walk|one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place|no_change_in_a_million_tracks_holds_the_engines_thread/)"

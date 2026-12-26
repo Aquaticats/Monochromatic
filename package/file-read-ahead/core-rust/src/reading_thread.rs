@@ -280,11 +280,22 @@ fn fill(
             // ```ts
             // await Promise.race([sleep(wait), until(() => !goesOnWaiting())]);
             // ```
-            drop(
-                shared
+            let deadline: Instant = Instant::now() + wait;
+            let mut guard = held;
+            loop {
+                if !pause_goes_on(&guard, failed) {
+                    break;
+                }
+                let left: Duration = deadline.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    break;
+                }
+                let (next, _) = shared
                     .moved
-                    .wait_timeout_while(held, wait, |state| return pause_goes_on(state, failed)),
-            );
+                    .wait_timeout(guard, left)
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                guard = next;
+            }
         }
     }
 }
@@ -307,8 +318,8 @@ fn pause_goes_on(
     if state.stop {
         return false;
     }
-    // `is_none_or` is "there is no value, or it passes this test".
-    return state
-        .next_to_read()
-        .is_none_or(|next| return next == failed || state.known_to_fail(next).is_some());
+    if let Some(next) = state.next_to_read() {
+        return next == failed || state.known_to_fail(next).is_some();
+    }
+    return true;
 }

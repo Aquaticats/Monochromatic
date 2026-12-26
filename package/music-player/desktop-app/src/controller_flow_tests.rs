@@ -491,7 +491,7 @@ fn a_player_with_no_folder_and_no_music_folder_says_no_folder_is_open() {
         find: || return None,
         playback_mode: crate::command::PlaybackMode::InOrder,
     });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while !controller.poll_folder_wait() {
         assert!(std::time::Instant::now() < deadline, "the look answers");
         std::thread::park_timeout(std::time::Duration::from_millis(10));
@@ -704,7 +704,7 @@ fn a_retry_that_finds_the_file_readable_loads_it_plays_it_and_the_mark_clears() 
         "and the toggle plays it, as on a restored row"
     );
     // The window drops the row's mark when a measured peak arrives for the path (D113); wait for it, bounded.
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while measured_peaks(&library) == 0 && std::time::Instant::now() < deadline {
         controller.poll_pending_peak();
         std::thread::sleep(std::time::Duration::from_millis(20));
@@ -750,7 +750,7 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
         position: 97.5,
         playback_mode: PlaybackMode::InOrder,
     });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while controller.restore_run.is_some() && std::time::Instant::now() < deadline {
         controller.poll_restore_events();
         std::thread::sleep(std::time::Duration::from_millis(5));

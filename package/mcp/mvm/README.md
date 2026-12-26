@@ -5,10 +5,14 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 ## Tools
 
 - **list_vms**:
-   lists managed VMs with their current state.
+   lists managed VMs with their current state;
+   an optional `host` names the host alias a host backend asks.
    When part of the inventory is unavailable,
    the tool returns the readable rows with `isError: true`.
    A missing name in that response does not prove the machine is gone.
+- **leftovers_vms**:
+   names what a backend left behind and removes nothing;
+   an optional `host` names the host alias a host backend asks.
 - **create_vm**:
    creates and starts a new machine:
    a container unless `needs_vm` declares a
@@ -252,6 +256,8 @@ all with the same `backend` argument on every follow-up call.
    Linux only.
    Its `run-commit` keeps one qcow2 template per worktree under
    `~/.local/share/mvm/run-commit/`,
+   named with the worktree's folder or branch words and a short hash,
+   and `--prefix` takes words saying the work,
    and `leftovers` names the kept templates while `destroy --all` reports them
    rather than deleting a warm cache;
    the CLI's `mvm --backend libvirt remove-template <name>` removes one that no

@@ -22,7 +22,10 @@ import {
   join,
 } from 'node:path';
 
-import { pathExists, } from '../path-exists.ts';
+import {
+  isAbsentPathError,
+  pathExists,
+} from '../path-exists.ts';
 
 //region Constants
 
@@ -246,8 +249,7 @@ export async function printBackgroundMessages({
       return await readdir(dir,);
     }
     catch (error: unknown) {
-      if (Error.isError(error,) && ('code' in error)
-        && (error.code === 'ENOENT'))
+      if (isAbsentPathError(error,))
         return [];
       throw error;
     }

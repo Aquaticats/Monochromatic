@@ -357,8 +357,8 @@ internal class PackedTracksBuilder {
         blocks[place / ROWS_PER_BLOCK].setFacts(place % ROWS_PER_BLOCK, sizeBytes, modifiedMs)
     }
 
-    /** The list of every row added so far. */
-    fun snapshot(): PackedTracks {
+    /** The list of every row added so far; [comparisons] counts rows a lookup compares, when a test asked for it. */
+    fun snapshot(comparisons: RowCompareCounter? = null): PackedTracks {
         // What:     `toTypedArray()` copies the lists of blocks, stems and units, not the rows.
         // Why:      the list given out never sees those lists grow; the folder table is shared with its frozen count,
         //           because a filled slot is never written again.
@@ -380,7 +380,7 @@ internal class PackedTracksBuilder {
         if (order.size != count) {
             order = orderWith(rows, order, count)
         }
-        return PackedTracks(rows, order)
+        return PackedTracks(rows, order, comparisons)
     }
 
     /** The number of the folder [displayPath] has up to `cut`; the last row's is not looked up again. */

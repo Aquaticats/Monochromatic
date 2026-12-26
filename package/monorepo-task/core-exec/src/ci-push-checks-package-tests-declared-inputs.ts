@@ -22,6 +22,11 @@ import { targetsIn, } from './ci-push-checks-build-targets.ts';
 const EXTERNAL_INPUTS_PREFIX = 'external_inputs_';
 
 /**
+ The name prefix of the target that lists the workspace package sources in one package's build sandbox.
+ */
+const WORKSPACE_SOURCES_PREFIX = 'workspace_sources_';
+
+/**
  The target that declares the root files every test is given.
  */
 const ROOT_INPUTS_TARGET = 'sandbox_root_inputs';
@@ -48,6 +53,10 @@ export type RootDeclarations = {
    Each package's declared inputs outside it, by target name without its prefix.
    */
   readonly external: ReadonlyMap<string, readonly string[]>;
+  /**
+   Each package's workspace dependency source patterns, by target name without its prefix.
+   */
+  readonly workspaceSources: ReadonlyMap<string, readonly string[]>;
   /**
    The root files every test is given.
    */
@@ -79,14 +88,23 @@ export function rootDeclarationsOf({ rootBuildText, }: { readonly rootBuildText:
    Each package's declarations, by the package's part of the target name.
    */
   const external = new Map<string, readonly string[]>();
+  /**
+   Each package's workspace dependency source patterns, by the package's part of the target name.
+   */
+  const workspaceSources = new Map<string, readonly string[]>();
   for (const [name, { inputs, },] of targets) {
     if (name.startsWith(EXTERNAL_INPUTS_PREFIX,)) external.set(
       name.slice(EXTERNAL_INPUTS_PREFIX.length,),
       inputs,
     );
+    if (name.startsWith(WORKSPACE_SOURCES_PREFIX,)) workspaceSources.set(
+      name.slice(WORKSPACE_SOURCES_PREFIX.length,),
+      inputs,
+    );
   }
   return {
     external,
+    workspaceSources,
     rootInputs: targets.get(ROOT_INPUTS_TARGET,)
       ?.inputs
       ?? [],
@@ -151,10 +169,12 @@ export function inputsBeyondSharedBlockOf({
   folder,
   invalidationSources,
   declared,
+  skipWorkspaceSources = false,
 }: {
   readonly folder: string;
   readonly invalidationSources: readonly string[];
   readonly declared: RootDeclarations;
+  readonly skipWorkspaceSources?: boolean;
 },): readonly string[] {
   /**
    The blocks every test is given.
@@ -166,20 +186,34 @@ export function inputsBeyondSharedBlockOf({
   /**
    The package's own declarations, under the name its path gives the target.
    */
+  const key = folder.replaceAll(
+    '/',
+    '_',
+  );
+  /**
+   The package's own declared inputs outside it.
+   */
   const own = declared.external
-    .get(folder.replaceAll(
-      '/',
-      '_',
-    ),)
+    .get(key,)
+    ?? [];
+  /**
+   The workspace-sources block every dependency gives this package.
+   */
+  const workspaceBlock = declared.workspaceSources
+    .get(key,)
     ?? [];
   return [
     ...new Set([
       ...own,
       ...invalidationSources.filter(function isItsOwn(source: string,): boolean {
-        return !blockHolds({
+        return (!blockHolds({
           block,
           entry: source,
-        },);
+        },))
+          && ((!skipWorkspaceSources) || (!blockHolds({
+            block: workspaceBlock,
+            entry: source,
+          },)));
       },),
     ],),
   ].filter(function isOutside(source: string,): boolean {

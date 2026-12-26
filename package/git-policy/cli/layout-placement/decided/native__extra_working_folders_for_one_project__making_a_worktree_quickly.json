@@ -1,4 +1,10 @@
 {
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_entry.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_landed_removal_entry",
+    "why": "It holds the two ways a landed-worktree sweep begins: after the merge that just ran and from the durable record."
+  },
   "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_sweep_record.rs": {
     "crate": "cli",
     "folder": "making_a_worktree_quickly",

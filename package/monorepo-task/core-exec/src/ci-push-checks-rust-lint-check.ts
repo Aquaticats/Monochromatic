@@ -15,13 +15,21 @@
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
+  packageListChangesAmongShared,
+  type PackageListChanges,
+} from './ci-push-checks-package-list-changes.ts';
+import {
   decidePackageCheck,
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
 import {
-  isAmongSharedPaths,
+  sharedPathsAmong,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
 import {
   isRustCrateFolder,
   orderedCrateFoldersOf,
@@ -29,7 +37,11 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
-import { toolRowsOf, } from './ci-push-checks-package-tests-shared-inputs.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
+import {
+  toolLockChangeMovesRows,
+  toolLockChangesOf,
+} from './ci-push-checks-tool-lock-rows.ts';
 import {
   EXCUSE_LIST,
   excuseListOf,
@@ -267,6 +279,8 @@ function foldersWithChangedClippyExcuses({
 
  @param textAt - reads one file at one commit
 
+ @param listChanges - the changed list modules read by their entries, when they were read
+
  @returns every crate, or the selected crate folders ordered
 
  @example
@@ -281,6 +295,7 @@ export async function selectRustLintCrates({
   cargoFolders,
   headCommit,
   textAt,
+  listChanges,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -288,21 +303,46 @@ export async function selectRustLintCrates({
   readonly cargoFolders: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: ToolLockReader;
+  readonly listChanges?: PackageListChanges;
 },): Promise<PackageSelection> {
-  /**
-   The changed paths, in the order the range listed them.
-   */
-  const paths = [...changed.paths,];
-  if ((changed.start === WHOLE_TREE_START)
-    || paths.some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
-        path,
-        patterns: RUST_LINT_SHARED_INPUT_PATTERNS,
-      },);
-    },)) {
+  if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
+    };
+  }
+  /**
+   The changed paths this check ignores, version-only manifests and changelogs.
+   */
+  const ignored = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
+   The changed paths, in the order the range listed them.
+   */
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !ignored.has(path,);
+  },);
+  /**
+   The changed paths that matched the shared inputs of every crate's lint.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths,
+    patterns: RUST_LINT_SHARED_INPUT_PATTERNS,
+  },)
+    .filter(function isStillShared(path: string,): boolean {
+      // A list that was read by its entries no longer selects every crate.
+      return !(listChanges?.readPaths
+        .has(path,)
+        ?? false);
+    },);
+  if (sharedChanged.length > 0) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${sharedInputsChangedOf(sharedChanged)}, so it lints every crate`,
     };
   }
   if (paths.includes(TOOL_LOCK_PATH,)) {
@@ -320,20 +360,20 @@ export async function selectRustLintCrates({
       },),
     ],);
     /**
-     The rows that lint Rust at the start of the range.
+     What the lock change did to the rows that lint Rust.
      */
-    const rowsBefore = toolRowsOf({
-      text: before,
+    const toolChange = toolLockChangesOf({
+      before,
+      after,
       names: TOOLS_THAT_LINT_RUST,
     },);
-    if ((rowsBefore === '') || (rowsBefore !== toolRowsOf({
-      text: after,
-      names: TOOLS_THAT_LINT_RUST,
-    },))) {
+    if (toolLockChangeMovesRows(toolChange,)) {
       return {
         all: true,
         packages: [],
-        reason: 'the tool lock changed the Rust toolchain or Zig, so it lints every crate',
+        reason: toolChange.readable
+          ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(toolChange.rows)} that lint Rust, so it lints every crate`
+          : `${TOOL_LOCK_PATH} could not be read as a tool lock, so it lints every crate`,
       };
     }
   }
@@ -358,23 +398,37 @@ export async function selectRustLintCrates({
     before: lists[0] ?? '',
     after: lists[1] ?? '',
   },);
+  /**
+   The crates a changed list of the range is for.
+   */
+  const listed = (listChanges?.listed ?? []).filter(function isOwnCrate(folder: string,): boolean {
+    return cargoFolders.has(folder,) && isRustLintCrateFolder(folder,);
+  },);
   return {
     all: false,
-    packages: reachedCratesOf({
-      changed,
-      graph,
-      cargoFolders,
-      // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
-      // so it could only fail on it for ever.
-      redPackages: [
-        ...redPackages,
-        ...reExcused,
-      ].filter(function holdsACrate(folder: string,): boolean {
-        return cargoFolders.has(folder,);
-      },),
-      isOwnCrate: isRustLintCrateFolder,
-      reachOf: rustLintReachOf,
-    },),
+    packages: orderedCrateFoldersOf([
+      ...new Set([
+        ...reachedCratesOf({
+          changed: {
+            start: changed.start,
+            paths: new Set(paths,),
+          },
+          graph,
+          cargoFolders,
+          // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
+          // so it could only fail on it for ever.
+          redPackages: [
+            ...redPackages,
+            ...reExcused,
+          ].filter(function holdsACrate(folder: string,): boolean {
+            return cargoFolders.has(folder,);
+          },),
+          isOwnCrate: isRustLintCrateFolder,
+          reachOf: rustLintReachOf,
+        },),
+        ...listed,
+      ],),
+    ],),
   };
 }
 
@@ -450,6 +504,16 @@ export async function decideRustLintCheck({
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
       },): Promise<PackageSelection> {
+        /**
+         The changed lists of this range, read by their entries.
+         */
+        const listChanges = await packageListChangesAmongShared({
+          paths: [...changed.paths,],
+          sharedPatterns: RUST_LINT_SHARED_INPUT_PATTERNS,
+          start: changed.start,
+          headCommit,
+          textAt,
+        },);
         return await selectRustLintCrates({
           changed,
           redPackages,
@@ -457,6 +521,7 @@ export async function decideRustLintCheck({
           cargoFolders,
           headCommit,
           textAt,
+          listChanges,
         },);
       },
     },

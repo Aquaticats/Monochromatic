@@ -86,6 +86,25 @@ use crate::keeping_secrets_in_files::names_of_secrets::SecretName;
 use crate::keeping_secrets_in_files::the_key::TheKey;
 
 /// What:
+/// Several master keys,
+/// and what they are called.
+/// Why:
+/// The name of a file says which one opens it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MasterKeys } from './master_keys.ts';
+/// import { MasterKeyName, THIS_COMPUTER } from './names_of_master_keys.ts';
+/// ```
+use crate::keeping_secrets_in_files::{
+    master_keys::MasterKeys,
+    names_of_master_keys::{
+        MasterKeyName,
+        THIS_COMPUTER,
+    },
+};
+
+/// What:
 /// An empty folder and a new key.
 /// Why:
 /// Every test starts from there.
@@ -144,7 +163,7 @@ fn setting_says_whether_it_was_there() {
 #[test]
 fn one_secret_is_handled_without_the_others() {
     let (folder, secrets, key) = empty_store();
-    let other = folder.join("OTHER.age");
+    let other = folder.join(format!("OTHER.{THIS_COMPUTER}.age"));
     fs::write(&other, "rubbish").expect("writes");
     let before = fs::metadata(&other).expect("is there");
     secrets
@@ -181,7 +200,7 @@ fn the_file_does_not_show_the_value() {
     secrets
         .set(&name("KEY"), b"very-secret-value", &key.for_writing())
         .expect("sets");
-    let path = folder.join("KEY.age");
+    let path = folder.join(format!("KEY.{THIS_COMPUTER}.age"));
     let contents: Vec<u8> = fs::read(&path).expect("reads");
     assert!(!contents.windows(6).any(|part| return part == b"secret"));
     assert_eq!(fs::metadata(&path).expect("is there").mode() & 0o777, 0o640);
@@ -229,7 +248,7 @@ fn removing_takes_unfinished_files_along() {
     secrets.remove(&name("KEY")).expect("removes");
     assert!(!mine.exists());
     assert!(other.exists());
-    assert!(!folder.join("KEY.age").exists());
+    assert!(!folder.join(format!("KEY.{THIS_COMPUTER}.age")).exists());
 }
 
 /// The list is sorted,
@@ -258,4 +277,41 @@ fn a_missing_folder_is_told() {
     let gone = FolderOfSecrets::at(folder.join("gone"));
     let problem = gone.what_is_there().expect_err("is not there");
     assert!(problem.to_string().contains("gone"), "{problem}");
+}
+
+/// A secret is opened with the master key in its file name and stays with it.
+/// Without that master key only its own secrets are closed.
+#[test]
+fn each_secret_has_its_own_master_key() {
+    let (folder, secrets, first) = empty_store();
+    let (here, copied) = (MasterKeyName::this_computer(), MasterKeyName::with_a_copy());
+    let second = TheKey::new_random();
+    let for_copied = second.for_writing_as(copied.clone());
+    secrets
+        .set(&name("A"), b"1", &first.for_writing())
+        .expect("is new");
+    secrets.set(&name("B"), b"2", &for_copied).expect("is new");
+    let refused = secrets
+        .set(&name("A"), b"3", &for_copied)
+        .expect_err("has another master key");
+    assert!(refused.to_string().contains(here.as_text()), "{refused}");
+    let mut keys = MasterKeys::default();
+    keys.add(here.clone(), first);
+    assert_eq!(*secrets.read(&name("A"), &keys).expect("opens"), b"1");
+    let closed = secrets
+        .read(&name("B"), &keys)
+        .expect_err("its master key is missing");
+    assert!(closed.to_string().contains(copied.as_text()), "{closed}");
+    keys.add(copied.clone(), second);
+    assert_eq!(*secrets.read(&name("B"), &keys).expect("opens"), b"2");
+    let second_file = format!("A.{copied}.age");
+    std::fs::copy(
+        folder.join(format!("A.{here}.age")),
+        folder.join(&second_file),
+    )
+    .expect("can be copied");
+    let found = secrets.what_is_there().expect("can be listed");
+    assert_eq!(found.names, [name("A"), name("B")]);
+    assert_eq!(found.locked_with.get(&name("A")), Some(&here));
+    assert_eq!(found.other_files, [second_file]);
 }

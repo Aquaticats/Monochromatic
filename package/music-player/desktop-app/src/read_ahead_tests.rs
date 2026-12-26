@@ -35,7 +35,7 @@ use std::time::{
 /// Waits until `done` answers true;
 /// a test that would hang fails instead.
 fn until(done: &mut dyn FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while !done() {
         assert!(Instant::now() < end, "waited too long");
         std::thread::sleep(Duration::from_millis(2));
@@ -485,7 +485,7 @@ impl monochromatic_file_read_ahead::Drive for HeldBack {
         let piece = monochromatic_file_read_ahead::PIECE_BYTES as u64;
         if offset >= 2 * piece {
             // A read that is never let go fails the test instead of hanging it.
-            let end = Instant::now() + Duration::from_secs(20);
+            let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
             while !self.released.load(Ordering::Acquire) {
                 if Instant::now() > end {
                     return Err(std::io::Error::other("the piece was never let go"));
@@ -753,5 +753,18 @@ fn the_track_that_next_reaches_is_held_while_one_repeats() {
     assert!(
         controller.read_ahead.holds_whole(&next_path),
         "the repeat leaves it held"
+    );
+}
+
+/// A file shorter than two pieces is ready for staging once it is whole.
+#[test]
+fn a_file_shorter_than_two_pieces_is_ready_once_whole() {
+    let path = copy("tone.wav", "small-ready");
+    let mut player = ReadAhead::default();
+    let held = player.play(&path);
+    until(&mut || return held.is_whole());
+    assert_eq!(
+        held.readiness(2 * monochromatic_file_read_ahead::PIECE_BYTES),
+        Readiness::Ready
     );
 }

@@ -75,6 +75,28 @@ fn progress_from_the_newest_generation_reaches_the_window() {
 }
 
 #[test]
+fn finished_progress_asks_the_facts_to_flush() {
+    let (mut controller, _log) = recording_controller();
+    controller.analysis_generation = 2;
+    controller.music_folder_start.flush_wanted = false;
+    controller.handle_sweep_report(SweepReport::Progress {
+        generation: 2,
+        done: 1,
+        total: 3,
+    });
+    assert!(!controller.music_folder_start.flush_wanted);
+    controller.handle_sweep_report(SweepReport::Progress {
+        generation: 2,
+        done: 3,
+        total: 3,
+    });
+    assert!(
+        controller.music_folder_start.flush_wanted,
+        "the end of a measuring run asks for a facts write at once"
+    );
+}
+
+#[test]
 fn progress_from_a_replaced_queue_is_dropped() {
     let (mut controller, log) = recording_controller();
     controller.analysis_generation = 2;

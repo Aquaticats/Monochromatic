@@ -365,11 +365,43 @@ pub(crate) fn start_sweeping_finished_records_beside_the_service(
 }
 
 /// What:
-///  Sweep the finished records of one work directory a slice at a time,
+///  The work directories whose finished records the sweep reads:
+///  the common Git directory's own,
+///  and each linked worktree's own Git directory below `worktrees`.
+/// Why:
+///  A linked worktree queues its work under its own Git directory,
+///  so sweeping only the common one leaves its finished records to grow for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function workDirectoriesToSweep(commonDir: string): string[]
+/// ```
+fn work_directories_to_sweep(common_dir: &Path) -> Vec<PathBuf> {
+    let mut directories: Vec<PathBuf> = vec![work_directory(common_dir)];
+    let folder: PathBuf = common_dir.join("worktrees");
+    let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
+        return directories;
+    };
+    let mut linked: Vec<PathBuf> = listing.flatten().map(|entry| return entry.path()).collect();
+    linked.sort();
+    for admin in linked {
+        let Ok(metadata) = std::fs::symlink_metadata(admin.as_path()) else {
+            continue;
+        };
+        if metadata.is_dir() {
+            directories.push(work_directory(admin.as_path()));
+        }
+    }
+    return directories;
+}
+
+/// What:
+///  Sweep the finished records of every work directory of the repository a slice at a time,
 ///  resting between slices and telling the log what each slice cost.
 /// Why:
 ///  The failed-records sweep pauses the same way,
 ///  so a large folder never takes the disk in one burst.
+///  Linked worktrees have own Git directories whose finished records belong to the same sweep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -379,39 +411,44 @@ async fn sweep_finished_once(
     common_dir: &Path,
     times: SweepTimes,
 ) {
-    let work_dir: PathBuf = work_directory(common_dir);
-    let Some(mut sweep) = FinishedRecordsSweep::begin(work_dir.as_path()) else {
-        return;
-    };
-    loop {
-        let ran = run_a_slow_job_within_the_budget(move || {
-            let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
-            let slice: FinishedSlice = sweep.slice(
-                times.entries_per_slice,
-                &ClaimTime::read(),
-                SystemTime::now(),
-            );
-            return (sweep, slice);
-        })
-        .await;
-        let (handed_back, slice) = match ran {
-            Ok(pair) => pair,
-            Err(error) => {
-                warn(format!("a sweep of finished work records did not finish: {error}").as_str());
-                return;
-            }
+    for work_dir in work_directories_to_sweep(common_dir) {
+        let Some(mut sweep) = FinishedRecordsSweep::begin(work_dir.as_path()) else {
+            continue;
         };
-        sweep = handed_back;
-        log(format!(
-            "finished work records swept: {} entries, {} opens, {} stats, {} removals",
-            slice.entries, slice.opens, slice.stats, slice.removals
-        )
-        .as_str());
-        if slice.ended {
-            break;
+        loop {
+            let ran = run_a_slow_job_within_the_budget(move || {
+                let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
+                let slice: FinishedSlice = sweep.slice(
+                    times.entries_per_slice,
+                    &ClaimTime::read(),
+                    SystemTime::now(),
+                );
+                return (sweep, slice);
+            })
+            .await;
+            let (handed_back, slice) = match ran {
+                Ok(pair) => pair,
+                Err(error) => {
+                    warn(
+                        format!("a sweep of finished work records did not finish: {error}")
+                            .as_str(),
+                    );
+                    return;
+                }
+            };
+            sweep = handed_back;
+            log(format!(
+                "finished work records swept: {} entries, {} opens, {} stats, {} removals",
+                slice.entries, slice.opens, slice.stats, slice.removals
+            )
+            .as_str());
+            if slice.ended {
+                break;
+            }
+            tokio::time::sleep(times.between_slices).await;
         }
-        tokio::time::sleep(times.between_slices).await;
     }
+    return;
 }
 
 /// What:

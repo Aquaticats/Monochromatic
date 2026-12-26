@@ -109,7 +109,7 @@ pub fn removal(locks: &[PathBuf]) -> String {
 /// ```ts
 /// const HELD_COMMIT_LANDS_BY_ITSELF = 'this commit is kept and lands by itself once the lock is gone';
 /// ```
-const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept: once the lock is gone, this worktree's service tries to land it while it runs, and a command in this worktree tries otherwise; a conflict with the branch stays held";
+const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept and lands by itself as soon as the lock is gone: the worktree's service moves the branch while it runs, and a command in that worktree settles it otherwise; a conflict with the branch stays held";
 
 /// What:
 ///  The words a commit ends with when a lock nothing proves gone kept its branch write from happening,
@@ -121,7 +121,8 @@ const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept: once the lock is
 ///  the commit is written and kept,
 ///  the branch has not moved yet,
 ///  the lock is named,
-///  and the next command moves the branch.
+///  and what becomes of the commit is said:
+///  it lands by itself as soon as the lock is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

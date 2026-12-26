@@ -70,9 +70,9 @@ const DIRECT_TOOL_USE_ID = 'toolu_advisor_fixture_direct';
 const SCRIPT_TOOL_USE_ID = 'repl_advisor_fixture_script';
 
 /**
- Model message tool-call id holding the script in fixture records.
+ Description recorded for the subagent fixture.
  */
-const SCRIPT_STARTED_TOOL_USE_ID = 'toolu_advisor_fixture_script_started';
+const SUBAGENT_DESCRIPTION = 'repair the fixture package';
 
 /**
  Subagent tool-call id held by the subagent's own file.
@@ -83,6 +83,11 @@ const SUBAGENT_TOOL_USE_ID = 'toolu_advisor_fixture_subagent';
  Tool-call id holding the second concurrent call.
  */
 const SECOND_CONCURRENT_TOOL_USE_ID = 'toolu_advisor_fixture_concurrent_two';
+
+/**
+ Script text hand-written to name the advisor tool.
+ */
+const RUNNING_SCRIPT_CODE = 'await mcp__advisor__advisor({});';
 
 /**
  Text prompt in the direct fixture user record.
@@ -715,7 +720,7 @@ function userRecord(
 /**
  Build an assistant tool-call record for a fixture session file.
 
- @param options - record uuid, parent uuid, tool-call id and session id
+ @param options - record uuid, parent uuid, tool-call id, session id and madeBy
 
  @returns hand-written assistant record holding one tool call
 
@@ -730,11 +735,13 @@ function assistantToolCallRecord(
     parentUuid,
     toolUseId,
     sessionId = SESSION_ID,
+    madeBy = 'model',
   }: {
     readonly uuid: string;
     readonly parentUuid: string;
     readonly toolUseId: string;
     readonly sessionId?: string;
+    readonly madeBy?: string;
   },
 ): Readonly<Record<string, unknown>> {
   return {
@@ -742,7 +749,7 @@ function assistantToolCallRecord(
     uuid,
     parentUuid,
     isSidechain: false,
-    madeBy: 'model',
+    madeBy,
     sessionId,
     message: {
       role: 'assistant',
@@ -758,6 +765,47 @@ function assistantToolCallRecord(
           input: {},
         },
       ],
+    },
+  };
+}
+
+/**
+ Build an assistant REPL script record for a script fixture.
+
+ @param options - record uuid, parent uuid, REPL tool-call id and script text
+
+ @returns hand-written assistant script record
+ */
+function replScriptRecord(
+  {
+    uuid,
+    parentUuid = 'user-fixture-1',
+    toolUseId,
+    code = RUNNING_SCRIPT_CODE,
+    sessionId = SESSION_ID,
+  }: {
+    readonly uuid: string;
+    readonly parentUuid?: string;
+    readonly toolUseId: string;
+    readonly code?: string;
+    readonly sessionId?: string;
+  },
+): Readonly<Record<string, unknown>> {
+  return {
+    type: 'assistant',
+    uuid,
+    parentUuid,
+    isSidechain: false,
+    madeBy: 'model',
+    sessionId,
+    message: {
+      role: 'assistant',
+      content: [{
+        type: 'tool_use',
+        name: 'REPL',
+        id: toolUseId,
+        input: { code, description: 'fixture script', },
+      },],
     },
   };
 }
@@ -851,6 +899,54 @@ async function writeSessionFile(
     'utf8',
   );
   return path;
+}
+
+/**
+ Write the metadata file beside one subagent transcript fixture.
+
+ @param options - fixture, subagent file name, session id folder and description
+
+ @returns absolute path of the written metadata file
+ */
+async function writeSubagentMeta({
+  fixture,
+  fileName,
+  sessionId = SESSION_ID,
+  description,
+}: {
+  readonly fixture: AdvisorFixture;
+  readonly fileName: string;
+  readonly sessionId?: string;
+  readonly description: string;
+},): Promise<string> {
+  /**
+   Folder holding the subagent transcript and its metadata.
+   */
+  const folder = join(
+    fixture.home,
+    '.claude',
+    'projects',
+    projectSlug(fixture.project,),
+    sessionId,
+    'subagents',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   Path of the sibling metadata file.
+   */
+  const metaPath = join(
+    folder,
+    `${fileName.slice(0, -'.jsonl'.length)}.meta.json`,
+  );
+  await writeFile(
+    metaPath,
+    JSON.stringify({ description, },),
+    'utf8',
+  );
+  return metaPath;
 }
 
 /**
@@ -1599,7 +1695,7 @@ await describe({
         //region Script and subagent calls
 
         it({
-          name: 'answers a call from a script in Code Mode by the newest call-started record',
+          name: 'answers a script call whose exact record is in the main transcript and names it',
           fn: async () => {
             await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-script-',),);
             const fixture = await createAdvisorFixture(root.path,);
@@ -1611,17 +1707,11 @@ await describe({
                   uuid: 'script-user-1',
                   text: 'Script fixture prompt for the reviewer.',
                 },),
-                callStartedRecord('toolu_script_older',),
-                assistantToolCallRecord({
-                  uuid: 'assistant-script-older',
+                callStartedRecord('toolu_script_started',),
+                replScriptRecord({
+                  uuid: 'assistant-script-started',
                   parentUuid: 'script-user-1',
-                  toolUseId: 'toolu_script_older',
-                },),
-                callStartedRecord(SCRIPT_STARTED_TOOL_USE_ID,),
-                assistantToolCallRecord({
-                  uuid: 'assistant-script-newer',
-                  parentUuid: 'script-user-1',
-                  toolUseId: SCRIPT_STARTED_TOOL_USE_ID,
+                  toolUseId: 'toolu_script_started',
                 },),
               ],
             },);
@@ -1650,6 +1740,7 @@ await describe({
             const outcome = toolTextOf(response,);
             expect(outcome.isError,).toBe(false,);
             expect(outcome.text,).toContain('Script answer from the stand-in.',);
+            expect(lastLineOf(outcome.text,),).toContain('from the main conversation',);
             /**
              Invocation the stand-in recorded.
              */
@@ -1662,6 +1753,138 @@ await describe({
             expect(entries,).toHaveLength(1,);
             expect(entries[0]?.toolCallId,).toBe(SCRIPT_TOOL_USE_ID,);
             expect(entries[0]?.outcome,).toBe('answered',);
+          },
+          timeout: 25_000,
+        },),
+
+        it({
+          name: 'answers a script call from a subagent transcript and names its description',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-subagent-script-',),);
+            const fixture = await createAdvisorFixture(root.path,);
+            await writeSessionFile({
+              fixture,
+              fileName: `${SESSION_ID}.jsonl`,
+              records: [
+                userRecord({
+                  uuid: 'parent-user-1',
+                  text: 'Parent conversation prompt.',
+                },),
+                callStartedRecord('toolu_parent_script',),
+                replScriptRecord({
+                  uuid: 'parent-script-record',
+                  parentUuid: 'parent-user-1',
+                  toolUseId: 'toolu_parent_script',
+                  code: 'console.log("parent fixture");',
+                },),
+              ],
+            },);
+            await writeSessionFile({
+              fixture,
+              fileName: 'agent-fixture-script-subagent.jsonl',
+              subfolder: join(SESSION_ID, 'subagents',),
+              records: [
+                userRecord({
+                  uuid: 'subagent-user-1',
+                  text: SUBAGENT_PROMPT,
+                },),
+                replScriptRecord({
+                  uuid: 'subagent-script-call-record',
+                  parentUuid: 'subagent-user-1',
+                  toolUseId: 'toolu_subagent_script',
+                },),
+              ],
+            },);
+            await writeSubagentMeta({
+              fixture,
+              fileName: 'agent-fixture-script-subagent.jsonl',
+              description: SUBAGENT_DESCRIPTION,
+            },);
+            await fixture.configure({
+              models: {
+                fable: {
+                  kind: 'answer',
+                  answer: 'Subagent script answer from the stand-in.',
+                  reportedModel: FABLE_REPORTED_MODEL,
+                  contextWindow: STAND_IN_CONTEXT_WINDOW,
+                },
+              },
+            },);
+            await using server = await startAdvisorServer({ fixture, },);
+            /**
+             Tool-call response for the subagent's script call.
+             */
+            const response = await server.request({
+              id: 'call-subagent-script',
+              method: 'tools/call',
+              params: toolCallParams({ toolUseId: SCRIPT_TOOL_USE_ID, },),
+            },);
+            /**
+             Text and error flag of the subagent script call result.
+             */
+            const outcome = toolTextOf(response,);
+            expect(outcome.isError,).toBe(false,);
+            expect(outcome.text,).toContain('Subagent script answer from the stand-in.',);
+            expect(lastLineOf(outcome.text,),).toContain(`from the subagent "${SUBAGENT_DESCRIPTION}"`,);
+            const [invocation,] = await fixture.invocations();
+            expect(invocation?.stdin,).toContain(SUBAGENT_PROMPT,);
+            expect(invocation?.stdin,).not.toContain('Parent conversation prompt.',);
+            const entries = await ledgerEntries(fixture,);
+            expect(entries,).toHaveLength(1,);
+            expect(entries[0]?.outcome,).toBe('answered',);
+          },
+          timeout: 25_000,
+        },),
+
+        it({
+          name: 'refuses a script call whose record is absent instead of reviewing the main transcript',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-script-absent-',),);
+            const fixture = await createAdvisorFixture(root.path,);
+            await writeSessionFile({
+              fixture,
+              fileName: `${SESSION_ID}.jsonl`,
+              records: [
+                userRecord({
+                  uuid: 'script-user-1',
+                  text: 'Script fixture prompt for the reviewer.',
+                },),
+              ],
+            },);
+            await fixture.configure({
+              models: {
+                fable: {
+                  kind: 'answer',
+                  answer: 'Script answer from the stand-in.',
+                  reportedModel: FABLE_REPORTED_MODEL,
+                  contextWindow: STAND_IN_CONTEXT_WINDOW,
+                },
+              },
+            },);
+            await using server = await startAdvisorServer({ fixture, },);
+            /**
+             Tool-call response for the absent script record.
+             */
+            const response = await server.request({
+              id: 'call-script-absent',
+              method: 'tools/call',
+              params: toolCallParams({ toolUseId: SCRIPT_TOOL_USE_ID, },),
+            },);
+            /**
+             Text and error flag of the refusal.
+             */
+            const outcome = toolTextOf(response,);
+            expect(outcome.isError,).toBe(true,);
+            expect(outcome.text,).toContain(SCRIPT_TOOL_USE_ID,);
+            expect(outcome.text,).toContain('Call the advisor tool directly',);
+            /**
+             Whether the stand-in recorded any reviewer invocation.
+             */
+            const invoked = existsSync(join(fixture.binFolder, 'invocations.jsonl',),);
+            expect(invoked,).toBe(false,);
+            const entries = await ledgerEntries(fixture,);
+            expect(entries,).toHaveLength(1,);
+            expect(entries[0]?.outcome,).toBe('conversation-not-found',);
           },
           timeout: 25_000,
         },),

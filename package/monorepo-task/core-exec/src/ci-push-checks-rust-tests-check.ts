@@ -7,26 +7,34 @@
 
 import {
   TOOL_LOCK_PATH,
-  toolRowsOf,
+  toolLockChangesOf,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
 import {
   graphWithTaskEdges,
-  keptRedPackagesOf,
-  readersOf,
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
+import {
+  keptRedPackagesOf,
+  readersOf,
+} from './ci-push-checks-package-tests-readers.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
 import {
   changedFoldersOf,
-  isAmongSharedPaths,
   orderedFoldersOf,
+  sharedPathsAmong,
   withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import {
@@ -106,45 +114,8 @@ function toolsOfCrate({
 }
 
 /**
- Whether some rows of the tool lock differ between two texts of it. A lock that cannot be read counts as a difference.
-
- @param before - the lock at the range's start
-
- @param after - the lock at its head
-
- @param names - the rows' names
-
- @returns whether they differ
-
- @example
- ```ts
- rowsDiffer({ before: '{}', after: '{}', names: ['rust'] }); // true, a text without tool rows cannot be compared
- ```
- */
-function rowsDiffer({
-  before,
-  after,
-  names,
-}: {
-  readonly before: string;
-  readonly after: string;
-  readonly names: readonly string[];
-},): boolean {
-  /**
-   The rows at the start.
-   */
-  const rowsBefore = toolRowsOf({
-    text: before,
-    names,
-  },);
-  return (rowsBefore === '') || (rowsBefore !== toolRowsOf({
-    text: after,
-    names,
-  },));
-}
-
-/**
- What a change of the tool lock reaches: every crate, or the crates that name a tool that moved.
+ What a change of the tool lock reaches: every crate, or the crates that name a tool that moved, and why when the
+ compiler or a program every crate's tests run with moved.
 
  @param start - the commit the range starts at
 
@@ -156,7 +127,7 @@ function rowsDiffer({
 
  @param needs - the runner needs data
 
- @returns every crate, or the folders whose own tools moved
+ @returns whether every crate is selected, why, and the folders whose own tools moved
 
  @example
  ```ts
@@ -175,10 +146,17 @@ async function toolLockImpactOf({
   readonly textAt: CommitTextReader;
   readonly crates: readonly string[];
   readonly needs: readonly PackageRunnerNeed[];
-},): Promise<{
-  readonly all: boolean;
-  readonly folders: readonly string[];
-}> {
+},): Promise<
+  | {
+    readonly all: true;
+    readonly reason: string;
+    readonly folders: readonly string[];
+  }
+    | {
+      readonly all: false;
+      readonly folders: readonly string[];
+    }
+  > {
   /**
    The lock at each end of the range.
    */
@@ -192,13 +170,20 @@ async function toolLockImpactOf({
       path: TOOL_LOCK_PATH,
     },),
   ],);
-  if (rowsDiffer({
+  /**
+   What the range's change of the lock did to the rows every crate's tests run with.
+   */
+  const everyCrateRows = toolLockChangesOf({
     before,
     after,
     names: TOOLS_EVERY_CRATE_RUNS_WITH,
-  },)) return {
+  },);
+  if (toolLockChangeMovesRows(everyCrateRows,)) return {
     all: true,
     folders: [],
+    reason: everyCrateRows.readable
+      ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(everyCrateRows.rows)} every crate's tests run with, so it tests every crate`
+      : `${TOOL_LOCK_PATH} could not be read as a tool lock, so it tests every crate`,
   };
   return {
     all: false,
@@ -210,11 +195,11 @@ async function toolLockImpactOf({
         folder,
         needs,
       },);
-      return (names.length > 0) && rowsDiffer({
+      return (names.length > 0) && toolLockChangeMovesRows(toolLockChangesOf({
         before,
         after,
         names,
-      },);
+      },),);
     },),
   };
 }
@@ -262,20 +247,38 @@ export async function selectTestedCrates({
   readonly textAt: CommitTextReader;
   readonly needs?: readonly PackageRunnerNeed[];
 },): Promise<PackageSelection> {
-  /**
-   The changed paths, in the order the range listed them.
-   */
-  const paths = [...changed.paths,];
-  if ((changed.start === WHOLE_TREE_START)
-    || paths.some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
-        path,
-        patterns: RUST_TESTS_SHARED_INPUT_PATTERNS,
-      },);
-    },)) {
+  if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
+    };
+  }
+  /**
+   The changed paths this check ignores, version-only manifests and changelogs.
+   */
+  const ignored = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
+   The changed paths, in the order the range listed them.
+   */
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !ignored.has(path,);
+  },);
+  /**
+   The changed paths that matched the shared inputs of every crate's tests.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths,
+    patterns: RUST_TESTS_SHARED_INPUT_PATTERNS,
+  },);
+  if (sharedChanged.length > 0) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${sharedInputsChangedOf(sharedChanged)}, so it tests every crate`,
     };
   }
   /**
@@ -298,7 +301,7 @@ export async function selectTestedCrates({
     return {
       all: true,
       packages: [],
-      reason: 'the tool lock moved the compiler or a program that runs the tests, so it tests every crate',
+      reason: tools.reason,
     };
   }
   /**

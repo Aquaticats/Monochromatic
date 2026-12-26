@@ -56,6 +56,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{
     ProcessStart,
@@ -278,6 +279,15 @@ fn write_dead_lock(repo: &Path) -> (PathBuf, u64) {
         },
     );
     return (lock, inode);
+}
+
+/// How long the two services and the control are given to meet at their barrier.
+const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
+
+fn met_at_the_barrier(
+    barrier: std::sync::Arc<std::sync::Barrier>
+) -> Option<std::sync::BarrierWaitResult> {
+    return finished_within_at(A_BARRIER_IS_MET_WITHIN, move || return barrier.wait());
 }
 
 /// What:
@@ -1076,10 +1086,14 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
         &["--lock-ceiling-millis", LOCK_CEILING_MILLIS],
         &[],
     );
-    let barrier: std::sync::Barrier = std::sync::Barrier::new(3);
+    let barrier: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(3));
     let results: Vec<Observed> = std::thread::scope(|scope| {
         let first = scope.spawn(|| {
-            barrier.wait();
+            assert!(
+                met_at_the_barrier(std::sync::Arc::clone(&barrier)).is_some(),
+                "the first caller met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+            );
             return observe(
                 &mut wrapped_on(
                     &fixture,
@@ -1091,7 +1105,10 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
             );
         });
         let second = scope.spawn(|| {
-            barrier.wait();
+            assert!(
+                met_at_the_barrier(std::sync::Arc::clone(&barrier)).is_some(),
+                "the second caller met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+            );
             return observe(
                 &mut wrapped_on(
                     &fixture,
@@ -1102,7 +1119,10 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
                 b"",
             );
         });
-        barrier.wait();
+        assert!(
+            met_at_the_barrier(std::sync::Arc::clone(&barrier)).is_some(),
+            "the control met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+        );
         return vec![
             first.join().expect("the first commit"),
             second.join().expect("the second commit"),

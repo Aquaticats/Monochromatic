@@ -825,10 +825,10 @@ await describe({
               expect(impactOf({
                 before,
                 after,
-              },).reason,).toBe('the root BUILD cannot be read as targets',);
+              },).reason,).toBe('BUILD cannot be read as targets',);
             }
             expect(impactOf({ after: `${ROOT}__defaults__({"timeout": 1})\n`, },).reason,)
-              .toBe('the root BUILD changed a declaration with no name',);
+              .toBe('BUILD changed a declaration with no name',);
           },
         },),
       ],
@@ -1297,13 +1297,17 @@ await describe({
             expect(inputs.testablePackages
               .tested
               .size,).toBeGreaterThan(0,);
+            for (const id of [
+              'package-tests',
+              'browser-tests',
+              'oxlint-packages',
+              'closure-rust',
+              'build-p-map',
+              'fs-id-linux',
+            ]) expect([...inputs.rootImpactReaders
+              .keys(),],).toContain(id,);
             expect([...inputs.rootImpactReaders
-              .keys(),],).toStrictEqual([
-                'package-tests',
-                'browser-tests',
-                'oxlint-packages',
-                'closure-rust',
-              ],);
+              .keys(),],).not.toContain('rust-lint',);
             expect(await inputs.rootImpactReaders
               .get('package-tests',)
               ?.(head,),).toStrictEqual(NOTHING,);

@@ -16,7 +16,7 @@
 #   on crates.io.
 # - LicenseRef-Slint-Royalty-free-2.0: the Slint crates, which offer it among three licenses (GPL-3.0-only, this one and
 #   LicenseRef-Slint-Software-3.0). It is not an SPDX-listed license, so cargo-about finds no text for it:
-#   bin/third-party-notices.mjs adds the text from notices/slint-royalty-free-2.0.md after checking that every Slint
+#   bin/third-party-notices.ts (calling package/third-party-notices/core) adds the text from notices/slint-royalty-free-2.0.md after checking that every Slint
 #   crate ships an identical file (troubleshooting: doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md).
 #   Its section 2 asks for the AboutSlint widget in an About screen, which the Licenses page of Settings shows.
 # GPL-3.0-only is not accepted: taking Slint under it would make each desktop program a GPL-3.0 combined work.

@@ -75,6 +75,7 @@ use crate::{
     },
     keeping_secrets_in_files::{
         app_passwords::FolderOfAppPasswords,
+        master_keys::MasterKeys,
         names_of_secrets::SecretName,
         one_file_for_each_secret::FolderOfSecrets,
         the_key::TheKey,
@@ -82,6 +83,7 @@ use crate::{
     making_stand_ins::stand_ins::StandIns,
     passing_requests_on::{
         how_busy_it_is::Work,
+        terminals_that_are_open::OpenTerminals,
         the_outside::Outside,
         what_the_service_holds::Held,
     },
@@ -120,11 +122,12 @@ pub fn service(rules: &str) -> Held {
         stand_ins: StandIns::new(&key, "today"),
         secrets,
         app_passwords: FolderOfAppPasswords::at(folder.clone()),
-        key,
+        keys: MasterKeys::only(key),
         certificates: SiteCertificates::from_text(&authority.certificate, &authority.key)
             .expect("can be read"),
         outside: Outside::trusting(rustls::RootCertStore::empty()).expect("can be used"),
         work: Arc::new(Work::default()),
+        terminals: Arc::new(OpenTerminals::default()),
     };
 }
 

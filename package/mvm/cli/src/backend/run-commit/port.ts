@@ -51,6 +51,10 @@ export type RunCommitCreateRequest = {
    */
   readonly needs?: readonly VirtualMachineNeed[];
   /**
+   Words naming the worktree that made the machine, for the provider record.
+   */
+  readonly worktree?: string;
+  /**
    Longest a quota wait may last, in seconds, or omitted for the provider's default.
    */
   readonly quotaWaitSeconds?: number;
@@ -94,9 +98,18 @@ export type RunCommitPort = {
    */
   readonly fullNameOf: (name: string,) => string;
   /**
+   Whether a create refusal says a machine of that name already stands, so
+   another random name can be asked for.
+   */
+  readonly nameIsTaken?: (error: unknown,) => boolean;
+  /**
    Validates one machine or template name for this provider.
    */
   readonly validateName: (name: string,) => void;
+  /**
+   Validates one template name for this provider, defaulting to {@link validateName}.
+   */
+  readonly validateTemplateName?: (name: string,) => void;
   /**
    Lists the worktree templates this provider holds.
    */
@@ -108,6 +121,10 @@ export type RunCommitPort = {
     readonly machineName: string;
     readonly templateName: string;
     readonly templatePresent: boolean;
+    /**
+     Words naming the worktree, for a provider field that holds a description.
+     */
+    readonly worktree?: string;
     /**
      Aborted when the run is interrupted, before its machine is destroyed.
      */
@@ -162,6 +179,12 @@ export type RunCommitPort = {
    must not remove it first.
    */
   readonly templateIsReplacedAtomically?: boolean;
+  /**
+   Whether the guest must flush its written pages to disk before the template
+   is saved: a kept boot disk holds only flushed writes, while Beam's snapshot
+   of a running machine also holds unflushed files.
+   */
+  readonly guestFlushesDiskBeforeTemplateSave?: boolean;
   /**
    Creates the ephemeral machine, optionally from the worktree template.
    */
@@ -219,6 +242,31 @@ export type RunCommitPort = {
  */
 export type RunCommitAttempt = {
   /**
+   Machine name the chain built for this place, or absent for the core to build.
+   */
+  readonly machineName?: string;
+  /**
+   Template name the chain built for this place, or absent for the core to build.
+   */
+  readonly templateName?: string;
+  /**
+   Caller's `--name` this place shortened, named in one log line when the template is kept.
+   */
+  readonly templateNameShortenedFrom?: string;
+  /**
+   Template name an older mvm gave this worktree, when one may stand there.
+   */
+  readonly legacyTemplateName?: string;
+  /**
+   Names a chain already made its machine under, so the core does not create it again.
+   */
+  readonly named?: {
+    readonly created: CreatedMachine;
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly templatePresent: boolean;
+  };
+  /**
    Port to create and drive the machine through.
    */
   readonly port: RunCommitPort;
@@ -237,3 +285,36 @@ export type RunCommitAttempt = {
 };
 
 //endregion Shapes
+
+//region Flush policy
+
+/**
+ Whether one chosen run flushes the guest's written pages before it saves a
+ template. A run that keeps no template flushes nothing.
+
+ @param port - chosen provider port
+
+ @param templatePresent - whether a template stood before this run
+
+ @returns whether a guest flush is needed before the template save
+
+ @example
+ ```ts
+ const flush = runFlushesGuestDisk({ port: gcloudRunCommitPort, templatePresent: true });
+ ```
+ */
+export function runFlushesGuestDisk({
+  port,
+  templatePresent,
+}: {
+  readonly port: RunCommitPort;
+  readonly templatePresent: boolean;
+},): boolean {
+  /**
+   Whether this run saves a template it or its provider keeps.
+   */
+  const keepsTemplate = templatePresent || (port.keepsNoNewTemplate !== true);
+  return (port.guestFlushesDiskBeforeTemplateSave === true) && keepsTemplate;
+}
+
+//endregion Flush policy

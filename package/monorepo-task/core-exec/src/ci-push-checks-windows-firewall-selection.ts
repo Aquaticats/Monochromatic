@@ -23,6 +23,7 @@ import {
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
 import { jobChangeOf, } from './ci-push-checks-windows-firewall-job-inputs.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   PUSH_CHECKS_WORKFLOW_PATH,
   workflowJobChangeOfRange,
@@ -266,9 +267,19 @@ export async function selectWindowsFirewallCrates({
     packages: [],
   };
   /**
+   The changed paths this check ignores, version-only manifests and changelogs.
+   */
+  const ignored = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
    The changed paths, in the order the range listed them.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !ignored.has(path,);
+  },);
   /**
    Why the job itself changed, when it did.
    */
@@ -281,7 +292,7 @@ export async function selectWindowsFirewallCrates({
   if (jobChange.present) return {
     all: true,
     packages: [],
-    reason: `${jobChange.value}, so it tests every package`,
+    reason: `${jobChange.value}, so it tests every crate`,
   };
   /**
    Whether the workflow changed the job's own part.
@@ -295,7 +306,7 @@ export async function selectWindowsFirewallCrates({
   if (workflowChange.workflowJobChanged === true) return {
     all: true,
     packages: [],
-    reason: `${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own part, so it tests every package`,
+    reason: `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own part, so it tests every crate`,
   };
   /**
    Each crate that reads a changed file, itself or through what it depends on, and an empty string for the others.
