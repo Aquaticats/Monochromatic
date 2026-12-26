@@ -208,6 +208,44 @@ pub(crate) fn prune_snapshot_for_a_zfs_add(
     return prune_snapshot_with(stage, source, destination, Some(route));
 }
 
+/// Walk the snapshot and make this add's kept list when every left-out folder has an identity,
+/// or answer no list and leave the add to go on.
+pub(crate) fn walk_and_list_for_a_zfs_add(
+    stage: &Path,
+    tracked: &HashSet<Vec<u8>>,
+    prune: Prune,
+    route: &ZfsLeaveOutRoute<'_>,
+    tree: &mut dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::TreeOfTheSnapshot,
+    now_seconds: u64,
+) -> Result<
+    (
+        Vec<leave_out_walk::LeftOut>,
+        WalkWork,
+        u64,
+        Option<KeptList>,
+    ),
+    String,
+> {
+    let walk_began: std::time::Instant = std::time::Instant::now();
+    let found = leave_out_walk::walk_for_left_out(stage, tracked, prune)?;
+    let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;
+    let pairs: Vec<(Vec<u8>, bool)> = found
+        .left_out
+        .iter()
+        .map(|left| return (left.relative.clone(), left.checkout))
+        .collect();
+    let list: Option<KeptList> = list_from_whole_walk(
+        route,
+        pairs.as_slice(),
+        found.work.folders_listed as u64,
+        walk_ms,
+        now_seconds,
+        tracked,
+        tree,
+    );
+    return Ok((found.left_out, found.work, walk_ms, list));
+}
+
 /// What:
 ///  The same leave-out for one add whose destination is `destination`.
 /// Why:
@@ -349,24 +387,14 @@ fn prune_snapshot_with(
             }
             LeaveOutAnswer::Walk(reason) => {
                 note("leaveOutListWalkReason", &reason);
-                let walk_began: std::time::Instant = std::time::Instant::now();
-                let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
-                let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;
-                let pairs: Vec<(Vec<u8>, bool)> = found
-                    .left_out
-                    .iter()
-                    .map(|left| return (left.relative.clone(), left.checkout))
-                    .collect();
-                let list: Option<KeptList> = list_from_whole_walk(
-                    active_route,
-                    pairs.as_slice(),
-                    found.work.folders_listed as u64,
-                    walk_ms,
-                    now_seconds,
+                walk_and_list_for_a_zfs_add(
+                    stage,
                     &tracked,
+                    prune,
+                    active_route,
                     &mut tree,
-                );
-                (found.left_out, found.work, walk_ms, list)
+                    now_seconds,
+                )?
             }
         }
     } else {

@@ -66,6 +66,7 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
                 origin_identity,
                 pool: &mut pool,
                 clock: &mut clock,
+                stops: Some(input.stops),
             };
             prune_snapshot_for_a_zfs_add(
                 input.clone_root,

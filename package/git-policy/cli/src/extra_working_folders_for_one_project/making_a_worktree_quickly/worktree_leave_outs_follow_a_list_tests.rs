@@ -679,6 +679,7 @@ fn an_identity_that_cannot_be_read_writes_no_list() {
         origin_identity: identity,
         pool: &mut pool,
         clock: &mut clock,
+        stops: None,
     };
     let mut tree: FakeTree = tree();
     let left_out: Vec<(Vec<u8>, bool)> = vec![(b"node_modules".to_vec(), true)];
@@ -702,6 +703,50 @@ fn an_identity_that_cannot_be_read_writes_no_list() {
             .count(),
         0,
         "no list is written"
+    );
+    remove(root.as_path());
+}
+
+/// A walk whose left-out folder has no readable identity still leaves the add running,
+/// writes no list,
+/// and sets the folder aside.
+#[test]
+fn an_identity_that_cannot_be_read_still_lets_the_add_go_on() {
+    let root: PathBuf = fixture("follow-list-identity-goes-on");
+    let home: PathBuf = root.join("home");
+    let stage: PathBuf = root.join("stage");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    std::fs::create_dir_all(stage.join("app").join(".cache")).expect("the ignored folder");
+    std::fs::write(stage.join("app").join(".cache").join("blob.bin"), b"cached")
+        .expect("a cached file");
+    let tracked: HashSet<Vec<u8>> = HashSet::new();
+    let identity: SnapshotIdentity = snapshot(5, 6);
+    let mut pool: FakePool = FakePool::empty();
+    let mut clock = || return 0u64;
+    let route: ZfsLeaveOutRoute<'_> = ZfsLeaveOutRoute {
+        home: home.as_path(),
+        slot: "topic",
+        origin_snapshot: "pool/checkout@to",
+        origin_identity: identity,
+        pool: &mut pool,
+        clock: &mut clock,
+        stops: None,
+    };
+    let mut tree: FakeTree = tree();
+    let (left_out, _work, _walk_ms, list) = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::walk_and_list_for_a_zfs_add(
+        stage.as_path(),
+        &tracked,
+        Prune::main_checkout(),
+        &route,
+        &mut tree,
+        200,
+    )
+    .expect("an unreadable identity does not fail the add");
+    assert_eq!(left_out.len(), 1, "the folder is still set aside");
+    assert_eq!(left_out[0].relative, b"app/.cache".to_vec());
+    assert!(
+        list.is_none(),
+        "no list is made without the folder's identity"
     );
     remove(root.as_path());
 }

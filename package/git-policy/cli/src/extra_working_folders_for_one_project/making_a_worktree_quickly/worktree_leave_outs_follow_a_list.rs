@@ -32,9 +32,12 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     list_file_owner,
     read_kept_list,
     tracked_dirs_digest,
-    write_kept_list_atomically,
+    write_kept_list_atomically_with,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+    debug,
+    warn,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
     DifferenceRefusal,
@@ -64,7 +67,7 @@ pub(crate) fn write_this_adds_list(
     list: &KeptList,
 ) -> Result<(), String> {
     let path: PathBuf = home.join(leave_out_list_file_name(slot, origin_identity));
-    return write_kept_list_atomically(path.as_path(), list);
+    return write_kept_list_atomically_with(path.as_path(), list, &mut || {});
 }
 
 /// Write the walked list when the route has one,
@@ -76,12 +79,21 @@ pub(crate) fn note_the_walked_list(
     let (Some(active_route), Some(walked_list)) = (route, list) else {
         return;
     };
-    if let Err(error) = write_this_adds_list(
-        active_route.home,
+    if let Some(stops) = active_route.stops {
+        stops.after("leave-out-list");
+    }
+    let path: PathBuf = active_route.home.join(leave_out_list_file_name(
         active_route.slot,
         active_route.origin_identity,
-        walked_list,
-    ) {
+    ));
+    let mut after_write = || {
+        if let Some(stops) = active_route.stops {
+            stops.after("leave-out-list-writing");
+        }
+    };
+    if let Err(error) =
+        write_kept_list_atomically_with(path.as_path(), walked_list, &mut after_write)
+    {
         debug(
             "worktreeLeaveOutsFollowAList",
             format!(
@@ -108,6 +120,9 @@ pub(crate) struct ZfsLeaveOutRoute<'a> {
     pub(crate) pool: &'a mut dyn EarlierListPool,
     /// Milliseconds elapsed since asking the pool began.
     pub(crate) clock: &'a mut dyn FnMut() -> u64,
+    /// The control's stop switch,
+    /// when one names this add.
+    pub(crate) stops: Option<&'a crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops>,
 }
 
 /// Turn a whole walk's left-out folders into a list for this add,
@@ -175,6 +190,7 @@ pub(crate) fn note_the_list_route(followed: &Followed) {
     note("leaveOutAskingMs", &followed.asking_ms.to_string());
     if let Some(note_text) = followed.note.as_deref() {
         note("leaveOutPoolAskNote", note_text);
+        warn("worktreeLeaveOutsFollowAList", note_text);
     }
 }
 

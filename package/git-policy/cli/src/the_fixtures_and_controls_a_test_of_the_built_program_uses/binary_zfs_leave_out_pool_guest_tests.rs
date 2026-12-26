@@ -16,6 +16,8 @@
 use super::{
     Fixture,
     guest,
+    output_of_the_started_child,
+    spawn_owned,
 };
 use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::{
@@ -28,7 +30,11 @@ use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_qui
     KeptList,
     ObjectIdentity,
     SnapshotIdentity,
+    encode_kept_list,
+    leave_out_list_file_name,
     mode_is_folder,
+    read_kept_list,
+    write_kept_list_atomically,
 };
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
     LiveTwoSnapshots,
@@ -54,7 +60,15 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Child,
+    Command,
+    Output,
+};
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 
 /// The dataset leaf this control adds below the guest pool.
 const DATASET_LEAF: &str = "leave-outs-fixture";
@@ -704,3 +718,579 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
         },
     );
 }
+
+//region A real add twice, comparing the second add's list with a full walk
+
+/// The first add's slot in each pair.
+const FIRST_SLOT: &str = "pool-list-a";
+
+/// The second add's slot in each pair.
+const SECOND_SLOT: &str = "pool-list-b";
+
+/// Where a second add's origin snapshot is mounted for the full walk.
+const SECOND_SNAPSHOT_MOUNT: &str = "/root/leave-out-pool-snapshot-mount";
+
+/// How many ordinary folders the fixture carries so the walk has a measurable cost.
+const WALK_FILL_FOLDERS: usize = 3_000;
+
+/// The directories the index tracks something in,
+/// read the way the add reads them.
+fn tracked_dirs_of(fixture: &Fixture) -> HashSet<Vec<u8>> {
+    let mut command: Command = Command::new("/usr/bin/git");
+    command
+        .current_dir(fixture.root.as_path())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture.home_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .args(["ls-files", "-z"]);
+    let output: Output = command.output().expect("git ls-files runs");
+    assert!(
+        output.status.success(),
+        "git ls-files failed: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let mut directories: HashSet<Vec<u8>> = HashSet::new();
+    for entry in output.stdout.split(|byte| return *byte == 0) {
+        if entry.is_empty() {
+            continue;
+        }
+        let mut end: usize = entry.len();
+        while let Some(at) = entry[..end].iter().rposition(|byte| return *byte == b'/') {
+            if !directories.insert(entry[..at].to_vec()) {
+                break;
+            }
+            end = at;
+        }
+    }
+    return directories;
+}
+
+/// One case of the pair of adds.
+enum AddCase {
+    /// The source stays as the first add left it.
+    NothingChanged,
+    /// A new build folder appears between the adds.
+    BuildMade,
+    /// A build folder is renamed between the adds.
+    BuildRenamed,
+    /// A build folder is removed between the adds.
+    BuildRemoved,
+    /// A build folder is filled with many files between the adds.
+    BuildFilled,
+    /// A left-out folder becomes tracked between the adds.
+    FolderBecameTracked,
+    /// A tracked folder is no longer tracked between the adds.
+    FolderNoLongerTracked,
+    /// A left-out folder is replaced by a symbolic link.
+    FolderReplacedByLink,
+    /// A hard link and a name holding a newline are made in left-out folders.
+    HardLinkAndNewline,
+    /// Several thousand small changes are made between the adds.
+    ManySmallChanges,
+    /// The earlier add's worktree and snapshot are gone before the second add.
+    EarlierGone,
+    /// The earlier list file is cut in half before the second add.
+    ListCutInHalf,
+    /// The earlier list names other leave-out rules.
+    ListNamesOtherRules,
+    /// The second add is killed after its search and before its list is written.
+    KillBeforeListWrite,
+    /// The second add is killed after writing its temporary list and before the rename.
+    KillDuringListWrite,
+}
+
+impl AddCase {
+    fn label(&self) -> &'static str {
+        return match self {
+            AddCase::NothingChanged => "nothing-changed",
+            AddCase::BuildMade => "build-made",
+            AddCase::BuildRenamed => "build-renamed",
+            AddCase::BuildRemoved => "build-removed",
+            AddCase::BuildFilled => "build-filled",
+            AddCase::FolderBecameTracked => "folder-became-tracked",
+            AddCase::FolderNoLongerTracked => "folder-no-longer-tracked",
+            AddCase::FolderReplacedByLink => "folder-replaced-by-link",
+            AddCase::HardLinkAndNewline => "hard-link-and-newline",
+            AddCase::ManySmallChanges => "many-small-changes",
+            AddCase::EarlierGone => "earlier-gone",
+            AddCase::ListCutInHalf => "list-cut-in-half",
+            AddCase::ListNamesOtherRules => "list-names-other-rules",
+            AddCase::KillBeforeListWrite => "kill-before-list-write",
+            AddCase::KillDuringListWrite => "kill-during-list-write",
+        };
+    }
+
+    /// The route the second add must take,
+    /// or nothing when either is right.
+    fn expected_way(&self) -> Option<&'static str> {
+        return match self {
+            AddCase::NothingChanged => Some("list"),
+            AddCase::BuildMade
+            | AddCase::BuildRenamed
+            | AddCase::BuildRemoved
+            | AddCase::BuildFilled
+            | AddCase::FolderReplacedByLink
+            | AddCase::HardLinkAndNewline
+            | AddCase::ManySmallChanges
+            | AddCase::KillBeforeListWrite
+            | AddCase::KillDuringListWrite => None,
+            AddCase::FolderBecameTracked
+            | AddCase::FolderNoLongerTracked
+            | AddCase::EarlierGone
+            | AddCase::ListCutInHalf
+            | AddCase::ListNamesOtherRules => Some("walk"),
+        };
+    }
+}
+
+/// The one kept list a slot wrote in the record home.
+fn list_of_slot(
+    fixture: &Fixture,
+    slot: &str,
+) -> KeptList {
+    let prefix: String = format!("{slot}.leave-out-list.");
+    let home: PathBuf = fixture.home();
+    for item in std::fs::read_dir(home.as_path()).expect("the record home lists") {
+        let entry: std::fs::DirEntry = item.expect("an entry");
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with(prefix.as_str()) {
+            return read_kept_list(entry.path().as_path()).expect("the kept list reads");
+        }
+    }
+    panic!("no kept list stands for {slot} in {}", home.display());
+}
+
+/// The kept list files in the record home.
+fn list_files_of(
+    fixture: &Fixture,
+    slot: &str,
+) -> Vec<PathBuf> {
+    let prefix: String = format!("{slot}.leave-out-list.");
+    let home: PathBuf = fixture.home();
+    let Ok(listing) = std::fs::read_dir(home.as_path()) else {
+        return Vec::new();
+    };
+    return listing
+        .flatten()
+        .map(|entry| return entry.path())
+        .filter(|path| {
+            return path
+                .file_name()
+                .is_some_and(|name| return name.to_string_lossy().starts_with(prefix.as_str()));
+        })
+        .collect();
+}
+
+/// Make one relative folder tree under the source.
+fn make_in_source(
+    fixture: &Fixture,
+    relative: &str,
+) -> PathBuf {
+    let path: PathBuf = fixture.root.join(relative);
+    std::fs::create_dir_all(path.as_path()).expect("the fixture folder");
+    return path;
+}
+
+/// Remove every folder this control made in the source.
+fn remove_cases_in_source(fixture: &Fixture) {
+    for item in std::fs::read_dir(fixture.root.as_path()).expect("the source lists") {
+        let entry: std::fs::DirEntry = item.expect("an entry");
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with("lo-case-") || name == "lo-bulk" {
+            let _removed: std::io::Result<()> = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+/// Mount one snapshot read-only for the full walk,
+/// and unmount it when dropped.
+struct SnapshotMount {
+    /// Where the snapshot stands.
+    mount: PathBuf,
+}
+
+impl Drop for SnapshotMount {
+    fn drop(&mut self) {
+        let mut unmount: Command = Command::new("/usr/bin/umount");
+        unmount.arg(self.mount.as_path());
+        let _unmounted: Output = unmount.output().expect("umount runs");
+    }
+}
+
+/// Mount the snapshot at the control's mount folder and answer the guard that unmounts it.
+fn mount_snapshot(snapshot: &str) -> SnapshotMount {
+    let mount: PathBuf = PathBuf::from(SECOND_SNAPSHOT_MOUNT);
+    let _gone: std::io::Result<()> = std::fs::remove_dir_all(mount.as_path());
+    std::fs::create_dir_all(mount.as_path()).expect("the snapshot mount folder");
+    let mut command: Command = Command::new("/usr/bin/mount");
+    command
+        .args(["-t", "zfs", "-o", "ro,nosuid,nodev"])
+        .arg(snapshot)
+        .arg(mount.as_path());
+    let mounted: Output = command.output().expect("mount runs");
+    assert!(
+        mounted.status.success(),
+        "the snapshot {snapshot} cannot be mounted: {}",
+        String::from_utf8_lossy(mounted.stderr.as_slice())
+    );
+    return SnapshotMount {
+        mount,
+    };
+}
+
+/// Remove the earlier add's clone,
+/// worktree and origin snapshot but keep its list file.
+fn forget_the_earlier_add(
+    fixture: &Fixture,
+    slot: &str,
+) {
+    let path: PathBuf = fixture.slot(slot);
+    if fixture.mounted_at(path.as_path()) {
+        let mut unmount: Command = Command::new("/usr/bin/umount");
+        unmount.arg(path.as_path());
+        let _unmounted: Output = unmount.output().expect("umount runs");
+    }
+    let clone: String = fixture.clone(slot);
+    let _destroyed: Output = fixture.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+    let binding = fixture.binding(slot).expect("the earlier binding");
+    let _snapshot_gone: Output = fixture.zfs(&["destroy", binding.origin_snapshot.as_str()]);
+    let mut remove: Command = Command::new("/usr/bin/git");
+    remove
+        .current_dir(fixture.root.as_path())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture.home_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .args([
+            "worktree",
+            "remove",
+            "--force",
+            "--force",
+            path.to_str().expect("a text path"),
+        ]);
+    let _removed: Output = remove.output().expect("git worktree remove runs");
+}
+
+/// Reset the source to the commit the fixture started from and drop our folders.
+fn reset_source(
+    fixture: &Fixture,
+    base: &str,
+) {
+    remove_cases_in_source(fixture);
+    let mut reset: Command = Command::new("/usr/bin/git");
+    reset
+        .current_dir(fixture.root.as_path())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture.home_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .args(["reset", "--hard", base]);
+    let output: Output = reset.output().expect("git reset runs");
+    assert!(
+        output.status.success(),
+        "the source cannot be reset: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+}
+
+/// Run one case:
+/// two real adds,
+/// a full walk of the second add's snapshot,
+/// and the comparison.
+fn run_add_pair_case(
+    fixture: &Fixture,
+    base: &str,
+    case: AddCase,
+) {
+    let label: &str = case.label();
+    fixture.clear_the_slot(FIRST_SLOT);
+    fixture.clear_the_slot(SECOND_SLOT);
+    reset_source(fixture, base);
+    match case {
+        AddCase::FolderBecameTracked => {
+            make_in_source(fixture, "lo-case-tracked/.gradle");
+            std::fs::write(
+                fixture.root.join("lo-case-tracked/.gradle/keep.txt"),
+                b"tracked\n",
+            )
+            .expect("the tracked file");
+            fixture.git(&["add", "--", "lo-case-tracked/.gradle/keep.txt"]);
+            fixture.git(&[
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "--quiet",
+                "-m",
+                "track it",
+            ]);
+        }
+        AddCase::FolderNoLongerTracked => {
+            make_in_source(fixture, "lo-case-untracked/.cache");
+            std::fs::write(
+                fixture.root.join("lo-case-untracked/.cache/keep.txt"),
+                b"kept\n",
+            )
+            .expect("the tracked file");
+            fixture.git(&["add", "--", "lo-case-untracked/.cache/keep.txt"]);
+            fixture.git(&[
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "--quiet",
+                "-m",
+                "track the cache",
+            ]);
+        }
+        AddCase::BuildRenamed | AddCase::BuildRemoved | AddCase::BuildFilled => {
+            make_in_source(fixture, "lo-case-build/.gradle");
+            std::fs::write(fixture.root.join("lo-case-build/.gradle/one.txt"), b"one\n")
+                .expect("the folder's file");
+        }
+        AddCase::FolderReplacedByLink => {
+            make_in_source(fixture, "lo-case-link/.gradle");
+            std::fs::write(fixture.root.join("lo-case-link/.gradle/one.txt"), b"one\n")
+                .expect("the folder's file");
+            make_in_source(fixture, "lo-case-link/target");
+        }
+        AddCase::EarlierGone
+        | AddCase::ListCutInHalf
+        | AddCase::ListNamesOtherRules
+        | AddCase::KillBeforeListWrite
+        | AddCase::KillDuringListWrite => {
+            make_in_source(fixture, "lo-case-base/.gradle");
+            std::fs::write(fixture.root.join("lo-case-base/.gradle/one.txt"), b"one\n")
+                .expect("the folder's file");
+        }
+        _ => {}
+    }
+    let first: Output = fixture.run_add(FIRST_SLOT);
+    assert!(
+        first.status.success(),
+        "case {label}: the first add failed: {}",
+        String::from_utf8_lossy(first.stderr.as_slice())
+    );
+    let first_record = fixture
+        .binding(FIRST_SLOT)
+        .expect("the first add's binding");
+    let first_snapshot: String = first_record.origin_snapshot.clone();
+    match case {
+        AddCase::BuildMade => {
+            make_in_source(fixture, "lo-case-made/.gradle");
+            std::fs::write(
+                fixture.root.join("lo-case-made/.gradle/file.txt"),
+                b"made\n",
+            )
+            .expect("the made folder's file");
+        }
+        AddCase::BuildRenamed => {
+            std::fs::rename(
+                fixture.root.join("lo-case-build/.gradle"),
+                fixture.root.join("lo-case-build/moved"),
+            )
+            .expect("the build folder moves");
+        }
+        AddCase::BuildRemoved => {
+            std::fs::remove_dir_all(fixture.root.join("lo-case-build/.gradle"))
+                .expect("the build folder goes");
+        }
+        AddCase::BuildFilled => {
+            let folder: PathBuf = fixture.root.join("lo-case-build/.gradle/many");
+            std::fs::create_dir_all(folder.as_path()).expect("the filled folder");
+            for index in 0..2_000 {
+                std::fs::write(
+                    folder.join(format!("file-{index}.txt")),
+                    format!("filled {index}\n"),
+                )
+                .expect("a filled file");
+            }
+        }
+        AddCase::FolderNoLongerTracked => {
+            fixture.git(&[
+                "rm",
+                "--cached",
+                "--quiet",
+                "--",
+                "lo-case-untracked/.cache/keep.txt",
+            ]);
+        }
+        AddCase::FolderReplacedByLink => {
+            std::fs::remove_dir_all(fixture.root.join("lo-case-link/.gradle"))
+                .expect("the folder goes");
+            std::os::unix::fs::symlink(
+                fixture.root.join("lo-case-link/target"),
+                fixture.root.join("lo-case-link/.gradle"),
+            )
+            .expect("the link stands");
+        }
+        AddCase::HardLinkAndNewline => {
+            make_in_source(fixture, "lo-case-weird/we\nird/.gradle");
+            let linked: PathBuf = fixture.root.join("lo-case-weird/we\nird/.gradle/one.txt");
+            std::fs::write(linked.as_path(), b"one\n").expect("the file");
+            std::fs::hard_link(
+                linked.as_path(),
+                fixture.root.join("lo-case-weird/we\nird/.gradle/hard.txt"),
+            )
+            .expect("the hard link");
+        }
+        AddCase::ManySmallChanges => {
+            for index in 0..3_000 {
+                let folder: String = format!("lo-case-many/file-{}/.gradle", index % 40);
+                let path: PathBuf =
+                    make_in_source(fixture, folder.as_str()).join(format!("small-{index}.txt"));
+                std::fs::write(path.as_path(), format!("small {index}\n")).expect("a small file");
+            }
+        }
+        AddCase::EarlierGone => {
+            forget_the_earlier_add(fixture, FIRST_SLOT);
+        }
+        AddCase::ListCutInHalf => {
+            let files: Vec<PathBuf> = list_files_of(fixture, FIRST_SLOT);
+            assert_eq!(files.len(), 1, "the first add wrote one list");
+            let bytes: Vec<u8> = std::fs::read(files[0].as_path()).expect("the list bytes");
+            std::fs::write(files[0].as_path(), &bytes[..bytes.len() / 2]).expect("half a list");
+        }
+        AddCase::ListNamesOtherRules => {
+            let files: Vec<PathBuf> = list_files_of(fixture, FIRST_SLOT);
+            assert_eq!(files.len(), 1, "the first add wrote one list");
+            let mut list: KeptList = read_kept_list(files[0].as_path()).expect("the list reads");
+            list.rules_version = LEAVE_OUT_RULES_VERSION + 1;
+            write_kept_list_atomically(files[0].as_path(), &list).expect("the other-rules list");
+        }
+        AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite => {
+            forget_the_earlier_add(fixture, FIRST_SLOT);
+        }
+        _ => {}
+    }
+    if matches!(
+        case,
+        AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite
+    ) {
+        let step: &str = match case {
+            AddCase::KillBeforeListWrite => "leave-out-list",
+            AddCase::KillDuringListWrite => "leave-out-list-writing",
+            _ => "leave-out-list",
+        };
+        let mut command: Command = fixture.add_command(SECOND_SLOT, Some(step));
+        let child: Child = spawn_owned(&mut command).expect("the second add starts");
+        fixture.mount_when_the_clone_appears(SECOND_SLOT, &child);
+        let killed: Output = output_of_the_started_child(child);
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "case {label}: the stop switch killed the second add at {step}: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        if matches!(case, AddCase::KillDuringListWrite) {
+            let temp: Vec<PathBuf> = std::fs::read_dir(fixture.home().as_path())
+                .expect("the record home")
+                .flatten()
+                .map(|entry| return entry.path())
+                .filter(|path| {
+                    return path.file_name().is_some_and(|name| {
+                        return name
+                            .to_string_lossy()
+                            .starts_with(".cli-git-leave-out-list-");
+                    });
+                })
+                .collect();
+            assert_eq!(
+                temp.len(),
+                1,
+                "case {label}: the temporary list stands after the kill during writing"
+            );
+        }
+    }
+    let second: Output = fixture.run_add(SECOND_SLOT);
+    assert!(
+        second.status.success(),
+        "case {label}: the second add failed: {}",
+        String::from_utf8_lossy(second.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(second.stderr.as_slice())
+            .contains("made the worktree as a ZFS clone"),
+        "case {label}: the second add made the worktree as a clone"
+    );
+    let timing: String = fixture.timing_record_line(SECOND_SLOT);
+    let record: serde_json::Value = serde_json::from_str(timing.as_str()).expect("a timing record");
+    let way: String = record["notes"]["leaveOutWay"]
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    if let Some(expected) = case.expected_way() {
+        assert_eq!(
+            way.as_str(),
+            expected,
+            "case {label}: the second add took {way} where {expected} was expected: {timing}"
+        );
+    }
+    let second_record = fixture
+        .binding(SECOND_SLOT)
+        .expect("the second add's binding");
+    let second_snapshot: String = second_record.origin_snapshot.clone();
+    let _ = first_snapshot;
+    let mounted: SnapshotMount = mount_snapshot(second_snapshot.as_str());
+    let tracked: HashSet<Vec<u8>> = tracked_dirs_of(fixture);
+    let (full_left_out, _folders): (Vec<(Vec<u8>, bool)>, u64) =
+        whole_walk(mounted.mount.as_path(), &tracked);
+    let list: KeptList = list_of_slot(fixture, SECOND_SLOT);
+    let listed: Vec<(Vec<u8>, bool)> = list
+        .entries
+        .iter()
+        .map(|entry| return (entry.relative.clone(), entry.checkout))
+        .collect();
+    assert_eq!(
+        listed, full_left_out,
+        "case {label}: the second add's list and the full walk disagree"
+    );
+    println!(
+        "LEAVE_OUT_POOL_ADD case={label} way={way} entries={} folders_walked={}",
+        listed.len(),
+        list.folders_walked,
+    );
+    drop(mounted);
+    fixture.clear_the_slot(FIRST_SLOT);
+    fixture.clear_the_slot(SECOND_SLOT);
+    reset_source(fixture, base);
+}
+
+/// A shorthand for one add twice across every named change.
+#[test]
+fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let base: String = fixture.git(&["rev-parse", "HEAD"]).trim().to_string();
+    for index in 0..WALK_FILL_FOLDERS {
+        let folder: String = format!("lo-bulk/f{}/d{}", index / 100, index % 100);
+        std::fs::create_dir_all(fixture.root.join(folder.as_str())).expect("a walk folder");
+    }
+    for case in [
+        AddCase::NothingChanged,
+        AddCase::BuildMade,
+        AddCase::BuildRenamed,
+        AddCase::BuildRemoved,
+        AddCase::BuildFilled,
+        AddCase::FolderBecameTracked,
+        AddCase::FolderNoLongerTracked,
+        AddCase::FolderReplacedByLink,
+        AddCase::HardLinkAndNewline,
+        AddCase::ManySmallChanges,
+        AddCase::EarlierGone,
+        AddCase::ListCutInHalf,
+        AddCase::ListNamesOtherRules,
+        AddCase::KillBeforeListWrite,
+        AddCase::KillDuringListWrite,
+    ] {
+        run_add_pair_case(&fixture, base.as_str(), case);
+    }
+    remove_cases_in_source(&fixture);
+}
+
+//endregion A real add twice, comparing the second add's list with a full walk

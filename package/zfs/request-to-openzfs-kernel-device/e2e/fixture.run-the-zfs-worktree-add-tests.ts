@@ -151,6 +151,7 @@ export const asRoot = [
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
   'leave_out_pool::the_pool_difference_agrees_with_the_full_walk_for_each_change',
+  'leave_out_pool::a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change',
 ] as const;
 
 /**

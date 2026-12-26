@@ -449,6 +449,22 @@ pub fn write_kept_list_atomically(
     path: &Path,
     list: &KeptList,
 ) -> Result<(), String> {
+    return write_kept_list_atomically_with(path, list, &mut || {});
+}
+
+/// Write a list to `path` through a temporary file and one rename,
+/// calling `after_write` after the temporary file is written and before the rename,
+/// or write nothing.
+///
+/// # Errors
+/// The list does not fit,
+/// the temporary file cannot be written,
+/// or the rename fails.
+pub(crate) fn write_kept_list_atomically_with(
+    path: &Path,
+    list: &KeptList,
+    after_write: &mut dyn FnMut(),
+) -> Result<(), String> {
     let bytes: Vec<u8> = encode_kept_list(list)?;
     let parent: &Path = match path.parent() {
         Some(folder) => folder,
@@ -476,6 +492,7 @@ pub fn write_kept_list_atomically(
         let _ignored: std::io::Result<()> = std::fs::remove_file(temporary.as_path());
         return Err(format!("the kept list cannot be written ({error})"));
     }
+    after_write();
     if let Err(error) = std::fs::rename(temporary.as_path(), path) {
         let _ignored: std::io::Result<()> = std::fs::remove_file(temporary.as_path());
         return Err(format!(
