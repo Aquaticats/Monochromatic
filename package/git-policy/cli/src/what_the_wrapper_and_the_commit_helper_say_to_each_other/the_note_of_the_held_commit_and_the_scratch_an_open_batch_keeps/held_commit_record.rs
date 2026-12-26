@@ -16,7 +16,7 @@
 //!  hold until lock goes" (2026-11-09):
 //!  the commit is written and kept on a side ref,
 //!  the command exits `0`,
-//!  and the next command that finds the lock gone moves the branch.
+//!  and the worktree's service or a command moves the branch once the lock is gone.
 //!  This record is what makes that durable:
 //!  it is published whole,
 //!  either complete or absent,

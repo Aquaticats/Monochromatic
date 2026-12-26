@@ -333,8 +333,8 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
         "the lock it waits for is named: {said}"
     );
     assert!(
-        said.contains("moves the branch"),
-        "what the next command does is said: {said}"
+        said.contains("lands by itself as soon as the lock is gone"),
+        "what becomes of the commit is said: {said}"
     );
     assert!(
         said.contains("rm -- "),

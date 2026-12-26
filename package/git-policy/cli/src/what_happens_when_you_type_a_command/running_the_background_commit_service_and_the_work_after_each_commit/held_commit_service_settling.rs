@@ -245,7 +245,10 @@ impl HeldService {
             present.insert(key.clone());
             let cheap: WaitingState = waiting_state_now(context, held);
             let seen: Option<WaitingSeen> = self.waiting_seen.get(&key).cloned();
-            let same_cheap: bool = seen.as_ref().is_some_and(|seen| return seen.state == cheap);
+            let same_locks: bool = seen.as_ref().is_some_and(|seen| {
+                return seen.state.files == cheap.files
+                    && seen.state.pid_holder == cheap.pid_holder;
+            });
             if self.skip.contains(&held.seq) {
                 let fingerprint: Fingerprint = fingerprint_of(context, held);
                 self.last.insert(key.clone(), fingerprint);
@@ -265,7 +268,7 @@ impl HeldService {
             if !was_waiting && same {
                 continue;
             }
-            if same_cheap {
+            if same_locks {
                 if !pause {
                     continue;
                 }
@@ -273,9 +276,10 @@ impl HeldService {
                     seen.as_ref()
                         .and_then(|seen| return seen.live_holder.clone())
                 });
-                if let Some(holder) = holder
-                    && holder_alive(&holder)
-                {
+                let Some(holder) = holder else {
+                    continue;
+                };
+                if holder_alive(&holder) {
                     continue;
                 }
             }
@@ -435,6 +439,11 @@ mod support_tests;
 #[cfg(test)]
 #[path = "held_commit_service_pause_tests.rs"]
 mod pause_tests;
+
+/// Controls for a look while a reference lock stands stay out of the release executable.
+#[cfg(test)]
+#[path = "held_commit_service_reference_lock_look_tests.rs"]
+mod reference_lock_look_tests;
 
 /// Controls for a long wait stay out of the release executable.
 #[cfg(test)]

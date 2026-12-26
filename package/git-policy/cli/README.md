@@ -8562,7 +8562,8 @@ The next pass prunes nothing, so the objects only kept references reach stay at 
 On this repository on 2026-11-12 the five kept references it held cost 7,573 bytes of objects on disk,
 and the reading is in `doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md`.
 
-The first command that finds the lock gone moves the branch,
+The worktree's service moves the branch when the lock goes,
+and a command in that worktree settles it otherwise,
 by one compare-and-swap from the value the batch was prepared on.
 The batch's index entries are installed under Git's index lock,
 taken before the move,

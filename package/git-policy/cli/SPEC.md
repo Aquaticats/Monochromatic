@@ -20526,12 +20526,19 @@ so no second way to land exists
 Several held commits stay in batch order.
 The service watches the locks that can refuse the write and the branch with inotify
 (`held_commit_lock_watch.rs`);
-where no watch can be set it looks again after a growing pause from `HELD_LOCK_POLL_FIRST` to `HELD_LOCK_POLL_LARGEST`.
+where no watch can be set it looks again after a growing pause from `HELD_LOCK_POLL_FIRST` to `HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH`,
+while a working watch lets the pause grow to `HELD_LOCK_POLL_LARGEST_WITH_WATCH` because the watch sees every removal at once and only a holder's death needs the pause.
 It makes no watch and looks at no lock while no held record stands.
+A look reads the branch,
+the lock files and their PID files first;
+while a lock stands with the same holder it takes no lock,
+writes nothing and starts nothing.
+A holder known by its process number is waited for through that process rather than asked again on every pause.
 A conflict or a state the settlement cannot move stays held,
 is said once in the journal,
 and is tried again only when the branch or a lock changed.
-A service that has a held record counts itself busy and does not end at its idle exit;
+A service that has a record waiting for a lock counts itself busy and does not end at its idle exit;
+a record that conflicts or cannot be moved does not keep it busy;
 its successor picks the record up at its start if the service is stopped or retired.
 Two services,
 a command settling at the same moment,

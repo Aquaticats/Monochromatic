@@ -47,10 +47,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::pid_file_beside;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::branch_value_now;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{
-    ProcessStart,
-    resolve_process_start,
-};
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -157,10 +153,9 @@ pub(crate) struct FileIdentity {
 pub(crate) struct HolderIdentity {
     /// The process number.
     pub(crate) pid: i64,
-    /// The bit pattern of the start time in milliseconds.
-    pub(crate) started_bits: u64,
-    /// The clock resolution of that start time.
-    pub(crate) resolution_ms: i64,
+    /// The kernel's start ticks for that process,
+    /// stable from one read to the next.
+    pub(crate) start_ticks: i64,
 }
 
 /// What a look at a waiting held commit sees without running a settlement.
@@ -187,34 +182,35 @@ fn file_identity(path: &Path) -> Option<FileIdentity> {
     });
 }
 
-fn holder_of_start(
-    pid: i64,
-    start: &ProcessStart,
-) -> Option<HolderIdentity> {
-    return match start {
-        ProcessStart::Running {
-            started_at_ms,
-            resolution_ms,
-        } => Some(HolderIdentity {
-            pid,
-            started_bits: started_at_ms.to_bits(),
-            resolution_ms: *resolution_ms,
-        }),
-        ProcessStart::Missing | ProcessStart::Unknown(_) => None,
-    };
+fn start_ticks_of(pid: i64) -> Option<i64> {
+    #[cfg(target_os = "linux")]
+    {
+        let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        let (state, ticks) = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::parse_linux_stat(stat.as_str())?;
+        if state == "Z" {
+            return None;
+        }
+        return Some(ticks);
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        return match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::resolve_process_start(pid) {
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Running { started_at_ms, .. } => Some(started_at_ms.round() as i64),
+            _ => None,
+        };
+    }
+}
+
+fn holder_of_pid(pid: i64) -> Option<HolderIdentity> {
+    return Some(HolderIdentity {
+        pid,
+        start_ticks: start_ticks_of(pid)?,
+    });
 }
 
 /// Whether `holder` still names the same running process.
 pub(crate) fn holder_alive(holder: &HolderIdentity) -> bool {
-    return match resolve_process_start(holder.pid) {
-        ProcessStart::Running {
-            started_at_ms,
-            resolution_ms,
-        } => {
-            started_at_ms.to_bits() == holder.started_bits && resolution_ms == holder.resolution_ms
-        }
-        ProcessStart::Missing | ProcessStart::Unknown(_) => false,
-    };
+    return start_ticks_of(holder.pid) == Some(holder.start_ticks);
 }
 
 /// The lock and pid-file paths of `held` that a waiting look compares.
@@ -263,7 +259,7 @@ pub(crate) fn pid_holder_of(held: &Held) -> Option<HolderIdentity> {
             read_pid_file_evidence(pid_path.as_path(), host_pid_process)
             && process.names_git()
         {
-            return holder_of_start(pid, &process.start);
+            return holder_of_pid(pid);
         }
     }
     return None;
@@ -276,7 +272,7 @@ pub(crate) fn live_git_holder(held: &Held) -> Option<HolderIdentity> {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(index_lock.as_path()).ok()?;
     let ctime_ms: i64 = metadata.ctime() * 1000 + metadata.ctime_nsec() / 1_000_000;
     let pid: i64 = live_git_writer_in_repository(held.index.as_path(), ctime_ms)?;
-    return holder_of_start(pid, &resolve_process_start(pid));
+    return holder_of_pid(pid);
 }
 
 /// The cheap state of a waiting held commit:
