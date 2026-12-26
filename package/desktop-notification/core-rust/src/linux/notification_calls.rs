@@ -112,9 +112,14 @@ pub fn capabilities(connection: &Connection) -> zbus::Result<Vec<String>> {
 /// or nothing when either cannot be had:
 /// the text then stands alone.
 pub(super) fn subscribe(connection: &Connection) -> Option<(zbus::MessageStream, String)> {
-    let asked = subscriber_stream(connection, Backend::Notification)
-        // `.and_then` goes on only after a success, as `.then` does on a promise.
-        .and_then(|stream| return Ok((stream, owner_of(connection, NOTIFICATIONS_NAME)?)));
+    // `match` runs the owner lookup only after the subscription succeeded, as `.and_then` would.
+    let asked = match subscriber_stream(connection, Backend::Notification) {
+        Ok(stream) => match owner_of(connection, NOTIFICATIONS_NAME) {
+            Ok(owner) => Ok((stream, owner)),
+            Err(error) => Err(error),
+        },
+        Err(error) => Err(error),
+    };
     match asked {
         Ok(pair) => return Some(pair),
         Err(error) => {
@@ -160,10 +165,14 @@ pub(super) fn heard(
                 body_clicks::clicked();
                 return stays;
             }
-            let Some(call) = on_press.filter(|_| return keys.contains(&key)) else {
+            let Some(call) = on_press else {
                 tracing::debug!(id, "action ignored: not a button of our notification");
                 return true;
             };
+            if !keys.contains(&key) {
+                tracing::debug!(id, "action ignored: not a button of our notification");
+                return true;
+            }
             tracing::info!(id, "a notification's button was pressed");
             call(&key);
             stays

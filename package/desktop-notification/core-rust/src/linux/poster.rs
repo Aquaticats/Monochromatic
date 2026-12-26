@@ -425,14 +425,12 @@ impl Poster {
             let call = shown.on_press.as_ref().map(Arc::clone);
             let number = Arc::clone(&shown.id);
             // Without a callback no button was offered, so none is one of ours.
-            let keys: Vec<String> = match call {
-                Some(_) => notice
-                    .buttons
-                    .iter()
-                    .map(|button| return button.key.clone())
-                    .collect(),
-                None => Vec::new(),
-            };
+            let mut keys: Vec<String> = Vec::new();
+            if call.is_some() {
+                for button in &notice.buttons {
+                    keys.push(button.key.clone());
+                }
+            }
             // `move |signal|` is a closure that takes what it uses with it.
             let started = spawn_listener_on_stream(stream, Backend::Notification, move |signal| {
                 return heard(

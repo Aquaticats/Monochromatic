@@ -364,12 +364,11 @@ impl ProgressNotification {
                 sender,
                 path,
             } => {
-                // `.is_some_and(...)` is "there is one, and it passes this test".
-                if !self
-                    .job
-                    .as_ref()
-                    .is_some_and(|job| return job.owns(sender, path))
-                {
+                let ours = match self.job.as_ref() {
+                    Some(job) => job.owns(sender, path),
+                    None => false,
+                };
+                if !ours {
                     tracing::debug!(sender = %sender, path = %path, "job signal ignored: not our job");
                     return None;
                 }
@@ -385,11 +384,11 @@ impl ProgressNotification {
                 key,
             } => {
                 // `*id` reads the number behind the reference.
-                if !self
-                    .notification
-                    .as_ref()
-                    .is_some_and(|open| return open.owns(sender, *id))
-                {
+                let ours = match self.notification.as_ref() {
+                    Some(open) => open.owns(sender, *id),
+                    None => false,
+                };
+                if !ours {
                     tracing::debug!(id, "action ignored: not our notification");
                     return None;
                 }
@@ -412,10 +411,10 @@ impl ProgressNotification {
                 id,
                 reason,
             } => {
-                let ours = self
-                    .notification
-                    .as_ref()
-                    .is_some_and(|open| return open.owns(sender, *id));
+                let ours = match self.notification.as_ref() {
+                    Some(open) => open.owns(sender, *id),
+                    None => false,
+                };
                 if !ours || (*reason != CLOSED_BY_USER && *reason != CLOSED_BY_EXPIRY) {
                     tracing::debug!(
                         id,

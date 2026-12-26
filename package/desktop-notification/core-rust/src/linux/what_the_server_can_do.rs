@@ -250,17 +250,26 @@ impl ServerAnswer {
                 Vec::new()
             }
         };
-        // What:     `.iter().any(...)` is TypeScript's `.some(...)`;
-        //           `|name| return name == "actions"` is an arrow function.
-        // Why:      Keep the two names that change what is sent.
+        // What:     A loop keeps the two names that change what is sent.
+        // Why:      A plain membership test needs no closure.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const found = { actions: names.includes('actions'), bodyMarkup: names.includes('body-markup') };
         // ```
+        let mut actions = false;
+        let mut body_markup = false;
+        for name in &names {
+            if name == "actions" {
+                actions = true;
+            }
+            if name == "body-markup" {
+                body_markup = true;
+            }
+        }
         let found = Abilities {
-            actions: names.iter().any(|name| return name == "actions"),
-            body_markup: names.iter().any(|name| return name == "body-markup"),
+            actions,
+            body_markup,
         };
         // Keep the answer for the next call.
         self.known = Some(found);
@@ -442,9 +451,8 @@ pub(crate) fn job_server_reads_markup(
     owner: &str,
 ) -> bool {
     // What:     `Proxy::new(..)` makes the stand-in for one object of the program named `owner`, and `step`
-    //           waits for that. `.and_then(..)` runs the arrow function only when it worked, and
-    //           `|proxy| return ..` is that function. `&proxy` lends the proxy to the question, and
-    //           `Instant::now() + DBUS_STEP_BOUND` is the moment the question ends.
+    //           waits for that. `match` runs `says_it_is_plasma` only on `Ok`, lends the proxy with `&proxy`,
+    //           and gives the deadline as `Instant::now() + DBUS_STEP_BOUND`.
     // Why:      The question goes to the program that holds the job server's name and to no other.
     //
     // In TS you'd write (pseudocode):
@@ -452,13 +460,15 @@ pub(crate) fn job_server_reads_markup(
     // const asked = makeProxy(connection, owner, NOTIFICATIONS_PATH, NOTIFICATIONS_INTERFACE)
     //     .then((proxy) => saysItIsPlasma(proxy, Date.now() + DBUS_STEP_BOUND));
     // ```
-    let asked: zbus::Result<bool> = step(Proxy::new(
+    let asked: zbus::Result<bool> = match step(Proxy::new(
         connection,
         owner,
         NOTIFICATIONS_PATH,
         NOTIFICATIONS_INTERFACE,
-    ))
-    .and_then(|proxy| return says_it_is_plasma(&proxy, Instant::now() + DBUS_STEP_BOUND));
+    )) {
+        Ok(proxy) => says_it_is_plasma(&proxy, Instant::now() + DBUS_STEP_BOUND),
+        Err(error) => Err(error),
+    };
     // What:     `match` picks one branch for success (`Ok`) and one for failure (`Err`).
     // Why:      A failure is logged and counts as "no".
     //
