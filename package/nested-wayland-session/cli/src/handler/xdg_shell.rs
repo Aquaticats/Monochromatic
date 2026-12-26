@@ -444,7 +444,7 @@ pub fn handle_commit(
             && !window.bbox().is_empty()
             && with_states(surface, crate::focus::claim_first_mapped_focus_of)
         {
-            crate::focus::schedule_mapped_focus(state, surface.clone());
+            crate::first_focus_when_accessible::schedule_mapped_focus(state, surface.clone());
         }
     }
 

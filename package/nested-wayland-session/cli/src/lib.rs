@@ -334,6 +334,9 @@ pub mod control_socket;
 /// Keyboard focus order across several toplevels.
 pub mod focus;
 
+/// The first keyboard focus of a new window in a session with a screen reader.
+pub mod first_focus_when_accessible;
+
 /// Key chords through the nested seat.
 pub mod input_key;
 

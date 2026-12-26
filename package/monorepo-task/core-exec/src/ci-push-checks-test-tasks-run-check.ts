@@ -1,6 +1,6 @@
 /**
- The check that every test task is run by a job or stands on the list of tasks no job runs, and that the list names no
- task a job runs and no task that is gone.
+ The check that every test task, lint task and inspection is run by a job or stands on the list of tasks no job runs, and
+ that the list names no task a job runs and no task that is gone.
 
  It judges a tree that holds the list, which is this repository; another tree, such as a test's planted one, has no list
  and is not judged.
@@ -12,7 +12,10 @@
 
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
-import { testTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
+import {
+  lintAndInspectTaskNamesOf,
+  testTaskNamesOf,
+} from './ci-push-checks-test-tasks.ts';
 import { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
 import {
   isListedTestTask,
@@ -60,7 +63,7 @@ const CARGO_MANIFEST_NAME = 'Cargo.toml';
 export type TestTaskFinding = {
   /**
    That no job runs the task and no entry names it, that an entry names a task a job runs, or that a member or program
-   entry names no test task any more.
+   entry names no task any more.
    */
   readonly problem: 'no-job-runs-it' | 'listed-and-run' | 'listed-and-gone';
   /**
@@ -78,7 +81,7 @@ export type TestTaskFinding = {
  */
 export type TestTaskCheckResult = {
   /**
-   How many test tasks there are.
+   How many tasks of the check there are.
    */
   readonly tasks: number;
   /**
@@ -229,16 +232,22 @@ export async function checkTestTasks({
     ];
   },),);
   /**
-   Every test task of the tree.
+   Every task of the tree the check accounts for: test tasks, lint tasks and inspections.
    */
   const tasks = [...buildTexts,].flatMap(function testTasksOfFile([folder, text,]: readonly [
     string,
     string,
   ],): readonly string[] {
-    return testTaskNamesOf({ targets: targetsIn(text,), },)
-      .map(function addressOfName(name: string,): string {
-        return `//${folder}:${name}`;
-      },);
+    /**
+     The file's targets.
+     */
+    const targets = targetsIn(text,);
+    return [
+      ...testTaskNamesOf({ targets, },),
+      ...lintAndInspectTaskNamesOf({ targets, },),
+    ].map(function addressOfName(name: string,): string {
+      return `//${folder}:${name}`;
+    },);
   },)
     .toSorted(function byAddress(
       left: string,
@@ -284,7 +293,7 @@ export async function checkTestTasks({
     return group.tasks
       .flatMap(function findingsOfMember(member: string,): readonly TestTaskFinding[] {
         /**
-         The test tasks the member names.
+         The tasks the member names.
          */
         const named = tasks.filter(function isNamed(address: string,): boolean {
           return isNamedBy({
@@ -385,12 +394,12 @@ export async function checkTestTasks({
  */
 export function testTaskMessageOf(finding: TestTaskFinding,): string {
   if (finding.problem === 'no-job-runs-it') {
-    return `${finding.task}: no job of any workflow runs this test task. Make a job run it, or name it in ${TEST_TASK_LIST_PATH} with what keeps it out.`;
+    return `${finding.task}: no job of any workflow runs this task. Make a job run it, or name it in ${TEST_TASK_LIST_PATH} with what keeps it out.`;
   }
   if (finding.problem === 'listed-and-run') {
     return `${finding.task}: a job runs this task, and ${TEST_TASK_LIST_PATH} says none does (${finding.entry}). Take it out of that entry.`;
   }
-  return `${finding.task}: an entry of ${TEST_TASK_LIST_PATH} names no test task, or its program is gone (${finding.entry}). Take the entry out or name what stands there now.`;
+  return `${finding.task}: an entry of ${TEST_TASK_LIST_PATH} names no task, or its program is gone (${finding.entry}). Take the entry out or name what stands there now.`;
 }
 
 /**
@@ -417,14 +426,14 @@ export async function reportTestTasks({ tree, }: { readonly tree: CheckoutTree; 
   if (result.findings
     .length
     === 0) {
-    console.log(`test tasks: of ${String(result.tasks,)} test tasks a job runs ${String(result.run,)}, and the rest are listed with what keeps them out`,);
+    console.log(`test tasks: of ${String(result.tasks,)} tasks a job runs ${String(result.run,)}, and the rest are listed with what keeps them out`,);
     return false;
   }
   console.error(result.findings
     .map(testTaskMessageOf,)
     .join('\n\n',),);
   console.error(`\ntest tasks: ${String(result.findings
-    .length,)} finding(s) over ${String(result.tasks,)} test tasks`,);
+    .length,)} finding(s) over ${String(result.tasks,)} tasks`,);
   return true;
 }
 
