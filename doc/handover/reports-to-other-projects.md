@@ -48,13 +48,13 @@ and is deleted when the owner says no.
   pnpm's automatic reviewers read the fix first,
   and a maintainer only after they approve and its checks are green.
   The branch of the fix is `fix/no-save-refusal-names-young-packages` in `Aquaticat/pnpm`.
-- To ask the owner,
-  the text of each is final:
-  xot ([546](https://github.com/Aquaticats/Monochromatic/issues/546)),
-  [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md) and
-  [the declaration plugin of Rolldown](../troubleshooting/rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md).
+  And
+  [xot](https://github.com/faassen/xot/issues/47),
+  [toml-eslint-parser](https://github.com/ota-meshi/toml-eslint-parser/issues/306) and
+  [the declaration plugin of Rolldown](https://github.com/sxzz/rolldown-plugin-dts/issues/428).
 - Open Code Review ([1132](https://github.com/Aquaticats/Monochromatic/issues/1132)):
-  ready;
+  ready,
+  and its reproduction is public;
   the owner posts it.
 - A question in the question tool holds at most about 2,000 characters,
   the text of the report included;
