@@ -487,7 +487,6 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
       finally {
         if (isAlone) aloneRunning = false;
         activeCount -= 1;
-        wakeTurnWaiters();
         running.delete(folder,);
         print(`::group::${groupTitleOf({
           folder,
@@ -496,6 +495,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
         },)}`,);
         for (const line of linesOfOutput({ text: buffered.join('',), },)) print(line,);
         print('::endgroup::',);
+        wakeTurnWaiters();
       }
       /**
        How long it took, while the crates beside it ran too.
