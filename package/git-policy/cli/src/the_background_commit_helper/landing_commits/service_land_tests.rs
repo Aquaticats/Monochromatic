@@ -4482,7 +4482,11 @@ fn plant_lock(path: &std::path::Path) {
 /// and the branch lock.
 fn base_world(name: &str) -> (World, PathBuf) {
     let world: World = world(name);
-    std::fs::write(world.repo.join("f.txt"), b"base one\nbase two\n").expect("f");
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\nsame middle\nbase two\n",
+    )
+    .expect("f");
     std::fs::write(world.repo.join("g.txt"), b"base g\n").expect("g");
     git(world.repo.as_path(), &["add", "--", "f.txt", "g.txt"]);
     git(
@@ -4548,7 +4552,12 @@ fn settle_all(world: &World) {
 fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
     let (world, lock) = base_world("service-land-amend-same-file");
     plant_lock(lock.as_path());
-    let first: CommitRequest = request(&world, "first", "f.txt", "base one\nheld two\n");
+    let first: CommitRequest = request(
+        &world,
+        "first",
+        "f.txt",
+        "base one\nsame middle\nheld two\n",
+    );
     let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
     assert!(
         matches!(held.as_slice(), [Outcome::Held { .. }]),
@@ -4559,7 +4568,7 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
         &world,
         "amend",
         "message of amended",
-        &[("f.txt", "amend one\nheld two\n")],
+        &[("f.txt", "amend one\nsame middle\nheld two\n")],
     );
     plant_lock(lock.as_path());
     let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
@@ -4586,12 +4595,12 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD^:f.txt"]),
-        "base one\nheld two",
+        "base one\nsame middle\nheld two",
         "the held commit keeps its own content"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
-        "amend one\nheld two",
+        "amend one\nsame middle\nheld two",
         "the amend's change is there once"
     );
     remove(world.root.as_path());
