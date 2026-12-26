@@ -3299,7 +3299,9 @@ the player closes its files there,
 ends the FFmpeg that decodes a track there,
 reads no further folder of that drive,
 and answers once nothing is open;
-a folder being read counts as open.
+a folder being read counts as open,
+and so does a look at a file's metadata,
+which is waited for and refused while the drive is leaving.
 A called-off eject goes on where it stood.
 
 Once the drive or folder is gone:

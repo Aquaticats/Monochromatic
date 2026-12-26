@@ -166,13 +166,10 @@ struct State {
 /// const sizeOnTheDrive = (path: string) => statSync(path, { throwIfNoEntry: false })?.size;
 /// ```
 fn size_on_the_drive(path: &Path) -> Option<u64> {
-    // `match` takes the two outcomes: `Ok` is the file's facts, `Err` says why there are none.
-    return match std::fs::metadata(path) {
-        // `Some(..)`: here is a length.
-        Ok(facts) => Some(facts.len()),
-        Err(error) => {
-            tracing::debug!(%error, "no size for the track menu");
-            // `None`: there is none.
+    return match music_player::peakcache::metadata_while_the_drive_stays(path) {
+        Some(facts) => Some(facts.len()),
+        None => {
+            tracing::debug!("no size for the track menu");
             None
         }
     };
