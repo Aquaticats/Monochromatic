@@ -168,45 +168,55 @@ for a new package that only reports and never blocks a commit.
 decided while starting the build:
 
 - The package is `package/duplicate-prose/cli`,
-  in TypeScript,
+  a Rust crate,
   and its command is `duplicate-prose`.
-  The owner reads TypeScript,
-  and it is fast enough:
-  comparing all 104969 passages by whole vectors on one thread would take about two hours,
-  and by the first 256 numbers of each vector on twelve threads about 3.5 minutes.
-  The forty nearest by those 256 numbers held 98 percent of the true five nearest,
-  which the whole vectors then pick out.
+  TypeScript was chosen first,
+  on the time of the search alone and because the owner reads it best.
+  The owner asked about memory and said that they read Rust too,
+  "just not as proficient".
+  Rust then did better on both counts,
+  as "Memory and time of the neighbour search" shows.
 - `file-enforcer` gets a command that lists every path it generates.
   Asking `file-enforcer explain` took about 0.2 seconds for each file with twelve calls at once,
   which is eight minutes for the live Markdown.
 
-### Memory of the neighbour search
+### Memory and time of the neighbour search
 
 Measured on 2026-12-26 with 104969 vectors
 (the real ones of the test,
-repeated),
-twice for each way.
-The times are scaled up from a few passages for each thread.
+repeated).
+Whole vectors stay in a file,
+and their first 256 numbers are in memory that all threads share.
+The forty nearest by those numbers held 98 percent of the true five nearest,
+which the whole vectors then pick out.
+Rust and TypeScript took turns,
+three rounds each.
+The times are scaled up from a few passages for each thread,
+and leave out the first round,
+in which the file was not yet in memory.
 
-- Every vector whole in memory,
+- Rust,
+  four threads:
+  105 MB at the peak,
+  1.5 minutes.
+- Rust,
   twelve threads:
-  803 MB at the peak,
-  about 3 minutes.
-- Whole vectors in a file,
-  their first 256 numbers in memory that all threads share,
+  105 MB,
+  1.0 to 1.1 minutes.
+- TypeScript,
+  four threads:
+  248 to 250 MB,
+  6.9 to 7.4 minutes.
+- TypeScript,
   twelve threads:
-  396 to 399 MB,
-  2.7 to 4.2 minutes.
-- The same with four threads:
-  247 MB,
-  7.4 to 11.7 minutes.
+  396 to 398 MB,
+  3.2 to 3.5 minutes.
+
+With every vector whole in memory,
+TypeScript with twelve threads needed 803 MB.
 
 **Written by Claude**:
-the tool keeps whole vectors in a binary file and uses four threads unless told otherwise,
-because a full comparison is rare and a check of a change compares only the changed passages.
-Vectors are never kept as JSON:
-all of them would be about 1.3 GB of text,
-which is more than one string can hold in Node.
+the tool keeps whole vectors in a binary file and uses four threads unless told otherwise.
 A test holds the peak memory at full size.
 
 ## Open
