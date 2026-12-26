@@ -91,9 +91,9 @@ fn a_full_ring_keeps_the_unpushed_tail_and_finishes_it_next_push() {
     for _ in 0..6 {
         assert_eq!(consumer.try_pop(), Some(0.25));
     }
-    let push = producer.push_pending();
-    assert_eq!(push.pushed_samples, 2);
-    assert!(!push.ring_is_full);
+    let tail_push = producer.push_pending();
+    assert_eq!(tail_push.pushed_samples, 2);
+    assert!(!tail_push.ring_is_full);
     assert!(!producer.has_pending());
     assert_eq!(producer.pending_len(), 0);
 }

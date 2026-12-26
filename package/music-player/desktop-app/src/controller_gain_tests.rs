@@ -818,7 +818,7 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
     // const start = controller.gainChange.clone(); start.rewindFrames(Number.MAX_SAFE_INTEGER);
     // expect(start.currentGain()).toBeCloseTo(0.85);
     // ```
-    let mut start_of_the_change = controller.audio.gain_change_clone();
+    let mut start_of_the_change = controller.audio.clone_gain_change();
     start_of_the_change.rewind_frames(u64::MAX);
     assert!(approx_eq(start_of_the_change.current_gain(), 0.85));
     let after_seek = f64::from(controller.audio.current_gain());

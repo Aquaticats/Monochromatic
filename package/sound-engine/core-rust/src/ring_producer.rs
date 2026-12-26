@@ -961,11 +961,9 @@ impl RingProducer {
         &mut self,
         unheard_frames: u64,
     ) -> Option<AudioSpec> {
-        // What:     `self.staged.take()` removes the staged record, or leaves with `None`.
+        // What:     `self.staged.take()?` removes the staged record, or returns `None` at once.
         // Why:      A return with nothing staged changes nothing.
-        let Some(staged) = self.staged.take() else {
-            return None;
-        };
+        let staged = self.staged.take()?;
         // What:     `self.gain_change = staged.previous_gain_change` restores the audible track's movement.
         // Why:      Its level continues from where it was toward its late target.
         self.gain_change = staged.previous_gain_change;
