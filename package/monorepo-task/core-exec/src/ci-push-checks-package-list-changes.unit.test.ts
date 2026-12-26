@@ -269,12 +269,16 @@ await describe({
               '() => \'package/a/core\'',
               '[{ folder: \'package/a/core\', when: () => true, },]',
             ];
-            expect(await Promise.all(lists.map(async function changedOf(list: string,) {
+            /**
+             What each of them is said to have changed.
+             */
+            const answers = await Promise.all(lists.map(async function changedOf(list: string,) {
               return await changedFoldersOfListTexts({
                 before: `export const LIST = ${list};\n`,
                 after: `export const LIST = ${list.replace('a/core', 'b/core',)};\n`,
               },);
-            },),),).toStrictEqual(lists.map(function unread() {
+            },),);
+            expect(answers,).toStrictEqual(lists.map(function unread() {
               return { present: false, };
             },),);
           },
@@ -282,7 +286,10 @@ await describe({
         it({
           name: 'loads every list this checkout holds, so none chooses every package for want of reading it',
           fn: async () => {
-            expect(await Promise.all(PACKAGE_LIST_DATA_PATHS.map(async function readOf(path: string,) {
+            /**
+             Each list with what comparing it with itself says.
+             */
+            const answers = await Promise.all(PACKAGE_LIST_DATA_PATHS.map(async function readOf(path: string,) {
               /**
                The list as this checkout holds it.
                */
@@ -291,7 +298,8 @@ await describe({
                 path,
                 await changedFoldersOfListTexts({ before: text, after: text, },),
               ];
-            },),),).toStrictEqual(PACKAGE_LIST_DATA_PATHS.map(function followed(path: string,) {
+            },),);
+            expect(answers,).toStrictEqual(PACKAGE_LIST_DATA_PATHS.map(function followed(path: string,) {
               return [
                 path,
                 { present: true, value: [], },

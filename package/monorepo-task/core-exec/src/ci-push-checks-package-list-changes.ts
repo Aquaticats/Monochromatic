@@ -140,7 +140,8 @@ function comparedValueOf({
 },): unknown {
   if (key === REASON_KEY) return undefined;
   if (((typeof value) === 'function') || ((typeof value) === 'symbol')) throw new TypeError(`${key} holds no data`,);
-  if (((typeof value) !== 'object') || (value === null) || Array.isArray(value,) || isPlainObject(value,)) return value;
+  if (((typeof value) !== 'object') || (value === null)) return value;
+  if (Array.isArray(value,) || isPlainObject(value,)) return value;
   throw new TypeError(`${key} holds more than data`,);
 }
 
