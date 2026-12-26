@@ -98,7 +98,7 @@ private const val PROVIDER_PEAK_CEILING: Long = 170L
 /** Bytes a song more that comparing a walk with the kept file may add; one piece stands at a time. */
 private const val COMPARE_CEILING: Long = 8L
 
-/** Songs a walk has shown before the folder's file is read: a part of the folder, in another set from its first song. */
+/** Songs a walk has shown before the folder's file is read: a part in another set from its first song. */
 private const val PART_SONGS: Int = 100_000
 
 /** First song of the part the walk has shown, so the file's first song is not in it. */
@@ -683,7 +683,11 @@ class RestartFromKeptListHeapTest {
      * Builds and shows the part of a walk, with a controller and Search, before the whole list stands, and answers
      * weak references to what it made.
      */
-    private fun showWalkParts(controller: PlayerController, search: SearchHost, known: MusicFolderKnownLevels): PastParts {
+    private fun showWalkParts(
+        controller: PlayerController,
+        search: SearchHost,
+        known: MusicFolderKnownLevels,
+    ): PastParts {
         /** The walk that found a part of the folder, in another set from the kept list's first song. */
         val walk = FolderWalkList(unit = FOLDER, onBatch = null)
         runBlocking {
@@ -807,7 +811,7 @@ class RestartFromKeptListHeapTest {
         assertNull("the list built from the walk's part stays in memory", past.built.get())
         assertNull("the pages of the walk's part stay in memory", past.pageItems.get())
         search.close()
-        native.close()
+        native.release(1L)
         directory.listFiles()?.forEach { file -> file.delete() }
     }
 }

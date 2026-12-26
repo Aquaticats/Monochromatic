@@ -100,7 +100,8 @@ class OpeningReadTest {
     fun oneChangedSongCostsOneRow() {
         val rows: PackedTracks = listed(SONGS)
         val changed = FileFacts(9_000L, 9_000L)
-        val anew: PackedTracks = readIn(rows, (0 until SONGS).toList()) { song -> if (song == 1) changed else factsOf(song) }
+        val anew: PackedTracks =
+            readIn(rows, (0 until SONGS).toList()) { song -> if (song == 1) changed else factsOf(song) }
         assertEquals(SONGS, anew.size)
         assertEquals("one row was added beside the installed rows", rows.rows.count + 1, anew.rows.count)
         val at: Int = anew.positionOfPath("1.flac")
@@ -112,7 +113,7 @@ class OpeningReadTest {
     @Test
     fun oneGoneSongLeavesTheList() {
         val rows: PackedTracks = listed(SONGS)
-        val anew: PackedTracks = readIn(rows, (0 until SONGS - 1).reversed())
+        val anew: PackedTracks = readIn(rows, (0 until SONGS - 1).reversed().toList())
         assertEquals(SONGS - 1, anew.size)
         assertEquals(-1, anew.positionOfPath("${SONGS - 1}.flac"))
         assertSame("the installed rows stand as they are", rows.rows, anew.rows)

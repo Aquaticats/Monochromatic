@@ -44,7 +44,7 @@ internal class OpeningRead(
     private var continued: Boolean = false
 
     // What:     `BitSet?` is that set or `null`, TS's `Set<number> | undefined`.
-    // Why:      null when no list was installed; otherwise it names the installed positions the file has matched so far.
+    // Why:      null when no list was installed; otherwise it names the installed positions the file matched so far.
     //
     // In TS you'd write (pseudocode):
     // ```ts
