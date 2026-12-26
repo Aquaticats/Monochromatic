@@ -407,12 +407,11 @@ function Uninstall-Player {
   }
 }
 function Set-DefaultWav {
-  $classes = 'HKCU:\Software\Classes'
-  New-Item -Force -Path "$classes\.wav" | Out-Null
-  Set-ItemProperty -Path "$classes\.wav" -Name '(default)' -Value 'Monochromatic.MusicPlayer.Song'
-  Remove-Item -Force -Recurse 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.wav' -ErrorAction SilentlyContinue
+  & reg.exe add 'HKCU\Software\Classes\.wav' /ve /t REG_SZ /d 'Monochromatic.MusicPlayer.Song' /f | Out-Null
+  & reg.exe delete 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.wav' /f 2>$null | Out-Null
   [WinTool]::NotifyAssocChanged()
-  Trace "default .wav set to Monochromatic.MusicPlayer.Song"
+  $q = (& reg.exe query 'HKCU\Software\Classes\.wav' /ve 2>&1 | Out-String).Trim()
+  Trace "default .wav set: $q"
 }
 function Run-Case {
   param(
@@ -446,29 +445,43 @@ function Run-Case {
   $before = LineCount $logPath
   $tracker = New-Object ProcTracker('music-player')
   $tracker.Start()
+  $isFolder = ($paths.Count -eq 1 -and (Test-Path -LiteralPath $paths[0] -PathType Container))
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
   $invokeResult = 'ok'
+  $invokeMethod = if ($isFolder) { 'SHELLEXECUTEINFO lpClass' } else { 'IContextMenu open' }
   try {
-    $invokeResult = [ShellInvoke]::OpenSelection($paths)
+    if ($isFolder) {
+      $invokeResult = [ShellInvoke]::OpenWithClass($paths[0], 'open', 'Monochromatic.MusicPlayer.Song')
+    } else {
+      $invokeResult = [ShellInvoke]::OpenSelection($paths)
+    }
   } catch {
     $invokeResult = "ERROR: $($_.Exception.Message)"
   }
+  $secondInvokeResult = 'not-run'
+  $sw2 = [System.Diagnostics.Stopwatch]::StartNew()
+  if ($twoSelections -and $invokeResult -eq 'ok') {
+    try {
+      $secondInvokeResult = [ShellInvoke]::OpenSelection($secondPaths)
+    } catch {
+      $secondInvokeResult = "ERROR: $($_.Exception.Message)"
+    }
+  }
   $firstRows = $null
+  $secondRows = $null
   if ($invokeResult -eq 'ok') {
     $firstRows = Wait-LogMatch $logPath $before 'the library list was reconciled in the window rows=(\d+)' $waitRows
     if ($firstRows -ne $null) { $sw.Stop() }
   }
   $firstMs = if ($firstRows -ne $null) { $sw.ElapsedMilliseconds } else { -1 }
-  $secondRows = $null
   $secondMs = -1
-  if ($twoSelections -and $invokeResult -eq 'ok') {
-    if ($firstRows -eq $null) { $sw.Stop() }
-    $before2 = LineCount $logPath
-    $sw2 = [System.Diagnostics.Stopwatch]::StartNew()
-    try { [ShellInvoke]::OpenSelection($secondPaths) | Out-Null } catch { $invokeResult = "$invokeResult; second: $($_.Exception.Message)" }
-    $secondRows = Wait-LogMatch $logPath $before2 'the library list was reconciled in the window rows=(\d+)' $waitRows
+  if ($twoSelections -and $secondInvokeResult -eq 'ok') {
+    $afterFirst = if ($firstRows -ne $null) { [int]$firstRows['index'] + 1 } else { $before }
+    $secondRows = Wait-LogMatch $logPath $afterFirst 'the library list was reconciled in the window rows=(\d+)' $waitRows
     $sw2.Stop()
     $secondMs = if ($secondRows -ne $null) { $sw2.ElapsedMilliseconds } else { -1 }
+  } else {
+    $sw2.Stop()
   }
   Start-Sleep -Milliseconds 800
   $tracker.Stop()
@@ -500,6 +513,8 @@ function Run-Case {
   $screenshot = "$OutDir\shots\$name.png"
   Screenshot $screenshot
   $result.invoke = $invokeResult
+  $result.invokeMethod = $invokeMethod
+  $result.secondInvoke = $secondInvokeResult
   $result.started = $started
   $result.newPids = ($newPids -join ',')
   $result.stay = $stay
@@ -543,7 +558,7 @@ if ($r4.rows -ne 20 -or $r4.stay -ne 1 -or $r4.minimized) { $ok = $false }
 $r5 = Run-Case 'branch_running_120' $fixtures.songs120 'running' $false 120 25
 if ($r5.rows -ne 120 -or $r5.stay -ne 1) { $ok = $false }
 $r6 = Run-Case 'branch_closed_two_20' $fixtures.twoA 'closed' $false 20 30 $true $fixtures.twoB
-if ($r6.rows -ne 20 -or $r6.stay -ne 1) { $ok = $false }
+if ($r6.rows -ne 20 -or $r6.secondRows -ne 20 -or $r6.stay -ne 1) { $ok = $false }
 $r7 = Run-Case 'branch_running_folder' @($fixtures.folder) 'running' $false 3 15
 if ($r7.rows -ne 3 -or $r7.stay -ne 1) { $ok = $false }
 
