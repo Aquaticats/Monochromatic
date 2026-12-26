@@ -11,7 +11,7 @@ import { createHash, } from 'node:crypto';
 import { readFile, } from 'node:fs/promises';
 
 import type { ExecResult, } from '../../exec.ts';
-import type { HostNoteReady, } from '../hosts/host-note.ts';
+import type { HostNoteReady, } from '../hosts/host-note-json.ts';
 import { readHostText, } from '../hosts/host-files.ts';
 import { runHostPowerShell, } from './operations.ts';
 import {
