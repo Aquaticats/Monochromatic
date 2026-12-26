@@ -177,7 +177,10 @@ pub(crate) fn folder_gone(name: &str) {
         // PROPOSED words for the title: "Folder not there".
         words(
             "Folder not there",
-            format!("{} It opens by itself when its drive is back.", crate::ui_notices::folder_away_message(name)),
+            format!(
+                "{} It opens by itself when its drive is back.",
+                crate::ui_notices::folder_away_message(name)
+            ),
         ),
     ));
 }
@@ -208,7 +211,10 @@ pub(crate) fn no_sound_output(app: &AppWindow) {
     app.set_sound_output_missing(true);
     send(Report::Began(
         LastingState::NoSoundOutput,
-        words("No sound output", crate::ui_notices::audio_unavailable_message()),
+        words(
+            "No sound output",
+            crate::ui_notices::audio_unavailable_message(),
+        ),
     ));
 }
 
@@ -262,7 +268,11 @@ pub(crate) fn keystore_decision(
         // The sentence also stands in Settings, with Unlock, for as long as the state holds.
         let line = crate::keystore_notices_model::notice_text(KeystoreNotice::WaitingForKeyring);
         // `if ... { a } else { b }` picks the value; `.as_str().into()` makes Slint's text type.
-        app.set_keyring_waiting_line(if waiting { line.as_str().into() } else { "".into() });
+        app.set_keyring_waiting_line(if waiting {
+            line.as_str().into()
+        } else {
+            "".into()
+        });
         if waiting {
             // `let mut` because the button is switched on below.
             let mut said = words(

@@ -104,13 +104,6 @@ use monochromatic_media_controls::Request;
 /// import type { Command } from './command';
 /// ```
 use music_player::command::Command;
-/// Import the names the desktop knows the player by (`src/identity.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as identity from './identity';
-/// ```
-use music_player::identity;
 /// Import the quit that a thread other than the window's can run,
 /// and how long the window has for one.
 /// What:
@@ -127,21 +120,13 @@ use music_player::engine::{
     EngineQuit,
     WINDOW_LEAVE_WAIT,
 };
-/// Import the flag two threads read and write without taking turns.
-/// What:
-///     `AtomicBool` is a `bool` that several threads may read and write at once;
-///     `Ordering` says what else a reader of it is sure to see.
-/// Why:
-///     The thread of a media control's quit asks whether the window left its event loop.
+/// Import the names the desktop knows the player by (`src/identity.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: there is one thread, so a plain boolean does.
+/// import * as identity from './identity';
 /// ```
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
+use music_player::identity;
 /// What:
 ///     `deck_folder_label` names the folder around a track,
 ///     or the label given for a track with none.
@@ -164,6 +149,21 @@ use music_player::track_entries::deck_folder_label;
 /// // Built in: `new WeakRef(app)`, so there is nothing to import.
 /// ```
 use slint::ComponentHandle;
+/// Import the flag two threads read and write without taking turns.
+/// What:
+///     `AtomicBool` is a `bool` that several threads may read and write at once;
+///     `Ordering` says what else a reader of it is sure to see.
+/// Why:
+///     The thread of a media control's quit asks whether the window left its event loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: there is one thread, so a plain boolean does.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 
 /// Import the window type Slint generates from `ui/app_window.slint`.
 ///
@@ -334,9 +334,12 @@ pub(crate) fn start(
             // `clone()` gives this thread a handle of its own on the quit;
             // `move |request|` is an arrow function that keeps it.
             let quit_for_the_thread = quit.clone();
-            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), move |request: Request| {
-                return hear_and_watch_a_quit(&quit_for_the_thread, request);
-            }));
+            return Box::new(MediaControlsThread::spawn(
+                who_we_are(Some(handle)),
+                move |request: Request| {
+                    return hear_and_watch_a_quit(&quit_for_the_thread, request);
+                },
+            ));
         }),
     );
     // What:     `move |request| ..` is an arrow function that keeps `quit`; the crate calls it on its thread for each press.
@@ -400,7 +403,10 @@ fn who_we_are(window_handle: Option<u64>) -> Identity {
 /// ```ts
 /// function hearAndWatchAQuit(quit: EngineQuit, request: Request): void
 /// ```
-fn hear_and_watch_a_quit(quit: &EngineQuit, request: Request) {
+fn hear_and_watch_a_quit(
+    quit: &EngineQuit,
+    request: Request,
+) {
     // What:     `matches!` asks whether a value has a given shape.
     // Why:      Only a quit ends the app without the window.
     //
