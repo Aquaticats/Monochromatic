@@ -201,11 +201,56 @@ export async function copyToolchain(context: string): Promise<CopiedTool> {
 }
 
 /**
+ Where an installed Cargo tool stands: where the search path has it, as on a CI runner, whose tools stand in a folder of
+ their own, and in the Cargo home's `bin` otherwise.
+
+ @param tool - executable name
+
+ @returns the executable's path
+
+ @example
+ ```ts
+ const executable = await installedToolPath('cargo-fuzz');
+ ```
+ */
+async function installedToolPath(tool: string): Promise<string> {
+  /**
+   What the shell answers for the name: a path, or nothing for a program it does not find.
+   */
+  const { stdout } = await run({
+    command: 'sh',
+    args: [
+      '-c',
+      'command -v "$1"',
+      'sh',
+      tool,
+    ],
+    capture: true,
+    allowFailure: true,
+  });
+  /**
+   The path without the line's end.
+   */
+  const found = stdout.trim();
+  if (found !== '') return found;
+  return join(
+    process.env
+      .CARGO_HOME
+      ?? join(
+        homedir(),
+        '.cargo',
+      ),
+    'bin',
+    tool,
+  );
+}
+
+/**
  Copy one installed Cargo tool into the context.
 
  @param context - the build context
 
- @param tool - executable name in the Cargo home's `bin`
+ @param tool - executable name
 
  @returns the SHA-256 of the executable, and the Containerfile line that installs it
 
@@ -224,16 +269,7 @@ export async function copyTool({
   /**
    The installed executable.
    */
-  const executable = join(
-    process.env
-      .CARGO_HOME
-      ?? join(
-        homedir(),
-        '.cargo',
-      ),
-    'bin',
-    tool,
-  );
+  const executable = await installedToolPath(tool);
   /**
    The copied executable the image will hold.
    */

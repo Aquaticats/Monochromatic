@@ -474,6 +474,7 @@ await describe({
             'install',
             '--yes',
             '--no-install-recommends',
+            'ninja-build',
             'strace',
           ],
         },),).toBe(true,);
@@ -513,7 +514,7 @@ await describe({
         expect(run.githubEnv,).toBe(`XDG_RUNTIME_DIR=/run/user/${String(identity.uid,)}\n`,);
         expect(run.stdout,).toContain('now keeps this job\'s caches',);
         expect(run.stdout,).toContain('set XDG_RUNTIME_DIR=',);
-        expect(run.stdout,).toContain('installed Ubuntu packages strace',);
+        expect(run.stdout,).toContain('installed Ubuntu packages ninja-build strace',);
       },
     }),
     it({
@@ -676,6 +677,7 @@ await describe({
             'install',
             '--yes',
             '--no-install-recommends',
+            'ninja-build',
             'strace',
           ],
         },),).toBe(true,);
@@ -700,7 +702,7 @@ await describe({
         },);
         expect(run.status,).toBe(0,);
         expect(run.stderr,).toBe('',);
-        expect(run.stdout,).toContain('installed Ubuntu packages strace podman crun fuse-overlayfs uidmap passt',);
+        expect(run.stdout,).toContain('installed Ubuntu packages ninja-build strace podman crun fuse-overlayfs uidmap passt',);
         expect(run.stdout,).toContain('/dev/net/tun is ready for containers',);
         expect(run.stdout,).not.toContain('container.privileged=true',);
         const calls = await commandCalls(fixture,);

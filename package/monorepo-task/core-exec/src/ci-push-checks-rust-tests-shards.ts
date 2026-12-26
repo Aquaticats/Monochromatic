@@ -33,11 +33,12 @@ export const RUST_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
 export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
 
 /**
- How many times faster one Namespace machine of 16 processors tests crates than the list of GitHub's measured times says.
- All crates took 1,728 seconds there on 2026-12-26, on two machines together and with what the last run built (run
- 51942160373), where the list sums to 7,199.
+ How many times faster one Namespace machine finishes the tests than GitHub's machines beside each other do. It is one, so
+ the check stays on GitHub, as long as a leg tests one crate after another: all crates took 39 minutes on one machine of
+ 16 processors on 2026-12-26 with nothing built before (run 51965926356), and the longest of GitHub's ten legs took 31
+ that night (run 51937708363).
  */
-export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 4;
+export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 1;
 
 //endregion The measured shard sizing
 

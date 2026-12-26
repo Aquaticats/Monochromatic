@@ -35,8 +35,7 @@ What runs there:
   The plan keeps its checkout on a cache volume and takes 8 to 10 seconds with it,
   85 without
   (run 51948310189).
-- Clippy,
-  the closure rule and the tests of the Rust crates,
+- Clippy and the closure rule over the Rust crates,
   whenever the selected crates would hold GitHub's machines at least twelve minutes longer.
   Each takes one machine of 16 processors,
   which keeps what the last run built.
