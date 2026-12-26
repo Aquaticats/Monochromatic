@@ -235,6 +235,7 @@ export async function makeWindowsBase({
   await finishWindowsBaseRun({
     alias,
     answerIsoPath,
+    baseFolder: folder,
     diskPath,
     fileName,
     finalPath,

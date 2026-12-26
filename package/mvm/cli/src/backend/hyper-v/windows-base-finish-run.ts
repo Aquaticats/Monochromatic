@@ -49,6 +49,8 @@ const MS_PER_SECOND = 1_000;
 
  @param answerIsoPath - answer ISO path to remove
 
+ @param baseFolder - base folder holding the credentials file
+
  @param diskPath - installation disk path
 
  @param fileName - final base disk file name
@@ -79,6 +81,7 @@ const MS_PER_SECOND = 1_000;
 export async function finishWindowsBaseRun({
   alias,
   answerIsoPath,
+  baseFolder,
   diskPath,
   fileName,
   finalPath,
@@ -92,6 +95,7 @@ export async function finishWindowsBaseRun({
 }: {
   readonly alias: string;
   readonly answerIsoPath: string;
+  readonly baseFolder: string;
   readonly diskPath: string;
   readonly fileName: string;
   readonly finalPath: string;
@@ -148,7 +152,7 @@ export async function finishWindowsBaseRun({
     deadlineMs: 120_000,
     input: `${password}\n`,
     script: storeWindowsBaseCredentialsScript({
-      path: windowsCredentialsPathOf(folder,),
+      path: windowsCredentialsPathOf(baseFolder,),
     },),
   },);
   if ((stored.status !== 0)

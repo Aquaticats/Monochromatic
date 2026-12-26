@@ -383,7 +383,7 @@ await describe({
           diskPath: 'C:\\ProgramData\\mvm\\windows-win-1\\disk.vhdx',
           folder: 'C:\\ProgramData\\mvm\\windows-win-1',
           machineName: 'mvm-win-1',
-          memoryGiB: 4,
+          memoryGiB: 1,
           vcpus: 4,
         },);
         expect(script,).toContain('New-VHD -Path \'C:\\ProgramData\\mvm\\windows-win-1\\disk.vhdx\' -Differencing -ParentPath \'C:\\ProgramData\\mvm\\base\\windows.vhdx\'',);
@@ -454,7 +454,7 @@ await describe({
       fn: async () => {
         const parsed = parseWindowsExecResult('MVM_EXIT 7\nMVM_OUT aGk=\nMVM_ERR ZXI=\n',);
         expect(parsed === NOT_WINDOWS_EXEC_RESULT,).toBe(false,);
-        if (parsed === NOT_WINDOWS_EXEC_RESULT)
+        if (typeof parsed !== 'object')
           throw new Error('expected markers');
         expect(parsed.exitCode,).toBe(7,);
         expect(parsed.stdout.toString('utf8',),).toBe('hi',);
@@ -506,7 +506,7 @@ await describe({
             const created = await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
-              memoryGiB: 4,
+              memoryGiB: 1,
               name: 'win-1',
               vcpus: 2,
             },);
@@ -516,7 +516,7 @@ await describe({
             const createdTwo = await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
-              memoryGiB: 4,
+              memoryGiB: 1,
               name: 'win-2',
               vcpus: 2,
             },);
@@ -655,7 +655,7 @@ await describe({
               await hyperVBackend.create({
                 host: 'x13-win',
                 image: 'windows',
-                memoryGiB: 4,
+                memoryGiB: 1,
                 name: 'win-cut',
                 vcpus: 2,
               },);
@@ -674,7 +674,7 @@ await describe({
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
-              memoryGiB: 4,
+              memoryGiB: 1,
               name: 'win-cut',
               vcpus: 2,
             },);
@@ -707,7 +707,7 @@ await describe({
               deleteAfter: '5m',
               host: 'x13-win',
               image: 'windows',
-              memoryGiB: 4,
+              memoryGiB: 1,
               name: 'win-time',
               vcpus: 2,
             },);
@@ -759,7 +759,7 @@ await describe({
               await hyperVBackend.create({
                 host: 'x13-win',
                 image: 'windows',
-                memoryGiB: 4,
+                memoryGiB: 1,
                 name: 'win-silent',
                 vcpus: 2,
               },);
@@ -795,7 +795,7 @@ await describe({
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
-              memoryGiB: 4,
+              memoryGiB: 1,
               name: 'win-own',
               vcpus: 2,
             },);
