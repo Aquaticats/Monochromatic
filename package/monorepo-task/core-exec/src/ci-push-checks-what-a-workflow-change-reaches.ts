@@ -99,7 +99,9 @@ function structureLinesOf(text: string,): readonly string[] {
        The line without its indentation.
        */
       const trimmed = line.trim();
-      return (trimmed !== '') && (trimmed !== '#') && (!trimmed.startsWith('# ',));
+      return (trimmed !== '')
+        && (trimmed !== '#')
+        && (!trimmed.startsWith('# ',));
     },);
 }
 
@@ -255,8 +257,8 @@ export function workflowRelevantPartOf({
     block,
   ].join('\n',);
   return ALIAS_STARTS.some(function isNamed(start: string,): boolean {
-      return relevant.includes(start,);
-    },)
+    return relevant.includes(start,);
+  },)
     ? NOTHING_FOUND
     : present(relevant,);
 }
