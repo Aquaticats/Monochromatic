@@ -120,10 +120,7 @@ fn probe_spec(path: &Path) -> Result<(u32, u16, f64)> {
     // const rate: number = Number.parseInt(stream.sample_rate) || 0;
     // ```
     let rate: u32 = match stream["sample_rate"].as_str() {
-        Some(text) => match text.parse::<u32>() {
-            Ok(rate) => rate,
-            Err(_) => 0,
-        },
+        Some(text) => text.parse::<u32>().unwrap_or_default(),
         None => 0,
     };
     let channels: u16 = stream["channels"].as_u64().unwrap_or(0) as u16;
@@ -136,10 +133,7 @@ fn probe_spec(path: &Path) -> Result<(u32, u16, f64)> {
     // const duration: number = Number.parseFloat(parsed.format.duration) || 0;
     // ```
     let duration: f64 = match parsed["format"]["duration"].as_str() {
-        Some(text) => match text.parse::<f64>() {
-            Ok(duration) => duration,
-            Err(_) => 0.0,
-        },
+        Some(text) => text.parse::<f64>().unwrap_or_default(),
         None => 0.0,
     };
     return Ok((rate, channels, duration));
@@ -300,19 +294,17 @@ fn collect_audio_files(root: &Path) -> Result<Vec<PathBuf>> {
 
 /// Report whether a path has a decodable audio extension and is not an AppleDouble sidecar.
 fn is_audio(path: &Path) -> bool {
-    // What:     `match path.file_name()` reads the optional file name; the inner
-    //           `match name.to_str()` reads its optional UTF-8 text, defaulting to "".
-    // Why:      Matches replace the `and_then(...).unwrap_or(...)` closures.
+    // What:     `match path.file_name()` reads the optional file name; `.to_str()`
+    //           reads its optional UTF-8 text, and `.unwrap_or_default()` yields ""
+    //           when either is missing; `&str` is the borrowed text type (`String` owns).
+    // Why:      No closure stands at the call, and a missing name behaves as empty.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const name = path.basename(path) ?? "";
     // ```
     let name = match path.file_name() {
-        Some(name) => match name.to_str() {
-            Some(text) => text,
-            None => "",
-        },
+        Some(name) => name.to_str().unwrap_or_default(),
         None => "",
     };
     if name.starts_with("._") {
