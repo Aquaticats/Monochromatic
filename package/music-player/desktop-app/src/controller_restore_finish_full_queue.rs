@@ -30,7 +30,7 @@ impl Controller {
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));
-        self.playing = false;
+        self.audio.set_playing(false);
         let loaded: bool = self.load_current();
         if !loaded {
             self.emit_no_track();

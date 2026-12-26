@@ -616,7 +616,7 @@ class NativeBridgeTest {
     // What:     `fun nativeTruePeakInterpolatesInterSamplePeaks() { ... }`. Feeds the
     //           native true-peak meter known synthetic signals through the test-only
     //           `nativeTruePeakSynthetic` JNI entry and asserts the result, proving the
-    //           Rust `TruePeakMeter` + `catmull_rom` path runs correctly on this real
+    //           Rust `TruePeakMeter` polyphase-filter path runs correctly on this real
     //           device. These golden cases were ported from the deleted Kotlin
     //           `core/TruePeakTest` scanner tests, which exercised a Kotlin meter that
     //           production never ran; this drives the actual production native path.
@@ -634,7 +634,7 @@ class NativeBridgeTest {
         //           stored peak of 0.9. `floatArrayOf` builds a primitive `FloatArray`
         //           (no boxing), the shape the JNI entry expects.
         // Why:      The same vector the old Kotlin `meterReportsInterSamplePeak` used;
-        //           it forces the Catmull-Rom interpolation to overshoot.
+        //           it forces the interpolation to overshoot.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -716,8 +716,8 @@ class NativeBridgeTest {
         assertTrue("silence peak $silence should be ~0", silence in -1e-4f..1e-4f)
         // What:     `val flat = NativeBridge.nativeTruePeakSynthetic(floatArrayOf(0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f), 1)`.
         //           Measure a constant (DC) mono signal at 0.5.
-        // Why:      A constant signal has NO inter-sample overshoot (the cubic through
-        //           equal points is flat), so the true peak must equal the sample level.
+        // Why:      A constant signal has NO inter-sample overshoot (every interpolation
+        //           phase sums to unit gain on equal points), so the true peak must equal the sample level.
         //
         // In TS you'd write (pseudocode):
         // ```ts

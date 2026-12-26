@@ -20,6 +20,33 @@ private val PLAIN: List<String> = SEGMENTS.filter { segment -> segment != "." &&
 private const val TRACKS: Int = 300
 private const val SEEDS: Int = 40
 
+/** Songs of the page comparison case: a library of a million songs is one page. */
+private const val PAGE_LIST_TRACKS: Int = 1_000_000
+
+// A list of display paths that counts how many it gave out.
+private class CountedPageRows(private val count: Int) : AbstractList<String>() {
+    var reads: Int = 0
+
+    override val size: Int get() = count
+
+    override fun get(index: Int): String {
+        reads += 1
+        return "Music/Track $index.flac"
+    }
+}
+
+// A list of addresses that counts how many it gave out.
+private class CountedPageUris(private val count: Int) : AbstractList<String>() {
+    var reads: Int = 0
+
+    override val size: Int get() = count
+
+    override fun get(index: Int): String {
+        reads += 1
+        return "u$index"
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
 class PageRowsTest {
     private fun libraryOf(random: Random, segments: List<String>): List<String> = List(TRACKS) {
@@ -128,6 +155,32 @@ class PageRowsTest {
         assertEquals(listOf("u0", "u1"), tracks.map { it.uri })
         assertEquals(1, tracks.positionOfTrack(1))
         assertEquals(-1, tracks.positionOfTrack(2))
+    }
+
+    @Test
+    fun comparingTwoPageListsReadsNoRow() {
+        /** Rows of the first page. */
+        val firstRows = CountedPageRows(PAGE_LIST_TRACKS)
+        /** Rows of the second page, with the same text. */
+        val secondRows = CountedPageRows(PAGE_LIST_TRACKS)
+        /** Addresses of the first page. */
+        val uris = CountedPageUris(PAGE_LIST_TRACKS)
+        /** Addresses of another list. */
+        val otherUris = CountedPageUris(PAGE_LIST_TRACKS)
+        /** Entries of the first page. */
+        val first = PageEntries(IntArray(PAGE_LIST_TRACKS) { at -> at }, firstRows)
+        /** Entries of another page. */
+        val second = PageEntries(IntArray(PAGE_LIST_TRACKS) { at -> at }, secondRows)
+        /** One page list. */
+        val tracks = PageTracks(first, uris)
+        firstRows.reads = 0
+        secondRows.reads = 0
+        uris.reads = 0
+        assertEquals("the same rows and addresses are equal", tracks, PageTracks(first, uris))
+        assertNotEquals("another page's rows are different", tracks, PageTracks(second, uris))
+        assertNotEquals("another list's addresses are different", tracks, PageTracks(first, otherUris))
+        assertEquals("rows read by comparison", 0, firstRows.reads + secondRows.reads)
+        assertEquals("addresses read by comparison", 0, uris.reads)
     }
 
     @Test

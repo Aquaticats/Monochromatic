@@ -144,12 +144,6 @@ export {
   workflowJobChangedOf,
   workflowRelevantPartOf,
 } from './ci-push-checks-what-a-workflow-change-reaches.ts';
-export {
-  canonicalYamlOf,
-  workflowDocumentOf,
-  YAML_NULL,
-  type YamlValue,
-} from './ci-push-checks-workflow-yaml.ts';
 export { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 export {

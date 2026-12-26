@@ -1160,7 +1160,7 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
       const listed = (await standInImagesIn({
         region,
         stateDirectory,
-      },)).filter(function wanted(record,) {
+      },)).filter(function wanted(record: Readonly<Record<string, unknown>>,) {
         return filters.every(function passed(filter,) {
           return imagePasses({
             filter,

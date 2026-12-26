@@ -1,9 +1,10 @@
 /**
- What a change of the push-checks workflow reaches for one check: its own job and the top-level settings that reach every
- job. Comments, key order, and the lines of another job or of a trigger do not count.
+ What a change of the push-checks workflow reaches for one check: the lines of its own job and the top-level settings that
+ reach every job. Comments, blank lines and the lines of another job or of a trigger do not count.
 
- A document that cannot be read or parsed, a job that is not found, and a check the catalogue does not name count as a
- change, so a caller selects every package instead of nothing.
+ The file is cut by its indentation and not parsed. Whatever that cannot follow counts as a change, so a caller selects
+ every package instead of nothing: a file that cannot be read, a job written in another form, an alias, the same keys in
+ another order, and a check the catalogue does not name.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
@@ -19,12 +20,6 @@ import {
   type Absence,
   type ChangedPaths,
 } from './ci-push-checks-types.ts';
-import {
-  canonicalYamlOf,
-  workflowDocumentOf,
-  YAML_NULL,
-  type YamlValue,
-} from './ci-push-checks-workflow-yaml.ts';
 
 //region Constants
 
@@ -34,12 +29,24 @@ import {
 export const PUSH_CHECKS_WORKFLOW_PATH = '.github/workflows/push-checks.yml';
 
 /**
- The top-level workflow settings that reach every job: their environment, defaults and token permissions.
+ The top-level keys that reach no job's result: the workflow's name, what starts it, which runs replace each other, and the
+ jobs, of which each check reads its own. Every other top-level key counts for every job, one this list does not know too.
  */
-const EVERY_JOB_SETTINGS: readonly string[] = [
-  'env',
-  'defaults',
-  'permissions',
+const TOP_LEVEL_KEYS_OF_NO_JOB: readonly string[] = [
+  'name',
+  'on',
+  'concurrency',
+  'jobs',
+];
+
+/**
+ What stands before an alias, whose value is written at an anchor that can lie in another job.
+ */
+const ALIAS_STARTS: readonly string[] = [
+  ': *',
+  '- *',
+  '[*',
+  ', *',
 ];
 
 //endregion Constants
@@ -70,16 +77,155 @@ export function jobOfCheck({ checkId, }: { readonly checkId: string; },): Absenc
 
 //endregion The job a check runs in
 
+//region Cutting one job out of the workflow
+
+/**
+ The lines of a workflow the runner reads, without blank lines and comments. A line such as `#!/bin/sh`, which a script
+ inside the workflow can hold, is no comment here.
+
+ @param text - the workflow's text
+
+ @returns those lines in their order
+
+ @example
+ ```ts
+ structureLinesOf('# note\njobs:\n'); // ['jobs:']
+ ```
+ */
+function structureLinesOf(text: string,): readonly string[] {
+  return text.split('\n',)
+    .filter(function isStructure(line: string,): boolean {
+      /**
+       The line without its indentation.
+       */
+      const trimmed = line.trim();
+      return (trimmed !== '') && (trimmed !== '#') && (!trimmed.startsWith('# ',));
+    },);
+}
+
+/**
+ The lines under one key: those after it that are indented deeper than the key.
+
+ @param lines - the workflow's lines, without blank lines and comments
+
+ @param key - the key's whole line
+
+ @param indentation - the spaces the key stands behind
+
+ @returns those lines, none when the key is not there
+
+ @example
+ ```ts
+ linesUnder({ lines: ['jobs:', '  a:', 'env:'], key: 'jobs:', indentation: '' }); // ['  a:']
+ ```
+ */
+function linesUnder({
+  lines,
+  key,
+  indentation,
+}: {
+  readonly lines: readonly string[];
+  readonly key: string;
+  readonly indentation: string;
+},): readonly string[] {
+  /**
+   Where the key stands.
+   */
+  const keyAt = lines.indexOf(key,);
+  if (keyAt === (-1)) return [];
+  /**
+   Every line after the key.
+   */
+  const below = lines.slice(keyAt + 1,);
+  /**
+   Where the next key of the same depth or a lesser one stands.
+   */
+  const end = below.findIndex(function endsBlock(line: string,): boolean {
+    return !line.startsWith(`${indentation} `,);
+  },);
+  return end === (-1) ? below : below.slice(
+    0,
+    end,
+  );
+}
+
+/**
+ One job's lines in a workflow, without comments and blank lines, which change nothing the runner does.
+
+ @param text - the workflow's text
+
+ @param job - the job's id, as `jobs.<id>` spells it
+
+ @returns the lines joined, or an empty string for a workflow without the job
+
+ @example
+ ```ts
+ jobBlockOf({ text: 'jobs:\n  a:\n    runs-on: x\n', job: 'a' }); // '    runs-on: x'
+ ```
+ */
+export function jobBlockOf({
+  text,
+  job,
+}: {
+  readonly text: string;
+  readonly job: string;
+},): string {
+  return linesUnder({
+    lines: linesUnder({
+      lines: structureLinesOf(text,),
+      key: 'jobs:',
+      indentation: '',
+    },),
+    key: `  ${job}:`,
+    indentation: '  ',
+  },)
+    .join('\n',);
+}
+
+/**
+ The top-level settings of a workflow that reach every job, such as its environment and its token's permissions.
+
+ @param text - the workflow's text
+
+ @returns their lines in their order
+
+ @example
+ ```ts
+ settingsOfEveryJob('name: a\nenv:\n  B: c\n'); // ['env:', '  B: c']
+ ```
+ */
+function settingsOfEveryJob(text: string,): readonly string[] {
+  /**
+   The lines that count.
+   */
+  const settings: string[] = [];
+  /**
+   Whether the lines read now stand under a key that counts.
+   */
+  let counts = true;
+  for (const line of structureLinesOf(text,)) {
+    if (!line.startsWith(' ',)) {
+      counts = !TOP_LEVEL_KEYS_OF_NO_JOB.some(function isItsKey(key: string,): boolean {
+        return (line === `${key}:`) || line.startsWith(`${key}: `,);
+      },);
+    }
+    if (counts) settings.push(line,);
+  }
+  return settings;
+}
+
+//endregion Cutting one job out of the workflow
+
 //region Comparing one workflow for one job
 
 /**
- One workflow file reduced to what a check's job reads: its own job and the top-level settings that reach every job.
+ One workflow file reduced to what a check's job reads: its own lines and the top-level settings that reach every job.
 
  @param text - the workflow file's whole text
 
  @param job - the job id the check runs in
 
- @returns canonical text of the relevant part, or nothing when the file cannot be followed or holds no such job
+ @returns those lines as one text, or nothing when the file holds no such job or the lines name an alias
 
  @example
  ```ts
@@ -93,45 +239,26 @@ export function workflowRelevantPartOf({
   readonly text: string;
   readonly job: string;
 },): Absence<string> {
-  if (text === '') return NOTHING_FOUND;
   /**
-   The parsed document.
+   The job's own lines.
    */
-  const document = workflowDocumentOf({ text, },);
-  if (!document.present) return NOTHING_FOUND;
-  if (!(document.value instanceof Map)) return NOTHING_FOUND;
+  const block = jobBlockOf({
+    text,
+    job,
+  },);
+  if (block === '') return NOTHING_FOUND;
   /**
-   The workflow's jobs mapping.
+   Everything of the file this job reads.
    */
-  const jobs = document.value
-    .get('jobs',);
-  if (!(jobs instanceof Map)) return NOTHING_FOUND;
-  /**
-   The job's own mapping.
-   */
-  const jobValue = jobs
-    .get(job,);
-  if (!(jobValue instanceof Map)) return NOTHING_FOUND;
-  /**
-   The part of the workflow this job reads.
-   */
-  const relevant = new Map<string, YamlValue>();
-  for (const key of EVERY_JOB_SETTINGS) {
-    if (document.value
-      .has(key,)) {
-      relevant.set(
-        key,
-        document.value
-          .get(key,)
-          ?? YAML_NULL,
-      );
-    }
-  }
-  relevant.set(
-    'job',
-    jobValue,
-  );
-  return present(canonicalYamlOf(relevant,),);
+  const relevant = [
+    ...settingsOfEveryJob(text,),
+    block,
+  ].join('\n',);
+  return ALIAS_STARTS.some(function isNamed(start: string,): boolean {
+      return relevant.includes(start,);
+    },)
+    ? NOTHING_FOUND
+    : present(relevant,);
 }
 
 /**

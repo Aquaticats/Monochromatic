@@ -1,6 +1,6 @@
 /**
- Controls for judging a change of the push-check workflow per job: parsed YAML ignores comments and key order, keeps
- top-level settings that reach every job, counts what can change a job's result, and fails safe on unreadable input.
+ Controls for judging a change of the push-check workflow per job: comments and other jobs do not count, top-level settings
+ that reach every job do, and whatever cannot be followed counts as a change.
 
  @module
  */
@@ -10,27 +10,21 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { spawnSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
-import { parse, } from 'yaml';
 
 import {
   allClosurePackages,
   selectClosurePackages,
 } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import {
-  canonicalYamlOf,
   jobOfCheck,
   pathsForWorkflowJobOf,
   PUSH_CHECKS_WORKFLOW_PATH,
-  workflowDocumentOf,
   workflowJobChangeOfRange,
   workflowJobChangedOf,
   workflowRelevantPartOf,
-  YAML_NULL,
-  type YamlValue,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
   CHECK_CATALOGUE,
@@ -113,66 +107,33 @@ function catalogueCheck(id: string,): PushCheck {
   return check;
 }
 
-function plainYaml(value: unknown,): YamlValue {
-  if (value === null) return YAML_NULL;
-  if (((typeof value) === 'string') || ((typeof value) === 'number') || ((typeof value) === 'boolean')) {
-    return value;
-  }
-  if (Array.isArray(value,)) return value.map((item,) => plainYaml(item,),);
-  if ((typeof value) === 'object') {
-    const map = new Map<string, YamlValue>();
-    for (const [key, item,] of Object.entries(value,)) map.set(key, plainYaml(item,),);
-    return map;
-  }
-  throw new Error('unexpected YAML value',);
-}
-
 //endregion
 
-//region Parsing
+//region Reading
 
 await describe({
-  name: 'the workflow YAML reader',
+  name: 'the workflow this checkout holds',
   children: [
     it({
-      name: 'reads the current workflow as the yaml library does, including comments, block scalars and expressions',
+      name: 'can be followed for the job of every check, so no check selects every package for want of reading it',
       fn: async () => {
-        const text = readFileSync(join(REPOSITORY_ROOT, '.github/workflows/push-checks.yml',), 'utf8',);
-        const ours = workflowDocumentOf({ text, },);
-        expect(ours.present,).toBe(true,);
-        if (!ours.present) return;
-        const parsed = plainYaml(parse(text,),);
-        expect(canonicalYamlOf(ours.value,),).toBe(canonicalYamlOf(parsed,),);
+        const text = readFileSync(join(REPOSITORY_ROOT, PUSH_CHECKS_WORKFLOW_PATH,), 'utf8',);
+        const unread = CHECK_CATALOGUE.filter((check,) => !workflowRelevantPartOf({ text, job: check.job, },).present,);
+        expect(unread.map((check,) => check.id,),).toStrictEqual([],);
       },
     }),
     it({
-      name: 'reads every recorded workflow excerpt as the yaml library does',
+      name: 'gives a job its own lines and none of the next job',
       fn: async () => {
-        for (const text of Object.values(measured.workflows,)) {
-          const ours = workflowDocumentOf({ text, },);
-          expect(ours.present,).toBe(true,);
-          if (!ours.present) continue;
-          const parsed = plainYaml(parse(text,),);
-          expect(canonicalYamlOf(ours.value,),).toBe(canonicalYamlOf(parsed,),);
-        }
-      },
-    }),
-    it({
-      name: 'rejects constructs it cannot judge, so their change counts',
-      fn: async () => {
-        for (const text of [
-          'jobs:\n\tbad: tab\n',
-          'jobs:\n  a: &one\n    runs-on: x\n  b:\n    <<: *one\n',
-          'jobs:\n  a:\n    steps: [oops\n',
-          'jobs:\n  a:\n    name: "unclosed\n',
-          'jobs:\n  a:\n    runs-on: x\n  a:\n    runs-on: y\n',
-        ]) {
-          expect(workflowDocumentOf({ text, },).present,).toBe(false,);
-        }
+        const part = workflowRelevantPartOf({ text: WORKFLOW, job: 'closure-rust', },);
+        if (!part.present) throw new Error('the job was not found');
+        expect(part.value,).toContain('run: echo closure',);
+        expect(part.value,).toContain('SHARED: one',);
+        for (const other of ['run: echo one', 'run: echo other', 'group: push', 'branches',]) expect(part.value,).not.toContain(other,);
       },
     }),
   ],
-});
+},);
 
 //endregion
 
@@ -182,49 +143,44 @@ await describe({
   name: 'what a workflow change means for one job',
   children: [
     it({
-      name: 'ignores comments, key order, and name, on and concurrency changes, but keeps settings that reach every job',
+      name: 'ignores comments, the order of jobs, and name, on and concurrency changes, but keeps settings that reach every job',
       fn: async () => {
         const reordered = [
           '# a comment changes nothing',
           'concurrency:',
           '  group: push-renamed',
           'name: renamed',
-          'permissions:',
-          '  contents: read',
+          'env:',
+          '  SHARED: one',
           'defaults:',
           '  run:',
           '    shell: bash',
-          'env:',
-          '  SHARED: one',
+          'permissions:',
+          '  contents: read',
           'on:',
           '  pull_request:',
           '    branches: [main]',
           'jobs:',
-          '  oxlint-packages:',
-          '    steps:',
-          '      - run: echo one',
-          '        name: lint',
-          '    timeout-minutes: 30',
-          '    if: always()',
-          '    needs: quick',
-          '  closure-rust:',
-          '    steps:',
-          '      - name: closure',
-          '        run: echo closure',
-          '    needs: quick',
-          '    if: always()',
-          '    timeout-minutes: 30',
           '  other:',
-          '    steps:',
-          '      - name: other',
-          '        run: echo other',
           '    runs-on: ubuntu-latest',
+          '  oxlint-packages:',
+          '    # a comment inside the job',
+          '    needs: quick',
+          '    if: always()',
+          '',
+          '    timeout-minutes: 30',
+          '    steps:',
+          '      - name: lint',
+          '        run: echo one',
+          '  closure-rust:',
+          '    needs: quick',
         ].join('\n',);
         expect(workflowJobChangedOf({ before: WORKFLOW, after: reordered, job: 'oxlint-packages', },)).toBe(false,);
         for (const change of [
           WORKFLOW.replace('  SHARED: one', '  SHARED: two',),
           WORKFLOW.replace('    shell: bash', '    shell: sh',),
           WORKFLOW.replace('  contents: read', '  contents: write',),
+          WORKFLOW.replace('concurrency:', 'a-key-nobody-listed: x\nconcurrency:',),
         ]) {
           expect(workflowJobChangedOf({ before: WORKFLOW, after: change, job: 'oxlint-packages', },),).toBe(true,);
         }
@@ -312,6 +268,16 @@ await describe({
           job: 'oxlint-packages',
         },)).toBe(true,);
         expect(workflowRelevantPartOf({ text: WORKFLOW, job: 'missing', },).present,).toBe(false,);
+        // An alias takes its value from an anchor, which another job can hold.
+        const aliased = WORKFLOW.replace('        run: echo one', '        run: *shared',);
+        expect(workflowJobChangedOf({ before: aliased, after: aliased, job: 'oxlint-packages', },)).toBe(true,);
+        // A script's own line that only looks like a comment counts.
+        const scripted = WORKFLOW.replace('        run: echo one', '        run: |\n          #!/bin/sh',);
+        expect(workflowJobChangedOf({
+          before: scripted,
+          after: scripted.replace('#!/bin/sh', '#!/bin/bash',),
+          job: 'oxlint-packages',
+        },)).toBe(true,);
         expect(await workflowJobChangeOfRange({
           changed: rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
           checkId: OXLINT_PACKAGES_CHECK_ID,
@@ -473,21 +439,14 @@ await describe({
         const oxlintJob = jobOfCheck({ checkId: OXLINT_PACKAGES_CHECK_ID, },);
         const closureJob = jobOfCheck({ checkId: 'closure-rust', },);
         if ((!oxlintJob.present) || (!closureJob.present)) throw new Error('the checks are not in the catalogue');
-        let workflowRanges = 0;
+        const oxlintChanges: boolean[] = [];
         for (const range of measured.ranges) {
           const paths = range.paths.split('\n',).filter((path,) => path !== '',);
-          const hasWorkflow = paths.includes(PUSH_CHECKS_WORKFLOW_PATH,);
-          if (!hasWorkflow) {
-            const selection = selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: false, },);
-            expect(selection,).toStrictEqual(
-              selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], },),
-            );
-            continue;
-          }
-          workflowRanges += 1;
+          expect(paths,).toContain(PUSH_CHECKS_WORKFLOW_PATH,);
           const before = measured.workflows[range.before as keyof typeof measured.workflows] ?? '';
           const after = measured.workflows[range.after as keyof typeof measured.workflows] ?? '';
           const oxChanged = workflowJobChangedOf({ before, after, job: oxlintJob.value, },);
+          oxlintChanges.push(oxChanged,);
           const closureChanged = workflowJobChangedOf({ before, after, job: closureJob.value, },);
           const withoutWorkflow = rangeOf(paths.filter((path,) => path !== PUSH_CHECKS_WORKFLOW_PATH,),);
           const oxBefore = selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], },);
@@ -506,7 +465,8 @@ await describe({
           expect(selectOxlintPackages({ changed: workflowOnly, graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: oxChanged, },).all,).toBe(oxChanged,);
           expect(selectClosurePackages({ changed: workflowOnly, graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], workflowJobChanged: closureChanged, },).all,).toBe(closureChanged,);
         }
-        expect(workflowRanges,).toBe(9,);
+        // The record holds a range of each kind.
+        expect(new Set(oxlintChanges,),).toStrictEqual(new Set([true, false,],),);
       },
     }),
     it({

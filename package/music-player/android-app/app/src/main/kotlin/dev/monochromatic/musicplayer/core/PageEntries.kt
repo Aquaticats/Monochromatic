@@ -63,21 +63,29 @@ internal class PageEntries(private val indices: IntArray, private val names: Lis
     // if (other instanceof PageEntries) return sameNumbers && sameNames;
     // return super.equals(other);
     // ```
-    /** Whether [other] is a list of the same entries. */
-    override fun equals(other: Any?): Boolean {
-        if (other === this) {
-            return true
+    /** Whether [other] is the same page of the same library, told without reading a row's name. */
+    override fun equals(other: Any?): Boolean =
+        if (other is PageEntries) {
+            names === other.names && indices.contentEquals(other.indices)
+        } else {
+            super.equals(other)
         }
-        if (other !is PageEntries) {
-            return super.equals(other)
-        }
-        return indices.contentEquals(other.indices) &&
-            (names === other.names || indices.all { index -> names[index] == other.names[index] })
-    }
 
     /** The hash of any list of the same entries, as a list equal to this one must give. */
     override fun hashCode(): Int = super.hashCode()
 }
+
+// What:     `fun List<PageEntry>.sharesDataWith(other)` tells whether two lists are views of the same rows.
+// Why:      two page lists that stand on the same rows need no entry-by-entry comparison, and one over another
+//           page's rows is a different list without reading any.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function sharesDataWith(a: readonly PageEntry[], b: readonly PageEntry[]): boolean
+// ```
+/** Whether [other] reads the same rows as this list, told without looking at an entry. */
+internal fun List<PageEntry>.sharesDataWith(other: List<PageEntry>): Boolean =
+    if (this is PageEntries && other is PageEntries) sharesDataWith(other) else this === other
 
 // What:     `fun List<PageEntry>.name()` adds a method to a type from outside (an extension); inside it `this` is the
 //           list. TS would write a plain function taking the list.

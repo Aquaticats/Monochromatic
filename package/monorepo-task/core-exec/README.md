@@ -2552,9 +2552,18 @@ the shared Oxlint configuration package and its rolldown build configuration,
 the plugin packages and the workspace packages their sources import,
 the TypeScript configuration packages,
 and the task folder whose job files `ci-push-checks-job-files-as-shared-inputs.ts` finds.
-The two lock files are read by their content:
+The two lock files and every changed `package.json` are read by their content:
 a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
-and a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed.
+a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed,
+and a changed `package.json` whose two texts differ only in their top-level `version` value selects nothing,
+as neither a shared input nor its own package and dependents.
+Any other difference in a manifest,
+a new or removed manifest,
+and one that cannot be parsed stay changes.
+The `version` read of the `prefer-readonly-parameter-type` plugin is only its installed-package identity gate,
+which workspace packages never pass because the lock links them as `link:` rather than as a `name@version` key;
+no Oxlint rule,
+shared configuration or plugin reads a workspace package's version for a lint answer.
 The root `BUILD`,
 a shared input of the plan,
 is read by its content instead,
@@ -4133,9 +4142,7 @@ The Windows code of these crates compiles and runs in no other job.
   (the last step of the job,
   which only reports what the test step ended as,
   is left out),
-  the job's own part of `push-checks.yml` as parsed YAML (comments and key order aside,
-  with top-level `env`,
-  `defaults` and `permissions`),
+  the job's own lines of `push-checks.yml` and the settings at its top that reach every job (comments aside),
   or the Rust toolchain or cargo-nextest version of `chromapm.lock.json`.
   A change to the rest of the workflow or of the lock selects nothing.
   `src/ci-push-checks-windows-firewall-job-inputs.ts` holds the list.
@@ -5516,18 +5523,20 @@ What it reads is the union of three things:
 
 A change of `.github/workflows/push-checks.yml` is judged per check.
 The check's job comes from the `job` of its `CHECK_CATALOGUE` entry.
-The workflow is parsed as YAML,
-so comments and key order do not count.
-What counts is the job's own part and the top-level `env`,
-`defaults` and `permissions` that reach every job;
+What counts is that job's own lines,
 `needs`,
-`if` and `timeout-minutes` stay in the job's part.
-A change to another job,
+`if` and `timeout-minutes` among them,
+and every top-level setting that reaches all jobs.
+Comments,
+another job,
 `name`,
-`on` or `concurrency` selects nothing.
-A file that cannot be read or parsed,
-or a missing job,
-selects everything.
+`on` and `concurrency` select nothing.
+The file is cut by its indentation and not parsed,
+so whatever that cannot follow selects everything:
+a file that cannot be read,
+a missing job,
+an alias,
+or the same keys in another order.
 `src/ci-push-checks-what-a-workflow-change-reaches.ts` holds this.
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:

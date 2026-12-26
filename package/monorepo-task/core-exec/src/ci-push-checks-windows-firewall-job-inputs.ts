@@ -23,11 +23,6 @@ import {
 export const WINDOWS_FIREWALL_JOB_ID = 'windows-firewall-tests';
 
 /**
- The workflow that holds the job.
- */
-export const PUSH_CHECKS_WORKFLOW_PATH = '.github/workflows/push-checks.yml';
-
-/**
  The lock of the repository's tools, of which only the two tools that build and run the tests are read.
  */
 const TOOL_LOCK_PATH = 'chromapm.lock.json';
@@ -66,80 +61,6 @@ export const WINDOWS_FIREWALL_JOB_INPUT_PATTERNS: readonly string[] = [
 ];
 
 //endregion What the job is made of
-
-//region Reading the job out of the workflow
-
-/**
- Whether one line of a workflow ends the block of the job above it: the key of the next job, or a key at the top level.
-
- @param line - one line that is no comment and not blank
-
- @returns whether the job's block ended before it
-
- @example
- ```ts
- endsJobBlock('  status:'); // true
- endsJobBlock('    runs-on: windows-latest'); // false
- ```
- */
-function endsJobBlock(line: string,): boolean {
-  if (!line.startsWith(' ',)) return true;
-  return line.startsWith('  ',) && (!line.startsWith('   ',));
-}
-
-/**
- One job's lines in a workflow, without comments and blank lines, which change nothing the runner does.
-
- @param text - the workflow's text
-
- @param job - the job's id, as `jobs.<id>` spells it
-
- @returns the lines joined, or an empty string for a workflow without the job
-
- @example
- ```ts
- jobBlockOf({ text: 'jobs:\n  a:\n    runs-on: x\n', job: 'a' }); // '    runs-on: x'
- ```
- */
-export function jobBlockOf({
-  text,
-  job,
-}: {
-  readonly text: string;
-  readonly job: string;
-},): string {
-  /**
-   The lines the runner reads.
-   */
-  const lines = text.split('\n',)
-    .filter(function isStructure(line: string,): boolean {
-      /**
-       The line without its indentation.
-       */
-      const trimmed = line.trim();
-      return (trimmed !== '') && (!trimmed.startsWith('#',));
-    },);
-  /**
-   Where the job's own key stands.
-   */
-  const keyAt = lines.indexOf(`  ${job}:`,);
-  if (keyAt === (-1)) return '';
-  /**
-   Every line after the key.
-   */
-  const below = lines.slice(keyAt + 1,);
-  /**
-   Where the next job or top-level key begins.
-   */
-  const end = below.findIndex(endsJobBlock,);
-  return below.slice(
-    0,
-    end === (-1) ? below.length : end,
-  )
-    .join('\n',);
-}
-
-//endregion Reading the job out of the workflow
 
 //region Reading the tools out of the lock
 

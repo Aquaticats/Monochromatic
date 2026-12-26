@@ -367,12 +367,12 @@ impl Controller {
                     self.emit_reconciled();
                 }
                 None => {
-                    let was_playing: bool = self.playing;
+                    let was_playing: bool = self.audio.is_playing();
                     self.queue.clear_selection();
                     self.unload_track();
                     self.emit_reconciled();
                     self.emit(Update::Position(0.0));
-                    if self.playing {
+                    if self.audio.is_playing() {
                         self.set_playing(false);
                     }
                     tracing::info!(

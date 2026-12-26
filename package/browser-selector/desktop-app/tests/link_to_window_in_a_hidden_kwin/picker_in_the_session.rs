@@ -254,7 +254,7 @@ pub const FILE_PAGES_HELPER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-br
 const KWIN_CONFIGURATION: &str = "[Windows]\nFocusStealingPreventionLevel=4\n";
 
 /// How many of the last characters of a window's messages a failure shows.
-const MESSAGES_SHOWN: usize = 6_000;
+pub const MESSAGES_SHOWN: usize = 6_000;
 
 /// The address the window that holds the keyboard is opened for.
 const HOLDING_LINK: &str = "https://holds-the-keyboard.example.test/";
