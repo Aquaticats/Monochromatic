@@ -37,8 +37,6 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 /// Names and sets of unsaved work.
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-/// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Reading an environment value.
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The directory a merge would replace with a file,
@@ -77,12 +75,6 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_stop_beside_staged_files::stop_as_git_does;
 /// The merge messages.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_message::describe_merge_source;
-/// The merge another command left open in this checkout,
-/// the bounded wait for it,
-/// and the checks that this merge may not write under it.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_open_merge::the_merge_that_outlasted_its_wait;
-/// The wait for an open merge before a command this wrapper forwards to native Git.
-use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_waiting_for_a_forwarded_command::wait_before_a_forwarded_command;
 /// Recovery of the merges a dead process left,
 /// Making a saved merge again on a target that moved.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::recover_dead_merges_after_making_saved_ones_again;
@@ -101,19 +93,22 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// and the markers of other operations in progress.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
     Bail,
-    IN_PROGRESS_MARKERS,
     IsolatedMerge,
     IsolatedMergeInput,
     MergeConfig,
-    TAG,
     refused,
 };
 /// The command-line reading.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_options::{
     FastForwardChoice,
     MergeShape,
-    ParsedMerge,
-    parse_merge_shape,
+};
+/// What stands in front of the merge before it reads the branch's settings and paths.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_what_stands_in_front_of_the_merge::{
+    held_commit_waiting_for_this_branch,
+    merge_shape_or_forward,
+    open_merge_and_markers_or_forward,
+    settle_owed_update_before_the_round,
 };
 /// The two questions a finish asks about the terminal before it ends an operation Git left stopped.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish::{
@@ -207,56 +202,16 @@ pub(crate) fn attempt_round(
     // const atTheTop = { ...session.context, globalPrefix: [] };
     // ```
     let at_the_top: GitContext = rooted(&session.context);
-    if let Err(reason) =
-        crate::what_a_landed_commit_owes_the_index::owed_index_settle_before_a_command::settle_owed_index_updates(
-            &at_the_top,
-            root,
-            git_dir,
-            git_dir.join("index").as_path(),
-        )
-    {
-        debug(
-            TAG,
-            format!("the landed commit's owed update was not settled first: {reason}").as_str(),
-        );
-    }
+    settle_owed_update_before_the_round(&at_the_top, root, git_dir);
 
     let held_ahead: Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held> = held_commit_waiting_for_this_branch(&session, git_dir);
-    let shape: MergeShape = match parse_merge_shape(input.command.region()) {
-        ParsedMerge::Supported(found) => found,
-        ParsedMerge::Unsupported(reason) => {
-            debug(
-                TAG,
-                format!("native Git runs this merge: {reason}").as_str(),
-            );
-            wait_before_a_forwarded_command(input.command.region(), &session, git_dir);
-            return Err(Bail::Forward(None));
-        }
-    };
-    let Some(reference) = shape.reference.to_str().map(String::from) else {
-        // What: a merge whose one commit word is not UTF-8 text is handed to native Git, and it waits first like every
-        //       other command this wrapper cannot complete.
-        // Why:  this reader reads such a word as the merge's commit, and turning it into a text reference is the one
-        //       step it cannot take; beside an open merge native Git refused it at once with status 128, which is the
-        //       state the owner's answer of 2026-12-04 removes for every form a merge can be typed in.
-        wait_before_a_forwarded_command(input.command.region(), &session, git_dir);
-        return Err(Bail::Forward(None));
-    };
+    let (shape, reference): (MergeShape, String) =
+        merge_shape_or_forward(input, &session, git_dir)?;
     // What: the merge another command left open in this checkout is waited for before this one reads anything.
     // Why:  native Git refuses every merge of a checkout that holds unmerged files, and that merge's commit moves the
     //       branch this one would be computed on (`merge_isolation_open_merge.rs`).
     let open_merge: Option<AnOpenMerge> =
-        the_merge_that_outlasted_its_wait(reference.as_str(), &session, git_dir);
-    for name in IN_PROGRESS_MARKERS {
-        if git_dir.join(name).exists() {
-            // The merge that is open is this command's to save, and it was waited for above; every other operation in
-            //  progress is native Git's to report.
-            if open_merge.is_some() && *name == "MERGE_HEAD" {
-                continue;
-            }
-            return Err(Bail::Forward(None));
-        }
-    }
+        open_merge_and_markers_or_forward(reference.as_str(), &session, git_dir)?;
     // Exit 1 means another session has staged work, 0 means the index equals `HEAD`; the merge is completed here in both
     //  cases, because native Git's merge stashes first (`git stash create`), dies when `index.lock` is held, and moves the
     //  branch only after it changed the checkout. What native Git does better stays its own: a conflict that the person
@@ -468,53 +423,6 @@ pub(crate) fn attempt_round(
         kept_stale_paths.as_slice(),
         held_ahead.as_ref(),
     );
-}
-
-/// What:
-///  The earlier held commit of the branch this merge is made on that still waits for a lock,
-///  after settling every held commit of the worktree in batch order.
-/// Why:
-///  A merge must never read the branch and land before a held commit of that branch,
-///  and settling first lets a held commit whose lock is gone land on the branch the merge then reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heldCommitWaitingForThisBranch(session, gitDir): Held | undefined {
-///   const branch = symbolicRefHead(session); if (!branch) return undefined;
-///   for (const [earlier, outcome] of all(session.context, gitDir, Clearing.Proved)) {
-///     if (earlier.reference !== branch) continue;
-///     if (outcome.kind === 'waitsForLocks') return { ...earlier, locks: outcome.locks };
-///   }
-///   return undefined;
-/// }
-/// ```
-fn held_commit_waiting_for_this_branch(
-    session: &Session,
-    git_dir: &Path,
-) -> Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held>{
-    let named: GitOutput = session.run(&["symbolic-ref", "--quiet", "HEAD"]).ok()?;
-    if !named.succeeded() {
-        return None;
-    }
-    let branch: String = String::from_utf8_lossy(named.stdout.as_slice())
-        .trim()
-        .to_owned();
-    let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
-        &session.context,
-        git_dir,
-        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Proved,
-    );
-    for (earlier, outcome) in settled {
-        if earlier.reference.bytes() != branch.as_bytes() {
-            continue;
-        }
-        if let crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::WaitsForLocks(locks) = outcome {
-            let mut held = earlier;
-            held.locks = locks;
-            return Some(held);
-        }
-    }
-    return None;
 }
 
 /// Boolean settings,

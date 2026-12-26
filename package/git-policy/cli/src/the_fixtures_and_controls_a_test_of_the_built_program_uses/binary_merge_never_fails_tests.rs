@@ -1054,8 +1054,7 @@ fn a_saved_merge_that_carries_an_edit_leaves_no_ref_and_no_record_behind() {
 }
 
 /// What:
-///  A merge typed while an earlier commit of its branch is held behind a lock
-///  does not land before it:
+///  A merge typed while an earlier commit of its branch is held behind a lock does not land before it:
 ///  the merge saves itself beside the checkout,
 ///  and the next command lands the held commit first and then the merge.
 /// Why:

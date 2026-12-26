@@ -236,7 +236,7 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
 /// ```
 const KEPT_PLACES: &[(&str, usize, &str)] = &[
     (
-        "the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle.rs",
+        "the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle_after_a_batch.rs",
         1,
         "reference-or-commit-id",
     ),

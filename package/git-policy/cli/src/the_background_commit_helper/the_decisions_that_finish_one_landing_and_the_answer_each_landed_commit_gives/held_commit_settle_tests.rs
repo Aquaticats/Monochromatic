@@ -949,8 +949,7 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
 
 /// What:
 ///  A service ended after a replayed held commit moved the branch
-///  and before its record went
-///  leaves one commit in the history when the next settlement runs,
+///  and before its record went leaves one commit in the history when the next settlement runs,
 ///  not two.
 /// Why:
 ///  The replayed commit has another id than the prepared one,

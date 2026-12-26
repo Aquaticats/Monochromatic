@@ -198,10 +198,15 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     //  (a cross-vendor review of the ninth round,
     // its fourth finding).
     // An index entry the moved head already holds the merge's content for is no evidence of an install either.
-    let index_shows_the_merge: bool = index_began
-        && changes
-            .iter()
-            .any(|change| return beyond_by_path.contains_key(change.path.as_slice()));
+    let mut index_shows_the_merge: bool = false;
+    if index_began {
+        for change in &changes {
+            if moved_head_holds_its_own_entry(&beyond_by_path, change.path.as_slice()) {
+                index_shows_the_merge = true;
+                break;
+            }
+        }
+    }
     // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
     if !index_shows_the_merge && !worktree_shows_the_merge {
         owe_before_a_moved_branch_drops_the_record_awaiting(
