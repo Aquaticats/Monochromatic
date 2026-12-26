@@ -39,6 +39,8 @@ use std::sync::Arc;
 /// type Flag = { value: boolean };
 /// ```
 use std::sync::atomic::AtomicBool;
+/// Points of time.
+use std::time::Instant;
 
 /// What:
 ///      `use crate::decode::Source;`.
@@ -270,6 +272,11 @@ pub(super) struct WorkerState<O: AudioOutput> {
     pub(super) ring_home: Option<RingHome>,
     /// The flag the open output raises when the device takes it away.
     pub(super) lost: Option<Arc<AtomicBool>>,
+    /// The callback ask count last seen for the open output.
+    pub(super) asks_seen: u64,
+    /// When `asks_seen` last changed while the open output was to play;
+    /// `None` until the first turn observes the stream and on every new open.
+    pub(super) asks_unchanged_since: Option<Instant>,
     /// The stretch without an output that is running,
     /// if one is.
     pub(super) recovery: Option<Recovery>,
@@ -324,6 +331,8 @@ impl<O: AudioOutput> WorkerState<O> {
             loads_handled: 0,
             ring_home: None,
             lost: None,
+            asks_seen: 0,
+            asks_unchanged_since: None,
             recovery: None,
         };
     }

@@ -580,7 +580,7 @@ impl Controller {
                 // ```ts
                 // const wasPlaying: boolean = this.playing;
                 // ```
-                let was_playing: bool = self.playing;
+                let was_playing: bool = self.audio.is_playing();
                 // What:     `self.queue.clear_selection();` removes the selection from the queue.
                 // Why:      The selected file is gone, so no track is selected.
                 //
@@ -621,7 +621,7 @@ impl Controller {
                 // ```ts
                 // if (this.playing) this.setPlaying(false);
                 // ```
-                if self.playing {
+                if self.audio.is_playing() {
                     self.set_playing(false);
                 }
                 // What:     `if let Some(path) = selected_path { ... }` is a one-arm match: it runs the block only when the `Option` is

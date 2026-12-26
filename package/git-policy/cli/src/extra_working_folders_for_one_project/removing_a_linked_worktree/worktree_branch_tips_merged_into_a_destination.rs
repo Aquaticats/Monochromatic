@@ -87,6 +87,56 @@ pub(crate) fn branches_merged_into(
 }
 
 /// What:
+///  The branches that contain `commit`,
+///  each with the commit it points at.
+/// Why:
+///  A branch that was built on a commit and went on past it is no branch merged into `commit`,
+///  so a question about another branch's history passed through needs this list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const containing = branchesThatContain(context, commit); // throws the reason
+/// ```
+pub(crate) fn branches_that_contain(
+    context: &GitContext,
+    cwd: &Path,
+    commit: &str,
+) -> Result<Vec<Landing>, String> {
+    let arguments: Vec<OsString> = [
+        "for-each-ref",
+        "--contains",
+        commit,
+        "--format=%(refname)%09%(objectname)",
+        "refs/heads",
+    ]
+    .map(OsString::from)
+    .to_vec();
+    let output: GitOutput = match run_git(context, &GitRequest::new(cwd, arguments.as_slice())) {
+        Ok(finished) => finished,
+        Err(error) => {
+            return Err(format!(
+                "Git cannot list the branches that contain {commit} ({error})"
+            ));
+        }
+    };
+    if output.code != Some(0) {
+        return Err(format!(
+            "Git cannot list the branches that contain {commit}: {}",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ));
+    }
+    let mut found: Vec<Landing> = Vec::new();
+    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
+        let (reference, tip) = line.split_once('\t').unwrap_or((line, ""));
+        found.push(Landing {
+            reference: reference.to_owned(),
+            tip: tip.to_owned(),
+        });
+    }
+    return Ok(found);
+}
+
+/// What:
 ///  One landed worktree a sweep kept,
 ///  with the facts a later sweep revalidates before it examines the worktree again.
 /// Why:

@@ -457,7 +457,8 @@ impl Controller {
         // ```ts
         // this.staged = null;
         // ```
-        self.staged = None;
+        self.audio.clear_staged();
+        self.staged_path = None;
 
         // What:     `self.loaded_file = Some((path, fingerprint))`. Remember which file the decoder was opened on.
         // Why:      A rescan compares it with the file on disk, so a paused track whose file was replaced is loaded again (D113).
@@ -503,7 +504,7 @@ impl Controller {
         // ```ts
         // this.spec = spec;
         // ```
-        self.spec = Some(spec);
+        self.audio.set_spec(spec);
         // What:     `self.clock.restart(0);`. Count from an empty ring that starts at track
         //           frame 0; this also clears the throttle baseline and any end-of-track drain.
         // Why:      New track starts at 0, and its ring is new (`reconfigure` above dropped the old one).
@@ -520,8 +521,7 @@ impl Controller {
         // ```ts
         // this.pending = []; this.pendingPos = 0;
         // ```
-        self.pending.clear();
-        self.pending_pos = 0;
+        self.audio.clear_pending();
 
         // What:     No wait here. Decoding starts at once with the fallback gain that
         //           `prepare_peak_for_path` set; the engine loop swaps in the exact gain

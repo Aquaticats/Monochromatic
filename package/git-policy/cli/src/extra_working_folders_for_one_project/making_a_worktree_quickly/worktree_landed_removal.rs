@@ -138,7 +138,9 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     registered_worktrees,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::{
+    a_branch_builds_on_tip,
     candidates_landed_by_merge,
+    finished_branches,
     tip_of_branch,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
@@ -365,6 +367,18 @@ fn sweep_selected(
             return sweep;
         }
     };
+    let finished: HashSet<String> = match finished_branches(
+        place.context,
+        place.cwd,
+        lineage,
+        sweep.landed_branch.as_str(),
+    ) {
+        Ok(found) => found,
+        Err(reason) => {
+            sweep.failed = Some(reason);
+            return sweep;
+        }
+    };
     let mut examined_this_sweep: HashSet<PathBuf> = HashSet::new();
     for one in &registered {
         if control.stop_if_requested(&mut sweep) {
@@ -389,6 +403,32 @@ fn sweep_selected(
         // not the event that ended it, and it is not examined at all.
         if !place.registered_before.holds(one.admin.as_path()) {
             continue;
+        }
+        // Another working branch that contains this tip is still built on, so its worktree stays and the reason names it.
+        match a_branch_builds_on_tip(
+            place.context,
+            place.cwd,
+            lineage,
+            branch.as_str(),
+            tip,
+            sweep.landed_branch.as_str(),
+            &finished,
+        ) {
+            Ok(Some(builder)) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch,
+                    why: format!(
+                        "the branch {builder} contains its tip and is still built on, so the worktree stays"
+                    ),
+                });
+                continue;
+            }
+            Ok(None) => {}
+            Err(reason) => {
+                sweep.failed = Some(reason);
+                return sweep;
+            }
         }
         // What: `let destination` is the main branch's name when that branch holds the tip.
         // Why:  work that stands on the main branch landed there, whichever merge is looking (issue 7273).

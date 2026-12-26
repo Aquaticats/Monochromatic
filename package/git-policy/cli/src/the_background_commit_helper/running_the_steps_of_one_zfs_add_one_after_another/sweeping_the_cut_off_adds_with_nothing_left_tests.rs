@@ -83,7 +83,7 @@ fn plant_record(
 }
 
 /// The real forms of the records the 25 cut-off add slots held.
-const THE_REAL_RECORD_FORMS: [&[&str]; 6] = [
+const THE_REAL_RECORD_FORMS: &[&[&str]] = &[
     &[".capture"],
     &[".capture", ".settle"],
     &[".capture", ".capture.passed"],

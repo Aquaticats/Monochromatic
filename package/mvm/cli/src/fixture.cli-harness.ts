@@ -71,6 +71,21 @@ export const FAKE_VIRSH_PATH: string = join(
   'fixture.fake-virsh.ts',
 );
 
+/**
+ Node's compiled-code cache shared by the built command and the stand-ins a test
+ starts. Each start compiles the same TypeScript modules again without it.
+ */
+export const NODE_COMPILE_CACHE_DIR: string = join(
+  scratchRoot(),
+  '.node-compile-cache',
+);
+
+/**
+ Variable naming the file a child's every Node process appends one line to, so a
+ test can count the processes started.
+ */
+export const STARTED_PROCESS_FILE_ENV = 'MVM_TEST_STARTED_PROCESS_FILE';
+
 //endregion Paths
 
 //region A bus nobody listens on
@@ -372,6 +387,7 @@ export async function templateSession(home: string,): Promise<Sandbox> {
    This process runs a template bake directly from the built library.
    */
   const { env, } = process;
+  env.NODE_COMPILE_CACHE = NODE_COMPILE_CACHE_DIR;
   env.XDG_RUNTIME_DIR = tools.home;
   env.PATH = [
     tools.bin,
@@ -611,6 +627,7 @@ export function checkedSandboxEnvironment({
   const childEnv: Readonly<Record<string, string>> = {
     DBUS_SESSION_BUS_ADDRESS: UNREACHABLE_BUS_ADDRESS,
     HOME: home,
+    NODE_COMPILE_CACHE: NODE_COMPILE_CACHE_DIR,
     XDG_CACHE_HOME: join(
       home,
       '.cache',

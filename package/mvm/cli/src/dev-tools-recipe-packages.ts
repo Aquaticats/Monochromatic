@@ -1,0 +1,159 @@
+/**
+ The system package lists the dev-tools image recipe installs, kept apart from
+ the release pins so the command line's option definitions read them without
+ loading the pinned releases.
+
+ @module
+ */
+
+//region Packages
+
+/**
+ Ubuntu packages the recipe installs: the union of the rented machine's
+ `RENTED_MACHINE_PACKAGES`, the ZFS guest's `UBUNTU_GUEST_PACKAGES`, the C
+ compiler packages `run-commit` needs, `ca-certificates`, `curl` and
+ `uidmap` for the downloads, TLS and rootless Podman, and `zip` for the
+ Android invented-library test tool's APK assembly. The apt `git-lfs` package
+ stays out because the recipe installs its pinned release and that package's
+ post-install `git config --system` fails inside a rootless Podman build.
+ */
+export const DEV_TOOLS_PACKAGES: readonly string[] = [
+  'acl',
+  'autoconf',
+  'automake',
+  'bash',
+  'bc',
+  'bison',
+  'btrfs-progs',
+  'build-essential',
+  'ca-certificates',
+  'curl',
+  'dash',
+  'dwarves',
+  'fish',
+  'flex',
+  'g++',
+  'gawk',
+  'gcc',
+  'git',
+  'git-man',
+  'kmod',
+  'ksh',
+  'libaio-dev',
+  'libattr1-dev',
+  'libblkid-dev',
+  'libc6-dev',
+  'libcurl4-openssl-dev',
+  'libelf-dev',
+  'libexpat1-dev',
+  'libssl-dev',
+  'libtirpc-dev',
+  'libtool',
+  'libudev-dev',
+  'libzstd-dev',
+  'lsof',
+  'make',
+  'man-db',
+  'openssh-client',
+  'openssh-server',
+  'pkg-config',
+  'python3',
+  'python3-packaging',
+  'strace',
+  'uidmap',
+  'uuid-dev',
+  'xz-utils',
+  'zlib1g-dev',
+  'zip',
+  'zsh',
+];
+
+/**
+ The packages the recipe installs on CachyOS, named as pacman names them.
+ `build-essential` is `base-devel`, `g++` is part of `gcc`, `libc6-dev` is
+ part of `glibc`, `git-man` is part of `git`, `libcurl4-openssl-dev` is part
+ of `curl`, `libelf-dev` is `libelf`, `openssh-server` is part of `openssh`,
+ `libblkid-dev` and `uuid-dev` are `util-linux-libs`, `dwarves` is
+ `pahole`, `pkg-config` is `pkgconf`, `python3` is `python`, `uidmap` is
+ `shadow`, `xz-utils` is `xz`, and `zlib` stays out because CachyOS ships
+ `zlib-ng-compat` in its place
+ (doc/troubleshooting/cachyos-image-package-and-tool-differences.md).
+ */
+export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
+  'acl',
+  'autoconf',
+  'automake',
+  'attr',
+  'base-devel',
+  'bash',
+  'bc',
+  'bison',
+  'btrfs-progs',
+  'ca-certificates',
+  'curl',
+  'dash',
+  'expat',
+  'fish',
+  'flex',
+  'gawk',
+  'gcc',
+  'git',
+  'glibc',
+  'kmod',
+  'ksh',
+  'libaio',
+  'libelf',
+  'libtool',
+  'libtirpc',
+  'lsof',
+  'make',
+  'man-db',
+  'openssh',
+  'openssl',
+  'pahole',
+  'pkgconf',
+  'python',
+  'python-packaging',
+  'shadow',
+  'strace',
+  'systemd-libs',
+  'util-linux-libs',
+  'xz',
+  'zlib-ng-compat',
+  'zip',
+  'zsh',
+  'zstd',
+];
+
+/**
+ Ubuntu packages that let an image start virtual machines of its own: QEMU, UEFI
+ firmware for its guests, and what mvm's own libvirt backend asks a computer for
+ (`virsh`, `qemu-img`, a session daemon, `virtiofsd` for the shared folder and
+ `bsdtar` for the ReactOS image). Only images whose machines can have `/dev/kvm`
+ hold them (`dev-tools-virtualization.ts`).
+ */
+export const DEV_TOOLS_VIRTUALIZATION_PACKAGES: readonly string[] = [
+  'libarchive-tools',
+  'libvirt-clients',
+  'libvirt-daemon',
+  'libvirt-daemon-driver-qemu',
+  'ovmf',
+  'qemu-system-x86',
+  'qemu-utils',
+  'virtiofsd',
+];
+
+/**
+ The same tools as {@link DEV_TOOLS_VIRTUALIZATION_PACKAGES}, named as pacman
+ names them: `virsh` and the daemons are all part of `libvirt`, `bsdtar` is
+ part of `libarchive`, and `qemu-base` brings `qemu-img`.
+ */
+export const DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES: readonly string[] = [
+  'edk2-ovmf',
+  'libarchive',
+  'libvirt',
+  'qemu-base',
+  'virtiofsd',
+];
+
+//endregion Packages

@@ -20,6 +20,14 @@ package dev.monochromatic.musicplayer
 // // Built in: encodeURIComponent(id)
 // ```
 import android.net.Uri
+// What:     `DocumentsContract` takes the document id out of an address held whole.
+// Why:      every stored address but a held whole one already says its id in parts.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: an Android API
+// ```
+import android.provider.DocumentsContract
 // What:     the function that cuts a time in milliseconds down to its whole second.
 // Why:      a time the media index gave is compared with one a walk gave.
 //
@@ -523,6 +531,27 @@ internal class PackedRows(
         /** Where the own name begins: after the slash when there is one. */
         val from: Int = if (leaf == text.length(name)) start else start + leaf + 1
         return unpackText(text.block(name), from, start + text.length(name))
+    }
+
+    /** The provider's document id of [place], which the kept list stores in place of the whole address. */
+    fun documentId(place: Int): String {
+        /** The block holding the row. */
+        val block: PackedRowBlock = block(place)
+        /** The row in the block. */
+        val row: Int = place % ROWS_PER_BLOCK
+        // What:     `when` is TS's `switch` that gives a value.
+        // Why:      the id follows from the stored parts for every form but one held as a whole address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (form) { case FROM_PATH: return stem.idPrefix + path; ... }
+        // ```
+        return when (addressForm(place)) {
+            ADDRESS_FROM_PATH -> stem(place).idPrefix + path(place)
+            ADDRESS_FROM_NUMBER -> stem(place).idPrefix + block.address[row]
+            ADDRESS_FROM_DOCUMENT_ID -> held(block.address[row])
+            else -> DocumentsContract.getDocumentId(Uri.parse(held(block.address[row])))
+        }
     }
 
     /** The address of [place], equal to the one it was added with. */

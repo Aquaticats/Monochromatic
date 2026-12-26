@@ -150,7 +150,7 @@ impl Controller {
                 // if (!this.playing) this.startPlaying();
                 // this.answerPlayWithoutSoundOutput();
                 // ```
-                if !self.playing {
+                if !self.audio.is_playing() {
                     self.start_playing();
                 }
                 self.answer_play_without_sound_output();

@@ -179,10 +179,31 @@ pub(crate) fn check_queued_landing(
     // A removal queued by an earlier release can stand on a merge that only brought this branch
     // into one made from it (issue 7271).
     let destination: String = format!("refs/heads/{}", record.destination);
-    if !Lineage::read(context, common_dir).landed(record.branch.as_str(), destination.as_str()) {
+    let lineage = Lineage::read(context, common_dir);
+    if !lineage.landed(record.branch.as_str(), destination.as_str()) {
         return Err(format!(
             "nothing shows that the work of {} landed on {}: it was not made from {}, and {} is not the main checkout's branch, so the worktree stays",
             record.branch, record.destination, record.destination, record.destination
+        ));
+    }
+    let finished = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::finished_branches(
+        context,
+        common_dir,
+        &lineage,
+        record.destination.as_str(),
+    )?;
+    if let Some(builder) = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::a_branch_builds_on_tip(
+        context,
+        common_dir,
+        &lineage,
+        record.branch.as_str(),
+        record.tip.as_str(),
+        record.destination.as_str(),
+        &finished,
+    )? {
+        return Err(format!(
+            "the branch {builder} contains the tip of {}, so {} is still built on and the worktree stays",
+            record.branch, record.branch
         ));
     }
     return Ok(());
