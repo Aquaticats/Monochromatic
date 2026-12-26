@@ -53,6 +53,28 @@ thread_local! {
     /// which the recording's own end drops;
     /// none outside an add.
     pub(crate) static NOTICE: RefCell<Option<crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::StandingNotice>> = const { RefCell::new(None) };
+    /// Why an earlier route of this add declined to clone it,
+    /// awaiting the ordinary route's recorder.
+    static PENDING_NO_CLONE_REASON: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// What:
+///  Keep the reason the clone route declined until the ordinary route starts recording.
+/// Why:
+///  A declined ZFS attempt ends its own recorder without writing a line,
+///  and the ordinary add's line must carry why no clone was made.
+pub fn set_no_clone_reason(reason: String) {
+    PENDING_NO_CLONE_REASON.set(Some(reason));
+}
+
+/// What:
+///  Take the pending no-clone reason,
+///  if any.
+/// Why:
+///  The next recorder consumes it once,
+///  so a later add never inherits it.
+pub fn take_no_clone_reason() -> Option<String> {
+    return PENDING_NO_CLONE_REASON.take();
 }
 
 /// Begin recording the add of the repository whose common Git directory is `common_dir`,
@@ -86,6 +108,7 @@ pub fn begin_on_route(
 ) {
     let began: Instant = Instant::now();
     ACTIVE.set(Some((began, Recorder::new(common_dir))));
+    let pending_reason: Option<String> = take_no_clone_reason();
     // An add that is still running after a few seconds says which step it is in,
     // on a thread of its own,
     // so the wait is never
@@ -101,8 +124,16 @@ pub fn begin_on_route(
         // The route is noted so the record says why the ladder stepped aside, and the step is published
         //  once, because a plain add has one stretch of work from here to its answer.
         note("route", "plain");
+        note("cloneMade", "no");
         note("whyPlain", clause.as_str());
+        let why: &str = pending_reason.as_deref().unwrap_or(clause.as_str());
+        note("whyNoClone", why);
         crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::the_plain_add_began(clause.as_str(), began);
+    } else {
+        note("cloneMade", "no");
+        if let Some(reason) = pending_reason {
+            note("whyNoClone", reason.as_str());
+        }
     }
 }
 
@@ -220,6 +251,40 @@ pub fn note(
         recorder.note(key, value);
     }
     ACTIVE.set(recording);
+}
+
+/// Remove a fact noted earlier;
+/// nothing outside a recording.
+pub fn remove_note(key: &str) {
+    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
+    if let Some((_began, recorder)) = recording.as_mut() {
+        recorder.remove_note(key);
+    }
+    ACTIVE.set(recording);
+}
+
+/// Whether a fact was noted;
+/// false outside a recording.
+pub fn has_note(key: &str) -> bool {
+    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
+    let found: bool = match recording.as_mut() {
+        Some((_began, recorder)) => recorder.has_note(key),
+        None => false,
+    };
+    ACTIVE.set(recording);
+    return found;
+}
+
+/// The value of a fact noted earlier;
+/// nothing outside a recording.
+pub fn note_value(key: &str) -> Option<String> {
+    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
+    let found: Option<String> = match recording.as_mut() {
+        Some((_began, recorder)) => recorder.note_value(key),
+        None => None,
+    };
+    ACTIVE.set(recording);
+    return found;
 }
 
 /// What:

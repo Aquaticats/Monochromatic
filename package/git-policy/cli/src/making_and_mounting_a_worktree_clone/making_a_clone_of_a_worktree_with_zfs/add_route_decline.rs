@@ -160,6 +160,31 @@ impl Decline {
     }
 
     /// What:
+    ///  The check and what it found,
+    ///  without the route's trailing sentence,
+    ///  for the timing record of the ordinary add that follows.
+    /// Why:
+    ///  The record has to say why no clone was made,
+    ///  and the line's wording belongs to the person's stream.
+    pub(crate) fn reason(&self) -> String {
+        return format!("{check} {found}", check = self.check, found = self.found);
+    }
+
+    /// What:
+    ///  A decline of a linked worktree that holds ignored entries the main checkout does not,
+    ///  whose clone from the main checkout would silently miss them.
+    /// Why:
+    ///  Today's add copies the invoking worktree's own ignored state;
+    ///  the ordinary add keeps that,
+    ///  and the record says why the clone was not made.
+    pub(crate) fn a_linked_worktree_with_ignored_entries_of_its_own(found: String) -> Decline {
+        return Decline {
+            check: "the linked worktree holds ignored entries the main checkout does not:",
+            found,
+        };
+    }
+
+    /// What:
     ///  The one line a person reads for this decline,
     ///  ending with the newline the route's other lines end with.
     /// Why:

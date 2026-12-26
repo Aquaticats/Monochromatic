@@ -44,6 +44,8 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             let first = std::fs::read_to_string(&file).expect("a served ZFS add wrote its timing");
             let row: serde_json::Value = serde_json::from_str(&first).expect("one timing line");
             assert_eq!(row["notes"]["route"], "zfs");
+            assert_eq!(row["notes"]["cloneMade"], "yes");
+            assert!(row["notes"].get("whyNoClone").is_none());
             assert_eq!(row["exitCode"], 0);
             assert_eq!(row["steps"]["zfsFill"]["calls"], 1);
             assert_eq!(row["steps"]["zfsProof"]["calls"], 1);
@@ -84,7 +86,16 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             assert_eq!(rows[1]["exitCode"], 23);
             assert_eq!(rows[1]["steps"]["zfsRegistration"]["calls"], 1);
             assert_eq!(rows[1]["notes"]["route"], "zfs");
+            assert_eq!(rows[1]["notes"]["cloneMade"], "no");
             assert_eq!(rows[2]["notes"]["route"], "plain");
+            assert_eq!(rows[2]["notes"]["cloneMade"], "no");
+            assert!(
+                rows[2]["notes"]["whyNoClone"]
+                    .as_str()
+                    .is_some_and(|why| return why.contains("unreadable")),
+                "the ordinary add's record names why the clone route declined: {}",
+                rows[2]
+            );
             assert!(rows[2]["work"].get("declined").is_none());
             remove(root.as_path());
         },

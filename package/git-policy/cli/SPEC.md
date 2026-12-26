@@ -1721,6 +1721,20 @@ person and with one diagnostic line (`MONOCHROMATIC_VERBOSE=true`) that names th
 
 A source is the worktree the command runs in,
 the main checkout included.
+An add typed in a linked worktree also takes the ZFS clone route when its destination is a slot
+under the main checkout's `.claude/worktrees` folder:
+the snapshot,
+capture,
+mount handler and readiness record belong to the main checkout dataset,
+so the source the clone is made from is the main checkout,
+not the linked worktree's own dataset.
+The person gets the tree of the commit asked for,
+with the main checkout's ignored files and build folders.
+When the linked worktree holds an ignored root that the main checkout does not,
+the route declines the clone,
+saying which roots those are,
+and the ordinary add copies the linked worktree's ignored state as before,
+so an ignored file that only stands in the linked worktree is never silently missing.
 It is clean when no merge,
 cherry-pick,
 revert,
@@ -29427,6 +29441,10 @@ threads overlap,
 so `work` is not part of the sum rule,
 and a name whose sum exceeds the step that waited for it is work that ran side by side.
 `notes` names the rung taken (`route`),
+whether the add made a clone (`cloneMade`,
+`yes` or `no`),
+why it did not (`whyNoClone`,
+present whenever no clone was made),
 the cause when the add was not a snapshot (`slowRoute`),
 and how the snapshot was found (`snapshotAhead`:
 `claimed`,

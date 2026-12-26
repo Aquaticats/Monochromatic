@@ -44,11 +44,17 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     Preflight,
     preflight_the_add,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::Answered;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::{
+    Answered,
+    Decline,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::{
     RouteFacts,
-    the_routes_add,
+    RouteGate,
+    ignored_roots_only_in_the_linked_worktree,
+    the_routes_add_answered,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::set_no_clone_reason;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::{
     AddNames,
     Stops,
@@ -133,19 +139,32 @@ pub fn run_a_zfs_add(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ForwardedRun> {
-    let WorktreeIdentity::MainWorktree {
-        common_dir,
-        ..
-    } = &facts.identity
-    else {
-        return None;
+    let (common_dir, linked_root): (&std::path::PathBuf, Option<&std::path::PathBuf>) = match &facts.identity {
+        WorktreeIdentity::MainWorktree {
+            common_dir,
+            ..
+        } => (common_dir, None),
+        WorktreeIdentity::LinkedWorktree {
+            common_dir,
+            worktree_root,
+            ..
+        } => (common_dir, Some(worktree_root)),
+        _ => {
+            set_no_clone_reason(String::from(
+                "the add does not run in the main checkout or a linked worktree of its repository",
+            ));
+            return None;
+        }
     };
     let destination: &std::path::Path = facts.destination.as_deref()?;
     let plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
-    let route: RouteFacts = match the_routes_add(&facts.identity, destination, &LiveMountedDatasets)
+    let route: RouteFacts = match the_routes_add_answered(&facts.identity, destination, &LiveMountedDatasets)
     {
-        Ok(None) => return None,
-        Ok(Some(found)) => found,
+        Ok(RouteGate::NotThisRoute(reason)) => {
+            set_no_clone_reason(reason);
+            return None;
+        }
+        Ok(RouteGate::Served(found)) => found,
         Err(reason) => {
             return Some(ForwardedRun::Failed {
                 stderr: format!("monochromatic-git-policy-cli: {reason}\n"),
@@ -168,6 +187,43 @@ pub fn run_a_zfs_add(
         common_dir: Some(common_dir.clone()),
         step_record: CurrentStepRecord::nothing(),
     };
+    if let Some(linked) = linked_root {
+        let missing: Vec<Vec<u8>> = match ignored_roots_only_in_the_linked_worktree(
+            &context,
+            linked.as_path(),
+            route.source_root.as_path(),
+        ) {
+            Ok(found) => found,
+            Err(reason) => {
+                let decline: Decline = Decline::a_linked_worktree_with_ignored_entries_of_its_own(
+                    format!("the list could not be read ({reason})"),
+                );
+                return report_zfs_attempt(
+                    common_dir,
+                    facts.quiet,
+                    move || -> Result<Answered<Vec<String>>, StepRefusal> {
+                        return Ok(Answered::Declined(decline));
+                    },
+                );
+            }
+        };
+        if !missing.is_empty() {
+            let shown: Vec<String> = missing
+                .iter()
+                .map(|root| String::from_utf8_lossy(root.as_slice()).into_owned())
+                .collect();
+            let decline: Decline = Decline::a_linked_worktree_with_ignored_entries_of_its_own(
+                shown.join(", "),
+            );
+            return report_zfs_attempt(
+                common_dir,
+                facts.quiet,
+                move || -> Result<Answered<Vec<String>>, StepRefusal> {
+                    return Ok(Answered::Declined(decline));
+                },
+            );
+        }
+    }
     return report_zfs_attempt(
         common_dir,
         facts.quiet,

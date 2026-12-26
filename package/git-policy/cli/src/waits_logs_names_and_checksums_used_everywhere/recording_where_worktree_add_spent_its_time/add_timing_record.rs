@@ -227,6 +227,37 @@ impl Recorder {
         add_spent(&mut self.spent, frame.name.as_str(), own);
     }
 
+    /// Remove a fact noted earlier,
+    /// when the add's later work made it untrue.
+    pub fn remove_note(
+        &mut self,
+        key: &str,
+    ) {
+        self.notes.retain(|known| return known.0 != key);
+    }
+
+
+    /// Whether a fact was noted.
+    pub fn has_note(
+        &self,
+        key: &str,
+    ) -> bool {
+        return self.notes.iter().any(|known| return known.0 == key);
+    }
+
+    /// The value of a fact noted earlier.
+    pub fn note_value(
+        &self,
+        key: &str,
+    ) -> Option<String> {
+        for known in &self.notes {
+            if known.0 == key {
+                return Some(known.1.clone());
+            }
+        }
+        return None;
+    }
+
     /// Note a fact about the add;
     /// a later note of the same key replaces the earlier one.
     pub fn note(

@@ -90,7 +90,7 @@ fn every_other_filesystem_or_dataset_keeps_the_ordinary_add() {
 }
 
 #[test]
-fn a_linked_source_or_a_destination_elsewhere_is_no_route_add() {
+fn a_linked_source_takes_the_main_checkout_and_a_destination_elsewhere_is_no_route_add() {
     let linked: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
         common_dir: PathBuf::from(control_home("user", "Monochromatic/.git")),
         git_dir: PathBuf::from(control_home("user", "Monochromatic/.git/worktrees/topic")),
@@ -99,14 +99,36 @@ fn a_linked_source_or_a_destination_elsewhere_is_no_route_add() {
             "Monochromatic/.claude/worktrees/topic",
         )),
     };
+    let linked_facts: RouteFacts = decide_the_routes_add(
+        &linked,
+        a_slot("another").as_path(),
+        &the_designs_checkout(),
+    )
+    .expect("nothing refuses")
+    .expect("a linked worktree takes the main checkout's snapshot and clones too");
+    assert_eq!(
+        linked_facts.source_root,
+        PathBuf::from(control_home("user", "Monochromatic")),
+        "the source is the main checkout, whose dataset holds the snapshot and the Git administration"
+    );
+    assert_eq!(
+        linked_facts.git_dir,
+        PathBuf::from(control_home("user", "Monochromatic/.git")),
+        "the source check reads the main checkout's Git directory"
+    );
+    let inside_linked: PathBuf = PathBuf::from(control_home(
+        "user",
+        "Monochromatic/.claude/worktrees/topic/.claude/worktrees/another",
+    ));
     assert_eq!(
         decide_the_routes_add(
             &linked,
-            a_slot("another").as_path(),
+            inside_linked.as_path(),
             &the_designs_checkout()
         )
         .expect("nothing refuses"),
-        None
+        None,
+        "a destination inside the linked worktree is not the main checkout's slot"
     );
     let elsewhere: PathBuf = PathBuf::from(control_home("user", "Monochromatic/scratch/topic"));
     assert_eq!(
