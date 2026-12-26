@@ -216,7 +216,7 @@ pub(crate) fn look_at_the_index_lock_once_with(
 /// ```ts
 /// const look = lookAtTheIndexLockAgainWithin(index, bound);
 /// ```
-pub fn look_at_the_index_lock_again_within(
+pub(crate) fn look_at_the_index_lock_again_within(
     real_index: &Path,
     bound: Duration,
 ) -> IndexLook {
