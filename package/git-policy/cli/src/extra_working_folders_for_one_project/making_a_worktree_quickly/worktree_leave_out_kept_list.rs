@@ -448,6 +448,28 @@ pub fn write_kept_list_atomically(
     return Ok(());
 }
 
+/// Remove every kept leave-out list in `home` that belongs to one slot,
+/// so a list goes with its slot's record.
+pub(crate) fn remove_lists_for_slot(
+    home: &Path,
+    slot: &str,
+) {
+    let Ok(listing) = std::fs::read_dir(home) else {
+        return;
+    };
+    for item in listing.flatten() {
+        let Some(name) = item.file_name().to_str().map(String::from) else {
+            continue;
+        };
+        let Some((owner, _snapshot)) = list_file_owner(name.as_str()) else {
+            continue;
+        };
+        if owner == slot {
+            let _removed: std::io::Result<()> = std::fs::remove_file(item.path());
+        }
+    }
+}
+
 /// Read a list from `path`,
 /// refusing it whole when it does not fit.
 ///

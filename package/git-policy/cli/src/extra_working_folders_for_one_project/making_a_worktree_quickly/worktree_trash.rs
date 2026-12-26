@@ -64,20 +64,16 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     KeptLeftOut,
     KeptList,
     LEAVE_OUT_RULES_VERSION,
-    leave_out_list_file_name,
     tracked_dirs_digest,
-    write_kept_list_atomically,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::{
     Followed,
     ZfsLeaveOutRoute,
     follow_an_earlier_list,
     note_the_list_route,
+    write_this_adds_list,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
-    LeaveOutAnswer,
-    LeaveOutWork,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::LeaveOutAnswer;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_mounted_tree::MountedSnapshotTree;
 use std::time::{
     SystemTime,
@@ -463,23 +459,23 @@ fn prune_snapshot_with(
             let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
             (found.left_out, found.work, walk_began.elapsed().as_millis() as u64, None)
         };
-    if let (Some(route_ref), Some(list)) = (route.as_deref(), list_to_save.as_ref()) {
-        let path: PathBuf = route_ref
-            .home
-            .join(leave_out_list_file_name(route_ref.slot, route_ref.origin_identity));
-        if let Err(error) = write_kept_list_atomically(path.as_path(), list) {
-            debug(
-                TAG,
-                format!("the leave-out list {} cannot be written ({error})", path.display()).as_str(),
-            );
-        }
+    if let (Some(route_ref), Some(list)) = (route.as_deref(), list_to_save.as_ref())
+        && let Err(error) = write_this_adds_list(
+            route_ref.home,
+            route_ref.slot,
+            route_ref.origin_identity,
+            list,
+        )
+    {
+        debug(
+            TAG,
+            format!(
+                "the leave-out list for {} cannot be written ({error})",
+                route_ref.slot
+            )
+            .as_str(),
+        );
     }
-    let walked_leave_out: LeaveOutWork = LeaveOutWork {
-        folders_listed: walked.folders_listed,
-        entries_listed: walked.entries_listed,
-        identity_lookups: walked.entry_lookups,
-    };
-    let _ = walked_leave_out;
     note(
         "leaveOutWalkMs",
         &walk_ms.to_string(),

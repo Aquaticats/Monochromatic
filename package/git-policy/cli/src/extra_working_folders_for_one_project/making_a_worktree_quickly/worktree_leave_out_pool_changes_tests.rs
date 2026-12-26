@@ -249,9 +249,9 @@ fn a_removed_folder_comes_from_its_free_range() {
     }
 }
 
-/// A build folder of 100,000 objects answers walk after one diff and no object facts.
+/// Asking past the one-quarter share of the walk time answers walk after the diff and no object facts.
 #[test]
-fn a_hundred_thousand_objects_chooses_the_walk_without_asking_one_object() {
+fn asking_past_the_share_of_the_walk_time_chooses_the_walk_without_asking_one_object() {
     let bytes: Vec<u8> = record_bytes(DDR_INUSE, 1, 100_000);
     let records: Vec<DiffRecord> = parse_difference_records(bytes.as_slice()).expect("one record");
     assert_eq!(objects_in_ranges(records.as_slice()), 100_000);
@@ -260,21 +260,23 @@ fn a_hundred_thousand_objects_chooses_the_walk_without_asking_one_object() {
         later: HashMap::new(),
         asked: 0,
     };
-    let answer: PoolDifference = changes_from_pool_records(
+    let mut elapsed = || 250u64;
+    let answer: PoolDifference = changes_from_pool_records_until(
         records.as_slice(),
-        66_052,
         DifferenceWork {
             pool_requests: 1,
             bytes_read: 24,
             path_bytes_read: 0,
             objects_asked: 0,
         },
+        Some(asking_budget_ms(1_000)),
+        &mut elapsed,
         &mut fake,
     );
     match answer {
-        PoolDifference::Changes { .. } => panic!("100,000 objects must choose the walk"),
+        PoolDifference::Changes { .. } => panic!("asking past its share must choose the walk"),
         PoolDifference::Walk { work, reason } => {
-            assert!(reason.contains("100000"), "{reason}");
+            assert!(reason.contains("1/4"), "{reason}");
             assert_eq!(work.pool_requests, 1);
             assert_eq!(work.bytes_read, 24);
             assert_eq!(work.objects_asked, 0);

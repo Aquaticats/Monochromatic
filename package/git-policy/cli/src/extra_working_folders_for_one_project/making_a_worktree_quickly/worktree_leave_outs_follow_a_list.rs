@@ -27,9 +27,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     KeptList,
     LEAVE_OUT_RULES_VERSION,
     SnapshotIdentity,
+    leave_out_list_file_name,
     list_file_owner,
     read_kept_list,
     tracked_dirs_digest,
+    write_kept_list_atomically,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
@@ -51,6 +53,18 @@ use std::path::{
     PathBuf,
 };
 
+
+/// Write this add's list beside its slot's record,
+/// keyed by the origin snapshot's GUID and creation transaction group.
+pub(crate) fn write_this_adds_list(
+    home: &Path,
+    slot: &str,
+    origin_identity: SnapshotIdentity,
+    list: &KeptList,
+) -> Result<(), String> {
+    let path: PathBuf = home.join(leave_out_list_file_name(slot, origin_identity));
+    return write_kept_list_atomically(path.as_path(), list);
+}
 
 /// What one ZFS add gives the leave-out to follow an earlier kept list.
 pub(crate) struct ZfsLeaveOutRoute<'a> {
@@ -365,3 +379,8 @@ pub(crate) fn follow_an_earlier_list(
         note: None,
     };
 }
+
+/// Controls stay out of the released executable.
+#[cfg(test)]
+#[path = "worktree_leave_outs_follow_a_list_tests.rs"]
+mod tests;
