@@ -82,7 +82,7 @@ pub struct Platform<'a> {
     pub scan: fn(&Path, u64, u64) -> monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence,
     /// Whether no live Git process is working in this repository and started at or before the lock,
     /// which decides whether a lock nothing else explains is removed.
-    pub live_git_writer: fn(&Path, i64) -> bool,
+    pub(crate) live_git_writer: fn(&Path, i64) -> bool,
     /// The flush of the staged marker to storage,
     /// before it becomes the lock.
     pub sync: &'a dyn Fn(&std::fs::File) -> std::io::Result<()>,

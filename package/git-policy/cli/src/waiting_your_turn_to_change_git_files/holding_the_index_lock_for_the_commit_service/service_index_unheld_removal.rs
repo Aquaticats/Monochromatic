@@ -172,7 +172,7 @@ pub(crate) fn own_descriptors_of(
 /// ```ts
 /// removeIfTheOwnerIsGone(platform, index, scan) // 'removed' | 'changed' | 'kept'
 /// ```
-pub fn remove_if_the_owner_is_gone(
+pub(crate) fn remove_if_the_owner_is_gone(
     platform: &Platform,
     index: &Path,
     scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
@@ -208,7 +208,7 @@ pub fn remove_if_the_owner_is_gone(
 /// ```ts
 /// removeIfUnheld(platform, index, scan) // 'removed' | 'changed' | 'kept'
 /// ```
-pub fn remove_if_unheld(
+pub(crate) fn remove_if_unheld(
     platform: &Platform,
     index: &Path,
     scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
@@ -230,7 +230,7 @@ pub fn remove_if_unheld(
 /// ```ts
 /// removeIfUnowned(platform, index, scan)
 /// ```
-pub fn remove_if_unowned(
+pub(crate) fn remove_if_unowned(
     platform: &Platform,
     index: &Path,
     scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,

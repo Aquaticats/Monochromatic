@@ -1,33 +1,31 @@
 //! What:
-//!  The look at the living processes that asks whether a Git working in this repository
+//!  The look at the living processes that asks whether a Git using this index
 //!  started at or before a lock and may still be writing it.
 //! Why:
 //!  Any Git on the computer is not evidence that a lock in this repository is in use:
-//!  another repository's Git runs on the same computer all the time.
-//!  Only a live Git whose working directory or arguments name this worktree or Git directory,
-//!  or that holds a file of this Git directory open,
+//!  another repository's Git runs on the same computer all the time,
+//!  and every Git of a linked worktree holds packs below the common Git directory open.
+//!  Only a live Git whose own worktree or Git directory resolves to this index's Git directory,
+//!  or that holds the lock or a file directly in this Git directory open,
 //!  and that started no later than the lock counts as its possible writer.
+//!  The commit service itself does not count.
 //!  What cannot be read about a process is no evidence that it uses the lock,
 //!  so it keeps nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! noLiveGitWriterInRepository(index, lockCtimeMs) // true when no older live Git works in this repository
+//! noLiveGitWriterInRepository(index, lockCtimeMs) // true when no older live Git uses this index
 //! ```
 
 /// What:
-///  The one reader of a Git directory's `commondir` file.
-/// Why:
-///  A linked worktree's own Git directory and its common Git directory are both files of this repository.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
-/// What:
 ///  The reader of a `.git` pointer file that never waits on a pipe.
 /// Why:
-///  A linked worktree's `gitdir` file names its worktree,
+///  A linked worktree's `.git` file names its Git directory,
 ///  and a named pipe at that name must not hold a removal.
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     GIT_FILE_LIMIT,
     read_plain_file,
+    read_plain_text_at,
 };
 /// What:
 ///  Whether a command name is Git's.
@@ -74,97 +72,189 @@ fn canonical_or_self(path: &Path) -> PathBuf {
 }
 
 /// What:
-///  The worktree root of a Git directory when one can be read.
+///  The Git directory a worktree root names in its `.git` entry.
 /// Why:
-///  A Git whose working directory is inside this worktree works in this repository;
-///  a linked worktree's `gitdir` file names its worktree,
-///  and a plain `.git` directory sits in its worktree.
+///  A linked worktree's `.git` file points at its own Git directory below the common one,
+///  and only that directory is the identity of its index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// worktreeRootOf(gitDir) // parent of the .git pointer target, or parent of gitDir when named .git
+/// gitDirOfWorktreeRoot(root) // realpathSync(root/.git) or gitdir pointer resolved
 /// ```
-fn worktree_root_of(git_dir: &Path) -> Option<PathBuf> {
-    let pointer: PathBuf = git_dir.join("gitdir");
-    if let Ok(bytes) = read_plain_file(pointer.as_path(), GIT_FILE_LIMIT) {
-        let mut end: usize = bytes.len();
-        while end > 0 && (bytes[end - 1] == b'\r' || bytes[end - 1] == b'\n') {
-            end -= 1;
-        }
-        let line: &[u8] = &bytes[..end];
-        if let Some(named) = line.strip_prefix(b"gitdir: ") {
-            let destination: PathBuf = git_dir.join(std::ffi::OsStr::from_bytes(named));
-            if destination
-                .file_name()
-                .and_then(|name| return name.to_str())
-                == Some(".git")
-            {
-                return destination.parent().map(Path::to_path_buf);
-            }
-        }
+fn git_dir_of_worktree_root(root: &Path) -> Option<PathBuf> {
+    let dotgit: PathBuf = root.join(".git");
+    let metadata: std::fs::Metadata = std::fs::symlink_metadata(dotgit.as_path()).ok()?;
+    if metadata.is_dir() {
+        return Some(canonical_or_self(dotgit.as_path()));
     }
-    if git_dir.file_name().and_then(|name| return name.to_str()) == Some(".git") {
-        return git_dir.parent().map(Path::to_path_buf);
+    if !metadata.is_file() {
+        return None;
+    }
+    let bytes: Vec<u8> = read_plain_file(dotgit.as_path(), GIT_FILE_LIMIT).ok()?;
+    let mut end: usize = bytes.len();
+    while end > 0 && (bytes[end - 1] == b'\r' || bytes[end - 1] == b'\n') {
+        end -= 1;
+    }
+    let line: &[u8] = &bytes[..end];
+    let named: &[u8] = line.strip_prefix(b"gitdir: ")?;
+    let destination: PathBuf = root.join(std::ffi::OsStr::from_bytes(named));
+    return Some(canonical_or_self(destination.as_path()));
+}
+
+/// What:
+///  The Git directory of the nearest worktree whose `.git` entry lies at or above `start`.
+/// Why:
+///  A Git process whose working directory or `-C` path lies inside a worktree uses that worktree's Git directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// nearestGitDir(start) // walk parent folders for a .git directory or gitdir pointer
+/// ```
+fn nearest_git_dir(start: &Path) -> Option<PathBuf> {
+    for ancestor in start.ancestors() {
+        if let Some(found) = git_dir_of_worktree_root(ancestor) {
+            return Some(found);
+        }
     }
     return None;
 }
 
 /// What:
-///  Whether a command argument names a given path,
-///  as the argument itself,
-///  a path below it,
-///  or the value of an option.
+///  The path a command option value names, resolved against the process's working directory.
 /// Why:
-///  Git may be started with `-C`,
-///  `--git-dir` or `--work-tree`,
-///  and a path only name a repository when it matches whole path components.
+///  Git accepts relative paths in `-C`, `--git-dir` and `--work-tree`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// argumentNamesPath(arg, path) // arg === path || arg.startsWith(path + '/') || arg.endsWith('=' + path) || ...
+/// resolveOptionPath(cwd, bytes) // path.resolve(cwd, bytes)
 /// ```
-fn argument_names_path(
-    argument: &[u8],
-    path: &[u8],
-) -> bool {
-    if path.is_empty() {
-        return false;
+fn resolve_option_path(
+    cwd: Option<&Path>,
+    bytes: &[u8],
+) -> Option<PathBuf> {
+    let value: &Path = Path::new(std::ffi::OsStr::from_bytes(bytes));
+    if value.is_absolute() {
+        return Some(value.to_path_buf());
     }
-    let mut index: usize = 0;
-    while index + path.len() <= argument.len() {
-        if &argument[index..index + path.len()] == path {
-            let starts_clean: bool =
-                index == 0 || matches!(argument[index - 1], b'=' | b' ' | b'"' | b'\'');
-            let end: usize = index + path.len();
-            let ends_clean: bool = end == argument.len()
-                || argument[end] == b'/'
-                || matches!(argument[end], b' ' | b'"' | b'\'');
-            if starts_clean && ends_clean {
+    let base: &Path = cwd?;
+    return Some(base.join(value));
+}
+
+/// What:
+///  Whether one Git process uses this index's Git directory through its working directory or global path options.
+/// Why:
+///  A path only names this repository when its nearest `.git` entry resolves to this index's Git directory.
+///  A linked worktree below a main checkout resolves to its own Git directory, not the main one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// worksInThisGitDir(cwd, args, gitDir) // nearest .git of cwd, -C, --work-tree, or --git-dir equals gitDir
+/// ```
+fn works_in_this_git_dir(
+    cwd: Option<&Path>,
+    arguments: &[u8],
+    git_dir: &Path,
+) -> bool {
+    if let Some(directory) = cwd
+        && nearest_git_dir(directory) == Some(git_dir.to_path_buf())
+    {
+        return true;
+    }
+    let parts: Vec<&[u8]> = arguments
+        .split(|byte| return *byte == 0)
+        .filter(|part| return !part.is_empty())
+        .collect();
+    let mut index: usize = 1;
+    while index < parts.len() {
+        let argument: &[u8] = parts[index];
+        if argument == b"--" {
+            break;
+        }
+        if argument == b"-C" || argument == b"--work-tree" {
+            let Some(value) = parts.get(index + 1) else {
+                break;
+            };
+            if let Some(path) = resolve_option_path(cwd, value)
+                && nearest_git_dir(path.as_path()) == Some(git_dir.to_path_buf())
+            {
                 return true;
             }
+            index += 2;
+            continue;
         }
-        index += 1;
+        if argument == b"--git-dir" {
+            let Some(value) = parts.get(index + 1) else {
+                break;
+            };
+            if let Some(path) = resolve_option_path(cwd, value)
+                && canonical_or_self(path.as_path()) == git_dir
+            {
+                return true;
+            }
+            index += 2;
+            continue;
+        }
+        if let Some(value) = argument.strip_prefix(b"-C")
+            && !value.is_empty()
+        {
+            if let Some(path) = resolve_option_path(cwd, value)
+                && nearest_git_dir(path.as_path()) == Some(git_dir.to_path_buf())
+            {
+                return true;
+            }
+            index += 1;
+            continue;
+        }
+        if let Some(value) = argument.strip_prefix(b"--work-tree=") {
+            if let Some(path) = resolve_option_path(cwd, value)
+                && nearest_git_dir(path.as_path()) == Some(git_dir.to_path_buf())
+            {
+                return true;
+            }
+            index += 1;
+            continue;
+        }
+        if let Some(value) = argument.strip_prefix(b"--git-dir=") {
+            if let Some(path) = resolve_option_path(cwd, value)
+                && canonical_or_self(path.as_path()) == git_dir
+            {
+                return true;
+            }
+            index += 1;
+            continue;
+        }
+        if argument == b"-c"
+            || argument == b"--namespace"
+            || argument == b"--config-env"
+            || argument == b"--super-prefix"
+        {
+            index += 2;
+            continue;
+        }
+        if argument.starts_with(b"-") {
+            index += 1;
+            continue;
+        }
+        break;
     }
     return false;
 }
 
 /// What:
 ///  Whether one live Git process may be writing a lock made at `lock_ctime_ms`
-///  and works in this repository.
+///  and uses this index.
 /// Why:
 ///  A process's working directory,
-///  arguments or open files of the Git directory tie it to this repository;
-///  a process whose start cannot be read is no evidence that it wrote the lock.
+///  path options or an open file directly in this Git directory tie it to this index;
+///  a process whose start cannot be read or whose command line cannot be read is no evidence that it wrote the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// gitWorksHereAndStartedBefore(pid, paths, lockCtimeMs)
+/// gitUsesThisIndexAndStartedBefore(pid, gitDir, lockCtimeMs)
 /// ```
-fn git_works_here_and_started_before(
+fn git_uses_this_index_and_started_before(
     pid: i64,
     git_dir: &Path,
-    common_dir: &Path,
-    worktree: Option<&Path>,
     lock_ctime_ms: i64,
 ) -> bool {
     let started: bool = match resolve_process_start(pid) {
@@ -178,50 +268,55 @@ fn git_works_here_and_started_before(
         return false;
     }
     let process: PathBuf = PathBuf::from(format!("/proc/{pid}"));
-    if let Ok(cwd) = std::fs::read_link(process.join("cwd")) {
-        let resolved: PathBuf = canonical_or_self(cwd.as_path());
-        for inside in [Some(git_dir), Some(common_dir), worktree] {
-            if let Some(root) = inside
-                && resolved.starts_with(canonical_or_self(root).as_path())
-            {
-                return true;
-            }
-        }
+    let cwd: Option<PathBuf> = std::fs::read_link(process.join("cwd"))
+        .ok()
+        .map(|path| return canonical_or_self(path.as_path()));
+    let Ok(arguments) = read_plain_file(process.join("cmdline").as_path(), GIT_FILE_LIMIT) else {
+        return false;
+    };
+    if works_in_this_git_dir(cwd.as_deref(), arguments.as_slice(), git_dir) {
+        return true;
     }
-    if let Ok(arguments) = std::fs::read(process.join("cmdline")) {
-        for argument in arguments
-            .split(|byte| return *byte == 0)
-            .filter(|part| return !part.is_empty())
-        {
-            for named in [Some(git_dir), Some(common_dir), worktree] {
-                if let Some(root) = named
-                    && argument_names_path(argument, root.as_os_str().as_bytes())
-                {
-                    return true;
-                }
-            }
+    let Ok(descriptors) = std::fs::read_dir(process.join("fd")) else {
+        return false;
+    };
+    for entry in descriptors.flatten() {
+        let Ok(target) = std::fs::read_link(entry.path()) else {
+            continue;
+        };
+        let mut text: String = target.to_string_lossy().into_owned();
+        if let Some(stripped) = text.strip_suffix(" (deleted)") {
+            text = stripped.to_owned();
         }
-    }
-    if let Ok(descriptors) = std::fs::read_dir(process.join("fd")) {
-        let git_root: PathBuf = canonical_or_self(git_dir);
-        let common_root: PathBuf = canonical_or_self(common_dir);
-        for entry in descriptors.flatten() {
-            let Ok(target) = std::fs::read_link(entry.path()) else {
-                continue;
-            };
-            let resolved: PathBuf = canonical_or_self(target.as_path());
-            if resolved.starts_with(git_root.as_path())
-                || resolved.starts_with(common_root.as_path())
-            {
-                return true;
-            }
+        let resolved: PathBuf = canonical_or_self(Path::new(text.as_str()));
+        if resolved.parent().map(canonical_or_self).as_deref() == Some(git_dir.as_path()) {
+            return true;
         }
     }
     return false;
 }
 
 /// What:
-///  Whether no live Git process works in the repository of `index` and started at or before the lock.
+///  Whether a process is the commit service itself.
+/// Why:
+///  The service is a program the wrapper starts and must not be taken for a Git that uses the index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// isCommitService(args) // the service mode words follow the program name
+/// ```
+fn is_commit_service(arguments: &[u8]) -> bool {
+    let parts: Vec<&[u8]> = arguments
+        .split(|byte| return *byte == 0)
+        .filter(|part| return !part.is_empty())
+        .collect();
+    return parts
+        .windows(2)
+        .any(|pair| return pair[0] == b"service" && pair[1] == b"run");
+}
+
+/// What:
+///  Whether no live Git using the repository's index started at or before the lock.
 /// Why:
 ///  This is the process look the unowned removal takes from outside,
 ///  so the release and its controls run the same code.
@@ -230,13 +325,11 @@ fn git_works_here_and_started_before(
 /// ```ts
 /// noLiveGitWriterInRepository(index, lockCtimeMs)
 /// ```
-pub fn no_live_git_writer_in_repository(
+pub(crate) fn no_live_git_writer_in_repository(
     index: &Path,
     lock_ctime_ms: i64,
 ) -> bool {
-    let git_dir: &Path = index.parent().unwrap_or(Path::new("."));
-    let common: PathBuf = common_directory_of(git_dir);
-    let worktree: Option<PathBuf> = worktree_root_of(git_dir);
+    let git_dir: PathBuf = canonical_or_self(index.parent().unwrap_or(Path::new(".")));
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return true;
     };
@@ -254,7 +347,8 @@ pub fn no_live_git_writer_in_repository(
         if pid == i64::from(std::process::id()) {
             continue;
         }
-        let comm: String = match std::fs::read_to_string(format!("/proc/{pid}/comm")) {
+        let comm_path: PathBuf = PathBuf::from(format!("/proc/{pid}/comm"));
+        let comm: String = match read_plain_text_at(comm_path.as_path(), GIT_FILE_LIMIT) {
             Ok(found) => found.trim().to_owned(),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(_) => continue,
@@ -262,13 +356,13 @@ pub fn no_live_git_writer_in_repository(
         if !names_git_command(comm.as_str()) {
             continue;
         }
-        if git_works_here_and_started_before(
-            pid,
-            git_dir,
-            common.as_path(),
-            worktree.as_deref(),
-            lock_ctime_ms,
-        ) {
+        let cmdline: PathBuf = PathBuf::from(format!("/proc/{pid}/cmdline"));
+        if let Ok(arguments) = read_plain_file(cmdline.as_path(), GIT_FILE_LIMIT)
+            && is_commit_service(arguments.as_slice())
+        {
+            continue;
+        }
+        if git_uses_this_index_and_started_before(pid, git_dir.as_path(), lock_ctime_ms) {
             return false;
         }
     }

@@ -18,32 +18,32 @@ use std::path::PathBuf;
 /// the lock's identity as opened,
 /// and how much of the machine the scan could not read.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Proof {
+pub(crate) struct Proof {
     /// The lock that was removed.
-    pub lock: PathBuf,
+    pub(crate) lock: PathBuf,
     /// The evidence of disuse the removal acted on.
-    pub disuse: Disuse,
+    pub(crate) disuse: Disuse,
     /// The process a Git lock PID file named,
     /// when the removal acted on one that this table does not have.
-    pub gone_pid: Option<i64>,
+    pub(crate) gone_pid: Option<i64>,
     /// The device of the file that was opened.
-    pub device: u64,
+    pub(crate) device: u64,
     /// The inode of the file that was opened.
-    pub inode: u64,
+    pub(crate) inode: u64,
     /// The size in bytes of the file that was opened.
-    pub size: u64,
+    pub(crate) size: u64,
     /// How many processes the scan could not read (their descriptors were refused),
     /// which the scan counts as unseen,
     /// not as holders.
-    pub unreadable: usize,
+    pub(crate) unreadable: usize,
     /// Every file this removal set aside by a rename that could overwrite nothing,
     /// with the path it now has.
-    pub set_aside: Vec<PathBuf>,
+    pub(crate) set_aside: Vec<PathBuf>,
 }
 
 /// What came of a look at a lock nothing is known to hold.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Unheld {
+pub(crate) enum Unheld {
     /// The lock was removed on this proof.
     Removed(Proof),
     /// The name no longer refers to the file that was judged,
@@ -69,7 +69,7 @@ pub enum Unheld {
 /// type Disuse = 'no-pid-file' | 'pid-file-of-a-gone-process';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Disuse {
+pub(crate) enum Disuse {
     /// No Git lock PID file exists at all.
     NoPidFile,
     /// The Git lock PID file names a number this process table does not have,
@@ -94,7 +94,7 @@ pub enum Disuse {
 /// ```ts
 /// `removing ${lock} (device ${device}, inode ${inode}, ${size} bytes): ...`
 /// ```
-pub fn journal_words(proof: &Proof) -> String {
+pub(crate) fn journal_words(proof: &Proof) -> String {
     return format!(
         "removing the empty index lock {} (device {}, inode {}, {} bytes): it carries no marker of the service, {} and the scan of every process \
          this service could read found no process with it open (unreadable processes: {}); the owner chose this removal on 2026-11-07 (\"Service removes it\")",
@@ -146,7 +146,7 @@ fn disuse_words(proof: &Proof) -> String {
 /// ```ts
 /// `monochromatic-git-policy-cli: removed the index lock ${lock}, ...`
 /// ```
-pub fn told_words(proof: &Proof) -> String {
+pub(crate) fn told_words(proof: &Proof) -> String {
     return format!(
         "monochromatic-git-policy-cli: removed the empty index lock {}, because no process this service could read had it open and {}, \
          so nothing proved a program was still using it; the command goes on. It was set aside at {}; the scan cannot see a process in another user namespace or one it may not read; \
