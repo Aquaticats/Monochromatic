@@ -1,6 +1,6 @@
 /**
- Reading what one PowerShell Direct look of the Windows base install answered:
- its kind, its numbers, and its stall, picture and disc lines.
+ Reading what one PowerShell Direct look of a Windows Hyper-V machine
+ answered: its kind, its numbers, and its stall, picture and disc lines.
 
  @module
  */

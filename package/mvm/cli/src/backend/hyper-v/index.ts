@@ -157,12 +157,6 @@ export {
   waitWindowsDirectScript,
 } from './windows-base-scripts.ts';
 export {
-  parseWindowsDirectLook,
-  parseWindowsStallLines,
-  type WindowsDirectLook,
-  type WindowsStallLines,
-} from './windows-direct-look.ts';
-export {
   HYPERV_WINDOWS_DIRECT_MILLISECONDS,
   DIRECT_LOOK_MILLISECONDS,
   WINDOWS_BASE_COMPUTER_NAME,
@@ -171,7 +165,11 @@ export {
   WINDOWS_STALL_SECONDS,
   keepStallPicture,
   makeWindowsBase,
+  parseWindowsDirectLook,
+  parseWindowsStallLines,
   readHostFileBytes,
+  type WindowsDirectLook,
+  type WindowsStallLines,
 } from './windows-base-making.ts';
 export {
   listWindowsBaseCandidates,

@@ -19,8 +19,8 @@ import {
 import { windowsMachineChildPath, } from './windows-machine-paths.ts';
 import { windowsGuestHostScript, } from './windows-machine-scripts.ts';
 import { windowsMachineDirectScript, } from './windows-machine-guest-scripts.ts';
-import { parseWindowsDirectLook, } from './windows-direct-look.ts';
-import { keepStallPicture, } from './windows-stall-picture.ts';
+import { parseWindowsDirectLook, } from './windows-machine-look.ts';
+import { keepStallPicture, } from './windows-machine-picture.ts';
 
 /**
  Logger root for mvm after removing the package log shim.

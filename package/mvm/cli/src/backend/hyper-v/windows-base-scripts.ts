@@ -13,8 +13,6 @@
 import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 
-export { finishWindowsBaseScript, } from './windows-base-finish-script.ts';
-
 //region Constants
 
 /**
@@ -202,7 +200,7 @@ export function pressWindowsBootKeyScript({
     `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
     `$mvmUntil = (Get-Date).AddSeconds(${String(seconds,)})`,
     'while ((Get-Date) -lt $mvmUntil) {',
-    String.raw`  $mvmCs = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_ComputerSystem -Filter ("Name='" + $mvmId + "'") -ErrorAction SilentlyContinue`,
+    '  $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'" + $mvmId + "\'") -ErrorAction SilentlyContinue',
     '  if ($null -ne $mvmCs) {',
     '    $mvmKbd = $mvmCs.GetRelated(\'Msvm_Keyboard\')',
     '    if ($null -ne $mvmKbd) {',
@@ -328,8 +326,8 @@ export function waitWindowsDirectScript({
     '      $mvmPictured = $true',
     '      Write-Output ("STALL_WAITING " + [int]$mvmIdle + " " + $mvmSize)',
     '      try {',
-    String.raw`        $mvmCs = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_ComputerSystem -Filter ("Name='" + $mvmId + "'") -ErrorAction Stop`,
-    String.raw`        $mvmVsms = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_VirtualSystemManagementService -ErrorAction Stop`,
+    '        $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'" + $mvmId + "\'") -ErrorAction Stop',
+    '        $mvmVsms = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_VirtualSystemManagementService -ErrorAction Stop',
     '        $mvmThumb = $mvmVsms.GetVirtualSystemThumbnailImage($mvmCs, 1024, 768)',
     '        $mvmBytes = $null',
     '        if ($mvmThumb -is [byte[]]) { $mvmBytes = $mvmThumb } elseif ($null -ne $mvmThumb.ThumbnailImage) { $mvmBytes = $mvmThumb.ThumbnailImage }',
@@ -407,6 +405,79 @@ export function shutdownWindowsGuestScript({
 }
 
 /**
+ PowerShell that removes the temporary installation machine, its folder and
+ the answer ISO, moves the installed disk to its final base path and prints
+ `BASE_READY <bytes>`.
+
+ @param answerIsoPath - path of the answer ISO to remove
+
+ @param diskPath - installation disk inside the attempt folder
+
+ @param finalPath - path the base takes once the machine is gone
+
+ @param folder - attempt folder holding the temporary machine's files
+
+ @returns PowerShell statements
+
+ @example
+ ```ts
+ const script = finishWindowsBaseScript({
+   answerIsoPath: 'C:\\ProgramData\\mvm\\base\\mvm-answer.iso',
+   diskPath: 'C:\\ProgramData\\mvm\\base\\mvm-windows-install\\disk.vhdx',
+   finalPath: 'C:\\ProgramData\\mvm\\base\\windows-server-2025-eval-20260102T030405Z.vhdx',
+   folder: 'C:\\ProgramData\\mvm\\base\\mvm-windows-install',
+ });
+ ```
+ */
+export function finishWindowsBaseScript({
+  answerIsoPath,
+  diskPath,
+  finalPath,
+  folder,
+}: {
+  readonly answerIsoPath: string;
+  readonly diskPath: string;
+  readonly finalPath: string;
+  readonly folder: string;
+},): string {
+  /**
+   Quoted attempt folder.
+   */
+  const quotedFolder = powerShellSingleQuoted(folder,);
+  return [
+    '# mvm-windows-finish',
+    '$ErrorActionPreference = \'Stop\'',
+    `$mvmFolder = ${quotedFolder}`,
+    '$mvmOld = @(Get-VM -ErrorAction SilentlyContinue | Where-Object { ($_.Path -eq $mvmFolder) -or $_.Path.StartsWith($mvmFolder + "\\", [StringComparison]::OrdinalIgnoreCase) })',
+    'foreach ($mvmOne in $mvmOld) {',
+    '  Stop-VM -VM $mvmOne -Force -TurnOff -ErrorAction SilentlyContinue',
+    '  Remove-VM -VM $mvmOne -Force -ErrorAction SilentlyContinue',
+    '}',
+    `if (Test-Path -LiteralPath ${powerShellSingleQuoted(answerIsoPath,)}) { Remove-Item -LiteralPath ${powerShellSingleQuoted(answerIsoPath,)} -Force }`,
+    `if (Test-Path -LiteralPath ${powerShellSingleQuoted(finalPath,)}) { Remove-Item -LiteralPath ${powerShellSingleQuoted(finalPath,)} -Force }`,
+    'for ($mvmTry = 0; $mvmTry -lt 30; $mvmTry += 1) {',
+    '  try {',
+    `    Move-Item -LiteralPath ${powerShellSingleQuoted(diskPath,)} -Destination ${powerShellSingleQuoted(finalPath,)} -ErrorAction Stop`,
+    '    break',
+    '  } catch {',
+    '    Start-Sleep -Milliseconds 1000',
+    '  }',
+    '}',
+    `if (-not (Test-Path -LiteralPath ${powerShellSingleQuoted(finalPath,)})) { throw 'the installed Windows base disk could not be moved out of the attempt folder' }`,
+    'if (Test-Path -LiteralPath $mvmFolder) {',
+    '  for ($mvmTry = 0; $mvmTry -lt 40; $mvmTry += 1) {',
+    '    Remove-Item -LiteralPath $mvmFolder -Recurse -Force -ErrorAction SilentlyContinue',
+    '    if (-not (Test-Path -LiteralPath $mvmFolder)) { break }',
+    '    Start-Sleep -Milliseconds 500',
+    '  }',
+    '}',
+    `$mvmSize = (Get-Item -LiteralPath ${powerShellSingleQuoted(finalPath,)}).Length`,
+    'Write-Output ("BASE_READY " + $mvmSize)',
+    '',
+  ]
+    .join('\n',);
+}
+
 /**
  PowerShell that writes the base's password into its credentials file, read
  from standard input's first line, and restricts the file to the account that

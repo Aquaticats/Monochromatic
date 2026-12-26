@@ -33,10 +33,7 @@ import {
   isWholeBase,
   listBaseCandidates,
 } from './base-image-host.ts';
-import {
-  clearHalfMade,
-  removeOldBases,
-} from './base-image-making.ts';
+import { clearHalfMade, removeOldBases, } from './base-image-making.ts';
 import {
   makeWindowsBase,
 } from './windows-base-making.ts';
@@ -291,8 +288,7 @@ export async function windowsBaseOf({
       record: newest.record,
     },);
     if (!windowsBaseNeedsRenewal({
-      madeAt: Date.parse(newest.record
-        .madeAt,),
+      madeAt: Date.parse(newest.record.madeAt,),
       now,
     },))
       return newest.path;
@@ -323,8 +319,7 @@ export async function windowsBaseOf({
           record: fresh.record,
         },);
         if (!windowsBaseNeedsRenewal({
-          madeAt: Date.parse(fresh.record
-            .madeAt,),
+          madeAt: Date.parse(fresh.record.madeAt,),
           now,
         },))
           return fresh.path;

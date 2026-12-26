@@ -21,16 +21,6 @@ const l = tagged({ tag: 'mvm', },);
 //region Constants
 
 /**
- Start index of the clock part in an ISO 8601 timestamp.
- */
-const ISO_CLOCK_START_INDEX = 11;
-
-/**
- End index of the clock part in an ISO 8601 timestamp.
- */
-const ISO_CLOCK_END_INDEX = 19;
-
-/**
  File name prefix of the Windows Server 2025 Standard Evaluation base disk.
  */
 export const HYPERV_WINDOWS_BASE_FILE_PREFIX: string = 'windows-server-2025-eval';
@@ -123,8 +113,8 @@ export function baseFileNameAtWindows(madeAt: Date,): string {
    Clock without colons.
    */
   const clock = iso.slice(
-    ISO_CLOCK_START_INDEX,
-    ISO_CLOCK_END_INDEX,
+    11,
+    19,
   )
     .replaceAll(
     ':',
