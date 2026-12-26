@@ -44,12 +44,12 @@ export const GUARDRAIL = 'package/claude-code-plugin/guardrail';
 /**
  The guardrail plugin's committed bundle file.
  */
-export const BUNDLE_A = `${GUARDRAIL}/bundle/node/index.mjs`;
+export const BUNDLE_A: string = `${GUARDRAIL}/bundle/node/index.mjs`;
 
 /**
  A source file the guardrail plugin owns, which another commit can change.
  */
-export const SOURCE_A = `${GUARDRAIL}/src/index.ts`;
+export const SOURCE_A: string = `${GUARDRAIL}/src/index.ts`;
 
 /**
  The environment launcher's package folder.
@@ -59,7 +59,7 @@ export const LAUNCHER = 'package/environment/launcher';
 /**
  The launcher's committed bundle file.
  */
-export const BUNDLE_B = `${LAUNCHER}/bundle/node/bin.mjs`;
+export const BUNDLE_B: string = `${LAUNCHER}/bundle/node/bin.mjs`;
 
 /**
  The committed bundle text of the guardrail plugin before GitHub builds it.
