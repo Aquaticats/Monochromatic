@@ -253,10 +253,14 @@ pub(super) fn process_tree_evidence(root: u32) -> String {
             continue;
         };
         let mut fields = rest.split_whitespace();
-        let Some(state) = fields.next().and_then(|value| value.chars().next()) else {
+        let Some(state) = fields.next().and_then(|value| {
+            return value.chars().next();
+        }) else {
             continue;
         };
-        let Some(parent) = fields.next().and_then(|value| value.parse::<u32>().ok()) else {
+        let Some(parent) = fields.next().and_then(|value| {
+            return value.parse::<u32>().ok();
+        }) else {
             continue;
         };
         // What:     `fs::read` reads raw bytes and `String::from_utf8_lossy` views them as text,
@@ -381,9 +385,9 @@ pub(super) fn orca_debug_log_evidence(
     let mut directories: Vec<PathBuf> = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
-        let matches = path
-            .file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with(&prefix));
+        let matches = path.file_name().is_some_and(|name| {
+            return name.to_string_lossy().starts_with(&prefix);
+        });
         if matches {
             directories.push(path);
         }
