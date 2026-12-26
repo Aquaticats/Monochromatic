@@ -161,7 +161,13 @@ export async function closureChangedPackages({
   readonly processors?: number;
   readonly totalMemoryBytes?: number;
   readonly progressIntervalMilliseconds?: number;
-  readonly reportMeasuredTime?: typeof measuredTime.reportMeasuredTime;
+  readonly reportMeasuredTime?: (request: {
+    readonly list: string;
+    readonly item: string;
+    readonly milliseconds: number;
+    readonly listedMilliseconds: number;
+    readonly passed: boolean;
+  },) => void;
   readonly afterFamily?: (family: string,) => Promise<void>;
   readonly print?: ClosureCheckPrinter;
   readonly printError?: ClosureCheckPrinter;
