@@ -29,6 +29,11 @@ const EVENT_CLOSE_TAG = '</event>';
  */
 const REPL_EVAL_KIND = 'repl-eval';
 
+/**
+ Sentinel returned when an event opening tag has no closing `>`.
+ */
+const NO_TAG_END: unique symbol = Symbol('event opening tag has no closing bracket',);
+
 //endregion Constants
 
 //region Helpers
@@ -50,7 +55,7 @@ function isMissingIndex(index: number,): boolean {
 }
 
 /**
- Reports whether a character separates tag attributes.
+ Reports whether a character is tag whitespace.
 
  @param character - character to check
 
@@ -82,7 +87,9 @@ function isWhitespace(character: string,): boolean {
  ```
  */
 function isTagSeparator(character: string,): boolean {
-  return isWhitespace(character,) || (character === '/') || (character === '>');
+  return isWhitespace(character,)
+    || (character === '/')
+    || (character === '>');
 }
 
 /**
@@ -93,7 +100,7 @@ function isTagSeparator(character: string,): boolean {
 
  @param start - index of `<event`
 
- @returns index of the closing `>` or absence
+ @returns index of the closing `>` or the sentinel when absent
 
  @example
  ```ts
@@ -106,27 +113,27 @@ function openingTagEndOf({
 }: {
   readonly text: string;
   readonly start: number;
-},): number | undefined {
+},): number | typeof NO_TAG_END {
   /**
-   Active quote character, or empty when outside quotes.
+   Quote state: active quote character, or empty when outside quotes.
    */
-  let quote = '';
+  const state = { quote: '', };
   for (let index = start; index < text.length; index += 1) {
     /**
      Current character.
      */
     const character = text.charAt(index,);
-    if (quote !== '') {
-      if (character === quote) quote = '';
+    if (state.quote !== '') {
+      if (character === state.quote) state.quote = '';
       continue;
     }
     if ((character === '"') || (character === "'")) {
-      quote = character;
+      state.quote = character;
       continue;
     }
     if (character === '>') return index;
   }
-  return undefined;
+  return NO_TAG_END;
 }
 
 /**
@@ -160,85 +167,89 @@ function eventTagDeliversEval({
   readonly digits: string;
 },): boolean {
   /**
-   Offset inside the opening tag after its name.
+   Scan state: offset after the tag name and whether kind and eval matched.
    */
-  let position = start + EVENT_OPEN_PREFIX.length;
-  /**
-   Whether the tag names kind `repl-eval`.
-   */
-  let hasKind = false;
-  /**
-   Whether the tag names the eval id.
-   */
-  let hasEval = false;
-  while (position < end) {
-    while ((position < end) && isWhitespace(text.charAt(position,),)) position += 1;
-    if (position >= end) break;
-    if (text.charAt(position,) === '/') break;
+  const state = {
+    position: start + EVENT_OPEN_PREFIX.length,
+    hasKind: false,
+    hasEval: false,
+  };
+  while (state.position < end) {
+    while ((state.position < end) && isWhitespace(text.charAt(state.position,),)) {
+      state.position += 1;
+    }
+    if (state.position >= end) break;
+    if (text.charAt(state.position,) === '/') break;
     /**
      Start of the attribute name.
      */
-    const nameStart = position;
-    while (position < end) {
+    const nameStart = state.position;
+    while (state.position < end) {
       /**
        Character of the attribute name being scanned.
        */
-      const character = text.charAt(position,);
+      const character = text.charAt(state.position,);
       if ((character === '=')
         || (character === '>')
         || (character === '/')
         || isWhitespace(character,)) break;
-      position += 1;
+      state.position += 1;
     }
     /**
      Attribute name.
      */
     const name = text.slice(
       nameStart,
-      position,
+      state.position,
     );
-    while ((position < end) && isWhitespace(text.charAt(position,),)) position += 1;
-    if (text.charAt(position,) !== '=') continue;
-    position += 1;
-    while ((position < end) && isWhitespace(text.charAt(position,),)) position += 1;
+    while ((state.position < end) && isWhitespace(text.charAt(state.position,),)) {
+      state.position += 1;
+    }
+    if (text.charAt(state.position,) !== '=') continue;
+    state.position += 1;
+    while ((state.position < end) && isWhitespace(text.charAt(state.position,),)) {
+      state.position += 1;
+    }
     /**
      Quote character around the value, or empty for an unquoted value.
      */
-    const quote = text.charAt(position,);
+    const quote = text.charAt(state.position,);
     /**
      Attribute value.
      */
     let value = '';
     if ((quote === '"') || (quote === "'")) {
-      position += 1;
+      state.position += 1;
       /**
        Start of the quoted attribute value.
        */
-      const valueStart = position;
-      while ((position < end) && (text.charAt(position,) !== quote)) position += 1;
+      const valueStart = state.position;
+      while ((state.position < end) && (text.charAt(state.position,) !== quote)) {
+        state.position += 1;
+      }
       value = text.slice(
         valueStart,
-        position,
+        state.position,
       );
-      if (position < end) position += 1;
+      if (state.position < end) state.position += 1;
     }
     else {
       /**
        Start of the unquoted attribute value.
        */
-      const valueStart = position;
-      while (position < end) {
-        if (isTagSeparator(text.charAt(position,),)) break;
-        position += 1;
+      const valueStart = state.position;
+      while (state.position < end) {
+        if (isTagSeparator(text.charAt(state.position,),)) break;
+        state.position += 1;
       }
       value = text.slice(
         valueStart,
-        position,
+        state.position,
       );
     }
-    if ((name === 'kind') && (value === REPL_EVAL_KIND)) hasKind = true;
-    if ((name === 'eval') && (value === digits)) hasEval = true;
-    if (hasKind && hasEval) return true;
+    if ((name === 'kind') && (value === REPL_EVAL_KIND)) state.hasKind = true;
+    if ((name === 'eval') && (value === digits)) state.hasEval = true;
+    if (state.hasKind && state.hasEval) return true;
   }
   return false;
 }
@@ -268,27 +279,26 @@ function eventDeliversEval({
 },): boolean {
   if (digits.length === 0) return false;
   /**
-   Offset of the next scan.
+   Scan state: next offset and current event nesting depth.
    */
-  let position = 0;
-  /**
-   Current nesting depth of event elements.
-   */
-  let depth = 0;
+  const state = {
+    position: 0,
+    depth: 0,
+  };
   for (;;) {
     /**
      Next opening event tag index.
      */
     const openIndex = text.indexOf(
       EVENT_OPEN_PREFIX,
-      position,
+      state.position,
     );
     /**
      Next closing event tag index.
      */
     const closeIndex = text.indexOf(
       EVENT_CLOSE_TAG,
-      position,
+      state.position,
     );
     /**
      Whether no opening tag follows.
@@ -304,8 +314,10 @@ function eventDeliversEval({
        Character after the `<event` prefix.
        */
       const boundary = text.charAt(openIndex + EVENT_OPEN_PREFIX.length,);
-      if ((boundary !== '>') && (boundary !== '/') && (!isTagSeparator(boundary,))) {
-        position = openIndex + EVENT_OPEN_PREFIX.length;
+      if ((boundary !== '>')
+        && (boundary !== '/')
+        && (!isTagSeparator(boundary,))) {
+        state.position = openIndex + EVENT_OPEN_PREFIX.length;
         continue;
       }
       /**
@@ -315,8 +327,8 @@ function eventDeliversEval({
         text,
         start: openIndex,
       },);
-      if (end === undefined) return false;
-      if (depth === 0) {
+      if (end === NO_TAG_END) return false;
+      if (state.depth === 0) {
         /**
          Whether this event's own opening tag reports the eval end.
          */
@@ -332,12 +344,12 @@ function eventDeliversEval({
        Whether the opening tag closes itself.
        */
       const selfClosing = text.charAt(end - 1,) === '/';
-      if (!selfClosing) depth += 1;
-      position = end + 1;
+      if (!selfClosing) state.depth += 1;
+      state.position = end + 1;
       continue;
     }
-    if (depth > 0) depth -= 1;
-    position = closeIndex + EVENT_CLOSE_TAG.length;
+    if (state.depth > 0) state.depth -= 1;
+    state.position = closeIndex + EVENT_CLOSE_TAG.length;
   }
 }
 
@@ -369,7 +381,10 @@ function userRecordDeliversEvalId({
   const toolUseResult = isRecord(record.toolUseResult,)
     ? record.toolUseResult
     : {};
-  for (const field of ['content', 'result',]) {
+  for (const field of [
+    'content',
+    'result',
+  ]) {
     /**
      String value of this tool result field.
      */
