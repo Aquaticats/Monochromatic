@@ -48,7 +48,9 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     StepRefusal,
     Steps,
 };
+use super::add_proof_fallback::finish_with_gits_own_checkout_leaving_the_clone;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_capture::{
+    fall_back_to_todays_order,
     step_capture_from_the_snapshot,
     step_origin_snapshot_mount,
 };
@@ -132,17 +134,44 @@ pub(crate) fn run_proof_attempts(
             .map_err(StepRefusal::refused)?
             .is_some();
         if !capture_stands {
-            end_step_with(
+            let step_end = end_step_with(
                 begin_step("zfsOriginSnapshotMount"),
                 step_origin_snapshot_mount(steps, record),
             )?;
+            if let crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_capture::OriginSnapshotStepEnd::LeavingTheClone =
+                step_end
+            {
+                say_while_running(
+                    format!(
+                        "monochromatic-git-policy-cli: the root half did not answer the origin snapshot mount request for `{}`, so the add takes longer: it leaves the attempted clone and snapshot to the commit service and finishes the worktree with Git's own checkout\n",
+                        steps.route.slot.as_str()
+                    )
+                    .as_str(),
+                );
+                let lines: Vec<String> =
+                    finish_with_gits_own_checkout_leaving_the_clone(steps, record)?;
+                return Ok(AttemptEnd::FellBack(lines));
+            }
             let capture_now: bool = read_capture(steps.home_path, steps.route.slot.as_str())
                 .map_err(StepRefusal::refused)?
                 .is_some();
             if !capture_now {
                 end_step_with(
                     begin_step("zfsCaptureFromSnapshot"),
-                    step_capture_from_the_snapshot(steps, record),
+                    match step_capture_from_the_snapshot(steps, record) {
+                        Ok(()) => Ok(()),
+                        Err(refusal) => {
+                            // What: a capture refused from the immutable snapshot goes today's way and reads the live checkout.
+                            // Why:  rerunning the same snapshot can only refuse again; the live checkout is where a mended file is.
+                            fall_back_to_todays_order(
+                                steps,
+                                record,
+                                "the capture could not be read from the origin snapshot",
+                                refusal.message.as_str(),
+                                true,
+                            )
+                        }
+                    },
                 )?;
             }
         }
@@ -177,7 +206,13 @@ pub(crate) fn run_proof_attempts(
                 unmount_the_origin_snapshot(steps, record),
             )? {
                 UnmountAskEnd::Gone => {}
-                UnmountAskEnd::Left(line) => steps.out.borrow_mut().push(line),
+                UnmountAskEnd::Left(line) => {
+                    let mut ended: String = line;
+                    if !ended.ends_with('\n') {
+                        ended.push('\n');
+                    }
+                    steps.out.borrow_mut().push(ended);
+                }
             }
         }
         let refusal: StepRefusal = match filled {

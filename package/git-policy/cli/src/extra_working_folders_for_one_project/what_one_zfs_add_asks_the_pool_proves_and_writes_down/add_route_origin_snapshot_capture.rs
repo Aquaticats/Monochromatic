@@ -135,7 +135,21 @@ pub(crate) fn fall_back_to_todays_order(
     record: &mut BindingRecord,
     reason: &str,
     detail: &str,
+    unmount_first: bool,
 ) -> Result<(), StepRefusal> {
+    // What: after a written mount request the snapshot mount goes and its done answer is awaited
+    //  before anything is destroyed, while the clone still carries the request property.
+    // Why:  a handler mid-mount otherwise lands after the clone is gone and makes the snapshot destroy fail busy.
+    if unmount_first {
+        match super::add_route_origin_snapshot_mount::unmount_the_origin_snapshot(steps, record)? {
+            super::add_route_origin_snapshot_mount::UnmountAskEnd::Gone => {}
+            super::add_route_origin_snapshot_mount::UnmountAskEnd::Left(line) => {
+                return Err(StepRefusal::refused(format!(
+                    "the origin snapshot mount could not be taken away before going back to today's order: {line}; Ways forward: run the add again so the next sweep takes the mount away and the add goes on"
+                )));
+            }
+        }
+    }
     say_falling_back_to_the_older_way(steps, reason, detail);
     if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
         steps
@@ -148,8 +162,30 @@ pub(crate) fn fall_back_to_todays_order(
             )
             .map_err(StepRefusal::refused)?;
     }
+    // What: the record stops naming the destroyed clone at once, before the snapshot goes.
+    // Why:  a kill in between must not leave a record that names a clone the pool no longer has.
     record.clone_guid = None;
     record.clone_createtxg = None;
+    if record.phase == Phase::Cloned {
+        record.phase = Phase::Registered;
+    }
+    for name in [
+        origin_inventory_name(steps.route.slot.as_str()),
+        clone_inventory_name(steps.route.slot.as_str()),
+    ] {
+        let path: PathBuf = steps.home_path.join(name.as_str());
+        match std::fs::remove_file(path.as_path()) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                return Err(StepRefusal::refused(format!(
+                    "the inventory {} cannot be cleared for today's order ({error})",
+                    path.display()
+                )));
+            }
+        }
+    }
+    write_the_record(steps, record)?;
     if let (Some(guid), Some(txg)) = (
         record.origin_snapshot_guid,
         record.origin_snapshot_createtxg,
@@ -168,28 +204,9 @@ pub(crate) fn fall_back_to_todays_order(
     record.origin_snapshot_createtxg = None;
     record.origin_dataset = None;
     record.origin_dataset_guid = None;
-    if record.phase == Phase::Cloned {
-        record.phase = Phase::Registered;
-    }
     write_the_record(steps, record)?;
-    for name in [
-        origin_inventory_name(steps.route.slot.as_str()),
-        clone_inventory_name(steps.route.slot.as_str()),
-    ] {
-        let path: PathBuf = steps.home_path.join(name.as_str());
-        match std::fs::remove_file(path.as_path()) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => {
-                return Err(StepRefusal::refused(format!(
-                    "the inventory {} cannot be cleared for today's order ({error})",
-                    path.display()
-                )));
-            }
-        }
-    }
     let the_capture_stood: bool = write_the_capture(steps, record)?;
-    snapshot_and_inventory(steps, record, the_capture_stood)?;
+    snapshot_and_inventory(steps, record, the_capture_stood, false)?;
     return super::add_route_steps_clone::step_clone(steps, record);
 }
 
@@ -198,16 +215,36 @@ pub(crate) fn fall_back_to_todays_order(
 /// Why:
 ///  The attempts loop calls one step for the pair,
 ///  so the decision between the new order and today's stays in one place.
+pub(crate) enum OriginSnapshotStepEnd {
+    /// The add goes on,
+    /// mounted or in today's order.
+    WentOn,
+    /// The root half never answered and its mount was not proved gone,
+    /// so the clone and snapshot are left to the commit service.
+    LeavingTheClone,
+}
+
 pub(crate) fn step_origin_snapshot_mount(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-) -> Result<(), StepRefusal> {
+) -> Result<OriginSnapshotStepEnd, StepRefusal> {
     let access: OriginSnapshotAccess = ask_for_the_origin_snapshot_mount(steps, record)?;
     return match access {
-        OriginSnapshotAccess::Mounted(_root) => Ok(()),
+        OriginSnapshotAccess::Mounted(_root) => Ok(OriginSnapshotStepEnd::WentOn),
+        OriginSnapshotAccess::Unproved => Ok(OriginSnapshotStepEnd::LeavingTheClone),
         OriginSnapshotAccess::Today {
             reason,
             detail,
-        } => fall_back_to_todays_order(steps, record, reason.as_str(), detail.as_str()),
+            unmount_first,
+        } => {
+            fall_back_to_todays_order(
+                steps,
+                record,
+                reason.as_str(),
+                detail.as_str(),
+                unmount_first,
+            )?;
+            Ok(OriginSnapshotStepEnd::WentOn)
+        }
     };
 }

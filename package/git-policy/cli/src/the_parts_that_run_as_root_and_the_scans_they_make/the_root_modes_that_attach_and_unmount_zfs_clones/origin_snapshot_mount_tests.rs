@@ -65,7 +65,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 };
 use std::ffi::OsStr;
 use std::fs::File;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt as _};
 use std::path::{
     Path,
     PathBuf,
@@ -88,6 +88,7 @@ const TIME: &str = "2026-12-25T19:48:00-05:00";
 struct Fixture {
     root: PathBuf,
     places: OriginSnapshotMountPlaces,
+    claims: super::super::per_slot_root_claim::SlotClaimDirectory,
     checkout: PathBuf,
     account: u32,
 }
@@ -106,8 +107,12 @@ impl Fixture {
         let places: OriginSnapshotMountPlaces =
             OriginSnapshotMountPlaces::at(base, account, receipts);
         return Self {
-            root,
+            root: root.clone(),
             places,
+            claims: super::super::per_slot_root_claim::SlotClaimDirectory::at(
+                root.join("claims"),
+                account,
+            ),
             checkout,
             account,
         };
@@ -266,12 +271,13 @@ impl OriginSnapshotMountCalls for FakeCalls {
         &self,
         _parent: &File,
         _name: &str,
-    ) -> Result<(), (i32, String)> {
+        _expected_mount_id: u64,
+    ) -> Result<bool, (i32, String)> {
         *self.unmounts.borrow_mut() += 1;
         if self.failed_unmount_errno.get() != 0 {
             return Err((self.failed_unmount_errno.get(), String::from("Busy")));
         }
-        return Ok(());
+        return Ok(true);
     }
 
     fn mount_id(
@@ -452,7 +458,13 @@ fn each_identity_mismatch_is_refused() {
     let mut dead_owner: OriginSnapshotMountRequest = base.clone();
     dead_owner.owner_pid = 999_999;
     dead_owner.owner_birth = String::from("linux:1");
-    cases.push(("owner-gone", dead_owner));
+    let (dead_facts, dead_verified) = facts_with_request(&dead_owner);
+    let dead_line: Result<Option<String>, String> =
+        answer(&fixture, &calls, &dead_facts, &dead_verified, &pool);
+    assert!(
+        matches!(dead_line, Ok(None)),
+        "an ended add's request with no record left is answered with nothing: {dead_line:?}"
+    );
     for (step, request) in cases {
         let (facts, verified) = facts_with_request(&request);
         let result: Result<Option<String>, String> =
@@ -553,7 +565,8 @@ fn a_mount_left_by_a_killed_add_is_taken_away_by_the_next_sweep() {
         mount_id: Some(77),
     };
     write_record(&fixture, &record, "77");
-    let lines: Vec<String> = reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME);
+    let lines: Vec<String> =
+        reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME, &fixture.claims);
     assert!(
         lines
             .iter()
@@ -606,7 +619,8 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
             &self,
             _parent: &File,
             _name: &str,
-        ) -> Result<(), (i32, String)> {
+            _expected_mount_id: u64,
+        ) -> Result<bool, (i32, String)> {
             panic!("must not unmount a standing mount");
         }
         fn mount_id(
@@ -628,7 +642,8 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
     let calls: MountedCalls = MountedCalls {
         asked: std::cell::Cell::new(0),
     };
-    let lines: Vec<String> = reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME);
+    let lines: Vec<String> =
+        reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME, &fixture.claims);
     assert!(
         lines.iter().any(|seen| return seen.contains("filed again")),
         "{lines:?}"
@@ -682,4 +697,348 @@ fn a_busy_unmount_leaves_the_mount_and_names_it_to_doctor() {
             .any(|seen| return seen.contains("a snapshot mount stands"))
     );
     let _ = Path::new(".");
+}
+
+/// A record whose mount is not there is removed without an unmount attempt.
+#[test]
+fn a_record_without_a_mount_is_taken_away_without_unmounting() {
+    let fixture: Fixture = Fixture::made("no-mount-record");
+    let calls: FakeCalls = FakeCalls::new();
+    calls.failed_unmount_errno.set(libc::EINVAL);
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
+    let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+        clone: String::from(CLONE),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        nonce: request.nonce.clone(),
+        source: String::from(ORIGIN),
+        snapshot_guid: request.snapshot_guid,
+        snapshot_createtxg: CREATETXG,
+        account: fixture.account,
+        owner_pid: 999_999,
+        owner_birth: String::from("linux:1"),
+        mount_id: None,
+    };
+    write_record(&fixture, &record, "none");
+    let lines: Vec<String> =
+        reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME, &fixture.claims);
+    assert!(
+        lines
+            .iter()
+            .any(|seen| return seen.contains("no longer runs")),
+        "{lines:?}"
+    );
+    assert_eq!(
+        *calls.unmounts.borrow(),
+        0,
+        "nothing is mounted, so no unmount is tried"
+    );
+    assert!(
+        !fixture
+            .places
+            .records()
+            .join(CLONE_GUID.to_string())
+            .exists()
+    );
+    assert!(!fixture.places.private_path(&request.nonce).exists());
+}
+
+/// An unmount request whose record names no mount and whose folder holds no mount waits for nothing and files done.
+#[test]
+fn an_unmount_of_a_record_without_a_mount_answers_done_without_unmounting() {
+    let fixture: Fixture = Fixture::made("unmount-no-mount");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let (facts, verified) = facts_with_request(&request);
+    answer(&fixture, &calls, &facts, &verified, &pool).expect("mounted");
+    let record_path: PathBuf = fixture.places.records().join(CLONE_GUID.to_string());
+    let record_text: String = std::fs::read_to_string(record_path.as_path()).expect("record");
+    // Remove the mount id from the record and remove the mount point's directory so nothing is mounted there.
+    let without_id: String = record_text.replace("mountId=77\n", "mountId=none\n");
+    std::fs::write(record_path.as_path(), without_id.as_bytes()).expect("record without id");
+    *calls.unmounts.borrow_mut() = 0;
+    let unmount_request: OriginSnapshotMountRequest = OriginSnapshotMountRequest {
+        operation: MountOperation::Unmount,
+        ..request.clone()
+    };
+    let (unmount_facts, _) = facts_with_request(&unmount_request);
+    let line: String = answer(&fixture, &calls, &unmount_facts, &verified, &pool)
+        .expect("done")
+        .expect("line");
+    assert!(line.contains("unmounted"), "{line}");
+    assert_eq!(
+        *calls.unmounts.borrow(),
+        0,
+        "no mount stood, so no unmount was tried"
+    );
+    assert!(!fixture.places.private_path(&request.nonce).exists());
+}
+
+/// An ended add's property with no record left is answered with nothing and files no receipt.
+#[test]
+fn an_ended_adds_request_without_a_record_is_ignored() {
+    let fixture: Fixture = Fixture::made("ended-request");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let mut request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    request.owner_pid = 999_999;
+    request.owner_birth = String::from("linux:1");
+    let (facts, verified) = facts_with_request(&request);
+    let seen = answer(&fixture, &calls, &facts, &verified, &pool).expect("no error");
+    assert!(
+        seen.is_none(),
+        "the ended add's request is answered with nothing: {seen:?}"
+    );
+    let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
+    assert!(
+        !fixture
+            .places
+            .receipts
+            .directory()
+            .join(guid.file_name())
+            .exists(),
+        "no receipt is filed"
+    );
+}
+
+/// A record write replaces the file whole through a sibling and is world-readable;
+/// the folders have their modes.
+#[test]
+fn a_record_write_is_atomic_and_world_readable() {
+    let fixture: Fixture = Fixture::made("record-write");
+    let base: File =
+        super::super::origin_snapshot_mount_folders::prepare_base(&fixture.places, None)
+            .expect("base");
+    drop(base);
+    let records_mode: u32 = std::os::unix::fs::PermissionsExt::mode(
+        &std::fs::metadata(fixture.places.records())
+            .expect("records")
+            .permissions(),
+    ) & 0o7777;
+    assert_eq!(
+        records_mode, 0o750,
+        "the records folder is root's and its group mask carries only the account's entry"
+    );
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+        clone: String::from(CLONE),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        nonce: request.nonce.clone(),
+        source: String::from(ORIGIN),
+        snapshot_guid: request.snapshot_guid,
+        snapshot_createtxg: CREATETXG,
+        account: fixture.account,
+        owner_pid: 1,
+        owner_birth: String::from("linux:1"),
+        mount_id: None,
+    };
+    let path: PathBuf = fixture.places.records().join(CLONE_GUID.to_string());
+    let write = || {
+        return super::super::origin_snapshot_mount_record::write_record(&fixture.places, &record);
+    };
+    write().expect("first write");
+    let mode: u32 = std::os::unix::fs::PermissionsExt::mode(
+        &std::fs::metadata(path.as_path())
+            .expect("record")
+            .permissions(),
+    ) & 0o7777;
+    assert_eq!(
+        mode, 0o640,
+        "the record file is root's and its group mask carries only the account's read"
+    );
+    std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o444))
+        .expect("read-only record");
+    write().expect("a sibling replaces the read-only record whole");
+    let listed: Vec<String> = std::fs::read_dir(fixture.places.records())
+        .expect("listed")
+        .flatten()
+        .map(|e| return e.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        listed,
+        vec![CLONE_GUID.to_string()],
+        "no staging sibling is left: {listed:?}"
+    );
+}
+
+/// A named-user ACL entry gives one other account its own permissions and leaves every other
+/// account out through group and other bits of zero.
+#[test]
+fn the_acl_entries_name_only_the_account_and_leave_others_out() {
+    use std::os::fd::AsRawFd as _;
+    let fixture: Fixture = Fixture::made("acl-second-account");
+    let account: u32 = if fixture.account == 65_534 {
+        65_533
+    } else {
+        65_534
+    };
+    let base: File =
+        super::super::origin_snapshot_mount_folders::prepare_base(&fixture.places, Some(account))
+            .expect("base");
+    let read_acl = |path: &PathBuf| -> Vec<(u16, u16, u32)> {
+        let file: File = File::open(path.as_path()).expect("entry");
+        let mut bytes: [u8; 256] = [0u8; 256];
+        let read: isize = unsafe {
+            libc::fgetxattr(
+                file.as_raw_fd(),
+                b"system.posix_acl_access\0".as_ptr() as *const libc::c_char,
+                bytes.as_mut_ptr() as *mut libc::c_void,
+                bytes.len(),
+            )
+        };
+        assert!(read >= 4, "the entry carries an ACL xattr: {read}");
+        let count: usize = read as usize;
+        assert_eq!(&bytes[0..4], &2u32.to_le_bytes(), "POSIX ACL version 2");
+        let mut entries: Vec<(u16, u16, u32)> = Vec::new();
+        let mut at: usize = 4;
+        while at + 8 <= count {
+            entries.push((
+                u16::from_le_bytes([bytes[at], bytes[at + 1]]),
+                u16::from_le_bytes([bytes[at + 2], bytes[at + 3]]),
+                u32::from_le_bytes([bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]]),
+            ));
+            at += 8;
+        }
+        return entries;
+    };
+    assert_eq!(
+        read_acl(&fixture.places.records()),
+        vec![
+            (1, 7, u32::MAX),
+            (2, 5, account),
+            (4, 0, u32::MAX),
+            (16, 5, u32::MAX),
+            (32, 0, u32::MAX),
+        ],
+        "the records folder names the account for read and search, with group and other empty"
+    );
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let mount_point: File = super::super::origin_snapshot_mount_folders::make_private_folder(
+        &base,
+        request.nonce.as_str(),
+        account,
+    )
+    .expect("private folder and mount point");
+    drop(mount_point);
+    for path in [
+        fixture.places.private_path(&request.nonce),
+        fixture.places.mount_path(&request.nonce),
+    ] {
+        assert_eq!(
+            read_acl(&path),
+            vec![
+                (1, 7, u32::MAX),
+                (2, 1, account),
+                (4, 0, u32::MAX),
+                (16, 1, u32::MAX),
+                (32, 0, u32::MAX),
+            ],
+            "the private folder and mount point give the account search alone, with group and other empty: {}",
+            path.display()
+        );
+    }
+    let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+        clone: String::from(CLONE),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        nonce: request.nonce.clone(),
+        source: String::from(ORIGIN),
+        snapshot_guid: request.snapshot_guid,
+        snapshot_createtxg: CREATETXG,
+        account,
+        owner_pid: 1,
+        owner_birth: String::from("linux:1"),
+        mount_id: None,
+    };
+    super::super::origin_snapshot_mount_record::write_record(&fixture.places, &record)
+        .expect("record write");
+    let path: PathBuf = fixture.places.records().join(CLONE_GUID.to_string());
+    assert_eq!(
+        read_acl(&path),
+        vec![
+            (1, 6, u32::MAX),
+            (2, 4, account),
+            (4, 0, u32::MAX),
+            (16, 4, u32::MAX),
+            (32, 0, u32::MAX),
+        ],
+        "the record file gives the account read alone, with group and other empty"
+    );
+}
+
+/// The private folder and its mount point stay the owner's with traverse-only mode for others.
+#[test]
+fn the_private_folder_stays_the_roots_and_traversable() {
+    let fixture: Fixture = Fixture::made("folder-mode");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let (facts, verified) = facts_with_request(&request);
+    answer(&fixture, &calls, &facts, &verified, &pool).expect("mounted");
+    let private_mode: u32 = std::os::unix::fs::PermissionsExt::mode(
+        &std::fs::metadata(fixture.places.private_path(&request.nonce))
+            .expect("private")
+            .permissions(),
+    ) & 0o7777;
+    assert_eq!(
+        private_mode, 0o710,
+        "the private folder is the root's and only the owning account's ACL entry traverses"
+    );
+    let point_mode: u32 = std::os::unix::fs::PermissionsExt::mode(
+        &std::fs::metadata(fixture.places.mount_path(&request.nonce))
+            .expect("point")
+            .permissions(),
+    ) & 0o7777;
+    assert_eq!(
+        point_mode, 0o710,
+        "the mount point is the root's and only the owning account's ACL entry traverses"
+    );
+}
+
+/// A slot another pass holds is left to that pass,
+/// so its origin snapshot record is not reconciled here.
+#[test]
+fn a_held_slot_skips_reconciliation_of_its_record() {
+    let fixture: Fixture = Fixture::made("held-reconcile");
+    let calls: FakeCalls = FakeCalls::new();
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
+    let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+        clone: String::from(CLONE),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        nonce: request.nonce.clone(),
+        source: String::from(ORIGIN),
+        snapshot_guid: request.snapshot_guid,
+        snapshot_createtxg: CREATETXG,
+        account: fixture.account,
+        owner_pid: 999_999,
+        owner_birth: String::from("linux:1"),
+        mount_id: Some(77),
+    };
+    write_record(&fixture, &record, "77");
+    let held = fixture.claims.claim("one").expect("slot claim");
+    let lines: Vec<String> =
+        reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME, &fixture.claims);
+    assert!(lines.is_empty(), "{lines:?}");
+    assert!(
+        fixture
+            .places
+            .records()
+            .join(CLONE_GUID.to_string())
+            .exists(),
+        "the held record stays for its holder"
+    );
+    drop(held);
+    let reconciled: Vec<String> =
+        reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME, &fixture.claims);
+    assert!(
+        !reconciled.is_empty(),
+        "once the pass releases the slot, the next pass reconciles its record: {reconciled:?}"
+    );
 }

@@ -14,6 +14,7 @@
 
 use super::super::add_route_origin_snapshot_receipts::{
     ReceiptLook,
+    fresh_answer,
     origin_snapshot_mount_path,
     receipt_look_of,
 };
@@ -130,5 +131,62 @@ fn the_root_half_help_marker_is_recognised_in_a_help_text() {
     assert!(
         !root_half_help_names_the_request("usage: history_event-mount_git_worktree_clone_datasets"),
         "a root half whose help names no origin snapshot mount is the one the add must not wait for"
+    );
+}
+
+/// A receipt of another operation or nonce is no answer yet;
+/// only a fresh matching one answers.
+#[test]
+fn a_receipt_of_another_operation_is_no_answer_yet() {
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
+        CloneMountReceipt,
+        ReceiptOutcome,
+    };
+    let dataset: DatasetGuid = DatasetGuid::parse("9007199254740993").expect("guid");
+    let nonce: &str = "0123456789abcdef0123456789abcdef";
+    let mount_receipt = CloneMountReceipt {
+        dataset,
+        operation: MountOperation::Mount,
+        nonce: RequestNonce::parse(nonce).expect("nonce"),
+        outcome: ReceiptOutcome::Done,
+        mount: None,
+        failed_step: None,
+        errno: None,
+        said: None,
+        boot: String::from("boot"),
+        time: String::from("2026-12-26T00:00:00-05:00"),
+    };
+    let look: ReceiptLook = receipt_look_of(
+        dataset,
+        nonce,
+        MountOperation::Unmount,
+        Ok(Some(mount_receipt.clone())),
+    );
+    assert!(
+        matches!(look, ReceiptLook::None),
+        "the standing mount receipt is no answer to the unmount request yet"
+    );
+    let before: String = mount_receipt.text();
+    assert!(
+        matches!(
+            fresh_answer(
+                ReceiptLook::Answered(Box::new(mount_receipt.clone())),
+                Some(before.as_str())
+            ),
+            ReceiptLook::None
+        ),
+        "a receipt unchanged since the request was written does not answer it"
+    );
+    let mut other = mount_receipt;
+    other.time = String::from("2026-12-26T00:00:01-05:00");
+    assert!(
+        matches!(
+            fresh_answer(
+                ReceiptLook::Answered(Box::new(other)),
+                Some(before.as_str())
+            ),
+            ReceiptLook::Answered(_)
+        ),
+        "a receipt that differs from the one before the request answers it"
     );
 }

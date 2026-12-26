@@ -45,6 +45,7 @@ use std::path::PathBuf;
 use super::add_route_origin_snapshot_receipts::ReceiptLook;
 use super::add_route_origin_snapshot_receipts::installed_root_half_names_the_request;
 use super::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
+use super::add_route_origin_snapshot_receipts::standing_receipt_text;
 use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
 
 /// What the add does about the origin snapshot mount.
@@ -60,6 +61,9 @@ use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
 pub(crate) enum OriginSnapshotAccess {
     /// The root half mounted the snapshot read-only at this private path.
     Mounted(PathBuf),
+    /// The root half never answered and its mount could not be proved gone,
+    /// so the clone and snapshot are left to the commit service and Git's own checkout makes the worktree.
+    Unproved,
     /// The add goes on in the older way,
     /// with the short reason a person reads and the detail the record keeps.
     Today {
@@ -68,6 +72,8 @@ pub(crate) enum OriginSnapshotAccess {
         reason: String,
         /// The full refusal words for the journal and the timing record.
         detail: String,
+        /// Whether a mount request was written and its unmount must be awaited before destroying the snapshot.
+        unmount_first: bool,
     },
 }
 
@@ -142,6 +148,8 @@ enum MountAskEnd {
         reason: String,
         /// The full refusal words for the journal and the timing record.
         detail: String,
+        /// Whether a mount request was written and its unmount must be awaited before destroying the snapshot.
+        unmount_first: bool,
     },
 }
 
@@ -165,6 +173,7 @@ fn ask_for_the_mount(
                 detail: root_half_does_not_know_request(
                     "its help text carries no origin-snapshot-mount-request",
                 ),
+                unmount_first: false,
             });
         }
         Err(said) => {
@@ -173,6 +182,7 @@ fn ask_for_the_mount(
                     "the installed root half cannot be asked whether it mounts the origin snapshot",
                 ),
                 detail: root_half_does_not_know_request(said.as_str()),
+                unmount_first: false,
             });
         }
     }
@@ -181,6 +191,7 @@ fn ask_for_the_mount(
             "the record names no clone GUID, so no origin snapshot mount request can be written",
         )));
     };
+    let previous: Option<String> = standing_receipt_text(clone_guid);
     if let Err(error) = steps
         .device
         .request_the_origin_snapshot_mount(record.clone_dataset.as_str(), request)
@@ -191,6 +202,7 @@ fn ask_for_the_mount(
                 "the origin snapshot mount request on {} could not be written ({error}), so this add goes on in today's order: the capture is taken before the snapshot",
                 record.clone_dataset
             ),
+            unmount_first: false,
         });
     }
     steps.stops.after("origin-snapshot-mount-request");
@@ -198,6 +210,7 @@ fn ask_for_the_mount(
         clone_guid,
         record.nonce.as_str(),
         MountOperation::Mount,
+        previous.as_deref(),
     ) {
         ReceiptLook::Answered(receipt) => *receipt,
         ReceiptLook::None => {
@@ -210,6 +223,7 @@ fn ask_for_the_mount(
                     record.origin_snapshot,
                     the_mount_wait().as_millis()
                 ),
+                unmount_first: true,
             });
         }
         ReceiptLook::Foreign(said) => {
@@ -219,6 +233,7 @@ fn ask_for_the_mount(
                     "the origin snapshot mount answer for {} cannot be read ({said}), so this add goes on in today's order: the capture is taken before the snapshot",
                     record.origin_snapshot
                 ),
+                unmount_first: true,
             });
         }
     };
@@ -236,6 +251,7 @@ fn ask_for_the_mount(
                         None => String::new(),
                     }
                 ),
+                unmount_first: false,
             });
         }
     }
@@ -255,6 +271,7 @@ fn ask_for_the_mount(
                 record.origin_snapshot,
                 root.display()
             ),
+            unmount_first: true,
         });
     }
     steps.stops.after("origin-snapshot-mounted");
@@ -286,6 +303,7 @@ pub(crate) fn unmount_the_origin_snapshot(
     let Some(clone_guid) = record.clone_guid else {
         return Ok(UnmountAskEnd::Gone);
     };
+    let previous: Option<String> = standing_receipt_text(clone_guid);
     if let Err(error) = steps
         .device
         .request_the_origin_snapshot_mount(record.clone_dataset.as_str(), &request)
@@ -295,8 +313,12 @@ pub(crate) fn unmount_the_origin_snapshot(
             record.origin_snapshot
         )));
     }
-    let answer: ReceiptLook =
-        wait_for_the_receipt(clone_guid, record.nonce.as_str(), MountOperation::Unmount);
+    let answer: ReceiptLook = wait_for_the_receipt(
+        clone_guid,
+        record.nonce.as_str(),
+        MountOperation::Unmount,
+        previous.as_deref(),
+    );
     return match answer {
         ReceiptLook::Answered(receipt) if receipt.outcome == ReceiptOutcome::Done => {
             Ok(UnmountAskEnd::Gone)
@@ -334,11 +356,17 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
     return match ask_for_the_mount(steps, record, &request)? {
         MountAskEnd::Mounted(root) => Ok(OriginSnapshotAccess::Mounted(root)),
         MountAskEnd::Today {
+            unmount_first: true,
+            ..
+        } => Ok(OriginSnapshotAccess::Unproved),
+        MountAskEnd::Today {
             reason,
             detail,
+            unmount_first: false,
         } => Ok(OriginSnapshotAccess::Today {
             reason,
             detail,
+            unmount_first: false,
         }),
     };
 }

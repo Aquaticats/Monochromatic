@@ -6606,18 +6606,47 @@ and every step reads the state a kill at the step before it leaves:
   mounts the snapshot read-only with `nosuid`,
   `nodev` and `noexec`
   at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
-  below a private folder owned by that account alone with mode `0700`,
-  so another account cannot traverse the folder to the mounted snapshot root whose own mode comes from the snapshot,
+  below a root-owned private folder with mode `0710` whose only other access is a named-user ACL entry giving the checkout's account search alone,
+  so other accounts cannot reach the nonce even when they share the account's primary group and nobody can exchange the mount point under a standing mount;
+  a record is a `0640` file in a `0750` folder below it,
+  with a named-user ACL entry giving that account read alone,
+  since a record names the nonce,
+  so the person's own `doctor` reads them while no other account does,
   and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
   It refuses a request naming another dataset,
   snapshot,
   creation transaction or account,
   a mount on or below the live checkout,
   and a request whose add process no longer runs.
-  The account takes the mount away with an `unmount` request under the same nonce.
+  The account takes the mount away with an `unmount` request under the same nonce,
+  and the add awaits the receipt of its own request;
+  a receipt of another operation or unchanged since the request was written is no answer yet,
+  and the pass budget counts the origin snapshot request property as a request.
+  The handler takes only the mount whose mount id the record names,
+  opening the entry without following a link and passing `UMOUNT_NOFOLLOW`,
+  and removes a record whose mount is not there without trying to unmount;
+  an ended add's property with no record left is answered with nothing.
   The handler's next sweep takes away a mount whose add process ended,
-  and finishes a mount whose handler was killed between mounting and filing the receipt.
+  and finishes a mount whose handler was killed between mounting and filing the receipt;
+  the answer and the reconcile of one slot run under its slot claim,
+  which is the same root claim a boot pass and an event pass share,
+  and a record is written through a sibling and renamed whole.
   `doctor` reports each standing record as `zfs: origin-snapshot-mount:`.
+  A new-order add asks the root half's help before taking its snapshot or making a clone,
+  adopts a standing snapshot left by a kill after the snapshot was taken,
+  since the capture is read from that snapshot itself,
+  and refuses at phase `mounted` when its captured proof is gone instead of falling back and destroying an exchanged clone;
+  a capture refused from the immutable snapshot sends the add back to today's order,
+  which reads the mended live checkout.
+  On the way back the add awaits its unmount before destroying the snapshot,
+  removes the stale inventories,
+  writes the record as soon as the clone is gone,
+  and writes it again after clearing the snapshot.
+  A root half that never answers its mount request and whose unmount is not proved gone leaves the attempted clone and its origin snapshot standing:
+  the clone is set aside with its records for the commit service,
+  the worktree is made by Git's own checkout at the same slot,
+  and one line says why the add took longer and what is left for the service;
+  a late mount goes by the ordinary sweep because its record names an ended add.
 - The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,
   bounded by the protocol's provisional mount-request deadline,

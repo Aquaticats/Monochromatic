@@ -12,9 +12,14 @@ The release holds that one executable,
 and the ZFS worktree route's root modes are modes of it.
 The root half mounts a new worktree add's origin snapshot read-only at a private place for a moment
 (owner's words),
-at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot` below an account-owned `0700` folder so another account cannot read it,
+at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot` below a root-owned `0710` folder that only the checkout's account and root reach through a named-user ACL entry,
+so other accounts cannot enter even when they share the account's primary group and nobody can exchange what stands in it,
+with records as `0640` files in a `0750` folder read by root and that account alone through the same kind of ACL entry (they name the nonce;
+the person's own `doctor` reads them),
+and takes the mount away by the recorded mount id without following a link,
 proves the request against the pool,
 answers it with a receipt,
+and when it never answers the add still gives the worktree through Git's own checkout while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
 and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
