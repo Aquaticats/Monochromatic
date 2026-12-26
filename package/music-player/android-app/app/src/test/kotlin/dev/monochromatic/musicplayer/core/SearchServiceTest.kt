@@ -13,7 +13,6 @@
 package dev.monochromatic.musicplayer.core
 
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
@@ -24,42 +23,15 @@ import org.junit.Test
 /** Tracks per scan batch, as the sources emit them. */
 private const val SCAN_BATCH: Int = 128
 
-/** Longest wait for any one answer in these cases. */
-private const val ANSWER_WAIT_SECONDS: Long = 30L
-
 /** Rounds of the four typed queries sent while the scan is held at its latch. */
 private const val TYPED_ROUNDS: Int = 2
-
-/** Collects the answers a service delivers, in order. */
-private class Inbox {
-    /** Answers in delivery order. */
-    val answers = LinkedBlockingQueue<SearchAnswer>()
-
-    /** Number of refresh answers that [until] and [next] have taken so far. */
-    var refreshesTaken: Int = 0
-
-    /** Takes the next answer or fails the case after the wait. */
-    fun next(): SearchAnswer {
-        val answer = answers.poll(ANSWER_WAIT_SECONDS, TimeUnit.SECONDS) ?: error("no answer in time")
-        if (answer.refresh) refreshesTaken += 1
-        return answer
-    }
-
-    /** Takes answers until one satisfies [wanted]. */
-    fun until(wanted: (SearchAnswer) -> Boolean): SearchAnswer {
-        while (true) {
-            val answer = next()
-            if (wanted(answer)) return answer
-        }
-    }
-}
 
 /** Verifies the service answers during ingest (D111) and agrees with the old matcher at rest. */
 class SearchServiceTest {
     /** A query is answered from the tracks known, then re-answered in place when more arrive. */
     @Test
     fun anOpenQueryRefreshesWhenTracksArrive() {
-        val inbox = Inbox()
+        val inbox = SearchAnswers()
         SearchService(deliver = { inbox.answers.put(it) }, refreshIntervalMillis = 10L).use { service ->
             val generation = service.generation
             service.append(generation, listOf("Artist/Camellia - one.flac"), listOf("u1"))
@@ -82,7 +54,7 @@ class SearchServiceTest {
     /** A feeder of a replaced library is refused, and the new library answers. */
     @Test
     fun replacingTheLibraryRefusesTheOldFeeder() {
-        val inbox = Inbox()
+        val inbox = SearchAnswers()
         SearchService(deliver = { inbox.answers.put(it) }).use { service ->
             val old = service.generation
             service.append(old, listOf("A/one.flac"), null)
@@ -99,7 +71,7 @@ class SearchServiceTest {
     /** A stale lengthening is refused, and an accepted one keeps the library's number, titles and addresses. */
     @Test
     fun lengtheningPathsRefusesAStaleGenerationAndKeepsEachTracksAddress() {
-        val inbox = Inbox()
+        val inbox = SearchAnswers()
         SearchService(deliver = { inbox.answers.put(it) }).use { service ->
             val generation = service.generation
             service.append(generation, listOf("Rock/one.flac", "Pop/two.flac"), listOf("u1", "u2"))
@@ -119,7 +91,7 @@ class SearchServiceTest {
     /** Two concurrent library replacements both publish, and the newer generation owns the final URIs. */
     @Test
     fun concurrentLibraryReplacementsRetryAndKeepTheNewestUris() {
-        val inbox = Inbox()
+        val inbox = SearchAnswers()
         SearchService(deliver = { inbox.answers.put(it) }).use { service ->
             val start = CountDownLatch(1)
             val returned = LongArray(2)
@@ -134,8 +106,8 @@ class SearchServiceTest {
             first.start()
             second.start()
             start.countDown()
-            first.join(ANSWER_WAIT_SECONDS * 1_000L)
-            second.join(ANSWER_WAIT_SECONDS * 1_000L)
+            first.join(SEARCH_ANSWER_WAIT_SECONDS * 1_000L)
+            second.join(SEARCH_ANSWER_WAIT_SECONDS * 1_000L)
             assertFalse("the first replacement finished", first.isAlive)
             assertFalse("the second replacement finished", second.isAlive)
             assertFalse("both replacements got distinct generations", returned[0] == returned[1])
@@ -154,7 +126,7 @@ class SearchServiceTest {
     /** Restored folders appear in the folder table. */
     @Test
     fun restoredFoldersAreSearchable() {
-        val inbox = Inbox()
+        val inbox = SearchAnswers()
         SearchService(deliver = { inbox.answers.put(it) }).use { service ->
             val generation = service.generation
             service.append(generation, listOf("Rock/song.flac", "Pop/tune.flac"), listOf("u1", "u2"))
@@ -173,7 +145,7 @@ class SearchServiceTest {
     @Test
     fun theOpenQueryRefreshesInPlaceWhileAScanRuns() {
         val tracks = buildSyntheticLibrary(artists = 20).tracks
-        val inbox = Inbox()
+        val inbox = SearchAnswers()
         SearchService(deliver = { inbox.answers.put(it) }, refreshIntervalMillis = 20L).use { service ->
             val generation = service.generation
             service.append(generation, tracks.take(SCAN_BATCH).map { it.displayPath }, tracks.take(SCAN_BATCH).map { it.uri })
@@ -217,7 +189,7 @@ class SearchServiceTest {
     fun typingDuringASlowScanAnswersFromTheKnownTracks() {
         val library = buildSyntheticLibrary(artists = 100)
         val tracks = library.tracks
-        val inbox = Inbox()
+        val inbox = SearchAnswers()
         SearchService(deliver = { inbox.answers.put(it) }, refreshIntervalMillis = 30L).use { service ->
             val generation = service.generation
             val scanned = AtomicInteger(0)
@@ -238,7 +210,7 @@ class SearchServiceTest {
                     from = to
                     batches += 1
                     if (batches == heldBatches) {
-                        check(releaseScan.await(ANSWER_WAIT_SECONDS, TimeUnit.SECONDS)) { "the test did not release the scan" }
+                        check(releaseScan.await(SEARCH_ANSWER_WAIT_SECONDS, TimeUnit.SECONDS)) { "the test did not release the scan" }
                     }
                 }
                 service.setComplete(true)
@@ -248,7 +220,7 @@ class SearchServiceTest {
             val latencies = ArrayList<Double>()
             val sizesSeen = ArrayList<Int>()
             try {
-                waitUntilBlocking("the scan to reach its held batches", TimeUnit.SECONDS.toMillis(ANSWER_WAIT_SECONDS)) {
+                waitUntilBlocking("the scan to reach its held batches", TimeUnit.SECONDS.toMillis(SEARCH_ANSWER_WAIT_SECONDS)) {
                     scanned.get() >= heldTracks
                 }
                 repeat(TYPED_ROUNDS) {

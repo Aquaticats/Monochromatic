@@ -15,16 +15,12 @@ import dev.monochromatic.musicplayer.Track
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-/** Longest wait for any one event in these cases. */
-private const val WAIT_SECONDS: Long = 30L
 
 /** Spacing between publications in the burst case: longer than the burst takes, so one post is the whole test. */
 private const val BURST_INTERVAL_NANOS: Long = 60_000_000_000L
@@ -38,19 +34,15 @@ private fun shape(result: SearchResult): List<Any?> = listOf(
     result.nameHighlights, result.parentHighlights, result.trackUri,
 )
 
-/** Waits for the next answer of [inbox]. */
-private fun LinkedBlockingQueue<SearchAnswer>.nextAnswer(): SearchAnswer =
-    poll(WAIT_SECONDS, TimeUnit.SECONDS) ?: error("no answer in time")
-
 /** Verifies publication, sorting, supersession and the hand-over to Search. */
 class LibraryIngestTest {
     /** Everything the cases need around one ingest. */
     private class Rig(minIntervalNanos: Long, installResult: () -> Boolean = { true }) {
         /** Answers of the Search service. */
-        val answers = LinkedBlockingQueue<SearchAnswer>()
+        val answers = SearchAnswers()
 
         /** The service that the feed fills. */
-        val service = SearchService(deliver = { answers.put(it) }, refreshIntervalMillis = 5L)
+        val service = SearchService(deliver = { answers.answers.put(it) }, refreshIntervalMillis = 5L)
 
         /** Libraries applied by the stand-in main thread, in order. */
         val installed = CopyOnWriteArrayList<BuiltLibrary>()
@@ -92,7 +84,7 @@ class LibraryIngestTest {
             all.chunked(128).forEach { batch ->
                 rig.ingest.accept(batch)
                 accepted += 1
-                waitUntilBlocking("publication of batch $accepted", TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+                waitUntilBlocking("publication of batch $accepted", TimeUnit.SECONDS.toMillis(SEARCH_ANSWER_WAIT_SECONDS)) {
                     rig.installed.size >= accepted
                 }
             }
@@ -134,7 +126,7 @@ class LibraryIngestTest {
         val rig = Rig(minIntervalNanos = BURST_INTERVAL_NANOS)
         try {
             List(40) { batch -> List(10) { track(batch * 10 + it) } }.forEach { rig.ingest.accept(it) }
-            waitUntilBlocking("the burst's first publication", TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+            waitUntilBlocking("the burst's first publication", TimeUnit.SECONDS.toMillis(SEARCH_ANSWER_WAIT_SECONDS)) {
                 rig.installed.isNotEmpty()
             }
             val final = rig.ingest.finish()
@@ -154,16 +146,16 @@ class LibraryIngestTest {
         val release = CountDownLatch(1)
         val rig = Rig(minIntervalNanos = BURST_INTERVAL_NANOS, installResult = {
             reached.countDown()
-            release.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            release.await(SEARCH_ANSWER_WAIT_SECONDS, TimeUnit.SECONDS)
         })
         try {
             rig.ingest.accept(List(10) { track(it) })
-            assertTrue("the first publication did not start", reached.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertTrue("the first publication did not start", reached.await(SEARCH_ANSWER_WAIT_SECONDS, TimeUnit.SECONDS))
             rig.ingest.accept(List(10) { track(10 + it) })
             release.countDown()
             // Two rounds of the one thread: the held publication ends in the first, and one that did not wait the
             // pause runs before the second.
-            repeat(2) { rig.executor.submit {}.get(WAIT_SECONDS, TimeUnit.SECONDS) }
+            repeat(2) { rig.executor.submit {}.get(SEARCH_ANSWER_WAIT_SECONDS, TimeUnit.SECONDS) }
             assertEquals("publications within one pause", 1, rig.installed.size)
             assertEquals(20, rig.ingest.finish().built.tracks.size)
         } finally {
@@ -181,8 +173,7 @@ class LibraryIngestTest {
             val final = rig.ingest.finish()
             rig.ingest.complete(final)
             val sequence = rig.service.query("song")
-            var answer = rig.answers.nextAnswer()
-            while (answer.sequence != sequence || !answer.complete) answer = rig.answers.nextAnswer()
+            val answer = rig.answers.until { it.sequence == sequence && it.complete }
             val uris = final.built.uris.toSet()
             val items = (answer.state as SearchState.Results).items
             assertTrue(items.isNotEmpty())
@@ -228,8 +219,7 @@ class LibraryIngestTest {
             val oracleTracks = final.built.tracks.mapIndexed { index, track -> Track(track.uri, relative[index]) }
             for (query in listOf("song", "rock", "music", "talk", "pod", "s")) {
                 val sequence = rig.service.query(query)
-                var answer = rig.answers.nextAnswer()
-                while (answer.sequence != sequence || !answer.complete) answer = rig.answers.nextAnswer()
+                val answer = rig.answers.until { it.sequence == sequence && it.complete }
                 val expected = searchLibrary(query, oracleTracks, true)
                 val got = answer.state
                 assertEquals(query, expected::class, got::class)
@@ -248,7 +238,7 @@ class LibraryIngestTest {
     fun acceptingABatchNeverWaitsForAPublication() {
         val release = java.util.concurrent.CountDownLatch(1)
         val rig = Rig(minIntervalNanos = 0L, installResult = {
-            release.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            release.await(SEARCH_ANSWER_WAIT_SECONDS, TimeUnit.SECONDS)
             true
         })
         try {
