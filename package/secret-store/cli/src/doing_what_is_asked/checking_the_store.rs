@@ -63,7 +63,10 @@ use crate::doing_what_is_asked::{
         look,
         rule_for,
     },
-    starting_a_shell::MARK,
+    starting_a_shell::{
+        MARK,
+        this_folder,
+    },
     whether_another_secret_comes_first::wrong_order,
 };
 
@@ -188,7 +191,11 @@ pub fn check() -> Result<i32, String> {
                 ));
             }
         }
-        findings.extend(replaced_in_this_shell(&store.rules));
+        findings.extend(replaced_in_this_shell(
+            &store.rules,
+            &this_folder()?,
+            |name| return std::env::var(name).ok(),
+        ));
         if names_a_label(&store.rules) && anyone_may_take_a_label(Path::new(WHO_MAY_TAKE_A_LABEL)) {
             findings.push(String::from(
                 "labels: on this computer any program can take a label of AppArmor, so they do not keep a thief out; to change that, set kernel.apparmor_restrict_unprivileged_unconfined to 1 in /etc/sysctl.d/",
@@ -224,32 +231,36 @@ pub fn check() -> Result<i32, String> {
 }
 
 /// What:
-/// The variables of this shell that should be stand-ins and are something else.
-/// Outside of a `secret shell` there are none.
+/// The secrets that this shell should have a stand-in for and has something else.
+/// `folder` is the present one,
+/// and `variable` gives the value of a variable.
 /// Why:
-/// The files that a shell reads when it starts can set the same variable.
-/// Programs would then get the real value from there without anyone noticing.
+/// A file that the shell reads when it starts can set the same variable again,
+/// and programs then get the value from there.
+/// A rule for other folders has no say here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function replacedInThisShell(rules: Rules): string[]
+/// function replacedInThisShell(rules: Rules, folder: string, variable: (name: string) => string | undefined): string[]
 /// ```
-fn replaced_in_this_shell(rules: &Rules) -> Vec<String> {
+fn replaced_in_this_shell(
+    rules: &Rules,
+    folder: &str,
+    variable: impl Fn(&str) -> Option<String>,
+) -> Vec<String> {
     let mut findings: Vec<String> = Vec::new();
-    if std::env::var_os(MARK).is_none() {
+    if variable(MARK).is_none() {
         return findings;
     }
-    for rule in &rules.secrets {
+    for rule in rules.in_folder(folder) {
         if !rule.gets_a_stand_in() {
             continue;
         }
         let mut names: Vec<&SecretName> = vec![&rule.name];
         names.extend(&rule.also_called);
         for name in names {
-            let is_a_stand_in: bool = match std::env::var(name.as_text()) {
-                Ok(value) => value.starts_with(BEGINNING),
-                Err(_) => false,
-            };
+            let is_a_stand_in: bool =
+                variable(name.as_text()).is_some_and(|value| return value.starts_with(BEGINNING));
             if !is_a_stand_in {
                 findings.push(format!(
                     "{name} is no stand-in in this shell; a file that your shell reads when it starts sets it to something else"

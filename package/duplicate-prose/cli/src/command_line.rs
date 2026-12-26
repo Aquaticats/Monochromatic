@@ -1,13 +1,12 @@
 //! What:
 //!     Defines the command-line surface of `duplicate-prose`.
 //! Why:
-//!     Version 1 has one subcommand,
-//!     `passages`,
-//!     and its help text states what the command prints.
+//!     This version has `passages` to print the listed passages and `embed` to store a Voyage vector for each.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // duplicate-prose passages
+//! // duplicate-prose embed [--estimate]
 //! ```
 
 /// Import the argument parser and its derive macros.
@@ -54,12 +53,12 @@ pub(crate) struct Cli {
 /// What:
 ///     The subcommands accepted by this version of `duplicate-prose`.
 /// Why:
-///     Step 1 prints passages;
-///     later steps add comparison commands beside this one.
+///     `passages` prints the listed passages and `embed` stores their Voyage vectors;
+///     later steps add comparison commands beside these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Command = { name: 'passages' };
+/// type Command = { name: 'passages' } | { name: 'embed'; estimate: boolean };
 /// ```
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
@@ -67,4 +66,12 @@ pub(crate) enum Command {
     /// startLine,
     /// endLine and text.
     Passages,
+    /// Store a Voyage vector for every passage text that has none in `.duplicate-prose.local.dir/index.sqlite`.
+    Embed {
+        /// Print the missing-text count,
+        /// estimated tokens and estimated dollars,
+        /// then stop without reading a key or sending a request.
+        #[arg(long)]
+        estimate: bool,
+    },
 }

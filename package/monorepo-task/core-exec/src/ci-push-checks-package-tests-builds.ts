@@ -14,6 +14,7 @@ import type {
   OxlintProgramAnswer,
   OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
+import type { PackageOwnBuild, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { UNIT_TEST_TARGET, } from './ci-push-checks-package-tests-tasks-of-a-package.ts';
 
 //region What a package needs built
@@ -116,24 +117,6 @@ export function buildingOnce({
  One of a package's build targets the check runs before its tests.
  */
 export type OwnBuildTarget = 'build' | 'build.js';
-
-/**
- A package the check does not build by its own `build` target before its tests.
- */
-export type PackageOwnBuild = {
-  /**
-   The package folder.
-   */
-  readonly folder: string;
-  /**
-   What is built instead: its JavaScript build alone, or nothing.
-   */
-  readonly build: 'build.js' | 'none';
-  /**
-   Why the full build is not run.
-   */
-  readonly reason: string;
-};
 
 /**
  The target that builds a package whole.
