@@ -56,10 +56,6 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is asking for the origin snapshot to be mounted read-only and waiting for that mount",
     ),
     (
-        "zfsOriginSnapshotFallback",
-        "it is taking the capture before a new snapshot because the root half did not mount the origin snapshot",
-    ),
-    (
         "zfsCaptureFromSnapshot",
         "it is recording the source files from the mounted snapshot",
     ),
