@@ -92,13 +92,63 @@ const PAYLOAD_HEADER_BYTES = TAG_BYTES + LENGTH_BYTES;
 const COUNT_HEADER_BYTES = TAG_BYTES + COUNT_BYTES;
 
 /**
+ Byte value of a hyphen.
+ */
+const HYPHEN_BYTE = 0x2D;
+
+/**
+ Byte value of a full stop.
+ */
+const FULL_STOP_BYTE = 0x2E;
+
+/**
+ Byte value of an underscore.
+ */
+const UNDERSCORE_BYTE = 0x5F;
+
+/**
+ Byte value of a tilde.
+ */
+const TILDE_BYTE = 0x7E;
+
+/**
+ Byte value of an upper-case A.
+ */
+const UPPER_A_BYTE = 0x41;
+
+/**
+ Byte value of an upper-case Z.
+ */
+const UPPER_Z_BYTE = 0x5A;
+
+/**
+ Byte value of a lower-case a.
+ */
+const LOWER_A_BYTE = 0x61;
+
+/**
+ Byte value of a lower-case z.
+ */
+const LOWER_Z_BYTE = 0x7A;
+
+/**
+ Byte value of a digit zero.
+ */
+const ZERO_BYTE = 0x30;
+
+/**
+ Byte value of a digit nine.
+ */
+const NINE_BYTE = 0x39;
+
+/**
  Byte values of the RFC 3986 unreserved characters not in a range.
  */
-const UNRESERVED_PUNCTUATION: readonly number[] = new Set([
-  0x2D,
-  0x2E,
-  0x5F,
-  0x7E,
+const UNRESERVED_PUNCTUATION: ReadonlySet<number> = new Set([
+  HYPHEN_BYTE,
+  FULL_STOP_BYTE,
+  UNDERSCORE_BYTE,
+  TILDE_BYTE,
 ]);
 
 /**
@@ -128,18 +178,18 @@ export type ServerFrame =
     readonly tag: 'sid';
     readonly sid: Uint8Array;
   }
-  | {
-    readonly tag: 'reconnect-ack';
-    readonly bytes: number;
-  }
-  | {
-    readonly tag: 'data';
-    readonly data: Uint8Array;
-  }
-  | {
-    readonly tag: 'ack';
-    readonly bytes: number;
-  };
+    | {
+      readonly tag: 'reconnect-ack';
+      readonly bytes: number;
+    }
+    | {
+      readonly tag: 'data';
+      readonly data: Uint8Array;
+    }
+    | {
+      readonly tag: 'ack';
+      readonly bytes: number;
+    };
 
 /**
  Thrown when a server message has an unknown shape: a protocol change must be
@@ -149,7 +199,7 @@ export type ServerFrame =
  */
 export class IapTunnelProtocolError extends Error {
   /**
-   * Name a log prints beside the words.
+   Name a log prints beside the words.
    */
   override readonly name = 'IapTunnelProtocolError';
 }
@@ -310,7 +360,11 @@ export function parseServerFrame(message: Uint8Array,): ServerFrame {
   /**
    View over the message.
    */
-  const view = new DataView(message.buffer, message.byteOffset, message.byteLength,);
+  const view = new DataView(
+    message.buffer,
+    message.byteOffset,
+    message.byteLength,
+  );
   /**
    Frame tag.
    */
@@ -376,9 +430,9 @@ function isUnreserved(byte: number,): boolean {
   /**
    Whether the byte is ASCII letter or digit or one of the punctuation bytes.
    */
-  const alphanumeric = ((byte >= 0x41) && (byte <= 0x5A))
-    || ((byte >= 0x61) && (byte <= 0x7A))
-    || ((byte >= 0x30) && (byte <= 0x39));
+  const alphanumeric = ((byte >= UPPER_A_BYTE) && (byte <= UPPER_Z_BYTE))
+    || ((byte >= LOWER_A_BYTE) && (byte <= LOWER_Z_BYTE))
+    || ((byte >= ZERO_BYTE) && (byte <= NINE_BYTE));
   return alphanumeric || UNRESERVED_PUNCTUATION.has(byte,);
 }
 
@@ -417,6 +471,31 @@ function encodeQueryBytes(bytes: Uint8Array,): string {
 }
 
 /**
+  Removes every trailing slash from a base URL.
+
+  @param baseUrl - URL that may end in slashes
+
+  @returns the URL without a trailing slash
+
+  @example
+  ```ts
+  trimTrailingSlashes('wss://host/v4/'); // 'wss://host/v4'
+  ```
+ */
+function trimTrailingSlashes(baseUrl: string,): string {
+  /**
+   The URL without its trailing slashes so far.
+   */
+  let base = baseUrl;
+  while (base.endsWith('/',))
+    base = base.slice(
+      0,
+      -1,
+    );
+  return base;
+}
+
+/**
  Joins a base URL with one endpoint and its query.
 
  @param baseUrl - service base such as `wss://tunnel.cloudproxy.app/v4`
@@ -442,18 +521,15 @@ function endpointUrl({
   /**
    Trimmed base without a trailing slash.
    */
-  let base = baseUrl;
-  while (base.endsWith('/',))
-    base = base.slice(
-      0,
-      -1,
-    );
+  const base = trimTrailingSlashes(baseUrl,);
   /**
    Query text.
    */
-  const search = query.map(function pair([name, value,],) {
-    return `${encodeURIComponent(name,)}=${value}`;
-  },)
+  const search = query.map(
+    function pair([name, value,],) {
+      return `${encodeURIComponent(name,)}=${value}`;
+    },
+  )
     .join('&',);
   return `${base}/${endpoint}?${search}`;
 }
