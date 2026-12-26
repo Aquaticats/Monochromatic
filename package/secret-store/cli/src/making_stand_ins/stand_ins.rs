@@ -413,6 +413,32 @@ impl StandIns {
 }
 
 /// What:
+/// The secret and the program that a stand-in was made for,
+/// when the whole text is one.
+/// Why:
+/// Whether it counts is only known to the service,
+/// which has the key for the proof.
+/// Everyone can see whether its program still runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function madeFor(text: string): { name: SecretName; program: RunningProgram } | undefined
+/// ```
+pub fn made_for(text: &str) -> Option<(SecretName, RunningProgram)> {
+    let parts: Captures<'_> = LOOKS_LIKE.captures(text)?;
+    if parts.get_match().as_str() != text {
+        return None;
+    }
+    return Some((
+        SecretName::from_text(&parts[1]).ok()?,
+        RunningProgram {
+            process: parts[2].parse::<u32>().ok()?,
+            started: parts[3].parse::<u64>().ok()?,
+        },
+    ));
+}
+
+/// What:
 /// Everything in a stand-in but the proof.
 /// Why:
 /// The proof is about this text,

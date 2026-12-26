@@ -7,17 +7,22 @@ After={UNIT}.socket network.target
 [Service]
 # The list of certificates of this computer can have changed since the last start.
 ExecStartPre=+{COMMAND} renew-certificates --person {PERSON}
+# Opens the master keys as the administrator. One that does not open is left out, and the rest works.
+ExecStartPre=+{COMMAND} hand-over-master-keys --person {PERSON}
+# They are handed over in this folder, which is in memory and which nobody else can read.
+RuntimeDirectory={UNIT}-master-keys
+RuntimeDirectoryMode=0700
+# The security chip, which that step needs. PrivateDevices= shuts it off from everything in this unit.
+# The service itself still does not see it, because it has a /dev of its own.
+DeviceAllow=/dev/tpmrm0 rw
 ExecStart={COMMAND} service --files {FILES} --home {HOME} --person {PERSON} --group-of-the-command {COMMAND_GROUP}
 # It ends by itself when nothing needs it, and the socket starts it again when something does.
 # So it needs no Restart=, also after a failure.
 
-# systemd reads the keys as the administrator and hands them over.
-LoadCredential=key:{FOLDER_KEY}
+# systemd reads these files as the administrator and hands them over.
 LoadCredential=authority.key:{STATE}/authority.key
 LoadCredential=authority.pem:{STATE}/authority.pem
 LoadCredential=number-of-the-folder:{STATE}/number-of-the-folder
-# Without a key in its place the service still starts, looks at the folder and says what is wrong.
-SetCredential=key:missing
 
 # An account that exists only while the service runs. It may read what the group of the person may.
 DynamicUser=yes

@@ -150,8 +150,12 @@ and a folder that does not belong to the administrator.
 
 ### Using it
 
-- `secret init fish` gives every new terminal stand-ins,
-  with one line in the settings of fish.
+- `secret init` gives every new terminal stand-ins,
+  with one line in the settings of fish,
+  bash or zsh.
+  The person ticks the shells in a list,
+  which the installation shows as well.
+  The owner asked for that list.
 - `secret shell` does the same for one shell of any kind.
 - `secret list`,
   `status` and `check` need no confirmation and show no values.
@@ -235,7 +239,7 @@ These things were not good and were changed the same day:
   The owner said:
   "no need.
   Just fix my path order and make it warn on wrong path order".
-  So `secret check` warns,
+  So `secret doctor` warns,
   and `secret` starts `sudo` by its full path.
 - `secret --help` began with notes for programmers.
 
@@ -267,6 +271,44 @@ The owner also said that Bazel
 "effectively keeps its service alive while you're actively using it".
 Until then only questions and connections had counted as use.
 
+After installing that version the owner said:
+"its install should also offer to add itself to the end of rc files of every installed terminal,
+using a multi-select TUI."
+Claude chose the details:
+
+- The list shows what is there now,
+  so ticking adds the line and taking the tick away removes it.
+- It runs as the person after the administrator's part is done,
+  because the files are theirs.
+- Every shell is ticked in advance,
+  as the owner asked after seeing it with only the usual one.
+  One that somebody turned down is remembered and not suggested again.
+- It is one small file of our own.
+  No library for it is in use in this repository,
+  and each one would bring others into a program that handles secrets.
+
+Claude had also asked the owner not to type `secret shell` any more.
+The owner answered
+that a sentence like this means the program
+"doesn't protects against misuse when it can do it cheaply".
+So these are caught now:
+
+- `secret shell` where everything is there already,
+  or where no rule gives a stand-in,
+  says so and starts nothing.
+- A value behind the name in `secret set` is refused,
+  because the shell keeps the line in its history.
+- `secret init fish` typed by hand says where its line belongs.
+- `secret set` and `secret rules` say when the other half is still missing.
+- `secret show` and `secret remove` notice a name that does not exist before `sudo` asks.
+
+The owner also said about the question of `sudo`
+that it "should always be explained JIT before it shows".
+So `secret` says in one sentence what is about to be allowed,
+right before every question.
+The part of the program that starts `sudo` cannot be used without that sentence.
+`sudo` neither uses a remembered answer nor remembers this one.
+
 ### Left for later
 
 - Rules inside a project,
@@ -284,7 +326,97 @@ Until then only questions and connections had counted as use.
   where `sudo` never asks for a password.
   Any program of the person can then read the key as the administrator,
   and stand-ins only help against accidents.
-  The command says so at the installation and in `secret check`.
+  The command says so at the installation and in `secret doctor`.
 - A program misusing a key while it runs on the computer.
 - A declared program that can be made to print its key.
 - Whoever is administrator on the computer.
+
+## Several master keys
+
+On 2026-12-26 the owner rejected the single master key:
+"We should be able to have multiple master keys.
+Some master keys only control keys that can be easily rotated and are not meant to be backed up
+(and preferably resist against being backed up).
+Others are different."
+They added:
+"By default we have and auto-setup 2 master keys."
+
+Asked for the rest,
+the owner chose:
+
+- `secret set` asks one plain question for a new name:
+  whether the secret could simply be got again if this computer were gone.
+- The other master keys differ only in that a copy of them is kept elsewhere.
+  Programs get their secrets as the rules say,
+  also without a person.
+
+**Written by Claude**,
+not seen by the owner in detail:
+
+- The two are called `this-computer` and `with-a-copy`.
+- `this-computer` is encrypted with `systemd-creds`,
+  bound to the security chip (TPM) where there is one,
+  and always to the key that systemd keeps outside of the home folder.
+- A master key that can no longer be opened is set aside and not deleted.
+  It works again when the setting that closed it is changed back.
+- The file name of a secret says which master key it is locked with,
+  such as `GH_TOKEN.with-a-copy.age`.
+- A secret stays with its master key until it is removed.
+
+The owner also renamed `secret check` to `secret doctor` on 2026-12-26.
+Records of trials before that keep the old name.
+
+### BIOS updates and Secure Boot
+
+[AMD says](https://www.amd.com/en/resources/support-articles/faqs/PA-420.html)
+that updates of its firmware may clear the chip.
+The owner asked to "show what users should do for a BIOS update in appropriate places,
+both in-app and in README",
+and chose one command before the update.
+`secret before-bios-update` takes the chip out of the lock,
+and after the next start of the computer the key is locked to it again without a command.
+Until then a backup of the whole disk could open these secrets.
+
+Claude had planned to leave the state of Secure Boot out of the lock,
+as systemd does by default now.
+The owner rejected that:
+"Do not disable secure-boot + TPM by default - that could be considered very,
+very,
+very bad."
+So by default the key is bound to the chip and to the state of Secure Boot (PCR 7).
+
+They then asked for a question at the installation,
+"with implications",
+which "must be sound to someone who doesn't know what either is",
+and for a graceful fallback with a warning "on no TPM and the like".
+A first draft also offered a lock to the disk alone.
+The owner rejected that as
+"invalid except for a really barebones machine"
+and wanted more steps for the lock to the computer.
+The steps are now the chip,
+the chip with Secure Boot,
+and the chip with Secure Boot and the BIOS (PCR 0).
+The lock to the disk is only what is left without a usable chip.
+
+Updates of the lists of Secure Boot,
+which `fwupd` installs,
+change that state as well and need the same command first.
+
+Nobody is asked when only one lock makes sense,
+which the owner confirmed:
+without a usable chip it is the disk,
+and with Secure Boot turned off it is the chip.
+The installation then says what that does not stop.
+
+The first trial with an emulated chip found
+that the service could not reach it,
+because `PrivateDevices=` of systemd also shuts off the step before the start of the service.
+`DeviceAllow=` now names the chip.
+
+The owner installed it on 2026-12-26.
+Their store with a single key was taken over,
+and the real key still arrives at its site.
+With a real chip the service takes 0.7 seconds to start,
+and 0.24 with the emulated one.
+That is the first terminal after the start of the computer,
+or after three hours without an open one.

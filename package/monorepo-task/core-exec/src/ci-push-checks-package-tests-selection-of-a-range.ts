@@ -8,21 +8,16 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import {
-  isReadList,
-  packageListChangesAmongShared,
-} from './ci-push-checks-package-list-changes.ts';
+import { packageListChangesAmongShared, } from './ci-push-checks-package-list-changes.ts';
 import { contentInputsImpactOfRange, } from './ci-push-checks-package-tests-content-inputs.ts';
 import {
   manifestFallbackFoldersOf,
   narrowedFoldersOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
 import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
-import {
-  lockImpactOfRange,
-  testToolLockChangesOfRange,
-} from './ci-push-checks-package-tests-lock-changes.ts';
+import { lockImpactOfRange, } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
   keptRedPackagesOf,
   readersOf,
@@ -31,38 +26,26 @@ import {
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   PNPM_LOCK_PATH,
   sharedPatternsOfPackageTests,
-  TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { selectionWithSampleOf, } from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import { reasonForEveryPackageOf, } from './ci-push-checks-package-tests-what-calls-for-every-package.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 import {
   changedFoldersOf,
   isAmongSharedPaths,
   orderedFoldersOf,
-  sharedPathsAmong,
   withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
-import {
-  namedListOf,
-  sharedInputsChangedOf,
-} from './ci-push-checks-reason-lists.ts';
-import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
   type CommitTextReader,
   type CommitTextsReader,
 } from './ci-push-checks-types.ts';
-import {
-  catalogueChangeOfRange,
-  CHECK_CATALOGUE_DATA_PATH,
-} from './ci-push-checks-what-a-catalogue-change-reaches.ts';
-import {
-  pathsForSharedInputsOf,
-  type RootBuildImpact,
-} from './ci-push-checks-what-a-root-build-change-reaches.ts';
+import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
+import type { RootBuildImpact, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 /**
  The packages one range tests: the changed ones, those whose resolved dependencies changed, every package that depends on
@@ -129,9 +112,11 @@ export async function selectTestedPackages({
   readonly everyPackageAction?: string;
 },): Promise<PackageSelection> {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without a changelog no test reads.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !isChangelogPath(path,);
+  },);
   /**
    What a change of the check catalogue reaches, when the range changed it and it was read by content.
    */
@@ -172,73 +157,26 @@ export async function selectTestedPackages({
       packages: [],
     };
   }
-  if (paths.includes(CHECK_CATALOGUE_DATA_PATH,) && (catalogue.retasked === undefined)) {
-    return {
-      all: true,
-      packages: [],
-      reason: `${CHECK_CATALOGUE_DATA_PATH} could not be read, so it ${everyPackageAction}`,
-    };
-  }
   /**
-   A changed list the job loads whose entries could not be followed.
+   Why the range calls for every package, or nothing.
    */
-  const unreadJobList = changedJobFiles.find(function isUnread(path: string,): boolean {
-    return isReadList(path,) && (!listChanges.readPaths
-      .has(path,));
+  const everyPackageReason = await reasonForEveryPackageOf({
+    changed,
+    catalogueWasRead: catalogue.retasked !== undefined,
+    changedJobFiles,
+    followedLists: listChanges.readPaths,
+    shared,
+    ...(rootBuild === undefined ? {} : { rootBuild, }),
+    headCommit,
+    textAt,
+    everyPackageAction,
   },);
-  if (unreadJobList !== undefined) {
+  if (everyPackageReason !== '') {
     return {
       all: true,
       packages: [],
-      reason: `${unreadJobList} could not be read by its entries, so it ${everyPackageAction}`,
+      reason: everyPackageReason,
     };
-  }
-  /**
-   The changed paths that matched the shared inputs of every package's tests, without the lists read by their entries.
-   */
-  const sharedChanged = sharedPathsAmong({
-    paths: pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
-    },),
-    patterns: shared,
-  },)
-    .filter(function isStillShared(path: string,): boolean {
-      return !listChanges.readPaths
-        .has(path,);
-    },);
-  if (sharedChanged.length > 0) {
-    return {
-      all: true,
-      packages: [],
-      reason: `${sharedInputsChangedOf(sharedChanged,)}, so it ${everyPackageAction}`,
-    };
-  }
-  if (rootBuild?.all === true) {
-    return {
-      all: true,
-      packages: [],
-      reason: `${rootBuild.reason}, so it ${everyPackageAction}`,
-    };
-  }
-  if (paths.includes(TOOL_LOCK_PATH,)) {
-    /**
-     What the range's change of the tool lock did to the tools that run the tests.
-     */
-    const toolChange = await testToolLockChangesOfRange({
-      start: changed.start,
-      headCommit,
-      textAt,
-    },);
-    if (toolLockChangeMovesRows(toolChange,)) {
-      return {
-        all: true,
-        packages: [],
-        reason: toolChange.readable
-          ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(toolChange.rows,)} that run the tests, so it ${everyPackageAction}`
-          : `${TOOL_LOCK_PATH} could not be read as a tool lock, so it ${everyPackageAction}`,
-      };
-    }
   }
   /**
    What the range's change of the workspace's lock reaches, when it changed the lock.

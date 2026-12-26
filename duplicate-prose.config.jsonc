@@ -1,0 +1,49 @@
+// duplicate-prose.config.jsonc
+// Paths are Git-style patterns relative to the repository root; each entry carries the reason it is listed.
+{
+  "excludedPatterns": [
+    // Audit reports record past checks and their quoted evidence, not live prose to compare.
+    "doc/audit/**",
+    // Handovers change or disappear as their work lands, so their passages are not live prose.
+    "doc/handover/**",
+    // Plans describe work in progress and are archived when the work lands.
+    "doc/planning/**",
+    // Research notes keep raw gathered evidence and quotations from other pages.
+    "doc/research/**",
+    // Package docs hold dated diagnosis, decision and evidence records for one package.
+    "package/**/doc/**",
+    // Paused packages are kept for later and are not live reviewed code.
+    "package-paused/**",
+    // Deprecated packages are kept only as records of removed tools.
+    "package-deprecated/**",
+    // Fixture READMEs and REPRODUCE files describe test data, not live prose of the package.
+    "**/fixtures/**",
+    // Sidecar fixture packages such as package/mutation-test/cli.fixture hold test data only.
+    "**/*.fixture/**",
+    // The shared fixture category exists only to stand in for other packages in tests.
+    "package/test-fixture/**",
+    // Evidence folders hold measurements and quotes gathered for one decision or review.
+    "**/evidence/**",
+    // Troubleshooting evidence folders hold gate readings quoted while diagnosing one failure.
+    "**/*-evidence/**",
+    // Dotted evidence folders hold raw records beside the research or audit that cites them.
+    "**/*.evidence/**",
+    // Corpora are collected source texts used to test matching rules, not prose written for this repository.
+    "**/corpus/**",
+    // Corpora kept under the plural folder name follow the same rule.
+    "**/corpora/**",
+    // Changelogs list released changes and repeat between packages.
+    "**/CHANGELOG.md",
+    // Generated or hand-kept changelog folders repeat released notes per package.
+    "**/changelog/**",
+    // This file is one session's log of how a writer worked, not live documentation.
+    "doc/agent/how-sonnet-5-6-does-as-a-writer.md"
+  ],
+  "neverComparedPairs": [
+    // The philosophy page explains the rules AGENTS.md states, so the same idea appears in both on purpose.
+    [
+      "AGENTS.md",
+      "doc/philosophy/agents.md"
+    ]
+  ]
+}

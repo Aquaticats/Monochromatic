@@ -951,6 +951,38 @@ await describe({
             }
           },
         },),
+        it({
+          name: 'gives a job that downloads every file late a first try with the limit and a second one without it',
+          fn: async () => {
+            /**
+             The jobs that ask for every file after their fetch.
+             */
+            const late = JOBS.filter(function asksForAll(job,): boolean {
+              return job.lines
+                .includes('          filter: blob:none',);
+            },);
+            expect(late.length,).toBeGreaterThan(0,);
+            for (const job of late) {
+              /**
+               The job's checkouts, each from its action to the next step.
+               */
+              const [
+                before = '',
+                first = '',
+                again = '',
+                ...more
+              ] = job.lines
+                .join('\n',)
+                .split('uses: actions/checkout@',);
+              expect(more,).toStrictEqual([],);
+              expect(before.endsWith('        id: checkout\n        continue-on-error: true\n        ',),).toBe(true,);
+              expect(first,).toContain("          GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed",);
+              expect(first,).toContain(`        if: \${{ steps.checkout.outcome == 'failure' }}`,);
+              expect(again,).toContain('          filter: blob:none',);
+              expect(again.split('      - name: ',)[0],).not.toContain('GIT_HTTP_LOW_SPEED_LIMIT',);
+            }
+          },
+        },),
       ],
     },),
     //endregion The download limit

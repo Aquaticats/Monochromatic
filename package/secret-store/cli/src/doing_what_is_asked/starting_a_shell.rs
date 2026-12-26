@@ -69,15 +69,18 @@ use std::path::PathBuf;
 use rustix::process::getuid;
 
 /// What:
-/// Writes a line beside the answer.
+/// Write a line of the answer and one beside it.
 /// Why:
 /// A reader that has gone away must not end the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
 /// ```
-use crate::telling_the_person::lines_for_a_person::remark;
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
 
 /// What:
 /// Asking the service.
@@ -106,6 +109,17 @@ use crate::doing_what_is_asked::giving_up_the_group::{
     Variables,
     variables_of_the_person,
 };
+
+/// What:
+/// Which program a stand-in was made for.
+/// Why:
+/// A shell can have some already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { madeFor } from '../making_stand_ins/stand_ins.ts';
+/// ```
+use crate::making_stand_ins::stand_ins::made_for;
 
 /// What:
 /// A person and the files of theirs.
@@ -211,12 +225,29 @@ pub fn start_a_shell() -> Result<i32, String> {
             own.display()
         ));
     }
-    if for_ssh.is_some() {
+    if variables.is_empty() && for_ssh.is_none() {
+        say(
+            "No rule gives a shell a stand-in, so there is nothing to start. To write one, type: secret rules",
+        );
+        return Ok(0);
+    }
+    let has_ssh: bool = for_ssh.is_some();
+    let settings: Vec<Variable> = settings_of_a_shell(&go_between, for_ssh);
+    if has_them_already(&of_the_person, &settings, &variables) {
+        say(&format!(
+            "This terminal already has {}. Type your programs as usual, there is nothing to start.",
+            what_there_is(&variables)
+        ));
+        return Ok(0);
+    }
+    if has_ssh {
         remark("SSH programs in this shell sign in with your keys in secret.");
     }
-    let settings: Vec<Variable> = settings_of_a_shell(&go_between, for_ssh);
     let shell: OsString = shell_of_the_person(&of_the_person)?;
-    remark(&what_this_shell_has(&variables));
+    remark(&format!(
+        "This shell has {}. To leave it, type: exit",
+        what_there_is(&variables)
+    ));
     let problem: std::io::Error = Command::new(&shell)
         .env_clear()
         .envs(of_the_person)
@@ -224,6 +255,42 @@ pub fn start_a_shell() -> Result<i32, String> {
         .envs(as_pairs(variables))
         .exec();
     return Err(format!("{} cannot be started: {problem}", shell.display()));
+}
+
+/// What:
+/// Whether a shell has all of this already,
+/// and its stand-ins still count.
+/// Why:
+/// A second shell inside the first would only be one more to leave.
+/// Stand-ins of a terminal that was closed are worth nothing any more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasThemAlready(ofThePerson: Variables, settings: Variable[], variables: Variable[]): boolean
+/// ```
+fn has_them_already(
+    of_the_person: &Variables,
+    settings: &[Variable],
+    variables: &[Variable],
+) -> bool {
+    for setting in settings {
+        if value_of(of_the_person, &setting.name) != Some(OsStr::new(&setting.value)) {
+            return false;
+        }
+    }
+    for variable in variables {
+        let present: Option<&str> =
+            value_of(of_the_person, &variable.name).and_then(|value| return value.to_str());
+        let (Some((is_for, program)), Some((should_be_for, _))) =
+            (present.and_then(made_for), made_for(&variable.value))
+        else {
+            return false;
+        };
+        if is_for != should_be_for || !program.still_runs().unwrap_or(false) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -362,27 +429,37 @@ fn shell_of_the_person(variables: &Variables) -> Result<OsString, String> {
 }
 
 /// What:
-/// One line about the shell.
+/// What a shell has,
+/// in a few words.
 /// Why:
 /// It names the variables,
-/// and a shell without any says why.
+/// or says that only SSH programs get something.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatThisShellHas(variables: Variable[]): string
+/// function whatThereIs(variables: Variable[]): string
 /// ```
-fn what_this_shell_has(variables: &[Variable]) -> String {
+fn what_there_is(variables: &[Variable]) -> String {
     if variables.is_empty() {
-        return String::from(
-            "No rule gives this shell a stand-in. To write one, type: secret rules",
-        );
+        return String::from("your keys for SSH");
     }
     let mut names: Vec<&str> = Vec::new();
     for variable in variables {
         names.push(&variable.name);
     }
-    return format!(
-        "This shell has stand-ins for {}. To leave it, type: exit",
-        names.join(", ")
-    );
+    return format!("stand-ins for {}", names.join(", "));
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // starting_a_shell.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "starting_a_shell_tests.rs"]
+mod tests;

@@ -1,0 +1,140 @@
+/**
+ Copying a converted VHDX to a Hyper-V host over scp.
+ */
+
+import nanoSpawn, { SubprocessError, } from 'nano-spawn';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { parseToolCommand, } from '../../libvirt-tools.ts';
+import { HOST_SCP_COMMAND_ENV, } from './base-image-facts.ts';
+import { hostKeptOptions, } from '../hosts/ssh-command.ts';
+import {
+  hostSocketFolder,
+  hostSocketPath,
+  NO_HOST_SOCKET_FOLDER,
+} from '../hosts/socket.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ Longest an upload of the base to a host may take before it is ended.
+ */
+const UPLOAD_TIMEOUT_MS = 1_800_000;
+
+//region Copying the converted image to the host
+
+/**
+ The command that runs `scp`, as configured or `scp` itself.
+
+ @returns executable and its leading arguments
+
+ @throws Error when the environment names no usable command
+ */
+function hostScpCommand(): readonly [
+  string,
+  ...string[]
+] {
+  /**
+   Value of the variable, empty text when unset.
+   */
+  const value = process.env[HOST_SCP_COMMAND_ENV] ?? '';
+  if (value === '')
+    return ['scp',];
+  return parseToolCommand({
+    example: JSON.stringify(['scp',],),
+    value,
+    variable: HOST_SCP_COMMAND_ENV,
+  },);
+}
+
+/**
+ Copies one local file to a path on a host over `scp`.
+
+ @param alias - SSH alias of the host
+
+ @param localPath - local file path
+
+ @param remotePath - destination path on the host
+
+ @throws Error when the copy fails
+
+ @example
+ ```ts
+ await uploadBaseFile({
+   alias: 'x13-win',
+   localPath: '/home/me/.cache/mvm/ubuntu-24.04-amd64.vhdx',
+   remotePath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+ });
+ ```
+ */
+export async function uploadBaseFile({
+  alias,
+  localPath,
+  remotePath,
+}: {
+  readonly alias: string;
+  readonly localPath: string;
+  readonly remotePath: string;
+},): Promise<void> {
+  /**
+   Folder sockets stand in.
+   */
+  const folder = await hostSocketFolder();
+  if (folder === NO_HOST_SOCKET_FOLDER) {
+    throw new Error('no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path',);
+  }
+  /**
+   Socket of the host's kept connection.
+   */
+  const socket = await hostSocketPath({
+    alias,
+    folder,
+  },);
+  /**
+   Program and leading arguments that run `scp`.
+   */
+  const [program, ...leading] = hostScpCommand();
+  try {
+    await nanoSpawn(
+      program,
+      [
+        ...leading,
+        ...hostKeptOptions(socket,),
+        '-C',
+        localPath,
+        `${alias}:${remotePath.replaceAll(
+          '\\',
+          '/',
+        )}`,
+      ],
+      {
+        killSignal: 'SIGKILL',
+        timeout: UPLOAD_TIMEOUT_MS,
+      },
+    );
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: uploadBaseFile.name,
+      l,
+    },)
+      .debug(`scp failed: ${caughtValueText(error,)}`,);
+    if (!(error instanceof SubprocessError))
+      throw error;
+    /**
+     Scp's own standard error without surrounding spaces.
+     */
+    const detail = error.stderr
+      .trim();
+    throw new Error(
+      `copying the Hyper-V base to host ${alias} failed with status ${String(error.exitCode ?? 'none',)}${detail === '' ? '' : `: ${detail}`}`,
+      { cause: error, },
+    );
+  }
+}
+
+//endregion Copying the converted image to the host

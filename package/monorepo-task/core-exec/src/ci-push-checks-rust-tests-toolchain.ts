@@ -18,6 +18,7 @@ import {
   requiredEnvironment,
   runProgramOrEnd,
 } from './github-actions-step-support.ts';
+import { makeToolchainTheDefaultOfARunner, } from './rustup-default-toolchain-of-a-runner.ts';
 
 /**
  Where Cargo puts what it builds on the way: a folder of each workspace's own under Cargo's home, outside the checkout, as
@@ -56,12 +57,8 @@ export async function settleToolchain({
   if (process.env
     .GITHUB_ACTIONS
     !== 'true') return;
-  await runProgramOrEnd({
-    file: 'rustup',
-    args: [
-      'default',
-      requiredEnvironment('RUSTUP_TOOLCHAIN',),
-    ],
+  await makeToolchainTheDefaultOfARunner({
+    toolchain: requiredEnvironment('RUSTUP_TOOLCHAIN',),
     cwd,
   },);
   // What a task finds: the same question with the job's own variable taken away.

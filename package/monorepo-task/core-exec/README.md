@@ -2636,8 +2636,9 @@ the reason names it.
 The two lock files and every changed `package.json` are read by their content:
 a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
 a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed,
-and a changed `package.json` whose two texts differ only in their top-level `version` value selects nothing,
-as neither a shared input nor its own package and dependents.
+a changed `package.json` whose two texts differ only in their top-level `version` value selects nothing,
+as neither a shared input nor its own package and dependents,
+and a changed `CHANGELOG.md` selects nothing.
 Any other difference in a manifest,
 a new or removed manifest,
 and one that cannot be parsed stay changes.
@@ -2913,8 +2914,9 @@ A crate's window test runs in the Rust tests check instead.
   and imports with `type: 'text'` (`src/ci-push-checks-package-tests-import-graph.ts`).
   A changed package itself is always selected,
   also when only a test file or a text file changed in it,
-  except a `package.json` whose only change is its top-level `version`,
-  which selects no package.
+  except a `package.json` whose only change is its top-level `version`
+  and a `CHANGELOG.md`,
+  which select no package.
   A file that names another package's path in text,
   including a built path or a folder,
   selects the package that holds that text alone and is not followed to that package's users;
@@ -5620,7 +5622,12 @@ mostly in lists that name one package's files.
 The package tests,
 the browser tests,
 the Oxlint package check and the closure rule check read what a change of it reaches instead of selecting everything,
-in `src/ci-push-checks-what-a-root-build-change-reaches.ts`:
+in `src/ci-push-checks-what-a-root-build-change-reaches.ts`.
+Every fixed check with a Pants task reads the file the same way,
+as a change of the targets its task reaches;
+a fixed check that runs no task counts no target,
+and a file that cannot be read counts whole,
+as `src/ci-push-checks-fixed-check-coverage.ts` does:
 
 - Every package when a target the job itself runs changed,
   directly or through another target of the root:
@@ -5715,6 +5722,19 @@ one that holds more than data,
 and a changed entry that names no package choose every package.
 A list of measured times (`*-times.data.json`) chooses nobody,
 because it only divides the packages over machines.
+The lists include `rust-tests-runner-needs.data.ts`,
+the two records of `rust-ubuntu-packages.ts`,
+and the crate release registry `releasable-crates.json`.
+For a fixed check a changed list counts only when a changed entry names a package that check runs,
+and a changed layout block of `monochromatic-lint.config.jsonc` counts only for a check that runs the linter and its
+package;
+a file that cannot be read or compared counts whole,
+as `src/ci-push-checks-fixed-check-coverage.ts` decides.
+`rust-tests` does not name `rust-ubuntu-packages.ts` as a shared input,
+so its selection is unchanged;
+`rust-lint` reads it by entries through the same comparison.
+The closure rule reads only the configuration blocks that set `rust/avoidable-closure`,
+so a renamed layout block selects no crate.
 
 The check catalogue,
 `src/ci-push-checks-catalogue.data.ts`,
@@ -5761,6 +5781,9 @@ What it reads is the union of three things:
   the pnpm hook files,
   the root `BUILD` and `sandbox-deps.json` among them.
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
+  `monochromatic-lint.config.jsonc` and `rust-catalog.toml` are not shared inputs:
+  the linter configuration is read by the checks that run the linter and by the linter's own tests,
+  and the Rust dependency catalog only by `rust-frozen-lockfile`'s own reads.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
@@ -5779,6 +5802,21 @@ What it reads is the union of three things:
   and `rust-lint` reads its own shared inputs (see "The Rust lint check").
   `rust-tests` selects no crate for them
   (see "The Rust tests check").
+
+A changed `package.json` whose two texts differ only in their top-level `version` value and a changed `CHANGELOG.md`
+select no check and no package,
+read by `src/ci-push-checks-ignored-range-changes.ts` once per range.
+Fixed checks apply that to their coverage and the package-by-package checks to their selections;
+the always-running,
+whole-tree checks are untouched,
+so the repository lint still reads a changed changelog as Markdown and the forbidden-strings scan still walks it.
+`env-local-json-host` stays selected by a version-only change of `package/search-fetch/cli/package.json` or
+`package/search-fetch/mcp/package.json`,
+because its steps run the search-fetch tests that compare those manifests' versions with the server identity and the
+commands' `--version` output;
+every other manifest in its range is ignored.
+`src/ci-push-checks-version-and-changelog-only-changes.unit.test.ts` holds each check kind and the recorded range of
+the last version pull request to that rule.
 
 A change of `.github/workflows/push-checks.yml` is judged per check.
 The check's job comes from the `job` of its `CHECK_CATALOGUE` entry.
