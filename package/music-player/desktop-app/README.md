@@ -2637,6 +2637,10 @@ The test needs the nested compositor built at `package/nested-wayland-session/cl
 Mesa's software
 renderer,
 and `dbus-daemon`.
+The three proofs on a rented machine (last release against this branch,
+this branch against itself,
+and a build slowed on purpose)
+have not been run yet.
 
 ## Keyboard
 
