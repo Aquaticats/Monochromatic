@@ -328,8 +328,14 @@ export async function describeAwsInstances(
 
  @returns flattened query parameters
  */
-function filterParams(filters: readonly AwsInstanceFilter[],): readonly (readonly [string, string])[] {
-  return filters.flatMap(function oneFilter(filter, index) {
+function filterParams(filters: readonly AwsInstanceFilter[],): readonly (readonly [
+  string,
+  string
+])[] {
+  return filters.flatMap(function oneFilter(
+    filter,
+    index
+  ) {
     /**
      One-based number of this filter.
      */
@@ -339,7 +345,8 @@ function filterParams(filters: readonly AwsInstanceFilter[],): readonly (readonl
         `Filter.${filterNumber}.Name`,
         filter.name,
       ] as const,
-      ...filter.values.map(function oneValue(value, valueIndex) {
+      ...filter.values
+        .map(function oneValue(value, valueIndex) {
         return [
           `Filter.${filterNumber}.Value.${String(valueIndex + 1,)}`,
           value,
@@ -502,15 +509,24 @@ export async function describeAwsImages(
       /**
        Parameters including the paging token when there is one.
        */
-      const params: readonly (readonly [string, string])[] = [
+      const params: readonly (readonly [
+        string,
+        string
+      ])[] = [
         ...filterParams(filters,),
-        ...owners.map(function oneOwner(owner, index) {
+        ...owners.map(function oneOwner(
+          owner,
+          index
+        ) {
           return [
             `Owner.${String(index + 1,)}`,
             owner,
           ] as const;
         },),
-        ...imageIds.map(function oneId(id, index) {
+        ...imageIds.map(function oneId(
+          id,
+          index
+        ) {
           return [
             `ImageId.${String(index + 1,)}`,
             id,

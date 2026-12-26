@@ -18,7 +18,10 @@ import {
 } from './machine-settings.ts';
 import { textsOfList, } from './machine-answers.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
-import { tellWriteAws, writeAws, } from './write-aws.ts';
+import {
+  tellWriteAws,
+  writeAws,
+} from './write-aws.ts';
 import { readAws, } from './read-aws.ts';
 import { VM_PREFIX, } from '../../config.ts';
 
