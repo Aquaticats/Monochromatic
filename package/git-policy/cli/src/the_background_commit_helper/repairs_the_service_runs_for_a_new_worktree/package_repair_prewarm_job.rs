@@ -47,7 +47,8 @@
 //! the record's drain and the environment a repair is handed.
 
 /// Import the one diagnostic log this crate writes.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 /// Import what one work item came to.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 /// Import the one item a record of the service holds.
@@ -65,9 +66,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     Fill,
     Filled,
     fill_one,
+    fill_one_with_stats,
 };
-/// Import the tag every line of the filling's own log carries.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::TAG;
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
@@ -266,9 +266,16 @@ pub(crate) async fn prewarm_awaiting_with(
         //  clone, and it refuses a source that is no regular file without waiting for a writer.
         copy: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive,
     };
+    let work_began: std::time::Instant = std::time::Instant::now();
+    let waited_ms: u128 = instant_of_iso(item.created.as_str())
+        .and_then(|created| std::time::SystemTime::now().duration_since(created).ok())
+        .map_or(0, |waited| waited.as_millis());
     let mut published: usize = 0;
     let mut kept: usize = 0;
     let mut failures: Vec<String> = Vec::new();
+    let mut entries_cloned: u64 = 0;
+    let mut bytes_cloned: u64 = 0;
+    let mut source_stale: bool = false;
     for entry in &entries {
         // A filling of one workspace can take minutes, so the worktree the record names is proved again here, before
         //  anything of this job makes a directory there: a worktree a removal took between the queue and this drain is
@@ -276,25 +283,112 @@ pub(crate) async fn prewarm_awaiting_with(
         if let Some(refusal) = refusal_of_a_worktree_this_repository_does_not_register(item) {
             return refusal;
         }
-        match fill_one(&fill, entry).await {
-            Ok(Filled::Published) => published += 1,
-            Ok(Filled::Kept) => kept += 1,
+        source_stale = source_stale || source_build_stale(entry);
+        match fill_one_with_stats(&fill, entry).await {
+            Ok((Filled::Published, stats)) => {
+                published += 1;
+                entries_cloned += stats.entries;
+                bytes_cloned += stats.bytes;
+            }
+            Ok((Filled::Kept, stats)) => {
+                kept += 1;
+                entries_cloned += stats.entries;
+                bytes_cloned += stats.bytes;
+            }
             Err(reason) => failures.push(reason),
         }
     }
-    debug(
-        TAG,
-        format!(
-            "{}: {published} published, {kept} kept, {} failed",
-            item.repository.display(),
-            failures.len()
-        )
-        .as_str(),
+    let worked_ms: u128 = work_began.elapsed().as_millis();
+    let line: String = filling_record_line(
+        item.repository.as_path(),
+        published,
+        kept,
+        failures.len(),
+        entries_cloned,
+        bytes_cloned,
+        waited_ms,
+        worked_ms,
+        source_stale,
     );
+    log(line.as_str());
     return match failures.first() {
         None => Verdict::Done,
         Some(first_failure) => Verdict::Failed(first_failure.clone()),
     };
+}
+
+/// What:
+///  One line a person reads about what a finished filling did.
+/// Why:
+///   The line names every count and duration the filling recorded,
+///  in fixed field names a control checks.
+fn filling_record_line(
+    repository: &Path,
+    published: usize,
+    kept: usize,
+    failed: usize,
+    entries: u64,
+    bytes: u64,
+    waited_ms: u128,
+    worked_ms: u128,
+    source_stale: bool,
+) -> String {
+    return format!(
+        "the Cargo build directory of {} ended: published={published} kept={kept} failed={failed} entries={entries} bytes={bytes} waited_ms={waited_ms} worked_ms={worked_ms} source_stale={source_stale}",
+        repository.display(),
+    );
+}
+
+/// What:
+///  Whether the source build directory `entry` names is older than the source workspace's lock,
+///  manifest or profile.
+/// Why:
+///   A build whose lock,
+///  manifest or profile changed after the last build record is stale,
+///   and the first build in the new worktree must compile nearly everything anyway.
+///   One look at the source build directory's top level finds its profile locks and no walk reads below it.
+fn source_build_stale(entry: &PrewarmEntry) -> bool {
+    let Some(from) = entry.from.as_ref() else {
+        return false;
+    };
+    let Ok(listing) = std::fs::read_dir(from) else {
+        return false;
+    };
+    let mtime = |path: &Path| -> Option<std::time::SystemTime> {
+        std::fs::metadata(path)
+            .ok()
+            .and_then(|meta| meta.modified().ok())
+    };
+    let mut last_build: Option<std::time::SystemTime> = None;
+    let mut profile_times: Vec<std::time::SystemTime> = Vec::new();
+    for item in listing.flatten() {
+        let path: PathBuf = item.path();
+        if !path.is_dir() {
+            continue;
+        }
+        for lock in [".cargo-build-lock", ".cargo-lock"] {
+            if let Some(time) = mtime(&path.join(lock)) {
+                last_build = Some(match last_build {
+                    Some(earlier) => earlier.max(time),
+                    None => time,
+                });
+            }
+        }
+        if let Some(time) = mtime(path.as_path()) {
+            profile_times.push(time);
+        }
+    }
+    let Some(last_build) = last_build else {
+        return false;
+    };
+    for path in [entry.root.join("Cargo.lock"), entry.root.join("Cargo.toml")] {
+        if let Some(time) = mtime(path.as_path())
+            && time > last_build
+        {
+            return true;
+        }
+    }
+    return profile_times.into_iter().any(|time| time > last_build);
 }
 
 /// What:
