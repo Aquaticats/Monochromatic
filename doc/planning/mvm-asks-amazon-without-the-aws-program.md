@@ -923,6 +923,49 @@ unapproved and non-final.
   capacity,
   quota and outage refusals,
   and the end of a machine without `aws ec2 wait`.
+- **Measured against Amazon on 2026-12-26**,
+  one `mvm --backend aws run-commit --vcpus 2 --memory 4 -- 'true'` each,
+  from source with `node`,
+  old code on `main` and new code on this branch,
+  three turns:
+  old,
+  new,
+  new:
+  old 163 s wall,
+  19 `aws` programs
+  (one credentials call,
+  two IAM reads,
+  seven `ssm start-session`,
+  nine ec2 or scheduler calls),
+  setup 104.84 s,
+  longest setup part asking,
+  booting and first connection 56.09 s,
+  0.000303 USD;
+  new turns 125 s and 128 s wall,
+  10 `aws` programs each
+  (one credentials call,
+  two IAM reads,
+  seven `ssm start-session`,
+  no ec2 or scheduler call),
+  setup 87.59 s and 88.15 s,
+  longest setup part 43.93 s and 46.09 s,
+  0.000253 USD and 0.000255 USD.
+  All used a `c5a.large` spot machine in `eu-west-3a` booting the stored
+  dev-tools image,
+  ended with exit code 0 and destroyed their machine.
+  The control group's peak memory was not measured in this run
+  (the shell had no `/usr/bin/time`);
+  the printed run report's per-machine peak was 1.65 GiB.
+- **Still red in the direct fixture**:
+  the four new run-commit controls with `fixture.aws-direct-server.ts`
+  (`a whole run-commit over HTTPS starts aws only for the keys and IAM`,
+  `ends a machine by asking its state over HTTPS without aws ec2 wait`,
+  `finds the one machine a fleet request made when its answer is cut off after Amazon accepted it`,
+  `asks a throttled create again with the same token and makes one machine`)
+  exited with status 1 at their `expect(...).toBe(0)` lines (474 ms to 1.5 s),
+  without the test printing the child's stderr;
+  the remaining run-commit controls did not finish before the hour ended,
+  and the red cause was not diagnosed in the hour.
 
 ## What is open
 
