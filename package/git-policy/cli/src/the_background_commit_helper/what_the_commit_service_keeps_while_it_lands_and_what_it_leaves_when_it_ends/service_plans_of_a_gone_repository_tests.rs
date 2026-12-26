@@ -154,7 +154,7 @@ fn a_plan_of_a_repository_moved_from_a_folder_left_empty_stays() {
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
     let instance: String =
-        crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::instance_of(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             git_dir.as_path(),
         );
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
@@ -177,7 +177,11 @@ fn a_plan_of_a_repository_moved_from_a_folder_left_empty_stays() {
         .expect("the moved folder");
     std::fs::rename(repository.as_path(), moved.as_path()).expect("the owner moves the repository");
     assert!(
-        holder.is_dir() && std::fs::read_dir(holder.as_path()).expect("the holder").next().is_none(),
+        holder.is_dir()
+            && std::fs::read_dir(holder.as_path())
+                .expect("the holder")
+                .next()
+                .is_none(),
         "the folder the repository stood in is empty"
     );
     const THE_ROOT_HANDED_IN: &str = "CLI_GIT_TEST_THE_MOVED_REPOSITORY_ROOT";

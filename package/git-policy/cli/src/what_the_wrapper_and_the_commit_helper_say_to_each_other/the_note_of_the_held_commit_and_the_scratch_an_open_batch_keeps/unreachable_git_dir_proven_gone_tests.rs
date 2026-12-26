@@ -202,12 +202,7 @@ fn a_repository_deleted_from_an_empty_folder_is_proven_gone_by_its_remembered_fi
         "without the remembered filesystem an empty folder proves nothing"
     );
     assert_eq!(
-        super::prove_with_place(
-            git_dir.as_path(),
-            None,
-            &LocalDisksAreMounted,
-            Some(&place)
-        ),
+        super::prove_with_place(git_dir.as_path(), None, &LocalDisksAreMounted, Some(&place)),
         Proof::Gone(Gone {
             nearest: holder.clone(),
             because: GoneBecause::SameMountedFilesystem
