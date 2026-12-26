@@ -12,11 +12,14 @@ Error: expected speech did not arrive; transcript: Screen%20reader%20on.
 ; last answer: ok 0; session log: .../slint-picker-session.log
 ```
 
-That is the failure of
-`a_real_orca_speaks_a_slint_picker_and_its_focus_moves`
-in push-check run 51985617526 on 2026-12-26.
-The same test passed in the trial run 51982892296 and in the 16-processor
-package suite run of this branch.
+This page is about one way to that silence.
+The test `a_real_orca_speaks_a_slint_picker_and_its_focus_moves` failed with the same words
+in push-check runs 51985617526 and 52003101050 on 2026-12-26,
+and the second of them had the fix this page describes:
+so those two runs have another cause,
+which is not known yet.
+In them Orca spoke neither the title nor the focused button,
+where the probe of this page speaks the button.
 
 A probe that gives Slint keyboard focus on its initial configure reproduces
 the missing activation directly:
@@ -32,9 +35,6 @@ In that probe Orca spoke the focused button but no title,
 and its debug log had
 `object:state-changed:focused for [button: 'Firefox']` at `19:28:34.921383`
 without any `window:activate` event for `Browser Selector`.
-Under heavier load,
-Orca can also miss or drop the focused-button event,
-leaving only the startup utterance in the transcript.
 
 ## Root cause
 
@@ -172,9 +172,10 @@ Failing catalog:
   the accessed app root causes `speech` to answer `ok 0`.
   Evidence:
   `diag-early-focus.log` in the worktree scratch record.
-- The push-check failure of 2026-12-26 (run 51985617526) had the same missing
-  title,
-  and its transcript held only `Screen reader on.`.
+- The push-check failures of 2026-12-26 (runs 51985617526 and 52003101050) had the same missing title,
+  but no focused button either,
+  and the second had the late-recovery change:
+  they are not of this cause.
 
 Working catalog:
 
