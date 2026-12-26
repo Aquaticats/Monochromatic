@@ -21,6 +21,7 @@ import {
   removeHostFile,
   writeHostText,
 } from '../hosts/host-files.ts';
+import { runOnHost, } from '../hosts/ssh-command-run.ts';
 import { IMAGES, } from '../../registry.ts';
 import {
   baseFileNameAtWindows,
@@ -103,6 +104,55 @@ const MS_PER_SECOND = 1_000;
 const WINDOWS_BASE_BUILD_MILLISECONDS = 1_800_000;
 
 //endregion Constants
+
+//region Running a long script
+
+/**
+ Runs a PowerShell script file on the host, so a script longer than the
+ Windows command line runs whole.
+
+ @param alias - SSH alias of the host
+
+ @param deadlineMs - how long the call may take
+
+ @param path - script file path on the host
+
+ @returns status and both streams
+
+ @example
+ ```ts
+ const answer = await runHostPowerShellFile({ alias: 'win-host', deadlineMs: 120000, path: 'C:\\b\\build.ps1' });
+ ```
+ */
+async function runHostPowerShellFile({
+  alias,
+  deadlineMs,
+  path,
+}: {
+  readonly alias: string;
+  readonly deadlineMs: number;
+  readonly path: string;
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  return await runOnHost({
+    alias,
+    deadlineMs,
+    words: [
+      'powershell',
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      path,
+    ],
+  },);
+}
+
+//endregion Running a long script
 
 //region Attempt paths
 
@@ -189,17 +239,32 @@ async function giveBackWindowsAttempt({
   readonly paths: WindowsBaseAttemptPaths;
 },): Promise<void> {
   onLine(`cleaning the Windows base attempt on host ${alias}: about to dismount ${paths.diskPath ?? 'no disk'}, give back the evaluation ISO ${paths.isoPath ?? 'none'}, and delete the work folder ${paths.workFolder ?? 'none'}${paths.finalPath === undefined ? '' : ` and the unfinished base disk ${paths.finalPath}`}`,);
+  /**
+   Script file on the host that runs the cleanup; removed once it answered.
+   */
+  const cleanScriptPath = hostPath({
+    parts: ['mvm-windows-clean.ps1',],
+    root: folder,
+  },);
   try {
+    await (await import('./create-local-files.ts',)).writeHostBinary({
+      alias,
+      bytes: new TextEncoder()
+        .encode(
+          cleanWindowsBaseAttemptScript({
+            paths,
+            root: folder,
+          },),
+        ),
+      path: cleanScriptPath,
+    },);
     /**
      What the cleanup script answered.
      */
-    const cleaned = await runHostPowerShell({
+    const cleaned = await runHostPowerShellFile({
       alias,
       deadlineMs: 300_000,
-      script: cleanWindowsBaseAttemptScript({
-        paths,
-        root: folder,
-      },),
+      path: cleanScriptPath,
     },);
     if ((cleaned.status !== 0)
       || (!cleaned.stdout.includes('CLEAN_DONE',))) {
@@ -209,6 +274,19 @@ async function giveBackWindowsAttempt({
   }
   catch (error: unknown) {
     onLine(`cleaning the Windows base attempt on host ${alias} failed: ${caughtValueText(error,)}`,);
+  }
+  finally {
+    try {
+      onLine(`about to remove the cleanup script ${cleanScriptPath} on host ${alias}`,);
+      await removeHostFile({
+        alias,
+        os: 'windows',
+        path: cleanScriptPath,
+      },);
+    }
+    catch (error: unknown) {
+      onLine(`removing the cleanup script ${cleanScriptPath} on host ${alias} failed: ${caughtValueText(error,)}`,);
+    }
   }
 }
 
@@ -461,21 +539,36 @@ export async function makeWindowsBase({
         .trim()}`,);
     }
     onLine(`the SSH session on host ${alias} can mount the evaluation ISO and read its image with DISM`,);
+    /**
+     Build script file inside the work folder, removed with that folder.
+     */
+    const buildScriptPath = hostPath({
+      parts: ['mvm-windows-build.ps1',],
+      root: paths.workFolder,
+    },);
+    await (await import('./create-local-files.ts',)).writeHostBinary({
+      alias,
+      bytes: new TextEncoder()
+        .encode(
+          buildWindowsBaseScript({
+            answerPath: paths.answerPath,
+            diskPath: paths.diskPath,
+            efiFolder: paths.efiFolder,
+            isoPath,
+            windowsFolder: paths.windowsFolder,
+            workFolder: paths.workFolder,
+          },),
+        ),
+      path: buildScriptPath,
+    },);
     onLine(`about to mount ${isoPath} read-only, create and mount the dynamic disk ${paths.diskPath}, make its GPT partitions with access paths ${paths.efiFolder} and ${paths.windowsFolder} and no drive letter, and apply image index with DISM and bcdboot on host ${alias}`,);
     /**
      What the offline build script answered.
      */
-    const built = await runHostPowerShell({
+    const built = await runHostPowerShellFile({
       alias,
       deadlineMs: WINDOWS_BASE_BUILD_MILLISECONDS,
-      script: buildWindowsBaseScript({
-        answerPath: paths.answerPath,
-        diskPath: paths.diskPath,
-        efiFolder: paths.efiFolder,
-        isoPath,
-        windowsFolder: paths.windowsFolder,
-        workFolder: paths.workFolder,
-      },),
+      path: buildScriptPath,
     },);
     /**
      Free space and step timings the build script printed.

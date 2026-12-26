@@ -10,7 +10,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { runOnHost, } from '../hosts/ssh-command-run.ts';
 import { hostPath, } from './base-image-facts.ts';
-import { powerShellSingleQuoted, } from './maker-identity.ts';
 import {
   DIRECT_LOOK_MILLISECONDS,
   keepStallPicture,
@@ -121,7 +120,7 @@ export async function watchWindowsFirstStart({
           '-ExecutionPolicy',
           'Bypass',
           '-File',
-          powerShellSingleQuoted(waitScriptPath,),
+          waitScriptPath,
         ],
       },);
       /**
