@@ -236,3 +236,32 @@ and the last edit,
 which reads the default-change flag without writing it each loop
 and lets `is_lost` see that flag,
 was not rebuilt or tried.
+
+
+## Round 4: 2026-12-26
+
+**Written by Claude.**
+Unfinished at the 2026-12-26 wall-clock deadline;
+the four headset cases were taken over by another job,
+so no headset result is recorded here.
+
+- Windows build of commit `290898b9b55`
+  (run 51894258834,
+  sha256 bb01b527a808873ec1752d76caed14d073f8bc09a4b14d7f132d751d26644945)
+  succeeded;
+  its Clippy step failed on three `shadow-reuse` errors,
+  mended in `26546a19364`.
+- Quit while the audio service was stopped
+  was never at fault:
+  round 3's `CloseMainWindow()` came from another session
+  and returned `False`,
+  closing nothing.
+  From the window's own session the process was gone in
+  68 ms with the service stopped and the close sent at once,
+  72 ms with the service stopped for two seconds,
+  76 ms with the service stopped for two seconds and restarted 0.2 s after the close,
+  132 ms and 146 ms with the service running.
+  The process that stayed in round 3 was still inside its normal retry loop,
+  logging `the sound output did not open cause=audio error: no default output device`.
+- The default-change gap on the round-4 program was not measured before the deadline;
+  the immediate first try is covered by tests of `Recovery::starting_ready` and `OutputKeeper`.

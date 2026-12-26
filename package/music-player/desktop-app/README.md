@@ -3006,12 +3006,19 @@ A paused player stays paused.
   so the music goes on when the output is back.
   An unreadable device list is unknown and pauses nothing on every system.
   Windows opens the concrete default endpoint by its own id and follows a later default change
-  through Windows' own notification.
+  through Windows' own notification;
+  when that notification cannot be registered,
+  the player logs one warning and goes on without it.
+  When a default change leaves the old device present and the new default known,
+  the new default is tried at once,
+  without the usual settle wait,
+  and the waits begin only when that try fails.
   Tried on Windows in a guest
   ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)):
   a service restart while playing and while paused and a default change while playing and while paused
   kept the music going with no message;
-  the pulled-headset and quit-while-stopped cases were not finished.
+  quitting while the audio service is stopped ends the program within a fraction of a second,
+  also when the service comes back during the quit.
 
 A program that plays into a filter of its own,
 such as EasyEffects,
