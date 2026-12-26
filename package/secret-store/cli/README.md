@@ -35,9 +35,41 @@ exit
 - For a value with several lines,
   type `secret set NAME < file`.
 
+## In every terminal
+
+With one line in the settings of fish,
+every new terminal has stand-ins and you type programs as usual.
+
+```fish
+# ~/.config/fish/config.fish, below everything that changes PATH
+test -x /usr/local/bin/secret; and status is-interactive; and /usr/local/bin/secret init fish | source
+```
+
+- Changed rules count from the next command on,
+  also in terminals that are already open.
+- A rule with `inFolders` counts in these folders and in everything inside them.
+  Its variables are there after `cd` into one,
+  and gone after `cd` out of it.
+- A program that needs `secret run` is typed as usual too,
+  if its rule names one path.
+  fish cannot send such a program into the background with `&`.
+- `secret` is always the installed one,
+  whatever `PATH` says.
+- The Tab key completes the commands and the names of your secrets.
+- When something is wrong,
+  a message says so once and the terminal is an ordinary one.
+- A terminal without any stand-in is left as it is.
+- In a terminal with one,
+  every program sends its connections to websites through the service.
+  Those to sites without a rule are passed on unopened.
+  A firewall that asks about each program sees `/usr/local/bin/secret` for all of them.
+- The service stays for as long as such a terminal is open.
+
+bash and other shells have no such line yet and use `secret shell`.
+
 ## Seeing it in the prompt
 
-`secret shell` starts your own shell and sets `SECRET_SHELL` in it.
+A shell with stand-ins has `SECRET_SHELL` in it.
 Your prompt can show that.
 
 ```fish
@@ -97,6 +129,14 @@ Write `[.]` for a dot.
   So a secret does not end up in a text that the site keeps.
 - `alsoCalled`:
   more variables with the same stand-in.
+- `inFolders`:
+  the folders in which the secret counts,
+  such as `~/work/customer-a`.
+  Without it the secret counts everywhere.
+  Two secrets may share a name in `alsoCalled` if both have `inFolders`,
+  and the folder further in decides.
+  This is for order and not for protection:
+  any of your programs can go to that folder and ask.
 - `realValueFor`:
   programs that get the real value and can only reach the sites in `goesTo`.
   Start them with `secret run`.
@@ -195,8 +235,8 @@ That line has to stay below every other line that changes `PATH`.
   All of its connections then lead to the service,
   so it can only reach websites.
 - A firewall that asks about each program asks about `/usr/local/bin/secret`:
-  in a secret shell the service makes the connections to websites.
-  What you allow there counts for every program in such a shell.
+  the service makes the connections to websites for every shell with stand-ins.
+  What you allow there counts for every program in it.
 
 ## What it does not protect against
 
@@ -244,6 +284,7 @@ secret uninstall         # takes everything away but your secrets
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.
   The service ends after three hours without work.
+  An open connection and an open terminal with stand-ins count as work.
 
 Every choice behind this is in
 [the decision about the first version](../../../doc/decision/secret-store-first-version.md).

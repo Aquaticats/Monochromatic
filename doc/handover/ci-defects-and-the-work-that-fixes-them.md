@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T02:19-05:00.
+as of 2026-12-26T02:36-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -81,6 +81,18 @@ Being worked on:
   as the owner chose on 2026-12-26
   ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
   With a writer.
+- **Oxlint,
+  the closure rule,
+  the browser tests and the Rust checks go over everything when one of their own programs changes**,
+  as run 51912606032 does for changes of the program that selects.
+  The owner's rule of least waste decides it
+  ([the same page](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)):
+  they get the sample too,
+  as soon as the one for the TypeScript tests is on `main`,
+  because it is the same code.
+- **Changes of the CI programs land together**,
+  because each landing of one sends the next run of `main` over every package,
+  235 to 350 machine-minutes.
 - `perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source`:
   every machine with window tests builds the nested compositor,
   2 to 3.5 minutes each and four times in run 51897793452.
@@ -227,8 +239,8 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     one test of 3,359:
     a recorded text holds the version of pnpm,
     so every update of pnpm turns it red.
-    With its session,
-    which makes the versions read from the repository marks.
+    Its session mended it:
+    the test masks the versions read from the lock since 2026-12-26T02:31-05:00.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,

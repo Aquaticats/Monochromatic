@@ -86,6 +86,17 @@ use crate::making_stand_ins::stand_ins::StandIns;
 use crate::passing_requests_on::how_busy_it_is::Work;
 
 /// What:
+/// The terminals that got stand-ins.
+/// Why:
+/// The service stays while one of them is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OpenTerminals } from './terminals_that_are_open.ts';
+/// ```
+use crate::passing_requests_on::terminals_that_are_open::OpenTerminals;
+
+/// What:
 /// The way to the real sites.
 /// Why:
 /// All connections share it.
@@ -134,4 +145,6 @@ pub struct Held {
     pub outside: Outside,
     /// What the service is doing at the moment.
     pub work: Arc<Work>,
+    /// The terminals that it stays for.
+    pub terminals: Arc<OpenTerminals>,
 }

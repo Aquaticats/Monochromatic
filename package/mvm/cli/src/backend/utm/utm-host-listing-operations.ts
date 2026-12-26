@@ -1,8 +1,9 @@
 /**
  The `leftovers` and `list` operations of the UTM backend: name what lies in
  mvm's folder on the Mac without a note, clear notes whose machine UTM no
- longer lists, and report the state of every noted machine from UTM's own
- listing.
+ longer lists or whose macOS helper is gone, report the state of every noted
+ machine, and clear key folders no note names. One folder is named once:
+ `hostRootFolder('macos')` from the shared host code.
 
  @module
  */
@@ -14,18 +15,21 @@ import type {
 import type { VmInfo, } from '../../list.ts';
 import {
   askEveryHost,
-  hostLeftoversOnHost,
+  hostRootFolder,
   listHostFolder,
   listMachinesOnHost,
   readHostNotes,
   removeHostNote,
   type HostEntry,
 } from '../hosts/index.ts';
-import { utmBaseFolder, } from './config.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmList, } from './utm-list.ts';
+import {
+  askUtmAndMacosMachineStates,
+  clearGoneMacosNotes,
+} from './utm-macos-listing-states.ts';
+import { isMacosNote, } from './utm-macos-machine.ts';
 import { clearOrphanMachineKeyFolders, } from './utm-ssh-keys.ts';
-import { askUtmMachineStates, } from './utm-states.ts';
 
 //region Leftovers
 
@@ -43,27 +47,21 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
    */
   const { alias, } = entry;
   /**
-   Leftovers the shared host scan names.
+   Root folder mvm keeps its files in on the Mac, the one setting every host
+   backend shares.
    */
-  const shared = await hostLeftoversOnHost({
-    backend: 'utm',
-    entry,
-  },);
+  const root = hostRootFolder('macos',);
   /**
    Folder name mvm's base lives under, which is not a machine.
    */
   const baseFolderName = 'base';
-  if (!shared.some(function isBase(left,) {
-    return left.name === baseFolderName;
-  },))
-    return shared;
   /**
-   Raw entries of mvm's folder, so the base folder is not reported as a leftover.
+   Raw entries of mvm's folder, so the base folder and the helper are not reported as leftovers.
    */
   const entries: readonly string[] = await listHostFolder({
     alias,
     os: 'macos',
-    path: utmBaseFolder(),
+    path: root,
   },);
   /**
    Notes standing on this Mac.
@@ -73,10 +71,16 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
     os: 'macos',
   },);
   /**
-   Names notes account for.
+   Names notes account for: each machine's name and its attempt folder.
    */
-  const noted = new Set(notes.map(function name(note,) {
-    return note.name;
+  const noted = new Set(notes.flatMap(function names(note,) {
+    return [
+      note.name,
+      note.folder
+        .slice(note.folder
+          .lastIndexOf('/',)
+          + 1,),
+    ];
   },),);
   /**
    Bookkeeping files, not machines.
@@ -85,6 +89,7 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
     'notes.json',
     'hold.json',
     baseFolderName,
+    'macos-helper',
   ],);
   return entries.filter(function unaccounted(name,) {
     return (!bookkeeping.has(name,)) && (!noted.has(name,));
@@ -92,7 +97,7 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
     .map(function leftover(name,): Leftover {
       return {
         backend: 'utm',
-        display: `${name} in mvm's folder on host ${alias} (${utmBaseFolder()})`,
+        display: `${name} in mvm's folder on host ${alias} (${root})`,
         host: alias,
         kind: 'host-leftover',
         name,
@@ -142,7 +147,7 @@ type OneMacListing = {
 
 /**
  Lists the noted machines of one Mac, clearing ready notes whose machine UTM no
- longer lists before it asks the states.
+ longer lists, or whose macOS helper is gone, before it asks the states.
 
  @param entry - host entry of this Mac
 
@@ -171,7 +176,14 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
   const listed = new Set(rows.map(function uuidOf(row,) {
     return row.uuid;
   },),);
+  await clearGoneMacosNotes({
+    alias,
+    notes,
+  },);
   for (const note of notes) {
+    if (isMacosNote(note,)) {
+      continue;
+    }
     if ((note.state !== 'ready') || (note.machineId === undefined)
       || listed.has(note.machineId))
       continue;
@@ -198,7 +210,7 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
    Rows of the Mac after stale notes were cleared.
    */
   const listedRows = await listMachinesOnHost({
-    askStates: askUtmMachineStates,
+    askStates: askUtmAndMacosMachineStates,
     backend: 'utm',
     entry,
   },);

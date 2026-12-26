@@ -47,6 +47,17 @@ use std::os::unix::process::CommandExt;
 use std::process::Command;
 
 /// What:
+/// The type for a path that belongs to this program.
+/// Why:
+/// The present folder is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a string.
+/// ```
+use std::path::PathBuf;
+
+/// What:
 /// The number of the person this program runs for.
 /// Why:
 /// The certificates of each person are in files of their own.
@@ -177,11 +188,15 @@ const SSH_ASKS_AT: &str = "SSH_AUTH_SOCK";
 /// function startAShell(): never
 /// ```
 pub fn start_a_shell() -> Result<i32, String> {
-    let answer: Answer = ask_the_service(&Question::ForThisShell {})?;
+    let answer: Answer = ask_the_service(&Question::ForThisShell {
+        process: None,
+        folder: this_folder()?,
+    })?;
     let Answer::Shell {
         variables,
         for_ssh,
         go_between,
+        ..
     } = answer
     else {
         return Err(unexpected(&answer));
@@ -196,15 +211,10 @@ pub fn start_a_shell() -> Result<i32, String> {
             own.display()
         ));
     }
-    let mut settings: Vec<Variable> = to_trust_the_service(&certificate_files());
-    settings.extend(to_go_through_the_service(&go_between));
-    if let Some(place) = for_ssh {
+    if for_ssh.is_some() {
         remark("SSH programs in this shell sign in with your keys in secret.");
-        settings.push(Variable {
-            name: SSH_ASKS_AT.to_owned(),
-            value: place,
-        });
     }
+    let settings: Vec<Variable> = settings_of_a_shell(&go_between, for_ssh);
     let shell: OsString = shell_of_the_person(&of_the_person)?;
     remark(&what_this_shell_has(&variables));
     let problem: std::io::Error = Command::new(&shell)
@@ -212,9 +222,63 @@ pub fn start_a_shell() -> Result<i32, String> {
         .envs(of_the_person)
         .envs(as_pairs(settings))
         .envs(as_pairs(variables))
-        .env(MARK, "1")
         .exec();
     return Err(format!("{} cannot be started: {problem}", shell.display()));
+}
+
+/// What:
+/// The variables that a shell needs beside its stand-ins,
+/// with the mark that says what it is.
+/// Why:
+/// A terminal that gets stand-ins by itself needs the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settingsOfAShell(goBetween: string, forSsh?: string): Variable[]
+/// ```
+pub fn settings_of_a_shell(
+    go_between: &str,
+    for_ssh: Option<String>,
+) -> Vec<Variable> {
+    let mut settings: Vec<Variable> = to_trust_the_service(&certificate_files());
+    settings.extend(to_go_through_the_service(go_between));
+    if let Some(place) = for_ssh {
+        settings.push(Variable {
+            name: SSH_ASKS_AT.to_owned(),
+            value: place,
+        });
+    }
+    settings.push(Variable {
+        name: MARK.to_owned(),
+        value: String::from("1"),
+    });
+    return settings;
+}
+
+/// What:
+/// The folder that this command was started in.
+/// Why:
+/// A folder can have a second name through a link.
+/// The shell knows the name that the person typed,
+/// and rules are written with that one.
+/// It counts only while it leads to the same place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thisFolder = () => realpathSync(process.env.PWD) === process.cwd() ? process.env.PWD : process.cwd();
+/// ```
+pub fn this_folder() -> Result<String, String> {
+    let real: PathBuf = match std::env::current_dir() {
+        Ok(folder) => folder,
+        Err(problem) => return Err(format!("the present folder cannot be found: {problem}")),
+    };
+    if let Ok(typed) = std::env::var("PWD")
+        && let Ok(leads_to) = std::fs::canonicalize(&typed)
+        && leads_to == real
+    {
+        return Ok(typed);
+    }
+    return Ok(real.to_string_lossy().into_owned());
 }
 
 /// What:

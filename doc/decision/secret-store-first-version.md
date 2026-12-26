@@ -50,6 +50,8 @@ and so that programs do not hold the real value where that can be avoided.
   It starts at the first use,
   stops after three hours without use as Bazel's server does,
   and gives way to a newer version of itself.
+  An open connection counts as use,
+  and so does an open terminal with stand-ins.
   The owner asked for the Bazel model.
 - Each person has a service of their own.
   It runs under a system account that can do nothing else,
@@ -148,8 +150,9 @@ and a folder that does not belong to the administrator.
 
 ### Using it
 
-- `secret shell` starts the person's own shell.
-  Other shells do not change.
+- `secret init fish` gives every new terminal stand-ins,
+  with one line in the settings of fish.
+- `secret shell` does the same for one shell of any kind.
 - `secret list`,
   `status` and `check` need no confirmation and show no values.
 - `secret set`,
@@ -239,6 +242,30 @@ These things were not good and were changed the same day:
 One thing was only written down:
 `sudo` remembers a confirmation for a while in one terminal,
 and a program there can read the key in that time.
+
+The owner then asked,
+"What about installing `secret` to terminals?"
+and said that a mise install to terminals does more than making mise available,
+"and we should use that effectively too".
+[What mise prints for fish](https://github.com/jdx/mise/blob/main/src/shell/fish.rs)
+is a function with its own name,
+a hook at each prompt and one for each change of the folder.
+`secret init fish` does the same with these differences,
+chosen by Claude:
+
+- It asks the service before a command and not at the prompt,
+  and only when the rules or the folder have changed.
+  The first start of the service took about a second,
+  and a prompt must not wait for that.
+- The rule of a secret names its folders,
+  under `inFolders`.
+  Rules inside a project are still left for later.
+- Programs that need `secret run` get a function of their own name.
+- Only terminals that get a stand-in send their connections through the service.
+
+The owner also said that Bazel
+"effectively keeps its service alive while you're actively using it".
+Until then only questions and connections had counted as use.
 
 ### Left for later
 

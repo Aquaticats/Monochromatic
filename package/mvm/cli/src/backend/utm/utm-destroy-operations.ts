@@ -15,6 +15,8 @@ import {
 } from '../hosts/index.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmAliasOf, } from './utm-host-lookup.ts';
+import { endMacosMachine, } from './utm-macos-end.ts';
+import { isMacosNote, } from './utm-macos-machine.ts';
 import { findNotedMachine, } from './utm-target.ts';
 
 /**
@@ -53,11 +55,13 @@ export async function destroy(args: DestroyTarget,): Promise<void> {
     /**
      Outcome of ending it.
      */
-    const outcome = await endUtmMachine({
-      alias,
-      note: byId,
-      os: 'macos',
-    },);
+    const outcome = await (isMacosNote(byId,)
+      ? endMacosMachine
+      : endUtmMachine)({
+        alias,
+        note: byId,
+        os: 'macos',
+      },);
     if (!outcome.gone) {
       throw new Error(`could not end machine ${byId.name} (UTM ${byId.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
     }
@@ -81,11 +85,13 @@ export async function destroy(args: DestroyTarget,): Promise<void> {
   /**
    Outcome of ending it.
    */
-  const outcome = await endUtmMachine({
-    alias,
-    note,
-    os: 'macos',
-  },);
+  const outcome = await (isMacosNote(note,)
+    ? endMacosMachine
+    : endUtmMachine)({
+      alias,
+      note,
+      os: 'macos',
+    },);
   if (!outcome.gone) {
     throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
   }
@@ -133,11 +139,13 @@ export async function destroyAll(): Promise<void> {
      Outcome of ending this machine.
      */
     // oxlint-disable-next-line no-await-in-loop -- one machine ended at a time
-    const outcome = await endUtmMachine({
-      alias,
-      note,
-      os: 'macos',
-    },);
+    const outcome = await (isMacosNote(note,)
+      ? endMacosMachine
+      : endUtmMachine)({
+        alias,
+        note,
+        os: 'macos',
+      },);
     if (!outcome.gone) {
       throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
     }

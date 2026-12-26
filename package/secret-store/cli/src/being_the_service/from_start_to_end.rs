@@ -219,6 +219,7 @@ use crate::passing_requests_on::{
     },
     how_busy_it_is::Work,
     http3_connections,
+    terminals_that_are_open::OpenTerminals,
     the_go_between::answer_connection,
     the_outside::Outside,
     what_the_service_holds::Held,
@@ -265,6 +266,7 @@ use crate::signing_in_with_ssh::the_agent::answer_ssh;
 
 /// What:
 /// How long the service stays without any work.
+/// An open connection and an open terminal with stand-ins both count as work.
 /// Why:
 /// It is the time that the server of Bazel waits,
 /// which the owner named as the model.
@@ -574,6 +576,7 @@ fn gather(start: &Start) -> Result<Held, Problem> {
         certificates: SiteCertificates::from_text(&certificate, &authority_key)?,
         outside: Outside::trusting_this_computer()?,
         work: Arc::new(Work::default()),
+        terminals: Arc::new(OpenTerminals::default()),
     });
 }
 

@@ -5,7 +5,8 @@
  the launch agents when `--delete-after` was given. The timed end is scheduled
  inside the maker, once the copy stands and before the note is marked ready, so
  a failure cleans up like any failed maker step and a cut-off create's note
- stays `making` for the next create to end.
+ stays `making` for the next create to end. A macOS machine's timed end is set
+ by its helper inside the maker, before its note is marked ready.
 
  @module
  */
@@ -40,7 +41,8 @@ import {
 } from './utm-delete-after.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmAliasOf, } from './utm-host-lookup.ts';
-import { askUtmMachineStates, } from './utm-states.ts';
+import { askUtmAndMacosMachineStates, } from './utm-macos-listing-states.ts';
+import { createMacosMachine, } from './utm-macos-machine.ts';
 import {
   ensureKeypair,
   machineKeyDir,
@@ -105,7 +107,9 @@ async function scheduleCreationTimedEnd({
 }
 
 /**
- Creates and starts one Linux machine on the Mac as a copy of the base.
+ Creates and starts one machine on the Mac: a macOS machine copied from the kept
+ macOS base when the image is `macos`, otherwise a Linux machine as a copy of
+ the Ubuntu base.
 
  @param args - machine name, host alias, size and optional delete-after time
 
@@ -121,6 +125,20 @@ async function scheduleCreationTimedEnd({
  */
 export async function create(args: Parameters<Backend['create']>[0],): Promise<CreatedMachine> {
   validateName(args.name,);
+  if (args.image === 'macos') {
+    return await createMacosMachine({
+      askStates: askUtmAndMacosMachineStates,
+      ...(args.deleteAfter === undefined ? {} : { deleteAfter: args.deleteAfter, }),
+      ...(args.host === undefined ? {} : { host: args.host, }),
+      ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
+      name: args.name,
+      ...(args.network === undefined ? {} : { network: args.network, }),
+      ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
+    },);
+  }
+  if ((args.image !== undefined) && (args.image !== 'ubuntu')) {
+    throw new Error(`the utm backend makes the images macos (a macOS machine copied from the kept base) and ubuntu (the default, a Linux machine); ${args.image} is not one`,);
+  }
   if (args.deleteAfter !== undefined) {
     assertUtmDeleteAfterFitsCalendar({ deleteAfter: args.deleteAfter, },);
   }
@@ -180,7 +198,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    A note written before anything starts: `machineId` is already the UUID.
    */
   const made = await beginHostMachine({
-    askStates: askUtmMachineStates,
+    askStates: askUtmAndMacosMachineStates,
     backend: 'utm',
     endMachine: endUtmMachine,
     folder,
