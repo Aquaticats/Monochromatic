@@ -21,8 +21,12 @@ import fixture from './ci-push-checks-version-bumps-range/fixture.json' with { t
 import {
   CHECK_CATALOGUE,
   coverageOf,
+  decideOxlintCheck,
   manifestGraphOf,
   planOf,
+  selectContainerTests,
+  selectFuzzTasks,
+  selectOxlintPackages,
   type ChangedPaths,
   type DependencyGraph,
   type RecordState,
@@ -36,10 +40,6 @@ import {
   type IgnoredRangeChanges,
 } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
-  decideOxlintCheck,
-  selectOxlintPackages,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
-import {
   selectTestedPackages,
   type CommitTextReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
@@ -51,8 +51,6 @@ import {
 import { selectTestedCrates, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import { selectRustLintCrates, } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import { selectWindowsFirewallCrates, } from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
-import { selectContainerTests, } from '../dist/final/node/ci-push-checks-container-tests-testing.mjs';
-import { selectFuzzTasks, } from '../dist/final/node/ci-push-checks-fuzz-testing.mjs';
 
 //region Fixtures
 
@@ -266,6 +264,32 @@ async function ignoredChangesOfStandIn(): Promise<IgnoredRangeChanges> {
     headCommit: HEAD,
     textAt: textsOf(VERSION_TEXTS,),
   },);
+}
+
+/**
+ Reads the stand-in Windows firewall crate's manifest and cargo manifest, and an empty string for another path.
+
+ @param commit - either the stand-in start commit or its head
+
+ @param path - the repository-relative path
+
+ @returns its text
+
+ @example
+ ```ts
+ await windowsTextAt({ commit: BASE, path: 'package/windows-firewall/pop-up-app/package.json' });
+ ```
+ */
+async function windowsTextAt({
+  commit,
+  path,
+}: {
+  readonly commit: string;
+  readonly path: string;
+},): Promise<string> {
+  if (path === `${WINDOWS_CRATE}/Cargo.toml`) return '[package]\nname = "pop-up-app"\nversion = "0.1.0"\n';
+  if (path === `${WINDOWS_CRATE}/package.json`) return commit === BASE ? BEFORE : AFTER;
+  return '';
 }
 
 /**
@@ -703,21 +727,6 @@ await describe({
               textAt,
               needs: [],
             },)).packages,).toContain(FUZZ_TASK.address,);
-            const windowsTextAt: CommitTextReader = async function windowsText({
-              commit,
-              path,
-            }: {
-              readonly commit: string;
-              readonly path: string;
-            },): Promise<string> {
-              if (path === `${WINDOWS_CRATE}/Cargo.toml`) {
-                return '[package]\nname = "pop-up-app"\nversion = "0.1.0"\n';
-              }
-              if (path === `${WINDOWS_CRATE}/package.json`) {
-                return commit === BASE ? BEFORE : AFTER;
-              }
-              return '';
-            };
             expect(await selectWindowsFirewallCrates({
               changed: rangeOf([
                 `${WINDOWS_CRATE}/package.json`,
@@ -777,18 +786,13 @@ await describe({
                 readonly paths: readonly string[];
               },): Promise<ReadonlyMap<string, string>> {
                 batchAsks.push(commit,);
-                return new Map(paths
-                  .map(function textOf(path: string,): readonly [string, string] | undefined {
-                    const pair = RECORDED_MANIFESTS[path];
-                    if (pair === undefined) return undefined;
-                    return [
-                      path,
-                      commit === fixture.start ? pair.before : pair.after,
-                    ] as const;
-                  },)
-                  .filter(function isPresent(entry,): entry is readonly [string, string] {
-                    return entry !== undefined;
-                  },),);
+                const texts = new Map<string, string>();
+                for (const path of paths) {
+                  const pair = RECORDED_MANIFESTS[path];
+                  if (pair === undefined) continue;
+                  texts.set(path, commit === fixture.start ? pair.before : pair.after,);
+                }
+                return texts;
               },
             },);
             const byId = new Map(decisions.map(function byIdOf(decision,) {
@@ -796,7 +800,7 @@ await describe({
             },),);
             const expectedRunning = CHECK_CATALOGUE
               .filter(function startsForThisRange(check,) {
-                return (check.alwaysRun === true) || (check.id === 'env-local-json-host');
+                return check.alwaysRun || (check.id === 'env-local-json-host');
               },)
               .map(function idOf(check,) {
                 return check.id;

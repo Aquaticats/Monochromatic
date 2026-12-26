@@ -40,6 +40,12 @@ import type {
 export const REASON_PATH_LIMIT: number = REASON_ITEM_LIMIT;
 
 /**
+ The ignored paths of a check that ignores none: a whole-tree or always-running check, or a range whose ignored
+ changes were not read.
+ */
+const NO_IGNORED_PATHS: ReadonlySet<string> = new Set<string>();
+
+/**
  The package and crate folders one pattern names, whose dependencies the graph can follow.
 
  A pattern that is one package or crate folder names it. A pattern that is a folder of packages, such as
@@ -247,8 +253,9 @@ export function coverageOf({
   /**
    The changed paths this check ignores, none for a whole-tree or always-running check.
    */
-  const ignored = ((ignoredRangeChanges === undefined) || check.wholeTree || check.alwaysRun)
-    ? undefined
+  const ignored = (ignoredRangeChanges === undefined) || check.wholeTree
+    || check.alwaysRun
+    ? NO_IGNORED_PATHS
     : ignoredPathsOfCheck({
       checkId: check.id,
       changes: ignoredRangeChanges,
@@ -265,7 +272,7 @@ export function coverageOf({
    */
   const reads = [...changed.paths,].filter(function isRead(path: string,): boolean {
     if (check.wholeTree) return true;
-    if (ignored?.has(path,) === true) return false;
+    if (ignored.has(path,)) return false;
     if (anyPathMatches({
       path,
       patterns: parts.own,

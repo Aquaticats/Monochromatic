@@ -60,6 +60,7 @@ import {
   type ChangedPaths,
   type CheckDecision,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { isChangelogPath, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 
 /**
  The repository root, which a test file does not run from.
@@ -626,6 +627,9 @@ await describe({
                   pattern,
                 },);
               },)) continue;
+              // Pants invalidates a package's sandbox on a changed changelog, but no test opens one, so this check
+              // ignores a changelog change.
+              if (isChangelogPath(sample,)) continue;
               samples.set(
                 sample,
                 new Set([
