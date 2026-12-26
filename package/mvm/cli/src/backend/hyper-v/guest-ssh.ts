@@ -11,6 +11,11 @@ import { HYPER_V_GUEST_SSH_COMMAND_ENV, } from './operations.ts';
 import type { HyperVRelay, } from './relay-session.ts';
 
 /**
+ Exit status a shell reports for a command ended by `SIGINT`: 128 plus signal 2.
+ */
+const SIGINT_EXIT_STATUS = 130;
+
+/**
  The local command that runs `ssh` to a guest, from the environment or `ssh`.
 
  @returns executable followed by its leading arguments
@@ -188,7 +193,7 @@ export async function runGuestSsh({
 },): Promise<GuestSshRunAnswer> {
   if (signal?.aborted === true) {
     return {
-      exitCode: 130,
+      exitCode: SIGINT_EXIT_STATUS,
       stderr: Buffer.alloc(0,),
       stdout: Buffer.alloc(0,),
     };
@@ -288,7 +293,7 @@ export async function runGuestSsh({
     stopOnAbort,
   );
   return {
-    exitCode: aborted.flag ? 130 : exitCode,
+    exitCode: aborted.flag ? SIGINT_EXIT_STATUS : exitCode,
     stderr: Buffer.concat(stderr,),
     stdout: Buffer.concat(stdout,),
   };

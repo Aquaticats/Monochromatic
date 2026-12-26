@@ -10,16 +10,41 @@
  */
 
 import {
-  appendFileSync,
-  existsSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+  access,
+  appendFile,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 
 /**
  Milliseconds the streamed command waits for its release file before giving up.
  */
 const RELEASE_WAIT_MILLISECONDS = 30_000;
+
+/**
+ Milliseconds between looks for a release file.
+ */
+const RELEASE_POLL_MILLISECONDS = 10;
+
+/**
+ Writes text to standard output.
+
+ @param text - text or bytes to write
+ */
+function writeOut(text: string | Uint8Array,): void {
+  process.stdout
+    .write(text,);
+}
+
+/**
+ Writes text to standard error.
+
+ @param text - text to write
+ */
+function writeErr(text: string,): void {
+  process.stderr
+    .write(text,);
+}
 
 /**
  Reads an environment variable's text, empty when unset.
@@ -33,103 +58,124 @@ function envOf(name: string,): string {
 }
 
 /**
+ Whether a path stands.
+
+ @param path - path to check
+
+ @returns whether the path can be reached
+ */
+async function pathStands(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+}
+
+/**
  One pause between two looks for the release file.
  */
 async function pause(): Promise<void> {
   await new Promise(function wait(resolve,) {
     setTimeout(
       resolve,
-      10,
+      RELEASE_POLL_MILLISECONDS,
     );
   },);
 }
 
 /**
- Arguments after the program name.
- */
-const argv = process.argv.slice(2,);
+ Runs one stand-in guest SSH call and sets its exit status.
 
-/**
-Remote command the client passes as its last word.
  */
-const remoteCommand = argv.at(-1,) ?? '';
-
-/**
- Log file the test names, when it observes the calls.
- */
-const logPath = envOf('MVM_GUEST_SSH_LOG',);
-if (logPath !== '') {
-  appendFileSync(
-    logPath,
-    `${JSON.stringify({
-      argv,
-      remoteCommand,
-    },)}\n`,
-  );
-}
-
-/**
- Marker selecting the streamed command.
- */
-const streamMarker = envOf('MVM_GUEST_SSH_STREAM_MARKER',);
-if ((streamMarker !== '') && remoteCommand.includes(streamMarker,)) {
-  process.stdout.write('first chunk\n',);
+async function main(): Promise<void> {
   /**
-   File whose standing says the first chunk was seen.
+   Arguments after the program name.
    */
-  const reachedPath = envOf('MVM_GUEST_SSH_STREAM_REACHED',);
-  if (reachedPath !== '')
-    writeFileSync(
-      reachedPath,
-      'reached',
+  const argv = process.argv
+    .slice(2,);
+  /**
+   Remote command the client passes as its last word.
+   */
+  const remoteCommand = argv.at(-1,) ?? '';
+  /**
+   Log file the test names, when it observes the calls.
+   */
+  const logPath = envOf('MVM_GUEST_SSH_LOG',);
+  if (logPath !== '') {
+    await appendFile(
+      logPath,
+      `${JSON.stringify({
+        argv,
+        remoteCommand,
+      },)}\n`,
     );
+  }
   /**
-   File whose standing releases the second chunk.
+   Marker selecting the streamed command.
    */
-  const releasePath = envOf('MVM_GUEST_SSH_STREAM_RELEASE',);
+  const streamMarker = envOf('MVM_GUEST_SSH_STREAM_MARKER',);
+  if ((streamMarker !== '') && remoteCommand.includes(streamMarker,)) {
+    writeOut('first chunk\n',);
+    /**
+     File whose standing says the first chunk was seen.
+     */
+    const reachedPath = envOf('MVM_GUEST_SSH_STREAM_REACHED',);
+    if (reachedPath !== '') {
+      await writeFile(
+        reachedPath,
+        'reached',
+      );
+    }
+    /**
+     File whose standing releases the second chunk.
+     */
+    const releasePath = envOf('MVM_GUEST_SSH_STREAM_RELEASE',);
+    /**
+     Time this wait began.
+     */
+    const began = Date.now();
+    // oxlint-disable-next-line no-await-in-loop -- bounded wait for the release file
+    while ((!(await pathStands(releasePath,))) && ((Date.now() - began) < RELEASE_WAIT_MILLISECONDS)) {
+      // oxlint-disable-next-line no-await-in-loop -- bounded wait for the release file
+      await pause();
+    }
+    writeOut('second chunk\n',);
+    return;
+  }
   /**
-   Time this wait began.
+   Marker selecting a setup that fails.
    */
-  const began = Date.now();
-  while ((!existsSync(releasePath,)) && ((Date.now() - began) < RELEASE_WAIT_MILLISECONDS))
-    await pause();
-  process.stdout.write('second chunk\n',);
-  process.exit(0);
-}
-
-/**
- Marker selecting a setup that fails.
- */
-const failMarker = envOf('MVM_GUEST_SSH_FAIL_MARKER',);
-if ((failMarker !== '') && remoteCommand.includes(failMarker,)) {
-  process.stderr.write('stand-in setup failed\n',);
-  process.exit(125);
-}
-
-/**
- Marker selecting a long command.
- */
-const longMarker = envOf('MVM_GUEST_SSH_LONG_MARKER',);
-if ((longMarker !== '') && remoteCommand.includes(longMarker,)) {
-  process.stdout.write('long started\n',);
-  setInterval(
-    function stay() {
+  const failMarker = envOf('MVM_GUEST_SSH_FAIL_MARKER',);
+  if ((failMarker !== '') && remoteCommand.includes(failMarker,)) {
+    writeErr('stand-in setup failed\n',);
+    process.exitCode = 125;
+    return;
+  }
+  /**
+   Marker selecting a long command.
+   */
+  const longMarker = envOf('MVM_GUEST_SSH_LONG_MARKER',);
+  if ((longMarker !== '') && remoteCommand.includes(longMarker,)) {
+    writeOut('long started\n',);
+    await new Promise(function never() {
       // The long stand-in command runs until its client is killed.
-    },
-    1_000,
-  );
+    },);
+    return;
+  }
+  if (remoteCommand === 'true')
+    return;
+  /**
+   File whose bytes a `cat` command answers.
+   */
+  const pullFile = envOf('MVM_GUEST_SSH_PULL_FILE',);
+  if ((pullFile !== '') && remoteCommand.includes('cat',)) {
+    writeOut(await readFile(pullFile,),);
+  }
 }
 
-if (remoteCommand === 'true')
-  process.exit(0);
-
-/**
- File whose bytes a `cat` command answers.
- */
-const pullFile = envOf('MVM_GUEST_SSH_PULL_FILE',);
-if ((pullFile !== '') && remoteCommand.includes('cat',)) {
-  process.stdout.write(readFileSync(pullFile,),);
-  process.exit(0);
-}
-
-process.exit(0);
+await main();

@@ -14,7 +14,7 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   existsSync,
-  } from 'node:fs';
+} from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -250,9 +250,11 @@ async function resetHost(): Promise<void> {
  */
 async function waitFor(condition: () => Promise<boolean>, label: string,): Promise<void> {
   const began = Date.now();
+  // oxlint-disable-next-line no-await-in-loop -- bounded poll of the condition
   while (!await condition()) {
     if ((Date.now() - began) > 30_000)
       throw new Error(`timed out waiting for ${label}`,);
+    // oxlint-disable-next-line no-await-in-loop -- bounded wait between looks
     await new Promise(function tick(resolve,) {
       setTimeout(resolve, 20,);
     },);
@@ -284,7 +286,7 @@ async function createdPort({
     return entry.name === `mvm-${name}`;
   },);
   return {
-    id: String(machine?.id ?? ''),
+    id: (typeof machine?.id) === 'string' ? machine.id : '',
     port,
   };
 }
@@ -395,35 +397,35 @@ await describe({
             chunks.push(String(chunk,),);
             return true;
           }) as typeof process.stdout.write;
-          try {
-            const running = port.streamCommand({
-              name: 'stream',
-              words: ['sh', '-c', 'stream-marker',],
-            },);
-            await waitFor(async function hasReached() {
-              return existsSync(reached,);
-            }, 'the first streamed chunk',);
-            expect(chunks.join('',),).toContain('first chunk',);
-            expect(chunks.join('',),).not.toContain('second chunk',);
-            await writeFile(release, 'go',);
-            expect(await running,).toBe(0,);
-            expect(chunks.join('',),).toContain('second chunk',);
-            const abort = new AbortController();
-            const long = port.streamCommand({
-              name: 'stream',
-              signal: abort.signal,
-              words: ['sh', '-c', 'long-marker',],
-            },);
-            await waitFor(async function hasStarted() {
-              return chunks.join('',)
-                .includes('long started',);
-            }, 'the long command to start',);
-            abort.abort();
-            expect(await long,).toBe(130,);
-          }
-          finally {
-            process.stdout.write = originalWrite;
-          }
+          using _restoreStdout = {
+            [Symbol.dispose]() {
+              process.stdout.write = originalWrite;
+            },
+          };
+          const running = port.streamCommand({
+            name: 'stream',
+            words: ['sh', '-c', 'stream-marker',],
+          },);
+          await waitFor(async function hasReached() {
+            return existsSync(reached,);
+          }, 'the first streamed chunk',);
+          expect(chunks.join('',),).toContain('first chunk',);
+          expect(chunks.join('',),).not.toContain('second chunk',);
+          await writeFile(release, 'go',);
+          expect(await running,).toBe(0,);
+          expect(chunks.join('',),).toContain('second chunk',);
+          const abort = new AbortController();
+          const long = port.streamCommand({
+            name: 'stream',
+            signal: abort.signal,
+            words: ['sh', '-c', 'long-marker',],
+          },);
+          await waitFor(async function hasStarted() {
+            return chunks.join('',)
+              .includes('long started',);
+          }, 'the long command to start',);
+          abort.abort();
+          expect(await long,).toBe(130,);
           await port.destroyMachine({
             name: 'stream',
             templatePresent: false,

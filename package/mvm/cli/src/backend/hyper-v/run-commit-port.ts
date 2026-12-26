@@ -190,7 +190,7 @@ export function createHyperVRunCommitPort({
         catch (cleanupError: unknown) {
           throw new Error(
             `making Hyper-V machine ${request.name} failed: ${caughtValueText(error,)}; ending what it left also failed: ${caughtValueText(cleanupError,)}`,
-            { cause: error, },
+            { cause: cleanupError, },
           );
         }
         throw error;
