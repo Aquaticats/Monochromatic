@@ -212,7 +212,7 @@ pub fn run_a_zfs_add(
         if !missing.is_empty() {
             let shown: Vec<String> = missing
                 .iter()
-                .map(|root| String::from_utf8_lossy(root.as_slice()).into_owned())
+                .map(|root| return String::from_utf8_lossy(root.as_slice()).into_owned())
                 .collect();
             let decline: Decline =
                 Decline::a_linked_worktree_with_ignored_entries_of_its_own(shown.join(", "));
