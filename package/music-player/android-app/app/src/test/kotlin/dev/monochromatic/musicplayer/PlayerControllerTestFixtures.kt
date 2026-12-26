@@ -9,7 +9,7 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `internal fun PlayerController.uriAt(index: Int)` returns the URI of the track at a load index.
+// What:     `internal fun PlayerController.trackUriAt(index: Int)` returns the URI of the track at a load index.
 // Why:      Each controller test needs the invented URI for an index, and one owner keeps the failure message too.
 //
 // In TS you'd write (pseudocode):
@@ -27,4 +27,4 @@ package dev.monochromatic.musicplayer
  * @return URI of the track at that index
  * @throws IllegalStateException when the library holds no track at [index]
  */
-internal fun PlayerController.uriAt(index: Int): String = trackAt(index)?.uri ?: error("No track at $index")
+internal fun PlayerController.trackUriAt(index: Int): String = trackAt(index)?.uri ?: error("No track at $index")

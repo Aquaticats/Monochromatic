@@ -40,7 +40,7 @@ class PlayerControllerRowTest {
         controller.activateRow(1, autoPlayOnSelect = false)
         assertEquals(1, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
-        assertEquals(listOf(controller.uriAt(1) to false), engine.loads)
+        assertEquals(listOf(controller.trackUriAt(1) to false), engine.loads)
     }
 
     /** Selecting another row while a track plays pauses the engine at once and loads the new row paused. */
@@ -56,7 +56,7 @@ class PlayerControllerRowTest {
         assertEquals(2, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
         assertFalse(engine.playing)
-        assertEquals(controller.uriAt(2) to false, engine.loads.last())
+        assertEquals(controller.trackUriAt(2) to false, engine.loads.last())
     }
 
     /** A second tap on the row just selected starts it, from the track already loaded, without a reload. */
@@ -77,7 +77,7 @@ class PlayerControllerRowTest {
         val reported: MutableList<String> = mutableListOf()
         controller.onTrackLoaded = { uri -> reported += uri }
         controller.activateRow(4, autoPlayOnSelect = false)
-        assertEquals(listOf(controller.uriAt(4)), reported)
+        assertEquals(listOf(controller.trackUriAt(4)), reported)
     }
 
     /** A row tapped while the first library load still runs stays the selected row, paused, when the load finishes. */
@@ -88,7 +88,7 @@ class PlayerControllerRowTest {
         controller.beginLoad()
         controller.reconcileLibrary(tracks.take(2))
         controller.activateRow(0, autoPlayOnSelect = false)
-        controller.finishLoad(tracks = tracks, session = Session(selected = controller.uriAt(1)))
+        controller.finishLoad(tracks = tracks, session = Session(selected = controller.trackUriAt(1)))
         assertEquals(0, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
         assertEquals(1, engine.loads.size)
@@ -125,7 +125,7 @@ class PlayerControllerRowTest {
         controller.activateRow(2, autoPlayOnSelect = false)
         assertEquals(2, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
-        assertEquals(controller.uriAt(2) to false, engine.loads.last())
+        assertEquals(controller.trackUriAt(2) to false, engine.loads.last())
     }
 
     /** The track restored from the saved session is current and loaded paused; one tap starts it without a reload. */
@@ -154,7 +154,7 @@ class PlayerControllerRowTest {
         controller.activateRow(4, autoPlayOnSelect = false)
         assertEquals(4, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
-        assertEquals(controller.uriAt(4) to false, engine.loads.last())
+        assertEquals(controller.trackUriAt(4) to false, engine.loads.last())
         assertEquals(1, controller.uiState.selectedPage)
     }
 
@@ -174,6 +174,6 @@ class PlayerControllerRowTest {
         openTwoFolders()
         controller.playIndex(3)
         assertTrue(controller.uiState.playing)
-        assertEquals(controller.uriAt(3) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(3) to true, engine.loads.last())
     }
 }

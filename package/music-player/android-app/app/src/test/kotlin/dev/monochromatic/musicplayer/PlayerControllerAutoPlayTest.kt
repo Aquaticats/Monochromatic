@@ -34,7 +34,7 @@ class PlayerControllerAutoPlayTest {
         assertEquals(2, controller.uiState.currentIndex)
         assertTrue(controller.uiState.playing)
         assertTrue(engine.playing)
-        assertEquals(listOf(controller.uriAt(2) to true), engine.loads)
+        assertEquals(listOf(controller.trackUriAt(2) to true), engine.loads)
     }
 
     /** With a track playing, another row replaces it and keeps playing. */
@@ -45,7 +45,7 @@ class PlayerControllerAutoPlayTest {
         controller.activateRow(4, autoPlayOnSelect = true)
         assertEquals(4, controller.uiState.currentIndex)
         assertTrue(controller.uiState.playing)
-        assertEquals(controller.uriAt(4) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(4) to true, engine.loads.last())
     }
 
     /** The current row toggles with the setting on, without loading the track again. */
