@@ -161,7 +161,7 @@ data class RestoreOutcome(
 /** Returns the place a start with a chosen folder takes. */
 internal suspend fun chooseRestore(
     question: FolderPlaceQuestion,
-    uriOfPath: (String) -> String?,
+    uriOfPath: suspend (String) -> String?,
     graceMillis: Long = FOLDER_ANSWER_GRACE_MILLIS,
     noPlaceWaitMillis: Long = LimitedProviderCalls.limitMs,
 ): RestoreOutcome {
@@ -289,7 +289,14 @@ internal class FolderPlaceRestore(
         /** Chosen place. */
         val outcome: RestoreOutcome = chooseRestore(
             question = question,
-            uriOfPath = { path -> controller.libraryTracks().find { track -> track.displayPath == path }?.uri },
+            uriOfPath = { path ->
+                // Read on the caller's thread, then searched off it: a million rows must not hold the main thread.
+                /** Tracks of the library as the place is asked for. */
+                val tracks: List<Track> = controller.libraryTracks()
+                withContext(Dispatchers.Default) {
+                    tracks.find { track -> track.displayPath == path }?.uri
+                }
+            },
             graceMillis = graceMillis,
             // Nobody waits on this restore: a slow folder's place still shows when it comes, and a choice made
             // meanwhile wins (see the request count in the rest of this function).
