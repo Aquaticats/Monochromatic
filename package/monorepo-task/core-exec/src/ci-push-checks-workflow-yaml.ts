@@ -12,28 +12,36 @@
  */
 
 import {
-  type ReadLine,
-  type Reader,
-  type YamlValue,
-  flowValueOf,
-  indentOf,
-  isSequenceStart,
-  peekLine,
-  plainScalarOf,
-  quotedAt,
-  splitEntry,
-  WorkflowYamlReadError,
-  withoutComment,
-} from './ci-push-checks-workflow-yaml-syntax.ts';
-import {
   NOTHING_FOUND,
   present,
   type Absence,
 } from './ci-push-checks-types.ts';
+import {
+  anchorHeadOf,
+  isBlockScalarHeader,
+  plainScalarOf,
+  quotedAt,
+  withoutComment,
+  YAML_NULL,
+  type TextWalk,
+  type YamlValue,
+  WorkflowYamlReadError,
+} from './ci-push-checks-workflow-yaml-text.ts';
+import { blockScalarOf, } from './ci-push-checks-workflow-yaml-block.ts';
+import {
+  flowValueOf,
+  isSequenceStart,
+  peekLine,
+  splitEntry,
+  type ReadLine,
+  type Reader,
+} from './ci-push-checks-workflow-yaml-syntax.ts';
 
-export type { YamlValue, } from './ci-push-checks-workflow-yaml-syntax.ts';
-
-//region Reading one document
+export type { YamlValue, } from './ci-push-checks-workflow-yaml-text.ts';
+export {
+  canonicalYamlOf,
+  YAML_NULL,
+} from './ci-push-checks-workflow-yaml-text.ts';
 
 //region Reading one document
 
@@ -53,10 +61,18 @@ export type { YamlValue, } from './ci-push-checks-workflow-yaml-syntax.ts';
  @example
  ```ts
  const reader = { lines: ['    a: 1'], at: 0, anchors: new Map() };
- entryValueOf(reader, '1', 4);
+ entryValueOf({ reader, rest: '1', indent: 4 });
  ```
  */
-function entryValueOf(reader: Reader, rest: string, indent: number,): YamlValue {
+function entryValueOf({
+  reader,
+  rest,
+  indent,
+}: {
+  readonly reader: Reader;
+  readonly rest: string;
+  readonly indent: number;
+},): YamlValue {
   /**
    The text without its trailing comment.
    */
@@ -65,29 +81,23 @@ function entryValueOf(reader: Reader, rest: string, indent: number,): YamlValue 
   /**
    The anchor this value defines, when it starts with one.
    */
-  const anchor = /^&(\S+)(?:\s+(.*))?$/u.exec(text,);
-  if (anchor !== null) {
-    /**
-     The anchor's name.
-     */
-    const name = anchor[1] ?? '';
-    /**
-     The value after the anchor.
-     */
-    const remaining = (anchor[2] ?? '').trim();
+  const anchor = anchorHeadOf(text,);
+  if (anchor.present) {
     /**
      The anchored value.
      */
-    const value = remaining === '' ? emptyOrNestedValueOf(
-      reader,
-      indent,
-    ) : entryValueOf(
-      reader,
-      remaining,
-      indent,
-    );
+    const value = anchor.value.rest === ''
+      ? emptyOrNestedValueOf({
+        reader,
+        indent,
+      },)
+      : entryValueOf({
+        reader,
+        rest: anchor.value.rest,
+        indent,
+      },);
     reader.anchors.set(
-      name,
+      anchor.value.name,
       value,
     );
     return value;
@@ -104,33 +114,37 @@ function entryValueOf(reader: Reader, rest: string, indent: number,): YamlValue 
     if (value === undefined) throw new WorkflowYamlReadError(`the alias *${name} names no anchor`,);
     return value;
   }
-  if ((text === '|') || (text === '>') || /^[|>][+-]?[1-9]?[+-]?$/u.test(text,)) {
-    return blockScalarOf(
+  if (isBlockScalarHeader(text,)) {
+    return blockScalarOf({
+      reader,
+      parentIndent: indent,
+      header: text,
+    },);
+  }
+  if (text === '') {
+    return emptyOrNestedValueOf({
       reader,
       indent,
-      text,
-    );
+    },);
   }
-  if (text === '') return emptyOrNestedValueOf(
-    reader,
-    indent,
-  );
-  if ((text.startsWith('[',)) || (text.startsWith('{',))) return flowValueOf(
-    text,
-    reader.anchors,
-  );
-  /**
-   Where a quoted scalar ends.
-   */
-  const walk = { at: 0, };
+  if ((text.startsWith('[',)) || (text.startsWith('{',))) {
+    return flowValueOf({
+      text,
+      anchors: reader.anchors,
+    },);
+  }
   if ((text.startsWith('\'',)) || (text.startsWith('"',))) {
+    /**
+     Where a quoted scalar ends.
+     */
+    const walk: TextWalk = { at: 0, };
     /**
      The quoted value.
      */
-    const value = quotedAt(
+    const value = quotedAt({
       text,
       walk,
-    );
+    },);
     if (text.slice(walk.at,)
       .trim() !== '') throw new WorkflowYamlReadError('text follows a quoted scalar',);
     return value;
@@ -139,124 +153,42 @@ function entryValueOf(reader: Reader, rest: string, indent: number,): YamlValue 
 }
 
 /**
- One block scalar from the lines after its header.
-
- @param reader - the reader
-
- @param parentIndent - the indentation of the key or dash that opened it
-
- @param header - the `|` or `>` header's modifier characters
-
- @returns the scalar's value
-
- @throws {@link WorkflowYamlReadError} when the block is indented less than its first content line expects
-
- @example
- ```ts
- blockScalarOf({ lines: ['    |', '    a', '    b', ''], at: 3, anchors: new Map() }, 4, '|');
- ```
- */
-function blockScalarOf(reader: Reader, parentIndent: number, header: string,): string {
-  /**
-   The block's style: literal or folded.
-   */
-  const folded = header.startsWith('>',);
-  /**
-   The chomping: clip, strip or keep.
-   */
-  const chomp = header.includes('-',) ? 'strip' : header.includes('+',) ? 'keep' : 'clip';
-  /**
-   The indent indicator's digit, when one was written.
-   */
-  const digit = /[1-9]/u.exec(header,)?.[0];
-  /**
-   Where the content starts.
-   */
-  let contentIndent = digit === undefined ? -1 : parentIndent + Number(digit,);
-  /**
-   The lines of the block.
-   */
-  const block: string[] = [];
-  /**
-   The first non-blank line's indent, when no digit named it.
-   */
-  let found = contentIndent !== (-1);
-  while (reader.at < reader.lines.length) {
-    /**
-     The raw line read now.
-     */
-    const raw = reader.lines[reader.at] ?? '';
-    /**
-     Whether it holds only spaces.
-     */
-    const blank = raw.trim() === '';
-    /**
-     Its own indentation.
-     */
-    const indent = blank ? raw.length : indentOf(raw,);
-    if (blank) {
-      block.push('',);
-      reader.at += 1;
-      continue;
-    }
-    if (!found) {
-      if (indent <= parentIndent) break;
-      contentIndent = indent;
-      found = true;
-    }
-    if (indent < contentIndent) {
-      if (indent > parentIndent) throw new WorkflowYamlReadError('a block scalar line is indented less than its content',);
-      break;
-    }
-    block.push(raw.slice(contentIndent,),);
-    reader.at += 1;
-  }
-  while ((block.length > 0) && (block[block.length - 1] === '')) block.pop();
-  /**
-   The block's text before the trailing newline its chomping decides.
-   */
-  let text = '';
-  for (let at = 0; at < block.length; at += 1) {
-    /**
-     The line read now.
-     */
-    const line = block[at] ?? '';
-    if (at > 0) {
-      /**
-       The line before it.
-       */
-      const previous = block[at - 1] ?? '';
-      if (folded && (previous !== '') && (line !== '') && (!previous.startsWith(' ',)) && (!line.startsWith(' ',))) text += ' ';
-      else text += '\n';
-    }
-    text += line;
-  }
-  if (chomp === 'strip') return text;
-  if (chomp === 'keep') return `${text}\n`;
-  return text === '' ? '' : `${text}\n`;
-}
-
-/**
- The value of an entry whose value is on following lines, or nothing.
+ The value of an entry whose value is on following lines, or the YAML null value.
 
  @param reader - the reader
 
  @param indent - the key's indentation
 
- @returns the nested block's value, or null
+ @returns the nested block's value, or the YAML null value
 
  @example
  ```ts
- emptyOrNestedValueOf({ lines: ['    a: 1'], at: 0, anchors: new Map() }, 2);
+ emptyOrNestedValueOf({ reader: { lines: ['    a: 1'], at: 0, anchors: new Map() }, indent: 2 });
  ```
  */
-function emptyOrNestedValueOf(reader: Reader, indent: number,): YamlValue {
+function emptyOrNestedValueOf({
+  reader,
+  indent,
+}: {
+  readonly reader: Reader;
+  readonly indent: number;
+},): YamlValue {
   /**
    The next line of structure.
    */
   const next = peekLine(reader,);
-  if ((next === undefined) || ((next.indent <= indent) && (!((next.indent === indent) && isSequenceStart(next.body,))))) return null;
-  return blockOf(reader, next,);
+  if (!next.present) return YAML_NULL;
+  /**
+   The line it holds.
+   */
+  const line = next.value;
+  if ((line.indent <= indent) && (!((line.indent === indent) && isSequenceStart(line.body,)))) {
+    return YAML_NULL;
+  }
+  return blockOf({
+    reader,
+    line,
+  },);
 }
 
 /**
@@ -273,17 +205,46 @@ function emptyOrNestedValueOf(reader: Reader, indent: number,): YamlValue {
  @example
  ```ts
  const reader = { lines: ['  a: 1'], at: 0, anchors: new Map() };
- blockOf(reader, peekLine(reader));
+ blockOf({ reader, line: peekLine(reader).value });
  ```
  */
-function blockOf(reader: Reader, line: ReadLine,): YamlValue {
-  return isSequenceStart(line.body,) ? sequenceOf(
+function blockOf({
+  reader,
+  line,
+}: {
+  readonly reader: Reader;
+  readonly line: ReadLine;
+},): YamlValue {
+  return isSequenceStart(line.body,) ? sequenceOf({
     reader,
-    line.indent,
-  ) : mappingOf(
+    indent: line.indent,
+  },) : mappingOf({
     reader,
-    line.indent,
-  );
+    indent: line.indent,
+  },);
+}
+
+/**
+ Whether a sequence item's text opens a mapping entry.
+
+ @param content - the item's text after the dash
+
+ @returns whether it holds a mapping key
+
+ @example
+ ```ts
+ isMappingEntry('name: a'); // true
+ ```
+ */
+function isMappingEntry(content: string,): boolean {
+  try {
+    splitEntry({ text: content, },);
+    return true;
+  }
+  catch (error) {
+    if (error instanceof WorkflowYamlReadError) return false;
+    throw error;
+  }
 }
 
 /**
@@ -299,21 +260,34 @@ function blockOf(reader: Reader, line: ReadLine,): YamlValue {
 
  @example
  ```ts
- sequenceOf({ lines: ['  - a'], at: 0, anchors: new Map() }, 2);
+ sequenceOf({ reader: { lines: ['  - a'], at: 0, anchors: new Map() }, indent: 2 });
  ```
  */
-function sequenceOf(reader: Reader, indent: number,): YamlValue[] {
+function sequenceOf({
+  reader,
+  indent,
+}: {
+  readonly reader: Reader;
+  readonly indent: number;
+},): YamlValue[] {
   /**
    The items read so far.
    */
   const items: YamlValue[] = [];
-  while (true) {
+  for (;;) {
     /**
      The next line of structure.
      */
-    const line = peekLine(reader,);
-    if ((line === undefined) || (line.indent < indent)) break;
-    if (line.indent > indent) throw new WorkflowYamlReadError('a sequence item is indented under the one before it',);
+    const next = peekLine(reader,);
+    if (!next.present) break;
+    /**
+     The line it holds.
+     */
+    const line = next.value;
+    if (line.indent < indent) break;
+    if (line.indent > indent) {
+      throw new WorkflowYamlReadError('a sequence item is indented under the one before it',);
+    }
     if (!isSequenceStart(line.body,)) break;
     reader.at = line.index + 1;
     /**
@@ -334,40 +308,71 @@ function sequenceOf(reader: Reader, indent: number,): YamlValue[] {
      */
     const contentIndent = indent + 1 + spaces;
     if ((content === '') || content.startsWith('#',)) {
-      items.push(emptyOrNestedValueOf(
+      items.push(emptyOrNestedValueOf({
         reader,
         indent,
-      ),);
+      },),);
       continue;
     }
-    /**
-     Whether the content is a mapping entry.
-     */
-    const mappingEntry = (() => {
-      try {
-        splitEntry(content,);
-        return true;
-      }
-      catch (error) {
-        if (error instanceof WorkflowYamlReadError) return false;
-        throw error;
-      }
-    })();
-    if (mappingEntry) {
-      items.push(mappingOf(
+    if (isMappingEntry(content,)) {
+      items.push(mappingOf({
         reader,
-        contentIndent,
-        content,
-      ),);
+        indent: contentIndent,
+        firstEntry: content,
+      },),);
       continue;
     }
-    items.push(entryValueOf(
+    items.push(entryValueOf({
       reader,
-      content,
+      rest: content,
       indent,
-    ),);
+    },),);
   }
   return items;
+}
+
+/**
+ The next mapping entry's text, when one stands at the mapping's indentation.
+
+ @param reader - the reader
+
+ @param indent - the keys' column
+
+ @returns the entry text, or nothing when the mapping ends
+
+ @throws {@link WorkflowYamlReadError} when a line under the mapping cannot be followed
+
+ @example
+ ```ts
+ const reader = { lines: ['a: 1'], at: 0, anchors: new Map() };
+ nextEntryText({ reader, indent: 0 }); // present('a: 1')
+ ```
+ */
+function nextEntryText({
+  reader,
+  indent,
+}: {
+  readonly reader: Reader;
+  readonly indent: number;
+},): Absence<string> {
+  /**
+   The next line of structure.
+   */
+  const next = peekLine(reader,);
+  if (!next.present) return NOTHING_FOUND;
+  /**
+   The line it holds.
+   */
+  const line = next.value;
+  if (line.indent < indent) return NOTHING_FOUND;
+  if (line.indent > indent) {
+    throw new WorkflowYamlReadError('a mapping entry is indented under the one before it',);
+  }
+  if (isSequenceStart(line.body,)) {
+    throw new WorkflowYamlReadError('a sequence item stands where a mapping key belongs',);
+  }
+  reader.at = line.index + 1;
+  return present(line.body,);
 }
 
 /**
@@ -385,10 +390,18 @@ function sequenceOf(reader: Reader, indent: number,): YamlValue[] {
 
  @example
  ```ts
- mappingOf({ lines: ['a: 1'], at: 0, anchors: new Map() }, 0);
+ mappingOf({ reader: { lines: ['a: 1'], at: 0, anchors: new Map() }, indent: 0 });
  ```
  */
-function mappingOf(reader: Reader, indent: number, firstEntry?: string,): Map<string, YamlValue> {
+function mappingOf({
+  reader,
+  indent,
+  firstEntry,
+}: {
+  readonly reader: Reader;
+  readonly indent: number;
+  readonly firstEntry?: string;
+},): Map<string, YamlValue> {
   /**
    The entries read so far.
    */
@@ -396,42 +409,65 @@ function mappingOf(reader: Reader, indent: number, firstEntry?: string,): Map<st
   /**
    The opening text still to read.
    */
-  let pending = firstEntry;
-  while (true) {
+  const state: { pending: Absence<string>; } = {
+    pending: firstEntry === undefined ? NOTHING_FOUND : present(firstEntry,),
+  };
+  for (;;) {
+    /**
+     The previous pending text.
+     */
+    const pending = state.pending;
     /**
      The entry's own text.
      */
-    let text: string;
-    if (pending !== undefined) {
-      text = pending;
-      pending = undefined;
-    }
-    else {
-      /**
-       The next line of structure.
-       */
-      const line = peekLine(reader,);
-      if ((line === undefined) || (line.indent < indent)) break;
-      if (line.indent > indent) throw new WorkflowYamlReadError('a mapping entry is indented under the one before it',);
-      if (isSequenceStart(line.body,)) throw new WorkflowYamlReadError('a sequence item stands where a mapping key belongs',);
-      reader.at = line.index + 1;
-      text = line.body;
-    }
+    const entryText = pending.present
+      ? pending
+      : nextEntryText({
+        reader,
+        indent,
+      },);
+    if (!entryText.present) break;
+    state.pending = NOTHING_FOUND;
     /**
      The key and value text of this entry.
      */
-    const entry = splitEntry(text,);
+    const entry = splitEntry({ text: entryText.value, },);
     if (entries.has(entry.key,)) throw new WorkflowYamlReadError(`the key ${entry.key} stands twice`,);
     entries.set(
       entry.key,
-      entryValueOf(
+      entryValueOf({
         reader,
-        entry.rest,
+        rest: entry.rest,
         indent,
-      ),
+      },),
     );
   }
   return entries;
+}
+
+/**
+ The first line of structure, skipping a leading `---` marker.
+
+ @param reader - the reader
+
+ @returns the first line, or nothing for an empty document
+
+ @example
+ ```ts
+ firstLineOf({ lines: ['a: 1'], at: 0, anchors: new Map() });
+ ```
+ */
+function firstLineOf(reader: Reader,): Absence<ReadLine> {
+  /**
+   The first line of structure.
+   */
+  const first = peekLine(reader,);
+  if (!first.present) return NOTHING_FOUND;
+  if ((first.value.body === '---') || first.value.body.startsWith('--- ',)) {
+    reader.at = first.value.index + 1;
+    return peekLine(reader,);
+  }
+  return first;
 }
 
 /**
@@ -469,60 +505,29 @@ export function workflowDocumentOf({ text, }: { readonly text: string; },): Abse
     /**
      The first line of structure.
      */
-    let first = peekLine(reader,);
-    if (first === undefined) return present(null,);
-    if ((first.body === '---') || first.body.startsWith('--- ',)) {
-      reader.at = first.index + 1;
-      first = peekLine(reader,);
-      if (first === undefined) return present(null,);
-    }
-    if (first.indent !== 0) throw new WorkflowYamlReadError('a top-level key is indented',);
+    const first = firstLineOf(reader,);
+    if (!first.present) return present(YAML_NULL,);
+    if (first.value.indent !== 0) throw new WorkflowYamlReadError('a top-level key is indented',);
     /**
      The document's value.
      */
-    const value = blockOf(
+    const value = blockOf({
       reader,
-      first,
-    );
+      line: first.value,
+    },);
     /**
      What stands after it.
      */
     const tail = peekLine(reader,);
-    if ((tail !== undefined) && (tail.body !== '...')) throw new WorkflowYamlReadError('text follows the document',);
+    if (tail.present && (tail.value.body !== '...')) {
+      throw new WorkflowYamlReadError('text follows the document',);
+    }
     return present(value,);
   }
   catch (error) {
     if (error instanceof WorkflowYamlReadError) return NOTHING_FOUND;
     throw error;
   }
-}
-
-/**
- The canonical text of one YAML value: mapping keys sorted, comments and block styles already resolved.
-
- @param value - the value
-
- @returns text equal for two values with the same parsed content
-
- @example
- ```ts
- canonicalYamlOf(new Map([['a', 1]])); // '{"a":1}'
- ```
- */
-export function canonicalYamlOf(value: YamlValue,): string {
-  if (value === null) return 'null';
-  if (Array.isArray(value,)) return `[${value.map(canonicalYamlOf,)
-    .join(',',)}]`;
-  if (value instanceof Map) {
-    return `{${[...value.entries(),].toSorted(function byKey(left: readonly [string, YamlValue], right: readonly [string, YamlValue],): number {
-      return left[0].localeCompare(right[0],);
-    },)
-      .map(function entryOf([key, item,]: readonly [string, YamlValue],): string {
-        return `${JSON.stringify(key,)}:${canonicalYamlOf(item,)}`;
-      },)
-      .join(',',)}}`;
-  }
-  return JSON.stringify(value,);
 }
 
 //endregion Reading one document

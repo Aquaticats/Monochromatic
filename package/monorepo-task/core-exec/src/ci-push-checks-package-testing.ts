@@ -147,6 +147,7 @@ export {
 export {
   canonicalYamlOf,
   workflowDocumentOf,
+  YAML_NULL,
   type YamlValue,
 } from './ci-push-checks-workflow-yaml.ts';
 export { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';

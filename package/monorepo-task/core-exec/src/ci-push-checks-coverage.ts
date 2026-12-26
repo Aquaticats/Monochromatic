@@ -141,7 +141,10 @@ function patternPartsOfCheck({
 }: {
   readonly check: PushCheck;
   readonly graph: DependencyGraph;
-},): { readonly own: readonly string[]; readonly shared: readonly string[]; } {
+},): {
+  readonly own: readonly string[];
+  readonly shared: readonly string[];
+} {
   /**
    Every folder the check reads: the ones its patterns name and the ones those declare.
    */

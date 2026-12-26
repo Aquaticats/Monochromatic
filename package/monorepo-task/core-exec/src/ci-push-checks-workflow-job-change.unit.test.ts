@@ -29,6 +29,7 @@ import {
   workflowJobChangeOfRange,
   workflowJobChangedOf,
   workflowRelevantPartOf,
+  YAML_NULL,
   type YamlValue,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
@@ -56,6 +57,13 @@ const HEAD = '2'.repeat(40,);
 const NO_DECLARATIONS: DependencyGraph = {
   folderOfName: new Map(),
   declares: new Map(),
+};
+
+type DecisionCase = {
+  readonly before: string;
+  readonly after: string;
+  readonly runs: boolean;
+  readonly packages: string;
 };
 
 const WORKFLOW = [
@@ -105,7 +113,8 @@ function catalogueCheck(id: string,): PushCheck {
 }
 
 function plainYaml(value: unknown,): YamlValue {
-  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+  if (value === null) return YAML_NULL;
+  if ((typeof value === 'string') || (typeof value === 'number') || (typeof value === 'boolean')) {
     return value;
   }
   if (Array.isArray(value,)) return value.map((item,) => plainYaml(item,),);
@@ -114,7 +123,7 @@ function plainYaml(value: unknown,): YamlValue {
     for (const [key, item,] of Object.entries(value,)) map.set(key, plainYaml(item,),);
     return map;
   }
-  throw new Error(`unexpected YAML value ${String(value,)}`);
+  throw new Error('unexpected YAML value',);
 }
 
 //endregion
@@ -129,19 +138,21 @@ await describe({
       fn: async () => {
         const text = readFileSync('.github/workflows/push-checks.yml', 'utf8',);
         const ours = workflowDocumentOf({ text, },);
-        expect(ours.present).toBe(true,);
+        expect(ours.present,).toBe(true,);
         if (!ours.present) return;
-        expect(canonicalYamlOf(ours.value,)).toBe(canonicalYamlOf(plainYaml(parse(text,),),),);
+        const parsed = plainYaml(parse(text,),);
+        expect(canonicalYamlOf(ours.value,),).toBe(canonicalYamlOf(parsed,),);
       },
     }),
     it({
       name: 'reads every recorded workflow excerpt as the yaml library does',
       fn: async () => {
-        for (const [commit, text,] of Object.entries(measured.workflows,)) {
+        for (const text of Object.values(measured.workflows,)) {
           const ours = workflowDocumentOf({ text, },);
           expect(ours.present,).toBe(true,);
           if (!ours.present) continue;
-          expect(canonicalYamlOf(ours.value,),).toBe(canonicalYamlOf(plainYaml(parse(text,),),),);
+          const parsed = plainYaml(parse(text,),);
+          expect(canonicalYamlOf(ours.value,),).toBe(canonicalYamlOf(parsed,),);
         }
       },
     }),
@@ -342,23 +353,37 @@ await describe({
         },),).toStrictEqual({ all: true, packages: [], },);
         const otherChanged = WORKFLOW.replace('run: echo other', 'run: echo changed',);
         const ownChanged = WORKFLOW.replace('run: echo one', 'run: echo changed',);
-        for (const [before, after, runs, packages,] of [
-          [WORKFLOW, otherChanged, false, '',],
-          [WORKFLOW, ownChanged, true, OXLINT_ALL_PACKAGES,],
-        ] as const) {
-          const decision = await decideOxlintCheck({
-            record: { kind: 'found', commit: BASE, state: 'state=0', },
-            kind: 'push-main',
-            requestChanged: rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
-            changedPathsFrom: async () => rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
-            graph: NO_DECLARATIONS,
-            headCommit: HEAD,
-            textAt: async ({ commit, path, },) => path === PUSH_CHECKS_WORKFLOW_PATH
-              ? (commit === BASE ? before : after)
-              : '',
-          },);
-          expect([decision.run, decision.packages,],).toStrictEqual([runs, packages,],);
-        }
+        const cases: readonly DecisionCase[] = [
+          { before: WORKFLOW, after: otherChanged, runs: false, packages: '', },
+          { before: WORKFLOW, after: ownChanged, runs: true, packages: OXLINT_ALL_PACKAGES, },
+        ];
+        const decisions = await Promise.all(cases.map(
+          async function decisionOf(one: DecisionCase,): Promise<{ readonly run: boolean; readonly packages: string; }> {
+            const decision = await decideOxlintCheck({
+              record: { kind: 'found', commit: BASE, state: 'state=0', },
+              kind: 'push-main',
+              requestChanged: rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
+              changedPathsFrom: async () => rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
+              graph: NO_DECLARATIONS,
+              headCommit: HEAD,
+              textAt: async ({ commit, path, },) => path === PUSH_CHECKS_WORKFLOW_PATH
+                ? (commit === BASE ? one.before : one.after)
+                : '',
+            },);
+            return {
+              run: decision.run,
+              packages: decision.packages,
+            };
+          },
+        ),);
+        expect(decisions,).toStrictEqual(cases.map(function expectedOf(
+          one: DecisionCase,
+        ): { readonly run: boolean; readonly packages: string; } {
+          return {
+            run: one.runs,
+            packages: one.packages,
+          };
+        },),);
       },
     }),
     it({

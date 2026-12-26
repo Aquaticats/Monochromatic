@@ -536,8 +536,8 @@ await describe({
               [PUSH_CHECKS_WORKFLOW_PATH]: textOf(PUSH_CHECKS_WORKFLOW_PATH,)
                 .replace('    timeout-minutes: 5\n', '    timeout-minutes: 6\n',)
                 .replace(
-                  `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n`,
-                  `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n# A comment changes nothing.\n`,
+                `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n`,
+                `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n# A comment changes nothing.\n`,
                 ),
             },);
             expect(await selectedBy({
@@ -562,26 +562,30 @@ await describe({
           name: 'selects every crate for top-level settings that reach the job, and nothing for the workflow name, trigger or concurrency',
           fn: async () => {
             const text = textOf(PUSH_CHECKS_WORKFLOW_PATH,);
-            for (const changed of [
+            expect(await Promise.all([
               text.replace('\nconcurrency:\n', '\nenv:\n  TEST: one\nconcurrency:\n',),
               text.replace('\nconcurrency:\n', '\ndefaults:\n  run:\n    shell: bash\nconcurrency:\n',),
               text.replace('  attestations: read\n  contents: read\n', '  attestations: read\n  contents: write\n',),
-            ]) {
-              expect(await selectedBy({
+            ].map(async function selectedWithSetting(changed: string,): Promise<readonly string[] | 'every crate'> {
+              return await selectedBy({
                 paths: [PUSH_CHECKS_WORKFLOW_PATH,],
                 textAt: readerWith({ [PUSH_CHECKS_WORKFLOW_PATH]: changed, },),
-              },),).toBe('every crate',);
-            }
-            for (const changed of [
+              },);
+            },)),).toStrictEqual(['every crate', 'every crate', 'every crate',],);
+            expect(await Promise.all([
               text.replace('name: push-checks\n', 'name: changed\n',),
               text.replace("- cron: '17 4 * * *'", "- cron: '18 4 * * *'",),
-              text.replace('  group: ${{ github.workflow }}-${{ github.event_name }}-', '  group: other-',),
-            ]) {
-              expect(await selectedBy({
+              text.replace(`  group: \${{ github.workflow }}-\${{ github.event_name }}-`, '  group: other-',),
+            ].map(async function selectedWithoutChange(changed: string,): Promise<readonly string[] | 'every crate'> {
+              return await selectedBy({
                 paths: [PUSH_CHECKS_WORKFLOW_PATH,],
                 textAt: readerWith({ [PUSH_CHECKS_WORKFLOW_PATH]: changed, },),
-              },),).toStrictEqual([],);
-            }
+              },);
+            },)),).toStrictEqual([
+              [],
+              [],
+              [],
+            ],);
           },
         },),
         it({

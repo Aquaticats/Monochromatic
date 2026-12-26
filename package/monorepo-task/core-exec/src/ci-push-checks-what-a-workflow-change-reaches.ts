@@ -22,6 +22,7 @@ import {
 import {
   canonicalYamlOf,
   workflowDocumentOf,
+  YAML_NULL,
   type YamlValue,
 } from './ci-push-checks-workflow-yaml.ts';
 
@@ -102,22 +103,28 @@ export function workflowRelevantPartOf({
   /**
    The workflow's jobs mapping.
    */
-  const jobs = document.value.get('jobs',);
+  const jobs = document.value
+    .get('jobs',);
   if (!(jobs instanceof Map)) return NOTHING_FOUND;
   /**
    The job's own mapping.
    */
-  const jobValue = jobs.get(job,);
+  const jobValue = jobs
+    .get(job,);
   if (!(jobValue instanceof Map)) return NOTHING_FOUND;
   /**
    The part of the workflow this job reads.
    */
   const relevant = new Map<string, YamlValue>();
   for (const key of EVERY_JOB_SETTINGS) {
-    if (document.value.has(key,)) relevant.set(
-      key,
-      document.value.get(key,) ?? null,
-    );
+    if (document.value
+      .has(key,)) {
+      relevant.set(
+        key,
+        document.value
+          .get(key,) ?? YAML_NULL,
+      );
+    }
   }
   relevant.set(
     'job',
