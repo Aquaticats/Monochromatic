@@ -403,27 +403,6 @@ The install step:
   which wins everywhere).
   The release age and the trust policy both apply to those versions,
   on the local and the frozen path.
-- To go back from a young release already in a committed lockfile
-  (including an indirect dependency that `cargo update --package <name> --precise` refuses),
-  set `CARGO_SHADOW_TRUST_BASE` to a commit whose `Cargo.lock` does not hold it
-  and run a non-frozen cargo command such as `cargo check`
-  (or `cargo-shadow install` without `--frozen-lockfile`,
-  outside CI):
-  under `trustLockfile = true` the release is new since that base,
-  so the local install sets it aside for the newest older release that passes and fits.
-  A commit whose `Cargo.lock` does not hold it is one in this repository
-  where the crate root's `Cargo.lock` has no entry for that version;
-  find one before the commit that added it
-  (`git log -- <path-to-Cargo.lock>`,
-  then `git show <commit>:<path-to-Cargo.lock>`).
-  The two older ways stay:
-  wait until the release passes `minimumReleaseAge`,
-  or add the crate to `minimumReleaseAgeExclude` in `rust-catalog.toml`.
-  This needs a local command that may change the lockfile and an older release that fits the manifests;
-  a requirement that needs the young release,
-  no older release that fits,
-  or a frozen-only command leaves the refusal standing.
-  A frozen install or an indirect `--precise` refusal names this way back in its message.
 - If no older release passes and fits,
   the refusal stands:
   nothing is left changed and your cargo command is not run.
@@ -1037,7 +1016,7 @@ which `rust-catalog.toml` carries with pnpm's name (default false):
   the owner never accepts pull requests that change a lockfile,
   so committed lockfiles are part of the trusted base):
   only the registry versions that no `Cargo.lock` held at the base revision are checked,
-  for the release-age and trust policies.
+  for trust.
   The base is the environment variable `CARGO_SHADOW_TRUST_BASE`:
   CI sets the pushed range's previous commit or the pull request's base,
   and without it the base is `HEAD` in CI.
