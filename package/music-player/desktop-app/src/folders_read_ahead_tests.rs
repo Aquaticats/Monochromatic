@@ -167,6 +167,16 @@ impl DriveWithAHeldFolder {
         self.released.1.notify_all();
     }
 
+    /// Whether a folder of the tree is held back.
+    fn holds_a_folder(&self) -> bool {
+        for held in &self.held {
+            if self.tree.folders.contains_key(held) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// Questions asked so far.
     fn asked(&self) -> usize {
         return self
@@ -214,7 +224,21 @@ impl BatchListener for OnTheHeldDrive {
             drive: self.drive.clone(),
             abandoned: self.abandoned.clone(),
             heard: self.heard.clone(),
-            silent_after: Duration::from_millis(50),
+            // What:     a drive that holds no folder back is not silent within the time of a test.
+            // Why:      a busy machine wakes a question of 10 ms after 50 ms and more
+            //           (GitHub's Mac, release run 51922051945, 2026-12-26).
+            //           Taken for silent, it lets the walk ask one more folder beside it,
+            //           and the test counts folders the walk was right to ask.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // silentAfter: drive.holdsAFolder() ? 50 : 60_000,
+            // ```
+            silent_after: if self.drive.holds_a_folder() {
+                Duration::from_millis(50)
+            } else {
+                Duration::from_secs(60)
+            },
         };
     }
 
