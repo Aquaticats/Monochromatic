@@ -631,20 +631,29 @@ jobs:
             fi
             say "$prefix measured titlebar=$titlebar window=$info"
 
-            # Folder picker in the window: Command+O on macOS.
-            "$GUI" key cmd+o >> "$OUT/run.log" 2>&1
+            # Folder picker in the window: click the folder title trigger in the cover row.
+            local title_x=$((wx + 100))
+            local title_y=$((wy + titlebar + 28))
+            say "$prefix clicking folder title at $title_x,$title_y"
+            "$GUI" click "$title_x" "$title_y" >> "$OUT/run.log" 2>&1
             sleep 2
             capture "$prefix-picker-in-app" "$pid"
             grep "ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -2 > "$OUT/$prefix-picker-in-app-state.txt"
-            grep -E "shortcut used|picker" "$OUT/$ver-light.log" 2>/dev/null | tail -5 >> "$OUT/$prefix-picker-in-app-state.txt"
-            "$GUI" key escape >> "$OUT/run.log" 2>&1
+            grep -E "shortcut used|picker|name-pointer" "$OUT/$ver-light.log" 2>/dev/null | tail -5 >> "$OUT/$prefix-picker-in-app-state.txt"
+            "$GUI" click "$title_x" "$title_y" >> "$OUT/run.log" 2>&1
             sleep 1
+            grep "ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -1 >> "$OUT/$prefix-picker-in-app-state.txt"
 
-            # The system folder dialog: Command+Shift+O on macOS.
-            "$GUI" key cmd+shift+o >> "$OUT/run.log" 2>&1
+            # The system folder dialog: click the Open folder pill.
+            local pill_x=$((wx + 343))
+            local pill_y=$((wy + titlebar + 24))
+            say "$prefix clicking Open folder pill at $pill_x,$pill_y"
+            "$GUI" click "$pill_x" "$pill_y" >> "$OUT/run.log" 2>&1
             sleep 3
             capture "$prefix-picker-system-dialog" "$pid"
             grep -E "system folder dialog|dialog|picker" "$OUT/$ver-light.log" 2>/dev/null | tail -5 > "$OUT/$prefix-picker-system-dialog-state.txt"
+            "$GUI" key escape >> "$OUT/run.log" 2>&1
+            sleep 1
             "$GUI" key escape >> "$OUT/run.log" 2>&1
             sleep 1
 
@@ -670,10 +679,15 @@ jobs:
             } > "$OUT/$prefix-click-state.txt" 2>&1
             capture "$prefix-click" "$pid"
 
-            # Menu bar with one menu open: click the Apple menu at the top-left of the screen.
-            "$GUI" click 20 12 >> "$OUT/run.log" 2>&1
+            # Menu bar with one menu open: the app menu, then the Apple menu.
+            "$GUI" click 80 12 >> "$OUT/run.log" 2>&1
             sleep 1
             capture "$prefix-menubar" "$pid"
+            "$GUI" key escape >> "$OUT/run.log" 2>&1
+            sleep 1
+            "$GUI" click 20 12 >> "$OUT/run.log" 2>&1
+            sleep 1
+            capture "$prefix-menubar-apple" "$pid"
             "$GUI" key escape >> "$OUT/run.log" 2>&1
             sleep 1
 
@@ -725,14 +739,9 @@ jobs:
           say "$prefix quit log lines: $(grep -E 'quit requested|panic|thread .* panicked' "$OUT/$ver-light.log" 2>/dev/null | tail -3 | tr '\n' ';')"
           crash_snapshot "crashes-after-$prefix-light.txt"
 
-          # Dark: try the system appearance too, and force the app's own scheme so the window is dark regardless.
+          # Dark: the app's own scheme override, leaving the host's appearance alone.
           {
-            echo "before dark defaults: $(defaults read -g AppleInterfaceStyle 2>&1)"
-            defaults write -g AppleInterfaceStyle -string Dark 2>&1
-            killall Dock 2>/dev/null
-            if [ -x "$GUI" ]; then "$GUI" notify-theme >> "$OUT/run.log" 2>&1; fi
-            sleep 2
-            echo "after write defaults: $(defaults read -g AppleInterfaceStyle 2>&1)"
+            echo "system default before dark: $(defaults read -g AppleInterfaceStyle 2>&1)"
           } > "$OUT/$prefix-system-dark.txt" 2>&1
           launch_player "$ver" "$app" "$songs" dark
           info=$(wait_for_window)
@@ -749,11 +758,7 @@ jobs:
           say "$prefix dark quit log lines: $(grep -E 'quit requested|panic|thread .* panicked' "$OUT/$ver-dark.log" 2>/dev/null | tail -3 | tr '\n' ';')"
           crash_snapshot "crashes-after-$prefix-dark.txt"
 
-          # Back to the system's default appearance.
-          defaults delete -g AppleInterfaceStyle >> "$OUT/$prefix-system-dark.txt" 2>&1
-          killall Dock 2>/dev/null
-          if [ -x "$GUI" ]; then "$GUI" notify-theme >> "$OUT/run.log" 2>&1; fi
-          sleep 1
+          echo "system default after dark: $(defaults read -g AppleInterfaceStyle 2>&1)" >> "$OUT/$prefix-system-dark.txt" 2>&1
         }
 
         run_one old "$APP_OLD" "$SONGS_OLD"
