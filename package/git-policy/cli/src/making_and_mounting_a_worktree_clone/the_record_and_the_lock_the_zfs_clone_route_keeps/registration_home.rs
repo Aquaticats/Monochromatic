@@ -46,11 +46,10 @@ pub(crate) const RETIRED_MOUNT_SUFFIX: &str = ".retired";
 /// What:
 ///  The mark the cut-off add sweep leaves in place of the records it removes.
 /// Why:
-///  Doctor reads it to say the recorded folder is missing because a cut-off add
-///  left no clone,
-///  snapshot,
-///  registration,
-///  mount or folder,
+///  Doctor reads it to say the recorded folder is missing because a cut-off add left no clone,
+///  no snapshot,
+///  no registration,
+///  no mount and no folder,
 ///  rather than reporting a folder a person may have deleted by hand.
 ///
 /// In TS you'd write (pseudocode):
