@@ -180,10 +180,10 @@ impl State {
         *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.waiting) += 1;
         *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.arrivals) += 1;
         let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.released);
-        let _waited = self
+        let waited = self
             .bell
             .wait_timeout_while(released, LONGEST_HANG, |done| return !*done);
-        drop(released);
+        drop(waited);
         *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.waiting) -= 1;
     }
 }

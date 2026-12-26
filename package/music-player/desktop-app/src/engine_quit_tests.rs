@@ -18,7 +18,10 @@ use crate::time_limits_for_tests::hold_to_the_limit;
 /// Import the shared flag the engine's callback sets when it leaves.
 use std::sync::Arc;
 /// Import the flag the window sets.
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Imports the channels that hold a thread and let it go.
 /// What:
 ///     `mpsc` is the standard library's module of channels with many senders and one receiver.
