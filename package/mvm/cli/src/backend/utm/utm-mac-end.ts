@@ -506,6 +506,7 @@ export async function endMacosMachine({
   return await endMacMachine({
     alias,
     note,
+    os: 'macos',
   },);
 }
 

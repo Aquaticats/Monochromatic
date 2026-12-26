@@ -247,4 +247,19 @@ export async function clearGoneMacosNotes(args: {
   await clearGoneMacNotes(args,);
 }
 
+/**
+ Asks UTM once for its list and reads macOS machines' states from their helper's
+ process and attempt folder.
+
+ @param args - Mac alias and notes
+
+ @returns one answer per noted machine
+ */
+export async function askUtmAndMacosMachineStates(args: {
+  readonly alias: string;
+  readonly notes: readonly HostNote[];
+},): Promise<readonly HostMachineStateAnswer[]> {
+  return await askUtmAndMacMachineStates(args,);
+}
+
 //endregion Listing states

@@ -127,7 +127,6 @@ export {
   createMacMachine,
   createMacosMachine,
   createWindowsMachine,
-  isMacosNote,
   MACOS_MAX_MEMORY_GIB,
   MACOS_MAX_VCPUS,
   macMachineSize,
@@ -136,6 +135,7 @@ export {
 } from './utm-mac-machine.ts';
 export {
   isMacStarterNote,
+  isMacosNote,
   isWindowsNote,
   macGuestAttemptFolder,
   macGuestKindOfNote,
