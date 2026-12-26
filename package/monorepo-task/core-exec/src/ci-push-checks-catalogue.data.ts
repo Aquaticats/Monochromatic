@@ -18,6 +18,7 @@
  */
 
 import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-rust-inputs.data.ts';
+import { DESKTOP_INPUTS, } from './music-player-release-platform-inputs.ts';
 import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-inputs.data.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
@@ -1024,6 +1025,65 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
 
 //endregion The Android app
 
+//region The desktop player's Windows and Mac tests
+
+/**
+ What runs or changes what the desktop player's Windows and macOS tests read: the desktop inputs the release uses,
+ the workflow and composite actions the tests call, their step programs and the root toolchain inputs.
+ */
+const MUSIC_PLAYER_DESKTOP_TESTS_READS: readonly string[] = [
+  ...DESKTOP_INPUTS,
+  'package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts',
+  '.github/workflows/push-checks.yml',
+  '.github/workflows/music-player-tests-on-windows-and-mac.yml',
+  '.github/actions/music-player-desktop/',
+  '.github/actions/music-player-windows-tests/',
+  '.github/actions/pants-setup/',
+  'package/monorepo-task/core-exec/src/music-player-desktop-action*',
+  'package/monorepo-task/core-exec/src/music-player-windows-tests-action*',
+  'package/monorepo-task/core-exec/src/music-player-windows-tests-*.py',
+  'package/monorepo-task/core-exec/src/music-player-nextest-download.ts',
+  'package/monorepo-task/core-exec/src/music-player-release-action-support.ts',
+  'package/monorepo-task/core-exec/src/windows-nextest-install.ts',
+  'package/monorepo-task/core-exec/src/pants-setup.ts',
+  'package/monorepo-task/core-exec/src/pants-setup-node.ts',
+  'package/monorepo-task/core-exec/src/pants-setup-pnpm.ts',
+  'package/monorepo-task/core-exec/src/pants-setup-pants.ts',
+  'package/monorepo-task/core-exec/src/pants-setup-download.ts',
+  'package/monorepo-task/core-exec/src/pants-setup-values.ts',
+  'package/monorepo-task/core-exec/src/pants-setup-versions.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-support*',
+  'package/monorepo-task/core-exec/src/load-download-retry.ts',
+  'package/download-retry/core/src/',
+  'chromapm.lock.json',
+  '.cargo/config.toml',
+];
+
+/**
+ The desktop player's Windows and macOS tests, started at night when something they read changed since their last
+ green night.
+
+ The check's job waits for the called workflow's two jobs and records their shared result, so the status job sees one
+ answer and a red night is named like every other daily check.
+ */
+const MUSIC_PLAYER_DESKTOP_TESTS_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'music-player-desktop-tests',
+    title: 'run the desktop player\'s Windows and macOS tests',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-desktop-tests',
+    marker: `${MARKER_MASTHEAD}-music-player-desktop-tests-v1`,
+    reads: MUSIC_PLAYER_DESKTOP_TESTS_READS,
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+    sharedInputs: [],
+  },
+];
+
+//endregion The desktop player's Windows and Mac tests
+
 //region The Kotlin linter
 
 /**
@@ -1125,6 +1185,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
   ...ANDROID_APP_CHECKS,
+  ...MUSIC_PLAYER_DESKTOP_TESTS_CHECKS,
   ...RUST_LINT_CHECKS,
   ...LINTER_KOTLIN_CHECKS,
   ...WINDOWS_FIREWALL_CHECKS,

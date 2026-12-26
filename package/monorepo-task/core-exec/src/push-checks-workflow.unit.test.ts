@@ -109,6 +109,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'rust-tests',
   'container-tests',
   'fuzz',
+  'music-player-desktop-tests',
   'windows-firewall-tests',
 ]);
 /**
@@ -2082,8 +2083,14 @@ await describe({
               [PLAN_JOB, [],],
               [QUICK_JOB, ['plan',],],
               ...HEAVY_JOB_IDS.map(function planOnly(id: string,): readonly [string, readonly string[]] {
-                return [id, ['plan',],];
+                return [
+                  id,
+                  id === 'music-player-desktop-tests'
+                    ? ['plan', 'music-player-desktop-tests-run',]
+                    : ['plan',],
+                ];
               },),
+              ['music-player-desktop-tests-run', ['plan',],],
               ['start-publish-after-package-tests', ['plan', 'quick', 'package-tests', 'browser-tests',],],
               ['start-publish-after-the-other-package-checks', [
                 'plan', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',

@@ -140,6 +140,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     `${RUN_OWN_PROGRAM}ci-push-checks-android-app-checks.ts`,
   ],
   [
+    'music-player-desktop-tests',
+    `gh workflow run push-checks.yml --ref <branch> --field checks=music-player-desktop-tests`,
+  ],
+  [
     'linter-kotlin',
     'pants --no-pantsd export-codegen //package/linter/kotlin:test',
   ],
