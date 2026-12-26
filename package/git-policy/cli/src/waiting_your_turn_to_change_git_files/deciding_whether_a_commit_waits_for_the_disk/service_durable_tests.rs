@@ -515,7 +515,10 @@ fn a_full_background_sync_queue_hands_records_back() {
         }
     }
     let _reached = reached_wait.blocking_recv();
-    assert!(rejected, "a full queue handed a record back instead of holding another descriptor");
+    assert!(
+        rejected,
+        "a full queue handed a record back instead of holding another descriptor"
+    );
     assert!(
         accepted <= SYNC_QUEUE_RECORD_LIMIT,
         "the queue holds no more than its bound of records"

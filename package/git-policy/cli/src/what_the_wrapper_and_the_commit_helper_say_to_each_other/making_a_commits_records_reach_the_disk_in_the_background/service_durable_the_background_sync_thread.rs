@@ -269,8 +269,7 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
                 })
                 .await;
                 let _released = QUEUED_RECORDS.fetch_sub(records, Ordering::SeqCst);
-                if let Err(error) = outcome
-                {
+                if let Err(error) = outcome {
                     // Nobody waits for this: the records are as a power cut leaves them, which the next landing or restart handles.
                     warn(
                         format!(
