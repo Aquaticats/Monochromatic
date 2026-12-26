@@ -33,7 +33,10 @@ import {
   writeHostFileWhole,
 } from './host-note-files.ts';
 import {
-  isHostNote,
+  parseHostNoteFile,
+  warnDamagedNote,
+} from './host-note-damaged.ts';
+import {
   noteText,
   parseHostNotes,
   type HostNote,
@@ -47,42 +50,11 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Sentinel a damaged note file parse returns after it has named the file.
- */
-const NOT_A_NOTE: unique symbol = Symbol('note file is damaged and already named');
-
-/**
  Sentinel an unparsable old notes file returns after it has named the file.
  */
 const NOT_PARSED: unique symbol = Symbol('old notes file did not parse and was named');
 
 //region Reading and writing
-
-/**
- Names a damaged note file at warn level so it is not silent, and lets the
- reader go on with every other note.
-
- @param alias - SSH alias of the host
-
- @param file - note file path
-
- @param why - what is wrong with it
- */
-function warnDamagedNote({
-  alias,
-  file,
-  why,
-}: {
-  readonly alias: string;
-  readonly file: string;
-  readonly why: string;
-},): void {
-  tagged({
-    tag: readHostNotes.name,
-    l,
-  },)
-    .warn(`host ${alias}: note file ${file} is ${why}, so it is named here and hides no other note`,);
-}
 
 /**
  Attempt identifier a note file name carries.
@@ -102,80 +74,6 @@ function attemptOfFileName(name: string,): string {
     0,
     name.length - ending.length,
   );
-}
-
-/**
- Parses one note file, answering the sentinel and naming the file when its text
- is empty, damaged or not one note.
-
- @param alias - SSH alias of the host
-
- @param file - full path of the note file
-
- @param name - file name
-
- @param text - file text
-
- @returns the note, or the sentinel when damaged
- */
-function parseHostNoteFile({
-  alias,
-  file,
-  name,
-  text,
-}: {
-  readonly alias: string;
-  readonly file: string;
-  readonly name: string;
-  readonly text: string;
-},): HostNote | typeof NOT_A_NOTE {
-  if (text.trim() === '') {
-    warnDamagedNote({
-      alias,
-      file,
-      why: 'empty',
-    },);
-    return NOT_A_NOTE;
-  }
-  /**
-   Parsed note value, or the sentinel after JSON.parse failed.
-   */
-  const parseResult: { readonly value: unknown } | typeof NOT_PARSED = (function parse(): { readonly value: unknown } | typeof NOT_PARSED {
-    try {
-      return { value: JSON.parse(text,), };
-    }
-    catch (error: unknown) {
-      warnDamagedNote({
-        alias,
-        file,
-        why: `not parsed: ${caughtValueText(error,)}`,
-      },);
-      return NOT_PARSED;
-    }
-  })();
-  if (parseResult === NOT_PARSED)
-    return NOT_A_NOTE;
-  /**
-   Parsed value of the note file.
-   */
-  const parsed = parseResult.value;
-  if (!isHostNote(parsed,)) {
-    warnDamagedNote({
-      alias,
-      file,
-      why: 'not one host note',
-    },);
-    return NOT_A_NOTE;
-  }
-  if (name !== `${parsed.attempt}.json`) {
-    warnDamagedNote({
-      alias,
-      file,
-      why: `named for another attempt than ${parsed.attempt}`,
-    },);
-    return NOT_A_NOTE;
-  }
-  return parsed;
 }
 
 /**
@@ -241,16 +139,16 @@ export async function readHostNotes({
     /**
      Note parsed from this file, when it is whole.
      */
-    const note = parseHostNoteFile({
+    const parsed = parseHostNoteFile({
       alias,
       file: `${folder}/${file.name}`,
       name: file.name,
       text: file.text,
     },);
-    if ((note === NOT_A_NOTE) || seenAttempts.has(note.attempt))
+    if ((parsed.kind === 'damaged') || seenAttempts.has(parsed.note.attempt))
       continue;
-    notes.push(note,);
-    seenAttempts.add(note.attempt,);
+    notes.push(parsed.note,);
+    seenAttempts.add(parsed.note.attempt,);
   }
   /**
    Old single notes file's text, absent when it stands not there.

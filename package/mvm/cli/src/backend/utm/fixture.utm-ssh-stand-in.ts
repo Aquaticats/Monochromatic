@@ -579,7 +579,7 @@ async function main(): Promise<number> {
   /**
    Pause marker when the world names one, empty text otherwise.
    */
-  const pauseContains = (world.pauseContains === undefined) ? '' : world.pauseContains;
+  const pauseContains = world.pauseContains ?? '';
   /**
    Remote words after the alias joined for the pause check.
    */

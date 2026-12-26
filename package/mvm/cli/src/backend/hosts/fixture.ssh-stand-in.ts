@@ -440,23 +440,17 @@ function quotedAfterAll({
   /**
    Position in the script the next look starts at.
    */
-  const cursor = { from: 0, };
-  while (true) {
-    /**
-     Position of the next marker.
-     */
-    const at = script.indexOf(
-      marker,
-      cursor.from,
-    );
-    if (at === (-1))
-      return literals;
+  const cursor = {
+    at: script.indexOf(marker,),
+    from: 0,
+  };
+  while (cursor.at !== (-1)) {
     /**
      Position of the opening quote after the marker.
      */
     const open = script.indexOf(
       "'",
-      at + marker.length,
+      cursor.at + marker.length,
     );
     if (open === (-1))
       return literals;
@@ -469,7 +463,12 @@ function quotedAfterAll({
     },);
     literals.push(read.text,);
     cursor.from = read.next;
+    cursor.at = script.indexOf(
+      marker,
+      cursor.from,
+    );
   }
+  return literals;
 }
 
 /**
@@ -2181,11 +2180,15 @@ async function main(): Promise<number> {
   /**
    Pause marker when the world names one, empty text otherwise.
    */
-  const pauseContains = (world.pauseContains === undefined) ? '' : world.pauseContains;
+  const pauseContains = world.pauseContains ?? '';
+  /**
+   Remote words of this invocation.
+   */
+  const remoteWords = parsed.remoteWords;
   /**
    Remote words joined for the pause check.
    */
-  const remoteText = parsed.remoteWords.join(' ',);
+  const remoteText = remoteWords.join(' ',);
   if ((pauseContains !== '') && remoteText.includes(pauseContains,)) {
     /**
      Whether this gate was already reached by another call.

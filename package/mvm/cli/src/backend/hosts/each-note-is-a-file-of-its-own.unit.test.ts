@@ -350,15 +350,6 @@ await describe({
         );
         const reached = join(world.state, 'gate-reached',);
         const release = join(world.state, 'gate-release',);
-        await writeFile(
-          join(world.state, 'mac-host.json',),
-          JSON.stringify({
-            mode: 'ok',
-            pauseContains: 'base64 -d >',
-            pauseReached: reached,
-            pauseRelease: release,
-          },),
-        );
         await withEnv(envOf({
           alias: 'mac-host',
           root: world.root,
@@ -368,6 +359,15 @@ await describe({
             alias: 'mac-host',
             os: 'macos',
           },);
+          await writeFile(
+            join(world.state, 'mac-host.json',),
+            JSON.stringify({
+              mode: 'ok',
+              pauseContains: 'base64 -d >',
+              pauseReached: reached,
+              pauseRelease: release,
+            },),
+          );
           const createPromise = writeHostNoteBeforeMachine({
             alias: 'mac-host',
             backend: 'utm',

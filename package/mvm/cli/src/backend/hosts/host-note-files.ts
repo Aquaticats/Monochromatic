@@ -47,7 +47,9 @@ export function hostNotesFolderPath(os: HostOs,): string {
 /**
  Path of one attempt's note file inside the host's notes folder.
 
- @param args - host operating system and attempt identifier
+ @param attempt - identifier of the create attempt
+
+ @param os - host operating system
 
  @returns the note file path
 
@@ -161,19 +163,23 @@ type HostNoteSourcesState = {
 /**
  Decodes one line of the host read answer into the sources state.
 
- @param state - sources read before this line
+ @param alias - SSH alias named in an error
 
  @param rawLine - one line of host output
 
- @param alias - SSH alias named in an error
+ @param state - sources read before this line
 
  @returns sources after this line
  */
-function parseHostNoteSourceLine(
-  state: HostNoteSourcesState,
-  rawLine: string,
-  alias: string,
-): HostNoteSourcesState {
+function parseHostNoteSourceLine({
+  alias,
+  rawLine,
+  state,
+}: {
+  readonly alias: string;
+  readonly rawLine: string;
+  readonly state: HostNoteSourcesState;
+},): HostNoteSourcesState {
   /**
    Line without a trailing carriage return.
    */
@@ -183,11 +189,17 @@ function parseHostNoteSourceLine(
   ) : rawLine;
   if (line === '')
     return state;
+  /**
+   Parts of the line: its kind, then its fields.
+   */
   const [
     kind,
     ...fields
   ] = line.split('\t',);
   if (kind === 'F') {
+    /**
+     Fields of a file line: its name, then its base64 text.
+     */
     const [
       name,
       ...encoded
@@ -285,22 +297,25 @@ export async function readHostNoteFiles({
   /**
    Sources read from every answer line.
    */
-  const sources = answer.stdout
-    .split('\n',)
-    .reduce<HostNoteSourcesState>(
-      function parseLine(state, rawLine,) {
-        return parseHostNoteSourceLine(
-          state,
-          rawLine,
-          alias,
-        );
-      },
-      {
-        files: [],
-        hasLegacy: false,
-        legacy: '',
-      },
-    );
+  const lines = answer.stdout.split('\n',);
+  const initialState: HostNoteSourcesState = {
+    files: [],
+    hasLegacy: false,
+    legacy: '',
+  };
+  const sources = lines.reduce<HostNoteSourcesState>(
+    function parseLine(
+      state,
+      rawLine,
+    ) {
+      return parseHostNoteSourceLine({
+        alias,
+        rawLine,
+        state,
+      },);
+    },
+    initialState,
+  );
   return {
     files: sources.files,
     ...(sources.hasLegacy ? { legacy: sources.legacy, } : {}),

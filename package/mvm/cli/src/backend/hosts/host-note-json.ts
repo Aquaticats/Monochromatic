@@ -96,6 +96,11 @@ export type HostNote = HostNoteMaking | HostNoteReady;
  @param value - parsed value
 
  @returns whether it is a note
+
+ @example
+ ```ts
+ isHostNote({}); // false
+ ```
  */
 export function isHostNote(value: unknown,): value is HostNote {
   if (((typeof value) !== 'object') || (value === null))
@@ -186,6 +191,11 @@ export function parseHostNotes(text: string,): readonly HostNote[] {
  @param note - note to write
 
  @returns file text
+
+ @example
+ ```ts
+ noteText(note); // one line of JSON ending in a newline
+ ```
  */
 export function noteText(note: HostNote,): string {
   return `${JSON.stringify(note)}\n`;
