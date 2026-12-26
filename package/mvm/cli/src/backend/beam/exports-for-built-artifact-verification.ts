@@ -25,6 +25,7 @@ export {
   SETTLED_GONE_READS,
   TTL_ENV,
   validateBeamName,
+  validateBeamTemplateName,
   type BeamTier,
 } from './config.ts';
 /**
@@ -155,9 +156,28 @@ export {
 export {
   DEFAULT_RUN_COMMIT_PREFIX,
   ephemeralRunCommitMachineNameOf,
-  normaliseRunCommitPrefix,
+  legacyWorktreeMachineNameOf,
+  MACHINE_NAME_MAX_CHARS,
+  TEMPLATE_NAME_MAX_CHARS,
   worktreeMachineNameOf,
+  worktreeWordsOfTemplateName,
 } from '../run-commit/run-commit-machine-name.ts';
+export {
+  machineNameFor,
+  namedTemplateNameFor,
+  normaliseRunCommitPrefix,
+  templateNameFor,
+  worktreeDigestOf,
+} from '../run-commit/run-commit-name-words.ts';
+export { runCommitWordsOf, } from '../run-commit/run-commit-name-thinning.ts';
+export { BEAM_FULL_NAME_MAX_CHARS, } from '../machine-name-rules.ts';
+export {
+  BEAM_PLACE_NAME_LIMITS,
+  GCLOUD_FULL_NAME_MAX_CHARS,
+  GCLOUD_PLACE_NAME_LIMITS,
+  nameLimitsOfProvider,
+  type PlaceNameLimits,
+} from '../run-commit/place-name-limits.ts';
 export {
   bringBackRunCommitResults,
   resultTargetsOf,

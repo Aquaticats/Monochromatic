@@ -275,7 +275,8 @@ internal class PreparedSweep(
  * @param settleFolder writes levels a leaving card left unwritten
  * @param readLedger reads the stored sweep ledger
  * @param registerViews registers the library views with the peak cache
- * @param measuredInFolder whether the folder's file already holds a whole level for an address
+ * @param measuredInFolder whether the folder's file already holds a whole level for an address, or null to ask the
+ *   process's holder, by row when its columns hold the list
  * @return the prepared pass, or null when the folder left or the ledger is locked
  */
 internal suspend fun prepareSweep(
@@ -303,9 +304,7 @@ internal suspend fun prepareSweep(
     registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
         TruePeakGain.registerViews(appContext, tracks)
     },
-    measuredInFolder: (Context, String) -> Boolean = { appContext, uri ->
-        MusicFolderProcessOwner.of(appContext).known.measuredWhole(uri)
-    },
+    measuredInFolder: ((Context, String) -> Boolean)? = null,
 ): PreparedSweep? {
     // What:     `chosenRoot?.toString()` reads the folder's text, or null without a chosen folder.
     // Why:      the folder's answer, ledger and stored look all key by this text.
@@ -474,10 +473,29 @@ internal suspend fun prepareSweep(
     // const ledger = inFile ? stored.record({ done: signedSongs(listed, rows, measuredWhole), failures: [] }).ledger
     //   : stored;
     // ```
+    /** Whether the row of [rows] at [at] needs no whole measurement, from the folder's columns when they hold it. */
+    val measuredAt: (PackedTracks, Int) -> Boolean
+    /** Whether the address needs no whole measurement. */
+    val measured: (String) -> Boolean
+    /** A test's stand-in for the folder's measurement check, or null for the process's holder. */
+    val custom: ((Context, String) -> Boolean)? = measuredInFolder
+    if (custom == null) {
+        /** What is known of the folder's tracks. */
+        val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
+        measured = { uri -> known.measuredWhole(uri) }
+        measuredAt = { list, at -> known.measuredWhole(list, at) }
+    } else {
+        measured = { uri -> custom(context, uri) }
+        measuredAt = { _, at -> custom(context, listed[at]) }
+    }
     /** The same, without failures for files whose folder's file holds their level by now. */
     val ledger: SweepLedger = if (inFile) {
         stored.record(
-            done = signedSongs(listed, rows) { uri -> measuredInFolder(context, uri) },
+            done = if (rows != null) {
+                signedSongs(uris = listed, list = rows, wanted = measured, wantedAt = { at -> measuredAt(rows, at) })
+            } else {
+                signedSongs(uris = listed, list = rows, wanted = measured)
+            },
             failures = emptyList(),
             noteSwept = false,
         ).ledger
@@ -500,7 +518,8 @@ internal suspend fun prepareSweep(
         list = rows,
         retryFailed = retryFailed,
         unreached = UnreachedTracks::has,
-        measured = { uri -> measuredInFolder(context, uri) },
+        measured = measured,
+        measuredAt = rows?.let { list -> { at -> measuredAt(list, at) } },
     )
     // What:     `AtPlaces(library, ...)` reads the planned songs out of the list by their places.
     // Why:      a first measuring plans every song; a list, a map or a set of them is an object for each.
