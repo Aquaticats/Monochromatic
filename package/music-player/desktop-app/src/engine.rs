@@ -111,9 +111,19 @@ use crate::command::{
 /// ```ts
 /// import { Controller } from "./controller";
 /// ```
-use crate::audio_meter::MeterReporter;
-/// Imports the controller that the worker thread owns.
 use crate::controller::Controller;
+/// What:
+///      `use monochromatic_sound_engine::MeterReporter;` brings the once-a-second reporter
+///      for the output's underrun counters from the sound engine crate
+///      (`package/sound-engine/core-rust`).
+/// Why:
+///      `run` owns one reporter and asks it once per turn of the loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MeterReporter } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::MeterReporter;
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
 ///  The synchronous handle to the peak-cache actor.

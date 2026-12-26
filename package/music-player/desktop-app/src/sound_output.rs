@@ -21,7 +21,7 @@ use std::thread::Thread;
 use sound_output_recovery::RingHome;
 
 /// The underrun counters.
-use crate::audio_meter::MeterSnapshot;
+use monochromatic_sound_engine::MeterSnapshot;
 /// The player's error type.
 use crate::error::PlayerError;
 

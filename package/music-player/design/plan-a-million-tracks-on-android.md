@@ -381,21 +381,11 @@ watch and headset show what they show today.
 The window costs under 1 MB of rows
 where the whole queue of a million costs about 813 MB.
 
-### Question for the owner
+### What the owner decided
 
-> When the queue is very long,
-> may other apps that control this player see only a part of it,
-> up to 1,000 tracks around the one playing,
-> instead of every track?
-> Your notification,
-> lock screen,
-> car,
-> watch and headphones show no list today and would not change.
-
-Recommendation:
-yes.
-A queue of 1,000 or fewer is handed over whole,
-as today.
+Other apps that control the player see up to 1,000 tracks around the one playing when the queue is longer;
+a queue of 1,000 or fewer is handed over whole
+([D169](decisions.md#d169-other-apps-on-android-see-a-part-of-a-long-queue-2026-12-24t200315-0500)).
 
 ## Steps
 
