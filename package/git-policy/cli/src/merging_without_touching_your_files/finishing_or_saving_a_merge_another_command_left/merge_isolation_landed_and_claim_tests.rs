@@ -120,18 +120,26 @@ async fn a_record_whose_work_is_not_in_the_branch_stays() {
     let place = place(&world);
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = git_context();
-    let capture = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
-        &context,
-        world.repo.as_path(),
-        &crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
+    let repo: std::path::PathBuf = world.repo.clone();
+    let capture = tokio::task::spawn_blocking(move || {
+        let context = git_context();
+        let captured =
+            crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
+                &context,
+                repo.as_path(),
+                &[b"f.txt".to_vec()],
+            )
+            .map_err(|error| return format!("{error}"))?;
+        return crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
             &context,
-            world.repo.as_path(),
-            &[b"f.txt".to_vec()],
+            repo.as_path(),
+            &captured,
         )
-        .expect("the capture"),
-    )
-    .expect("kept");
+        .map_err(|error| return format!("{error}"));
+    })
+    .await
+    .expect("the capture job")
+    .expect("the capture");
     let carried = MergeIntent {
         owner: dead_owner("carried-not-in-head"),
         repository_root: world.repo.clone(),

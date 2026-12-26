@@ -271,9 +271,6 @@ impl Reconciling {
                 )))));
             }
         }
-        if !self.plan.explicit && let Some(done) = crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_moved::branch_moved_step_awaiting(&self.git, &self.plan, local.as_str(), wording.line_prefix.as_str(), destination.remote.as_str(), short).await? {
-            return Ok(done);
-        }
         let committed: CommittedMerge = match commit_merge_awaiting(
             &self.git,
             &local,
