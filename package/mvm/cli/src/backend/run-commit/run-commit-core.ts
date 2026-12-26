@@ -109,10 +109,7 @@ export async function runCommitWithPorts({
    Locks held for this worktree's template name and yesterday's, so a sweep sees either name held.
    */
   await using _machineLocks = await acquireRunCommitLocks({
-    names: [
-      plan.templateName,
-      ...((plan.legacyTemplateName === undefined) ? [] : [plan.legacyTemplateName,]),
-    ],
+    names: (plan.legacyTemplateName === undefined) ? [plan.templateName,] : [plan.templateName, plan.legacyTemplateName,],
   },);
   /**
    Job identity the run's record belongs to and arguments every attempt reads:

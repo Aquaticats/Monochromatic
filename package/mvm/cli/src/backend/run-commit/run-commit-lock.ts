@@ -572,12 +572,18 @@ export async function acquireRunCommitLocks({ names }: { readonly names: readonl
     }
   }
   catch (error: unknown) {
-    for (const lock of locks.toReversed()) await lock[Symbol.asyncDispose]();
+    for (const lock of locks.toReversed()) {
+      // oxlint-disable-next-line no-await-in-loop -- one lock let go at a time
+      await lock[Symbol.asyncDispose]();
+    }
     throw error;
   }
   return {
     async [Symbol.asyncDispose](): Promise<void> {
-      for (const lock of locks.toReversed()) await lock[Symbol.asyncDispose]();
+      for (const lock of locks.toReversed()) {
+        // oxlint-disable-next-line no-await-in-loop -- one lock let go at a time
+        await lock[Symbol.asyncDispose]();
+      }
     },
   };
 }
