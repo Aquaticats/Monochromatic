@@ -65,6 +65,7 @@ cleanup() {
 }
 on_error() {
   echo "TRIAL-ERROR status=$?"
+  for out in "$ROOT"/*.out; do echo "===== $out"; tail -80 "$out" 2>/dev/null || true; done
   tail -80 "$ROOT/wrangler.log" 2>/dev/null || true
   tail -80 "$ROOT/proxy.log" 2>/dev/null || true
   tail -120 "$ROOT/http.log" 2>/dev/null || true
