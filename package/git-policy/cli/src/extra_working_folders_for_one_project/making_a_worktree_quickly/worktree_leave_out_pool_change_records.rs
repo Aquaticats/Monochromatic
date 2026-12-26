@@ -11,7 +11,6 @@
 //! const answer = changesFromPoolRecordsUntil(records, work, allowedMs, elapsed, facts);
 //! ```
 
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::AskingClock;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::{
     ChangeKind,
     ChangedPath,
@@ -21,6 +20,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     ASKING_SHARE_DENOMINATOR,
     ASKING_SHARE_NUMERATOR,
+    AskingClock,
     DDR_FREE,
     DDR_INUSE,
     DiffRecord,
@@ -29,6 +29,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     PoolObjectFacts,
     RECORD_BYTES,
     RangeKind,
+    SinceAskingBegan,
 };
 
 /// The number of objects a range names.
@@ -90,7 +91,7 @@ pub fn parse_difference_records(bytes: &[u8]) -> Result<Vec<DiffRecord>, String>
 fn over_budget(
     allowed_ms: Option<u64>,
     current_work: DifferenceWork,
-    elapsed_now: &mut AskingClock<'_>,
+    elapsed_now: &mut dyn AskingClock,
 ) -> Option<PoolDifference> {
     let limit: u64 = allowed_ms?;
     if elapsed_now.millis() >= limit {
@@ -116,7 +117,7 @@ pub fn changes_from_pool_records(
     facts: &mut dyn ObjectsOfTwoSnapshots,
 ) -> PoolDifference {
     let _ = folders_walked;
-    let mut elapsed: AskingClock<'_> = AskingClock::Since(std::time::Instant::now());
+    let mut elapsed: SinceAskingBegan = SinceAskingBegan(std::time::Instant::now());
     return changes_from_pool_records_until(
         records,
         work_before_objects,
@@ -135,7 +136,7 @@ pub(crate) fn changes_from_pool_records_until(
     records: &[DiffRecord],
     work_before_objects: DifferenceWork,
     allowed_ms: Option<u64>,
-    elapsed_ms: &mut AskingClock<'_>,
+    elapsed_ms: &mut dyn AskingClock,
     facts: &mut dyn ObjectsOfTwoSnapshots,
 ) -> PoolDifference {
     let mut work: DifferenceWork = work_before_objects;

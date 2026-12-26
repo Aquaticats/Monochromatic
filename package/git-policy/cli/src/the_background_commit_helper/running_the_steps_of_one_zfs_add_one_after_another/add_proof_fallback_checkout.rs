@@ -35,7 +35,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     TheLiveCloneAnswer,
     prove_the_recorded_clone_is_gone,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_installation::{
     InstallAnswer,
     write_the_lost_lock,

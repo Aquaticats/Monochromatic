@@ -30,7 +30,6 @@ pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly:
 };
 pub use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::SnapshotIdentity;
 pub(crate) use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
-    LEAVE_OUT_LIST_SUFFIX,
     leave_out_list_file_name,
     list_file_owner,
 };
@@ -133,8 +132,7 @@ pub(crate) fn write_kept_list_atomically_with(
         }
     };
     let temporary: PathBuf = parent.join(format!(".cli-git-leave-out-list-{unique}"));
-    let written: std::io::Result<()> =
-        write_the_new_file(temporary.as_path(), bytes.as_slice());
+    let written: std::io::Result<()> = write_the_new_file(temporary.as_path(), bytes.as_slice());
     if let Err(error) = written {
         let _ignored: std::io::Result<()> = std::fs::remove_file(temporary.as_path());
         return Err(format!("the kept list cannot be written ({error})"));

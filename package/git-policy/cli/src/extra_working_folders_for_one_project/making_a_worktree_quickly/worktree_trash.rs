@@ -65,7 +65,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::{
     ZfsLeaveOutRoute,
-    list_from_whole_walk,
     note_the_list_route,
     note_the_walked_list,
     walk_and_list_for_a_zfs_add,
@@ -140,7 +139,6 @@ fn under_a_nested_copy(
     return false;
 }
 
-
 /// What:
 ///  Set aside,
 /// inside a fresh snapshot of the main checkout,
@@ -193,7 +191,6 @@ pub(crate) fn prune_snapshot_for_a_zfs_add(
 ) -> Result<Pruned, String> {
     return prune_snapshot_with(stage, source, destination, Some(route));
 }
-
 
 /// What:
 ///  The same leave-out for one add whose destination is `destination`.
@@ -264,7 +261,7 @@ fn prune_snapshot_with(
             prune,
             &mut tree,
             active_route.pool,
-            &mut active_route.clock,
+            &mut *active_route.clock,
             now_seconds,
         );
         note_the_list_route(&followed);

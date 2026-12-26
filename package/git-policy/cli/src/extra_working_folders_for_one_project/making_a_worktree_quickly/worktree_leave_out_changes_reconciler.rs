@@ -27,7 +27,6 @@ use std::collections::{
     BTreeMap,
     HashSet,
 };
-use std::path::Path;
 
 pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
 
@@ -202,7 +201,6 @@ pub(crate) fn valid_relative(relative: &[u8]) -> bool {
     }
     return true;
 }
-
 
 impl Reconciler<'_> {
     /// Remove every left-out at or below `root`.
