@@ -305,6 +305,11 @@ impl Rule for BrowserslistRule {
         return "browserslist";
     }
 
+    /// Writes the whole resolved target list file.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// What:
     ///  Resolve the query file and plan the output file.
     /// Why:
@@ -331,8 +336,22 @@ impl Rule for BrowserslistRule {
             content: rendered.into_bytes(),
             mode: None,
         };
+        // What:
+        //  `vec![self.output.clone()]` builds a one-element `Vec<String>` holding an OWNED copy of the
+        //  configured output path. `.clone()` allocates a fresh `String` copied from the field (its borrowed
+        //  sibling is `&str`); `vec![...]` is a macro (siblings: array `[T; N]`, slice `&[T]`).
+        // Why:
+        //  `RulePlan.outputs` owns its paths past this call, and `outputs` lists the file even when the
+        //  resolved bytes already match what is on disk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const outputs = [self.output];
+        // ```
+        let outputs = vec![self.output.clone()];
         return Ok(RulePlan {
             changes: vec![change],
+            outputs,
             warnings: Vec::new(),
             errors: Vec::new(),
         });

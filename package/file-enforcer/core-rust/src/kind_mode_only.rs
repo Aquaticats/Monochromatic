@@ -98,6 +98,11 @@ impl Rule for ModeOnlyRule {
         return "mode-only";
     }
 
+    /// Owns only the permission bits of a file a person writes.
+    fn whole_file(&self) -> bool {
+        return false;
+    }
+
     /// What:
     ///  Plan a mode change when the file exists,
     /// nothing otherwise.
@@ -115,7 +120,20 @@ impl Rule for ModeOnlyRule {
         view: &mut View,
     ) -> Result<RulePlan, Diagnostic> {
         let mut plan = RulePlan::default();
+        // What:
+        //  `plan.outputs.push(self.path.clone())` appends an OWNED copy (a new `String`, sibling `&str`)
+        //  of the configured path to the plan's declared outputs.
+        // Why:
+        //  The path is owned by this rule even when the file is absent,
+        //  so `outputs` names it without creating the file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // plan.outputs.push(self.path);
+        // ```
+        plan.outputs.push(self.path.clone());
         if view.mode_of(&self.path)?.is_some() {
+            // A `String` copied from the rule's field because the change needs ownership of the path.
             plan.changes.push(Change::SetMode {
                 path: self.path.clone(),
                 mode: self.mode,

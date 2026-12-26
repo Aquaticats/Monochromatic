@@ -165,6 +165,15 @@ pub fn dispatch(
                 sink,
             );
         }
+        Command::Outputs => {
+            return request(
+                &endpoint,
+                false,
+                "run",
+                run_params("outputs", &config_path, &[]),
+                sink,
+            );
+        }
         Command::Watch => {
             return request(
                 &endpoint,

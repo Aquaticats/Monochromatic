@@ -113,6 +113,10 @@ impl Rule for CopyRule {
         return "copy";
     }
 
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     fn plan(
         &self,
         view: &mut View,
@@ -128,6 +132,7 @@ impl Rule for CopyRule {
                 content,
                 mode: None,
             }],
+            outputs: vec![self.output.to_string()],
             warnings: Vec::new(),
             errors: Vec::new(),
         });
