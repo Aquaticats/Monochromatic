@@ -238,42 +238,22 @@ the others that of 2026-12-25 13:20.
   as `SPEC.md` explains;
   since 2026-12-04 no commit was held behind one,
   so nothing is built for them.
-- **What real use still has to show of the installed release**
-  (tasks 95,
-  97,
-  113,
-  133,
-  135,
-  146,
-  147,
-  155,
-  157,
-  158,
-  159,
-  163,
-  168,
-  179,
-  186,
-  205 and 241).
-  Issues 7290,
+- **What real use still has to show of the installed release**.
+  [What the first night with alpha.146 showed](../../package/git-policy/cli/doc/which-repairs-real-use-of-0.6.1-alpha.146-has-shown-2026-12-26.md)
+  lists the repairs whose case was met,
+  those whose case was not,
+  and for each of these the line that would show it.
+  They are no tasks:
+  who meets such a line closes the issue it belongs to.
+  Open for that:
+  issues 7290,
   7294,
+  7297,
   7298,
   7310,
   7313,
   7315,
-  7316 and 7318 close when their case was met in use;
-  7317,
-  7319,
-  7320 and 7321 are closed with their evidence,
-  7297 is open.
-  Seen until the evening of 2026-12-25:
-  all adds ended well,
-  no push started `git-lfs` without need,
-  and landed sweeps ended at the first try.
-  With alpha.146,
-  21:37 to 21:46:
-  five adds of 31 to 86 s,
-  each at its first try.
+  7316 and 7318.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
