@@ -254,6 +254,23 @@ export const endUtmMachine: HostEndMachine = async function endUtmMachine({
       script: `rm -rf -- ${posixQuote(folder,)}`,
     },);
   }
+  if (uuid !== undefined) {
+    // Remove the two launch agents of this machine, if any stand.
+    /**
+     Script booting out and removing the stop and delete agents of this UUID.
+     */
+    const script = `uid="$(id -u)"
+for kind in stop delete; do
+  label="com.mvm.utm.$kind.${uuid}"
+  plist="$HOME/Library/LaunchAgents/$label.plist"
+  launchctl bootout "gui/$uid/$label" 2>/dev/null || true
+  rm -f -- "$plist"
+done`;
+    await runMacScript({
+      alias,
+      script,
+    },);
+  }
   /**
    Listing after the end, to prove the entry is gone.
    */

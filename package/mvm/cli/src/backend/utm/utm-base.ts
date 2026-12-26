@@ -15,13 +15,19 @@ and the hash of each source is kept beside the built binary.
 import { createHash, } from 'node:crypto';
 
 import {
+  readHostText,
   runOnHost,
   writeHostText,
-  readHostText,
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
-import { posixQuote, runUtmctl, } from './utmctl.ts';
-import { newUtmUuid, utmConfigPlist, } from './utm-bundle.ts';
+import {
+  posixQuote,
+  runUtmctl,
+} from './utmctl.ts';
+import {
+  newUtmUuid,
+  utmConfigPlist,
+} from './utm-bundle.ts';
 import {
   baseKeyDir,
   ensureKeypair,
@@ -35,44 +41,56 @@ import { spawn, } from '../../spawn.ts';
 
 /**
  Source of the Swift program that makes an EFI variable store with
- `VZEFIVariableStore(creatingVariableStoreAt:)`.
+ `VZEFIVariableStore(creatingVariableStoreAt:)`, as the trial ran it.
  */
 export const EFI_STORE_SWIFT_SOURCE = `import Foundation
 import Virtualization
 
 let path = CommandLine.arguments[1]
 let url = URL(fileURLWithPath: path)
-try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-let store = try VZEFIVariableStore(creatingVariableStoreAt: url)
-_ = store
-print("created")
+do {
+    let store = try VZEFIVariableStore(creatingVariableStoreAt: url)
+    print("created \\(type(of: store))")
+} catch {
+    fputs("error: \\(error)\\n", stderr)
+    exit(1)
+}
 `;
 
 /**
- Entitlements the ad-hoc signature of the EFI helper carries.
+ Entitlements the ad-hoc signature of the EFI helper carries, as the trial signed
+ it.
  */
-const EFI_ENTITLEMENTS = `<?xml version="1.0" encoding="UTF-8"?>
+export const EFI_ENTITLEMENTS = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>com.apple.security.virtualization</key>
-  <true/>
+  <key>com.apple.security.virtualization</key><true/>
+  <key>com.apple.security.cs.disable-library-validation</key><true/>
 </dict>
 </plist>
 `;
 
 /**
  Source of the small dlopen helper that calls UTM's own `qemu-img` in its
- frameworks, with `-Wl,-rpath,/Applications/UTM.app/Contents/Frameworks`.
+ frameworks, as the trial compiled it.
  */
 export const QEMU_IMG_HELPER_C_SOURCE = `#include <dlfcn.h>
 #include <stdio.h>
+#include <stdlib.h>
+
 int main(int argc, char **argv) {
-  void *lib = dlopen("@rpath/qemu-img.framework/qemu-img", RTLD_LAZY);
-  if (!lib) { fprintf(stderr, "%s\\n", dlerror()); return 1; }
-  int (*main_fn)(int, char **) = dlsym(lib, "main");
-  if (!main_fn) { fprintf(stderr, "no main\\n"); return 1; }
-  return main_fn(argc, argv);
+    void *h = dlopen("/Applications/UTM.app/Contents/Frameworks/qemu-img.framework/qemu-img", RTLD_NOW | RTLD_LOCAL);
+    if (!h) {
+        fprintf(stderr, "dlopen: %s\\n", dlerror());
+        return 111;
+    }
+    int (*m)(int, char **) = (int (*)(int, char **))dlsym(h, "main");
+    if (!m) {
+        fprintf(stderr, "dlsym main: %s\\n", dlerror());
+        return 112;
+    }
+    return m(argc, argv);
 }
 `;
 
@@ -162,6 +180,10 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
    */
   const folder = `${root}/base`;
   /**
+   Bundle path of the base.
+   */
+  const bundle = `${folder}/mvm-base.utm`;
+  /**
    Whether the external drive stands there.
    */
   const driveThere = (await runMac({
@@ -219,11 +241,7 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
    */
   const uuid = newUtmUuid();
   /**
-   Bundle path of the base.
-   */
-  const bundle = `${folder}/mvm-base.utm`;
-  /**
-   Curl, checksum, helper sources and qemu-img conversion, all bounded.
+   Scripts and seed sources written before the build script runs.
    */
   await writeHostText({
     alias,
@@ -243,10 +261,11 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
     path: `${folder}/qemu-img-helper.c`,
     text: QEMU_IMG_HELPER_C_SOURCE,
   },);
-  /**
-   Cloud-init seed files carrying the base's public key.
-   */
-  const userData = `#cloud-config
+  await writeHostText({
+    alias,
+    os: 'macos',
+    path: `${folder}/seed/user-data`,
+    text: `#cloud-config
 users:
   - name: mvm
     sudo: ALL=(ALL) NOPASSWD:ALL
@@ -255,12 +274,8 @@ users:
     ssh_authorized_keys:
       - ${baseKey.publicKey}
 ssh_pwauth: false
-`;
-  await writeHostText({
-    alias,
-    os: 'macos',
-    path: `${folder}/seed/user-data`,
-    text: userData,
+package_update: false
+`,
   },);
   await writeHostText({
     alias,
@@ -268,18 +283,34 @@ ssh_pwauth: false
     path: `${folder}/seed/meta-data`,
     text: 'instance-id: mvm-base\nlocal-hostname: mvm-base\n',
   },);
+  await writeHostText({
+    alias,
+    os: 'macos',
+    path: `${bundle}/config.plist`,
+    text: utmConfigPlist({
+      cpus: 2,
+      diskPath: 'disk.raw',
+      efiVariableStorePath: 'efi_vars.fd',
+      macAddress: '02:6d:76:6d:00:01',
+      memoryMiB: 2_048,
+      name: 'mvm-base',
+      network: 'shared',
+      seedIsoPath: 'seed.iso',
+      uuid,
+    },),
+  },);
   /**
    Image file name Canonical publishes for Ubuntu 24.04 arm64.
    */
   const imageName = 'noble-server-cloudimg-arm64.img';
   /**
-   Download, checksum, build helpers once with source hashes, convert and make the seed.
+   Download, checksum, build helpers once with source hashes, convert and make the bundle data.
    */
   const imageSha256 = (await runMac({
     alias,
     deadlineMs: 1_800_000,
     script: `set -e
-mkdir -p ${posixQuote(folder,)} ${posixQuote(`${folder}/seed`,)}
+mkdir -p ${posixQuote(`${bundle}/Data`,)}
 cd ${posixQuote(folder,)}
 if [ ! -f ${imageName} ]; then
   curl -fL -o ${imageName} https://cloud-images.ubuntu.com/noble/current/${imageName}
@@ -292,7 +323,7 @@ if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
   exit 1
 fi
 if [ ! -x qimg ] || [ "$(cat qimg.source.sha256 2>/dev/null)" != "${qemuImgSourceSha256}" ]; then
-  clang -o qimg qemu-img-helper.c -Wl,-rpath,/Applications/UTM.app/Contents/Frameworks
+  clang -o qimg qemu-img-helper.c
   printf %s ${qemuImgSourceSha256} > qimg.source.sha256
 fi
 if [ ! -x efi-store ] || [ "$(cat efi-store.source.sha256 2>/dev/null)" != "${efiSourceSha256}" ]; then
@@ -300,14 +331,14 @@ if [ ! -x efi-store ] || [ "$(cat efi-store.source.sha256 2>/dev/null)" != "${ef
   codesign -s - --entitlements efi-entitlements.plist efi-store
   printf %s ${efiSourceSha256} > efi-store.source.sha256
 fi
-if [ ! -f disk.raw ]; then
-  ./qimg convert -f qcow2 -O raw -S 4k ${imageName} disk.raw
+if [ ! -f ${bundle}/Data/disk.raw ]; then
+  ./qimg convert -f qcow2 -O raw -S 4k ${imageName} ${bundle}/Data/disk.raw
 fi
 if [ ! -f ${bundle}/Data/seed.iso ]; then
   hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${bundle}/Data/seed.iso seed
 fi
-if [ ! -f ${bundle}/Data/efi-vars.fd ]; then
-  ./efi-store ${bundle}/Data/efi-vars.fd
+if [ ! -f ${bundle}/Data/efi_vars.fd ]; then
+  ./efi-store ${bundle}/Data/efi_vars.fd
 fi
 printf %s "$actual"`,
   },)).trim()
@@ -315,27 +346,9 @@ printf %s "$actual"`,
     .at(-1)
     ?.trim()
     ?? '';
-  await writeHostText({
-    alias,
-    os: 'macos',
-    path: `${folder}/${bundle.replace(`${folder}/`, '')}/config.plist`,
-    text: utmConfigPlist({
-      cpus: 2,
-      diskPath: 'disk.raw',
-      efiVariableStorePath: 'efi-vars.fd',
-      macAddress: '02:6d:76:6d:00:01',
-      memoryMiB: 2_048,
-      name: 'mvm-base',
-      network: 'shared',
-      seedIsoPath: 'seed.iso',
-      uuid,
-    },),
-  },);
   await runMac({
     alias,
     script: `set -e
-cd ${posixQuote(folder,)}
-if [ ! -f ${bundle}/Data/disk.raw ]; then mv disk.raw ${bundle}/Data/disk.raw; fi
 open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
   },);
   /**
@@ -393,7 +406,7 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
     }
   }
   if (address === '') {
-    throw new Error(`the base at ${address === '' ? 'UTM' : address} on host ${alias} never answered with an address; UTM's list still names ${uuid}`,);
+    throw new Error(`the base on host ${alias} never answered with an address; UTM's list still names ${uuid}`,);
   }
   await waitForGuestSsh({
     address,
@@ -434,6 +447,35 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
     ],
     command: program,
   },);
+  /**
+   Waits until UTM reports the base stopped, bounded.
+   */
+  let stopped = false;
+  /**
+   When the stop wait started.
+   */
+  const stopStarted = Date.now();
+  while ((!stopped) && ((Date.now() - stopStarted) < 120_000)) {
+    // oxlint-disable-next-line no-await-in-loop -- one status question at a time until stopped
+    const status = await runUtmctl({
+      alias,
+      args: [
+        'status',
+        uuid,
+      ],
+    },);
+    if ((status.status === 0) && (status.stdout.trim() === 'stopped'))
+      stopped = true;
+    else {
+      // oxlint-disable-next-line no-await-in-loop -- wait between questions
+      await new Promise(function pause(resolve,) {
+        setTimeout(
+          resolve,
+          2_000,
+        );
+      },);
+    }
+  }
   /**
    Record written to the Mac.
    */

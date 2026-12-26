@@ -127,9 +127,12 @@ function xmlEscape(text: string,): string {
 /**
  Builds the `config.plist` of an Apple Linux machine with one raw drive, a
  read-only seed drive, shared networking, a PTY serial port and no display.
- The keys follow the bundle the trial of 2026-12-25 on `m1` opened with
- `open -g -a`, which UTM registered as a stopped machine and started without a
- window.
+ The keys are those of the plist the trial of 2026-12-25 on `m1` opened with
+ `open -g -a` (the summary kept at
+ `/home/user/temp/agent/utm-two-permission-probe-m1-2026-12-25/config.plist`
+ and the evidence page): `ImageName` inside each drive, `Nvme`, `IconCustom`,
+ a `Serial` array, and `System.Boot` holding `EfiVariableStoragePath`,
+ `OperatingSystem`, `SecureBoot` and `UEFIBoot`.
 
  @param args - machine identity, paths inside its bundle and size
 
@@ -168,74 +171,68 @@ export function utmConfigPlist({
     ? '<array/>'
     : `<array>
     <dict>
-      <key>MacAddress</key>
-      <string>${xmlEscape(macAddress,)}</string>
-      <key>Mode</key>
-      <string>Shared</string>
+      <key>MacAddress</key><string>${xmlEscape(macAddress,)}</string>
+      <key>Mode</key><string>Shared</string>
     </dict>
   </array>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Backend</key>
-  <string>Apple</string>
-  <key>ConfigurationVersion</key>
-  <integer>4</integer>
-  <key>Display</key>
-  <array/>
+  <key>Backend</key><string>Apple</string>
+  <key>ConfigurationVersion</key><integer>4</integer>
+  <key>Display</key><array/>
   <key>Drive</key>
   <array>
     <dict>
-      <key>Identifier</key>
-      <string>${xmlEscape(newUtmUuid(),)}</string>
-      <key>ImagePath</key>
-      <string>${xmlEscape(diskPath,)}</string>
-      <key>ReadOnly</key>
-      <false/>
+      <key>Identifier</key><string>${xmlEscape(newUtmUuid(),)}</string>
+      <key>ImageName</key><string>${xmlEscape(diskPath,)}</string>
+      <key>Nvme</key><false/>
+      <key>ReadOnly</key><false/>
     </dict>
     <dict>
-      <key>Identifier</key>
-      <string>${xmlEscape(newUtmUuid(),)}</string>
-      <key>ImagePath</key>
-      <string>${xmlEscape(seedIsoPath,)}</string>
-      <key>ReadOnly</key>
-      <true/>
+      <key>Identifier</key><string>${xmlEscape(newUtmUuid(),)}</string>
+      <key>ImageName</key><string>${xmlEscape(seedIsoPath,)}</string>
+      <key>Nvme</key><false/>
+      <key>ReadOnly</key><true/>
     </dict>
   </array>
   <key>Information</key>
   <dict>
-    <key>Name</key>
-    <string>${xmlEscape(name,)}</string>
-    <key>UUID</key>
-    <string>${xmlEscape(uuid,)}</string>
+    <key>IconCustom</key><false/>
+    <key>Name</key><string>${xmlEscape(name,)}</string>
+    <key>UUID</key><string>${xmlEscape(uuid,)}</string>
   </dict>
   <key>Network</key>
   ${networkXml}
   <key>Serial</key>
-  <dict>
-    <key>Mode</key>
-    <string>Ptty</string>
-  </dict>
+  <array>
+    <dict>
+      <key>Mode</key><string>Ptty</string>
+    </dict>
+  </array>
   <key>System</key>
   <dict>
-    <key>Architecture</key>
-    <string>aarch64</string>
-    <key>CPUCount</key>
-    <integer>${String(cpus,)}</integer>
-    <key>EFIVariableStore</key>
-    <string>${xmlEscape(efiVariableStorePath,)}</string>
-    <key>MemorySize</key>
-    <integer>${String(memoryMiB,)}</integer>
-    <key>OS</key>
-    <string>Linux</string>
-    <key>UEFIBoot</key>
-    <true/>
+    <key>Architecture</key><string>aarch64</string>
+    <key>Boot</key>
+    <dict>
+      <key>EfiVariableStoragePath</key><string>${xmlEscape(efiVariableStorePath,)}</string>
+      <key>OperatingSystem</key><string>Linux</string>
+      <key>SecureBoot</key><false/>
+      <key>UEFIBoot</key><true/>
+    </dict>
+    <key>CPUCount</key><integer>${String(cpus,)}</integer>
+    <key>MemorySize</key><integer>${String(memoryMiB,)}</integer>
   </dict>
   <key>Virtualization</key>
   <dict>
-    <key>AudioDevice</key>
-    <false/>
+    <key>Audio</key><false/>
+    <key>AudioInput</key><false/>
+    <key>Balloon</key><true/>
+    <key>ClipboardSharing</key><false/>
+    <key>Entropy</key><true/>
+    <key>Keyboard</key><string>Disabled</string>
+    <key>Pointer</key><string>Disabled</string>
   </dict>
 </dict>
 </plist>

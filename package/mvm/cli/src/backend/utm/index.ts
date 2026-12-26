@@ -147,7 +147,6 @@ async function notedMachine({
 async function makeUtmMachine({
   alias,
   baseBundle,
-  baseSeedIso,
   bundle,
   cpus,
   folder,
@@ -160,7 +159,6 @@ async function makeUtmMachine({
 }: {
   readonly alias: string;
   readonly baseBundle: string;
-  readonly baseSeedIso: string;
   readonly bundle: string;
   readonly cpus: number;
   readonly folder: string;
@@ -190,7 +188,7 @@ ssh_pwauth: false
   const plist = utmConfigPlist({
     cpus,
     diskPath: 'disk.raw',
-    efiVariableStorePath: 'efi-vars.fd',
+    efiVariableStorePath: 'efi_vars.fd',
     macAddress,
     memoryMiB,
     name: utmDisplayName(name,),
@@ -223,7 +221,6 @@ folder=${posixQuote(folder,)}
 mkdir -p "$folder"
 printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > "$folder/maker-process"
 cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
-cp ${posixQuote(baseSeedIso,)} ${posixQuote(`${bundle}/Data/seed.iso`,)}
 printf %s ${posixQuote(encodedPlist,)} | base64 -d > ${posixQuote(`${bundle}/config.plist`,)}
 printf %s ${posixQuote(encodedUserData,)} | base64 -d > "$folder/user-data"
 printf 'instance-id: ${utmDisplayName(name,)}\nlocal-hostname: ${utmDisplayName(name,)}\n' > "$folder/meta-data"
@@ -368,7 +365,6 @@ export const utmBackend: Backend = {
         await makeUtmMachine({
           alias,
           baseBundle: base.bundle,
-          baseSeedIso: `${base.folder}/seed.iso`,
           bundle,
           cpus,
           folder,
