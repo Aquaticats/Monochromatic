@@ -1066,11 +1066,47 @@ fn reset_source(
     );
 }
 
-/// Run one case:
-/// two real adds,
-/// a full walk of the second add's snapshot,
-/// and the comparison.
+/// Run one case and catch its failure so the next cases still run.
 fn run_add_pair_case(
+    fixture: &Fixture,
+    base: &str,
+    case: AddCase,
+) -> Result<(), String> {
+    let label: &str = case.label();
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        run_add_pair_case_inner(fixture, base, case);
+    }));
+    fixture.clear_the_slot(FIRST_SLOT);
+    fixture.clear_the_slot(SECOND_SLOT);
+    reset_source(fixture, base);
+    if matches!(case, AddCase::NoDiffPermission) {
+        let _restored: Output = fixture.zfs(&[
+            "allow",
+            "-l",
+            "-u",
+            "0",
+            "diff",
+            fixture.checkout().as_str(),
+        ]);
+    }
+    return match outcome {
+        Ok(()) => Ok(()),
+        Err(payload) => {
+            let message: String = if let Some(text) = payload.downcast_ref::<String>() {
+                text.clone()
+            } else if let Some(text) = payload.downcast_ref::<&str>() {
+                (*text).to_string()
+            } else {
+                String::from("a case panicked with a value that is not text")
+            };
+            Err(format!("case {label}: {message}"))
+        }
+    };
+}
+
+/// Run one case's two adds and compare the second list with the full walk
+/// before checking which route answered.
+fn run_add_pair_case_inner(
     fixture: &Fixture,
     base: &str,
     case: AddCase,
@@ -1086,18 +1122,7 @@ fn run_add_pair_case(
                 fixture.root.join("lo-case-tracked/.gradle/keep.txt"),
                 b"tracked\n",
             )
-            .expect("the tracked file");
-            fixture.git(&["add", "-f", "--", "lo-case-tracked/.gradle/keep.txt"]);
-            fixture.git(&[
-                "-c",
-                "user.name=Fixture",
-                "-c",
-                "user.email=fixture@example.invalid",
-                "commit",
-                "--quiet",
-                "-m",
-                "track it",
-            ]);
+            .expect("the file that later becomes tracked");
         }
         AddCase::FolderNoLongerTracked => {
             make_in_source(fixture, "lo-case-untracked/.cache");
@@ -1178,6 +1203,19 @@ fn run_add_pair_case(
                 .expect("a filled file");
             }
         }
+        AddCase::FolderBecameTracked => {
+            fixture.git(&["add", "-f", "--", "lo-case-tracked/.gradle/keep.txt"]);
+            fixture.git(&[
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "--quiet",
+                "-m",
+                "track it",
+            ]);
+        }
         AddCase::FolderNoLongerTracked => {
             fixture.git(&[
                 "rm",
@@ -1185,6 +1223,16 @@ fn run_add_pair_case(
                 "--quiet",
                 "--",
                 "lo-case-untracked/.cache/keep.txt",
+            ]);
+            fixture.git(&[
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "--quiet",
+                "-m",
+                "no longer tracked",
             ]);
         }
         AddCase::FolderReplacedByLink => {
@@ -1321,19 +1369,6 @@ fn run_add_pair_case(
             String::from_utf8_lossy(restored.stderr.as_slice())
         );
     }
-    let timing: String = fixture.timing_record_line(SECOND_SLOT);
-    let record: serde_json::Value = serde_json::from_str(timing.as_str()).expect("a timing record");
-    let way: String = record["notes"]["leaveOutWay"]
-        .as_str()
-        .unwrap_or("")
-        .to_string();
-    if let Some(expected) = case.expected_way() {
-        assert_eq!(
-            way.as_str(),
-            expected,
-            "case {label}: the second add took {way} where {expected} was expected: {timing}"
-        );
-    }
     let second_record = fixture
         .binding(SECOND_SLOT)
         .expect("the second add's binding");
@@ -1352,15 +1387,25 @@ fn run_add_pair_case(
         listed, full_left_out,
         "case {label}: the second add's list and the full walk disagree"
     );
+    let timing: String = fixture.timing_record_line(SECOND_SLOT);
+    let record: serde_json::Value = serde_json::from_str(timing.as_str()).expect("a timing record");
+    let way: String = record["notes"]["leaveOutWay"]
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    if let Some(expected) = case.expected_way() {
+        assert_eq!(
+            way.as_str(),
+            expected,
+            "case {label}: the second add took {way} where {expected} was expected: {timing}"
+        );
+    }
     println!(
         "LEAVE_OUT_POOL_ADD case={label} way={way} entries={} folders_walked={}",
         listed.len(),
         list.folders_walked,
     );
     drop(mounted);
-    fixture.clear_the_slot(FIRST_SLOT);
-    fixture.clear_the_slot(SECOND_SLOT);
-    reset_source(fixture, base);
 }
 
 /// On the small fixture a walk takes too little time to share,
@@ -1404,6 +1449,23 @@ fn a_small_tree_takes_the_walk_and_says_a_full_search_is_quicker() {
         "small tree: the second add failed: {}",
         String::from_utf8_lossy(second.stderr.as_slice())
     );
+    let second_record = fixture
+        .binding(SECOND_SLOT)
+        .expect("the second add's binding");
+    let mounted: SnapshotMount = mount_snapshot(second_record.origin_snapshot.as_str());
+    let tracked: HashSet<Vec<u8>> = tracked_dirs_of(&fixture);
+    let full_left_out: Vec<(Vec<u8>, bool)> =
+        full_walk_as_the_add_saw(mounted.mount.as_path(), &tracked, nested_before.as_slice());
+    let list: KeptList = list_of_slot(&fixture, SECOND_SLOT);
+    let listed: Vec<(Vec<u8>, bool)> = list
+        .entries
+        .iter()
+        .map(|entry| return (entry.relative.clone(), entry.checkout))
+        .collect();
+    assert_eq!(
+        listed, full_left_out,
+        "small tree: the second add's list and the full walk disagree"
+    );
     let timing: String = fixture.timing_record_line(SECOND_SLOT);
     let record: serde_json::Value = serde_json::from_str(timing.as_str()).expect("a timing record");
     assert_eq!(
@@ -1422,23 +1484,6 @@ fn a_small_tree_takes_the_walk_and_says_a_full_search_is_quicker() {
     assert!(
         !reason.contains("passed 0 ms"),
         "small tree: the walk reason does not talk of a 0 ms share: {reason}"
-    );
-    let second_record = fixture
-        .binding(SECOND_SLOT)
-        .expect("the second add's binding");
-    let mounted: SnapshotMount = mount_snapshot(second_record.origin_snapshot.as_str());
-    let tracked: HashSet<Vec<u8>> = tracked_dirs_of(&fixture);
-    let full_left_out: Vec<(Vec<u8>, bool)> =
-        full_walk_as_the_add_saw(mounted.mount.as_path(), &tracked, nested_before.as_slice());
-    let list: KeptList = list_of_slot(&fixture, SECOND_SLOT);
-    let listed: Vec<(Vec<u8>, bool)> = list
-        .entries
-        .iter()
-        .map(|entry| return (entry.relative.clone(), entry.checkout))
-        .collect();
-    assert_eq!(
-        listed, full_left_out,
-        "small tree: the second add's list and the full walk disagree"
     );
     println!(
         "LEAVE_OUT_POOL_SMALL way=walk reason={reason:?} entries={}",
@@ -1484,6 +1529,7 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
     std::fs::write(exclude.as_path(), excluded.as_bytes()).expect("the exclude grows");
     remove_big_tree(&fixture);
     make_big_tree(&fixture);
+    let mut failures: Vec<String> = Vec::new();
     for case in [
         AddCase::NothingChanged,
         AddCase::BuildMade,
@@ -1502,7 +1548,20 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
         AddCase::KillBeforeListWrite,
         AddCase::KillDuringListWrite,
     ] {
-        run_add_pair_case(&fixture, base.as_str(), case);
+        if let Err(message) = run_add_pair_case(&fixture, base.as_str(), case) {
+            failures.push(message);
+        }
+    }
+    if !failures.is_empty() {
+        remove_cases_in_source(&fixture);
+        remove_big_tree(&fixture);
+        std::fs::write(exclude.as_path(), previous_exclude.as_bytes())
+            .expect("the exclude is restored");
+        panic!(
+            "{} leave-out pair case(s) failed:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
     }
     remove_cases_in_source(&fixture);
     for pair in 0..5 {

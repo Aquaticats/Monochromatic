@@ -47,6 +47,21 @@ not that asking passed 0 ms.
 
 ## The capture from the snapshot and the leave-out list
 
+The tracked-folder set that a list must match is
+`tracked_paths(source)` from the main checkout's own index as read at this add's preflight
+(`SnapshotSource.clean.index_bytes`,
+the index Git proved equal to `HEAD` and the files),
+compared with the `tracked_dirs_digest` the earlier add wrote into its kept list from its own such set.
+It is not the new worktree's index and not an index from the snapshot mount.
+A list may be used only while that digest is unchanged.
+When a folder becomes tracked between the adds,
+the new file is in the checkout's index,
+the digest differs,
+the old list is skipped,
+and the full walk runs without leaving the now-tracked folder out.
+When a folder is no longer tracked,
+the digest also differs and the full walk leaves the folder out.
+
 The capture is read from the add's own origin snapshot,
 mounted read-only by the root half at the nonce's private path.
 The leave-out list route compares the earlier add's origin snapshot,
