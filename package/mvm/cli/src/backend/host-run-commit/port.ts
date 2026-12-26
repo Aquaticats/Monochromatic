@@ -15,7 +15,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
-import type { CreatedMachine, } from '../types.ts';
+import type {
+  BackendKind,
+  CreatedMachine,
+} from '../types.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
 
 /**
@@ -124,7 +127,7 @@ export function createHostRunCommitPort({
   validateName,
 }: {
   readonly fullNameOf: (name: string,) => string;
-  readonly kind: string;
+  readonly kind: BackendKind;
   readonly label: string;
   readonly operations: HostRunCommitOperations;
   readonly validateName: (name: string,) => void;
