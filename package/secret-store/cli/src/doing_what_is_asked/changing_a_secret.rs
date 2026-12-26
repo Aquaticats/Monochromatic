@@ -62,18 +62,6 @@ use std::io::{
 use std::path::Path;
 
 /// What:
-/// Another program.
-/// Why:
-/// It is `sudo`,
-/// which starts this command again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawnSync } from 'node:child_process';
-/// ```
-use std::process::Command;
-
-/// What:
 /// A wrapper that overwrites its contents when they are no longer needed.
 /// Why:
 /// Real values pass through here.
@@ -104,16 +92,16 @@ use crate::telling_the_person::lines_for_a_person::say;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { startWithInput, throughSudo } from './becoming_the_administrator.ts';
+/// import { ThroughSudo } from './becoming_the_administrator.ts';
 /// import { readAHiddenValue } from './reading_a_hidden_value.ts';
 /// ```
 use crate::doing_what_is_asked::{
-    becoming_the_administrator::{
-        start_with_input,
-        through_sudo,
-    },
+    becoming_the_administrator::ThroughSudo,
     checking_the_store::is_read_with_a_password,
-    looking_at_the_store::rule_for,
+    looking_at_the_store::{
+        look,
+        rule_for,
+    },
     reading_a_hidden_value::read_a_hidden_value,
 };
 
@@ -280,9 +268,35 @@ pub fn ask_and_hand_over(
     arguments: &[OsString],
 ) -> Result<i32, String> {
     let name: SecretName = read_name(typed)?;
-    let mut administrator: Command = through_sudo(Path::new(COMMAND), arguments)?;
+    let administrator: ThroughSudo = ThroughSudo::prepare(Path::new(COMMAND), arguments)?;
+    let is_there: bool = look()?.found.names.contains(&name);
     let value: Zeroizing<Vec<u8>> = new_value(&name)?;
-    return start_with_input(&mut administrator, &value);
+    let allows: String = if is_there {
+        format!("{name} gets the value you just entered, in place of its old one")
+    } else {
+        format!("a new secret {name} gets the value you just entered")
+    };
+    return administrator.wait_with_input(&allows, &value);
+}
+
+/// What:
+/// Makes sure that there is a secret with this name,
+/// before the administrator is needed.
+/// Why:
+/// Nobody should confirm something that then fails because of a typing mistake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mustBeThere(typed: string): void
+/// ```
+pub fn must_be_there(typed: &str) -> Result<(), String> {
+    let name: SecretName = read_name(typed)?;
+    if look()?.found.names.contains(&name) {
+        return Ok(());
+    }
+    return Err(format!(
+        "there is no secret {name}; to see their names, type: secret list"
+    ));
 }
 
 /// What:

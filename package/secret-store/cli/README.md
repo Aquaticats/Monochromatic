@@ -31,6 +31,9 @@ gh pr list               # works as usual in a new terminal
 - `secret set NAME` asks for the value first.
   `sudo` comes after it,
   and with that you confirm the change.
+- Before `sudo` asks,
+  `secret` always says what you are about to allow.
+  A question without such a line does not come from `secret`.
 - For a value with several lines,
   type `secret set NAME < file`.
 
@@ -45,6 +48,8 @@ It shows fish,
 bash and zsh,
 if they are on your computer,
 and you tick the ones that should have stand-ins in every new terminal.
+All of them are ticked at first,
+and one that you turned down stays without a tick.
 You then type programs as usual.
 The installation shows the same list.
 A tick adds one line at the end of the file that the shell reads,
