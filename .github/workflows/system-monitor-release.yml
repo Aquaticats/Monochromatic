@@ -19,14 +19,18 @@ name: system-monitor-release
 # - Build: one native build per architecture, as a two-entry matrix on named runners (x64 on ubuntu-24.04, arm64 on
 #   ubuntu-24.04-arm, both Ubuntu 24.04 and so glibc 2.39). The app builds with cargo directly and needs no container
 #   or runtime folder; its Ubuntu development packages come from the repository's rust-ubuntu-packages.ts entry.
+# - Tests: the x64 leg runs the tests of every crate whose code is in the program, its window test included, before it
+#   builds the program. The release starts no other run for them and waits for none (owner, 2026-12-26: "the publish
+#   workflow should include the tests directly"). A red test ends the leg, and the jobs that attest and publish need it.
 # - Gates before upload (each leg): the build wrote no tracked file; the program prints its own version; it needs only
 #   the shared libraries and glibc version INSTALL.txt names; --licenses equals the notices the build embedded; and the
 #   archive unpacks to the verified program, notices and a valid launcher entry. The runner has no display and no GPU,
-#   so no window is opened.
+#   so the window test draws in the nested compositor with Mesa's software driver.
 # - Licenses: the notices task writes the notices the executable embeds; --licenses must match them byte for byte. The
 #   x64 leg uploads that notices file as an asset, and the checksums job fails unless the arm64 leg printed the same
 #   bytes.
-# - Caches: none. The Rust target directory is built fresh in every run.
+# - Caches: the nested compositor the window test starts, which is in no released file. The Rust target directory is
+#   built fresh in every run.
 
 on:
   workflow_dispatch:
@@ -86,44 +90,8 @@ jobs:
         REPO_URL: ${{ github.server_url }}/${{ github.repository }}
       run: node package/monorepo-task/core-exec/src/detect-release-from-cargo-version.ts
 
-  # The push checks have passed the released commit's suites, or this job has them run. Nothing is attested, tagged or
-  # released before it succeeded: the builds run beside it, their files are workflow artifacts meanwhile, and the jobs
-  # that attest and publish need it. A dry run does the same, so it shows what a real release would do.
-  proof:
-    needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
-    runs-on: ubuntu-latest
-    # The wait (WAIT_MINUTES) and room for the rest, under the six hours GitHub gives a job.
-    timeout-minutes: 330
-    permissions:
-      # Create and remove the short-lived branch a missing run is started on, which is all this job writes of the
-      # repository. Run 51757797934 showed the job's own token may do it at a commit with other workflow files too.
-      contents: write
-      # Start that run, end it when the release is cancelled, and read the runs' record steps.
-      actions: write
-    env:
-      RELEASED_PRODUCT: system-monitor
-      RELEASE_COMMIT: ${{ github.sha }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        persist-credentials: false
-
-    - name: Make sure the push checks passed this commit
-      env:
-        # A run this job starts takes the time of its slowest check, and waits for a free runner.
-        WAIT_MINUTES: '300'
-      run: node package/monorepo-task/core-exec/src/product-release-proof.ts
-
-    - name: Remove the branch this job made
-      if: ${{ always() }}
-      env:
-        JOB_STATUS: ${{ job.status }}
-      run: node package/monorepo-task/core-exec/src/product-release-proof-cleanup.ts
-
-  # One native build per architecture: cargo builds the program, then the gates check it, then the archive and the
+  # One native build per architecture: the x64 leg tests the crates, cargo builds the program, then the gates check it,
+  # then the archive and the
   # notices file are written, verified a second time from the archive and uploaded.
   build:
     name: build (${{ matrix.arch }})
@@ -164,6 +132,9 @@ jobs:
       # less, and the step that checks it prints the version it found.
       GLIBC_FLOOR: '2.39'
       PROGRAM: package/system-monitor/app/target/release/monochromatic-system-monitor
+      # Every crate of this repository whose code is in the program: the app and what its [dependencies] reach through
+      # `path =` entries (system-monitor-release-tests-its-crates.unit.test.ts holds the list to that).
+      TESTED_CRATES: package/system-monitor/app package/system-monitor/core-rust package/mounted-volumes/core-rust package/zfs/request-to-openzfs-kernel-device
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -178,17 +149,26 @@ jobs:
     - name: Check the runner architecture
       run: node package/monorepo-task/core-exec/src/check-runner-architecture.ts
 
+    # The step the push checks prepare a runner with. Its Ubuntu packages hold those the app's compile needs.
+    - name: Say what the tests need of the runner
+      id: needs
+      if: ${{ matrix.arch == 'x64' }}
+      env:
+        PACKAGES: ${{ env.TESTED_CRATES }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+
     # The Ubuntu packages the app's compile needs come from the repository's rust-ubuntu-packages.ts entry for this
     # package, so the list a person edits and the job cannot disagree.
     - name: Resolve the Ubuntu packages the app needs
       id: libraries
+      if: ${{ matrix.arch != 'x64' }}
       env:
         PACKAGES: package/system-monitor/app
       run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-libraries.ts
 
-    - name: Install the Ubuntu packages the app needs
+    - name: Install the Ubuntu packages the app and its tests need
       env:
-        LIBRARIES: ${{ steps.libraries.outputs.libraries }}
+        LIBRARIES: ${{ steps.needs.outputs.libraries || steps.libraries.outputs.libraries }}
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
     # The executable is started on the runner by the gates: libfontconfig.so.1 is its one non-libc library.
@@ -202,10 +182,37 @@ jobs:
       uses: ./.github/actions/rust-toolchain-setup
 
     # cargo-about reads the license of every crate; the notices task starts it by name.
-    - name: Install cargo-about at the version chromapm.lock.json names
+    - name: Install cargo-about and what the tests run, at the versions chromapm.lock.json names
       uses: ./.github/actions/repo-tools-setup
       with:
-        tools: cargo-about
+        tools: cargo-about ${{ steps.needs.outputs.tools }}
+
+    # The entry the push checks save on main (its key and why it is safe: push-checks.yml, the step of the same name). A
+    # miss, or a cache that cannot be reached, leaves the build of the compositor to the test step.
+    - name: Restore the nested compositor build
+      if: ${{ matrix.arch == 'x64' }}
+      continue-on-error: true
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
+        key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
+
+    # Before the build, so that a red test costs no build, and the program is compiled last.
+    - name: Test the crates the program is built from
+      id: tests
+      if: ${{ matrix.arch == 'x64' }}
+      env:
+        PACKAGES: ${{ env.TESTED_CRATES }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
+
+    - name: Keep what a red window test left
+      if: ${{ failure() && steps.tests.outcome == 'failure' }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: window-test-evidence
+        path: target/window-test-evidence/
+        if-no-files-found: ignore
+        retention-days: 7
 
     # The notices are written first, and the build embeds them; the gates below check --licenses prints the same bytes.
     - name: Write the license notices the program embeds
@@ -287,10 +294,10 @@ jobs:
         retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
 
   # SHA256SUMS covers every asset. It is computed only after the build succeeded, so a failed build cannot leave a
-  # checksum file. This job attests the assets and the file, and needs the proof job: an attestation is public and cannot
-  # be taken back.
+  # checksum file. This job attests the assets and the file, and needs the build job, whose x64 leg ran the tests: an
+  # attestation is public and cannot be taken back.
   checksums:
-    needs: [detect, proof, build]
+    needs: [detect, build]
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -333,7 +340,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/write-release-checksums.ts "system-monitor-${VERSION}-linux-arm64.tar.gz" "system-monitor-${VERSION}-linux-x64.tar.gz" "system-monitor-${VERSION}-third-party-licenses.txt"
 
     # Every released file is attested here and nowhere else: an attestation is public and cannot be taken back, so none is
-    # made before the proof job succeeded and every file the plan promised is there.
+    # made before the tests passed and every file the plan promised is there.
     - name: Attest the provenance of every released file
       if: ${{ needs.detect.outputs.dry_run == 'false' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
@@ -354,7 +361,7 @@ jobs:
   # creation time; you cannot add files later. So we wait for the build and the checksums, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, proof, build, checksums]
+    needs: [detect, build, checksums]
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     # The room above the release's short work is for a slow upload: a run cut off between the tag and the assets of an

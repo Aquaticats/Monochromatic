@@ -73,12 +73,17 @@ whose reasons hold here too:
   with the program,
   its menu entry,
   its licenses and install notes.
-- Published only from a commit whose tests the push checks passed
-  ([why](a-product-release-takes-a-commit-the-push-checks-passed.md)).
+- Published only after its own tests passed,
+  in the job that builds the Intel/AMD archive,
+  before the build
+  ([why](#the-tests-run-inside-the-release)).
 - No crates.io:
   the crates it is built from are not there.
 
 It differs from the IDE's in these points:
+
+- The tests run inside the release,
+  and no job waits for the push checks.
 
 - The build is `cargo build --release --locked` on the runner and not in a container,
   because the program has no grammars or runtime folder to prepare.
@@ -88,6 +93,33 @@ It differs from the IDE's in these points:
 - `0.1.0` was on `main` before the workflow was,
   so no push releases it.
   A push that raises the version in `package/system-monitor/app/Cargo.toml` releases that version for real.
+
+## The tests run inside the release
+
+The owner wrote on 2026-12-26 at about 04:06 (-05:00):
+
+> On publish - the publish workflow should include the tests directly
+> and we shouldn't waste time and compute to run tests separately.
+
+Until then a job named `proof` waited for the push checks to pass the released commit,
+or started them on a branch of its own,
+as [the IDE and the music player do](a-product-release-takes-a-commit-the-push-checks-passed.md).
+In trial run 51924114304 it waited 13 minutes and no test ran,
+while the whole Intel/AMD build took under 8.
+
+**Written by Claude**,
+how it is built now:
+
+- The Intel/AMD leg of the `build` job runs the tests of every crate whose code is in the program,
+  the window test included,
+  with the step program of the push checks.
+- They run before the build,
+  so a failed test costs no build.
+- They share the machine,
+  the checkout and the toolchain of the build,
+  so nothing is set up twice.
+- The ARM leg runs no tests,
+  as before.
 
 ## What was checked before the release
 

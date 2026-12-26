@@ -58,9 +58,11 @@ and merge both files to `main`.
 so rehearse and check the files on the branch first,
 with `--ref <branch>` in place of `--ref main`.
 
-Nothing is published before the push checks passed the tests of that commit.
-The job `proof` waits for them,
-or starts them itself.
+The release runs the program's tests itself,
+in the job `build (x64)`,
+before it builds anything.
+A failed test ends the release,
+and nothing is published.
 
 ## After a release
 
