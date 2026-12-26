@@ -542,14 +542,8 @@ export function mergeAddSuiteLogs({
           seconds,
         );
     }
-    if (part.cutOff === true) {
-      for (const name of part.assignedNames) {
-        if (!seenInPart.has(name,))
-          neverRan.add(name,);
-      }
-    }
     for (const name of part.assignedNames) {
-      if ((!seenInPart.has(name,)) && (part.cutOff !== true)) {
+      if (!seenInPart.has(name,)) {
         lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (guest ${part.label} returned no row for it)`,);
         failed.add(name,);
       }
