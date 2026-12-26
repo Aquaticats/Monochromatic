@@ -27,11 +27,13 @@ const bound = ciRunnerBound(host,);
 /**
  Where the runner collects environment variables for later steps.
  */
-const environmentFile = process.env.GITHUB_ENV;
+const environmentFile = process.env
+  .GITHUB_ENV;
 /**
  Where the runner collects outputs for later steps of this job.
  */
-const outputFile = process.env.GITHUB_OUTPUT;
+const outputFile = process.env
+  .GITHUB_OUTPUT;
 if ((environmentFile === undefined) || (outputFile === undefined)) {
   process.stderr
     .write('::error::The bound of this runner needs GITHUB_ENV and GITHUB_OUTPUT. Run this step inside a GitHub Actions job.\n',);

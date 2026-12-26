@@ -1,5 +1,4 @@
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
-/* oxlint-disable no-restricted-syntax/no-sync -- A small test of a step program creates its fixture files and starts the program synchronously. */
 // Checks that the step program of the release jobs writes this machine's container bound to GITHUB_ENV and GITHUB_OUTPUT.
 // What: the two files the step appends to carry the CPU count and memory of ciRunnerBound for this host, and a step
 // without those runner files fails naming them.
@@ -45,5 +44,4 @@ void test('fails naming GITHUB_ENV and GITHUB_OUTPUT when the step runs outside 
   assert.equal(run.status, 1);
   assert.ok(run.stderr.includes('GITHUB_ENV and GITHUB_OUTPUT'));
 });
-/* oxlint-enable no-restricted-syntax/no-sync */
 /* oxlint-enable test-import/require-eventual-artifact */
