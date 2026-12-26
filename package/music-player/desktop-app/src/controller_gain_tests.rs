@@ -511,7 +511,7 @@ fn pump_audio_applies_the_gain_through_late_gain_change_and_clamps() {
     let mut source = crate::decode::open(&path).expect("the test wav should open");
     let reference = source.next_chunk().expect("the test wav should decode");
     for (index, sample) in played.iter().enumerate() {
-        let expected = crate::playback::process_sample(reference[index], 0.5);
+        let expected = monochromatic_sound_engine::process_sample(reference[index], 0.5);
         assert!(
             (sample - expected).abs() < 1e-5,
             "sample {index} was {sample}, expected {expected}"

@@ -10,6 +10,7 @@ use std::time::{
     Instant,
 };
 
+#[cfg(unix)]
 use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
 
 use super::super::MusicFolderLibrary;
@@ -36,6 +37,7 @@ const SONGS_ON_FILE: usize = 1_000_000;
 const COUNTED_SIZES: [usize; 3] = [16_384, 32_768, 131_072];
 /// The smaller size timed by the time-growth assertion;
 /// the larger is four times it.
+#[cfg(unix)]
 const TIMED_SMALLEST: usize = 32_768;
 /// Levels one record stands for in the measured write.
 const GAIN: f32 = 0.5;
@@ -171,11 +173,9 @@ impl PreparedWrite {
 
 /// One facts write of waiting levels appends only them,
 /// reads a few tail bytes,
-/// never rewrites,
-/// and takes time linear in
-/// the levels.
+/// and never rewrites.
 #[test]
-fn a_facts_write_of_waiting_levels_is_linear_in_them_and_never_rewrites_the_million_song_file() {
+fn a_facts_write_of_waiting_levels_appends_large_pieces_and_never_rewrites_the_million_song_file() {
     for waiting in COUNTED_SIZES {
         let mut prepared = PreparedWrite::new(waiting);
         prepared.cache.reset_counts();
@@ -213,6 +213,14 @@ fn a_facts_write_of_waiting_levels_is_linear_in_them_and_never_rewrites_the_mill
         );
         assert!(counts.write_bytes > (waiting as u64) * 100);
     }
+}
+
+/// How the processor time of one write grows with the levels that wait.
+/// Only on Unix:
+/// the crate that measures the growth is empty on other systems.
+#[cfg(unix)]
+#[test]
+fn the_time_of_a_facts_write_grows_no_faster_than_its_waiting_levels() {
     assert_time_grows_linearly(
         "one facts write of waiting levels onto a million-song in-memory file",
         TIMED_SMALLEST,

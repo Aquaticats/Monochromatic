@@ -26,6 +26,7 @@ import {
 import type { Readable, } from 'node:stream';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { scriptOfTheMvmCommand, } from './backend/background-process.ts';
 import { LOWEST_PRIORITY_OF_A_BAKE_UNIT, } from './priority-of-an-image-bake.ts';
 import {
   SYSTEMD_RUN,
@@ -110,8 +111,8 @@ type RefusalReasons = {
  */
 const REFUSAL_REASONS: Readonly<Record<ImageBakeUnitRefusal, RefusalReasons>> = {
   'no-script-path': {
-    full: 'this mvm command has no script path to run in a unit',
-    short: 'this mvm command has no script path to run in a unit',
+    full: 'no mvm command script path is available here to run in a unit',
+    short: 'no mvm command script path is available here to run in a unit',
   },
   'no-systemd-run': {
     full: 'systemd-run is not on PATH, so no unit can outlive this command',
@@ -179,7 +180,7 @@ export function imageBakeUnitRefusalReason({
 
  @example
  ```ts
- imageBakeUnitCouldNotStartLine({ refusal: 'no-script-path', subject: 'the bake' }); // 'the bake could not start: this mvm command has no script path to run in a unit'
+ imageBakeUnitCouldNotStartLine({ refusal: 'no-script-path', subject: 'the bake' }); // 'the bake could not start: no mvm command script path is available here to run in a unit'
  ```
  */
 export function imageBakeUnitCouldNotStartLine({
@@ -366,9 +367,9 @@ export async function startImageBakeInItsOwnUnit({
   readonly unitName: string;
 },): Promise<ImageBakeUnitStartOutcome> {
   /**
-   Script that runs this mvm command, which the unit starts.
+   Script that runs the mvm command, which the unit starts.
    */
-  const entry = process.argv[1] ?? '';
+  const entry = await scriptOfTheMvmCommand();
   if (entry === '')
     return {
       refusal: 'no-script-path',
