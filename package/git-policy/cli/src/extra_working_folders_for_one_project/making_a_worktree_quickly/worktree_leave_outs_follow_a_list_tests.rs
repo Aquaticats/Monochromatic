@@ -27,9 +27,9 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     tracked_dirs_digest,
     write_kept_list_atomically,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::DifferenceWork;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
     DiffRecord,
-    DifferenceWork,
     PoolObjectFacts,
     RangeKind,
 };
