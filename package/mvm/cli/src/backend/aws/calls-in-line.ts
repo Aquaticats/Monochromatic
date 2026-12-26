@@ -57,7 +57,7 @@ export function createCallLine(places: CallLinePlaces,): <const Answer,>(work: (
     waiting: [],
   };
   return async function inLine<const Answer,>(work: () => Promise<Answer>,): Promise<Answer> {
-    if ((readPlaces !== NO_READING) && (line.running === 0)) {
+    if ((readPlaces !== NO_READING) && (line.running < 0)) {
       if (line.reading === NO_READING) {
         line.reading = (async function read(): Promise<number> {
           return await readPlaces();
