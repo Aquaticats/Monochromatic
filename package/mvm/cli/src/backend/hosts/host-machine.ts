@@ -13,6 +13,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { repositoryRootFrom, } from '../../repository-root.ts';
 import { DEFAULT_FLOOR_MEMORY_GIB, } from '../size-request.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
@@ -336,6 +337,7 @@ export async function beginHostMachine({
       const note = await writeHostNoteBeforeMachine({
         alias: entry.alias,
         backend,
+        checkout: await repositoryRootFrom(process.cwd(),),
         folder,
         ...(machineId === undefined ? {} : { machineId, }),
         name,

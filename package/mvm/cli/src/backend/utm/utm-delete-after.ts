@@ -26,7 +26,7 @@ const UTMCTL_ON_MAC = '/opt/homebrew/bin/utmctl';
  Seconds between the stop agent's time and the delete agent's time, so stop
  finishes before delete asks UTM to remove a stopped machine.
  */
-const DELETE_AFTER_STOP_SECONDS = 120;
+const DELETE_AFTER_STOP_SECONDS = 15;
 
 /**
  XML escaping of text put in a plist.
