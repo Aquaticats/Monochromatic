@@ -80,8 +80,10 @@ pub const NO_CHECKS_STARTED_SENTENCE: &str = "no Rust checks were started beside
 /// The checks this package starts when nothing names others.
 /// Each is one Pants command of its own:
 /// one command over several of them cancels the others when one fails.
-/// Every one but `lint.types` is a target of `test.unit` in `package/git-policy/cli/BUILD`,
+/// Every one but the three `lint.types` is a target of `test.unit` in `package/git-policy/cli/BUILD`,
 /// which the test below this list holds them to.
+/// The fuzz and bench packages are compiled here because they use public items of the wrapper:
+/// on 2026-12-25 a moved constant broke the fuzz package in a release this gate had passed.
 ///
 /// What:
 ///     `&[&str]` is a borrowed slice of borrowed static task names;
@@ -97,6 +99,8 @@ pub const NO_CHECKS_STARTED_SENTENCE: &str = "no Rust checks were started beside
 ///   '//package/git-policy/cli.e2e:test',
 ///   '//package/git-policy/cli.mutation:test',
 ///   '//package/git-policy/cli:lint.types',
+///   '//package/git-policy/cli.fuzz:lint.types',
+///   '//package/git-policy/cli.bench:lint.types',
 /// ];
 /// ```
 pub const RECORDED_CHECK_TASKS: &[&str] = &[
@@ -105,6 +109,8 @@ pub const RECORDED_CHECK_TASKS: &[&str] = &[
     "//package/git-policy/cli.e2e:test",
     "//package/git-policy/cli.mutation:test",
     "//package/git-policy/cli:lint.types",
+    "//package/git-policy/cli.fuzz:lint.types",
+    "//package/git-policy/cli.bench:lint.types",
 ];
 
 /// What a gate's answers folder and checks log add to the gate's own name.

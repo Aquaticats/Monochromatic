@@ -327,7 +327,9 @@
       "//package/git-policy/cli.container-tests:test",
       "//package/git-policy/cli.e2e:test",
       "//package/git-policy/cli.mutation:test",
-      "//package/git-policy/cli:lint.types"
+      "//package/git-policy/cli:lint.types",
+      "//package/git-policy/cli.fuzz:lint.types",
+      "//package/git-policy/cli.bench:lint.types"
     ],
     "checkAnswersSchemaVersion": 1,
     "answersDirectorySuffix": "-ts-checks",
