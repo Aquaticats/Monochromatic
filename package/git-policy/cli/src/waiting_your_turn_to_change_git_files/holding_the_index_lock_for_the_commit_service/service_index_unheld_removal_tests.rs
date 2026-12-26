@@ -1453,14 +1453,16 @@ fn a_third_gits_lock_is_not_written_over_when_the_moved_lock_cannot_be_put_back(
         "old index"
     );
     let mut moved: Vec<String> = Vec::new();
-    let collected: Vec<String> = std::fs::read_dir(root.join("monochromatic-git-policy-cli/discarded"))
+    for entry in std::fs::read_dir(root.join("monochromatic-git-policy-cli/discarded"))
         .expect("discarded store")
         .flatten()
-        .flat_map(|entry| return std::fs::read_dir(entry.path()).ok().into_iter().flatten())
-        .flatten()
-        .map(|entry| return entry.file_name().to_string_lossy().into_owned())
-        .collect();
-    moved.extend(collected);
+    {
+        if let Ok(files) = std::fs::read_dir(entry.path()) {
+            for file in files.flatten() {
+                moved.push(file.file_name().to_string_lossy().into_owned());
+            }
+        }
+    }
     assert!(
         moved.iter().any(|name| return name.contains("index.lock-inode-")),
         "the moved lock waits in the discarded store: {moved:?}"
