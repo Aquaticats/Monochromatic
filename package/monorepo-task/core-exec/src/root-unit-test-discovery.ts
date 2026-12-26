@@ -76,7 +76,7 @@ import {
   TEST_FILE_LIMIT_MILLISECONDS,
 } from './run-one-test-file-under-a-limit.ts';
 import { unitTestFilesAtATime, } from './root-unit-test-discovery-workers.ts';
-import { MEASURED_TIME_LISTS, reportMeasuredTime, } from './ci-push-checks-measured-time.ts';
+import { MEASURED_TIME_LISTS, } from './ci-push-checks-measured-time.ts';
 
 /**
  The Git file lister, loaded from where it lies. The push checks' Android job runs this program without installing the
@@ -546,19 +546,11 @@ async function runTestFiles({
       const seconds = Math.round((performance.now() - startedAt) / 1_000,);
       // Each file is named as it ends: the package tests check quotes the line of a file that failed.
       if (ending.passed) {
-        reportMeasuredTime({
-          list: MEASURED_TIME_LISTS.packageTestFiles,
-          item: relative(
-            root,
-            file,
-          ).split(sep,)
-            .join('/',),
-          milliseconds: seconds * 1_000,
-          listedMilliseconds: 0,
-          passed: true,
-          print: console.log,
-          printError: console.error,
-        },);
+        console.log(`measured-time ${MEASURED_TIME_LISTS.packageTestFiles} ${relative(
+          root,
+          file,
+        ).split(sep,)
+          .join('/')} ${String(seconds * 1_000)}`,);
       }
       else {
         console.log(`unit test file failed: ${name} after ${String(seconds,)} s${ending.endedAtLimit ? ', ended at its limit' : ''}`,);

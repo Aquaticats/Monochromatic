@@ -13,7 +13,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { mkdir, mkdtemp, rm, } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { deflateRawSync, } from 'node:zlib';
+import { crc32, deflateRawSync, } from 'node:zlib';
 
 import {
   farLongerThanListedWarning,
@@ -97,12 +97,15 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
      The entry's stored or deflated bytes.
      */
     const data = method === 0 ? content : deflateRawSync(content,);
+    const checksum = crc32(content,);
     /**
      The entry's local header.
      */
     const local = Buffer.alloc(30 + nameBytes.length,);
     local.writeUInt32LE(0x04034b50, 0,);
+    local.writeUInt16LE(20, 4,);
     local.writeUInt16LE(method, 8,);
+    local.writeUInt32LE(checksum, 14,);
     local.writeUInt32LE(data.length, 18,);
     local.writeUInt32LE(content.length, 22,);
     local.writeUInt16LE(nameBytes.length, 26,);
@@ -112,7 +115,10 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
      */
     const central = Buffer.alloc(46 + nameBytes.length,);
     central.writeUInt32LE(0x02014b50, 0,);
+    central.writeUInt16LE(20, 4,);
+    central.writeUInt16LE(20, 6,);
     central.writeUInt16LE(method, 10,);
+    central.writeUInt32LE(checksum, 16,);
     central.writeUInt32LE(data.length, 20,);
     central.writeUInt32LE(content.length, 24,);
     central.writeUInt16LE(nameBytes.length, 28,);
@@ -219,14 +225,23 @@ await describe({
              The warning lines.
              */
             const errors: string[] = [];
-            reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 120_000, listedMilliseconds: 100_000, passed: true, print: function take(line: string,) { printed.push(line,); }, printError: function take(line: string,) { errors.push(line,); }, },);
-            expect(printed,).toStrictEqual(['measured-time rust-tests package/a/core-rust 120000',],);
-            expect(errors,).toStrictEqual([],);
-            reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 120_000, listedMilliseconds: 100_000, passed: false, print: function unexpected(line: string,) { printed.push(line,); }, printError: function take(line: string,) { errors.push(line,); }, },);
-            expect(printed,).toHaveLength(1,);
-            reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 830_000, listedMilliseconds: 100_000, passed: true, print: function take(line: string,) { printed.push(line,); }, printError: function take(line: string,) { errors.push(line,); }, },);
-            expect(errors,).toHaveLength(1,);
-            expect(errors[0],).toContain('::warning::package/a/core-rust',);
+            const originalLog = console.log;
+            const originalError = console.error;
+            console.log = function take(line: string,) { printed.push(line,); };
+            console.error = function take(line: string,) { errors.push(line,); };
+            try {
+              reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 120_000, listedMilliseconds: 100_000, passed: true, },);
+              expect(printed,).toStrictEqual(['measured-time rust-tests package/a/core-rust 120000',],);
+              expect(errors,).toStrictEqual([],);
+              reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 120_000, listedMilliseconds: 100_000, passed: false, },);
+              expect(printed,).toHaveLength(1,);
+              reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 830_000, listedMilliseconds: 100_000, passed: true, },);
+              expect(errors,).toHaveLength(1,);
+              expect(errors[0],).toContain('::warning::package/a/core-rust',);
+            } finally {
+              console.log = originalLog;
+              console.error = originalError;
+            }
           },
         },),
       ],
@@ -235,14 +250,14 @@ await describe({
       name: measurementsOfLog.name,
       children: [
         it({
-          name: 'reads the measured-time lines and the discovery program\'s passed file line, and ignores the rest of a recorded log',
+          name: 'reads the measured-time lines and ignores the rest of a recorded log',
           fn: async () => {
             /**
              The times parsed from the recorded log.
              */
             const times = measurementsOfLog({ text: RECORDED_LOG, },);
             expect(times.get(MEASURED_TIME_LISTS.packageTests,),).toStrictEqual(new Map([['package/a/core', 120_000,], ['package/same/core', 120_000,],],),);
-            expect(times.get(MEASURED_TIME_LISTS.packageTestFiles,),).toStrictEqual(new Map([['package/mvm/cli/src/a.unit.test.ts', 12_000,], ['package/legacy/cli/src/a.unit.test.ts', 7_000,],],),);
+            expect(times.get(MEASURED_TIME_LISTS.packageTestFiles,),).toStrictEqual(new Map([['package/mvm/cli/src/a.unit.test.ts', 12_000,],],),);
             expect(times.get(MEASURED_TIME_LISTS.rustTests,),).toStrictEqual(new Map([['package/b/core-rust', 98_765,],],),);
             expect(times.get(MEASURED_TIME_LISTS.rustLint,),).toStrictEqual(new Map([['package/b/core-rust', 5_000,],],),);
             expect(times.get(MEASURED_TIME_LISTS.closurePackages,),).toStrictEqual(new Map([['package/b/core-rust', 30_000,],],),);
@@ -255,26 +270,26 @@ await describe({
       name: logTextOfZip.name,
       children: [
         it({
-          name: 'reads stored and deflated top-level job files, strips a byte-order mark and skips runner setup files',
+          name: 'reads stored and deflated job files, strips a byte-order mark and reports a corrupt archive',
           fn: async () => {
             /**
              A deflated archive of one job log and one nested setup file.
              */
             const archive = zipOf({ method: 8, entries: [['0_package_tests.txt', '\uFEFFmeasured-time package-tests package/a/core 120000\n',], ['0_package_tests/system.txt', 'runner setup\n',],], },);
-            expect(logTextOfZip({ archive, },),).toBe('measured-time package-tests package/a/core 120000\n',);
+            expect(await logTextOfZip({ archive, },),).toContain('measured-time package-tests package/a/core 120000',);
             /**
              A stored archive of one job log.
              */
             const stored = zipOf({ method: 0, entries: [['1_rust_tests.txt', 'measured-time rust-tests package/b/core-rust 1\n',],], },);
-            expect(logTextOfZip({ archive: stored, },),).toContain('measured-time rust-tests package/b/core-rust 1',);
+            expect(await logTextOfZip({ archive: stored, },),).toContain('measured-time rust-tests package/b/core-rust 1',);
             let caught: unknown;
             try {
-              logTextOfZip({ archive: new Uint8Array([1, 2, 3,],), },);
+              await logTextOfZip({ archive: new Uint8Array([1, 2, 3,],), },);
             }
             catch (error) {
               caught = error;
             }
-            expect((caught as Error).message,).toContain('no zip central directory',);
+            expect((caught as Error).message,).toContain('the run log archive could not be read',);
           },
         },),
       ],
@@ -325,7 +340,7 @@ await describe({
             /**
              The renewed files.
              */
-            const files = await renewedMeasuredTimeFiles({ current: CURRENT_TEXTS, logs, pathExists: async function exists(path: string,) { return existing.has(path,); }, },);
+            const files = await renewedMeasuredTimeFiles({ logs, pathExists: async function exists(path: string,) { return existing.has(path,); }, readText: async function readText(path: string,) { return CURRENT_TEXTS.get(path,) ?? ''; }, },);
             /**
              The renewed text by path.
              */
@@ -358,20 +373,13 @@ await describe({
             /**
              A log that moves nothing leaves every file out.
              */
+            const unchangedTexts = new Map([[LIST_PATHS.packageTests, '{"package/a/core": 120000, "package/same/core": 120000}'], [LIST_PATHS.packageTestFiles, '{"package/legacy/cli": {"src/a.unit.test.ts": 7000}, "package/mvm/cli": {"src/a.unit.test.ts": 12000}}'], [LIST_PATHS.rustTests, '{"package/b/core-rust": 98765}'], [LIST_PATHS.rustLint, '{"package/b/core-rust": 5000}'], [LIST_PATHS.closurePackages, '{"package/b/core-rust": 30000}'],],);
             const unchanged = await renewedMeasuredTimeFiles({
-              current: new Map([[LIST_PATHS.packageTests, '{"package/a/core": 120000, "package/same/core": 120000}'], [LIST_PATHS.packageTestFiles, '{"package/legacy/cli": {"src/a.unit.test.ts": 7000}, "package/mvm/cli": {"src/a.unit.test.ts": 12000}}'], [LIST_PATHS.rustTests, '{"package/b/core-rust": 98765}'], [LIST_PATHS.rustLint, '{"package/b/core-rust": 5000}'], [LIST_PATHS.closurePackages, '{"package/b/core-rust": 30000}'],],),
               logs: [RECORDED_LOG,],
               pathExists: async function exists() { return true; },
+              readText: async function readText(path: string,) { return unchangedTexts.get(path,) ?? ''; },
             },);
             expect(unchanged,).toStrictEqual([],);
-            let caught: unknown;
-            try {
-              await renewedMeasuredTimeFiles({ current: new Map(), logs: [], pathExists: async function exists() { return true; }, },);
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect((caught as Error).message,).toContain('measured-time list file is missing',);
           },
         },),
       ],

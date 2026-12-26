@@ -486,7 +486,13 @@ export async function lintCrates({
      How long it took.
      */
     const milliseconds = now() - startedAt;
-    measuredTime.reportMeasuredTime({ list: measuredTime.MEASURED_TIME_LISTS.rustLint, item: folder, milliseconds, listedMilliseconds: rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS, passed: outcome.verdict === 'passed', print, printError, },);
+    measuredTime.reportMeasuredTime({
+      list: measuredTime.MEASURED_TIME_LISTS.rustLint,
+      item: folder,
+      milliseconds,
+      listedMilliseconds: rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS,
+      passed: outcome.verdict === 'passed',
+    },);
     outcomes.push({
       ...outcome,
       milliseconds,

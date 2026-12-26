@@ -21,6 +21,10 @@ export const RENEW_MEASURED_TIMES_COMMIT_SUBJECT: string = 'chore(*): daily upda
 /**
  Renews the measured-time lists and commits every changed one with its explicit path.
 
+ @param effects - the daily update's file and commit events
+
+ @param checkEffects - the daily update's GitHub runner
+
  @returns the commit made, or the empty string when no number moved
 
  @internal
@@ -63,18 +67,28 @@ export async function renewMeasuredTimesForUpdate({
   },);
   for (const line of renewal.lines) effects.log(line,);
   if (renewal.files.length === 0) return { commit: '', };
+  const paths = renewal.files.map(function pathOf(file,) { return file.path; },);
   await Promise.all(renewal.files.map(async function writeOne(file,) {
-    await effects.writeText({ absolutePath: join(effects.repository, file.path,), text: file.text, },);
+    await effects.writeText({
+      absolutePath: join(effects.repository, file.path,),
+      text: file.text,
+    },);
   },),);
   try {
-    await effects.commit({ message: RENEW_MEASURED_TIMES_COMMIT_SUBJECT, paths: renewal.files.map(function pathOf(file,) { return file.path; },), },);
+    await effects.commit({
+      message: RENEW_MEASURED_TIMES_COMMIT_SUBJECT,
+      paths,
+    },);
   }
   catch (error) {
     // Files left written here would stand in the checkout as somebody's uncommitted change.
     await Promise.all(renewal.files.map(async function restoreOne(file,) {
-      await effects.writeText({ absolutePath: join(effects.repository, file.path,), text: originals.get(file.path,) ?? '', },);
+      await effects.writeText({
+        absolutePath: join(effects.repository, file.path,),
+        text: originals.get(file.path,) ?? '',
+      },);
     },),);
-    throw new Error(`the measured-time files could not be committed: ${String(error,)}`, { cause: error, },);
+    throw new Error(`the measured-time files could not be committed: ${String(error,)}`,);
   }
   for (const file of renewal.files) effects.log(`measured times: committed ${file.path}`,);
   return { commit: await effects.headCommit(), };

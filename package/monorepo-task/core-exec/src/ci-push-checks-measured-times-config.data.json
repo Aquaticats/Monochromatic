@@ -1,0 +1,32 @@
+{
+  "lists": {
+    "packageTests": "package-tests",
+    "packageTestFiles": "package-test-files",
+    "rustTests": "rust-tests",
+    "rustLint": "rust-lint",
+    "closurePackages": "closure-packages"
+  },
+  "warning": {
+    "ratio": 2,
+    "excessMilliseconds": 300000
+  },
+  "measurementsKept": 3,
+  "packageFolderParts": 3,
+  "millisecondsPerSecond": 1000,
+  "runsListed": 10,
+  "workflowFile": "push-checks.yml",
+  "repository": "{owner}/{repo}",
+  "measuredToken": "measured-time ",
+  "archiveFolderPrefix": "measured-times-log-",
+  "archiveFileName": "logs.zip",
+  "unzipCommand": "unzip",
+  "unzipStdoutFlag": "-p",
+  "maxLogBytes": 268435456,
+  "listPaths": {
+    "package-tests": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json",
+    "package-test-files": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times.data.json",
+    "rust-tests": "package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-times.data.json",
+    "rust-lint": "package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-times.data.json",
+    "closure-packages": "package/monorepo-task/core-exec/src/ci-push-checks-closure-package-times.data.json"
+  }
+}

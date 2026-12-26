@@ -273,9 +273,23 @@ export async function testPackages({
      */
     const seconds = (milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,);
     if (split) {
-      for (const warning of [measuredTime.farLongerThanListedWarning({ item: `${folder}${partLabel}`, listedMilliseconds: work.milliseconds, measuredMilliseconds: milliseconds, },)]) if (warning !== '') printError(warning,);
+      for (const warning of [measuredTime.farLongerThanListedWarning({
+        item: `${folder}${partLabel}`,
+        listedMilliseconds: work.milliseconds,
+        measuredMilliseconds: milliseconds,
+      },),]) {
+        if (warning !== '') printError(warning,);
+      }
     }
-    else measuredTime.reportMeasuredTime({ list: measuredTime.MEASURED_TIME_LISTS.packageTests, item: folder, milliseconds, listedMilliseconds: work.milliseconds, passed: outcome.verdict === 'passed', print, printError, },);
+    else {
+      measuredTime.reportMeasuredTime({
+        list: measuredTime.MEASURED_TIME_LISTS.packageTests,
+        item: folder,
+        milliseconds,
+        listedMilliseconds: work.milliseconds,
+        passed: outcome.verdict === 'passed',
+      },);
+    }
     if (outcome.verdict === 'passed') print(`Passed ${folder}${partLabel} in ${seconds} s`,);
     else printError(`::error::${folder}${partLabel} is red: ${outcome.reason} (after ${seconds} s)`,);
     outcomes.push({

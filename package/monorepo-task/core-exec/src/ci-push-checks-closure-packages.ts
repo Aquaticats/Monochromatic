@@ -448,7 +448,13 @@ export async function closureChangedPackages({
      This package's red reason and closure warning count.
      */
     const judgement = closureRunJudgementOf({ answer, },);
-    measuredTime.reportMeasuredTime({ list: measuredTime.MEASURED_TIME_LISTS.closurePackages, item: folder, milliseconds: now() - startedAt, listedMilliseconds: closurePackageMillisecondsOf({ folder, },), passed: judgement.problem === '', print, printError, },);
+    measuredTime.reportMeasuredTime({
+      list: measuredTime.MEASURED_TIME_LISTS.closurePackages,
+      item: folder,
+      milliseconds: now() - startedAt,
+      listedMilliseconds: closurePackageMillisecondsOf({ folder, },),
+      passed: judgement.problem === '',
+    },);
     if (judgement.problem === '') {
       print(`Passed ${folder}: the closure rule reported ${String(judgement.warnings,)} warning(s) and no error`,);
       continue;
