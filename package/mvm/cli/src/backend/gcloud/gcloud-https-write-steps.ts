@@ -159,8 +159,10 @@ async function sendDeleteOrPatch({
     /**
      Fingerprint the disk's current labels carry, for optimistic locking.
      */
-    const labelFingerprint = ((typeof current.value.labelFingerprint) === 'string')
-      ? current.value.labelFingerprint
+    const labelFingerprint = ((typeof current.value
+      .labelFingerprint) === 'string')
+      ? current.value
+        .labelFingerprint
       : '';
     /**
      Response of setting the labels.
