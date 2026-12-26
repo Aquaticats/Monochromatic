@@ -732,7 +732,7 @@ fn a_held_background_sync_does_not_run_the_service_out_of_open_files() {
         LimitKind,
         ServiceLaunch,
     };
-    use crate::support_fixture_service_log::service_log;
+    use crate::support_fixture_service_log::SERVICE_LOG_FILE;
     use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::{
         BACKGROUND_SYNCS_HELD,
         STALL_MILLISECONDS_VARIABLE,
@@ -787,10 +787,27 @@ fn a_held_background_sync_does_not_run_the_service_out_of_open_files() {
                 ..
             }) => tip = commit,
             other => {
+                let held: usize = open_files_of(pid);
+                // The copy of the service's stream ends when the service's own end of the pipe closes, so the words it
+                // wrote before it answered are in the file after the service is stopped.
+                scene.service.stop_all();
+                let whole: String =
+                    std::fs::read_to_string(scene.fixture.root.join(SERVICE_LOG_FILE))
+                        .unwrap_or_default();
+                let named: Vec<&str> = whole
+                    .lines()
+                    .filter(|line| {
+                        return line.contains("failed with")
+                            || line.to_ascii_lowercase().contains("open files")
+                            || line.to_ascii_lowercase().contains("failed:");
+                    })
+                    .map(|line| {
+                        return line.get(..400).unwrap_or(line);
+                    })
+                    .collect();
                 panic!(
-                    "landing {landings} was answered {other:?}; the service (pid {pid}) holds {} open files; the service logged:\n{}",
-                    open_files_of(pid),
-                    service_log(scene.fixture.root.as_path())
+                    "landing {landings} was answered {other:?}; the service (pid {pid}) held {held} open files; the service logged:\n{}",
+                    named.join("\n")
                 );
             }
         }
