@@ -15,17 +15,17 @@ import {
 /**
  The IDE's package folder from the repository root.
  */
-export const IDE_APP_FOLDER = IDE_RELEASE_PRODUCT.appFolder;
+export const IDE_APP_FOLDER: string = IDE_RELEASE_PRODUCT.appFolder;
 
 /**
  The program's file name.
  */
-export const IDE_PROGRAM_NAME = IDE_RELEASE_PRODUCT.programName;
+export const IDE_PROGRAM_NAME: string = IDE_RELEASE_PRODUCT.programName;
 
 /**
  The launcher entry's file name.
  */
-export const IDE_DESKTOP_ENTRY = IDE_RELEASE_PRODUCT.desktopEntry;
+export const IDE_DESKTOP_ENTRY: string = IDE_RELEASE_PRODUCT.desktopEntry;
 
 /**
  Every file an archive holds, from its top folder, in byte order.

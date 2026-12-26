@@ -267,7 +267,8 @@ export async function packageReleaseArchive(product: ReleaseProduct,): Promise<v
   },);
   await writeFile(
     `${stage}/INSTALL.txt`,
-    product.installText.split('@MACHINE@',)
+    product.installText
+      .split('@MACHINE@',)
       .join(requiredEnvironment('MACHINE',),),
     'utf8',
   );

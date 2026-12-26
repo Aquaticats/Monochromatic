@@ -38,7 +38,7 @@ export const SYSTEM_MONITOR_NOTES_TEXT: string = `${
     '',
     '## Licenses',
     '',
-    "The program's own code is licensed under the [GNU Lesser General Public License, version 3 or later](https://github.com/@REPO@/blob/@TAG@/LICENSE).",
+    "The program's own code is licensed under LGPL-3.0-or-later ([GNU Lesser General Public License, version 3 or later](https://github.com/@REPO@/blob/@TAG@/LICENSE)).",
     'Slint is used under the [Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0](https://slint.dev/terms-and-conditions#royalty-free); the `#MadeWithSlint` badge at the top of this page is the attribution that license asks for.',
     'The complete source code of this release is the tree at [@TAG@](https://github.com/@REPO@/tree/@TAG@); every Rust crate it uses is published on crates.io under the name and version its notices give.',
     '',

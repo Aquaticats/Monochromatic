@@ -40,20 +40,28 @@ export function compilersSentence(
 /**
  Puts each value where its placeholder stands, in the order given, taking the value as it is.
 
- @param text - The notes text before filling
-
- @param values - Each placeholder and its value, in order
+ @param options - The notes text before filling and each placeholder with its value
 
  @returns The notes
 
  @example
  ```ts
- const notes = fillNotesText('@VERSION@', [['@VERSION@', '0.2.0',],],);
+ const notes = fillNotesText({ text: '@VERSION@', values: [['@VERSION@', '0.2.0',],], });
  ```
  */
 function fillNotesText(
-  text: string,
-  values: readonly (readonly [string, string])[],
+  {
+    text,
+    values,
+  }: {
+    readonly text: string;
+    readonly values: readonly (
+      readonly [
+        string,
+        string,
+      ]
+    )[];
+  },
 ): string {
   return values.reduce(
     function fill(
@@ -70,7 +78,7 @@ function fillNotesText(
 /**
  The values every product's notes placeholders are filled with, besides the IDE's compiler line.
  */
-type ReleaseNoteValues = {
+export type ReleaseNoteValues = {
   readonly version: string;
   readonly sha: string;
   readonly runUrl: string;
@@ -93,9 +101,9 @@ type ReleaseNoteValues = {
 export function ideReleaseNotes(
   values: ReleaseNoteValues & { readonly rustc: string; },
 ): string {
-  return fillNotesText(
-    IDE_NOTES_TEXT,
-    [
+  return fillNotesText({
+    text: IDE_NOTES_TEXT,
+    values: [
       [
         '@VERSION@',
         values.version,
@@ -121,7 +129,7 @@ export function ideReleaseNotes(
         values.rustc,
       ],
     ],
-  );
+  },);
 }
 
 /**
@@ -138,9 +146,9 @@ export function ideReleaseNotes(
  ```
  */
 export function systemMonitorReleaseNotes(values: ReleaseNoteValues,): string {
-  return fillNotesText(
-    SYSTEM_MONITOR_NOTES_TEXT,
-    [
+  return fillNotesText({
+    text: SYSTEM_MONITOR_NOTES_TEXT,
+    values: [
       [
         '@VERSION@',
         values.version,
@@ -162,5 +170,5 @@ export function systemMonitorReleaseNotes(values: ReleaseNoteValues,): string {
         values.repository,
       ],
     ],
-  );
+  },);
 }

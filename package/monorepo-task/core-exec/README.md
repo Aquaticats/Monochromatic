@@ -1270,7 +1270,18 @@ A release workflow of another product can run these as they are:
   creates the pre-release with every file of `assets/` in one call,
   or prints the command in a dry run.
 
-The IDE's own are `src/ide-release-archive.ts` (`package` and `check`) and `src/write-ide-release-notes.ts`.
+The archive packaging,
+archive check and checksums rules are shared by the products:
+`src/product-release-layout.ts`
+names each product's program,
+package folder,
+launcher entry,
+archive files and install notes,
+and
+`src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
+The products' entry programs are `src/ide-release-archive.ts` and `src/system-monitor-release-archive.ts`
+(`package` and `check`),
+and `src/write-ide-release-notes.ts` and `src/write-system-monitor-release-notes.ts`.
 
 A job that runs a program on the runner's own Node may import nothing that needs Node 24:
 the Ubuntu 24.04 runner images carry Node 22,
