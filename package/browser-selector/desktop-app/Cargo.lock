@@ -604,6 +604,7 @@ dependencies = [
  "monochromatic-debounced-folder-watch",
  "monochromatic-hidden-kwin-session-starting-a-program-in-a-test",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
+ "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "rusqlite",
  "rustix 1.1.7",
