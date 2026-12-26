@@ -127,6 +127,9 @@ class LibraryScannerOutcomeTest {
         try {
             /** Paths of the list the scan puts in place. */
             val rows = CountedPaths(MILLION_ROWS, Thread.currentThread())
+            // Replacing the library lets the feed stop at its first append while the shared-prefix pass still reads
+            // every path, so the case counts the main thread's reads without building an index of a million paths.
+            fixture.service.replaceLibrary(AppendedPathsAndAddresses())
             /** Outcome whose library gets installed. */
             val outcome = ScanOutcome(
                 ingest = fixture.ingest,
