@@ -4,8 +4,8 @@
  The package test kinds check as a program: judges the checkout it runs in, prints what it refuses, and ends with status 1
  when it refuses anything.
 
- Beside the kinds of test each package has, it asks whether every test task is run by a job or listed with what keeps it
- out (`ci-push-checks-test-tasks-run-check.ts`), and, when the range in `SINCE` changed a `BUILD` file or
+ Beside the kinds of test each package has, it asks whether every test task, lint task and inspection is run by a job or
+ listed with what keeps it out (`ci-push-checks-test-tasks-run-check.ts`), and, when the range in `SINCE` changed a `BUILD` file or
  `pants.toml`, whether Pants can read every `BUILD` file (`ci-push-checks-pants-reads-build-files.ts`). Without
  `SINCE` it asks Pants whatever changed.
 

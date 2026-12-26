@@ -543,7 +543,7 @@ pub struct Compositor {
     /// Why:
     ///       The pending value carries the accessibility probe and fallback deadline so the
     ///  timer can give focus once the toolkit exposes the window's named accessible object.
-    pub pending_focus: Option<crate::focus::PendingMappedFocus>,
+    pub pending_focus: Option<crate::first_focus_when_accessible::PendingMappedFocus>,
 
     /// Whether the first-focus readiness timer is registered.
     pub pending_focus_timer_scheduled: bool,
