@@ -1,0 +1,43 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/config-flatpak-r2-worker",
+  "description": "Cloudflare Worker serving the desktop music player's Flatpak repository from R2: anonymous GET and HEAD with immutable caching for content-addressed files and no caching for the summary, and a write-secret-gated PUT.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.100",
+  "module": "dist/final/neutral/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/neutral/index.d.mts",
+      "default": "./dist/final/neutral/index.mjs"
+    },
+    "./worker": {
+      "types": "./dist/final/neutral/worker.d.mts",
+      "default": "./dist/final/neutral/worker.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "dependencies": {
+    "@monochromatic-dev/config-r2-bucket-worker-support": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "files": [
+    "dist/final",
+    "src",
+    "LICENSES"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/config/flatpak-r2-worker"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/config/flatpak-r2-worker"
+}

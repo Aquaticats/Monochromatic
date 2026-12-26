@@ -18,6 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -315,6 +316,163 @@ class PageMeasureRefreshTest {
         steps.close()
         refresh.join()
         assertEquals(2, lines.size)
+    }
+
+    /** Reports of measured songs as the sweep makes them: each wakes the refresh, and the songs wait to be taken. */
+    private class Reports {
+        /** Songs nobody has taken yet. */
+        private val waiting: MutableList<String> = mutableListOf()
+
+        /** One value for each report. */
+        val steps: Channel<Int> = Channel(Channel.UNLIMITED)
+
+        /** Reports [song] as measured. */
+        fun measured(song: String) {
+            synchronized(waiting) { waiting += song }
+            steps.trySend(1)
+        }
+
+        /** Takes the songs that wait, or null when none does. */
+        fun take(): MeasureStep? = synchronized(waiting) {
+            if (waiting.isEmpty()) null else MeasureStep(waiting.toList()).also { waiting.clear() }
+        }
+    }
+
+    /** Runs the refresh over [page] for [reports], after its first pass, and answers what [recorder] saw since. */
+    private suspend fun refreshAfterTheFirstPass(
+        reports: Reports,
+        recorder: Recorder,
+        tracks: List<Track> = page,
+        firstVisible: String = "a",
+        report: suspend () -> Unit,
+    ) = coroutineScope {
+        /** The refresh under test. */
+        val refresh: Job = launch {
+            pageMeasurePasses(
+                steps = reports.steps.receiveAsFlow(),
+                changed = reports::take,
+                tracks = tracks,
+                known = { recorder.known.get() },
+                firstVisibleUri = { firstVisible },
+                visibleCount = { 2 },
+                read = { asked, start, count ->
+                    recorder.reads += PageRead(uris = asked.map { track -> track.uri }, start = start, visibleCount = count)
+                    if (recorder.reads.size == 1) emptyMap() else asked.associate { track -> track.uri to measured }
+                },
+                publish = { updates -> recorder.known.updateAndGet { current -> current + updates } },
+                log = { line -> recorder.lines += line },
+            )
+        }
+        reports.steps.send(0)
+        awaitCount("the first pass") { recorder.lines.size == 1 }
+        report()
+        reports.steps.close()
+        refresh.join()
+    }
+
+    /** Confirms that a thousand measured songs of other pages read nothing and leave the page's rows alone. */
+    @Test
+    fun aThousandMeasuredSongsOfOtherPagesCauseNoRead() = runBlocking {
+        /** Thread of the caller, which is the main thread in the app. */
+        val caller: Thread = Thread.currentThread()
+        /** Rows of the page made on the caller's thread. */
+        val rowsOnTheCaller = AtomicInteger(0)
+        /** The page, counting where its rows are made. */
+        val counted: List<Track> = object : AbstractList<Track>() {
+            override val size: Int get() = page.size
+
+            override fun get(index: Int): Track {
+                if (Thread.currentThread() == caller) {
+                    rowsOnTheCaller.incrementAndGet()
+                }
+                return page[index]
+            }
+        }
+        /** What the refresh did. */
+        val recorder = Recorder()
+        /** The sweep's reports. */
+        val reports = Reports()
+        refreshAfterTheFirstPass(reports, recorder, tracks = counted) {
+            rowsOnTheCaller.set(0)
+            for (song in 0 until 1_000) {
+                reports.measured("other-$song")
+            }
+        }
+        assertEquals("only the first pass read", 1, recorder.reads.size)
+        assertEquals("only the first pass logged", 1, recorder.lines.size)
+        assertEquals("rows made on the caller's thread", 0, rowsOnTheCaller.get())
+    }
+
+    /** Confirms that one measured song on the screen reads the page once and is published. */
+    @Test
+    fun aMeasuredSongOnTheScreenReadsOnceAndIsPublished() = runBlocking {
+        /** What the refresh did. */
+        val recorder = Recorder()
+        /** The sweep's reports. */
+        val reports = Reports()
+        refreshAfterTheFirstPass(reports, recorder) { reports.measured("b") }
+        assertEquals("the first pass and one more", 2, recorder.reads.size)
+        assertEquals(measured, recorder.known.get()["b"])
+    }
+
+    /** Confirms that a measured song of the page below the screen reads the page too, as it did before. */
+    @Test
+    fun aMeasuredSongOfThePageBelowTheScreenReadsThePage() = runBlocking {
+        /** What the refresh did. */
+        val recorder = Recorder()
+        /** The sweep's reports. */
+        val reports = Reports()
+        refreshAfterTheFirstPass(reports, recorder) { reports.measured("e") }
+        assertEquals("the first pass and one more", 2, recorder.reads.size)
+        assertEquals(measured, recorder.known.get()["e"])
+    }
+
+    /** Confirms that a song measured while a pass reads is read by the next pass and not lost. */
+    @Test
+    fun aSongMeasuredWhileAPassReadsArrivesWithTheNext() = runBlocking {
+        /** Measures published so far. */
+        val known: java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>> =
+            java.util.concurrent.atomic.AtomicReference(emptyMap())
+        /** The sweep's reports. */
+        val reports = Reports()
+        /** Completes when the pass for the first song reads. */
+        val reading = CompletableDeferred<Unit>()
+        /** Lets that pass go on. */
+        val goOn = CompletableDeferred<Unit>()
+        /** Reads made so far. */
+        val reads = AtomicInteger(0)
+        /** The refresh under test. */
+        val refresh: Job = launch {
+            pageMeasurePasses(
+                steps = reports.steps.receiveAsFlow(),
+                changed = reports::take,
+                tracks = page,
+                known = { known.get() },
+                firstVisibleUri = { "a" },
+                read = { _, _, _ ->
+                    when (reads.incrementAndGet()) {
+                        1 -> emptyMap()
+                        2 -> {
+                            reading.complete(Unit)
+                            goOn.await()
+                            mapOf("b" to measured)
+                        }
+                        else -> mapOf("d" to measured)
+                    }
+                },
+                publish = { updates -> known.updateAndGet { current -> current + updates } },
+                log = {},
+            )
+        }
+        reports.steps.send(0)
+        awaitCount("the first pass") { reads.get() == 1 }
+        reports.measured("b")
+        withTimeout(waitLimitMs) { reading.await() }
+        reports.measured("d")
+        goOn.complete(Unit)
+        reports.steps.close()
+        withTimeout(waitLimitMs) { refresh.join() }
+        assertEquals(setOf("b", "d"), known.get().keys)
     }
 
     /** Waits until [condition] holds, polling in short sleeps, and fails the case when the limit passes first. */

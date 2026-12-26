@@ -82,6 +82,9 @@ and its tests moved with it.
   whether the track plays,
   the staged next song as an opaque ticket,
   and the slow level change of `truepeak-core`'s `LateGainChange`.
+  `level_chunk` applies that level and the clamp to a chunk,
+  and `push_chunk` writes a chunk as it is;
+  `new_ring` takes the ring's capacity in samples from its caller.
 - `RingPush`:
   how many samples a push wrote and whether the ring is full.
 - `AudibleNext`:
@@ -150,15 +153,18 @@ and reports the median ratio and its range.
 
 ## Android
 
-The Android player does not use this crate yet.
-Nothing in `package/music-player/android-app/rust` was changed.
-Its worker has code of the same kind
-(`src/engine_worker.rs`,
+The Android player's sound worker uses this crate's `RingProducer`
+for its ring's write end,
+carryover samples and pushes
+(`src/engine_worker_state.rs`,
+`src/engine_worker.rs`,
 `src/engine_worker_new_ring.rs`,
-`src/engine_worker_lost_output.rs`,
-`src/engine_worker_late_gain.rs`),
-and can take this crate over later,
-after the cuts named in the design.
+`src/engine_worker_load_output.rs`).
+Its audio callback applies the late gain through `CallbackGain`,
+so the worker pushes chunks as they are with `push_chunk`,
+and Android keeps its own `8192`-sample ring floor,
+stream closing and lost-output ask counting.
+The rest of Android's worker is still its own until the cuts named in the design.
 
 ## License
 

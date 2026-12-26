@@ -71,6 +71,11 @@ export type GuestMetricsReading = {
    */
   readonly markUptimeSeconds?: number;
   /**
+   Guest uptime right after the caller's command ended, before any sync or
+   wrapping the guest does after it, when the guest wrote that mark.
+   */
+  readonly commandEndUptimeSeconds?: number;
+  /**
    Guest uptime when checkout finished, when the guest wrote that mark.
    */
   readonly checkoutUptimeSeconds?: number;
@@ -124,6 +129,11 @@ export type RunUsage = {
    Seconds the caller's command ran.
    */
   readonly commandSeconds: number;
+  /**
+   Seconds the guest spent after the command ended and before its wrapper
+   finished, such as syncing files, when the guest marked the command's end.
+   */
+  readonly afterCommandSeconds?: number;
   /**
    Processor seconds the guest's work used.
    */
@@ -321,6 +331,14 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
   },)
     .value;
   /**
+   Guest uptime right after the command ended, when the guest recorded that mark.
+   */
+  const commandEndUptimeSeconds = decimalField({
+    map,
+    name: 'command_end_uptime',
+  },)
+    .value;
+  /**
    Guest uptime when checkout finished, when the guest recorded that mark.
    */
   const checkoutUptimeSeconds = decimalField({
@@ -412,6 +430,7 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
     ...(busyStart === undefined ? {} : { busyStart, }),
     ...(busyEnd === undefined ? {} : { busyEnd, }),
     ...(checkoutUptimeSeconds === undefined ? {} : { checkoutUptimeSeconds, }),
+    ...(commandEndUptimeSeconds === undefined ? {} : { commandEndUptimeSeconds, }),
     ...(cpuSeconds === undefined ? {} : { cpuSeconds, }),
     endUptimeSeconds,
     ...(guestCpuCount === undefined ? {} : { guestCpuCount, }),
@@ -503,12 +522,30 @@ export function runUsageFromGuestMetrics({
     ),
   );
   /**
-   Command seconds after the mark.
+   Guest uptime the command ended at: its own end mark when written, else the
+   wrapper's end.
+   */
+  const commandEnd = reading.commandEndUptimeSeconds ?? reading.endUptimeSeconds;
+  /**
+   Command seconds after the mark and up to the command's own end mark.
    */
   const commandSeconds = Math.max(
     0,
-    reading.endUptimeSeconds - mark,
+    commandEnd - mark,
   );
+  /**
+   Seconds after the command ended and before the wrapper finished, when the
+   guest wrote a command-end mark.
+   */
+  const afterCommandSeconds = (reading.commandEndUptimeSeconds === undefined)
+    ? undefined
+    : Math.max(
+      0,
+      reading.endUptimeSeconds - Math.max(
+        mark,
+        reading.commandEndUptimeSeconds,
+      ),
+    );
   /**
    Total setup: host create plus guest preparation.
    */
@@ -555,6 +592,7 @@ export function runUsageFromGuestMetrics({
    */
   const sampledHighest = (reading.highestProcessorsCenti ?? 0) / CENTISECONDS_PER_SECOND;
   return {
+    ...(afterCommandSeconds === undefined ? {} : { afterCommandSeconds, }),
     averageProcessors,
     ...(checkoutSeconds === undefined ? {} : { checkoutSeconds, }),
     commandSeconds,

@@ -7,5 +7,4 @@
 /// Why:
 /// both caches must agree on the decoder identity below its platform word,
 /// and host builds without the service module still need that text for the music-folder bridge.
-pub(crate) const DECODER_STACK_DESCRIPTION: &str =
-    "android:symphonia-0.6+opus-rev-5598766+f32le";
+pub(crate) const DECODER_STACK_DESCRIPTION: &str = "android:symphonia-0.6+opus-rev-5598766+f32le";
