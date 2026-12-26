@@ -82,8 +82,9 @@ await describe({
           name: 'curl-calls.jsonl',
         },);
         expect(curlCalls.flat(),).toContain(FIREFOX_SIGNING_KEY_URL,);
-        const firstPackageChange = sudoCalls.findIndex(function changes(args: readonly string[],): boolean {
-          return (args[0] === 'install') || (args[0] === 'apt-get');
+        const firstPackageChange = calls.findIndex(function changes(call: StandInCall,): boolean {
+          return (call.program === 'sudo')
+            && ((call.args[0] === 'install') || (call.args[0] === 'apt-get'));
         },);
         expect(gpgIndex,).toBeLessThan(firstPackageChange,);
       },
