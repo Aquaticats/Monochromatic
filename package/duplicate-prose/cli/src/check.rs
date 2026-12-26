@@ -69,8 +69,9 @@ use crate::check_change::touched_passages;
 use crate::check_estimate::write_check_estimate;
 /// Import the output writers.
 /// What:
-///     `write_no_touched` prints the empty-change line and `write_shown_pairs` prints pairs;
-///     their sibling is the summary flusher.
+///     `write_no_touched` prints the empty-change line,
+///     `write_checked` prints how much was checked and what it cost,
+///     and `write_shown_pairs` prints the pairs.
 /// Why:
 ///     Every check output line goes through these shared writers.
 ///
@@ -79,6 +80,7 @@ use crate::check_estimate::write_check_estimate;
 /// import { writeNoTouched, writeShownPairs } from './checkOutput.ts';
 /// ```
 use crate::check_output::{
+    write_checked,
     write_no_touched,
     write_shown_pairs,
 };
@@ -368,9 +370,12 @@ pub fn check_passages<W: Write>(
     }
     // `read_dismissals` checks the dismissal file before any key or request is used.
     let dismissals: Vec<String> = read_dismissals(root.as_path())?;
+    // The dollars of all requests of this run, for the first line of the output.
+    let mut spent: f64 = 0.0;
     if !missing.is_empty() {
         // `store_missing_vectors` embeds every text without a vector and stores its cost row.
-        store_missing_vectors(missing.as_slice(), database_file.as_path(), "check")?;
+        spent +=
+            store_missing_vectors(missing.as_slice(), database_file.as_path(), "check")?.us_dollars;
     }
     drop(missing);
     let index = build_passage_index(listed, "check")?;
@@ -481,7 +486,7 @@ pub fn check_passages<W: Write>(
         if let Some(message) = phase_error {
             return Err(message);
         }
-        totals_result?;
+        spent += totals_result?.us_dollars;
     }
     // `passages_of_index` builds the report passages with the same indexes as the index positions.
     let passages = passages_of_index(&index);
@@ -498,6 +503,7 @@ pub fn check_passages<W: Write>(
         dismissals.as_slice(),
         database_file.as_path(),
     )?;
+    write_checked(output, touched.len(), shown.len(), spent, json)?;
     write_shown_pairs(output, current.passages.as_slice(), shown.as_slice(), json)?;
     flush_summary(output, "check")?;
     return Ok(());

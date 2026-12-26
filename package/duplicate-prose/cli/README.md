@@ -313,13 +313,18 @@ A pair is shown when the averaged `rerank-2.5` score is 0.62 or more
 (`CHECK_SHOW_THRESHOLD` in `src/check_settings.rs`,
 from the plan's "Which score decides" section),
 or when both texts are equal.
-Pairs print highest score first.
+The first line says how many passages the change touches,
+how many pairs were found and what the run cost,
+so a check that finds nothing still says so.
+Pairs follow,
+highest score first.
 Each pair carries a short identifier made as the identifier of a report group with those two passages,
 the score,
 and both passages as `path:line` with the text cut as `report` cuts it,
 the touched passage first.
 A pair whose two passages are both touched stands there once.
-`--json` prints each pair as one JSON line with the whole passage texts.
+`--json` prints the first line and each pair as one JSON line,
+the pairs with the whole passage texts.
 
 Dismissals live in the same `duplicate-prose.ignore.txt` as the report's.
 A pair is hidden when its identifier is dismissed,

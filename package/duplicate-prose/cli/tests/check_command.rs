@@ -1123,6 +1123,26 @@ fn json_lines(output: &Output) -> Vec<Value> {
 }
 
 /// What:
+///     Reads the pairs of a JSON check and checks its first line counts them.
+/// Why:
+///     The first line says that the check ran,
+///     also when it found nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pairLines(output: Output): JSON[]
+/// ```
+fn pair_lines(output: &Output) -> Vec<Value> {
+    let mut lines: Vec<Value> = json_lines(output);
+    // `remove` takes the first line out, so only the pairs stay.
+    let summary: Value = lines.remove(0);
+    assert_eq!(summary["pairs"], lines.len(), "summary: {summary}");
+    assert_ne!(summary["touchedPassages"], 0, "summary: {summary}");
+    assert!(summary["usDollars"].is_number(), "summary: {summary}");
+    return lines;
+}
+
+/// What:
 ///     Builds a passage of enough distinct words for a test file.
 /// Why:
 ///     Tests must pass the twelve-word minimum through the public setting rather than a guessed count.
@@ -1245,7 +1265,7 @@ fn a_new_passage_repeating_another_file_is_embedded_and_shown() {
         rerank_requests, 0,
         "equal texts need no rerank request: {requests:?}"
     );
-    let lines: Vec<Value> = json_lines(&output);
+    let lines: Vec<Value> = pair_lines(&output);
     assert_eq!(lines.len(), 1, "one equal pair is shown");
     let pair: &Value = &lines[0];
     assert_pair_id(pair["id"].as_str().expect("pair has an id"));
@@ -1357,7 +1377,7 @@ fn edited_copied_committed_and_uncommitted_passages_are_touched() {
         Some(server.rerank_endpoint().as_str()),
     );
     expect_success(&output);
-    let lines: Vec<Value> = json_lines(&output);
+    let lines: Vec<Value> = pair_lines(&output);
     let mut saw_alpha_new: bool = false;
     let mut saw_beta_new: bool = false;
     let mut copied_pair: Option<&Value> = None;
@@ -1518,7 +1538,7 @@ fn check_thresholds_decide_the_second_model_and_shown_pairs() {
             "the pair below {CHECK_SECOND_MODEL_THRESHOLD} must not reach rerank-2.5: {request:?}"
         );
     }
-    let lines: Vec<Value> = json_lines(&output);
+    let lines: Vec<Value> = pair_lines(&output);
     assert_eq!(lines.len(), 1, "only the pair at 0.62 is shown");
     assert_eq!(lines[0]["score"], show_at);
     let passages: &Vec<Value> = lines[0]["passages"].as_array().expect("pair has passages");
@@ -1611,9 +1631,16 @@ fn a_second_run_asks_nothing_and_costs_are_stored() {
         second_server.recorded_requests().is_empty(),
         "a second run must ask nothing"
     );
-    let lines: Vec<Value> = json_lines(&second_output);
+    let lines: Vec<Value> = pair_lines(&second_output);
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0]["score"], 0.8);
+    let plain: Output = fixture.run_check(&[], None, None);
+    expect_success(&plain);
+    let text: String = stdout_text(&plain);
+    assert!(
+        text.starts_with("touched passages: 1, pairs: 1, US dollars spent: 0.00000000\n"),
+        "first line differs:\n{text}"
+    );
 }
 
 /// What:
@@ -1642,7 +1669,7 @@ fn a_dismissed_pair_is_hidden_and_report_keeps_quiet_about_it() {
     fixture.insert_scored_pair(touched_text.as_str(), other_text.as_str(), 0.65);
     let first: Output = fixture.run_check(&["--json"], None, None);
     expect_success(&first);
-    let first_lines: Vec<Value> = json_lines(&first);
+    let first_lines: Vec<Value> = pair_lines(&first);
     assert_eq!(
         first_lines.len(),
         1,
@@ -1722,7 +1749,7 @@ fn a_pair_inside_a_dismissed_report_group_is_hidden() {
     );
     let checked: Output = fixture.run_check(&["--json"], None, None);
     expect_success(&checked);
-    let check_lines: Vec<Value> = json_lines(&checked);
+    let check_lines: Vec<Value> = pair_lines(&checked);
     assert!(
         check_lines.is_empty(),
         "pairs inside the dismissed group must be hidden:\n{}",
@@ -1878,7 +1905,7 @@ fn check_waits_for_a_database_another_process_is_writing() {
         .wait_with_output()
         .expect("wait for duplicate-prose check");
     expect_success(&output);
-    let lines: Vec<Value> = json_lines(&output);
+    let lines: Vec<Value> = pair_lines(&output);
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0]["score"], 0.8);
     assert!(

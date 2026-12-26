@@ -159,6 +159,68 @@ pub(crate) fn write_no_touched<W: Write>(
 }
 
 /// What:
+///     The first JSON line of a check that had something to look at.
+/// Why:
+///     A program can tell "looked and found nothing" from "did not run",
+///     and sees what the run cost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CheckedRecord = { touchedPassages: number; pairs: number; usDollars: number };
+/// ```
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CheckedRecord {
+    /// How many passages the change touches.
+    touched_passages: usize,
+    /// How many pairs follow.
+    pairs: usize,
+    /// The list price of this run's requests.
+    us_dollars: f64,
+}
+
+/// What:
+///     Prints how many passages were checked,
+///     how many pairs were found and what the run cost.
+/// Why:
+///     Without this line a check that finds nothing would print nothing,
+///     which looks like a check that did not run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeChecked(output: Writable, touched: number, pairs: number, usDollars: number, json: boolean): void
+/// ```
+pub(crate) fn write_checked<W: Write>(
+    output: &mut W,
+    touched_passages: usize,
+    pairs: usize,
+    us_dollars: f64,
+    json: bool,
+) -> Result<(), String> {
+    if json {
+        let record: CheckedRecord = CheckedRecord {
+            touched_passages,
+            pairs,
+            us_dollars,
+        };
+        let line: String = serde_json::to_string(&record).map_err(|error| {
+            return format!(
+                "cannot encode the summary of the check as JSON: {error}; report this defect and run duplicate-prose check again"
+            );
+        })?;
+        return write_summary_line(output, "check", line.as_str());
+    }
+    return write_summary_line(
+        output,
+        "check",
+        format!(
+            "touched passages: {touched_passages}, pairs: {pairs}, US dollars spent: {us_dollars:.8}"
+        )
+        .as_str(),
+    );
+}
+
+/// What:
 ///     Prints every shown pair in score order as plain text or JSON lines.
 /// Why:
 ///     Both forms list the touched passage first and print a pair that has two touched passages once.
