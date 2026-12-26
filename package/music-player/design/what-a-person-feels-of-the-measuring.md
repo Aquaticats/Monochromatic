@@ -479,7 +479,11 @@ the figures ask for no change.
   `rust/src/measuring_reads_take_turns.rs`,
   `rust/src/read_ahead_source.rs::for_measuring`).
 - Desktop asks several folders ahead (`folders_read_ahead.rs`);
-  Android's walk reads one folder at a time (`SafTreeSource.kt::query`).
+  Android's walk now asks folders ahead too when the provider bears it
+  (`SafTreeSource.kt::query`,
+  `FolderWalkAhead.kt`,
+  `core/FolderWalkAskerSearch.kt`),
+  at most `MAX_UNANSWERED_CALLS` (8) at once and one at a time while a song file is open.
 - Desktop has no battery rule and its current-track worker runs at normal priority
   (`measure.rs::run_sweep`,
   `peak_swap.rs::spawn_current_track_measurement`).
