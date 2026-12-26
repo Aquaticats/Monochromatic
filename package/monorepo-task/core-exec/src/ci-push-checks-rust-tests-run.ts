@@ -498,7 +498,7 @@ export async function testCrates({
           folder,
           prerequisites,
         },),
-        runNeeded: runOnce,
+        runNeeded,
         runTest,
         write,
       },);
