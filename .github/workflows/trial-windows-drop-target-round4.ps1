@@ -98,7 +98,9 @@ public sealed class ProcTracker {
 Add-Type -TypeDefinition @"
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 
 public static class ShellInvoke {
@@ -153,6 +155,18 @@ public static class ShellInvoke {
     public IntPtr hIcon;
     public IntPtr hProcess;
   }
+  [StructLayout(LayoutKind.Sequential)]
+  struct DEFCONTEXTMENU {
+    public IntPtr hwnd;
+    public IntPtr pcmcb;
+    public IntPtr pidlFolder;
+    public IntPtr psf;
+    public uint cidl;
+    public IntPtr apidl;
+    public IntPtr punkAssociationInfo;
+    public uint cKeys;
+    public IntPtr aKeys;
+  }
   [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214E4-0000-0000-C000-000000000046")]
   interface IContextMenu {
     [PreserveSig] int QueryContextMenu(IntPtr hmenu, uint indexMenu, uint idCmdFirst, uint idCmdLast, uint uFlags);
@@ -162,26 +176,40 @@ public static class ShellInvoke {
   [DllImport("shell32.dll", CharSet=CharSet.Unicode)] static extern IntPtr ILCreateFromPathW(string path);
   [DllImport("shell32.dll")] static extern void ILFree(IntPtr pidl);
   [DllImport("shell32.dll")] static extern int SHBindToParent(IntPtr pidl, ref Guid riid, out IntPtr ppv, out IntPtr ppidlLast);
+  [DllImport("shell32.dll")] static extern int SHCreateDefaultContextMenu(ref DEFCONTEXTMENU pdcm, ref Guid riid, out IntPtr ppv);
   [DllImport("user32.dll")] static extern IntPtr CreatePopupMenu();
   [DllImport("user32.dll")] static extern bool DestroyMenu(IntPtr hmenu);
+  [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr hmenu);
+  [DllImport("user32.dll")] static extern uint GetMenuItemID(IntPtr hmenu, int pos);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetMenuStringW(IntPtr hmenu, uint item, StringBuilder text, int max, uint flags);
   [DllImport("shell32.dll", CharSet=CharSet.Unicode)] static extern bool ShellExecuteExW(ref SHELLEXECUTEINFOW info);
+  [DllImport("advapi32.dll", CharSet=CharSet.Unicode)] static extern int RegOpenKeyExW(IntPtr hKey, string lpSubKey, uint ulOptions, uint samDesired, out IntPtr phkResult);
+  [DllImport("advapi32.dll")] static extern int RegCloseKey(IntPtr hKey);
   [DllImport("ole32.dll")] static extern int CoInitializeEx(IntPtr reserved, uint coinit);
   [DllImport("ole32.dll")] static extern void CoUninitialize();
+
+  static string Hex(int hr) { return "0x" + ((uint)hr).ToString("X8"); }
 
   static string OpenSelectionSta(string[] files) {
     Guid iidFolder = new Guid("000214E6-0000-0000-C000-000000000046");
     List<IntPtr> keep = new List<IntPtr>();
     List<IntPtr> children = new List<IntPtr>();
     IShellFolder folder = null;
+    IntPtr folderPidl = IntPtr.Zero;
+    IntPtr folderPtr = IntPtr.Zero;
+    IntPtr hkey = IntPtr.Zero;
+    IntPtr menuPtr = IntPtr.Zero;
+    GCHandle childrenHandle = default(GCHandle);
+    GCHandle keysHandle = default(GCHandle);
     try {
       for (int i = 0; i < files.Length; i++) {
         IntPtr pidl = ILCreateFromPathW(files[i]);
-        if (pidl == IntPtr.Zero) throw new Exception("ILCreateFromPathW failed: " + files[i]);
+        if (pidl == IntPtr.Zero) return "fail; ILCreateFromPathW=null path=" + files[i];
         keep.Add(pidl);
         IntPtr parentPtr;
         IntPtr child;
-        int hr = SHBindToParent(pidl, ref iidFolder, out parentPtr, out child);
-        if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+        int hrBind = SHBindToParent(pidl, ref iidFolder, out parentPtr, out child);
+        if (hrBind < 0) return "fail; SHBindToParent=" + Hex(hrBind);
         if (folder == null) {
           folder = (IShellFolder)Marshal.GetObjectForIUnknown(parentPtr);
         } else {
@@ -189,16 +217,44 @@ public static class ShellInvoke {
         }
         children.Add(child);
       }
+      string folderPath = Path.GetDirectoryName(files[0]);
+      folderPidl = ILCreateFromPathW(folderPath);
+      folderPtr = Marshal.GetComInterfaceForObject(folder, typeof(IShellFolder));
+      IntPtr[] childArray = children.ToArray();
+      childrenHandle = GCHandle.Alloc(childArray, GCHandleType.Pinned);
+      IntPtr[] keyArray = new IntPtr[] { IntPtr.Zero };
+      keysHandle = GCHandle.Alloc(keyArray, GCHandleType.Pinned);
+      int hrKey = RegOpenKeyExW(new IntPtr(unchecked((int)0x80000001)), @"Software\Classes\Monochromatic.MusicPlayer.Song", 0, 0x20019, out hkey);
+      if (hrKey != 0) return "fail; RegOpenKeyEx=" + hrKey;
+      keyArray[0] = hkey;
+      DEFCONTEXTMENU dcm = new DEFCONTEXTMENU();
+      dcm.hwnd = IntPtr.Zero;
+      dcm.pcmcb = IntPtr.Zero;
+      dcm.pidlFolder = folderPidl;
+      dcm.psf = folderPtr;
+      dcm.cidl = (uint)children.Count;
+      dcm.apidl = childrenHandle.AddrOfPinnedObject();
+      dcm.punkAssociationInfo = IntPtr.Zero;
+      dcm.cKeys = 1;
+      dcm.aKeys = keysHandle.AddrOfPinnedObject();
       Guid iidMenu = new Guid("000214E4-0000-0000-C000-000000000046");
-      IntPtr menuPtr;
-      int hrGet = folder.GetUIObjectOf(IntPtr.Zero, (uint)children.Count, children.ToArray(), ref iidMenu, IntPtr.Zero, out menuPtr);
-      if (hrGet < 0) Marshal.ThrowExceptionForHR(hrGet);
+      int hrMenu = SHCreateDefaultContextMenu(ref dcm, ref iidMenu, out menuPtr);
+      if (hrMenu < 0) return "fail; SHCreateDefaultContextMenu=" + Hex(hrMenu);
       IContextMenu menu = (IContextMenu)Marshal.GetObjectForIUnknown(menuPtr);
       try {
         IntPtr hmenu = CreatePopupMenu();
         int hrQuery = menu.QueryContextMenu(hmenu, 0, 1, 0x7fff, 0x00000004);
+        string verbs = "";
+        int count = GetMenuItemCount(hmenu);
+        for (int i = 0; i < count; i++) {
+          uint id = GetMenuItemID(hmenu, i);
+          StringBuilder text = new StringBuilder(256);
+          GetMenuStringW(hmenu, (uint)i, text, 255, 0x400);
+          if (verbs != "") verbs += ",";
+          verbs += text.ToString();
+        }
         DestroyMenu(hmenu);
-        if (hrQuery < 0) Marshal.ThrowExceptionForHR(hrQuery);
+        if (hrQuery < 0) return "fail; QueryContextMenu=" + Hex(hrQuery) + "; verbs=" + verbs;
         CMINVOKECOMMANDINFOEX info = new CMINVOKECOMMANDINFOEX();
         info.cbSize = (uint)Marshal.SizeOf(typeof(CMINVOKECOMMANDINFOEX));
         info.fMask = 0x00004000;
@@ -209,23 +265,29 @@ public static class ShellInvoke {
           info.lpVerb = verbAnsi;
           info.lpVerbW = verbWide;
           int hrInvoke = menu.InvokeCommand(ref info);
-          if (hrInvoke < 0) Marshal.ThrowExceptionForHR(hrInvoke);
+          if (hrInvoke < 0) return "fail; get=" + Hex(hrMenu) + "; query=" + Hex(hrQuery) + "; invoke=" + Hex(hrInvoke) + "; verbs=" + verbs;
+          return "ok; get=" + Hex(hrMenu) + "; query=" + Hex(hrQuery) + "; invoke=" + Hex(hrInvoke) + "; verbs=" + verbs;
         } finally {
           Marshal.FreeHGlobal(verbAnsi);
           Marshal.FreeHGlobal(verbWide);
         }
       } finally {
         Marshal.ReleaseComObject(menu);
+        if (menuPtr != IntPtr.Zero) Marshal.Release(menuPtr);
       }
     } finally {
+      if (keysHandle.IsAllocated) keysHandle.Free();
+      if (childrenHandle.IsAllocated) childrenHandle.Free();
+      if (hkey != IntPtr.Zero) RegCloseKey(hkey);
+      if (folderPtr != IntPtr.Zero) Marshal.Release(folderPtr);
+      if (folderPidl != IntPtr.Zero) ILFree(folderPidl);
       if (folder != null) Marshal.ReleaseComObject(folder);
       foreach (IntPtr pidl in keep) ILFree(pidl);
     }
-    return "ok";
   }
 
   public static string OpenSelection(string[] files) {
-    string result = "ok";
+    string result = "fail; not run";
     Exception error = null;
     Thread th = new Thread(delegate() {
       int hr = CoInitializeEx(IntPtr.Zero, 2);
@@ -233,7 +295,7 @@ public static class ShellInvoke {
         result = OpenSelectionSta(files);
       } catch (Exception ex) {
         error = ex;
-        result = ex.GetType().Name + ": " + ex.Message;
+        result = "fail; " + ex.GetType().Name + ": " + ex.Message;
       } finally {
         if (hr >= 0) CoUninitialize();
       }
@@ -241,7 +303,7 @@ public static class ShellInvoke {
     th.SetApartmentState(ApartmentState.STA);
     th.Start();
     th.Join();
-    if (error != null) throw new Exception(result);
+    if (error != null) return result;
     return result;
   }
 
@@ -254,9 +316,9 @@ public static class ShellInvoke {
     info.lpClass = cls;
     info.nShow = 1;
     if (!ShellExecuteExW(ref info)) {
-      return "ShellExecuteEx failed: " + Marshal.GetLastWin32Error();
+      return "fail; ShellExecuteEx=" + Marshal.GetLastWin32Error();
     }
-    return "ok";
+    return "ok; ShellExecuteEx";
   }
 }
 "@
@@ -443,6 +505,8 @@ function Run-Case {
     }
   }
   $before = LineCount $logPath
+  $regDump = (& reg.exe query 'HKCU\Software\Classes\Monochromatic.MusicPlayer.Song' /s 2>&1 | Out-String).Trim()
+  Trace "registry before ${name}: $($regDump -replace "`r?`n", ' | ')"
   $tracker = New-Object ProcTracker('music-player')
   $tracker.Start()
   $isFolder = ($paths.Count -eq 1 -and (Test-Path -LiteralPath $paths[0] -PathType Container))
@@ -460,24 +524,25 @@ function Run-Case {
   }
   $secondInvokeResult = 'not-run'
   $sw2 = [System.Diagnostics.Stopwatch]::StartNew()
-  if ($twoSelections -and $invokeResult -eq 'ok') {
+  if ($twoSelections -and $invokeResult.StartsWith('ok')) {
     try {
       $secondInvokeResult = [ShellInvoke]::OpenSelection($secondPaths)
     } catch {
       $secondInvokeResult = "ERROR: $($_.Exception.Message)"
     }
   }
+  $rowsPattern = if ($isFolder) { 'queue applied; the library rows are projected next names=(\d+)' } else { 'the library list was reconciled in the window rows=(\d+)' }
   $firstRows = $null
   $secondRows = $null
-  if ($invokeResult -eq 'ok') {
-    $firstRows = Wait-LogMatch $logPath $before 'the library list was reconciled in the window rows=(\d+)' $waitRows
+  if ($invokeResult.StartsWith('ok')) {
+    $firstRows = Wait-LogMatch $logPath $before $rowsPattern $waitRows
     if ($firstRows -ne $null) { $sw.Stop() }
   }
   $firstMs = if ($firstRows -ne $null) { $sw.ElapsedMilliseconds } else { -1 }
   $secondMs = -1
-  if ($twoSelections -and $secondInvokeResult -eq 'ok') {
+  if ($twoSelections -and $secondInvokeResult.StartsWith('ok')) {
     $afterFirst = if ($firstRows -ne $null) { [int]$firstRows['index'] + 1 } else { $before }
-    $secondRows = Wait-LogMatch $logPath $afterFirst 'the library list was reconciled in the window rows=(\d+)' $waitRows
+    $secondRows = Wait-LogMatch $logPath $afterFirst $rowsPattern $waitRows
     $sw2.Stop()
     $secondMs = if ($secondRows -ne $null) { $sw2.ElapsedMilliseconds } else { -1 }
   } else {
@@ -505,11 +570,9 @@ function Run-Case {
     $attention = @(Select-String -Path $logPath -Pattern 'asked for taskbar attention' -ErrorAction SilentlyContinue).Count -gt 0
   }
   $rowsValue = -1
-  if ($firstRows -ne $null -and $firstRows['line'] -match 'rows=(\d+)') { $rowsValue = [int]$Matches[1] }
+  if ($firstRows -ne $null -and $firstRows['line'] -match '(\d+)\s*$') { $rowsValue = [int]$Matches[1] }
   $secondRowsValue = -1
-  if ($secondRows -ne $null) {
-    if ($secondRows['line'] -match 'rows=(\d+)') { $secondRowsValue = [int]$Matches[1] }
-  }
+  if ($secondRows -ne $null -and $secondRows['line'] -match '(\d+)\s*$') { $secondRowsValue = [int]$Matches[1] }
   $screenshot = "$OutDir\shots\$name.png"
   Screenshot $screenshot
   $result.invoke = $invokeResult
@@ -540,6 +603,10 @@ function Run-Case {
 
 $ok = $true
 $exe = "$env:LOCALAPPDATA\Programs\Music Player\music-player.exe"
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal($identity)
+$isElevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+Trace "caller elevated=$isElevated user=$($identity.Name)"
 Trace "branch setup: $BranchSetup"
 Trace "main setup: $MainSetup"
 $fixtures = Make-Fixtures
