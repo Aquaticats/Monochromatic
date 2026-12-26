@@ -113,6 +113,19 @@ fn file() -> Option<PathBuf> {
 }
 
 /// What:
+/// `exists` says whether a persisted folder history file lies in the config folder.
+/// Why:
+/// forget reads the list only when there is one to take an entry out of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function exists(): boolean { const path = file(); return path ? fs.existsSync(path) : false; }
+/// ```
+pub(super) fn exists() -> bool {
+    return file().as_deref().is_some_and(std::path::Path::exists);
+}
+
+/// What:
 /// `entry_key` reads the 32-byte key that domain-separates persisted folder hashes.
 /// Why:
 /// offline readers cannot test guessed folder names against the stored hashes.

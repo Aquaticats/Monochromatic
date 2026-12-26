@@ -32,6 +32,8 @@
     "**/corpus/**",
     // Corpora kept under the plural folder name follow the same rule.
     "**/corpora/**",
+    // Licence texts are copied word for word, because the licences ask for that.
+    "**/notices/**",
     // Changelogs list released changes and repeat between packages.
     "**/CHANGELOG.md",
     // Generated or hand-kept changelog folders repeat released notes per package.
@@ -44,6 +46,19 @@
     [
       "AGENTS.md",
       "doc/philosophy/agents.md"
+    ],
+    // The website holds each page once for each language. A name that ends in / stands for every file below it.
+    [
+      "package/ssg/aquati.cat/src/content/ca/",
+      "package/ssg/aquati.cat/src/content/en/"
+    ],
+    [
+      "package/ssg/aquati.cat/src/content/ca/",
+      "package/ssg/aquati.cat/src/content/zh/"
+    ],
+    [
+      "package/ssg/aquati.cat/src/content/en/",
+      "package/ssg/aquati.cat/src/content/zh/"
     ]
   ]
 }

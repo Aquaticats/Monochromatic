@@ -14,7 +14,9 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { runInNewContext, } from 'node:vm';
 
 import {
   createReleaseStepFixture,
@@ -188,9 +190,10 @@ await describe({
               use_release_key: 'true',
               save_cache: 'true',
               version: AFTER_VERSION,
-              version_code: '121',
+              version_code: '12199',
               tag: RELEASE_TAG,
               tag_exists: 'false',
+              alpha: 'false',
             },);
             expect(run.stdout,).toContain(`before=${BEFORE_VERSION}`,);
             expect(run.stdout,).toContain(`after=${AFTER_VERSION}`,);
@@ -262,9 +265,10 @@ await describe({
               use_release_key: 'false',
               save_cache: 'false',
               version: AFTER_VERSION,
-              version_code: '121',
+              version_code: '12199',
               tag: RELEASE_TAG,
               tag_exists: 'false',
+              alpha: 'false',
             },);
           },
         },),
@@ -331,7 +335,7 @@ await describe({
           },
         },),
         it({
-          name: 'refuses a product version that is not plain MAJOR.MINOR.PATCH',
+          name: 'refuses a product version that is not MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N',
           fn: async function refusesBadVersion() {
             const run = await runDetect({
               after: '0.1.100',
@@ -339,7 +343,7 @@ await describe({
               writeChangelog: false,
             },);
             expect(run.status,).toBe(1,);
-            expect(run.stdout,).toContain(`::error::Version '0.1.100' in ${DESKTOP_MANIFEST} must be MAJOR.MINOR.PATCH with minor and patch at most 99.`,);
+            expect(run.stdout,).toContain(`::error::Version '0.1.100' in ${DESKTOP_MANIFEST} must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N with minor and patch at most 99 and N at most 98.`,);
             expect(run.outputs,).toEqual({},);
           },
         },),
@@ -380,6 +384,205 @@ await describe({
             const run = await runDetect({ answers: { catFileCommit: 1, fetch: 128, }, },);
             expect(run.status,).toBe(128,);
             expect(run.outputs,).toEqual({},);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'an alpha version',
+      children: [
+        it({
+          name: 'builds a real alpha release with alpha=true and its Android versionCode',
+          fn: async function buildsAlpha() {
+            const run = await runDetect({ after: '0.2.1-alpha.1', before: '0.2.0', },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs,).toEqual({
+              should_build: 'true',
+              dry_run: 'false',
+              use_release_key: 'true',
+              save_cache: 'true',
+              version: '0.2.1-alpha.1',
+              version_code: '20101',
+              tag: 'music-player-v0.2.1-alpha.1',
+              tag_exists: 'false',
+              alpha: 'true',
+            },);
+            expect(run.stdout,).toContain('alpha=true',);
+          },
+        },),
+        it({
+          name: 'gives the plain version 99 after today’s number, so 0.2.1 is 20199',
+          fn: async function stableCode() {
+            const run = await runDetect({ after: '0.2.1', before: '0.2.0', },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs.version_code,).toBe('20199',);
+            expect(run.outputs.alpha,).toBe('false',);
+          },
+        }),
+        it({
+          name: 'accepts the first alpha of a manifest’s version when that version has no tag',
+          fn: async function firstAlphaWithoutTag() {
+            const run = await runDetect({ after: '0.2.0-alpha.1', before: '0.2.0', },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs.version_code,).toBe('20001',);
+            expect(run.outputs.alpha,).toBe('true',);
+            expect(run.outputs.should_build,).toBe('true',);
+          },
+        },),
+        it({
+          name: 'refuses that alpha when the version it comes from has a tag',
+          fn: async function firstAlphaTagged() {
+            const run = await runDetect({
+              after: '0.2.0-alpha.1',
+              before: '0.2.0',
+              writeChangelog: false,
+              answers: {
+                lsRemoteByTag: { 'refs/tags/music-player-v0.2.0': '0123456789abcdef\trefs/tags/music-player-v0.2.0\n', },
+              },
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toContain(`::error::Version went from '0.2.0' to '0.2.0-alpha.1'; it must increase, or the Android versionCode would not.`,);
+            expect(run.outputs,).toEqual({},);
+          },
+        },),
+        it({
+          name: 'accepts an alpha above the previous release',
+          fn: async function alphaAbovePrevious() {
+            const run = await runDetect({ after: '0.2.0-alpha.1', before: '0.1.21', },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs.version_code,).toBe('20001',);
+          },
+        },),
+        it({
+          name: 'accepts the plain version above its alpha',
+          fn: async function plainAboveAlpha() {
+            const run = await runDetect({ after: '0.2.1', before: '0.2.1-alpha.1', },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs.version_code,).toBe('20199',);
+          },
+        },),
+        it({
+          name: 'refuses an alpha below the alpha before it',
+          fn: async function alphaBelowAlpha() {
+            const run = await runDetect({
+              after: '0.2.1-alpha.1',
+              before: '0.2.1-alpha.2',
+              writeChangelog: false,
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toContain(`::error::Version went from '0.2.1-alpha.2' to '0.2.1-alpha.1'; it must increase, or the Android versionCode would not.`,);
+            expect(run.outputs,).toEqual({},);
+          },
+        },),
+        it({
+          name: 'refuses an alpha of a lower version',
+          fn: async function alphaLower() {
+            const run = await runDetect({
+              after: '0.2.0-alpha.1',
+              before: '0.2.1',
+              writeChangelog: false,
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.outputs,).toEqual({},);
+          },
+        },),
+        it({
+          name: 'refuses a version the Android manifest does not match as an alpha',
+          fn: async function alphaMismatch() {
+            const run = await runDetect({ after: '0.2.1-alpha.1', android: '0.2.1', writeChangelog: false, },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toContain(`::error::Version mismatch: ${DESKTOP_MANIFEST} has '0.2.1-alpha.1' but ${ANDROID_MANIFEST} has '0.2.1'. Bump both.`,);
+            expect(run.outputs,).toEqual({},);
+          },
+        },),
+        it({
+          name: 'refuses a malformed alpha version and names the repair',
+          fn: async function malformedAlpha() {
+            await Promise.all(['0.2.1-alpha', '0.2.1-alpha.1.2', '0.2.1-Alpha.1', '0.2.1-alpha.99', '0.2.1-alpha.01', '0.2.1-beta.1', '0.2.1-alpha.1+x',].map(async function refusesOne(version: string,) {
+              const run = await runDetect({ after: version, before: '0.2.0', writeChangelog: false, },);
+              expect(run.status,).toBe(1,);
+              expect(run.stdout,).toContain(`::error::Version '${version}' in ${DESKTOP_MANIFEST} must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N with minor and patch at most 99 and N at most 98.`,);
+              expect(run.outputs,).toEqual({},);
+            },),);
+          },
+        },),
+        it({
+          name: 'requires the changelog file of a real alpha release, and accepts a short one',
+          fn: async function alphaChangelog() {
+            const missing = await runDetect({ after: '0.2.1-alpha.1', before: '0.2.0', writeChangelog: false, },);
+            expect(missing.status,).toBe(1,);
+            expect(missing.stdout,).toContain(`${CHANGELOG_FOLDER}/0.2.1-alpha.1.md does not exist`,);
+            const empty = await runDetect({ after: '0.2.1-alpha.1', before: '0.2.0', changelogText: ' \n', },);
+            expect(empty.status,).toBe(1,);
+            const short = await runDetect({ after: '0.2.1-alpha.1', before: '0.2.0', changelogText: 'First alpha.\n', },);
+            expect(short.status,).toBe(0,);
+            expect(short.outputs.should_build,).toBe('true',);
+          },
+        },),
+        it({
+          name: 'says in one line each what an alpha leaves out',
+          fn: async function alphaOmissions() {
+            const run = await runDetect({ after: '0.2.1-alpha.1', before: '0.2.0', },);
+            expect(run.status,).toBe(0,);
+            for (const line of [
+              'no proof job: an alpha waits for no push check.',
+              'no speed checks: an alpha waits for no speed comparison.',
+              "no trial of the public files: an alpha's downloads are not tried after it is out.",
+              'no Windows tests: an alpha runs no test suite.',
+              'no macOS tests: an alpha runs no test suite.',
+              'no Alpine tests: an alpha runs no test suite.',
+              'no Alpine smoke tests: an alpha runs no test suite.',
+              'no Flatpak tests: an alpha runs no test suite.',
+              'no Flatpak start check: an alpha runs no test suite.',
+              'no desktop binary smoke tests: an alpha runs no test suite.',
+              'no Flatpak repository publish: an alpha does not go into the Flatpak repository.',
+            ]) expect(run.stdout,).toContain(`${line}\n`,);
+            const plain = await runDetect({ after: '0.2.1', before: '0.2.0', },);
+            expect(plain.stdout,).not.toContain('no proof job:',);
+          },
+        },),
+        it({
+          name: 'skips a real alpha release whose tag already exists and never overwrites it',
+          fn: async function alphaExistingTag() {
+            const run = await runDetect({
+              after: '0.2.1-alpha.1',
+              before: '0.2.0',
+              answers: { lsRemote: '0123456789abcdef\trefs/tags/music-player-v0.2.1-alpha.1\n', },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs.should_build,).toBe('false',);
+            expect(run.outputs.tag_exists,).toBe('true',);
+            expect(run.stdout,).toContain('Releases are immutable, so it is never overwritten.',);
+          },
+        },),
+        it({
+          name: 'computes the same Android versionCode as app/build.gradle.kts, and versionName is the whole version',
+          fn: async function androidAgrees() {
+            const script = await readFile(new URL('../../../music-player/android-app/app/build.gradle.kts', import.meta.url), 'utf8',);
+            expect(script,).toContain(String.raw`Regex("""(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)(?:-alpha\.(\d+))?"\s*$""")`);
+            const formulaLine = script.split('\n',).find(function isFormula(line: string,): boolean {
+              return line.startsWith('val productVersionCode: Int = ',);
+            },);
+            expect(formulaLine,).toBeDefined();
+            const expression = (formulaLine ?? '').slice('val productVersionCode: Int = '.length,).replaceAll('?:', '??',);
+            expect(script,).toContain('versionName = productVersionName',);
+            expect(script,).toContain('val productVersionName: String = if (productAlphaNumber == null) productVersionCore else "$productVersionCore-alpha.$productAlphaNumber"',);
+            await Promise.all(([
+              ['0.2.1-alpha.1', '20101',],
+              ['0.2.1', '20199',],
+              ['0.1.21', '12199',],
+              ['0.2.0-alpha.1', '20001',],
+            ] as const).map(async function agrees([version, expected,]: readonly [string, string,]) {
+              const [core = '', alphaText,] = version.split('-alpha.',);
+              const [major = 0, minor = 0, patch = 0,] = core.split('.',).map(Number,);
+              const productAlphaNumber = alphaText === undefined ? null : Number(alphaText,);
+              const productVersionParts = [major, minor, patch,];
+              const gradleCode: unknown = runInNewContext(expression, { productVersionParts, productAlphaNumber, },);
+              expect(String(gradleCode,),).toBe(expected,);
+              const run = await runDetect({ after: version, before: '0.1.20', },);
+              expect(run.status,).toBe(0,);
+              expect(run.outputs.version_code,).toBe(expected,);
+            },),);
           },
         },),
       ],

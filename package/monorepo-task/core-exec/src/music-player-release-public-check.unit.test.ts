@@ -191,6 +191,12 @@ if (args[0] === 'info') {
 }
 if (args[0] === 'kill') process.exit(0);
 if (args[0] === 'run') {
+  // Flatpak's bus proxies listen in the runtime folder, and Linux takes at most 107 bytes for the path of a socket.
+  const onTheRunner = path.join('/home/runner/work/_temp', path.relative(process.env.RUNNER_TEMP, process.env.XDG_RUNTIME_DIR), '.dbus-proxy', 'session-bus-proxy-ABCDEF');
+  if (onTheRunner.length > 107) {
+    process.stderr.write("bwrap: Can't find source path " + onTheRunner + ': No such file or directory\\n');
+    process.exit(1);
+  }
   const last = args.at(-1);
   if (last === '--version') {
     process.stdout.write('music-player ' + (process.env.FAKE_FLATPAK_RUN_VERSION || '${VERSION}') + '\\n');

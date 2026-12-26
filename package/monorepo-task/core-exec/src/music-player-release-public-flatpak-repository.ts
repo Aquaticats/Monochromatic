@@ -241,13 +241,6 @@ export async function throwawayInstallation(workDir: string,): Promise<Throwaway
     workDir,
     'flatpak-installation',
   );
-  await rm(
-    root,
-    {
-      recursive: true,
-      force: true,
-    },
-  );
   /**
    The throwaway person's home folder.
    */
@@ -256,11 +249,14 @@ export async function throwawayInstallation(workDir: string,): Promise<Throwaway
     'home',
   );
   /**
-   Their runtime folder.
+   Their runtime folder, with a short path: Flatpak's bus proxies listen on
+   `.dbus-proxy/session-bus-proxy-XXXXXX` in it, and Linux takes at most 107 bytes for the path of a socket
+   (`man 7 unix`). Under the installation's own folder it would be 123 on the runner; at 112, on a rented machine,
+   no Flatpak started.
    */
   const runtime = join(
-    root,
-    'runtime',
+    workDir,
+    'run',
   );
   /**
    Folder the player's and compositor's logs are kept in.
@@ -276,6 +272,18 @@ export async function throwawayInstallation(workDir: string,): Promise<Throwaway
     root,
     'installation',
   );
+  await Promise.all([
+    root,
+    runtime,
+  ].map(async function removeOld(folder: string,): Promise<void> {
+    await rm(
+      folder,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+  },),);
   await Promise.all([
     home,
     runtime,

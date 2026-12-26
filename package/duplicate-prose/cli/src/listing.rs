@@ -113,18 +113,20 @@ use crate::passages::{
 /// What:
 ///     `load` reads the settings file,
 ///     `is_excluded` tests one path,
-///     and `validate_pairs` checks the never-compared pairs.
+///     `validate_pairs` checks the never-compared pairs,
+///     and `pairs_of_files` spells out the folders in them.
 /// Why:
 ///     Every settings check happens before the scan prints its first line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isExcluded, load, validatePairs } from './settings.ts';
+/// import { isExcluded, load, pairsOfFiles, validatePairs } from './settings.ts';
 /// ```
 use crate::settings::{
     Settings,
     is_excluded,
     load,
+    pairs_of_files,
     validate_pairs,
 };
 /// Import the checkout-root lookup,
@@ -329,6 +331,9 @@ where
     let tracked_set: BTreeSet<&str> = tracked.iter().map(String::as_str).collect();
     // Check every never-compared pair before scanning, so a bad pair prints no partial passage list.
     validate_pairs(settings.never_compared_pairs.as_slice(), &tracked_set)?;
+    // Folders in the pairs become the files below them, which is what the comparison looks up.
+    let never_compared_pairs: Vec<[String; 2]> =
+        pairs_of_files(settings.never_compared_pairs.as_slice(), &tracked_set);
     for path in tracked.iter() {
         if !is_markdown_path(path.as_str()) {
             continue;
@@ -384,7 +389,7 @@ where
         }
     }
     return Ok(ScanEnvironment {
-        never_compared_pairs: settings.never_compared_pairs,
+        never_compared_pairs,
     });
 }
 

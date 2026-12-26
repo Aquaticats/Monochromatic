@@ -17,6 +17,7 @@ import { record, } from './recording-the-run-in-a-guest.ts';
 import { destroy, } from './destroying-the-guest.ts';
 import { runThenDestroy, } from './running-a-whole-suite-on-one-guest.ts';
 import { buildZfsAddTestsOutsideTheGuest, } from './building-the-add-tests-outside-a-guest.ts';
+import { runAddSuiteAcrossGuests, } from './running-the-add-suite-across-guests.ts';
 import {
   step10Account,
   step10Arms,
@@ -199,6 +200,20 @@ export async function rebootingTheStep10Guest(options: Options,): Promise<void> 
  */
 export async function buildZfsAddTestsStep(options: Options,): Promise<void> {
   await buildZfsAddTestsOutsideTheGuest(options,);
+}
+
+/**
+ Build the archive on a rented machine and run the add suite across several guests side by side.
+
+ @param options - the run's options
+
+ @example
+ ```ts
+ await addSuiteStep(options);
+ ```
+ */
+export async function addSuiteStep(options: Options,): Promise<void> {
+  await runAddSuiteAcrossGuests(options,);
 }
 
 //endregion The guest runner bindings

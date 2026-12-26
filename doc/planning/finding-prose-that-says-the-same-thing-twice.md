@@ -327,9 +327,10 @@ sorted by the folders their files stand in:
 
 - 4383 hold only records:
   decisions,
-  troubleshooting notes,
-  plans,
-  handovers and dated files.
+  troubleshooting notes and a few dated or handover files inside packages.
+  Plans,
+  audits and the handover folder were never compared,
+  because the settings leave them out.
   Many of them quote the same words of the owner,
   or fill in the same template.
 - 2182 hold one living document and records.
@@ -337,7 +338,9 @@ sorted by the folders their files stand in:
   Of these,
   1046 score 0.8 or more.
 - 164 are translations of the website's pages.
-- 22 are licence texts.
+  The settings leave them out since.
+- 22 are licence texts,
+  and those kept in a `notices` folder are left out since.
 
 The two files that repeat each other most are the `README.md` and the `SPEC.md` of `package/git-policy/cli`,
 in 297 groups.
@@ -346,3 +349,20 @@ in 297 groups.
 
 - The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
 - `rerank-2.5` is listed by Voyage as an older model.
+
+### The first check of real changes
+
+On 2026-12-26 `check` looked at what 233 commits of one morning changed:
+124 passages.
+It found 85 pairs,
+took 10.6 seconds and cost 0.017 US dollars.
+A second run took 3.7 seconds and cost nothing.
+The most memory seen was 190 MB.
+
+### Open
+
+The owner has not answered which documents `report` and `check` compare by default:
+only living documents,
+those and the records that repeat them,
+or everything.
+Until then they compare everything the settings do not leave out.

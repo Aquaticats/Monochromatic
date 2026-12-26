@@ -1156,7 +1156,7 @@ await describe({
         const state = await prepareBeamWorld({
           machines: {},
           sandbox,
-          scenario: { quotaRefusalsBeforeRoom: 1, },
+          scenario: { quotaRefusalsBeforeRoom: 2, },
         },);
         /**
          What this waiting create printed.
@@ -1172,14 +1172,21 @@ await describe({
             UNDECIDING_QUOTA_WAIT_SECONDS,
             'dev-quota-room',
           ],
-          env: beamEnv({ state, }),
+          env: {
+            ...beamEnv({ state, }),
+            MVM_BEAM_QUOTA_RETRY_MS: '1',
+          },
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Beam',);
-        expect(result.stdout,).toContain('use --backend auto',);
+        expect(result.stdout,).toContain('--backend auto asks every place',);
         expect(result.stdout,).toContain('the account holds 30 vCPUs',);
-        expect(result.stdout,).toContain('this request needs 2 vCPUs',);
+        expect(result.stdout,).toContain('this create asks for 2 vCPUs',);
+        expect(result.stdout,).toContain('1 try in',);
+        expect(result.stdout,).toContain('Beam holds 0 vCPUs (0 under caller\'s prefix "dev-")',);
+        expect(result.stdout,).toContain('a smaller --vcpus than 2 finds room sooner',);
+        expect(result.stdout,).toContain('--quota-wait-seconds',);
         expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);
         /**
          Tiers this create tried, in order, which keeps retrying the same tier.
@@ -1189,6 +1196,7 @@ await describe({
             return tierOfNewCall({ call, },);
           },);
         expect(tiers,).toEqual([
+          'spot',
           'spot',
           'spot',
         ],);
