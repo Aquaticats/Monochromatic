@@ -9,10 +9,11 @@ import { VM_PREFIX, } from '../config.ts';
 //region Shared DNS label helpers
 
 /**
- Maximum length of a single DNS label (RFC 1123); the full `mvm-<name>` machine
- name must fit within it.
+ Maximum length of a Beam machine or template name, `mvm-` included, in
+ lowercase letters, digits and hyphens, starting and ending with a letter or
+ digit (`https://docs.beam.cloud/v2/vm/configuration`, read on 2026-12-23).
  */
-const MAX_LABEL_LENGTH = 63;
+export const BEAM_FULL_NAME_MAX_CHARS = 24;
 
 /**
  Checks whether `c` is allowed in a hostname label body: ASCII alphanumeric or
@@ -40,6 +41,28 @@ function isHostnameChar(c: string,): boolean {
 //region Beam names
 
 /**
+ The sentence saying how Beam's name limit counts mvm's prefix and how many
+ characters a person may give, shared by the early validation and the
+ translation of Beam's own refusal.
+
+ @param limit - Beam's limit on the full machine name, including mvm's prefix
+
+ @returns the sentence naming both the full limit and the remaining characters
+
+ @example
+ ```ts
+ beamNameLimitSentence(24); // 'Beam allows at most 24 characters ... Use at most 20 characters ...'
+ ```
+ */
+export function beamNameLimitSentence(limit: number,): string {
+  /**
+   Characters left for the name the person gives mvm.
+   */
+  const available = limit - VM_PREFIX.length;
+  return `Beam allows at most ${String(limit,)} characters for the full machine name including mvm's ${VM_PREFIX} prefix; mvm adds the ${VM_PREFIX} prefix before asking Beam. Use at most ${String(available,)} characters for the name you give mvm, using lowercase letters, digits or hyphens with no leading or trailing hyphen`;
+}
+
+/**
  Validates a VM name so the resulting `mvm-<name>` is a valid RFC 1123 label,
  the same rule the other cloud backends apply: non-empty, only `[A-Za-z0-9-]`,
  no leading or trailing hyphen, within the single-label length limit.
@@ -62,9 +85,9 @@ export function validateBeamName(name: string,): void {
   if (name.length === 0) {
     throw new Error('invalid VM name: must not be empty',);
   }
-  if (fullName.length > MAX_LABEL_LENGTH) {
+  if (fullName.length > BEAM_FULL_NAME_MAX_CHARS) {
     throw new Error(
-      `invalid VM name "${name}": machine name ${fullName} exceeds ${String(MAX_LABEL_LENGTH,)} characters`,
+      `invalid VM name "${name}": machine name ${fullName} exceeds Beam's name limit: ${beamNameLimitSentence(BEAM_FULL_NAME_MAX_CHARS,)}`,
     );
   }
   if (name.startsWith('-',) || name.endsWith('-',)) {
@@ -81,12 +104,45 @@ export function validateBeamName(name: string,): void {
   }
 }
 
+
+/**
+ Validates a Beam template name: non-empty, only `[A-Za-z0-9-]`, no leading or
+ trailing hyphen, and at most 24 characters as Beam's artifact rule says.
+
+ @param name - candidate template name
+
+ @throws Error when the name is invalid
+
+ @example
+ ```ts
+ validateBeamTemplateName('memory-0e03e855'); // OK
+ ```
+ */
+export function validateBeamTemplateName(name: string,): void {
+  if (name.length === 0)
+    throw new Error('invalid template name: must not be empty',);
+  if (name.length > BEAM_FULL_NAME_MAX_CHARS) {
+    throw new Error(
+      `invalid template name "${name}": template name exceeds ${String(BEAM_FULL_NAME_MAX_CHARS,)} characters`,
+    );
+  }
+  if (name.startsWith('-',) || name.endsWith('-',))
+    throw new Error(`invalid template name "${name}": must not start or end with a hyphen`,);
+  for (const c of name) {
+    if (!isHostnameChar(c,))
+      throw new Error(`invalid template name "${name}": only letters, digits, and hyphens are allowed for Beam template names`,);
+  }
+}
+
 //endregion Beam names
 
 //region Google Cloud names
 
 /**
- Maximum length of a Compute Engine instance name, in characters.
+ Maximum length of a Compute Engine instance or disk name, `mvm-` included, in
+ lowercase letters, digits and hyphens, starting with a letter and ending with
+ a letter or digit (`https://cloud.google.com/compute/docs/instances/naming-rules`,
+ read on 2026-12-25).
  */
 const MAX_GCLOUD_NAME_LENGTH = 63;
 

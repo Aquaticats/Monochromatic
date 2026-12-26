@@ -165,8 +165,8 @@ internal data class TrackMenuTarget(
 // What:     `internal fun rowNow(...)` answers the row that holds the menu's song in the list as it is now. `Int?` is a
 //           whole number that may be null, TS's `number | null`.
 // Why:      another list can arrive while the menu is open, and then the row the menu opened on holds another song.
-// Gotcha:   a song that left the list, or moved in a list whose addresses are not made from their paths, is found by
-//           comparing the rows one by one (`PackedTracks.positionOfUri`); an unchanged row is answered at once.
+// Gotcha:   an unchanged row is answered at once; a song that moved or left the list is looked up by its address
+//           (`PackedTracks.positionOfUri`), which goes through no more than a few rows.
 //
 // In TS you'd write (pseudocode):
 // ```ts

@@ -312,12 +312,20 @@ await describe({
           graph: NO_DECLARATIONS,
           redPackages: [],
           workflowJobChanged: true,
-        },),).toStrictEqual({ all: true, packages: [], },);
+        },),).toStrictEqual({
+          all: true,
+          packages: [],
+          reason: `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed, so it lints every package`,
+        },);
         expect(selectOxlintPackages({
           changed: rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
           graph: NO_DECLARATIONS,
           redPackages: [],
-        },),).toStrictEqual({ all: true, packages: [], },);
+        },),).toStrictEqual({
+          all: true,
+          packages: [],
+          reason: `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed, so it lints every package`,
+        },);
         const otherChanged = WORKFLOW.replace('run: echo other', 'run: echo changed',);
         const ownChanged = WORKFLOW.replace('run: echo one', 'run: echo changed',);
         const cases: readonly DecisionCase[] = [
@@ -369,13 +377,21 @@ await describe({
           cargoFolders: CARGO_FOLDERS,
           redPackages: [],
           workflowJobChanged: true,
-        },),).toStrictEqual({ all: true, packages: ['package/a/core', 'package/b/core', 'package/c/core',], },);
+        },),).toStrictEqual({
+          all: true,
+          packages: ['package/a/core', 'package/b/core', 'package/c/core',],
+          reason: `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed, so it checks every Rust package`,
+        },);
         expect(selectClosurePackages({
           changed: rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
           graph: NO_DECLARATIONS,
           cargoFolders: CARGO_FOLDERS,
           redPackages: [],
-        },),).toStrictEqual({ all: true, packages: ['package/a/core', 'package/b/core', 'package/c/core',], },);
+        },),).toStrictEqual({
+          all: true,
+          packages: ['package/a/core', 'package/b/core', 'package/c/core',],
+          reason: `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed, so it checks every Rust package`,
+        },);
         expect(allClosurePackages({ cargoFolders: CARGO_FOLDERS, },),).toStrictEqual([
           'package/a/core',
           'package/b/core',
@@ -453,13 +469,17 @@ await describe({
           expect(oxBefore.all,).toBe(true,);
           const oxAfter = selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: oxChanged, },);
           const oxWithout = selectOxlintPackages({ changed: withoutWorkflow, graph: NO_DECLARATIONS, redPackages: [], },);
-          expect(oxAfter,).toStrictEqual(oxChanged ? { all: true, packages: [], } : oxWithout,);
+          expect({ all: oxAfter.all, packages: oxAfter.packages, },).toStrictEqual(
+            oxChanged ? { all: true, packages: [], } : { all: oxWithout.all, packages: oxWithout.packages, },
+          );
           const closureBefore = selectClosurePackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], },);
           expect(closureBefore.all,).toBe(true,);
           const closureAfter = selectClosurePackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], workflowJobChanged: closureChanged, },);
           const closureWithout = selectClosurePackages({ changed: withoutWorkflow, graph: NO_DECLARATIONS, cargoFolders: CARGO_FOLDERS, redPackages: [], },);
-          expect(closureAfter,).toStrictEqual(
-            closureChanged ? { all: true, packages: ['package/a/core', 'package/b/core', 'package/c/core',], } : closureWithout,
+          expect({ all: closureAfter.all, packages: closureAfter.packages, },).toStrictEqual(
+            closureChanged
+              ? { all: true, packages: ['package/a/core', 'package/b/core', 'package/c/core',], }
+              : { all: closureWithout.all, packages: closureWithout.packages, },
           );
           const workflowOnly = rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],);
           expect(selectOxlintPackages({ changed: workflowOnly, graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: oxChanged, },).all,).toBe(oxChanged,);

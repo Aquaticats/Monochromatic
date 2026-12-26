@@ -81,6 +81,8 @@ and [`test-import`](package/oxlint-plugin/test-import/) plugins.
 presenting a Niri-like horizontal strip of columns on GTK4,
 with native Wayland drag-and-drop.
 [`terminal/app`](package/terminal/app/) is a Slint terminal backed by Ghostty's libghostty-vt core.
+[`system-monitor/app`](package/system-monitor/app/) draws everything the computer reports as line graphs on one page,
+the used space of ZFS pools included.
 [`nested-wayland-session/cli`](package/nested-wayland-session/cli/) hosts one Wayland client
 fullscreen on the GPU (dmabuf) path for GUI testing,
 screenshotting the framebuffer and injecting synthetic input over a Unix-socket control API.

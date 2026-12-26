@@ -78,6 +78,73 @@ export async function removeFailedAttempt({
 
 //endregion Cleanup
 
+//region Capacity
+
+/**
+ Records one zone capacity refusal and removes the machine the attempt may have
+ left, so the next priced option can be tried.
+
+ @param attempt - zone and machine type the option asked for
+
+ @param fullName - full machine name
+
+ @param model - provisioning model asked for
+
+ @param name - machine name without mvm's prefix
+
+ @param project - project the commands run in
+
+ @param refusals - refusal sentences this create collects
+
+ @param rl - logger
+
+ @param zones - zones searched
+
+ @example
+ ```ts
+ await recordGcloudZoneCapacityRefusal({ attempt, fullName: 'mvm-wt-e1a2b3c4', model: 'SPOT', name: 'wt-e1a2b3c4', project, refusals: [], rl, zones });
+ ```
+ */
+export async function recordGcloudZoneCapacityRefusal({
+  attempt,
+  fullName,
+  model,
+  name,
+  project,
+  refusals,
+  rl,
+  zones,
+}: {
+  readonly attempt: {
+    readonly machineType: string;
+    readonly zone: string;
+  };
+  readonly fullName: string;
+  readonly model: string;
+  readonly name: string;
+  readonly project: GcloudProject;
+  readonly refusals: string[];
+  readonly rl: GcloudLog;
+  readonly zones: readonly string[];
+},): Promise<void> {
+  refusals.push(`${model} in ${attempt.zone}: zone capacity refused`,);
+  rl.info(`${model} in ${attempt.zone} has no capacity; trying the next priced option`,);
+  try {
+    await removeRunCommitInstance({
+      fullName,
+      name,
+      project,
+      rl,
+      zones,
+    },);
+  }
+  catch (error: unknown) {
+    rl.info(`cleanup of a capacity-refused create did not finish: ${String(error)}`,);
+  }
+}
+
+//endregion Capacity
+
 //region Classification
 
 /**

@@ -26,9 +26,12 @@ exit
 - `secret status` says how the service is doing.
 - `secret show NAME`,
   `secret set NAME`,
-  `secret remove NAME` and saving the rules ask for your password every time.
+  `secret remove NAME` and saving the rules make `sudo` ask you every time.
   Each touches only one secret,
   and setting one never opens the old value.
+- `secret set NAME` asks for the value first.
+  `sudo` comes after it,
+  and with that you confirm the change.
 - For a value with several lines,
   type `secret set NAME < file`.
 
@@ -75,15 +78,23 @@ Write `[.]` for a dot.
 
 - `goesTo`:
   the sites that get the real value.
-- `sentIn`,
-  `sentInAddress`,
+- `sentIn`:
+  a request has labelled lines on top,
+  which are called headers.
+  This is the label of the line in which the site expects the secret.
+  Most sites use `authorization`,
+  and some use another one,
+  such as `x-api-key`.
+  The manual of the site says which.
+- `sentInAddress`,
   `sentInPath`,
   `sentInText`:
-  where in a request a site expects it.
-  They name headers,
-  fields of the address,
+  the same for sites that expect it elsewhere.
+  They name fields of the address,
   the text in front of it in the path,
   and fields of a JSON text or a form.
+- Anywhere else in a request the stand-in stays as it is.
+  So a secret does not end up in a text that the site keeps.
 - `alsoCalled`:
   more variables with the same stand-in.
 - `realValueFor`:
@@ -161,6 +172,15 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
 - With SELinux the whole label is compared,
   such as `unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?`.
 
+## When `secret check` says something about PATH
+
+A shell starts the first `secret` that it finds along the folders in `PATH`.
+If a folder comes first in which your programs can write,
+one of them could put a false `secret` there and get what you type.
+`secret check` names the folder,
+and the line that puts `/usr/local/bin` in front.
+That line has to stay below every other line that changes `PATH`.
+
 ## When a program does not work
 
 - It does not accept the certificate:
@@ -174,6 +194,9 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   start it with `secret run`.
   All of its connections then lead to the service,
   so it can only reach websites.
+- A firewall that asks about each program asks about `/usr/local/bin/secret`:
+  in a secret shell the service makes the connections to websites.
+  What you allow there counts for every program in such a shell.
 
 ## What it does not protect against
 
@@ -186,6 +209,14 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   if `sudo` never asks for your password.
   Any of them can then become the administrator and read the key.
   `secret check` tells you when that is so.
+- The minutes after you confirmed something else with `sudo`.
+  In most setups it does not ask again in that terminal for a while,
+  and any program running there can then read the key.
+  Only `secret` itself asks every time.
+  `sudo --reset-timestamp` ends that time at once.
+- A program that changes the settings of your shell.
+  It can put a false `secret` or `sudo` in front of the real one,
+  whatever the order in `PATH` is.
 - Programs that can read each other's memory,
   and the administrator of the computer.
 - An overwritten value can stay on the disk for a while,

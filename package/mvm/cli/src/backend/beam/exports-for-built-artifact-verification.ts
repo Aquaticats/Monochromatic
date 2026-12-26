@@ -25,6 +25,7 @@ export {
   SETTLED_GONE_READS,
   TTL_ENV,
   validateBeamName,
+  validateBeamTemplateName,
   type BeamTier,
 } from './config.ts';
 /**
@@ -155,9 +156,28 @@ export {
 export {
   DEFAULT_RUN_COMMIT_PREFIX,
   ephemeralRunCommitMachineNameOf,
-  normaliseRunCommitPrefix,
+  legacyWorktreeMachineNameOf,
+  MACHINE_NAME_MAX_CHARS,
+  TEMPLATE_NAME_MAX_CHARS,
   worktreeMachineNameOf,
+  worktreeWordsOfTemplateName,
 } from '../run-commit/run-commit-machine-name.ts';
+export {
+  machineNameFor,
+  namedTemplateNameFor,
+  normaliseRunCommitPrefix,
+  templateNameFor,
+  worktreeDigestOf,
+} from '../run-commit/run-commit-name-words.ts';
+export { runCommitWordsOf, } from '../run-commit/run-commit-name-thinning.ts';
+export { BEAM_FULL_NAME_MAX_CHARS, } from '../machine-name-rules.ts';
+export {
+  BEAM_PLACE_NAME_LIMITS,
+  GCLOUD_FULL_NAME_MAX_CHARS,
+  GCLOUD_PLACE_NAME_LIMITS,
+  nameLimitsOfProvider,
+  type PlaceNameLimits,
+} from '../run-commit/place-name-limits.ts';
 export {
   bringBackRunCommitResults,
   resultTargetsOf,
@@ -179,6 +199,7 @@ export {
   guestCommandOutcomeOf,
 } from '../run-commit/connection-lost.ts';
 export {
+  GUEST_EARLY_WRITEBACK_BYTES,
   RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   RUN_COMMIT_GIT_CONFIG_PATH,
   RUN_COMMIT_PHASE_MARKER_DIRECTORY,
@@ -187,6 +208,16 @@ export {
   runCommitEnvironmentLinesOf,
   runCommitSetupScriptOf,
 } from '../run-commit/run-commit-phase-scripts.ts';
+export {
+  commandScriptForPortOf,
+  setupScriptForPortOf,
+} from '../run-commit/run-commit-plan.ts';
+export { runFlushesGuestDisk, } from '../run-commit/port.ts';
+export { beamRunCommitPort, } from './run-commit-port.ts';
+export {
+  createGcloudRunCommitPort,
+  gcloudRunCommitPort,
+} from '../gcloud/run-commit-port.ts';
 export { exportedNamesOf, } from '../run-commit/setup-exports-reach-the-command.ts';
 export {
   PODMAN_RELEASE,

@@ -32,6 +32,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
+// What:     `internal fun songsOnPage(tracks, songs)` tells whether one of [songs] stands on the page.
+// Why:      A page over the packed list finds an address through `byAddress.positionOf` and its page position
+//           without making a track for each row or copying the page.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const songsOnPage = (tracks, songs) => songs.some((uri) => tracks.positionOfUri(uri) >= 0);
+// ```
+/** Whether any song of [songs] stands on the page of [tracks]. */
+internal fun songsOnPage(tracks: List<Track>, songs: Collection<String>): Boolean {
+    if (tracks is PageTracks) {
+        /** The packed rows behind the page, which find an address without a walk, or null when it has none. */
+        val list: PackedTracks? = (tracks.uris as? PackedUris)?.packed
+        return songs.any { uri ->
+            /** Place of the address in the library, or -1. */
+            val inLibrary: Int = list?.byAddress?.positionOf(uri) ?: tracks.uris.indexOf(uri)
+            inLibrary >= 0 && tracks.positionOfTrack(inLibrary) >= 0
+        }
+    }
+    return songs.any { uri -> tracks.any { track -> track.uri == uri } }
+}
+
 // What:     `internal fun startPositionFor(tracks: List<Track>, firstVisibleUri: String?): Int` finds where a pass
 //           begins reading the page.
 // Why:      The rows on screen are read first. An unknown or absent URI gives a negative position, which the read
@@ -107,35 +129,44 @@ private suspend fun readPageOnce(
     log("page measures are complete attempted=${tracks.size}")
 }
 
-// What:     `internal suspend fun pageMeasurePasses(...)` reads the page's measures once for the first sweep step and
-//           once more after every pass that finished while newer steps had arrived.
-// Why:      A cancel-and-restart per sweep step (what `collectLatest` does) discards the read in flight and begins
-//           again at the top, so a page of thousands of tracks got its measures only after the sweep ended. Here the
-//           pass scheduler lets a running pass finish, and the steps that arrive meanwhile merge into one pass.
+// What:     `internal suspend fun pageMeasurePasses(...)` reads the page's measures at once, and again after a step of
+//           `steps` when what was measured meanwhile concerns the page.
+// Why:      A song of another page costs no read, no list copy and nothing on the main thread but the wake-up. A
+//           cancel-and-restart per sweep step (what `collectLatest` does) discards the read in flight and begins again
+//           at the top, so a page of thousands of tracks got its measures only after the sweep ended. Here a running
+//           pass finishes, and what is measured meanwhile waits in `changed` for the next one.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// async function pageMeasurePasses(steps, tracks, known, firstVisibleUri, visibleCount, read, publish, log) {
-//   await runPassPerStep(steps, () =>
-//     readPageOnce(tracks, known, firstVisibleUri, visibleCount, read, publish, log));
+// async function pageMeasurePasses({ steps, changed, tracks, read, publish, ... }) {
+//   let first = true;
+//   await runPassPerStep(steps, async () => {
+//     const step = changed();
+//     const concerned = first ||
+//       (step && (step.songs.length === 0 || await offMain(() => songsOnPage(tracks, step.songs))));
+//     first = false;
+//     if (concerned) await readPageOnce(...);
+//   });
 // }
 // ```
 /**
- * Collects [steps] and, for each pass they ask for, reads the page's unmeasured tracks in one call.
+ * Reads the page's unmeasured tracks in one call when the collection begins, and again after each of [steps] for
+ * which [changed] names a song of the page or no song at all.
  *
  * A pass that started is never cancelled by a newer step; see [runPassPerStep]. Each read starts at the first track
  * on screen, which [firstVisibleUri] names at that moment, and tells the read how many rows are visible through
  * [visibleCount]. The call returns when [steps] completes and the last pass has finished, and it throws what [read]
  * or [publish] throws.
  *
- * @param steps values whose every emission asks for a pass, such as the count of tracks the sweep has finished
+ * @param steps values whose every emission says that something was measured, such as [SweepProgress.steps]
  * @param tracks library tracks of the selected page, each keyed by the URI that its measure is stored under
  * @param known returns the measures already published, read again before each pass
  * @param firstVisibleUri returns the URI of the first track on screen, or null when the list has not reported one
  * @param visibleCount returns how many track rows are visible on screen
+ * @param changed takes what was measured since it was asked last, or null when nothing was
  * @param read reads the page's measures, given the page, the first visible position and the visible row count
  * @param publish receives the measures of one page read
- * @param log receives one line at the end of each pass
+ * @param log receives one line at the end of each pass that concerned the page
  */
 internal suspend fun pageMeasurePasses(
     steps: Flow<Int>,
@@ -143,19 +174,34 @@ internal suspend fun pageMeasurePasses(
     known: () -> Map<String, TrackMeasure>,
     firstVisibleUri: () -> String?,
     visibleCount: () -> Int = { tracks.size },
+    changed: () -> MeasureStep? = { MeasureStep() },
     read: suspend (List<Track>, Int, Int) -> Map<String, TrackMeasure>,
     publish: (Map<String, TrackMeasure>) -> Unit,
     log: (String) -> Unit,
 ) {
+    /** Whether no pass has begun yet: a page just shown is read whatever was measured before. */
+    var first = true
     runPassPerStep(steps) {
-        readPageOnce(
-            tracks = tracks,
-            known = known,
-            firstVisibleUri = firstVisibleUri,
-            visibleCount = visibleCount,
-            read = read,
-            publish = publish,
-            log = log,
-        )
+        /** What was measured since the pass before; the first pass takes it too, since it reads in any case. */
+        val step: MeasureStep? = changed()
+        /** Whether this pass has something to read for the page. */
+        val concerned: Boolean = when {
+            first -> true
+            step == null -> false
+            step.namesNoSongs -> true
+            else -> withContext(Dispatchers.Default) { songsOnPage(tracks, step.songs) }
+        }
+        first = false
+        if (concerned) {
+            readPageOnce(
+                tracks = tracks,
+                known = known,
+                firstVisibleUri = firstVisibleUri,
+                visibleCount = visibleCount,
+                read = read,
+                publish = publish,
+                log = log,
+            )
+        }
     }
 }

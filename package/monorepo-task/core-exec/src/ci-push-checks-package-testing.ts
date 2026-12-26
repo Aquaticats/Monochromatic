@@ -171,6 +171,20 @@ export {
   sharedPatternsWithJobFiles,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 export {
+  judgingStepsOf,
+  judgingStepTextsOf,
+  stepCountsForPackages,
+  stepJudgementOf,
+  stepsOfJob,
+  type JobStep,
+} from './ci-push-checks-job-steps.ts';
+export {
+  changedFoldersOfListTexts,
+  PACKAGE_LIST_DATA_PATHS,
+  packageListChangesAmongShared,
+  type PackageListChanges,
+} from './ci-push-checks-package-list-changes.ts';
+export {
   catalogueChangeOfRange,
   CHECK_CATALOGUE_DATA_PATH,
   packageTasksWrittenIn,
@@ -226,3 +240,23 @@ export {
   mergePackageRecordStates,
 } from './ci-push-checks-per-package-record-state.ts';
 export { fileTextsOf, } from './ci-push-checks-git-file-texts.ts';
+export type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+export {
+  importersClosureOf,
+  importGraphOf,
+  importGraphOfCommit,
+  type ImportGraph,
+} from './ci-push-checks-package-tests-import-graph.ts';
+export {
+  manifestsDifferOnlyInVersion,
+  versionOnlyPackageManifestPathsOfRange,
+} from './ci-push-checks-package-manifests-version-only.ts';
+export type { ChangedPaths, } from './ci-push-checks-types.ts';
+export {
+  declaredReadersOf,
+  manifestFallbackFoldersOf,
+  manifestFallbackOf,
+  narrowedFoldersOf,
+  programStartsOf,
+} from './ci-push-checks-package-tests-import-selection.ts';
+export { workspacePackagesOf, } from './ci-push-checks-package-tests-import-paths.ts';

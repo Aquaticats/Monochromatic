@@ -18,9 +18,11 @@ import {
   androidImageName,
   expectedAndroidImages,
   MAIN_DEVICE_SETUP,
+  sessionsOfAvd,
   sessionsOfDevice,
 } from './sessions.ts';
 import {
+  ANDROID_AVDS,
   ANDROID_SETUPS,
   deviceOf,
   SETUPS,
@@ -293,6 +295,26 @@ await describe({
       ],
     },),
     describe({
+      name: sessionsOfAvd.name,
+      children: [
+        it({
+          name: 'gives each private AVD its own sessions, and every AVD together the whole table',
+          fn: async () => {
+            const sessions = ANDROID_AVDS.flatMap(function ofAvd(avd,) {
+              return sessionsOfAvd(avd,);
+            },);
+            expect(sessions.length,).toBe(ANDROID_SESSIONS.length,);
+            expect(sessionsOfAvd('phone-360',).map(function setupOf(entry,) {
+              return entry.setup;
+            },),).toEqual(['phone-360', 'phone-360',],);
+            expect(sessionsOfAvd('phone-landscape',).map(function setupOf(entry,) {
+              return entry.setup;
+            },),).toEqual(['phone-landscape', 'phone-landscape',],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: sessionsOfDevice.name,
       children: [
         it({
@@ -330,6 +352,13 @@ await describe({
           fn: async () => {
             expect(usesCoverLayout('fold-inner',),).toBe(false,);
             expect(usesCoverLayout('phone-landscape',),).toBe(false,);
+            expect(SETUPS['phone-landscape'],).toMatchObject({
+              avd: 'phone-landscape',
+              densityDpi: 420,
+              heightPx: 1_080,
+              widthPx: 2_400,
+            },);
+            expect(SETUPS['phone-360'].avd,).toBe('phone-360',);
           },
         },),
       ],

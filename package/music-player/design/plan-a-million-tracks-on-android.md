@@ -1633,7 +1633,10 @@ so the figures say nothing about a phone's storage or decoding.
   (before,
   the app died of memory after 184 s and 171 s).
 - The window is drawn after 0.73 s to 0.84 s.
-- The whole list stands 5.2 s to 5.7 s after the start (it was 44 s).
+- The app holds all million rows in memory 5.2 s to 5.7 s after the start (it was 44 s).
+  That is no figure of what a person sees:
+  a screen shows a few dozen rows,
+  and only songs further down cannot be scrolled to or found until then.
   The first restart took 15.6 s and does not count:
   the trial's own diagnostics stopped every thread twice a second.
 - The longest standstill of a restart is 31 to 39 frames;
@@ -1651,11 +1654,75 @@ Seen in the same trial and not good yet:
   `MusicFolderOwner.finishOpened` hands them over with the last run of rows,
   although the first run already carries them.
 - The measuring service is asked for 38 s after the walk ends and begins 61 s after that.
+  Planning the measured rows now asks the held list by row,
+  an opening's runs take the matched row by number,
+  and comparing two lists compares packed bytes and ends at once when they share their blocks;
+  not measured in the app yet.
 - While songs are measured,
-  `TrackMeasures` reads the 120 rows of the page about 75 times a second,
-  each time on the main thread too,
-  although the visible rows stay the same.
+  `pageMeasurePasses` reads the page only for a step naming a song of the shown page
+  (or a step naming no song);
+  a song of another page causes no read,
+  no list copy and no main-thread work
+  (**Written by Claude**).
+  The step names its song,
+  and the packed page finds it with `byAddress.positionOf` off the main thread.
 - A song tapped while songs are measured and the folder is read again sounded after 4.3 s,
   against 0.27 s on the first start.
   The main thread stood for 1.5 s of it (89 frames) between the tap's row and the start of the song,
   which was already in memory.
+  Its cause was `PlayerController.shownIndex()` asking `uris.indexOf(loadedUri)` for
+  `PackedTracks.positionOfUri`,
+  which tried the path search and then compared every row for a numbered provider,
+  about four walks over all rows on the main thread for one tap,
+  and the lookup of the opening song in `refresh` did the same.
+  **Written by Claude**:
+  `positionOfUri` now asks the list's own index of those addresses (`PackedTracks.byAddress`),
+  and `buildLibrary` makes it on the thread that builds the library,
+  so the main thread neither walks the rows nor makes the index.
+  On the host JVM at 100,000 songs (`PackedTracksAddressLookupTest`),
+  a tap,
+  a saved session and the media session's state compared 200,032,
+  300,048 and 200,032 rows of a numbered list before;
+  the test now holds each to a few path searches at either size.
+  The index costs 8 bytes a numbered song and no bytes a path song,
+  which the levels of the music folder ask for anyway,
+  and about 171 to 575 ns a song on the rented machine.
+  Not measured in the app yet.
+
+### In the running app again: three restarts with every mend of the trial before, 2026-12-26T06:24:09+00:00
+
+The same rented machine size,
+emulator,
+256 MB heap limit and 1,000,000 invented songs as in the trial before,
+with a release build of `main` that holds the mends its list of "not good yet" led to.
+The app was killed with `kill -9` before each start.
+Nothing ran out of memory and nothing crashed.
+
+- What a person sees:
+  the window is drawn after 0.80 s to 0.96 s,
+  and the first songs are handed to it after 0.3 s to 1.4 s
+  (the log's `library published`,
+  not a picture of the screen).
+- What the app holds:
+  all million rows are in memory after 4.3 s to 5.2 s
+  (the log's `first list of the folder`).
+  Only songs further down cannot be scrolled to or found until then.
+- The last song and its place come back 23.7 s to 25.9 s after the start
+  (60 s to 61 s before).
+  On a Pixel 6 with an ordinary library it is about 0.85 s.
+  Why it still comes long after the app holds all rows is not known.
+- The folder is read to its end after 242 s to 248 s,
+  the measuring service is asked for about 9 s after that (38 s before)
+  and begins about 5.5 s later (61 s before).
+- A tapped song sounds after 204 ms to 222 ms while songs are measured,
+  and after 83 ms to 244 ms while the folder is looked through at the same time (4.3 s before).
+  No frame was late after any of those taps (89 frames before).
+- Ten seconds of measuring caused no read of the shown page.
+- The longest standstill of a start is 30 to 34 frames,
+  about half a second,
+  as in the trial before.
+- The Java heap holds at most 158 MB to 161 MB after a collection.
+- The kept list was written 309 s after the first start began.
+
+The first try of the first start ended because the trial's own hand did not get the folder picker open;
+the second try is the one that counts.

@@ -45,22 +45,26 @@ use crate::telling_the_person::lines_for_a_person::say;
 
 /// What:
 /// What there is and what the rules say,
-/// and the mark of a `secret shell`.
+/// the mark of a `secret shell`,
+/// and what could start in place of this command.
 /// Why:
-/// Both are compared with each other here.
+/// They are compared with each other here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// import { wrongOrder } from './whether_another_secret_comes_first.ts';
 /// import { look, ruleFor } from './looking_at_the_store.ts';
 /// import { MARK } from './starting_a_shell.ts';
 /// ```
 use crate::doing_what_is_asked::{
+    becoming_the_administrator::is_the_administrator,
     looking_at_the_store::{
         Store,
         look,
         rule_for,
     },
     starting_a_shell::MARK,
+    whether_another_secret_comes_first::wrong_order,
 };
 
 /// What:
@@ -145,6 +149,12 @@ pub fn check() -> Result<i32, String> {
     let mut findings: Vec<String> = store.mistakes.clone();
     if sudo_never_asks(None) {
         findings.push(IT_NEVER_ASKS.to_owned());
+    }
+    // The administrator has a PATH of their own and may write everywhere.
+    if !is_the_administrator() {
+        let search_path = std::env::var_os("PATH").unwrap_or_default();
+        let shell = std::env::var_os("SHELL").unwrap_or_default();
+        findings.extend(wrong_order(&search_path, &shell));
     }
     for file in &store.found.other_files {
         findings.push(format!("{file} is among the secrets and is none"));
