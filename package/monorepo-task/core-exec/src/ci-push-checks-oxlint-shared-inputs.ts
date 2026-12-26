@@ -18,8 +18,11 @@ import {
 import {
   PNPM_LOCK_PATH,
   TOOL_LOCK_PATH,
-  toolLockChangesOf,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
+import {
+  toolLockChangeMovesRows,
+  toolLockChangesOf,
+} from './ci-push-checks-tool-lock-rows.ts';
 import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
   WHOLE_TREE_START,
@@ -136,7 +139,10 @@ export async function oxlintToolLockChangeOfRange({
   readonly rows: readonly string[];
 }> {
   if ((changed.start === WHOLE_TREE_START) || (!changed.paths
-    .has(TOOL_LOCK_PATH,))) return { readable: true, rows: [], };
+    .has(TOOL_LOCK_PATH,))) return {
+    readable: true,
+    rows: [],
+  };
   /**
    The tool lock at the range's two ends.
    */
@@ -182,13 +188,9 @@ export async function oxlintToolLockChanged({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Promise<boolean> {
-  /**
-   What the tool lock change did to the rows that run the lint.
-   */
-  const change = await oxlintToolLockChangeOfRange({
+  return toolLockChangeMovesRows(await oxlintToolLockChangeOfRange({
     changed,
     headCommit,
     textAt,
-  },);
-  return (!change.readable) || (change.rows.length > 0);
+  },),);
 }

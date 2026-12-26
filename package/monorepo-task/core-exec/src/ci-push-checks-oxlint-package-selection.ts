@@ -43,6 +43,7 @@ import {
   namedListOf,
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -208,14 +209,16 @@ export function selectOxlintPackages({
    What the tool lock change did to the rows that run the lint, when the caller gave row detail.
    */
   const toolChange = paths.includes(TOOL_LOCK_PATH,) ? toolLockChange : undefined;
-  if ((toolChange !== undefined) && ((!toolChange.readable) || (toolChange.rows.length > 0))) return {
+  if ((toolChange !== undefined) && toolLockChangeMovesRows(toolChange,)) return {
     all: true,
     packages: [],
     reason: toolChange.readable
       ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(toolChange.rows)} that run the lint, so it lints every package`
       : `${TOOL_LOCK_PATH} changed and its rows could not be read, so it lints every package`,
   };
-  if ((toolChange === undefined) && paths.includes(TOOL_LOCK_PATH,) && (toolLockChanged ?? true)) return {
+  if ((toolChange === undefined)
+    && paths.includes(TOOL_LOCK_PATH,)
+    && (toolLockChanged ?? true)) return {
     all: true,
     packages: [],
     reason: `${TOOL_LOCK_PATH} changed the row(s) that run the lint, so it lints every package`,

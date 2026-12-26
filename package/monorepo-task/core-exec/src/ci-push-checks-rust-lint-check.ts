@@ -33,7 +33,10 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
-import { toolLockChangesOf, } from './ci-push-checks-package-tests-shared-inputs.ts';
+import {
+  toolLockChangeMovesRows,
+  toolLockChangesOf,
+} from './ci-push-checks-tool-lock-rows.ts';
 import {
   EXCUSE_LIST,
   excuseListOf,
@@ -339,7 +342,7 @@ export async function selectRustLintCrates({
       after,
       names: TOOLS_THAT_LINT_RUST,
     },);
-    if ((!toolChange.readable) || (toolChange.rows.length > 0)) {
+    if (toolLockChangeMovesRows(toolChange,)) {
       return {
         all: true,
         packages: [],

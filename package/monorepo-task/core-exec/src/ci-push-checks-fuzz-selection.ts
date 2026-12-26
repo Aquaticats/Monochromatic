@@ -40,6 +40,7 @@ import {
   namedListOf,
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -236,7 +237,7 @@ async function lockReachOf({
       after,
       names: TOOLS_EVERY_FUZZ_TASK_RUNS_WITH,
     },);
-    if ((!everyTaskRows.readable) || (everyTaskRows.rows.length > 0)) return {
+    if (toolLockChangeMovesRows(everyTaskRows,)) return {
       everyTaskBecause: everyTaskRows.readable
         ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(everyTaskRows.rows)} every fuzz task runs with`
         : `${TOOL_LOCK_PATH} could not be read as a tool lock`,

@@ -27,7 +27,10 @@ import {
   toolLockChangesOf,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
-import { toolLockRowsDiffer, } from './ci-push-checks-tool-lock-rows.ts';
+import {
+  toolLockChangeMovesRows,
+  toolLockRowsDiffer,
+} from './ci-push-checks-tool-lock-rows.ts';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { lockImpactOf, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
@@ -236,7 +239,7 @@ async function lockReachOf({
       after,
       names: TOOLS_EVERY_CONTAINER_TEST_RUNS_WITH,
     },);
-    if ((!everyTaskRows.readable) || (everyTaskRows.rows.length > 0)) return {
+    if (toolLockChangeMovesRows(everyTaskRows,)) return {
       everyTaskBecause: everyTaskRows.readable
         ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(everyTaskRows.rows)} every container task runs with`
         : `${TOOL_LOCK_PATH} could not be read as a tool lock`,

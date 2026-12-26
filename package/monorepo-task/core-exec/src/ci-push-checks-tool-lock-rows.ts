@@ -158,6 +158,27 @@ export type ToolLockChange = {
 };
 
 /**
+ Whether a change of the tool lock moved the named rows or left a lock that could not be read.
+
+ @param change - what the lock change did to the named rows
+
+ @returns whether the check must treat the rows as changed
+
+ @example
+ ```ts
+ toolLockChangeMovesRows({ readable: true, rows: [] }); // false
+ ```
+ */
+export function toolLockChangeMovesRows(change: ToolLockChange,): boolean {
+  /**
+   What the lock change reported of the rows.
+   */
+  const { readable, rows, } = change;
+  if (!readable) return true;
+  return rows.length > 0;
+}
+
+/**
  Whether some rows of the tool lock differ between two texts of it. A lock that cannot be read counts as a difference.
 
  @param before - the lock at the range's start
@@ -182,15 +203,11 @@ export function toolLockRowsDiffer({
   readonly after: string;
   readonly names: readonly string[];
 },): boolean {
-  /**
-   What the lock change did to the rows.
-   */
-  const change = toolLockChangesOf({
+  return toolLockChangeMovesRows(toolLockChangesOf({
     before,
     after,
     names,
-  },);
-  return (!change.readable) || (change.rows.length > 0);
+  },),);
 }
 
 /**

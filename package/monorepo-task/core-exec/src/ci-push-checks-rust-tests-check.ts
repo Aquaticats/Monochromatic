@@ -33,6 +33,7 @@ import {
   namedListOf,
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import {
@@ -145,16 +146,16 @@ async function toolLockImpactOf({
   readonly crates: readonly string[];
   readonly needs: readonly PackageRunnerNeed[];
 },): Promise<
-  | {
-    readonly all: true;
-    readonly reason: string;
-    readonly folders: readonly string[];
-  }
-  | {
-    readonly all: false;
-    readonly folders: readonly string[];
-  }
-> {
+    | {
+      readonly all: true;
+      readonly reason: string;
+      readonly folders: readonly string[];
+    }
+    | {
+      readonly all: false;
+      readonly folders: readonly string[];
+    }
+  > {
   /**
    The lock at each end of the range.
    */
@@ -176,7 +177,7 @@ async function toolLockImpactOf({
     after,
     names: TOOLS_EVERY_CRATE_RUNS_WITH,
   },);
-  if ((!everyCrateRows.readable) || (everyCrateRows.rows.length > 0)) return {
+  if (toolLockChangeMovesRows(everyCrateRows,)) return {
     all: true,
     folders: [],
     reason: everyCrateRows.readable
@@ -193,11 +194,11 @@ async function toolLockImpactOf({
         folder,
         needs,
       },);
-      return (names.length > 0) && (toolLockChangesOf({
+      return (names.length > 0) && toolLockChangeMovesRows(toolLockChangesOf({
         before,
         after,
         names,
-      },).rows.length > 0);
+      },),);
     },),
   };
 }

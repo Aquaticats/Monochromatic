@@ -18,7 +18,11 @@ import {
   isAmongSharedPaths,
   sharedPathsAmong,
 } from './ci-push-checks-per-package-selection.ts';
-import { namedListOf, sharedInputsChangedOf, } from './ci-push-checks-reason-lists.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   orderedCrateFoldersOf,
   reachedCratesOf,
@@ -255,7 +259,7 @@ export function selectClosurePackages({
       reason: `${sharedInputsChangedOf(sharedChanged)}, so it checks every Rust package`,
     };
   }
-  if ((toolLockChange !== undefined) && ((!toolLockChange.readable) || (toolLockChange.rows.length > 0))) {
+  if ((toolLockChange !== undefined) && toolLockChangeMovesRows(toolLockChange,)) {
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),

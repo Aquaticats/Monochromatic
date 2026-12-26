@@ -39,6 +39,7 @@ import {
   namedListOf,
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -197,7 +198,7 @@ export async function selectTestedPackages({
       headCommit,
       textAt,
     },);
-    if ((!toolChange.readable) || (toolChange.rows.length > 0)) {
+    if (toolLockChangeMovesRows(toolChange,)) {
       return {
         all: true,
         packages: [],

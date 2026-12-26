@@ -13,8 +13,12 @@ import {
   toolRowsOf,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { CLOSURE_RUST_TOOL_LOCK_ROWS, } from './ci-push-checks-closure-rust-inputs.data.ts';
+import { type ToolLockChange, } from './ci-push-checks-tool-lock-rows.ts';
 import {
+  NOTHING_FOUND,
+  present,
   WHOLE_TREE_START,
+  type Absence,
   type ChangedPaths,
 } from './ci-push-checks-types.ts';
 
@@ -108,10 +112,7 @@ async function closureToolLockChangeOf({
   readonly start: string;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
-},): Promise<{
-  readonly readable: boolean;
-  readonly rows: readonly string[];
-}> {
+},): Promise<ToolLockChange> {
   /**
    The tool lock at each end of the range.
    */
@@ -190,17 +191,14 @@ export async function closureToolLockRowsChangeOfRange({
   readonly changed: ChangedPaths;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
-},): Promise<{
-  readonly readable: boolean;
-  readonly rows: readonly string[];
-} | undefined> {
+},): Promise<Absence<ToolLockChange>> {
   if ((changed.start === WHOLE_TREE_START) || (!changed.paths
-    .has(TOOL_LOCK_PATH,))) return undefined;
-  return await closureToolLockChangeOf({
+    .has(TOOL_LOCK_PATH,))) return NOTHING_FOUND;
+  return present(await closureToolLockChangeOf({
     start: changed.start,
     headCommit,
     textAt,
-  },);
+  },),);
 }
 
 //endregion Reading the rows of the tool lock

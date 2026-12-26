@@ -217,7 +217,7 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
-      ...(requestToolLockChange === undefined ? {} : { toolLockChange: requestToolLockChange, }),
+      ...(requestToolLockChange.present ? { toolLockChange: requestToolLockChange.value, } : {}),
       ...(await rootBuildOfRange({
         changed: requestChanged,
         ...reader,
@@ -318,7 +318,7 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
-    ...(toolLockChange === undefined ? {} : { toolLockChange, }),
+    ...(toolLockChange.present ? { toolLockChange: toolLockChange.value, } : {}),
     ...(await rootBuildOfRange({
       changed,
       ...reader,

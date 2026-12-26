@@ -261,6 +261,35 @@ function rootRegistryDependenciesOf(lock: LockFile,): readonly string[] {
 }
 
 /**
+ One lock's root importer registry dependencies by name.
+
+ @param lock - one lock file
+
+ @returns each dependency's resolved value by its name
+
+ @example
+ ```ts
+ rootRegistryDependencyValuesOf(lock); // a map of 'rolldown' to '1.0.0'
+ ```
+ */
+function rootRegistryDependencyValuesOf(lock: LockFile,): ReadonlyMap<string, string> {
+  return new Map((lock.importers
+    .get(ROOT_IMPORTER,)
+    ?.dependencies
+    ?? [])
+    .filter(function isRegistry(dependency,): boolean {
+      return !dependency.value
+        .startsWith('link:',);
+    },)
+    .map(function entryOf(dependency,): readonly [string, string] {
+      return [
+        dependency.name,
+        dependency.value,
+      ] as const;
+    },),);
+}
+
+/**
  The names of the root importer's registry dependencies whose resolved value differs between two lock files.
 
  @param earlier - the earlier lock file
@@ -282,25 +311,10 @@ function changedRootDependencyNamesOf({
   readonly later: LockFile;
 },): readonly string[] {
   /**
-   One lock's root registry dependencies by name.
-   */
-  function valuesOf(lock: LockFile,): ReadonlyMap<string, string> {
-    return new Map((lock.importers
-      .get(ROOT_IMPORTER,)
-      ?.dependencies
-      ?? [])
-      .filter(function isRegistry(dependency,): boolean {
-        return !dependency.value
-          .startsWith('link:',);
-      },)
-      .map(function entryOf(dependency,): readonly [string, string] {
-        return [dependency.name, dependency.value,] as const;
-      },),);
-  }
-  /**
    The root's registry dependencies at each end.
    */
-  const [before, after,] = [valuesOf(earlier,), valuesOf(later,),];
+  const before = rootRegistryDependencyValuesOf(earlier,);
+  const after = rootRegistryDependencyValuesOf(later,);
   return [...new Set([
     ...before.keys(),
     ...after.keys(),
