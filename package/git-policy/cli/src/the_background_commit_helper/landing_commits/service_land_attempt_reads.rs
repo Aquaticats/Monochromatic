@@ -135,7 +135,12 @@ pub(crate) fn read_what_the_branch_holds(
                 let listing: String = checked(
                     &the.git,
                     the.repository,
-                    &["rev-list", "--parents", "--max-count=1", replaced_commit_id],
+                    &[
+                        "rev-list",
+                        "--parents",
+                        "--max-count=1",
+                        the.first.base.as_str(),
+                    ],
                     None,
                 )?;
                 listing
