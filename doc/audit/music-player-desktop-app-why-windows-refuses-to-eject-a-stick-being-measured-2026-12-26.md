@@ -2,10 +2,163 @@
 
 **Written by Claude.**
 Unapproved and non-final.
-The page records measurements only;
-it changes no code,
-because the task asked for the cause and the mend to propose,
-not the mend itself.
+The cause and counts are first;
+the history of the rounds,
+with every earlier guess and control,
+is below.
+
+## The cause and the counts
+
+**Written by Claude.**
+The measuring sweep looks at a song's size and time with `std::fs::metadata` before decoding it.
+That metadata handle was neither counted as open nor refused while the drive was leaving,
+and a sweep worker could reach it after the eject question had set the gate,
+so the handle could still be open after the player answered `clear=true still_open=0`.
+Windows then cancelled the removal 45 to 170 ms later,
+naming `System` process 4 in Microsoft-Windows-Kernel-PnP event 225.
+Counting that metadata look as open and refusing it once the drive is leaving lets the first ejection work:
+the arm with the stamp guard ejected 10 of 10 while the unchanged arm ejected 6 of 10 in round 3,
+and the final guest trial with the mend ejected 10 of 10 against 4 of 10 without.
+
+Counts,
+ten first ejections each in turns,
+each starting from a fresh reset:
+
+- Round 3,
+  temporary switch:
+  A unchanged 6 ejected and 4 refused;
+  B stamp guard 10 ejected and 0 refused;
+  C wait for the folder watcher unwatch 0 ejected and 10 refused;
+  D skip the write between the question and the answer 6 ejected and 4 refused.
+  Positive control without the player before the rounds:
+  ejected in 324 ms.
+  Control after the rounds:
+  refused once,
+  then a repeat ejected in 407 ms.
+- Round 4,
+  final mend against the same build without it:
+  without the mend 4 ejected and 6 refused;
+  with the mend 10 ejected and 0 refused.
+  Control without the player before:
+  ejected in 343 ms;
+  after:
+  ejected in 526 ms.
+
+What was ruled out:
+
+- Reading the same 24 files four at a time and closing every handle does not block Windows:
+  three of three controls without the player ejected in case 1,
+  the read controls of rounds 2 and 4 ejected,
+  and round 3's read control ejected on a repeat after one refusal.
+- Waiting for the folder watcher's `unwatch` does not help:
+  arm C with that wait ejected 0 of 10 and was refused 10 of 10.
+- Skipping the write between the eject question and the answer does not help:
+  arm D ejected 6 of 10,
+  the same count as unchanged arm A;
+  and a second ejection succeeded when the player appended and synced two levels 12 ms before answering (`case2b-retry1-2`).
+- Data the file system has not written yet,
+  or the cache manager holding a file just closed,
+  is not shown as the cause:
+  the successful second ejection above waited for an append and its sync.
+- An open file that the player counts is not what stopped the removal:
+  every refusal recorded in cases 1 and 2 and in round 3 logged `clear=true still_open=0`,
+  yet event 225 named `System` process 4.
+
+## Other looks at the music's drive
+
+**Written by Claude.**
+The search was over the threads that measure and every other call that reaches the drive while measuring (metadata,
+`exists`,
+`canonicalize`,
+`read_dir`).
+Found and dealt with:
+
+- `peakcache::fingerprint_with_stamp`,
+  `peakcache::file_stamp` and `peakcache::listed_from_path` all call `std::fs::metadata`.
+  All three now go through `peakcache::metadata_while_the_drive_stays`,
+  which holds `OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp` across the call and returns nothing when the drive is leaving.
+  This covers `measure/one_track.rs`'s real drive stamp,
+  `measure/page_peek.rs`'s `file_stamp` in `report_known_facts`,
+  `measure.rs`'s `fingerprint` in `report_unreadable`,
+  `peak_swap.rs`'s `file_stamp` and post-measure `fingerprint`,
+  `folder_question_walk.rs`'s `drive_now`,
+  and the cache actor's `listed_from_path` calls.
+- `read_ahead::fresh_for` called `std::fs::metadata` on the drive-answer thread and from `decode::open`'s `read_ahead::join` on measuring threads.
+  Both branches now call `peakcache::metadata_while_the_drive_stays`.
+- `truepeak_core::inputs::probe_inputs_from_file` calls `std::fs::read` on the drive;
+  the selected-track measurement thread reached it through `truepeak::measure_selected`.
+  The desktop crate now calls `truepeak::probe_inputs_from_a_drive_file`,
+  which opens through `Counted::<File>::open` and reads through the counted reader,
+  so the read counts as a file and is refused while the drive is leaving.
+- `folder_listing.rs`'s `std::fs::read_dir` and its entry and symlink `metadata` calls sit inside the caller's `OpenOnTheDrive::unless_held_still` guard for the whole folder question
+  (`folders_read_ahead_askers.rs` and `folders_read_ahead_how.rs`'s `ask_once_it_may`);
+  its direct calls in `restore_folder_read.rs` and `restore_folder_walk.rs` happen only after a walk was closed,
+  not in a measuring thread.
+- `music_folder_library_service/desktop_cache_folder.rs` uses `std::fs::metadata`,
+  `read_dir`,
+  `Path::exists` and file opens on the hidden folder on the drive.
+  It runs on the library worker;
+  the controller's eject path queues its measurement flush before the answer's barrier and waits for `say_when_written`,
+  so those worker looks end before the answer.
+- `drive_of_the_folder.rs` (`read_to_string`,
+  `canonicalize`) and `looking_for_the_saved_drive.rs` (`metadata`,
+  `canonicalize`,
+  `read_dir`,
+  `OpenOptions`) run on the opening and looking threads,
+  not the measuring threads.
+  No `exists`,
+  `canonicalize` or `read_dir` call was found in the measuring threads themselves
+  other than `folder_listing.rs` above.
+
+The red and green test was run on the rented machine `mp-eject-arms-3` in `package/music-player/desktop-app`.
+Without the mend (sources reverted to the commit before the stamp guard while keeping the test):
+`test measure::drive_in_memory_tests::a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_it_leaves ... FAILED`
+`test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1771 filtered out; finished in 0.10s`
+With the mend (commit `8f06c7ce984`):
+`test measure::drive_in_memory_tests::a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_it_leaves ... ok`
+`test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1771 filtered out; finished in 0.20s`
+The logs are in scratch `keep/red-test.log` and `keep/green-test.log`.
+
+## Round 4: the final mend in the Windows guest
+
+**Written by Claude.**
+On the rented machine `mp-eject-arms-3` (a `c3-standard-8` SPOT instance in `us-south1-a`,
+destroyed after this round),
+a Windows Server 2025 Standard Evaluation guest with the same 24 invented silent WAV files on `E:\Music`,
+two Windows x64 programs were built with llvm-mingw release `20261215` for `x86_64-pc-windows-gnullvm`:
+- with the mend (commit `8f06c7ce984`),
+  sha256 `bea7771aae35de07efedac7a591f0ed6e9333f73e05068c72bc99b6206791a9d`;
+- without the mend (the stamp guard reverted),
+  sha256 `3c0c02f940b26cf3333ae77391c32c621b70a359718473e12ca2e163ab97aa5a`.
+Each trial reset the player's folder in AppData and the stick's hidden folder,
+opened Explorer at `This PC`,
+started the chosen program on `"E:\Music"`,
+and fired the first Explorer Eject when `warming sweep started` first appeared in its log.
+Ten first ejections were asked for each program in turns (rounds alternate the order).
+
+Counts:
+- Without the mend:
+  4 ejected and 6 refused;
+  refusals logged `RemovalCancelled` and event 225 `System` process 4,
+  with `still_open=0` and answers from 11.679 to 112.63 ms.
+- With the mend:
+  10 ejected and 0 refused;
+  answers from 1.656 to 34.144 ms,
+  gone in 88 to 191 ms,
+  `still_open=0`,
+  and no event 225.
+- Control without the player before the ten:
+  gone in 343 ms;
+  after:
+  gone in 526 ms;
+  no event 225 at either.
+No with-mend run was refused,
+  so there was no such case whose open thing had to be named.
+Every row is in scratch `keep/round4/results.tsv`;
+the guest summaries,
+  logs and pictures are under `keep/round4`.
+
+## History
 
 ## The machine, the guest, the stick and the player
 
