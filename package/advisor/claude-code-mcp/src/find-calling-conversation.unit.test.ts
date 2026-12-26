@@ -98,11 +98,6 @@ const SCRIPT_TOOL_USE_ID = 'repl_fixture_script';
 const SCRIPT_STARTED_TOOL_USE_ID = 'toolu_fixture_script_started';
 
 /**
- Older started-call id that the script fixture must not select.
- */
-const OLDER_STARTED_TOOL_USE_ID = 'toolu_fixture_script_older';
-
-/**
  A tool-call id no fixture record holds.
  */
 const ABSENT_TOOL_USE_ID = 'toolu_fixture_absent';
@@ -326,6 +321,58 @@ async function writeJsonlText({
     'utf8',
   );
   return path;
+}
+
+/**
+ Writes the metadata file beside one subagent transcript fixture.
+
+ @param home - disposable home folder
+
+ @param sessionFolderName - folder name under `.claude/projects`
+
+ @param fileName - subagent transcript file name ending `.jsonl`
+
+ @param description - description text the metadata records
+
+ @returns absolute path of the written metadata file
+ */
+async function writeSubagentMeta({
+  home,
+  sessionFolderName,
+  fileName,
+  description,
+}: {
+  readonly home: string;
+  readonly sessionFolderName: string;
+  readonly fileName: string;
+  readonly description: string;
+},): Promise<string> {
+  /**
+   Folder holding the subagent transcript and its metadata.
+   */
+  const folder = join(
+    projectsRootOf(home,),
+    sessionFolderName,
+    SESSION_ID,
+    'subagents',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   Path of the sibling metadata file.
+   */
+  const metaPath = join(
+    folder,
+    `${fileName.slice(0, -'.jsonl'.length)}.meta.json`,
+  );
+  await writeFile(
+    metaPath,
+    JSON.stringify({ description, },),
+    'utf8',
+  );
+  return metaPath;
 }
 
 /**
@@ -995,11 +1042,11 @@ await describe({
       },
     },),
     it({
-      name: 'finds a script call by the newest call-started record and the assistant record holding it',
+      name: 'finds a script call whose exact record is in the main conversation only',
       fn: async () => {
         await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
         /**
-         Session file holding an older and a newer script call.
+         Session file holding the script request's own assistant record.
          */
         const path = await writeJsonlRecords({
           home: home.path,
@@ -1007,15 +1054,11 @@ await describe({
           fileName: `${SESSION_ID}.jsonl`,
           records: [
             userRecord({ uuid: 'user-1', },),
-            callStartedRecord({ toolUseId: OLDER_STARTED_TOOL_USE_ID, },),
-            assistantToolCallRecord({
-              uuid: 'assistant-older-script',
-              toolUseId: OLDER_STARTED_TOOL_USE_ID,
-            },),
             callStartedRecord({ toolUseId: SCRIPT_STARTED_TOOL_USE_ID, },),
             assistantToolCallRecord({
-              uuid: 'assistant-newer-script',
-              toolUseId: SCRIPT_STARTED_TOOL_USE_ID,
+              uuid: 'assistant-script-call',
+              toolUseId: SCRIPT_TOOL_USE_ID,
+              madeBy: 'other',
             },),
           ],
         },);
@@ -1034,9 +1077,353 @@ await describe({
           logger,
         },);
         expect(result.transcriptPath,).toBe(path,);
-        expect(result.endRecord.uuid,).toBe('assistant-newer-script',);
-        expect(result.foundBy,).toBe('newest-started-call',);
+        expect(result.endRecord.uuid,).toBe('assistant-script-call',);
+        expect(result.foundBy,).toBe('call-record',);
         expect(result.foundIn,).toBe('environment-named-file',);
+        expect(result.conversationKind,).toBe('main-conversation',);
+        expect(result.conversationDescription,).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'finds a script call in one subagent transcript and names it by the description beside it',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Main session file with its own started script, which must not be read.
+         */
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [
+            userRecord({ uuid: 'parent-user-1', },),
+            callStartedRecord({ toolUseId: 'toolu_parent_started', },),
+            assistantToolCallRecord({
+              uuid: 'parent-script-record',
+              toolUseId: 'toolu_parent_started',
+            },),
+          ],
+        },);
+        /**
+         Subagent file holding the script request's own record.
+         */
+        const subagentPath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-script-subagent.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          records: [
+            userRecord({ uuid: 'subagent-user-1', },),
+            assistantToolCallRecord({
+              uuid: 'subagent-script-record',
+              toolUseId: SCRIPT_TOOL_USE_ID,
+              madeBy: 'other',
+            },),
+          ],
+        },);
+        await writeSubagentMeta({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-script-subagent.jsonl',
+          description: 'finish the fixture repair',
+        },);
+        /**
+         Recording logger passed to the finder.
+         */
+        const { logger, } = makeRecordingLogger();
+        /**
+         Finder result from the subagent file.
+         */
+        const result = await findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+        },);
+        expect(result.transcriptPath,).toBe(subagentPath,);
+        expect(result.endRecord.uuid,).toBe('subagent-script-record',);
+        expect(result.foundBy,).toBe('call-record',);
+        expect(result.conversationKind,).toBe('subagent-conversation',);
+        expect(result.conversationDescription,).toBe('finish the fixture repair',);
+      },
+    },),
+    it({
+      name: 'searches two subagent transcripts and reads the one holding the script call',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [userRecord({ uuid: 'parent-user-1', },),],
+        },);
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-other.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          records: [
+            userRecord({ uuid: 'other-user-1', },),
+            assistantToolCallRecord({
+              uuid: 'other-script-record',
+              toolUseId: 'repl_fixture_other_script',
+              madeBy: 'other',
+            },),
+          ],
+        },);
+        /**
+         Subagent file that holds the requested call.
+         */
+        const holderPath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-holder.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          records: [
+            userRecord({ uuid: 'holder-user-1', },),
+            assistantToolCallRecord({
+              uuid: 'holder-script-record',
+              toolUseId: SCRIPT_TOOL_USE_ID,
+              madeBy: 'other',
+            },),
+          ],
+        },);
+        await writeSubagentMeta({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-holder.jsonl',
+          description: 'the holding subagent',
+        },);
+        const { logger, } = makeRecordingLogger();
+        /**
+         Finder result from the holding subagent file.
+         */
+        const result = await findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+        },);
+        expect(result.transcriptPath,).toBe(holderPath,);
+        expect(result.conversationKind,).toBe('subagent-conversation',);
+        expect(result.conversationDescription,).toBe('the holding subagent',);
+      },
+    },),
+    it({
+      name: 'refuses a script call when two subagent transcripts both hold it',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [userRecord({ uuid: 'parent-user-1', },),],
+        },);
+        /**
+         First subagent file holding the call.
+         */
+        const firstPath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-first.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          records: [
+            userRecord({ uuid: 'first-user-1', },),
+            assistantToolCallRecord({
+              uuid: 'first-script-record',
+              toolUseId: SCRIPT_TOOL_USE_ID,
+              madeBy: 'other',
+            },),
+          ],
+        },);
+        /**
+         Second subagent file holding the same call.
+         */
+        const secondPath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-second.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          records: [
+            userRecord({ uuid: 'second-user-1', },),
+            assistantToolCallRecord({
+              uuid: 'second-script-record',
+              toolUseId: SCRIPT_TOOL_USE_ID,
+              madeBy: 'other',
+            },),
+          ],
+        },);
+        const { logger, } = makeRecordingLogger();
+        /**
+         Refusal naming both transcripts rather than choosing the newest.
+         */
+        const error = await caughtFinderError(findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+          waitLimitMs: SHORT_WAIT_LIMIT_MS,
+          pollIntervalMs: SHORT_POLL_INTERVAL_MS,
+        },),);
+        expect(error.kind,).toBe('script-call-ambiguous',);
+        expect(error.message,).toContain(firstPath,);
+        expect(error.message,).toContain(secondPath,);
+        expect(error.message,).toContain('will not choose the newest',);
+        expect(error.message,).toContain('Call the advisor tool directly',);
+      },
+    },),
+    it({
+      name: 'waits briefly for a script call record that is written late',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Subagent file that receives its call record after the finder starts.
+         */
+        const subagentPath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-late.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          records: [userRecord({ uuid: 'late-user-1', },),],
+        },);
+        const { logger, } = makeRecordingLogger();
+        /**
+         Pending finder result while the late record is written.
+         */
+        const pending = findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+          waitLimitMs: RECORD_APPEARS_WAIT_LIMIT_MS,
+          pollIntervalMs: RECORD_APPEARS_POLL_INTERVAL_MS,
+        },);
+        await wait(RECORD_APPEARS_DELAY_MS,);
+        await appendFile(
+          subagentPath,
+          `${JSON.stringify(assistantToolCallRecord({
+            uuid: 'late-script-record',
+            toolUseId: SCRIPT_TOOL_USE_ID,
+            madeBy: 'other',
+          },),)}\n`,
+          'utf8',
+        );
+        /**
+         Finder result after the late record arrived.
+         */
+        const result = await pending;
+        expect(result.transcriptPath,).toBe(subagentPath,);
+        expect(result.endRecord.uuid,).toBe('late-script-record',);
+      },
+    },),
+    it({
+      name: 'ignores a script call record cut off in the middle of a line',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Full record text that will be cut before its closing characters.
+         */
+        const fullLine = JSON.stringify(assistantToolCallRecord({
+          uuid: 'cut-script-record',
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          madeBy: 'other',
+        },),);
+        /**
+         Subagent file whose trailing line is cut off mid-record.
+         */
+        const subagentPath = await writeJsonlText({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-cut.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          text: `${JSON.stringify(userRecord({ uuid: 'cut-user-1', },),)}\n${fullLine.slice(0, -8)}`,
+        },);
+        const { logger, } = makeRecordingLogger();
+        /**
+         Refusal while the trailing line is incomplete.
+         */
+        const error = await caughtFinderError(findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+          waitLimitMs: SHORT_WAIT_LIMIT_MS,
+          pollIntervalMs: SHORT_POLL_INTERVAL_MS,
+        },),);
+        expect(error.kind,).toBe('script-call-record-not-found',);
+        await writeJsonlText({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-cut.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          text: `${JSON.stringify(userRecord({ uuid: 'cut-user-1', },),)}\n${fullLine}\n`,
+        },);
+        /**
+         Finder result once the same line is complete.
+         */
+        const result = await findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+          waitLimitMs: SHORT_WAIT_LIMIT_MS,
+          pollIntervalMs: SHORT_POLL_INTERVAL_MS,
+        },);
+        expect(result.transcriptPath,).toBe(subagentPath,);
+        expect(result.endRecord.uuid,).toBe('cut-script-record',);
+      },
+    },),
+    it({
+      name: 'finds a script call near the end of a very long subagent transcript',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Long earlier record that pushes the call well past the first tail window.
+         */
+        const filler = userRecord({ uuid: 'long-filler', },);
+        const longFiller = {
+          ...filler,
+          message: {
+            role: 'user',
+            content: 'x'.repeat(CALLING_CONVERSATION_TAIL_WINDOW_BYTES * 2,),
+          },
+        };
+        /**
+         Long subagent file holding the call at its end.
+         */
+        const subagentPath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'agent-fixture-long.jsonl',
+          subfolder: join(SESSION_ID, 'subagents',),
+          records: [
+            longFiller,
+            assistantToolCallRecord({
+              uuid: 'long-script-record',
+              toolUseId: SCRIPT_TOOL_USE_ID,
+              madeBy: 'other',
+            },),
+          ],
+        },);
+        const { logger, } = makeRecordingLogger();
+        /**
+         Finder result from the end of the long file.
+         */
+        const result = await findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: SCRIPT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+        },);
+        expect(result.transcriptPath,).toBe(subagentPath,);
+        expect(result.endRecord.uuid,).toBe('long-script-record',);
       },
     },),
     it({
@@ -1093,6 +1480,7 @@ await describe({
         expect(result.endRecord.uuid,).toBe('subagent-call-record',);
         expect(result.foundBy,).toBe('call-record',);
         expect(result.foundIn,).toBe('environment-named-file',);
+        expect(result.conversationKind,).toBe('subagent-conversation',);
       },
     },),
     it({
@@ -1507,45 +1895,9 @@ await describe({
       },
     },),
     it({
-      name: 'reports a script call whose file holds no call-started record',
+      name: 'refuses a script call whose record never appears and says what to do instead',
       fn: async () => {
         await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
-        /**
-         Session file with only a user record.
-         */
-        await writeJsonlRecords({
-          home: home.path,
-          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
-          fileName: `${SESSION_ID}.jsonl`,
-          records: [userRecord({ uuid: 'user-1', },),],
-        },);
-        /**
-         Recording logger passed to the finder.
-         */
-        const { logger, } = makeRecordingLogger();
-        /**
-         Refusal for the missing started call.
-         */
-        const error = await caughtFinderError(findCallingConversation({
-          sessionId: SESSION_ID,
-          projectFolder: PLAIN_PROJECT_FOLDER,
-          toolUseId: SCRIPT_TOOL_USE_ID,
-          homeFolder: home.path,
-          logger,
-          waitLimitMs: SHORT_WAIT_LIMIT_MS,
-          pollIntervalMs: SHORT_POLL_INTERVAL_MS,
-        },),);
-        expect(error.kind,).toBe('started-call-not-found',);
-        expect(error.message,).toContain(SCRIPT_TOOL_USE_ID,);
-      },
-    },),
-    it({
-      name: 'reports a script call whose newest started call has no assistant record',
-      fn: async () => {
-        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
-        /**
-         Session file holding a call-started record without its assistant record.
-         */
         await writeJsonlRecords({
           home: home.path,
           sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
@@ -1553,14 +1905,15 @@ await describe({
           records: [
             userRecord({ uuid: 'user-1', },),
             callStartedRecord({ toolUseId: SCRIPT_STARTED_TOOL_USE_ID, },),
+            assistantToolCallRecord({
+              uuid: 'started-only-record',
+              toolUseId: SCRIPT_STARTED_TOOL_USE_ID,
+            },),
           ],
         },);
-        /**
-         Recording logger passed to the finder.
-         */
         const { logger, } = makeRecordingLogger();
         /**
-         Refusal for the missing assistant record of the started call.
+         Refusal naming the script call, the wait and the alternative.
          */
         const error = await caughtFinderError(findCallingConversation({
           sessionId: SESSION_ID,
@@ -1571,9 +1924,11 @@ await describe({
           waitLimitMs: SHORT_WAIT_LIMIT_MS,
           pollIntervalMs: SHORT_POLL_INTERVAL_MS,
         },),);
-        expect(error.kind,).toBe('started-call-record-not-found',);
-        expect(error.message,).toContain(SCRIPT_STARTED_TOOL_USE_ID,);
+        expect(error.kind,).toBe('script-call-record-not-found',);
         expect(error.message,).toContain(SCRIPT_TOOL_USE_ID,);
+        expect(error.message,).toContain('written later than the call',);
+        expect(error.message,).toContain('will not review another conversation by guess',);
+        expect(error.message,).toContain('Call the advisor tool directly',);
       },
     },),
     it({
