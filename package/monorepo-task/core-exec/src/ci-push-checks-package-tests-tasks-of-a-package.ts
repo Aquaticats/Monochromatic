@@ -239,9 +239,9 @@ export function packageTasksOf({
     tools,
   },)
     .filter(function isThisJobsLint(name: string,): boolean {
-      return !otherSelectedNames.includes(name,)
-        && !runByOtherSelected.has(name,)
-        && !runByCrateSuite.has(name,);
+      if (otherSelectedNames.includes(name,)) return false;
+      if (runByOtherSelected.has(name,)) return false;
+      return !runByCrateSuite.has(name,);
     },);
   /**
    The targets the package declares for this check, before any is left out.

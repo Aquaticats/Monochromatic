@@ -484,7 +484,7 @@ run_shell_command(
             expect(tasks.testTasks,).toStrictEqual(['//package/demo/one:test:scripts',],);
           },
         },),
-              it({
+        it({
           name: 'runs a package lint task whose bodies all run a tool its runner needs',
           fn: async () => {
             const targets = targetsIn(buildFileOf([

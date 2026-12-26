@@ -55,8 +55,17 @@ await runStep(async function publishRustLintLibraries(): Promise<void> {
    The Ubuntu packages this leg's crates need, from the runner needs the Rust tests job prepares the same crates with.
    */
   const { libraries, } = crateLegNeedsOf({ folders, },);
+  /**
+   The Ubuntu packages this leg needs, with the ones a selected tool links.
+   */
   const librarySet = new Set(libraries,);
+  /**
+   The repository tools the selected crates' lint tasks run.
+   */
   const tools = new Set<string>();
+  /**
+   Each selected crate's `BUILD` file text.
+   */
   const buildTexts = await Promise.all(folders.map(async function buildTextOf(folder: string,): Promise<string> {
     return await crateBuildText({
       folder,
@@ -64,6 +73,9 @@ await runStep(async function publishRustLintLibraries(): Promise<void> {
     },);
   },),);
   for (const [at, folder,] of folders.entries()) {
+    /**
+     The crate's lint tasks that run the SLINT viewer.
+     */
     const slintTasks = lintTaskNamesRunningProgram({
       targets: targetsIn(buildTexts[at] ?? '',),
       program: SLINT_VIEWER_TOOL,
@@ -73,6 +85,9 @@ await runStep(async function publishRustLintLibraries(): Promise<void> {
     for (const packageName of SLINT_VIEWER_RUNTIME_PACKAGES) librarySet.add(packageName,);
     say(`${folder} runs ${slintTasks.join(', ',)} with ${SLINT_VIEWER_TOOL}`,);
   }
+  /**
+   The Ubuntu packages to install, ordered.
+   */
   const allLibraries = [...librarySet,].toSorted();
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',

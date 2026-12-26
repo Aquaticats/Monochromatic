@@ -311,6 +311,9 @@ export async function outcomeOf({
   }
   /* oxlint-disable eslint/no-await-in-loop -- each extra manifest is fetched in order before its task runs. */
   for (const extraFolder of extraManifests) {
+    /**
+     Cargo's status for the extra manifest's fetch.
+     */
     const extraFetched = await tools.fetch({
       folder: extraFolder,
       cwd: tools.cwd,

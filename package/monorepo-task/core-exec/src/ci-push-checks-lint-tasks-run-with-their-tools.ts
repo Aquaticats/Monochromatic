@@ -14,9 +14,7 @@
 
 import { posix, } from 'node:path';
 
-import {
-  type BuildTarget,
-} from './ci-push-checks-build-targets.ts';
+import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
 import { givenByBlock, } from './package-test-kinds-tasks.ts';
 import {
   bodiesOf,
@@ -149,11 +147,14 @@ function bodyRunsProgram({
   readonly program: string;
 },): boolean {
   if (body.runnable === `//:${program}`) return true;
+  /**
+   What the body is given.
+   */
   const given = wordsOfBody(body,);
   return given.groups
     .some(function groupRuns(group: readonly string[],): boolean {
-      return group.length > 0
-        && programNameOf(group[0] ?? '',) === program;
+      return (group.length > 0)
+        && (programNameOf(group[0] ?? '',) === program);
     },)
     || given.scripts
       .some(function scriptRuns(script: string,): boolean {
@@ -187,6 +188,9 @@ function taskRunsProgram({
   readonly name: string;
   readonly program: string;
 },): boolean {
+  /**
+   What does the task's own work.
+   */
   const bodies = bodiesOf({
     targets,
     name,
@@ -228,7 +232,7 @@ export function lintTaskNamesRunningProgram({
   return [...targets.keys(),]
     .filter(function isLintName(name: string,): boolean {
       return isLintOrInspectTaskName(name,)
-        && (name.split('.',)[0] ?? '') === LINT_FAMILY;
+        && ((name.split('.',)[0] ?? '') === LINT_FAMILY);
     },)
     .filter(function runsProgram(name: string,): boolean {
       return taskRunsProgram({
@@ -264,7 +268,7 @@ export function lintTaskNamesRunningTools({
   return [...targets.keys(),]
     .filter(function isLintName(name: string,): boolean {
       return isLintOrInspectTaskName(name,)
-        && (name.split('.',)[0] ?? '') === LINT_FAMILY;
+        && ((name.split('.',)[0] ?? '') === LINT_FAMILY);
     },)
     .filter(function runsOneTool(name: string,): boolean {
       return tools.some(function runsTool(tool: string,): boolean {
@@ -313,12 +317,23 @@ type FeatureRequest = {
  ```
  */
 function featureRequestOf(args: readonly string[],): FeatureRequest {
+  /**
+   The feature names asked for.
+   */
   const features = new Set<string>();
-  let allFeatures = false;
-  let noDefaultFeatures = false;
+  /**
+   Whether all features were asked for and whether default features were turned off.
+   */
+  const state = {
+    allFeatures: false,
+    noDefaultFeatures: false,
+  };
   for (const [at, arg,] of args.entries()) {
-    if (arg === ALL_FEATURES_FLAG) allFeatures = true;
-    if (arg === NO_DEFAULT_FEATURES_FLAG) noDefaultFeatures = true;
+    if (arg === ALL_FEATURES_FLAG) state.allFeatures = true;
+    if (arg === NO_DEFAULT_FEATURES_FLAG) state.noDefaultFeatures = true;
+    /**
+     The feature list this argument carries.
+     */
     const value = arg === FEATURES_FLAG
       ? (args[at + 1] ?? '')
       : (arg.startsWith(`${FEATURES_FLAG}=`,)
@@ -331,8 +346,8 @@ function featureRequestOf(args: readonly string[],): FeatureRequest {
     }
   }
   return {
-    allFeatures,
-    noDefaultFeatures,
+    allFeatures: state.allFeatures,
+    noDefaultFeatures: state.noDefaultFeatures,
     features,
   };
 }
@@ -359,15 +374,18 @@ function clippyCoversFeatures({
   readonly clippy: FeatureRequest;
 },): boolean {
   if (check.allFeatures) return clippy.allFeatures;
-  if (check.features.size === 0) {
+  if ((check.features
+    .size)
+    === 0) {
     if (!check.noDefaultFeatures) return true;
     return clippy.noDefaultFeatures || clippy.allFeatures;
   }
   if (clippy.allFeatures) return true;
-  if (check.noDefaultFeatures && !clippy.noDefaultFeatures) return false;
+  if ((check.noDefaultFeatures) && (!clippy.noDefaultFeatures)) return false;
   return [...check.features,]
     .every(function isIncluded(name: string,): boolean {
-      return clippy.features.has(name,);
+      return clippy.features
+        .has(name,);
     },);
 }
 
@@ -392,8 +410,19 @@ export function cargoCheckCoveredByClippy({
   readonly checkArgs: readonly string[];
   readonly clippyCommands: readonly (readonly string[])[];
 },): boolean {
+  /**
+   What the check asks for.
+   */
   const check = featureRequestOf(checkArgs,);
-  if ((!check.allFeatures) && (!check.noDefaultFeatures) && (check.features.size === 0)) return true;
+  /**
+   Whether it asks for no features and keeps defaults.
+   */
+  const plain = (!check.allFeatures)
+    && (!check.noDefaultFeatures)
+    && ((check.features
+      .size)
+    === 0);
+  if (plain) return true;
   return clippyCommands
     .filter(function isHostCommand(command: readonly string[],): boolean {
       return !command.includes(TARGET_FLAG,);
@@ -421,7 +450,11 @@ export function cargoCheckCoveredByClippy({
 export function isSidecarBuildsCheckBody(body: BuildTarget,): boolean {
   if (body.runnable !== CARGO_RUNNABLE) return false;
   if (body.args[0] !== RUN_COMMAND) return false;
-  const at = body.args.indexOf(BIN_FLAG,);
+  /**
+   Where the binary flag stands.
+   */
+  const at = body.args
+    .indexOf(BIN_FLAG,);
   return (at !== (-1)) && (body.args[at + 1] === SIDECAR_COMPILES_BIN);
 }
 
@@ -455,6 +488,9 @@ export function sidecarCompilesCovered({
   readonly hasClippyRun: (folder: string,) => boolean;
 },): boolean {
   if (!isSidecarBuildsCheckBody(body,)) return false;
+  /**
+   The direct sibling crate folders.
+   */
   const siblings = sidecarSiblingFoldersOf({
     folder,
     cargoFolders,
@@ -517,9 +553,12 @@ export function extraCargoLintTaskNamesOf({
   return [...targets.keys(),]
     .filter(function isLintName(name: string,): boolean {
       return isLintOrInspectTaskName(name,)
-        && (name.split('.',)[0] ?? '') === LINT_FAMILY;
+        && ((name.split('.',)[0] ?? '') === LINT_FAMILY);
     },)
     .filter(function isExtraCargoTask(name: string,): boolean {
+      /**
+       What does the task's own work.
+       */
       const bodies = bodiesOf({
         targets,
         name,
@@ -565,26 +604,54 @@ export function extraLintManifestFoldersOf({
   readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly taskReferences: readonly string[];
 },): readonly string[] {
+  /**
+   The manifest folders found.
+   */
   const folders = new Set<string>();
+  /**
+   The prefix every task reference of this crate starts with.
+   */
   const prefix = `//${folder}:`;
   for (const reference of taskReferences) {
     if (!reference.startsWith(prefix,)) continue;
-    const name = reference.slice(prefix.length,)
+    /**
+     The target name the reference names.
+     */
+    const name = reference
+      .slice(
+        prefix.length,
+      )
       .replaceAll(':', '.',);
+    /**
+     The target of that name.
+     */
     const target = targets.get(name,);
     if (target === undefined) continue;
     for (const body of bodiesOf({
       targets,
       name,
     },)) {
-      const at = body.args.indexOf(MANIFEST_PATH_FLAG,);
+      /**
+       Where the manifest flag stands.
+       */
+      const at = body.args
+        .indexOf(MANIFEST_PATH_FLAG,);
       if (at === (-1)) continue;
+      /**
+       The manifest path the arguments name.
+       */
       const manifest = body.args[at + 1];
       if (manifest === undefined) continue;
+      /**
+       The manifest path from the repository root.
+       */
       const resolved = posix.normalize(posix.join(
         folder,
         manifest,
       ),);
+      /**
+       The folder that holds the manifest.
+       */
       const manifestFolder = posix.dirname(resolved,);
       if (manifestFolder !== folder) folders.add(manifestFolder,);
     }

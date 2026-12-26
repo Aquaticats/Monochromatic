@@ -10,9 +10,7 @@
  @module
  */
 
-import {
-  type BuildTarget,
-} from './ci-push-checks-build-targets.ts';
+import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
 import { givenByBlock, } from './package-test-kinds-tasks.ts';
 import {
   bodiesOf,
@@ -48,6 +46,9 @@ const OXLINT_WRAPPER = 'oxlint-wrapper';
  ```
  */
 function bodyRunsOxlintWrapper(body: BuildTarget,): boolean {
+  /**
+   What the body is given.
+   */
   const given = givenByBlock({ block: body.text, },);
   return given.scripts
     .some(function scriptNames(script: string,): boolean {
@@ -85,9 +86,18 @@ function oxlintWrapperCoversPackage({
   readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly run: ReadonlySet<string>;
 },): ReadonlySet<string> {
+  /**
+   The covered addresses found.
+   */
   const covered = new Set<string>();
+  /**
+   The address of the whole-package Oxlint task.
+   */
   const wholePackage = `//${folder}:lint.oxlint`;
   if (!run.has(wholePackage,)) return covered;
+  /**
+   What the whole-package task's own work is.
+   */
   const wholeBodies = bodiesOf({
     targets,
     name: 'lint.oxlint',
@@ -96,6 +106,9 @@ function oxlintWrapperCoversPackage({
   for (const name of targets.keys()) {
     if ((name === 'lint.oxlint') || (!isLintOrInspectTaskName(name,))) continue;
     if ((name.split('.',)[0] ?? '') !== LINT_FAMILY) continue;
+    /**
+     What does this task's own work.
+     */
     const bodies = bodiesOf({
       targets,
       name,
@@ -130,6 +143,9 @@ export function lintTasksOxlintWrapperCovers({
   readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
   readonly run: ReadonlySet<string>;
 },): ReadonlySet<string> {
+  /**
+   The covered addresses found.
+   */
   const covered = new Set<string>();
   for (const folder of folders) {
     for (const address of oxlintWrapperCoversPackage({

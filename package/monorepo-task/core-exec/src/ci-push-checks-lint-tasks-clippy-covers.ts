@@ -165,6 +165,9 @@ export function lintTasksClippyCovers({
    ```
    */
   function hasClippyRun(folder: string,): boolean {
+    /**
+     The crate's targets.
+     */
     const targets = targetsOf(folder,);
     for (const [name, target,] of targets) {
       if (!name.startsWith('lint',)) continue;
