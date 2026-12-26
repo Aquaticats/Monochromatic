@@ -46,10 +46,11 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
         tokio::sync::mpsc::unbounded_channel();
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let count: Rc<Cell<usize>> = count_settlements();
+    let git_dir: PathBuf = repo.join(".git");
     let mut tasks: HeldTasks<'_> = HeldTasks::start(
         &context,
         None,
-        Some(repo.join(".git").as_path()),
+        Some(git_dir.as_path()),
         &sender,
         &busy,
         &Vec::new(),
