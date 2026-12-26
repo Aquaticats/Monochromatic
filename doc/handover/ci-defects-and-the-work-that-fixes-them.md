@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T02:58-05:00.
+as of 2026-12-26T03:06-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -102,7 +102,11 @@ Being worked on:
     342 to 445 machine-minutes in each of four runs,
     because their entries stand in lists that nearly every check names.
     With a writer:
-    `perf/push-checks-a-new-entry-in-a-package-list-starts-only-its-own-checks`.
+    `perf/push-checks-a-new-entry-in-a-package-list-starts-only-its-own-checks`,
+    which also takes `rust-ubuntu-packages.ts`:
+    two lines for one crate there sent Clippy over every crate in run 51912606032,
+    139 machine-minutes,
+    and were one of three reasons for the 61 of the closure rule.
   - the run of an older commit went on beside the newer ones.
     Mended on `ci/push-checks-a-newer-commit-of-a-pull-request-ends-the-older-run`,
     which lands with the next change of the CI programs.
@@ -247,7 +251,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   and shows the packages listed on this page red.
 - **What is red on `main`**,
   by its run 51912606032 (commit of 2026-12-26T02:00-05:00),
-  of which nine jobs still ran at 02:45:
+  which took 59 minutes from its first job to its last and 458 machine-minutes:
   - `git-policy/cli`,
     three tests of 3,359,
     and `mvm/cli`,
@@ -256,9 +260,14 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   - `system-monitor/core-rust`,
     the test that one look at everything is quick:
     500 ms on GitHub's machine where 100 are allowed.
-    The crate holds no wait of its own,
-    so a read of a kernel file waits there.
-    With the session of the system monitor.
+    Some of GitHub's machines have a drive of Amazon
+    that answers its temperature only once each 500 ms after two or three reads.
+    Mended since 94ad95fed06:
+    each sensor is read on a thread of its own,
+    a look waits at most 50 ms for all of them,
+    and the limit of the test stays
+    ([cause](../troubleshooting/amazon-local-disks-answer-one-temperature-read-every-half-second.md)).
+    A pass on a machine with such a drive is still to come.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,
