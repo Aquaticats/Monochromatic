@@ -9,13 +9,24 @@ package dev.monochromatic.musicplayer
  * thread buffer at a time, and dead room the collector left in place. In a JVM that has run many tests, that moved a
  * count of 100,000 songs by about 18 bytes a song. The histogram holds neither.
  */
-internal fun liveHeapBytes(): Long =
-    // The last line reads "Total", the number of instances, the number of bytes.
-    liveHeapHistogram().trimEnd().substringAfterLast(' ').toLong()
+internal fun liveHeapBytes(): Long = liveHeapSnapshot().first
 
 /** Live bytes of each class of objects alive after full collections, as [liveHeapBytes] totals them. */
-internal fun liveHeapClasses(): Map<String, Long> =
-    liveHeapHistogram().lineSequence()
+internal fun liveHeapClasses(): Map<String, Long> = liveHeapSnapshot().second
+
+/**
+ * The live bytes of all objects and of each class of objects, read from one class histogram.
+ *
+ * @returns the total bytes, then the bytes of each class
+ */
+internal fun liveHeapSnapshot(): Pair<Long, Map<String, Long>> {
+    /** The JVM's class histogram after full collections. */
+    val histogram: String = liveHeapHistogram()
+    // The last line reads "Total", the number of instances, the number of bytes.
+    /** Live bytes of all objects. */
+    val total: Long = histogram.trimEnd().substringAfterLast(' ').toLong()
+    /** Live bytes of each class of objects. */
+    val classes: Map<String, Long> = histogram.lineSequence()
         .mapNotNull { line ->
             // A row reads "1:", the number of instances, the number of bytes, the class.
             val fields: List<String> = line.trim().split(Regex("\\s+"))
@@ -23,11 +34,15 @@ internal fun liveHeapClasses(): Map<String, Long> =
         }
         .groupingBy { row -> row.first }
         .fold(0L) { held, row -> held + row.second }
+    return total to classes
+}
 
 /** The JVM's class histogram after full collections. */
 private fun liveHeapHistogram(): String {
     // An object with a finalizer, as a cursor is, stays reachable after the collection that finds it until the
-    // finalizer has run: a few collections with a pause between them give it the time.
+    // finalizer has run. Runtime.runFinalization() starts a thread that drains only what the ordinary finalizer thread
+    // has not already taken and waits for that thread alone; it misses an object the reference thread has not queued
+    // yet. A pause after each collection lets both threads finish, so waiting for time is better than that signal here.
     repeat(4) {
         System.gc()
         Thread.sleep(50L)
