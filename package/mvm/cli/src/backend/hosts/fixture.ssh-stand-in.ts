@@ -1682,8 +1682,6 @@ function emulateWindowsCommandBody(body: string,): {
 /**
  Emulates one guest script wrapped by the host's credentials-file wrapper.
 
- @param forwarded - standard input after the password line
-
  @param inner - guest script text
 
  @param world - alias world flags
@@ -1691,11 +1689,9 @@ function emulateWindowsCommandBody(body: string,): {
  @returns exit status and both streams
  */
 async function runWindowsGuestInner({
-  forwarded,
   inner,
   world,
 }: {
-  readonly forwarded: string;
   readonly inner: string;
   readonly world: AliasWorld;
 },): Promise<{
@@ -2052,10 +2048,6 @@ async function runPowerShellScript({
       };
     }
     /**
-     Standard input the outer script forwards to the guest script.
-     */
-    const forwarded = await readAllStdin();
-    /**
      Decoded inner guest script.
      */
     const inner = Buffer.from(
@@ -2076,7 +2068,6 @@ async function runPowerShellScript({
      What the guest script answered.
      */
     const guestAnswer = await runWindowsGuestInner({
-      forwarded,
       inner,
       world,
     },);

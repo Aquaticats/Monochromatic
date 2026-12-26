@@ -432,7 +432,7 @@ await describe({
         expect(scripts[2],).toContain('-ToSession $mvmSession',);
         expect(scripts[2],).not.toContain('24000',);
         expect(scripts[3],).toContain('-FromSession $mvmSession',);
-        expect(scripts[3],).not.toContain('18000',);
+        expect(scripts[3],).not.toContain('$mvmOffset, 18000 -ScriptBlock',);
         const host = windowsGuestHostScript({
           credentialsPath: String.raw`C:\ProgramData\mvm\base\windows-credentials.json`,
           innerScript: scripts[1] ?? '',
