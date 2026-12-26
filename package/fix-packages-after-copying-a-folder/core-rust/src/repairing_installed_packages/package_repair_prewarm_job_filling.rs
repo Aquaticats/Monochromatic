@@ -290,17 +290,6 @@ pub fn publish(
     };
 }
 
-/// What a workspace's filling cloned,
-/// when it cloned a source build directory.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct FillingStats {
-    /// The entries (directories,
-    /// files and links) cloned into the staging copy.
-    pub entries: u64,
-    /// The bytes of the regular files cloned into the staging copy.
-    pub bytes: u64,
-}
-
 /// What a workspace's filling came to.
 #[derive(Debug, Eq, PartialEq)]
 pub enum Filled {
@@ -334,26 +323,12 @@ pub async fn fill_one(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<Filled, String> {
-    return match fill_one_with_stats(fill, entry).await {
-        Ok((filled, _stats)) => Ok(filled),
-        Err(reason) => Err(reason),
-    };
-}
-
-/// What:
-///  `fill_one` with the count of entries and bytes cloned into the staging copy.
-/// Why:
-///   The filling's record names the work its clone made.
-pub async fn fill_one_with_stats(
-    fill: &Fill,
-    entry: &PrewarmEntry,
-) -> Result<(Filled, FillingStats), String> {
     // A destination that exists is a build that got there first: the worktree keeps everything it made. A filling of this
     //  workspace that was killed after it published left its marker and an empty staging copy beside that directory, and
     //  this job's marker is the proof those names are its own, so the next filling gives them back.
     if entry.to.exists() {
         give_back_what_a_killed_filling_left(entry);
-        return Ok((Filled::Kept, FillingStats::default()));
+        return Ok(Filled::Kept);
     }
     make_the_destinations_own_directory(entry)?;
     let names: TheNames = match entry.staged_in.as_ref() {
@@ -361,12 +336,11 @@ pub async fn fill_one_with_stats(
         //  clean is already there.
         Some(staging) => match staged_names(staging)? {
             Some(names) => names,
-            None => return Ok((Filled::Kept, FillingStats::default())),
+            None => return Ok(Filled::Kept),
         },
         None => names_for(entry.to.as_path(), fill.write)?,
     };
-    let filled: Result<(Filled, FillingStats), String> =
-        fill_the_staging(fill, entry, &names).await;
+    let filled: Result<Filled, String> = fill_the_staging(fill, entry, &names).await;
     give_back(&names);
     return filled;
 }
@@ -390,8 +364,7 @@ async fn fill_the_staging(
     fill: &Fill,
     entry: &PrewarmEntry,
     names: &TheNames,
-) -> Result<(Filled, FillingStats), String> {
-    let mut stats: FillingStats = FillingStats::default();
+) -> Result<Filled, String> {
     if entry.staged_in.is_none() {
         let Some(from) = entry.from.as_ref() else {
             return Err(String::from(
@@ -414,25 +387,18 @@ async fn fill_the_staging(
             Some(not_cloned),
         )
         .await;
-        let cloned: Cloned = match made {
-            Ok(cloned) => cloned,
-            Err(reason) => {
-                let _removed = remove_if_any(names.staging.as_path());
-                return Err(format!(
-                    "the build state of {} could not be cloned ({reason})",
-                    from.display()
-                ));
-            }
-        };
-        stats = FillingStats {
-            entries: cloned.made as u64,
-            bytes: cloned.bytes,
-        };
+        if let Err(reason) = made {
+            let _removed = remove_if_any(names.staging.as_path());
+            return Err(format!(
+                "the build state of {} could not be cloned ({reason})",
+                from.display()
+            ));
+        }
     }
     // A build that started during the clone owns the destination now, and this job touches nothing of it.
     if entry.to.exists() {
         let _removed = remove_if_any(names.staging.as_path());
-        return Ok((Filled::Kept, stats));
+        return Ok(Filled::Kept);
     }
     // Cargo resolves the worktree's workspace for this clean even though it deletes only from directories of this job's
     //  own, and that rewrites a `Cargo.lock` that no longer matches its manifest or creates one that is missing. This job
@@ -484,10 +450,10 @@ async fn fill_the_staging(
         ));
     }
     return match publish(names.staging.as_path(), entry.to.as_path()) {
-        Ok(true) => Ok((Filled::Published, stats)),
+        Ok(true) => Ok(Filled::Published),
         Ok(false) => {
             let _removed = remove_if_any(names.staging.as_path());
-            Ok((Filled::Kept, stats))
+            Ok(Filled::Kept)
         }
         Err(reason) => {
             let _removed = remove_if_any(names.staging.as_path());
