@@ -2598,12 +2598,13 @@ The timing tests print the median with the minimum and maximum of five runs in r
 Run them with `--release` and `--no-capture` to read the numbers.
 
 The release workflow's `speed` job calls `.github/workflows/music-player-speed.yml` (D184).
-Its `limits` job builds this package's and search-core's tests in a release build without fat LTO on `ubuntu-24.04`
+Its `limits` job builds this package's tests in a release build without fat LTO on `ubuntu-24.04`
 and runs only the tests that call `hold_to_the_limit`,
 one at a time with `--no-capture`;
 a passed limit fails the job.
 The nextest profile `limits` in `.config/nextest.toml` selects those tests,
-and `music-player-speed-workflow.unit.test.ts` fails when a caller of `hold_to_the_limit` is not in it.
+and `hold_to_the_limit` checks every test's `NEXTEST_TEST_NAME` against that filter in every build,
+so a caller missing from it fails the ordinary suite.
 Run the limits by hand from this folder:
 
 ```bash

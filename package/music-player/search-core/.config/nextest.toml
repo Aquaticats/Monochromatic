@@ -1,8 +1,0 @@
-# nextest settings for this package's tests.
-# The `limits` profile is here for the same speed workflow as the desktop player's.
-# No test of this crate holds a time to a limit yet, so the profile selects no test.
-# The guard test music-player-speed-workflow.unit.test.ts fails when a caller of hold_to_the_limit is missing here.
-[profile.limits]
-inherits = "default"
-test-threads = 1
-default-filter = "none()"

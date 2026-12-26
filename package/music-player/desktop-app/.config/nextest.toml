@@ -3,7 +3,7 @@
 # The tests named in the `limits` profile assert how long one step of the search index or of a list edit takes
 # against a bar in milliseconds or seconds, on a library of a thousand or a million tracks.
 # In a release build hold_to_the_limit fails a test that passes its bar; in the ordinary suite it only prints the time.
-# The guard test music-player-speed-workflow.unit.test.ts fails when a caller of hold_to_the_limit is missing here.
+# hold_to_the_limit checks NEXTEST_TEST_NAME against default-filter in every build, so a caller missing here fails the ordinary suite.
 # The `default` profile's overrides keep each timing test alone beside the other tests, so it measures its own work.
 [[profile.default.overrides]]
 filter = "test(=search_scale_tests::search_index_scale_100k) | test(=search_scale_tests::search_index_scale_1m) | test(=refresh_scale_tests::one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place) | test(=refresh_scale_tests::no_change_in_a_million_tracks_holds_the_engines_thread)"

@@ -524,6 +524,22 @@ await describe({
           },
         },),
         it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
           name: 'checks the repository out before any step runs a program from it, in every job',
           fn: async function checkoutBeforeRepositoryPrograms() {
             const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
