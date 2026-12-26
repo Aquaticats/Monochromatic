@@ -598,6 +598,7 @@ await describe({
         expect(script,).toContain('Wait-Job -Job $mvmJob -Timeout 8',);
         expect(script,).toContain('GetVirtualSystemThumbnailImage',);
         expect(script,).toContain('Format16bppRgb565',);
+        expect(script,).toContain('$mvmThumb.ImageData',);
         expect(script,).toContain('STALL_WAITING',);
         expect(script,).toContain('PICTURE ',);
         expect(script,).not.toContain('Get-VMDvdDrive',);
