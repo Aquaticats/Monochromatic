@@ -109,6 +109,27 @@ const HTTPS_READ_VERBS: ReadonlyMap<string, readonly string[]> = new Map([
 ],);
 
 /**
+ Resource verbs the HTTPS write path in the backend folder answers.
+ */
+const HTTPS_WRITE_VERBS: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    'disks',
+    [
+      'create',
+      'delete',
+      'update',
+    ]
+  ],
+  [
+    'instances',
+    [
+      'create',
+      'delete',
+    ]
+  ],
+],);
+
+/**
  Whether a stand-in command was named through {@link GCLOUD_COMMAND_ENV}, in
  which case every read goes through it as before.
 
@@ -138,6 +159,29 @@ function asksGcloudHttpsRead(args: readonly string[],): boolean {
    Verbs allowed for this resource.
    */
   const verbs = HTTPS_READ_VERBS.get(args[1] ?? '',);
+  return (verbs !== undefined) && verbs.includes(args[2] ?? '',);
+}
+
+/**
+ Whether an argument list asks a write whose HTTPS modules may be loaded now,
+ without loading the backend folder for any other command.
+
+ @param args - gcloud words after the executable
+
+ @returns whether the write is one the HTTPS path translates
+
+ @example
+ ```ts
+ asksGcloudHttpsWrite(['compute', 'disks', 'delete', 'mvm-dev', '--zone=us-central1-a']); // true
+ ```
+ */
+function asksGcloudHttpsWrite(args: readonly string[],): boolean {
+  if (args[0] !== 'compute')
+    return false;
+  /**
+   Verbs allowed for this resource.
+   */
+  const verbs = HTTPS_WRITE_VERBS.get(args[1] ?? '',);
   return (verbs !== undefined) && verbs.includes(args[2] ?? '',);
 }
 
@@ -223,6 +267,33 @@ export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
         FALLBACK_WORDS,
       )
         .join(' ',)} cannot go over HTTPS (${outcome.reason}), so gcloud runs it`,);
+    }
+  }
+  if ((!gcloudCommandIsStandIn()) && asksGcloudHttpsWrite(run.args,)) {
+    /**
+     HTTPS write module, loaded only when a Google write really asks.
+     */
+    const { writeGcloudOverHttps, } = await import('./gcloud/gcloud-https-writes.ts',);
+    /**
+     Answer of the HTTPS write, when this command is one.
+     */
+    const outcome = await writeGcloudOverHttps({
+      args: run.args,
+      ...((run.deadlineMs === undefined) ? {} : { deadlineMs: run.deadlineMs, }),
+      projectIdOf: async function configuredProject() {
+        return (await resolveGcloudProject()).id;
+      },
+      ...((run.signal === undefined) ? {} : { signal: run.signal, }),
+    },);
+    if (outcome.kind === 'answer')
+      return outcome.answer;
+    if (outcome.kind === 'fallback') {
+      l.warn(`the Google Cloud write ${run.args
+        .slice(
+        0,
+        FALLBACK_WORDS,
+      )
+        .join(' ')} cannot go over HTTPS (${outcome.reason}), so gcloud runs it`,);
     }
   }
   /**
