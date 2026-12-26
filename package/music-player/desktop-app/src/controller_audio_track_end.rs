@@ -41,11 +41,11 @@ use crate::decode::AudioSpec;
 /// Imports the decoder trait so the staged return can hand a reopened source back to the controller.
 use crate::decode::Source;
 
-/// Imports the conversion from frames to seconds.
-use crate::playback::frames_to_secs;
+/// Imports the conversion from frames to seconds from the sound engine crate (`package/sound-engine/core-rust`).
+use monochromatic_sound_engine::frames_to_secs;
 
-/// Imports the conversion from samples to frames.
-use crate::playback_clock::frames_of_samples;
+/// Imports the conversion from samples to frames from the sound engine crate (`package/sound-engine/core-rust`).
+use monochromatic_sound_engine::frames_of_samples;
 
 /// What:
 ///      `impl Controller { ... }`.

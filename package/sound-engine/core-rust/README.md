@@ -17,9 +17,15 @@ section "Whether the sound engine could be a package of its own") names this cra
 
 ## What this crate holds today
 
-Only the output's underrun meter.
-Its text is moved unchanged from `package/music-player/desktop-app/src/audio_meter.rs`,
-and its tests from `package/music-player/desktop-app/src/audio_meter_tests.rs`.
+The output's underrun meter,
+the per-sample gain and clamp,
+frame-to-seconds conversion,
+and the audible playback clock.
+The meter,
+the gain and the conversion moved from
+`package/music-player/desktop-app/src/audio_meter.rs` and `playback.rs`;
+the clock moved from `playback_clock.rs`,
+and its tests moved with it.
 
 - `AudioMeter`:
   the atomic counters a realtime callback writes with no lock and no allocation.
@@ -31,16 +37,40 @@ and its tests from `package/music-player/desktop-app/src/audio_meter_tests.rs`.
   and returns a change only when something moved.
 - `REPORT_INTERVAL`:
   the shortest gap between two reports.
+- `process_sample`:
+  applies a track's normalization gain and clamps one sample to the legal PCM range.
+- `frames_to_secs`:
+  converts a frame count to seconds and returns zero for an unknown rate.
+- `PlaybackClock`:
+  holds the audible position,
+  the gapless boundary
+  and the drain hold of one ring,
+  from the pushed and still-queued frames.
+- `frames_of_samples`:
+  converts a sample count to whole frames.
+- `POSITION_EMIT_INTERVAL_SECS`:
+  the minimum audible progress between two position updates.
+- `Flow`:
+  whether an open stream takes samples,
+  waits for a device
+  or has not begun.
+- `SoundOutput`:
+  what the engine asks of a sound output.
+- `OpenSoundOutput`:
+  the function type that opens one.
+- `OutputError`:
+  the failure an open or stream build returns.
 
-It names no player,
-no file and no track,
-and it imports only the standard library.
+These name no player,
+no file and no track;
+the meter imports only the standard library,
+the clock uses the gain and conversion helpers of this crate,
+and the output module takes the ring's read end from `sound-output-recovery`.
 
 The rest of the sound engine is still in the desktop player's `Controller`
 (`package/music-player/desktop-app/src/controller.rs` and its sibling files):
 the sound loop,
 the ring producer,
-the clock,
 the gain movement,
 the gapless boundary
 and the state for reopening an output.
