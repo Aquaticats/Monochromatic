@@ -315,7 +315,10 @@ fn a_finished_removal_stays_a_finding() {
     else {
         panic!("a finished removal stays a finding: {outcome:?}");
     };
-    assert!(detail.starts_with(GONE_AFTER_A_FINISHED_REMOVAL), "{detail}");
+    assert!(
+        detail.starts_with(GONE_AFTER_A_FINISHED_REMOVAL),
+        "{detail}"
+    );
     assert!(
         detail.contains(format!("`{CLONE_SLOT}.retired` stands").as_str()),
         "{detail}"

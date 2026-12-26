@@ -115,7 +115,8 @@ fn each_real_record_form_whose_five_proofs_hold_goes_with_one_line() {
             );
         }
         assert!(
-            home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}")).exists(),
+            home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+                .exists(),
             "the sweep left its mark in place of the records"
         );
         remove(root.as_path());
