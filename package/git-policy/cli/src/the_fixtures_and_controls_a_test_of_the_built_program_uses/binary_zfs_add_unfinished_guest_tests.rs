@@ -283,11 +283,16 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     fixture.serve_the_real_handler_until("the held try", &|| {
         return release.with_extension("waiting").exists();
     });
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone is unmounted before the typed add starts"
+    );
     let mut command: Command = fixture.add_command(name, None);
     let child: Child = spawn_owned(&mut command).expect("the typed add starts");
     fixture.serve_the_real_handler_until_end(&child);
     let finished: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    eprintln!("the typed add said: {said}");
     assert_eq!(
         std::fs::read(tracked.as_path()).expect("the tracked edit stands"),
         edited,

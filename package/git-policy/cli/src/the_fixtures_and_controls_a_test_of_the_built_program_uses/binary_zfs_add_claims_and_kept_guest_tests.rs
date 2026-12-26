@@ -4,6 +4,7 @@
 use super::{
     COMMAND_CEILING,
     Fixture,
+    PROOF_RETRY_BASE,
     PROOF_RETRY_FILE,
     guest,
     output_of_the_started_child,
@@ -41,6 +42,30 @@ fn mount_the_clone(
         "the clone {clone} mounts at {}: {}",
         slot.display(),
         String::from_utf8_lossy(output.stderr.as_slice())
+    );
+}
+
+/// The worktree's file is the bytes its own `HEAD` commit holds,
+/// and its status is clean.
+fn assert_the_slot_is_its_head(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let file: PathBuf = fixture.slot(name).join(PROOF_RETRY_FILE);
+    let holds: Vec<u8> = std::fs::read(file).expect("the worktree's file");
+    assert_eq!(
+        holds, PROOF_RETRY_BASE,
+        "the worktree holds the commit the add asked for"
+    );
+    assert_eq!(
+        holds,
+        fixture.slot_file_at_head(name, PROOF_RETRY_FILE),
+        "the worktree's file is what its HEAD commit holds"
+    );
+    assert_eq!(
+        fixture.porcelain(name),
+        "",
+        "the slot's git status is clean"
     );
 }
 
@@ -266,12 +291,7 @@ fn an_unchanged_held_copies_killed_fill_is_finished() {
         git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Filled,
         "the finished held clone is recorded as filled"
     );
-    let slot: PathBuf = fixture.slot(name);
-    assert_eq!(
-        std::fs::read(slot.join(PROOF_RETRY_FILE)).expect("the worktree's file"),
-        b"written between the capture and the snapshot for the held fill\n",
-        "the worktree is the checkout the add asked for"
-    );
+    assert_the_slot_is_its_head(&fixture, name);
     fixture.end_a_mount_namespace_holder(holder);
     fixture.clear_the_slot(name);
 }
@@ -303,11 +323,7 @@ fn a_held_copies_fill_killed_around_the_exchange_is_finished() {
             git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Filled,
             "the held clone killed at {step} is recorded as filled"
         );
-        assert_eq!(
-            std::fs::read(fixture.slot(name).join(PROOF_RETRY_FILE)).expect("the worktree's file"),
-            b"written between the capture and the snapshot for the held fill\n",
-            "the worktree killed at {step} is the checkout the add asked for"
-        );
+        assert_the_slot_is_its_head(&fixture, name);
         fixture.end_a_mount_namespace_holder(holder);
         fixture.clear_the_slot(name);
     }
@@ -335,9 +351,21 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
     fixture.serve_the_real_handler_until("the held try", &|| {
         return release.with_extension("waiting").exists();
     });
-    let _old = fixture.root_half_without_the_request();
     let resumed = fixture.run_add(name);
     let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    let clone: String = fixture.clone(name);
+    assert!(
+        fixture.dataset_stands(clone.as_str()),
+        "the exchanged clone stands after the add answered ({:?}): {said}",
+        resumed.status.code()
+    );
+    mount_the_clone(&fixture, slot.as_path(), clone.as_str());
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the person's file stands"),
+        bytes,
+        "the add destroyed no file the person wrote ({:?}): {said}",
+        resumed.status.code()
+    );
     assert!(
         !resumed.status.success(),
         "the resumed add refuses and keeps the exchanged clone: {said}"
@@ -345,17 +373,6 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
     assert!(
         said.contains("already whole") && said.contains("mount --types zfs"),
         "the refusal says that the worktree is whole and how to reach it again: {said}"
-    );
-    let clone: String = fixture.clone(name);
-    assert!(
-        fixture.dataset_stands(clone.as_str()),
-        "the exchanged clone stands"
-    );
-    mount_the_clone(&fixture, slot.as_path(), clone.as_str());
-    assert_eq!(
-        std::fs::read(written.as_path()).expect("the person's file stands"),
-        bytes,
-        "the add destroyed no file the person wrote"
     );
     let mounted = fixture.run_add(name);
     let told: String = String::from_utf8_lossy(mounted.stderr.as_slice()).into_owned();
@@ -408,6 +425,11 @@ fn a_whole_worktree_recorded_cloned_is_recorded_filled() {
     let clone: String = fixture.clone(name);
     let slot: PathBuf = fixture.slot(name);
     mount_the_clone(&fixture, slot.as_path(), clone.as_str());
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the held try");
+    fixture.serve_the_real_handler_until("the end of the held try", &|| {
+        let attempt: String = fixture.the_try_of(name);
+        return attempt.contains("state=done") || attempt.contains("state=stays");
+    });
     let status = fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
     assert!(

@@ -274,10 +274,11 @@ fn ask_and_unmount(
         if counted != made_with {
             shown = match show_the_mounted_copy_untouched(place, record, every_entry) {
                 Ok(found) => Some(found),
-                Err(reason) => match a_changed_copy_not_shown(reason, place.slot, every_entry) {
-                    Ok(made) => return Ok((made, lines)),
-                    Err(refusal) => return Err(refusal),
-                },
+                Err(reason) => {
+                    let made: AsItWasMade =
+                        a_changed_copy_not_shown(reason, place.slot, every_entry)?;
+                    return Ok((made, lines));
+                }
             };
         }
         hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
