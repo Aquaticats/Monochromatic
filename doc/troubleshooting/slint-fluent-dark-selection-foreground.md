@@ -549,6 +549,9 @@ whether to post is the owner's decision.
 
 ### Text to post
 
+**Posted on 2026-12-26** as [slint-ui/slint#15766](https://github.com/slint-ui/slint/issues/15766),
+word for word.
+
 ~~~md
 Title: Fluent style: selected text is black on blue in the dark color scheme
 

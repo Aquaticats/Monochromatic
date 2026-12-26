@@ -361,7 +361,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },);
       decisions.push({
         ...decided,
-        matrix: planner.value
+        matrix: await planner.value
           .matrixOf({ packages: decided.packages, },),
         ...(carry === '' ? {} : { carry, }),
       },);
