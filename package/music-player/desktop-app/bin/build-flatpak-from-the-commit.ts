@@ -12,6 +12,10 @@ node package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts [--no
 `--keep-build-dirs` keeps the folder `flatpak-builder` built the player in, below `target/flatpak/state/build/`,
 with its sources and vendored crates, for the release job's tests inside the runtime.
 
+`FLATPAK_GPG_PRIVATE_KEY` holds the armored private key that signs the repository commit inside the single file,
+so an installation from that file checks its signature against the committed public key.
+`FLATPAK_REPOSITORY_URL` overrides the Worker origin the single file carries for updates.
+
 Needs `git`, `flatpak`, `flatpak-builder` and a network for the runtime and the crates.
 Compiling itself has none: the crates are those of `Cargo.lock`, fetched and checked before it starts.
 Nothing goes into the person's own Flatpak installation: the runtime and SDK are installed below
@@ -30,6 +34,11 @@ import {
 import { join, posix, resolve, } from 'node:path';
 import { parseArgs, } from 'node:util';
 
+import {
+  DEFAULT_FLATPAK_REPOSITORY_URL,
+  FLATPAK_RUNTIME_REPOSITORY_URL,
+} from '../../../monorepo-task/core-exec/src/music-player-flatpak-repository-files.ts';
+
 /**
 The application ID, which is also the bundle identifier of the macOS build (`src/identity.rs`).
 */
@@ -41,9 +50,14 @@ Branch of the application in the repository folder.
 const BRANCH = 'stable';
 
 /**
-Where an installation from the single file gets the runtime from.
+Filename of the committed armored public key, beside the manifest, that the single file trusts.
 */
-const RUNTIME_REPOSITORY = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
+const RELEASE_SIGNING_PUBLIC_KEY = 'music-player-release-signing-key.pub.asc';
+
+/**
+Fingerprint column of a GnuPG colon-separated listing.
+*/
+const FINGERPRINT_COLUMN = 9;
 
 /**
 The one registry `Cargo.lock` may name, as Cargo writes it there.
@@ -219,6 +233,32 @@ function run(
 }
 
 /**
+Imports the armored private keys that sign the bundle's commit and lists their primary fingerprints.
+
+@param armoredKeys - armored private key blocks from `FLATPAK_GPG_PRIVATE_KEY`
+
+@param gnupgHome - throwaway GnuPG home to create and import into
+
+@returns primary secret key fingerprints to sign with
+*/
+function importSigningKeys({ armoredKeys, gnupgHome, }: Readonly<{ armoredKeys: string; gnupgHome: string; }>,): readonly string[] {
+  mkdirSync(gnupgHome, { recursive: true, mode: 0o700, },);
+  execFileSync('gpg', ['--homedir', gnupgHome, '--batch', '--import',], {
+    encoding: 'utf8',
+    input: `${armoredKeys.trim()}\n`,
+  },);
+  const listing = execFileSync('gpg', ['--homedir', gnupgHome, '--batch', '--with-colons', '--list-secret-keys',], { encoding: 'utf8', },);
+  const lines = listing.split('\n',);
+  return lines.flatMap(function fingerprintOf(line: string, index: number,): readonly string[] {
+    if (!line.startsWith('fpr:',)) return [];
+    const previous = lines[index - 1] ?? '';
+    if ((!previous.startsWith('sec:')) && (!previous.startsWith('sec#:'))) return [];
+    const fingerprint = line.split(':',)[FINGERPRINT_COLUMN] ?? '';
+    return fingerprint === '' ? [] : [fingerprint];
+  },);
+}
+
+/**
 Builds the repository folder and the single file.
 */
 function main(): void {
@@ -233,6 +273,11 @@ function main(): void {
   const repository = join(output, 'repo',);
   const singleFile = join(output, `${APPLICATION_ID}.flatpak`,);
   const manifest = join(packageFolder, 'flatpak', `${APPLICATION_ID}.yml`,);
+  const publicKey = join(packageFolder, 'flatpak', RELEASE_SIGNING_PUBLIC_KEY,);
+  const gnupgHome = join(work, 'gnupg',);
+  const armoredKeys = (process.env['FLATPAK_GPG_PRIVATE_KEY'] ?? '').trim();
+  const repositoryOrigin = (process.env['FLATPAK_REPOSITORY_URL'] ?? DEFAULT_FLATPAK_REPOSITORY_URL)
+    .replace(/\/+$/u, '',);
 
   // The sources as committed, and nothing else of the checkout.
   rmSync(source, { recursive: true, force: true, },);
@@ -250,31 +295,60 @@ function main(): void {
   writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSources(lockedCrates(lockText,),),),);
 
   const env = { FLATPAK_USER_DIR: process.env['FLATPAK_USER_DIR'] ?? join(work, 'installation',), };
-  run({ program: 'flatpak', args: ['remote-add', '--user', '--if-not-exists', 'flathub', RUNTIME_REPOSITORY,], env, },);
-  run({
-    program: 'flatpak-builder',
-    args: [
-      '--user',
-      '--install-deps-from=flathub',
-      '--force-clean',
-      // Its FUSE mount of the cache is refused ("failed to access mountpoint") on Fedora 43 with SELinux enforcing,
-      // and the build ends there; without it flatpak-builder copies instead.
-      '--disable-rofiles-fuse',
-      ...(values['keep-build-dirs'] === true ? ['--keep-build-dirs',] : []),
-      `--default-branch=${BRANCH}`,
-      `--state-dir=${join(work, 'state',)}`,
-      `--repo=${repository}`,
-      `--subject=commit ${commit}`,
-      join(work, 'build',),
-      manifest,
-    ],
-    env,
-  },);
-  run({
-    program: 'flatpak',
-    args: ['build-bundle', `--runtime-repo=${RUNTIME_REPOSITORY}`, repository, singleFile, APPLICATION_ID, BRANCH,],
-    env,
-  },);
+  const signingFingerprints = armoredKeys === '' ? [] : importSigningKeys({ armoredKeys, gnupgHome, },);
+  if (armoredKeys === '')
+    process.stderr.write('FLATPAK_GPG_PRIVATE_KEY is unset: the single file will carry the committed public key but its commit will be unsigned, so installing it with signature checking fails.\n',);
+  run({ program: 'flatpak', args: ['remote-add', '--user', '--if-not-exists', 'flathub', FLATPAK_RUNTIME_REPOSITORY_URL,], env, },);
+  try {
+    run({
+      program: 'flatpak-builder',
+      args: [
+        '--user',
+        '--install-deps-from=flathub',
+        '--force-clean',
+        // Its FUSE mount of the cache is refused ("failed to access mountpoint") on Fedora 43 with SELinux enforcing,
+        // and the build ends there; without it flatpak-builder copies instead.
+        '--disable-rofiles-fuse',
+        ...(values['keep-build-dirs'] === true ? ['--keep-build-dirs',] : []),
+        `--default-branch=${BRANCH}`,
+        `--state-dir=${join(work, 'state',)}`,
+        `--repo=${repository}`,
+        ...signingFingerprints.map(function signWith(fingerprint: string,): string {
+          return `--gpg-sign=${fingerprint}`;
+        },),
+        ...(signingFingerprints.length === 0 ? [] : [`--gpg-homedir=${gnupgHome}`,]),
+        `--subject=commit ${commit}`,
+        join(work, 'build',),
+        manifest,
+      ],
+      env,
+    },);
+    run({
+      program: 'flatpak',
+      args: [
+        'build-bundle',
+        `--repo-url=${repositoryOrigin}/repo/`,
+        `--runtime-repo=${FLATPAK_RUNTIME_REPOSITORY_URL}`,
+        `--gpg-keys=${publicKey}`,
+        repository,
+        singleFile,
+        APPLICATION_ID,
+        BRANCH,
+      ],
+      env,
+    },);
+  }
+  finally {
+    if (signingFingerprints.length > 0) {
+      try {
+        execFileSync('gpgconf', ['--homedir', gnupgHome, '--kill', 'gpg-agent',], { stdio: 'ignore', },);
+      }
+      catch {
+        // The agent was never started or already ended; the temporary home still goes.
+      }
+    }
+    rmSync(gnupgHome, { recursive: true, force: true, },);
+  }
   process.stdout.write(
     `Built commit ${commit}\nrepository: ${repository}\nsingle file: ${singleFile} (${String(statSync(singleFile,).size,)} bytes)\n`,
   );

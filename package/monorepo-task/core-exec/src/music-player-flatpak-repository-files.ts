@@ -44,6 +44,16 @@ export const GPG_KEY_PLACEHOLDER = '@MUSIC_PLAYER_FLATPAK_GPG_KEY@';
 export const REPOSITORY_URL_PLACEHOLDER = '@MUSIC_PLAYER_FLATPAK_REPOSITORY_URL@';
 
 /**
+ Worker origin of the deployed Flatpak repository, which the single file carries as its update source.
+ */
+export const DEFAULT_FLATPAK_REPOSITORY_URL = 'https://music-player-flatpak.aquaticat.workers.dev';
+
+/**
+ Address of the runtime repository description the single file carries for Flathub.
+ */
+export const FLATPAK_RUNTIME_REPOSITORY_URL = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
+
+/**
  Local lock file OSTree writes beside the repository's `config`.
  */
 const OSTREE_LOCK_FILE_NAME = '.lock';

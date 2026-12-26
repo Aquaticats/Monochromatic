@@ -254,6 +254,111 @@ export async function prepareGnupgHome(gnupgHome: string,): Promise<void> {
 }
 
 /**
+ Extract the primary-key fingerprints from a GnuPG `--with-colons --list-secret-keys` or `--show-keys` listing.
+
+ @param listing - Colon-separated GnuPG output
+
+ @param recordPrefixes - Record prefixes that mark a primary key, such as `sec:` or `pub:`
+
+ @returns fingerprints in listing order
+
+ @example
+ ```ts
+ primaryFingerprintsFromListing({ listing, recordPrefixes: ['sec:', 'sec#:',], });
+ ```
+ */
+function primaryFingerprintsFromListing({
+  listing,
+  recordPrefixes,
+}: {
+  readonly listing: string;
+  readonly recordPrefixes: readonly string[];
+}): readonly string[] {
+  /**
+   Lines of the GnuPG listing.
+   */
+  const listingLines = listing.split('\n',);
+  return listingLines.flatMap(function fingerprintOf(
+    line: string,
+    index: number,
+  ): readonly string[] {
+    if (!line.startsWith('fpr:',)) return [];
+    /**
+     Record directly before this fingerprint record.
+     */
+    const previous = listingLines[index - 1] ?? '';
+    if (!recordPrefixes.some(function holdsPrefix(prefix: string,): boolean {
+      return previous.startsWith(prefix,);
+    },)) return [];
+    /**
+     Fingerprint from this record.
+     */
+    const fingerprint = line.split(':',)[FINGERPRINT_COLUMN] ?? '';
+    return fingerprint === '' ? [] : [fingerprint];
+  },);
+}
+
+/**
+ Read the public key fingerprints from an armored or binary public key file.
+
+ @param gnupgHome - throwaway GnuPG home the key is checked in
+
+ @param publicKeyPath - path of the public key file
+
+ @returns primary-key fingerprints in file order
+
+ @throws {@link Error} When GnuPG cannot read the file or it holds no public key
+
+ @example
+ ```ts
+ const fingerprints = await publicKeyFingerprintsOfFile({ gnupgHome, publicKeyPath });
+ ```
+ */
+export async function publicKeyFingerprintsOfFile({
+  gnupgHome,
+  publicKeyPath,
+}: {
+  readonly gnupgHome: string;
+  readonly publicKeyPath: string;
+}): Promise<readonly string[]> {
+  /**
+   GnuPG result listing the keys in the file without importing them.
+   */
+  const result = await runProgram({
+    file: 'gpg',
+    args: [
+      '--homedir',
+      gnupgHome,
+      '--batch',
+      '--with-colons',
+      '--show-keys',
+      publicKeyPath,
+    ],
+    captureStdout: true,
+    captureStderr: true,
+    cwd: process.cwd(),
+  },);
+  if (result.status !== SUCCESS_STATUS) {
+    throw new Error(`The Flatpak repository public key file ${publicKeyPath} could not be read by gpg (${result.stderr
+      .trim()}). Renew that file from the encrypted backup of MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY and rerun the release.`,);
+  }
+  /**
+   Fingerprints of the primary public keys in the file.
+   */
+  const fingerprints = primaryFingerprintsFromListing({
+    listing: result.stdout,
+    recordPrefixes: [
+      'pub:',
+      'pub#:',
+    ],
+  },);
+  if (fingerprints.length === 0) {
+    throw new Error(`The Flatpak repository public key file ${publicKeyPath} holds no public key that gpg can read. Renew ${publicKeyPath} from the encrypted backup of MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY and rerun the release.`,);
+  }
+  return fingerprints;
+}
+
+/**
  Import the workflow's private key, list its secret fingerprints and export
  the matching public keys.
 
@@ -300,27 +405,14 @@ export async function importReleaseKeys({
     ],
   },);
   /**
-   Lines of the secret key listing.
-   */
-  const listingLines = listing.split('\n',);
-  /**
    Primary secret key fingerprints in listing order.
    */
-  const fingerprints = listingLines.flatMap(function fingerprintOf(
-    line: string,
-    index: number,
-  ): readonly string[] {
-    if (!line.startsWith('fpr:',)) return [];
-    /**
-     Record directly before this fingerprint record.
-     */
-    const previous = listingLines[index - 1] ?? '';
-    if ((!previous.startsWith('sec:',)) && (!previous.startsWith('sec#:',))) return [];
-    /**
-     Fingerprint from this record.
-     */
-    const fingerprint = line.split(':',)[FINGERPRINT_COLUMN] ?? '';
-    return fingerprint === '' ? [] : [fingerprint];
+  const fingerprints = primaryFingerprintsFromListing({
+    listing,
+    recordPrefixes: [
+      'sec:',
+      'sec#:',
+    ],
   },);
   if (fingerprints.length === 0) {
     throw new Error('The imported FLATPAK_GPG_PRIVATE_KEY holds no secret signing key, so the release step cannot sign the repository. Import the armored private key, not only the public key.',);

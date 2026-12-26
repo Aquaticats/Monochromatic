@@ -46,6 +46,7 @@ import {
 } from './github-actions-step-support.ts';
 import {
   changedRepositoryPaths,
+  DEFAULT_FLATPAK_REPOSITORY_URL,
   DESCRIPTION_TEMPLATE_DIRECTORY,
   FLATPAKREPO_FILE_NAME,
   FLATPAKREF_FILE_NAME,
@@ -57,7 +58,12 @@ import {
 import {
   importReleaseKeys,
   prepareGnupgHome,
+  publicKeyFingerprintsOfFile,
 } from './music-player-flatpak-repository-gpg.ts';
+import {
+  assertReleaseKeysMatchRepositoryPublicKey,
+  RELEASE_SIGNING_PUBLIC_KEY_PATH,
+} from './music-player-flatpak-repository-signing-key.ts';
 import {
   PUBLISHED_FILE_ABSENT,
   pullRepository,
@@ -80,11 +86,6 @@ import {
  Branch the Flatpak is published on.
  */
 const BRANCH = 'stable';
-
-/**
- Worker origin of the deployed Flatpak repository.
- */
-const DEFAULT_REPOSITORY_URL = 'https://music-player-flatpak.aquaticat.workers.dev';
 
 /**
  Repository title written into the summary.
@@ -150,7 +151,7 @@ async function publishFlatpakRepository(): Promise<void> {
   const baseUrl = stripTrailingSlashes(
     process.env
       .FLATPAK_REPOSITORY_URL
-      ?? DEFAULT_REPOSITORY_URL,
+      ?? DEFAULT_FLATPAK_REPOSITORY_URL,
   );
   /**
    Runner temporary directory when the runner sets one.
@@ -206,6 +207,15 @@ async function publishFlatpakRepository(): Promise<void> {
     const keys = await importReleaseKeys({
       gnupgHome,
       armoredKeys,
+    },);
+    // The single file embeds the committed public key file as the key its future updates trust. Refuse before any
+    // read or upload when the secret's keys are not exactly those public halves.
+    assertReleaseKeysMatchRepositoryPublicKey({
+      releaseKeyFingerprints: keys.fingerprints,
+      repositoryKeyFingerprints: await publicKeyFingerprintsOfFile({
+        gnupgHome,
+        publicKeyPath: RELEASE_SIGNING_PUBLIC_KEY_PATH,
+      },),
     },);
     /**
      One public key file per signing key, for `--gpg-import`.

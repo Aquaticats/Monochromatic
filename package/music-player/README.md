@@ -1062,11 +1062,14 @@ The same page provides [checksums](#verify-a-download) and license notices.
   Use the `musl` build on Alpine 3.25 or newer.
   The regular Linux archives require glibc.
 - Flatpak (x86_64 only):
-   `dev.monochromatic.musicplayer.flatpak`.
-  Install it with `flatpak install --user dev.monochromatic.musicplayer.flatpak`;
-  the runtime comes from Flathub.
-  A single file brings no updates:
-  install the file of a newer release over it.
+  `flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref`
+  or `flatpak install --user dev.monochromatic.musicplayer.flatpak`
+  installs it,
+  and `flatpak update` brings newer releases from the player's own repository after either.
+  The single file carries the repository's address and public signing key,
+  so it installs while the repository does not answer,
+  and later updates come from that repository too.
+  The runtime comes from Flathub.
   It can read your Music folder from the installation on,
   and asks the system about drives so an eject lets go of them.
   The [desktop app's README](desktop-app/README.md#flatpak) has the details.
