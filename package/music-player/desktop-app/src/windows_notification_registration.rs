@@ -115,6 +115,7 @@ fn register_this_player() {
     // const who = { windowsAppUserModelId: ID, appName: NAME, iconFile };
     // ```
     let who = monochromatic_desktop_notification::notice::AppIdentity {
+        windows_toast_body_scheme: Some(crate::identity::WINDOWS_TOAST_BODY_SCHEME.to_string()),
         bundle_identifier: String::new(),
         windows_app_user_model_id: crate::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
         icon_file,
@@ -137,11 +138,11 @@ fn register_this_player() {
             tracing::warn!(error = %error, "the player could not register for Windows notifications")
         }
     }
-    // A click on a toast's body opens a scheme of our own, which starts this program again without
-    // songs. Any page or program can call a scheme, so the address is constant and nothing in it is
-    // read: it only brings the player to the front.
+    // A click on a toast's body opens the scheme given beside the identity, which starts this
+    // program again with no songs. Any page or program can call a scheme, so the address carries
+    // no data: it only brings the player to the front.
     match std::env::current_exe() {
-        Ok(executable) => match monochromatic_desktop_notification::windows::register_toast_body_scheme(&executable) {
+        Ok(executable) => match monochromatic_desktop_notification::windows::register_toast_body_scheme(&who, &executable) {
             Ok(wrote) => tracing::info!(wrote, "the toast click scheme is registered"),
             Err(error) => {
                 tracing::warn!(error = %error, "the toast click scheme could not be registered")

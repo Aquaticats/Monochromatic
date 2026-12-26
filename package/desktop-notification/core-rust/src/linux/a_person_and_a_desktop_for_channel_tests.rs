@@ -196,6 +196,7 @@ pub(super) fn poster(
 ) -> Poster {
     let address = bus.address.clone();
     let identity = AppIdentity {
+        windows_toast_body_scheme: None,
         bundle_identifier: String::new(),
         windows_app_user_model_id: String::new(),
         icon_file: None,

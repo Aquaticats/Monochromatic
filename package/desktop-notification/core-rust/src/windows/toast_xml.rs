@@ -53,55 +53,37 @@ use crate::what_every_system_shares::notice::Sound;
 const BUTTON_PREFIX: &str = "button:";
 
 /// What:
-///     The URI scheme the body of every Windows toast opens.
-///     It is registered for the current person under `HKCU\Software\Classes`,
-///     and its command starts the player with no argument taken from the address.
+///     `BODY_ARGUMENTS` is what a click on the body of a toast without a scheme reports.
 /// Why:
-///     A click on the body then is a plain later start,
+///     Apps that pass no scheme keep the plain body activation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BODY_ARGUMENTS = 'body';
+/// ```
+const BODY_ARGUMENTS: &str = "body";
+
+/// What:
+///     `toast_body_launch` is the attribute text of a toast's opening tag.
+///     A scheme opens `scheme:bring-to-front` through protocol activation;
+///     `None` keeps the plain body activation.
+/// Why:
+///     A toast body click can then be a plain later start,
 ///     which Windows lets take the foreground.
-///     Only the scheme name is shared with the registration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const TOAST_BODY_SCHEME = 'monochromatic-music-player';
+/// const toastBodyLaunch = (scheme: string | undefined): string =>
+///   scheme ? `launch="${scheme}:bring-to-front" activationType="protocol"` : `launch="${BODY_ARGUMENTS}"`;
 /// ```
-pub const TOAST_BODY_SCHEME: &str = "monochromatic-music-player";
-
-/// What:
-///     The one address a toast's body launches.
-///     It is a constant and nothing in it is read:
-///     any page or program can call a scheme,
-///     so it does no more than bring the player to the front.
-/// Why:
-///     A start for this scheme opens no songs and plays nothing,
-///     whatever words follow it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const TOAST_BODY_ADDRESS = 'monochromatic-music-player:bring-to-front';
-/// ```
-pub const TOAST_BODY_ADDRESS: &str = "monochromatic-music-player:bring-to-front";
-
-/// What:
-///     `names_toast_body_scheme` says whether `argument` starts with the toast click scheme,
-///     ignoring ASCII case,
-///     surrounding whitespace and surrounding quotes.
-///     Anything after the colon is ignored with the address.
-/// Why:
-///     Any page or program can call the scheme with extra words,
-///     and such a start may do no more than bring the player to the front.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const namesToastBodyScheme = (argument: string): boolean =>
-///   argument.replaceAll('"', '').split(':')[0].toLowerCase() === TOAST_BODY_SCHEME;
-/// ```
-pub fn names_toast_body_scheme(argument: &str) -> bool {
-    let bare = argument.trim().trim_matches('"');
-    let Some((scheme, _)) = bare.split_once(':') else {
-        return false;
+fn toast_body_launch(scheme: Option<&str>) -> String {
+    return match scheme {
+        Some(scheme) => format!(
+            "launch=\"{}\" activationType=\"protocol\"",
+            encode(&format!("{scheme}:bring-to-front"))
+        ),
+        None => format!("launch=\"{BODY_ARGUMENTS}\""),
     };
-    return scheme.eq_ignore_ascii_case(TOAST_BODY_SCHEME);
 }
 
 /// What ends a text that was shortened.
@@ -315,6 +297,7 @@ fn add_buttons<'a>(
 pub fn notice_xml(
     notice: &Notice,
     with_buttons: bool,
+    scheme: Option<&str>,
     // What:
     //     `Option<T>` is a value of type `T` or nothing; `Some(...)` is the case with a value.
     // Why:
@@ -346,7 +329,8 @@ pub fn notice_xml(
     // `text ${value}`
     // ```
     let mut xml = format!(
-        "<toast launch=\"{TOAST_BODY_ADDRESS}\" activationType=\"protocol\"><visual><binding template=\"ToastGeneric\"><text>{}</text>",
+        "<toast {}><visual><binding template=\"ToastGeneric\"><text>{}</text>",
+        toast_body_launch(scheme),
         // What:
         //     `&value` lends the value to the call without giving it away; `&mut value` lends it so it can be changed.
         // Why:
@@ -408,13 +392,15 @@ pub fn notice_xml(
 /// and no sound.
 pub fn progress_xml(
     title: &str,
+    scheme: Option<&str>,
     // `Option<(&str, &str)>` is "a key and a label, or no button".
     button: Option<(&str, &str)>,
 ) -> String {
     // `{{` writes one brace: the toast's own binding syntax is `{name}`.
     let mut xml = format!(
-        "<toast launch=\"{TOAST_BODY_ADDRESS}\" activationType=\"protocol\"><visual><binding template=\"ToastGeneric\"><text>{}</text>\
+        "<toast {}><visual><binding template=\"ToastGeneric\"><text>{}</text>\
          <progress value=\"{{{PROGRESS_VALUE}}}\" status=\"{{{PROGRESS_STATUS}}}\"/></binding></visual>",
+        toast_body_launch(scheme),
         encode(title),
     );
     // `.into_iter()` hands out the one pair, or none.

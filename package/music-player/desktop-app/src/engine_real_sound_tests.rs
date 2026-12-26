@@ -33,6 +33,7 @@ fn plays_while_the_sound_server_is_taken_apart() {
         .init();
     let start = Instant::now();
     let identity = crate::analysis_notification::Identity {
+        windows_toast_body_scheme: None,
         bundle_identifier: crate::identity::MACOS_BUNDLE_IDENTIFIER.to_string(),
         windows_app_user_model_id: crate::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
         icon_file: None,

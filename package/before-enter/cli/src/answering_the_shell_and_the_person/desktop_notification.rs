@@ -410,6 +410,7 @@ pub fn post_notification(
 /// ```
 fn this_program() -> AppIdentity {
     return AppIdentity {
+        windows_toast_body_scheme: None,
         bundle_identifier: String::new(),
         windows_app_user_model_id: String::new(),
         icon_file: None,

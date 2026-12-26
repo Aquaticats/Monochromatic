@@ -121,6 +121,7 @@ fn indicator(board: &Arc<Board>) -> (ProgressNotification, Arc<Mutex<Vec<Progres
     let into = Arc::clone(&signals);
     let look = ProgressLook {
         identity: AppIdentity {
+            windows_toast_body_scheme: None,
             bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
             windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
             icon_file: None,

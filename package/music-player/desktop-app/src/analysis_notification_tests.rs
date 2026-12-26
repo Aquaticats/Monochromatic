@@ -24,6 +24,7 @@ fn a_given_up_indicator_is_tried_again_after_the_permission_changed_and_only_the
     let address = bus.address.clone();
     let notifier = AnalysisNotifier::spawn(NotifierConfig {
         identity: Identity {
+            windows_toast_body_scheme: None,
             bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
             windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
             icon_file: None,
@@ -68,6 +69,7 @@ fn an_indicator_whose_update_fails_is_withdrawn() {
     let address = bus.address.clone();
     let notifier = AnalysisNotifier::spawn(NotifierConfig {
         identity: Identity {
+            windows_toast_body_scheme: None,
             bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
             windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
             icon_file: None,

@@ -307,6 +307,7 @@ fn without_the_permission_nothing_is_shown_and_nothing_is_asked() {
 #[test]
 fn outside_an_app_bundle_there_is_no_service_and_nothing_ends_the_program() {
     let identity = AppIdentity {
+        windows_toast_body_scheme: None,
         bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
         windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
         icon_file: None,

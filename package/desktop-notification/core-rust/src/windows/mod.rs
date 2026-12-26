@@ -85,13 +85,6 @@ pub use registration::{
     unregister,
     unregister_toast_body_scheme,
 };
-/// Offers the toast click scheme's name and the test that recognizes it.
-pub use toast_xml::{
-    TOAST_BODY_ADDRESS,
-    TOAST_BODY_SCHEME,
-    names_toast_body_scheme,
-};
-
 /// What:
 ///     Tests that show real toasts in a signed-in session.
 ///     `#[cfg(test)]` compiles the next item only for tests;

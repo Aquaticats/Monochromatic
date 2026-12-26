@@ -396,6 +396,7 @@ pub(crate) fn desktop_settings() -> music_player::notification_permission::Deskt
 /// so they are built from one value.
 pub(crate) fn app_identity() -> Identity {
     return Identity {
+        windows_toast_body_scheme: Some(music_player::identity::WINDOWS_TOAST_BODY_SCHEME.to_string()),
         bundle_identifier: music_player::identity::MACOS_BUNDLE_IDENTIFIER.to_string(),
         windows_app_user_model_id: music_player::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
         // The Windows registration names its own icon file (`windows_notification_registration.rs`).

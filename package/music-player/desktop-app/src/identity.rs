@@ -235,6 +235,21 @@ pub const WINDOWS_SETUP_MUTEX: &str = "Monochromatic.MusicPlayer.Running";
 pub const WINDOWS_APP_USER_MODEL_ID: &str = "Monochromatic.MusicPlayer";
 
 /// What:
+///     `pub const WINDOWS_TOAST_BODY_SCHEME: &str` is the URI scheme every toast's body launches on Windows.
+///     It carries no data:
+///     the toast opens `WINDOWS_TOAST_BODY_SCHEME:bring-to-front`
+///     so a click on the body is a plain later start of the player.
+/// Why:
+///     Windows lets a later start take the foreground,
+///     and the registered command passes no argument from the address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WINDOWS_TOAST_BODY_SCHEME = "monochromatic-music-player";
+/// ```
+pub const WINDOWS_TOAST_BODY_SCHEME: &str = "monochromatic-music-player";
+
+/// What:
 ///      `pub const CONFIG_QUALIFIER: &str = "dev";`.
 ///  The first of the three reverse-DNS parts the `directories` crate's `ProjectDirs::from` takes (qualifier,
 ///  organization,

@@ -56,20 +56,6 @@ use super::pressed_key;
 /// ```
 use super::progress_xml;
 
-/// What:
-///     `names_toast_body_scheme` recognizes the toast click scheme in an argument.
-/// Why:
-///     Extra words after the scheme are ignored with the address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { namesToastBodyScheme } from './toast_xml';
-/// ```
-use super::names_toast_body_scheme;
-use super::{
-    TOAST_BODY_ADDRESS,
-    TOAST_BODY_SCHEME,
-};
 
 /// What:
 ///     `AfterPress` says whether a press leaves the notification up.
@@ -233,11 +219,11 @@ fn a_hostile_name_adds_no_element_and_ends_no_attribute() {
         key: hostile.to_string(),
         label: hostile.to_string(),
     }];
-    let xml = notice_xml(&with_button, true, None);
+    let xml = notice_xml(&with_button, true, Some("an-app"), None);
     assert_eq!(xml.matches("<text>").count(), 2, "{xml}");
     assert_eq!(xml.matches("<action ").count(), 1, "{xml}");
     assert_eq!(xml.matches("<audio").count(), 0, "{xml}");
-    let bar = progress_xml(hostile, Some((hostile, hostile)));
+    let bar = progress_xml(hostile, Some("an-app"), Some((hostile, hostile)));
     assert_eq!(bar.matches("<text>").count(), 1, "{bar}");
     assert_eq!(bar.matches("<action ").count(), 1, "{bar}");
 }
@@ -246,7 +232,7 @@ fn a_hostile_name_adds_no_element_and_ends_no_attribute() {
 fn a_cut_keeps_whole_characters_and_is_marked() {
     let long = notice("ééééé", "👍👍👍👍👍👍");
     assert_eq!(longest_text(&long), 6);
-    let xml = notice_xml(&long, false, Some(3));
+    let xml = notice_xml(&long, false, Some("an-app"), Some(3));
     // What:
     //     `assert_eq!(a, b)` fails the test when the two differ; `assert!(x)` when `x` is false.
     // Why:
@@ -260,7 +246,7 @@ fn a_cut_keeps_whole_characters_and_is_marked() {
         xml.contains("<text>ééé…</text><text>👍👍👍…</text>"),
         "{xml}"
     );
-    let whole = notice_xml(&long, false, Some(longest_text(&long)));
+    let whole = notice_xml(&long, false, Some("an-app"), Some(longest_text(&long)));
     assert!(!whole.contains('…'), "{whole}");
 }
 
@@ -271,12 +257,12 @@ fn silence_an_empty_body_and_unheard_buttons_are_written_as_asked() {
         key: "k".to_string(),
         label: "l".to_string(),
     }];
-    let unheard = notice_xml(&plain, false, None);
+    let unheard = notice_xml(&plain, false, Some("an-app"), None);
     assert_eq!(unheard.matches("<text>").count(), 1, "{unheard}");
     assert!(!unheard.contains("<audio"), "{unheard}");
     assert!(!unheard.contains("<action"), "{unheard}");
     plain.sound = Sound::Silent;
-    let heard = notice_xml(&plain, true, None);
+    let heard = notice_xml(&plain, true, Some("an-app"), None);
     assert!(heard.contains("<audio silent=\"true\"/>"), "{heard}");
     assert!(heard.contains("activationType=\"background\""), "{heard}");
 }
@@ -295,23 +281,19 @@ fn every_body_opens_the_one_protocol_address_and_buttons_stay_background() {
         key: "learn".to_string(),
         label: "Learn more".to_string(),
     }];
-    let plain = notice_xml(&with_button, true, None);
+    let plain = notice_xml(&with_button, true, Some("an-app"), None);
     assert_eq!(
         plain
-            .matches(&format!(
-                "<toast launch=\"{TOAST_BODY_ADDRESS}\" activationType=\"protocol\">"
-            ))
+            .matches("<toast launch=\"an-app:bring-to-front\" activationType=\"protocol\">")
             .count(),
         1,
         "{plain}"
     );
     assert!(plain.contains("activationType=\"background\""), "{plain}");
-    let progress = progress_xml("title", Some(("pause", "Pause")));
+    let progress = progress_xml("title", Some("an-app"), Some(("pause", "Pause")));
     assert_eq!(
         progress
-            .matches(&format!(
-                "<toast launch=\"{TOAST_BODY_ADDRESS}\" activationType=\"protocol\">"
-            ))
+            .matches("<toast launch=\"an-app:bring-to-front\" activationType=\"protocol\">")
             .count(),
         1,
         "{progress}"
@@ -320,18 +302,9 @@ fn every_body_opens_the_one_protocol_address_and_buttons_stay_background() {
         progress.contains("activationType=\"background\""),
         "{progress}"
     );
-}
-
-#[test]
-fn the_scheme_is_recognized_with_any_words_after_it() {
-    assert!(names_toast_body_scheme(TOAST_BODY_ADDRESS));
-    assert!(names_toast_body_scheme(&format!(
-        "{TOAST_BODY_SCHEME}:anything at all"
-    )));
-    assert!(names_toast_body_scheme(&format!(
-        "  \"{}\"",
-        TOAST_BODY_SCHEME.to_uppercase()
-    )));
-    assert!(!names_toast_body_scheme("C:\\music\\song.flac"));
-    assert!(!names_toast_body_scheme("--start-playing"));
+    let plain_without_scheme = notice_xml(&with_button, true, None, None);
+    assert!(
+        plain_without_scheme.contains("<toast launch=\"body\">"),
+        "{plain_without_scheme}"
+    );
 }

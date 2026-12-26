@@ -443,7 +443,11 @@ fn xml_of(
         }
         return (PAUSE, words.pause.as_str());
     });
-    return progress_xml(&look.title, button);
+    return progress_xml(
+        &look.title,
+        look.identity.windows_toast_body_scheme.as_deref(),
+        button,
+    );
 }
 
 /// What:

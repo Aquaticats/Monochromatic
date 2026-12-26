@@ -208,6 +208,7 @@ use crate::what_every_system_shares::progress_view::ProgressView;
 fn identity(name: &str) -> AppIdentity {
     let id = format!("Monochromatic.Test.{name}.{}", std::process::id());
     return AppIdentity {
+        windows_toast_body_scheme: None,
         bundle_identifier: id.clone(),
         windows_app_user_model_id: id,
         icon_file: None,

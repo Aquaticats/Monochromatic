@@ -259,17 +259,6 @@ use crate::what_every_system_shares::notification_error::NotificationError;
 use crate::windows::toast_errors::explain;
 
 /// What:
-///     `TOAST_BODY_SCHEME` is the URI scheme every toast's body launches.
-/// Why:
-///     The scheme key and the toast XML must name the same scheme.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { TOAST_BODY_SCHEME } from './toast_xml';
-/// ```
-use crate::windows::toast_xml::TOAST_BODY_SCHEME;
-
-/// What:
 ///     The key under which Windows looks up app ids,
 ///     inside the current person's part of the registry.
 ///     `const` is a value fixed when the program is built;
@@ -627,32 +616,64 @@ fn delete_key_if_there(path: &HSTRING) -> Result<(), NotificationError> {
 }
 
 /// What:
-///     `register_toast_body_scheme` writes the toast click scheme for the current person:
+///     `scheme_key_path` names the registry key of the app's toast body scheme,
+///     or an error when the scheme cannot name one key under `Software\Classes`.
+/// Why:
+///     Both the writing and the reading use this path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function schemeKeyPath(scheme: string): string // throws
+/// ```
+fn scheme_key_path(scheme: &str) -> Result<String, NotificationError> {
+    let valid = scheme
+        .as_bytes()
+        .first()
+        .is_some_and(u8::is_ascii_alphabetic)
+        && scheme
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'));
+    if !valid {
+        return Err(NotificationError::Other(format!(
+            "not a URI scheme: {scheme:?}"
+        )));
+    }
+    return Ok(format!("Software\\Classes\\{scheme}"));
+}
+
+/// What:
+///     `register_toast_body_scheme` writes the identity's Windows toast body scheme for the current person:
 ///     `URL Protocol` on the scheme key,
-///     and under `shell\open\command` the player's quoted path alone.
+///     and under `shell\open\command` the app's quoted path alone.
 ///     It writes only when an entry is missing or different,
 ///     and answers whether it wrote.
+///     An identity with no scheme writes nothing.
 /// Why:
 ///     A click on a toast's body launches the scheme,
-///     which is a later start of the player with the right to take the foreground.
+///     which is a later start of the app with the right to take the foreground.
 ///     The installer writes the same entries and its uninstaller removes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function registerToastBodyScheme(executable: string): boolean // throws
+/// function registerToastBodyScheme(identity: AppIdentity, executable: string): boolean // throws
 /// ```
 ///
 /// # Errors
 /// An empty executable path,
+/// a scheme that cannot name a registry key,
 /// or a registry call Windows refuses.
-pub fn register_toast_body_scheme(executable: &std::path::Path) -> Result<bool, NotificationError> {
+pub fn register_toast_body_scheme(
+    identity: &AppIdentity,
+    executable: &std::path::Path,
+) -> Result<bool, NotificationError> {
+    let Some(scheme) = identity.windows_toast_body_scheme.as_deref() else {
+        return Ok(false);
+    };
     if executable.as_os_str().is_empty() {
-        return Err(NotificationError::Other("the player's path is empty".to_string()));
+        return Err(NotificationError::Other("the app's path is empty".to_string()));
     }
-    let scheme_path = HSTRING::from(format!("Software\\Classes\\{TOAST_BODY_SCHEME}"));
-    let command_path = HSTRING::from(format!(
-        "Software\\Classes\\{TOAST_BODY_SCHEME}\\shell\\open\\command"
-    ));
+    let scheme_path = HSTRING::from(scheme_key_path(scheme)?);
+    let command_path = HSTRING::from(format!("{}\\shell\\open\\command", scheme_key_path(scheme)?));
     let empty = std::ffi::OsStr::new("");
     let command = toast_body_command(executable);
     if stored_text(&scheme_path, URL_PROTOCOL) == Some(registry_bytes(empty))
@@ -700,25 +721,30 @@ pub fn register_toast_body_scheme(executable: &std::path::Path) -> Result<bool, 
 }
 
 /// What:
-///     `unregister_toast_body_scheme` deletes the toast click scheme's keys,
+///     `unregister_toast_body_scheme` deletes the identity's toast body scheme keys,
 ///     innermost first.
-///     A scheme that is not there is left as it is.
+///     A scheme that is not there is left as it is;
+///     an identity with no scheme has nothing to delete.
 /// Why:
 ///     The undoing of `register_toast_body_scheme`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function unregisterToastBodyScheme(): void // throws
+/// function unregisterToastBodyScheme(identity: AppIdentity): void // throws
 /// ```
 ///
 /// # Errors
 /// As `register`.
-pub fn unregister_toast_body_scheme() -> Result<(), NotificationError> {
+pub fn unregister_toast_body_scheme(identity: &AppIdentity) -> Result<(), NotificationError> {
+    let Some(scheme) = identity.windows_toast_body_scheme.as_deref() else {
+        return Ok(());
+    };
+    let base = scheme_key_path(scheme)?;
     for path in [
-        format!("Software\\Classes\\{TOAST_BODY_SCHEME}\\shell\\open\\command"),
-        format!("Software\\Classes\\{TOAST_BODY_SCHEME}\\shell\\open"),
-        format!("Software\\Classes\\{TOAST_BODY_SCHEME}\\shell"),
-        format!("Software\\Classes\\{TOAST_BODY_SCHEME}"),
+        format!("{base}\\shell\\open\\command"),
+        format!("{base}\\shell\\open"),
+        format!("{base}\\shell"),
+        base,
     ] {
         delete_key_if_there(&HSTRING::from(path))?;
     }

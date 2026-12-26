@@ -58,6 +58,7 @@ const TITLE: &str = "R&D: <file> is > 1 GiB";
 /// The app of these tests.
 fn identity() -> AppIdentity {
     return AppIdentity {
+        windows_toast_body_scheme: None,
         bundle_identifier: "org.example.app".to_string(),
         windows_app_user_model_id: "Example.App".to_string(),
         icon_file: None,

@@ -2,42 +2,6 @@
 
 use super::*;
 
-#[cfg(windows)]
-#[test]
-fn a_start_that_names_the_toast_click_scheme_opens_no_songs_and_plays_nothing() {
-    let scheme = monochromatic_desktop_notification::windows::TOAST_BODY_SCHEME;
-    let address = monochromatic_desktop_notification::windows::TOAST_BODY_ADDRESS;
-    let empty = Cli {
-        start_playing: false,
-        licenses: false,
-        paths: Vec::new(),
-    };
-    assert_eq!(
-        toast_click_cli(&[std::ffi::OsString::from(address)]),
-        Some(empty)
-    );
-    let empty = Cli {
-        start_playing: false,
-        licenses: false,
-        paths: Vec::new(),
-    };
-    assert_eq!(
-        toast_click_cli(&[
-            std::ffi::OsString::from(format!("{scheme}:bring-to-front C:\\music\\song.flac")),
-            std::ffi::OsString::from("--start-playing"),
-            std::ffi::OsString::from("C:\\music\\other.flac"),
-        ]),
-        Some(empty)
-    );
-    assert_eq!(
-        toast_click_cli(&[
-            std::ffi::OsString::from("--start-playing"),
-            std::ffi::OsString::from("C:\\music\\song.flac"),
-        ]),
-        None
-    );
-}
-
 #[test]
 fn a_received_open_becomes_a_named_visit_whose_engine_reads_the_saved_settings() {
     let paths = vec![

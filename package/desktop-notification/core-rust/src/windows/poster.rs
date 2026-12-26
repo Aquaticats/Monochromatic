@@ -455,6 +455,8 @@ impl Poster {
     /// Build a poster;
     /// nothing is asked of Windows yet.
     pub fn session(identity: AppIdentity) -> Poster {
+        // The scheme is written into every toast by `show` and registered by `register_toast_body_scheme`.
+
         // `default()` is the value that has not warned.
         return Poster {
             identity,
@@ -636,7 +638,12 @@ impl Poster {
                 tag.to_string(),
                 NOTICES,
                 stays,
-                notice_xml(notice, on_press.is_some(), limit),
+                notice_xml(
+                    notice,
+                    on_press.is_some(),
+                    self.identity.windows_toast_body_scheme.as_deref(),
+                    limit,
+                ),
                 None,
                 // What:
                 //     `|input| ...` is a function written in place; `move` before it makes it take the variables it uses with it instead of borrowing them.

@@ -55,6 +55,7 @@ fn main() {
         .expect("DBUS_SESSION_BUS_ADDRESS names the private bus of a test");
     // `String::new()` is an empty owned text and `None` the empty case of `Option`.
     let identity: AppIdentity = AppIdentity {
+        windows_toast_body_scheme: None,
         bundle_identifier: String::new(),
         windows_app_user_model_id: String::new(),
         icon_file: None,
