@@ -10378,3 +10378,14 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# task //:music-player-flatpak-repository-trial
+# Workspace: runs the local Worker trial of the Flatpak repository on a disposable machine
+run_shell_command(
+    name="music-player-flatpak-repository-trial",
+    command="exec node doc/planning/music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts",
+    execution_dependencies=["//:gitignore"],
+    workdir=".",
+    timeout=1800,
+    log_output=True,
+)

@@ -776,45 +776,75 @@ no overlap rotation can be signed.
 [flatpak-repositories]: https://docs.flatpak.org/en/latest/repositories.html
 [flatpak-bundles]: https://docs.flatpak.org/en/latest/single-file-bundles.html
 [flatpak-builder-signing]: https://github.com/flatpak/flatpak-docs/blob/5a6b0c1df0921e503b75b2f6e4bdf335404c0989/docs/flatpak-builder.rst#L54-L72
-## What the local Worker trial measures, 2026-12-26T04:20-05:00
+## What the local Worker trial measures, 2026-12-26T05:20-05:30
 
 **Written by Claude.**
-The script is
-[`publish-and-update-flatpak-repository-trial.sh`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.sh).
-It runs under `systemd-run` with its log on disk on a rented machine,
-against `wrangler dev --local` on port 8787 and a logging proxy on port 8788.
-
-What is measured so far:
+The trial is
+[`publish-and-update-flatpak-repository-trial.ts`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts),
+run by the Pants target `//:music-player-flatpak-repository-trial` on one rented machine.
+It runs against `wrangler dev --local` on port 8787 and a logging proxy on port 8788,
+with a fresh bucket state for every run.
+Every figure below is seconds,
+PUTs,
+PUT bytes,
+GETs and GET bytes from the proxy log.
 
 - First publication into an empty bucket:
+  1 s,
   42 PUTs,
-  16,378 bytes,
-  3 seconds.
-  The Worker answered 404 for `/music-player.flatpakref` before the first
-  upload and 200 after it.
-- The trial has not yet completed a client install,
-  update,
-  cut upload,
-  retry,
-  wrong key or wrong token.
-  The first run exposed that OSTree delta names contain a raw `+` that the
-  Worker rejected because it did not decode percent-encoded paths;
-  commit `d195cc988d9` decodes the path once before checking it.
-- `//package/config/flatpak-r2-worker` build,
-  unit tests and type lint passed;
-  `//package/config/lfs-r2-worker` build,
-  unit tests,
-  lint and type lint
-  passed;
-  `//package/config/r2-bucket-worker-support` unit tests,
-  lint and type lint
-  passed;
-  `//:check.files` passed;
-  `//package/config/flatpak-r2-worker:lint` and
-  `//package/monorepo-task/core-exec:lint`,
-  `lint.types` and the selected
-  release-step tests failed in that run and were not diagnosed before the
-  wall clock ended.
+  16,352 bytes.
+  Before it the Worker answered 404 for `/music-player.flatpakrepo`.
+- Install from `music-player.flatpakref` with signature checked by Flatpak:
+  0 s,
+  9 GETs,
+  7,361 bytes.
+  Two client users installed version 1 with the same figures.
+- Second version:
+  publish 1 s,
+  37 PUTs,
+  14,076 bytes;
+  client update 0 s,
+  22 GETs,
+  10,120 bytes;
+  the update fetched the delta index,
+  superblock and delta,
+  not a full bundle.
+- Cut upload of version 3 after 5 PUTs:
+  publish failed after 0 s,
+  6 PUTs,
+  4,276 bytes,
+  1 PUT refused;
+  the client stayed on version 2 after one GET of 1,158 bytes,
+  and a fresh client installed version 2 (9 GETs,
+  7,439 bytes).
+  The next publish repaired it in 1 s,
+  37 PUTs,
+  14,076 bytes;
+  the client then updated to version 3 in 0 s,
+  14 GETs,
+  5,062 bytes,
+  and the other client in 0 s,
+  22 GETs,
+  10,120 bytes.
+- Republishing version 3 uploaded 0 files (0 PUTs,
+  16 GETs,
+  5,627 bytes) and said
+  `already holds`.
+- Wrong signing key was refused by Flatpak:
+  status 1,
+  0 s,
+  2 GETs,
+  1,494 bytes,
+  at `flatpak remote-add`,
+  before any install.
+- Wrong write token published nothing:
+  status 1,
+  0 s,
+  1 PUT refused (141 bytes),
+  18 GETs,
+  7,821 bytes.
+- Whole trial:
+  10 s.
 
 ### The moment when a new summary signature meets the old summary index
 
@@ -839,17 +869,16 @@ where it records `summary_fetch_error` and continues with no summary.
 The previous cached summary on disk is not replaced because caching happens
 only after verification at lines 12392 to 12396.
 No old summary is used as a fallback in the hard-error path;
-the error text is the signature description from
-`ostree-gpg-verify-result.c`.
-The cheapest avoidance is to keep the upload order that puts every new
-content-addressed object and the new summary files before `repo/summary.idx`,
-and to keep the old hashed `summaries/<old-digest>.idx.sig` in the bucket
-(no pruning),
-so a client still reading the old index finds its matching old
-signature first.
-The legacy `summary.idx.sig` window exists for a client whose hashed-signature
-lookup returns 404;
-its duration in the trial was not yet measured because the trial did not complete.
+the client sees the signature error (no valid GPG signature) for that one request.
+In the trial the gap from `PUT /repo/summary.idx.sig` to `PUT /repo/summary.idx`
+was 15 ms and 17 ms;
+no client fetched in that gap.
+The cheapest avoidance is the upload order already used:
+every new object and
+summary file before `repo/summary.idx`,
+and keeping old hashed
+`summaries/<old-digest>.idx.sig` files in the bucket (no pruning),
+so a client reading the old index still finds its matching old signature.
 
 [flatpak-import-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-import-bundle.xml
 [flatpak-update-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-update-repo.xml

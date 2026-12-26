@@ -140,6 +140,7 @@ SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --encrypt \
   --age "$(age-keygen -y "$HOME/.config/monochromatic-dev/age.txt")" \
   --input-type binary --output-type json "$GNUPGHOME/flatpak-private.asc" \
   > "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
+chmod 600 "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
 SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt \
   --input-type json --output-type binary \
   "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json" \
