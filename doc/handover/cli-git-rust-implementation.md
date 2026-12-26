@@ -476,16 +476,15 @@ the others that of 2026-12-25 13:20.
   Left:
   one real run with card and `/dev/kvm` together,
   which waits until the account's only card is free.
-- **`mvm` starts as many `aws` programs at once as there are processors** (task 289).
+- **`mvm` started as many `aws` programs at once as there are processors** (task 289,
+  done).
   Each takes 99 to 110 MiB,
   so 23 of them filled the 3 GB of an agent's unit:
   the kernel ended four Pi runs on 2026-12-26,
   at 12:03,
   12:20 (two) and 12:24.
   Node does not see such a limit.
-  At most six run at once from now on;
-  the constant lands with the screens of the Windows computer.
-  Until then an agent's unit gets 6 GB and rents with `--backend gcloud` or `--backend beam`.
+  At most six run at once since 2026-12-26 13:34 (`1e2fb7a44a7`).
   `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads the control groups instead and does not land:
   it is 1,800 lines,
   and a full price listing takes 300 s with it in an agent's unit.
@@ -513,10 +512,10 @@ the others that of 2026-12-25 13:20.
   one command makes the base and a machine from it in 257.6 s without a click,
   a machine from the kept base takes about 35 s,
   a command 6 to 9 s.
-  In work:
-  screenshots and machines without a network,
-  on `feat/mvm-cli-a-windows-machine-shows-its-screen-and-runs-without-a-network`,
-  where a destroyed machine is also switched off instead of shut down.
+  Screenshots of Windows and Linux machines (3 s) and Windows machines without a network
+  are on `main` since 2026-12-26 13:34 (`1e2fb7a44a7`);
+  a machine is switched off and gone in 3.2 s.
+  A Linux machine without a network is refused with what its base lacks.
   Next:
   the dev tools with `run-commit`,
   and `auto`,
