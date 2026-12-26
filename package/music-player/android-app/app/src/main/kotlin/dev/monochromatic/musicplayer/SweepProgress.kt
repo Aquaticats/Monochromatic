@@ -27,7 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 
-// What:     `MEASURES_HELD` is the most measures the window holds, `MeasureStep` the songs measured since the last pass.
+// What:     `MEASURES_HELD` is the most measures the window holds, and `MeasureStep` names the songs measured since
+//           the last pass.
 // Why:      More waiting songs than the window holds count as any page; `takeStep` answers with a step.
 //
 // In TS you'd write (pseudocode):

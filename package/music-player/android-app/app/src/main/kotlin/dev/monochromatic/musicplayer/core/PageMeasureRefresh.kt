@@ -142,7 +142,8 @@ private suspend fun readPageOnce(
 //   let first = true;
 //   await runPassPerStep(steps, async () => {
 //     const step = changed();
-//     const concerned = first || (step && (step.songs.length === 0 || await offMain(() => songsOnPage(tracks, step.songs))));
+//     const concerned = first ||
+//       (step && (step.songs.length === 0 || await offMain(() => songsOnPage(tracks, step.songs))));
 //     first = false;
 //     if (concerned) await readPageOnce(...);
 //   });
