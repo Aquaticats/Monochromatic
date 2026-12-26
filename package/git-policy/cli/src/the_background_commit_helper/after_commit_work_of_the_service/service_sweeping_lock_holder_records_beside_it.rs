@@ -437,7 +437,7 @@ async fn sweep_finished_once(
                 }
             };
             sweep = handed_back;
-            if slice.entries > 0 || slice.removals > 0 {
+            if true {
                 log(format!(
                     "finished work records swept: {} entries, {} opens, {} stats, {} removals",
                     slice.entries, slice.opens, slice.stats, slice.removals
@@ -487,7 +487,7 @@ async fn sweep_failed_once(
             }
         };
         sweep = handed_back;
-        if slice.entries > 0 || slice.removals > 0 {
+        if true {
             log(format!(
                 "failed work records swept: {} entries, {} opens, {} stats, {} removals",
                 slice.entries, slice.opens, slice.stats, slice.removals

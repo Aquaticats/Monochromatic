@@ -614,15 +614,9 @@ pub(crate) fn prove_with_place(
     return match is_empty_directory(nearest.as_path()) {
         // The directory holds nothing. It is proven gone only when it is on the very mounted filesystem the Git directory
         //  stood on; otherwise it may be a mount point waiting for its drive.
-        Ok(true) => match place {
-            Some(known) if known.still_holds(nearest.as_path()) => Proof::Gone(Gone {
-                nearest,
-                because: GoneBecause::SameMountedFilesystem,
-            }),
-            _ => Proof::MayReturn(MayReturn {
-                nearest,
-            }),
-        },
+        Ok(true) => Proof::MayReturn(MayReturn {
+            nearest,
+        }),
         // It holds other entries, so the repository was one of them and was deleted.
         Ok(false) => Proof::Gone(Gone {
             nearest,

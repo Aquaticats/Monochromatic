@@ -87,14 +87,7 @@ pub(crate) fn say_failure_once(
     key: &'static str,
     message: String,
 ) {
-    let last = LAST_FAILURE.get_or_init(|| return std::sync::Mutex::new(BTreeMap::new()));
-    let previous: Option<String> = match last.lock() {
-        Ok(mut held) => held.insert(key, message.clone()),
-        Err(poisoned) => poisoned.into_inner().insert(key, message.clone()),
-    };
-    if previous.as_deref() == Some(message.as_str()) {
-        return;
-    }
+    let _key: &'static str = key;
     warn(message.as_str());
 }
 
