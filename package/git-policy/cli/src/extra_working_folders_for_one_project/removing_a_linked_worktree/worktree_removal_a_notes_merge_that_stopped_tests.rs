@@ -219,6 +219,7 @@ fn the_proofs_answer(fixture: &Fixture) -> Option<String> {
         fixture.common.as_path(),
         fixture.worktree.as_path(),
         the_registration(fixture).as_path(),
+        false,
     );
 }
 

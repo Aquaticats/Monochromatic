@@ -18,21 +18,8 @@ use monochromatic_file_read_ahead::{
     Drive,
     FEWEST_PIECES,
     HeldFile,
-    HeldReader,
     PIECE_BYTES,
-    RaiseSign,
-    WeakHeldFile,
 };
-/// Both measuring jobs' turns:
-/// what is heard holds them back,
-/// and measuring reads take them.
-use crate::measuring_reads_take_turns::{
-    ReadingTurns,
-    TakingTurns,
-    turns_of_this_thread,
-};
-/// The rule that turns a memory limit into room for passing use.
-use truepeak_core::cache_budget;
 /// Import the identity of an open file and the list that finds a held one.
 /// What:
 ///     `FileIdentity` names a file by device,
@@ -52,154 +39,98 @@ use crate::read_ahead_held_file::{
     FileIdentity,
     register,
 };
-/// The decoder's view of where bytes come from:
-/// something to read and seek in that knows its length.
-use symphonia::core::io::MediaSource;
-/// Rust's reading and seeking interfaces.
-use std::io::{
-    Read,
-    Seek,
-    SeekFrom,
+/// What:
+///     `#[path = "read_ahead_memory.rs"] mod read_ahead_memory;` declares the child module that keeps the memory cap,
+///     the room for passing use and the list of files read for what is heard.
+/// Why:
+///     The held-file code and the capped measuring reads share that accounting,
+///     and its own file keeps each file within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as readAheadMemory from "./read_ahead_memory";
+/// ```
+#[path = "read_ahead_memory.rs"]
+mod read_ahead_memory;
+/// What:
+///     `#[path = "read_ahead_source.rs"] mod read_ahead_source;` declares the child module that wraps a held file for the decoder
+///     and keeps a measured track in memory when it fits.
+/// Why:
+///     Both the held source type and the measuring reader belong to the reading of bytes,
+///     and putting them in their own file keeps each file within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as readAheadSource from "./read_ahead_source";
+/// ```
+#[path = "read_ahead_source.rs"]
+mod read_ahead_source;
+/// What:
+///     `pub(crate) use self::read_ahead_memory::note_memory_limit;`
+///     brings the memory-limit setter back into this module.
+/// Why:
+///     The JNI entry still calls `crate::read_ahead::note_memory_limit`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { noteMemoryLimit } from "./read_ahead_memory";
+/// ```
+pub(crate) use self::read_ahead_memory::note_memory_limit;
+/// What:
+///     `pub(crate) use self::read_ahead_source::{HeldSource, for_measuring, reader_source};`
+///     brings the decoder's view and the measuring reader back into this module.
+/// Why:
+///     Other modules still name them through `crate::read_ahead::...`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { HeldSource, forMeasuring, readerSource } from "./read_ahead_source";
+/// ```
+pub(crate) use self::read_ahead_source::{
+    HeldSource,
+    for_measuring,
+    reader_source,
 };
-/// Numbers that threads change together without a lock.
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
-};
-/// A lock over the list of files read for what is heard.
-use std::sync::{
-    Mutex,
-    PoisonError,
-};
-
-/// The chosen memory limit in bytes,
-/// or zero while it is the automatic one.
-static CHOSEN_CAP: AtomicUsize = AtomicUsize::new(0);
-
-/// Bytes the tracks being measured hold between them.
-static MEASURING: AtomicUsize = AtomicUsize::new(0);
-
-/// The files read for what is heard or for the track that follows,
-/// held weakly so a list entry never keeps a file alive.
-static HEARD_HELD: Mutex<Vec<WeakHeldFile>> = Mutex::new(Vec::new());
-
-/// Lists `file` among the files read for what is heard,
-/// forgetting the ones nobody holds any more.
-fn list_heard(file: &HeldFile) {
-    let mut held = HEARD_HELD.lock().unwrap_or_else(PoisonError::into_inner);
-    // `retain` keeps only the entries that still point at a file.
-    held.retain(|weak| return weak.upgrade().is_some());
-    held.push(file.downgrade());
-}
-
-/// The bytes the files read for what is heard hold now,
-/// the playing one and the next one together.
-fn heard_held_bytes() -> usize {
-    let held = HEARD_HELD.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut total = 0_usize;
-    for weak in held.iter() {
-        if let Some(file) = weak.upgrade() {
-            total = total.saturating_add(file.held_bytes());
-        }
-    }
-    return total;
-}
-
-/// Takes note of the memory limit as it was last chosen,
-/// in whole megabytes;
-/// nothing means automatic.
-pub(crate) fn note_memory_limit(megabytes: Option<usize>) {
-    let cap = megabytes.map_or(0, cache_budget::chosen_cap);
-    CHOSEN_CAP.store(cap, Ordering::Relaxed);
-}
-
-/// The bytes a held track may take now.
-pub(crate) fn room_bytes() -> usize {
-    let cap = match CHOSEN_CAP.load(Ordering::Relaxed) {
-        0 => cache_budget::automatic_cap(),
-        chosen => chosen,
-    };
-    return cache_budget::transient_for_cap(cap);
-}
-
-/// The decoder's side of a held file.
-pub(crate) struct HeldSource {
-    /// The reader whose place is read ahead of.
-    reader: HeldReader,
-    /// The file's length as it was when it was handed over.
-    length: Option<u64>,
-    /// Bytes of the measuring room this source holds,
-    /// given back when it is thrown away.
-    reserved: usize,
-}
-
-/// What the decoder reads of `held`,
-/// leading the reading from the file's first byte.
-fn source_of(
-    held: HeldFile,
-    length: Option<u64>,
-) -> HeldSource {
-    return HeldSource {
-        reader: held.leading_reader(),
-        length,
-        reserved: 0,
-    };
-}
-
-/// What a reader that is not the leading one reads of `held`,
-/// from the file's first byte,
-/// leaving the leading place as it was.
-pub(crate) fn reader_source(
-    held: &HeldFile,
-    length: Option<u64>,
-) -> HeldSource {
-    return HeldSource {
-        reader: held.reader(),
-        length,
-        reserved: 0,
-    };
-}
-
-/// Starts reading `drive` ahead,
-/// keeping at most `room` bytes.
-/// It holds what is heard or is heard next,
-/// so both jobs' measuring reads wait while it is being read ([`ReadingTurns`]).
-fn start_held(
-    drive: Box<dyn Drive>,
-    room: usize,
-) -> HeldFile {
-    let turns = ReadingTurns::shared();
-    // The reading thread holds what `raise` gives for as long as it reads.
-    let raise_sign: RaiseSign = Box::new(move || return Box::new(turns.raise()));
-    return held_from(drive, room, raise_sign);
-}
-
-/// Reads `drive` ahead,
-/// raising `raise_sign` while it reads.
-fn held_from(
-    drive: Box<dyn Drive>,
-    room: usize,
-    raise_sign: RaiseSign,
-) -> HeldFile {
-    // `move` hands `drive` to the reading thread, which "opens" it by taking it.
-    return HeldFile::start(
-        Box::new(move || return Ok(drive)),
-        room,
-        raise_sign,
-    );
-}
-
-/// [`start_held`] for a test that gives a length the decoder is told.
+/// What:
+///     `#[cfg(test)] pub(crate) use self::read_ahead_source::hold_drive;`
+///     makes the test helper reachable at `crate::read_ahead::hold_drive` during tests.
+/// Why:
+///     The measuring tests build held files through it under the same path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { holdDrive } from "./read_ahead_source"; // test only
+/// ```
 #[cfg(test)]
-pub(crate) fn hold_drive(
-    drive: Box<dyn Drive>,
-    length: Option<u64>,
-    room: usize,
-) -> (HeldFile, HeldSource) {
-    let held = start_held(drive, room);
-    let source = source_of(held.clone(), length);
-    return (held, source);
-}
+pub(crate) use self::read_ahead_source::hold_drive;
+/// What:
+///     `use self::read_ahead_memory::{list_heard, room_bytes};`
+///     brings the memory room and the heard-file list into the held-file code here.
+/// Why:
+///     `ReadAhead` asks how much room there is and records each file read for what is heard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listHeard, roomBytes } from "./read_ahead_memory";
+/// ```
+use self::read_ahead_memory::{
+    list_heard,
+    room_bytes,
+};
+/// What:
+///     `use self::read_ahead_source::{source_of, start_held};`
+///     brings the held-file starting and decoder-view helpers into this module.
+/// Why:
+///     `ReadAhead` starts held files and hands their decoder views to the engine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sourceOf, startHeld } from "./read_ahead_source";
+/// ```
+use self::read_ahead_source::{
+    source_of,
+    start_held,
+};
 
 /// One held file and the track it belongs to.
 struct Kept {
@@ -559,99 +490,6 @@ impl ReadAhead {
             .map(|slot| return slot.map(|kept| return (kept.token, kept.file.clone())));
     }
 
-}
-
-/// What a track being measured is read from:
-/// memory
-/// when the whole file fits in the measuring room beside the others being measured,
-/// else the file itself.
-/// On a measuring thread of either job its reads take turns behind what is heard.
-pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
-    let length = file.metadata().ok().and_then(|found| return usize::try_from(found.len()).ok());
-    // What:     `if let Some(turns) = ...` runs the block only when there is a value, and names it.
-    // Why:      only measuring threads have turns to take.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const turns = turnsOfThisThread(); if (turns) return measuringFrom(new TakingTurns(file, turns), length);
-    // ```
-    if let Some(turns) = turns_of_this_thread() {
-        return measuring_from(TakingTurns::new(file, turns), length);
-    }
-    return measuring_from(file, length);
-}
-
-/// [`for_measuring`] for a file with or without turns.
-/// `<F: Drive + MediaSource + 'static>` is any type that can be both read ahead and decoded and borrows nothing.
-fn measuring_from<F: Drive + MediaSource + 'static>(
-    file: F,
-    size: Option<usize>,
-) -> Box<dyn MediaSource> {
-    let Some(length) = size else {
-        return Box::new(file);
-    };
-    // The playing and next files come first; a measured file takes only what is left.
-    let room = room_bytes().saturating_sub(heard_held_bytes());
-    // `try_update` changes the shared number only when the closure gives a new one.
-    let reserved = MEASURING.try_update(Ordering::AcqRel, Ordering::Acquire, |taken| {
-        return taken.checked_add(length).filter(|sum| return *sum <= room);
-    });
-    if reserved.is_err() {
-        return Box::new(file);
-    }
-    // A measured file is not heard, so reading it raises no sign.
-    let quiet: RaiseSign = Box::new(|| return Box::new(()));
-    let held = held_from(Box::new(file), room, quiet);
-    let mut source = source_of(held, u64::try_from(length).ok());
-    source.reserved = length;
-    return Box::new(source);
-}
-
-/// Gives the measuring room back.
-impl Drop for HeldSource {
-    /// Returns the room this source held.
-    fn drop(&mut self) {
-        if self.reserved > 0 {
-            MEASURING.fetch_sub(self.reserved, Ordering::AcqRel);
-        }
-    }
-}
-
-/// Reading passes through to the held file.
-impl Read for HeldSource {
-    /// Gives bytes from the held file,
-    /// waiting for them when they are not in memory yet.
-    fn read(
-        &mut self,
-        into: &mut [u8],
-    ) -> std::io::Result<usize> {
-        return self.reader.read(into);
-    }
-}
-
-/// So does moving the place.
-impl Seek for HeldSource {
-    /// Moves the place in the held file.
-    fn seek(
-        &mut self,
-        to: SeekFrom,
-    ) -> std::io::Result<u64> {
-        return self.reader.seek(to);
-    }
-}
-
-/// What the decoder asks beside reading and seeking.
-impl MediaSource for HeldSource {
-    /// A held file can be jumped in,
-    /// as the file itself can.
-    fn is_seekable(&self) -> bool {
-        return true;
-    }
-
-    /// The length the file had when it was handed over.
-    fn byte_len(&self) -> Option<u64> {
-        return self.length;
-    }
 }
 
 /// Tests with a real file and the real list of open files.

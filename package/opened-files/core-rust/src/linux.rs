@@ -744,7 +744,7 @@ fn along_bus(
     }
     // What:     `if paths.is_empty()` handles a start that named no files.
     // Why:      Such a start asks the running player to come forward and ends;
-    //           its token goes along in the platform data, and `start_playing` is ignored.
+    //           its token and `--start-playing` wish go along in the platform data.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -752,14 +752,14 @@ fn along_bus(
     // ```
     if paths.is_empty() {
         // What:     `platform` carries the token this process was given under the specification's keys;
-        //           no play-at-once request goes with an activation.
+        //           and the play-at-once request when the start asked for it.
         // Why:      The running player brings its window forward with the token, or asks for attention.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const platform = fromEnvironment(false);
+        // const platform = fromEnvironment(startPlaying);
         // ```
-        let platform: HashMap<&'static str, Variant<'static>> = platform_data::from_environment(false);
+        let platform: HashMap<&'static str, Variant<'static>> = platform_data::from_environment(start_playing);
         // What:     `sent` runs `send_activate` as one bounded step;
         //           `match` turns a reply into `HandedOver` and a refusal or timeout into `Alone`.
         // Why:      A holder that does not answer must not hold the new start;

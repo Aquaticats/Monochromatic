@@ -191,13 +191,7 @@
       "reason": "its cost is the caller's: the speed test of package/secret-store/cli runs through it."
     }
   },
-  "package/done/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/done/variant-postcss": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/doodle-widget/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/drive-answer/core-rust": {
@@ -211,9 +205,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/electron-infra/app-counter": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/file-manager/variant-electron": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
@@ -268,9 +259,6 @@
   },
   "package/learning/rust": {
     "nothing-takes-time": "it holds learning notes and HTML pages only, so nothing in it takes time."
-  },
-  "package/linter/kotlin": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
   "package/linter/monochromatic-lint-closure": {
     "nothing-takes-time": "its cost is the compiler's, not its own: the late lint only inspects the closure expressions rustc hands it, and the package README records a median 2.72 s for cargo check against 3.12 s for cargo dylint over the IDE crate."
@@ -437,9 +425,6 @@
   "package/pnpm-override/stub-throwing": {
     "nothing-takes-time": "it is a workspace stub that only throws, so nothing in it takes time."
   },
-  "package/rss/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/runtime-error/bun": {
     "nothing-takes-time": "its scripts are fixtures that each stop at once with a chosen runtime error, so they have no speed of their own to hold."
   },
@@ -464,20 +449,11 @@
       "reason": "its cost is the caller's: the speed test of package/kwin/key-helper runs through it."
     }
   },
-  "package/ssg/aquati.cat": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/starting-and-watching-programs/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/syllable-break-demo/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/terminal-recording/player-page": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/test-harness/core-diagnostic": {
     "covered-by": {

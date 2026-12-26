@@ -13,7 +13,7 @@
       "pidsLimit": 1024
     },
     "buildLimits": {
-      "memory": "8g",
+      "memory": "14g",
       "cpus": 4,
       "pidsLimit": 1024
     }

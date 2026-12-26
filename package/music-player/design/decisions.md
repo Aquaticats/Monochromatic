@@ -6280,3 +6280,76 @@ and the one weak spot
 Android darkens the sentence beside its own question,
 and its letters then have a contrast of 3.66 to 1),
 the owner chose "Right as it is (Recommended)" over larger letters there.
+
+### D177. The icon on computers is a light triangle on a thicker dark one (2026-12-25T17:56:33-05:00)
+
+The icon was a white triangle with nothing behind it,
+so it could not be seen on white or light surfaces,
+such as the "Open with" list,
+the title bar and the taskbar of Windows in light colors.
+Asked which icon the computer versions should get,
+and shown [today's and three others](the-desktop-icon-on-light-and-dark-options.svg)
+(a black tile,
+a white triangle with a dark edge,
+one blue),
+the owner answered in their own words:
+"#eee triangle on a bigger (as in stroke size) #111 triangle".
+
+Both strokes follow the same triangle.
+The light stroke is 2 and the dark one 5 of the icon's 24 units wide,
+chosen from five pairs drawn at real sizes:
+at 16 pixels the dark edge is then a whole pixel wide.
+**Written by Claude.**
+The Android icon stays white on black,
+because the question was about computers.
+
+### D178. The next release follows four open pieces (2026-12-25T19:40:48-05:00)
+
+Asked by another session that collected the open questions of all sessions,
+through the question tool,
+the owner chose "After those pieces (Recommended)".
+The release goes out once these are on `main` and tested together:
+
+- many songs at once from Explorer,
+- the trial of a million songs in the running Android app,
+- the folder that is read twice after a cancelled walk,
+- the pictures in the README.
+
+No date was named.
+The answer reached this file through that session's message;
+**Written by Claude:**
+the owner is told once more,
+in this session,
+before the release is started.
+
+### D179. Nothing is promised about the place in a song after the phone itself restarts (2026-12-25T19:45:08-05:00)
+
+The owner,
+asked whether a restart of the Pixel 6 should be tried:
+"Skip it,
+say this is something we won't bother to make right or wrong."
+
+It is untested,
+and no behavior is promised either way.
+An update,
+an ended process and swiping the app away were tried on that phone and keep the place.
+
+### D180. What needs a person's hands is tried in virtual machines (2026-12-25T19:45:08-05:00)
+
+The owner,
+asked which short trials to do by hand
+(headphones pulled out of the Pixel and of the computer,
+a USB stick on the Windows laptop):
+"I don't exactly have wired headphones...but you already did the scenarios in vms,
+right?
+If so,
+good enough,
+if not,
+do it."
+
+So a sound output that disappears and comes back while a song plays,
+and a drive that is removed and comes back,
+are tried in an emulator,
+a guest or on a runner,
+and nothing waits for the owner.
+Both answers came through the session that collected the open questions.

@@ -62,6 +62,25 @@ pub(crate) struct WhereTheSavedMergesAre<'a> {
     pub(crate) environment: &'a [(OsString, OsString)],
     /// How version corrections are staged into a private index.
     pub(crate) write_corrections: WriteTheCorrections<'a>,
+    /// Whether the command moves or publishes the branch,
+    /// so the wait line is said at every such command.
+    pub(crate) say_wait_each_command: bool,
+}
+
+/// What:
+///  A Git process that could not start,
+///  carried as a value rather than read from a message.
+/// Why:
+///  A failure that can start at the next command leaves the record waiting,
+///  and only the place it arose knows the kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitStartFailure = { kind: 'could-not-start'; message: string };
+/// ```
+pub(super) struct GitStartFailure {
+    /// The words the start failure carried.
+    pub(super) why: String,
 }
 
 /// What:
@@ -79,12 +98,39 @@ pub(super) enum Attempt {
     /// The record names the new merge,
     /// and these lines say so.
     Made(String),
+    /// The merge waits for a cause that can go away,
+    /// so the record stays and the next command tries again.
+    Wait(String),
+    /// The merge waits for a commit on either side:
+    /// why,
+    /// and the two commits it was tried with.
+    WaitForACommit(String, String),
     /// The merge cannot be made again,
     /// for this reason.
     Not(String),
     /// This record is not one to make again now,
     /// and nothing is said.
     Leave,
+}
+
+/// What:
+///  Why the merge of a saved record stopped while being made again.
+/// Why:
+///  A cause that can go away leaves the record for the next command,
+///  and only a permanent reason takes the typed ref off the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AgainStop = { kind: 'wait' | 'conflict' | 'not'; why: string };
+/// ```
+pub(crate) enum AgainStop {
+    /// The merge waits for this cause to go away.
+    Wait(String),
+    /// The two sides conflict for this reason,
+    /// which only another commit on either side can change.
+    Conflict(String),
+    /// The merge cannot be made again for this reason.
+    Not(String),
 }
 
 /// What:
@@ -100,23 +146,103 @@ pub(super) enum Attempt {
 pub(super) fn answer(
     session: &Session,
     arguments: &[&str],
-) -> Option<String> {
-    // What: `.ok()?` turns a failed start into `None`.
-    // Why:  no answer is no ground to make a merge on.
+) -> Result<Option<String>, GitStartFailure> {
+    // What: `?` hands a Git start failure to the caller; a nonzero answer is `Ok(None)`.
+    // Why:  a Git that could not start leaves the record waiting, while a Git that answered no is a fact.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const output = session.run(args); if (!output.succeeded) return undefined;
     // ```
-    let output: GitOutput = session.run(arguments).ok()?;
+    let output: GitOutput = session.run(arguments).map_err(|why| {
+        return GitStartFailure {
+            why,
+        };
+    })?;
     if !output.succeeded() {
-        return None;
+        return Ok(None);
     }
-    return Some(
+    return Ok(Some(
         String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
             .to_owned(),
-    );
+    ));
+}
+
+/// What:
+///  What one lookup of a name by `rev-parse --verify --quiet` found.
+/// Why:
+///  Exit 1 means the name is not there,
+///  exit 128 or another status means the question failed and the record must be left as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NameLookup = { kind: 'here'; oid: string } | { kind: 'missing' } | { kind: 'unknown' };
+/// ```
+pub(super) enum NameLookup {
+    /// The name stands and holds this object name.
+    Here(String),
+    /// Git exited 1:
+    /// the name is not there.
+    Missing,
+    /// Any other status or signal:
+    /// the question did not answer.
+    Unknown,
+}
+
+/// What:
+///  Read one name and say whether it is here,
+///  missing or unknown.
+/// Why:
+///  Only exit 1 means the side ref was given up;
+///  a failed question leaves the record alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lookUpName = (session, name) => { const out = session.run(['rev-parse','--verify','--quiet',name]); if (out.code === 0) return {kind:'here', oid: out.stdout.trim()}; if (out.code === 1) return {kind:'missing'}; return {kind:'unknown'}; };
+/// ```
+pub(super) fn look_up_name(
+    session: &Session,
+    name: &str,
+) -> Result<NameLookup, GitStartFailure> {
+    let output: GitOutput = session
+        .run(&["rev-parse", "--verify", "--quiet", name])
+        .map_err(|why| {
+            return GitStartFailure {
+                why,
+            };
+        })?;
+    return match output.code {
+        Some(0) => Ok(NameLookup::Here(
+            String::from_utf8_lossy(output.stdout.as_slice())
+                .trim()
+                .to_owned(),
+        )),
+        Some(1) => Ok(NameLookup::Missing),
+        _ => Ok(NameLookup::Unknown),
+    };
+}
+
+/// What:
+///  Whether one Git step ended with status 0.
+/// Why:
+///  A deletion the next command must retry is an answer,
+///  not a start failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stepSucceeded = (session, args) => session.run(args).code === 0;
+/// ```
+pub(super) fn step_succeeded(
+    session: &Session,
+    arguments: &[&str],
+) -> Result<bool, GitStartFailure> {
+    let output: GitOutput = session.run(arguments).map_err(|why| {
+        return GitStartFailure {
+            why,
+        };
+    })?;
+    return Ok(output.succeeded());
 }
 
 /// What:
@@ -133,8 +259,8 @@ pub(super) fn is_behind(
     session: &Session,
     older: &str,
     newer: &str,
-) -> bool {
-    return answer(session, &["merge-base", "--is-ancestor", older, newer]).is_some();
+) -> Result<bool, GitStartFailure> {
+    return Ok(answer(session, &["merge-base", "--is-ancestor", older, newer])?.is_some());
 }
 
 /// What:

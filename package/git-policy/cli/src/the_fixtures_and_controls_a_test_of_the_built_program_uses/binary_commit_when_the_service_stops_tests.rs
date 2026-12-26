@@ -668,6 +668,12 @@ fn a_commit_whose_service_reads_and_says_nothing_ends_at_the_silence_bound() {
         "the words name what stopped: {words}"
     );
     assert!(
+        words.contains("This command read the branch afterwards")
+            && words.contains("this commit was not made by this command")
+            && !words.contains("git log"),
+        "the command looks for the commit itself and says what it found: {words}"
+    );
+    assert!(
         words.contains("service status"),
         "it names the step that shows the service's state: {words}"
     );
@@ -1320,4 +1326,144 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
         "and the branch is at a new commit"
     );
     remove_settled(&fixture);
+}
+
+/// How long the shared runtime's workers are held:
+/// twice the wait a start is given,
+/// which is the longest a commit
+/// waited for a quiet service before this control.
+const WORKERS_HELD: Duration = Duration::from_secs(START_WAIT.as_secs() * 2);
+
+/// What:
+///  A commit whose service has every worker of its shared runtime held for longer than any wait of the client lands,
+///  ends with status 0,
+///  and says while it waits that it waits.
+/// Why:
+///  A service whose disk work is held back is alive,
+///  and a commit that ended on its silence landed nothing (issue 7306).
+///  The service's beats come from a thread the held workers do not include.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdWorkers(20_000); const ran = await observe(wrappedCommit(...)); expect(ran.code).toBe(0); expect(took).toBeGreaterThan(20_000);
+/// ```
+#[test]
+fn a_commit_whose_service_is_slow_for_longer_than_any_wait_lands_and_says_that_it_waits() {
+    let fixture: Fixture = fixture("service-workers-held");
+    let repo: PathBuf = staged_repository(&fixture, "repo", 1);
+    let before: String = head_of(&fixture, repo.as_path());
+    give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::HELD_WORKERS_VARIABLE,
+        WORKERS_HELD.as_millis().to_string().as_str(),
+    );
+    let _runtime: PathBuf = service_runtime(&fixture).expect("the fixture serves its worktree");
+    let arguments: Vec<String> = commit_arguments(&fixture, "repo");
+    let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice());
+    command.env(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
+        "2",
+    );
+    let began: Instant = Instant::now();
+    let ran: Observed = observe(&mut command, b"");
+    let took: Duration = began.elapsed();
+    let words: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    assert_eq!(ran.code, Some(0), "the slow commit ends well: {words}");
+    assert_ne!(
+        head_of(&fixture, repo.as_path()),
+        before,
+        "the commit landed: {words}"
+    );
+    assert!(took >= WORKERS_HELD, "the workers were held: {took:?}");
+    assert!(
+        words
+            .matches("Still waiting for the commit service")
+            .count()
+            >= 2,
+        "the wait is said again and again: {words}"
+    );
+    assert!(
+        !words.contains("sent nothing") && !words.contains("said nothing"),
+        "the service beat all along: {words}"
+    );
+    remove_settled(&fixture);
+}
+
+/// How long a control waits for the service to say it has queued the commit.
+const QUEUED_WITHIN: Duration = Duration::from_secs(60);
+
+/// What:
+///  A service that is killed while a commit waits for it is named as ended,
+///  and the command says by itself that the commit was not made.
+/// Why:
+///  A killed service is one of the two things that end a command that waits,
+///  and the person must not have to run `git log` to learn what became of the commit (issue 7306).
+///  The workers are held so that the commit is still in the service when it is killed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const running = observe(wrappedCommit(...)); await queued(); process.kill(pid, 'SIGKILL'); expect((await running).stderr).toMatch(/has ended/);
+/// ```
+#[test]
+fn a_commit_whose_service_is_killed_names_it_and_says_the_commit_was_not_made() {
+    let fixture: Fixture = fixture("service-killed-while-waited-for");
+    let repo: PathBuf = staged_repository(&fixture, "repo", 1);
+    let before: String = head_of(&fixture, repo.as_path());
+    let queued: PathBuf = fixture.root.join("queued");
+    std::fs::create_dir_all(queued.as_path()).expect("the folder of queued requests");
+    give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::HELD_WORKERS_VARIABLE,
+        WORKERS_HELD.as_millis().to_string().as_str(),
+    );
+    give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::QUEUED_DIRECTORY_VARIABLE,
+        queued.to_str().expect("a UTF-8 fixture path"),
+    );
+    let _runtime: PathBuf = service_runtime(&fixture).expect("the fixture serves its worktree");
+    let pid: u32 = service_process(&fixture);
+    let arguments: Vec<String> = commit_arguments(&fixture, "repo");
+    let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice());
+    let killer = std::thread::spawn(move || {
+        let began: Instant = Instant::now();
+        while std::fs::read_dir(queued.as_path())
+            .expect("the folder of queued requests")
+            .next()
+            .is_none()
+        {
+            assert!(
+                began.elapsed() < QUEUED_WITHIN,
+                "the service never queued the commit"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // SAFETY: `kill` takes a process identifier and a signal, and this one is the fixture's own service, which
+        //  `service_process` named.
+        assert_eq!(
+            unsafe { libc::kill(pid.cast_signed(), libc::SIGKILL) },
+            0,
+            "the fixture's service is killed"
+        );
+    });
+    let ran: Observed = observe(&mut command, b"");
+    killer.join().expect("the service was killed");
+    let words: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    assert_eq!(ran.code, Some(1), "a commit with no service fails: {words}");
+    assert!(
+        words.contains("has ended"),
+        "the service is named as ended: {words}"
+    );
+    assert!(
+        words.contains("this commit was not made by this command") && !words.contains("git log"),
+        "the command says by itself that the commit was not made: {words}"
+    );
+    assert_eq!(
+        head_of(&fixture, repo.as_path()),
+        before,
+        "no commit was made: {words}"
+    );
+    assert!(!index_locked(repo.as_path()), "no index lock is left");
 }

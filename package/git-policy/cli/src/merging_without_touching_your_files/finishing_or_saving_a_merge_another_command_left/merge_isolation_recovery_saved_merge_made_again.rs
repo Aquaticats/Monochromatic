@@ -234,6 +234,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
         ..intent.clone()
     };
@@ -323,6 +324,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
         ..intent.clone()
     };

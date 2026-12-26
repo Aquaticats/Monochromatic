@@ -241,6 +241,7 @@ fn surviving_log_names(
 ) -> Result<Vec<String>, String> {
     let logs: Vec<OneLog> = the_logs_of_the_common_directory(common_dir)?;
     let mut asked: Vec<&str> = Vec::new();
+    let mut messages_per_reference: Vec<usize> = Vec::new();
     let mut messages: Vec<&str> = Vec::new();
     let mut askable: Vec<bool> = Vec::new();
     let mut read_whole: bool = true;
@@ -258,9 +259,12 @@ fn surviving_log_names(
             continue;
         }
         asked.push(one.reference.as_str());
+        let mut entries_of_this_reference: usize = 0;
         for entry in one.entries.iter() {
             messages.push(entry.message.as_str());
+            entries_of_this_reference = entries_of_this_reference.saturating_add(1);
         }
+        messages_per_reference.push(entries_of_this_reference);
         read_whole = read_whole && !one.holds_a_line_this_program_does_not_read;
     }
     // What:     whether every complete line of every log Git is asked about is one this program read.
@@ -280,7 +284,13 @@ fn surviving_log_names(
     let answers: Option<Vec<bool>> = if asked.is_empty() {
         Some(Vec::new())
     } else {
-        the_entries_git_keeps(context, common_dir, asked.as_slice(), messages.as_slice())?
+        the_entries_git_keeps(
+            context,
+            common_dir,
+            asked.as_slice(),
+            messages_per_reference.as_slice(),
+            messages.as_slice(),
+        )?
     };
     let Some(kept) = answers else {
         // What:     no entry of a log counts, because Git answered about other lines than this program read.

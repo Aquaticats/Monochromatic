@@ -120,6 +120,11 @@ export type MachineWorld = {
    for the Session Manager plugin a firewall holds.
    */
   readonly pluginNeverEnds?: boolean;
+  /**
+   Whether a `describe-images --image-ids` call is kept back until the case
+   releases it, after `create-image` made its record.
+   */
+  readonly imageWaitHeld?: boolean;
 };
 
 /**

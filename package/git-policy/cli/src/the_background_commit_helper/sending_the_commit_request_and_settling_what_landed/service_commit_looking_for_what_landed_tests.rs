@@ -63,6 +63,7 @@ fn a_record(
         git_dir: PathBuf::from("/nowhere/repo/.git"),
         transports: Vec::new(),
         staging_index: None,
+        corrections: Vec::new(),
     };
 }
 

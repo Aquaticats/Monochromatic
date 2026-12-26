@@ -100,6 +100,16 @@ use std::pin::Pin;
 /// ```
 pub(crate) const SLOW_ITEMS_CEILING: usize = 4;
 
+/// The most housekeeping items of one work directory that run at once:
+/// one fewer than the service's workers,
+/// so one worker is always free for the work a person or a program waits for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOUSEKEEPING_ITEMS_CEILING = SLOW_ITEMS_CEILING - 1;
+/// ```
+pub(crate) const HOUSEKEEPING_ITEMS_CEILING: usize = SLOW_ITEMS_CEILING - 1;
+
 /// The bytes one slow item of a work directory holds at its peak:
 /// the bytes the drain of one repository holds at its peak,
 /// which a unit's own measured peak bounds
@@ -163,6 +173,58 @@ pub(crate) fn slow_items_side_by_side(
         items,
         per_item_memory: SLOW_ITEM_MEMORY,
         ceiling: Some(SLOW_ITEMS_CEILING),
+        cap: None,
+        host: &sized_by,
+    });
+}
+
+/// What:
+///  How many housekeeping items of one work directory may run at once:
+/// the host's CPUs less a margin,
+/// the memory free over what one item holds,
+/// and `HOUSEKEEPING_ITEMS_CEILING`,
+/// never fewer than one.
+/// Why:
+///  Housekeeping runs beside the work a person or a program waits for,
+/// so it leaves one worker free rather than taking every worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const width = workerBudget({ items, perItemMemory: SLOW_ITEM_MEMORY, ceiling: HOUSEKEEPING_ITEMS_CEILING, cap: undefined, host });
+/// ```
+pub(crate) fn housekeeping_items_side_by_side(
+    items: usize,
+    host: TheHostOfABatch,
+) -> usize {
+    #[cfg(test)]
+    {
+        let asked: usize = WIDTH_FOR_A_CONTROL.load(std::sync::atomic::Ordering::SeqCst);
+        if asked > 0 {
+            return items.min(asked.min(HOUSEKEEPING_ITEMS_CEILING)).max(1);
+        }
+    }
+    // What: a batch with nothing in it asks the host nothing, because it runs nothing.
+    // Why:  a reading taken for a batch that starts no item is a reading of the machine this work did not need.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (items === 0) return 1;
+    // ```
+    if items == 0 {
+        return 1;
+    }
+    // What: the host this batch is sized by: the one a caller stated, or this machine read now.
+    // Why:  the reading belongs to the decision, so a round cannot carry a figure from before its earlier work ran.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sizedBy = host.now();
+    // ```
+    let sized_by: HostResources = host.now();
+    return worker_budget(&BudgetRequest {
+        items,
+        per_item_memory: SLOW_ITEM_MEMORY,
+        ceiling: Some(HOUSEKEEPING_ITEMS_CEILING),
         cap: None,
         host: &sized_by,
     });

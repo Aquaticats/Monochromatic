@@ -195,21 +195,36 @@ function allTags(posts: readonly Post[],): string[] {
  */
 export function groupByTag(posts: readonly Post[],): Record<string, Post[]> {
   /**
-   Distinct tag universe computed once so the inner filter loop only iterates the set, not duplicates.
+   Distinct tag universe in encounter order, so the record's keys keep the order they first appeared in.
    */
   const tags = allTags(posts,);
-  return Object.fromEntries(
-    tags.map(function tagEntry(tag,) {
+  /**
+   Bucket of posts under construction for each tag, keyed by the tag itself.
+   */
+  const buckets = new Map<string, Post[]>(
+    tags.map(function emptyBucket(tag,) {
       return [
         tag,
-        posts.filter(function hasTag(post,) {
-          return post.data
-            .tags
-            .includes(tag,);
-        },),
-      ];
+        [],
+      ] as const;
     },),
   );
+  for (const post of posts) {
+    /**
+     Tags of this post, each counted once so a repeated tag cannot add the post twice.
+     */
+    const postTags = post.data
+      .tags;
+    for (const tag of new Set(postTags,)) {
+      /**
+       Bucket for one tag of this post, always present because it came from the same tags universe.
+       */
+      const bucket = buckets.get(tag,);
+      if (bucket !== undefined)
+        bucket.push(post,);
+    }
+  }
+  return Object.fromEntries(buckets,);
 }
 
 //endregion By tag

@@ -19,6 +19,13 @@
 
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::{
+    WORKTREE_REMOVAL_REFERENCE,
+    branch_digest,
+    parent_digest,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 use serde_json::{
@@ -35,6 +42,9 @@ pub const VERSION: u64 = 1;
 
 /// The field of a failed record that names the last try's answer.
 const LAST_FAILURE_FIELD: &str = "lastFailure";
+
+/// The field of a failed record that names the moment the failure was recorded.
+const FAILED_AT_FIELD: &str = "failedAt";
 
 /// The field of a finished record that keeps the note its handler left.
 const NOTE_FIELD: &str = "note";
@@ -124,32 +134,16 @@ impl WorkItem {
                 "{}-{}-{}",
                 self.kind.name(),
                 self.oid,
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::branch_digest(self.branch_ref.as_str())
+                branch_digest(self.branch_ref.as_str())
             );
         }
         if self.kind == WorkKind::SubvolumeDelete {
-            use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
-            use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::{
-                WORKTREE_REMOVAL_REFERENCE,
-                parent_digest,
-            };
-
-            // What: include the time of this handoff in the short suffix for managed clones.
-            // Why: a failed landing must not suppress a later one. Retries of this very job keep its time.
-            // The independent binding digest in the object field never changes.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const suffix = parentDigest(managed ? parent + "\0" + created : parent)
-            // ```
-            let suffix = if self.branch_ref == WORKTREE_REMOVAL_REFERENCE
-                && self.oid.len() == SHA256_HEX_LENGTH
-            {
-                parent_digest(&format!("{}\0{}", self.parent, self.created))
-            } else {
-                parent_digest(&self.parent)
-            };
-            return format!("{}-{}-{suffix}", self.kind.name(), self.oid);
+            return format!(
+                "{}-{}-{}",
+                self.kind.name(),
+                self.oid,
+                parent_digest(self.parent.as_str())
+            );
         }
         return format!("{}-{}", self.kind.name(), self.oid);
     }
@@ -171,6 +165,60 @@ impl WorkItem {
     /// ```
     pub fn id_before_the_branch(&self) -> String {
         return format!("{}-{}", self.kind.name(), self.oid);
+    }
+
+    /// What:
+    ///  The id an earlier release wrote for this record when its hand-over time was part of the name.
+    /// Why:
+    ///  A clone removal record already queued or settled under that release keeps that name,
+    ///  and every reader of the queue must still recognise it as this record rather than as malformed work.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const legacyCloneId = (item) => item.kind === 'subvolume-delete' && item.ref === WORKTREE_REMOVAL_REFERENCE && item.oid.length === 64
+    ///   ? `${item.kind.name()}-${item.oid}-${parentDigest(`${item.parent}\0${item.created}`)}`
+    ///   : undefined;
+    /// ```
+    pub(crate) fn id_before_the_worktree_identity(&self) -> Option<String> {
+        // What: the hand-over time was appended only to clone removals, which carry a SHA-256 binding digest.
+        // Why:  ordinary removals keep their older parent-digest-only name and need no second spelling.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (item.kind !== 'subvolume-delete' || item.ref !== WORKTREE_REMOVAL_REFERENCE || item.oid.length !== 64) return undefined;
+        // ```
+        if self.kind != WorkKind::SubvolumeDelete
+            || self.branch_ref != WORKTREE_REMOVAL_REFERENCE
+            || self.oid.len() != SHA256_HEX_LENGTH
+        {
+            return None;
+        }
+        return Some(format!(
+            "{}-{}-{}",
+            self.kind.name(),
+            self.oid,
+            parent_digest(&format!("{}\0{}", self.parent, self.created))
+        ));
+    }
+
+    /// What:
+    ///  Whether `named` is any of the names a record of this item may stand under on disk.
+    /// Why:
+    ///  A record written by an earlier release keeps its older name,
+    ///  and one queue handles records of both spellings without settling the earlier one as malformed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const matchesRecordName = (item, named) => named === item.id() || named === item.id_before_the_branch() || named === item.id_before_the_worktree_identity();
+    /// ```
+    pub(crate) fn matches_record_name(
+        &self,
+        named: &str,
+    ) -> bool {
+        if named == self.id() || named == self.id_before_the_branch() {
+            return true;
+        }
+        return self.id_before_the_worktree_identity().as_deref() == Some(named);
     }
 
     /// The record's one JSON line.
@@ -218,6 +266,45 @@ impl WorkItem {
         last_failure: Option<&str>,
         note: Option<&str>,
     ) -> String {
+        return self.encode_with_failure_answer(last_failure, None, note);
+    }
+
+    /// What:
+    ///  The record's one JSON line for a record that failed for good,
+    ///  naming `reason` in `lastFailure` and the moment in `failedAt`.
+    /// Why:
+    ///   A failed record is read after its worktree and notices are gone,
+    ///   so its own bytes carry why it gave up and when.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const encodeFailed = (item, reason, failedAt) => JSON.stringify({ ...item, lastFailure: reason, failedAt });
+    /// ```
+    pub(crate) fn encode_failed(
+        &self,
+        reason: &str,
+        failed_at: &str,
+    ) -> String {
+        return self.encode_with_failure_answer(Some(reason), Some(failed_at), None);
+    }
+
+    /// What:
+    ///  The one encoder of a record,
+    ///  with its failed answer,
+    ///  failure time and finished note written when each is given.
+    /// Why:
+    ///   Every reader and writer shares one field order and one set of field names.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const encode = (item, lastFailure, failedAt, note) => JSON.stringify({ ...item, lastFailure, failedAt, note });
+    /// ```
+    fn encode_with_failure_answer(
+        &self,
+        last_failure: Option<&str>,
+        failed_at: Option<&str>,
+        note: Option<&str>,
+    ) -> String {
         let mut fields: Map<String, Value> = Map::new();
         fields.insert(String::from("v"), Value::from(VERSION));
         fields.insert(String::from("tries"), Value::from(self.tries));
@@ -240,18 +327,55 @@ impl WorkItem {
             fields.insert(String::from("transport"), Value::from(true));
         }
         // What: an answer the last try gave, when there is one to keep in the record.
-        // Why:  a failed relink names why it failed here so the record itself answers after its worktree is gone.
+        // Why:  a failed record names why it failed here so the record itself answers after its worktree is gone.
         // In TS: `if (lastFailure !== undefined) fields.lastFailure = lastFailure;`
+        // Every reason passes here on its way to the disk, so this is where the password of an address in it is hidden:
+        //  Git repeats the words of a remote as they came, and a remote may name an address with its credentials.
         if let Some(reason) = last_failure {
-            fields.insert(String::from(LAST_FAILURE_FIELD), Value::from(reason));
+            fields.insert(
+                String::from(LAST_FAILURE_FIELD),
+                Value::from(mask_url_secrets_text(reason)),
+            );
+        }
+        // What: the moment the failure was recorded, when the record is a failed one.
+        // Why:  a reader of failed records judges how lately one failed from the record itself.
+        // In TS: `if (failedAt !== undefined) fields.failedAt = failedAt;`
+        if let Some(at) = failed_at {
+            fields.insert(String::from(FAILED_AT_FIELD), Value::from(at));
         }
         // What: the note a finished run leaves, when there is one.
         // Why:  a relink that fetched missing metadata once says so and names the package after its worktree is gone.
         // In TS: `if (note !== undefined) fields.note = note;`
         if let Some(said) = note {
-            fields.insert(String::from(NOTE_FIELD), Value::from(said));
+            fields.insert(
+                String::from(NOTE_FIELD),
+                Value::from(mask_url_secrets_text(said)),
+            );
         }
         return format!("{}\n", Value::Object(fields));
+    }
+
+    /// What:
+    ///  The last answer and failure time a failed record's own text carries.
+    /// Why:
+    ///   A failed record is read by the doctor and the sweep without changing it into a work item,
+    ///   and both fields are optional because an earlier release wrote records without them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const failureFields = (text) => { const parsed = JSON.parse(text); return { lastFailure: parsed.lastFailure, failedAt: parsed.failedAt }; };
+    /// ```
+    pub(crate) fn failure_fields_of(text: &str) -> Option<(Option<String>, Option<String>)> {
+        let value: Value = serde_json::from_str(text).ok()?;
+        let last_failure: Option<String> = value
+            .get(LAST_FAILURE_FIELD)
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let failed_at: Option<String> = value
+            .get(FAILED_AT_FIELD)
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        return Some((last_failure, failed_at));
     }
 
     /// Read a record;
@@ -293,7 +417,7 @@ impl WorkItem {
                 .unwrap_or(false),
         };
         let named: String = text_field(&value, "id")?;
-        if named != item.id() && named != item.id_before_the_branch() {
+        if !item.matches_record_name(named.as_str()) {
             return Err(String::from(
                 "the record's id is not derived from its kind, object and branch",
             ));

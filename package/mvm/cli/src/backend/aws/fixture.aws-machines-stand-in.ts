@@ -792,6 +792,190 @@ async function answerIam({
 }
 
 /**
+ One image record the stand-in holds in a region.
+ */
+export type StandInImage = {
+  readonly imageId: string;
+  readonly name: string;
+  readonly state: string;
+  readonly tags: readonly {
+    readonly Key: string;
+    readonly Value: string
+  }[];
+  readonly snapshotIds: readonly string[];
+};
+
+/**
+ Writes one image record into the stand-in's state for a region.
+
+ @param region - region the image stands in
+
+ @param stateDirectory - case's state
+
+ @param image - image record
+
+ @example
+ ```ts
+ await putStandInAwsImage({ image: { imageId: 'ami-fresh', name: 'mvm-devtools-fresh', snapshotIds: ['snap-fresh'], state: 'available', tags: [] }, region: 'us-east-1', stateDirectory: state });
+ ```
+ */
+export async function putStandInAwsImage({
+  image,
+  region,
+  stateDirectory,
+}: {
+  readonly image: StandInImage;
+  readonly region: string;
+  readonly stateDirectory: string;
+},): Promise<void> {
+  await keep({
+    path: join(
+      stateDirectory,
+      'images',
+      region,
+      image.imageId,
+    ),
+    value: {
+      BlockDeviceMappings: image.snapshotIds
+        .map(function mapping(snapshotId,) {
+          return {
+            DeviceName: '/dev/sda1',
+            Ebs: {
+              SnapshotId: snapshotId,
+              VolumeSize: 50,
+            },
+          };
+        },),
+      CreationDate: '2026-12-25T12:00:00.000Z',
+      ImageId: image.imageId,
+      Name: image.name,
+      State: image.state,
+      Tags: image.tags,
+    },
+  },);
+  await Promise.all(image.snapshotIds
+    .map(function snapshot(snapshotId,) {
+      return keep({
+        path: join(
+          stateDirectory,
+          'snapshots',
+          region,
+          snapshotId,
+        ),
+        value: {
+          SnapshotId: snapshotId,
+          Tags: image.tags,
+        },
+      },);
+    },),);
+}
+
+/**
+ The text one field of an AWS-shaped record holds, empty when it is not text.
+
+ @param value - field value
+
+ @returns the text, or empty text
+ */
+function textFieldOf(value: unknown,): string {
+  return ((typeof value) === 'string') ? value : '';
+}
+
+/**
+ Every image record the stand-in holds in a region.
+
+ @param stateDirectory - case's state
+
+ @param region - region asked
+
+ @returns the AWS-shaped records
+ */
+async function standInImagesIn({
+  region,
+  stateDirectory,
+}: {
+  readonly region: string;
+  readonly stateDirectory: string;
+},): Promise<readonly Record<string, unknown>[]> {
+  /**
+   Folder of the region's images.
+   */
+  const folder = join(
+    stateDirectory,
+    'images',
+    region,
+  );
+  return (await Promise.all((await filesIn(folder,)).map(async function read(file,) {
+    /**
+     File read.
+     */
+    const held = await stored(join(
+      folder,
+      file,
+    ),);
+    return (held === NOT_STORED) ? {} : (isRecord(held.value,) ? held.value : {});
+  },),)).filter(function notEmpty(record,) {
+    return Object.keys(record,)
+      .length
+      > 0;
+  },);
+}
+
+/**
+ Whether one image record passes a `describe-images` filter.
+
+ @param filter - `Name=...,Values=...`
+
+ @param record - AWS-shaped image record
+
+ @returns whether it passes
+ */
+function imagePasses({
+  filter,
+  record,
+}: {
+  readonly filter: string;
+  readonly record: Readonly<Record<string, unknown>>;
+},): boolean {
+  /**
+   Filter name and values.
+   */
+  const [name = '', values = '',] = filter.slice('Name='.length,)
+    .split(',Values=',);
+  /**
+   Values accepted.
+   */
+  const accepted = values.split(',',);
+  if (name === 'state')
+    return accepted.includes(textFieldOf(record.State,),);
+  if (name === 'name')
+    return accepted.some(function pattern(p,) {
+      /**
+       Prefix before a trailing `*`.
+       */
+      const stem = p.endsWith('*',) ? p.slice(
+        0,
+        -1
+      ) : p;
+      return textFieldOf(record.Name,)
+        .startsWith(stem,);
+    },);
+  if (name === 'image-id')
+    return accepted.includes(textFieldOf(record.ImageId,),);
+  if (name.startsWith('tag:')) {
+    /**
+     Tag key asked about.
+     */
+    const key = name.slice('tag:'.length,);
+    return tagsFrom(record.Tags,)
+      .some(function carries(tag,) {
+        return (tag.Key === key) && accepted.includes(tag.Value,);
+      },);
+  }
+  return false;
+}
+
+/**
  Answers one call about machines, their regions' standing things and schedules.
 
  @param call - the call
@@ -932,6 +1116,60 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
     return { json: { GroupId: `sg-${region}`, }, };
   }
   if (operation === 'ec2 describe-images') {
+    /**
+     Filters the call asked with.
+     */
+    const filters = wordsAfter({
+      argv,
+      option: '--filters',
+    },);
+    /**
+     Image ids the call names.
+     */
+    const imageIds = wordsAfter({
+      argv,
+      option: '--image-ids',
+    },);
+    if (imageIds.length > 0) {
+      if (world.imageWaitHeld === true)
+        await heldUntilReleased(stateDirectory,);
+      /**
+       Records asked for by id.
+       */
+      const found = (await standInImagesIn({
+        region,
+        stateDirectory,
+      },)).filter(function byId(record: Readonly<Record<string, unknown>>,) {
+        return imageIds.includes(textFieldOf(record.ImageId,),);
+      },);
+      if (found.length === 0) {
+        return refusal({
+          code: 'InvalidAMIID.NotFound',
+          operation: 'DescribeImages',
+          words: `The image id '[${imageIds.join(', ',)}]' does not exist`,
+        },);
+      }
+      return { json: { Images: found, }, };
+    }
+    if (filters.some(function isTagFilter(filter,) {
+      return filter.startsWith('Name=tag:',);
+    },)) {
+      /**
+       Images of the region that pass every filter.
+       */
+      const listed = (await standInImagesIn({
+        region,
+        stateDirectory,
+      },)).filter(function wanted(record,) {
+        return filters.every(function passed(filter,) {
+          return imagePasses({
+            filter,
+            record,
+          },);
+        },);
+      },);
+      return { json: { Images: listed, }, };
+    }
     return {
       json: {
         Images: [
@@ -946,6 +1184,139 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
         ],
       },
     };
+  }
+  if (operation === 'ec2 create-image') {
+    /**
+     Source machine of the image.
+     */
+    const instanceId = wordAfter({
+      argv,
+      option: '--instance-id',
+    },);
+    /**
+     Name of the new image.
+     */
+    const name = wordAfter({
+      argv,
+      option: '--name',
+    },);
+    /**
+     Tags given for image and snapshot.
+     */
+    const tagSpecifications: unknown = JSON.parse(wordAfter({
+      argv,
+      option: '--tag-specifications',
+    },) || '[]',);
+    /**
+     Image tags of the create call.
+     */
+    let imageTags: readonly {
+      readonly Key: string;
+      readonly Value: string
+    }[] = [];
+    if (isUnknownArray(tagSpecifications,)) {
+      for (const entry of tagSpecifications) {
+        if (isRecord(entry,) && (entry.ResourceType === 'image')) {
+          imageTags = tagsFrom(entry.Tags,);
+          break;
+        }
+      }
+    }
+    /**
+     Number of this image.
+     */
+    const number = await count({
+      stateDirectory,
+      what: 'images',
+    },);
+    /**
+     Amazon id of the new image.
+     */
+    const imageId = `ami-000000000000${String(number,)
+      .padStart(
+        4,
+        '0',
+      )}`;
+    /**
+     Amazon id of its snapshot.
+     */
+    const snapshotId = `snap-00000000000${String(number,)
+      .padStart(
+        4,
+        '0',
+      )}`;
+    await putStandInAwsImage({
+      image: {
+        imageId,
+        name,
+        snapshotIds: [snapshotId,],
+        state: 'available',
+        tags: imageTags,
+      },
+      region,
+      stateDirectory,
+    },);
+    if (instanceId === 'i-missing')
+      return refusal({
+        code: 'InvalidInstanceID.NotFound',
+        operation: 'CreateImage',
+        words: `The instance ID '${instanceId}' does not exist`,
+      },);
+    return { json: { ImageId: imageId, }, };
+  }
+  if (operation === 'ec2 deregister-image') {
+    /**
+     Image id named.
+     */
+    const imageId = wordAfter({
+      argv,
+      option: '--image-id',
+    },);
+    /**
+     File of the image.
+     */
+    const file = join(
+      stateDirectory,
+      'images',
+      region,
+      imageId,
+    );
+    if (await stored(file,) === NOT_STORED) {
+      return refusal({
+        code: 'InvalidAMIID.NotFound',
+        operation: 'DeregisterImage',
+        words: `The image id '[${imageId}]' does not exist`,
+      },);
+    }
+    await rm(file,);
+    return { json: {}, };
+  }
+  if (operation === 'ec2 delete-snapshot') {
+    /**
+     Snapshot id named.
+     */
+    const snapshotId = wordAfter({
+      argv,
+      option: '--snapshot-id',
+    },);
+    /**
+     File of the snapshot.
+     */
+    const file = join(
+      stateDirectory,
+      'snapshots',
+      region,
+      snapshotId,
+    );
+    if (await stored(file,) === NOT_STORED) {
+      return refusal({
+        code: 'InvalidSnapshot.NotFound',
+        operation: 'DeleteSnapshot',
+        words: `The snapshot '${snapshotId}' does not exist`,
+      },);
+    }
+    await rm(file,);
+    return { json: {}, };
   }
   if (operation === 'ec2 create-launch-template') {
     /**

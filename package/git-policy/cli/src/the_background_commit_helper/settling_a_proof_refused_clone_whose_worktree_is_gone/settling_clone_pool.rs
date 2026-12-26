@@ -168,4 +168,22 @@ pub(crate) trait SettlingClonePool {
         &self,
         record: &BindingRecord,
     ) -> Result<(), String>;
+
+    /// Destroy the origin snapshot of a clone an add gave up,
+    /// whose records are filed under `key` in `home`:
+    /// a second copy a killed comparison left there is removed first,
+    /// because it keeps the snapshot.
+    ///
+    /// # Errors
+    /// The second copy cannot be removed,
+    /// or the snapshot cannot be destroyed.
+    fn destroy_the_origin_snapshot_of_a_given_up_clone(
+        &self,
+        _home: &Path,
+        _key: &str,
+        record: &BindingRecord,
+    ) -> Result<(), String> {
+        // A pool a control answers keeps no second copy.
+        return self.destroy_origin_snapshot(record);
+    }
 }

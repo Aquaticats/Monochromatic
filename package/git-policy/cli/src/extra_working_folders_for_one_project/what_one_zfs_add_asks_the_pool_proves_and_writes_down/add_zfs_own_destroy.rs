@@ -18,6 +18,16 @@
 //! ```
 
 use super::add_zfs::OpenedDevice;
+/// What:
+///  Bring in the removal's wait for a holder.
+/// Why:
+///  The add waits under the same limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TheWaitForAHolderToLeave } from './waitingForAHolderToLeave';
+/// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use super::add_zfs_pool_answers::{
     ObjectIdentity,
     guid_of,
@@ -28,6 +38,67 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 /// once,
 /// and once more for a snapshot a timer took in between.
 const DESTROY_TRIES: u32 = 2;
+
+/// What:
+///  Why a clone was not destroyed:
+///  whether the pool called it busy with every snapshot of it gone,
+///  and the words saying so.
+/// Why:
+///  Only a busy clone is waited for,
+///  and only a busy clone can still become the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ACloneNotDestroyed = { busy: boolean; message: string };
+/// ```
+#[derive(Debug)]
+pub(crate) struct ACloneNotDestroyed {
+    /// Whether the pool answered `EBUSY` to the last destroy after every snapshot of the clone went.
+    pub(crate) busy: bool,
+    /// What the person reads.
+    pub(crate) message: String,
+}
+
+impl From<String> for ACloneNotDestroyed {
+    /// What:
+    ///  Turn a refusal told in words into one that is not the pool's busy answer.
+    ///  `From` is what lets `?` convert it on the way out.
+    /// Why:
+    ///  Every check before the destroy refuses in words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const notBusy = (message: string) => ({ busy: false, message });
+    /// ```
+    fn from(message: String) -> ACloneNotDestroyed {
+        return ACloneNotDestroyed {
+            busy: false,
+            message,
+        };
+    }
+}
+
+/// What:
+///  The wait an add lends the unmount and the destroy of a copy it throws away,
+///  and the slot it is for.
+///  `'a` says both are borrowed.
+/// Why:
+///  An add waits for a holder that may be passing,
+///  and the commit service,
+///  whose queue holds other people's work,
+///  does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheWaitAnAddLends = { wait: TheWaitForAHolderToLeave; slot: string };
+/// ```
+#[derive(Clone, Copy)]
+pub(crate) struct TheWaitAnAddLends<'a> {
+    /// The add's one wait.
+    pub(crate) wait: &'a TheWaitForAHolderToLeave,
+    /// The slot the line names.
+    pub(crate) slot: &'a str,
+}
 
 /// The GUID half of one recorded identity pair.
 fn the_recorded_guid(recorded: (DatasetGuid, u64)) -> DatasetGuid {
@@ -134,6 +205,48 @@ impl OpenedDevice {
         recorded: Option<(DatasetGuid, u64)>,
         origin_snapshot: &str,
     ) -> Result<Option<DatasetGuid>, String> {
+        return match self.destroy_the_clone_trying_again(
+            name,
+            recorded,
+            origin_snapshot,
+            None,
+            None,
+        ) {
+            Ok(guid) => Ok(guid),
+            Err(refusal) => Err(refusal.message),
+        };
+    }
+
+    /// What:
+    ///  [`destroy_the_clone_with_or_without_recorded_identity`],
+    ///  asking again while the pool calls the clone busy and the lent wait lasts.
+    ///  Before each later ask the written space of the clone must still be `written_before_the_last_proof`,
+    ///  the value the caller read before the last proof that let the clone go.
+    ///  Without that value the clone is asked for no longer.
+    /// Why:
+    ///  A holder that leaves must cost the add its time and nothing else.
+    ///  A holder may write between that proof and a later ask,
+    ///  and a clone that then counts another value is not destroyed.
+    ///  The value is read before the proof and not after it,
+    ///  because the read begins with a sync that can take seconds,
+    ///  and a write made in them would otherwise count as proven.
+    ///
+    /// # Errors
+    /// The same refusals,
+    /// with `busy` set where the pool's last answer was `EBUSY` and no snapshot of the clone stayed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function destroyTheCloneTryingAgain(name, recorded, origin, waiting?, writtenBefore?): DatasetGuid | null
+    /// ```
+    pub(crate) fn destroy_the_clone_trying_again(
+        &self,
+        name: &str,
+        recorded: Option<(DatasetGuid, u64)>,
+        origin_snapshot: &str,
+        waiting: Option<TheWaitAnAddLends<'_>>,
+        written_before_the_last_proof: Option<u64>,
+    ) -> Result<Option<DatasetGuid>, ACloneNotDestroyed> {
         let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
             return Ok(recorded.map(the_recorded_guid));
         };
@@ -147,7 +260,9 @@ impl OpenedDevice {
         let live_origin = match self.device.objset_stats(name) {
             Ok(live_origin) => live_origin,
             Err(error) => {
-                return Err(format!("`{name}` cannot be read for its origin ({error})"));
+                return Err(ACloneNotDestroyed::from(format!(
+                    "`{name}` cannot be read for its origin ({error})"
+                )));
             }
         };
         let origin_text: String = live_origin.stats.origin().to_string();
@@ -169,23 +284,62 @@ impl OpenedDevice {
             match self.device.destroy(name, false) {
                 Ok(_destroyed) => break,
                 Err(error) if tries >= DESTROY_TRIES => {
+                    // A snapshot that would not go keeps the clone, and no program's leaving ends that, as for a
+                    // removal: only a destroy the pool calls busy with every snapshot gone is waited for.
+                    let every_snapshot_went: bool = snapshots.is_ok();
                     let why: String = match snapshots {
                         Ok(()) => String::new(),
                         Err(reason) => format!("; {reason}"),
                     };
-                    return Err(format!(
-                        "the clone `{name}` was not destroyed ({error}){why}"
-                    ));
+                    let refusal = ACloneNotDestroyed {
+                        busy: every_snapshot_went && error.errno() == Some(libc::EBUSY),
+                        message: format!("the clone `{name}` was not destroyed ({error}){why}"),
+                    };
+                    // What: `let ... && ...` runs the block only when every part holds, left to right.
+                    // Why:  the pause comes first and the read of the written space after it, just before the next ask.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (refusal.busy && waiting && before !== undefined && wait.anotherTry() && written() === before) continue;
+                    // ```
+                    if refusal.busy
+                        && let Some(lent) = waiting
+                        && let Some(before) = written_before_the_last_proof
+                        && lent.wait.another_try(lent.slot, refusal.message.as_str())
+                        && self.written_of_the_clone(name, origin_snapshot) == Some(before)
+                    {
+                        continue;
+                    }
+                    return Err(refusal);
                 }
                 Err(_busy) => {}
             }
         }
         return match live_identity(&self.device, name)? {
             None => Ok(Some(guid)),
-            Some(_still) => Err(format!(
+            Some(_still) => Err(ACloneNotDestroyed::from(format!(
                 "the clone `{name}` still answers after its destroy; the settle stops with it standing"
-            )),
+            ))),
         };
+    }
+
+    /// The written space the clone counts since its origin snapshot,
+    /// or nothing where the pool cannot say.
+    pub(crate) fn written_of_the_clone(
+        &self,
+        name: &str,
+        origin_snapshot: &str,
+    ) -> Option<u64> {
+        let (pool, _datasets) = name.split_once('/')?;
+        // What: `ok()?` leaves with nothing when the pool's sync fails.
+        // Why:  bytes still in memory are counted only after the sync.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await syncPool(pool); return writtenSince(name, origin);
+        // ```
+        self.sync_pool(pool).ok()?;
+        return self.written_since(name, origin_snapshot).ok();
     }
 
     /// What:

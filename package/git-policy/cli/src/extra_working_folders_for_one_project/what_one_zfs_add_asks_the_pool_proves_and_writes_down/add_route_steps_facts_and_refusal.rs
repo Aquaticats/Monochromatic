@@ -28,6 +28,26 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+/// What:
+///  Bring in the wait an add lends the unmount and the destroy.
+/// Why:
+///  [`Steps::waiting`] answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TheWaitAnAddLends } from './addZfsOwnDestroy';
+/// ```
+use super::add_zfs_own_destroy::TheWaitAnAddLends;
+/// What:
+///  Bring in the removal's wait for a holder.
+/// Why:
+///  The add waits under the same limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TheWaitForAHolderToLeave } from './waitingForAHolderToLeave';
+/// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -72,6 +92,30 @@ pub struct Steps<'a> {
     pub stops: &'a Stops,
     /// The lines the add prints for the person.
     pub out: std::cell::RefCell<Vec<String>>,
+    /// The one while this add waits for whatever holds a copy it is throwing away.
+    /// It begins at the first block,
+    /// so a holder that leaves and comes back cannot make it longer.
+    pub(crate) holder_wait: TheWaitForAHolderToLeave,
+}
+
+impl Steps<'_> {
+    /// What:
+    ///  This add's wait with its slot's name,
+    ///  as the unmount and the destroy take it.
+    ///  `TheWaitAnAddLends<'_>` borrows both from `self`.
+    /// Why:
+    ///  Both asks print the slot in the line that says the add waits.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waiting() { return { wait: this.holderWait, slot: this.route.slot }; }
+    /// ```
+    pub(crate) fn waiting(&self) -> TheWaitAnAddLends<'_> {
+        return TheWaitAnAddLends {
+            wait: &self.holder_wait,
+            slot: self.route.slot.as_str(),
+        };
+    }
 }
 
 /// What:

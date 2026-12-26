@@ -89,6 +89,27 @@ so the person at the computer has no reason to expect it.
 The `installsource=notfromwebstore` part of the request fits this:
 Helium no longer recognizes Google's address as the Web Store.
 
+### Helium's own patch turned these checks back on
+
+Helium is built on the ungoogled-chromium patches.
+One of them [deletes the call that starts extension update checks][removed],
+so a queued extension is never asked for:
+
+```diff
+-  for (auto& fetch_list : fetches_preparing) {
+-    for (auto& fetch : fetch_list.second)
+-      StartUpdateCheck(std::move(fetch));
+-  }
+```
+
+Helium's `reenable-update-checks.patch` [puts the same lines back][reenabled],
+because Helium updates extensions through its own servers.
+That makes the host comparison in step 5 the only thing standing between a registered extension and Google.
+ungoogled-chromium 159.0.8154.58 with a registered extension contacted nobody in the same kind of test,
+which [the browser comparison](../audit/tech-chromium-browser-private-first-launch-vet-2026-12-25.md) records.
+
+### The check that knows the real address
+
 Helium does have code that recognizes the real address.
 [`CanPatchUpdateUrl`][patcher] compares against `clients2.google.com`,
 but it is used for the address in an installed extension's manifest,
@@ -314,6 +335,8 @@ do not file as-is:
 [placeholder]: https://github.com/imputnet/helium/blob/e90dedf85ec38c4fdf6baf7374faedf627c8c736/patches/helium/core/proxy-extension-downloads.patch#L6-L8
 [compare]: https://github.com/imputnet/helium/blob/e90dedf85ec38c4fdf6baf7374faedf627c8c736/patches/helium/core/proxy-extension-downloads.patch#L195-L217
 [patcher]: https://github.com/imputnet/helium/blob/e90dedf85ec38c4fdf6baf7374faedf627c8c736/chromium/extensions/common/manifest_handlers/manifest_url_patcher.cc#L14-L24
+[removed]: https://github.com/ungoogled-software/ungoogled-chromium/blob/f14b2da7fafc8546ae2b303fcbb5df360ecb04a3/patches/core/ungoogled-chromium/disable-webstore-urls.patch#L133-L136
+[reenabled]: https://github.com/imputnet/helium/blob/e90dedf85ec38c4fdf6baf7374faedf627c8c736/patches/helium/core/reenable-update-checks.patch#L28-L31
 [helper]: https://github.com/imputnet/helium/blob/e90dedf85ec38c4fdf6baf7374faedf627c8c736/chromium/components/helium_services/helium_services_helpers.cc#L126-L132
 [ban]: https://github.com/imputnet/helium/blob/e90dedf85ec38c4fdf6baf7374faedf627c8c736/CONTRIBUTING.md?plain=1#L19-L20
 [issue]: https://github.com/imputnet/helium/issues/235

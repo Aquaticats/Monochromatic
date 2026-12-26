@@ -30,7 +30,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// and the destination branches the push's discovery already read.
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Narrows the plan to the objects the push introduces.
-use crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::narrow_plan;
+use crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::narrow_plan_with_commits;
 /// The refusal texts.
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::plan_failed_message;
 /// The pre-check that the program can start.
@@ -214,7 +214,10 @@ pub fn upload_first(request: &InteractiveUpload<'_>) -> Option<i32> {
                 with_real_git(request.overlay, request.real_git).as_slice(),
             );
             let submodules: bool = plan.submodules;
-            let Some(narrowed) = narrow_plan(plan, layout.as_ref()) else {
+            let commits = crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::new_commits_named_by_git(&plan, &mut query);
+            let Some(narrowed) =
+                narrow_plan_with_commits(plan, layout.as_ref(), commits.as_deref())
+            else {
                 // Nothing of this repository to upload, but Git still pushes the submodules, whose objects are not covered.
                 if submodules {
                     // Terminal output error: the notice is advisory.

@@ -9,6 +9,8 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import {
   NOTHING_FOUND,
@@ -16,10 +18,12 @@ import {
   type Absence,
 } from './ci-push-checks-types.ts';
 import {
+  PLAN_JOB,
   QUICK_JOB,
   type JobAnswer,
   type StatusInput,
 } from './ci-push-checks-status-logic.ts';
+import { sayOnStandardError, } from './github-actions-step-support.ts';
 
 //region The words these reads are written in
 
@@ -31,6 +35,17 @@ const JOB_RESULT_SUFFIX = '_RESULT';
  The end of the variable a job's outputs reach this program in.
  */
 const JOB_OUTPUTS_SUFFIX = '_OUTPUTS';
+
+/**
+ The job whose matrix legs publish the Kotlin linter's outcome through an artifact, because matrix job outputs keep
+ only the last leg's value.
+ */
+const ANDROID_APP_JOB = 'music-player-android-app';
+
+/**
+ The variable naming the file the status job downloaded the Kotlin linter's outcome to.
+ */
+const LINTER_KOTLIN_OUTCOME_FILE_VARIABLE = 'LINTER_KOTLIN_OUTCOME_FILE';
 
 //endregion The words these reads are written in
 
@@ -133,45 +148,110 @@ const PUBLISH_START_JOBS: readonly string[] = [
 ];
 
 /**
+ The Kotlin linter outcome the job's one linter leg wrote, as the status job downloaded it. There is no file when the plan
+ did not select the linter, and none when that leg ended before it wrote one.
+
+ @param path - the file's path, or an empty string when the workflow names none
+
+ @returns the step outcome as text, or an empty string when there is no file
+
+ @example
+ ```ts
+ await linterKotlinOutcomeIn({ path: 'linter-kotlin-outcome/linter-kotlin-outcome.txt', }); // 'success'
+ ```
+ */
+export async function linterKotlinOutcomeIn({ path, }: { readonly path: string; },): Promise<string> {
+  if (path === '') return '';
+  try {
+    /**
+     What the leg's step wrote, with the line break after it.
+     */
+    const text = await readFile(
+      path,
+      'utf8',
+    );
+    return text.trim();
+  }
+  catch (error) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    ) {
+      sayOnStandardError(`The Kotlin linter handed over no outcome: there is no file ${path}.`,);
+      return '';
+    }
+    throw error;
+  }
+}
+
+/**
  Reads the plan and the jobs from the variables the workflow gives this step.
 
  @returns the plan's answers and every job's own answer
 
  @example
  ```ts
- const input = inputOf();
+ const input = await inputOf();
  ```
  */
-export function inputOf(): StatusInput {
+export async function inputOf(): Promise<StatusInput> {
+  /**
+   The Kotlin linter's outcome, which the Android job hands over as a file.
+   */
+  const linterKotlinOutcome = await linterKotlinOutcomeIn({
+    path: process.env[LINTER_KOTLIN_OUTCOME_FILE_VARIABLE] ?? '',
+  },);
   return {
     plan: recordOf({ text: process.env
       .PLAN
       ?? '', },),
     jobs: [
-      // The quick job's own conclusion: every one of its checks reports through `PLAN`, so only its result tells the
+      // The plan job's own conclusion: the plan's answers report through `PLAN`, so only its result tells the
       // comparison that a step of that job itself failed.
+      {
+        job: PLAN_JOB,
+        result: process.env[jobVariableOf({
+          job: PLAN_JOB,
+          suffix: JOB_RESULT_SUFFIX,
+        },)] ?? '',
+        outputs: {},
+      },
+      // The quick job's own conclusion and the step outcomes its checks publish.
       {
         job: QUICK_JOB,
         result: process.env[jobVariableOf({
           job: QUICK_JOB,
           suffix: JOB_RESULT_SUFFIX,
         },)] ?? '',
-        outputs: {},
+        outputs: recordOf({
+          text: process.env[jobVariableOf({
+            job: QUICK_JOB,
+            suffix: JOB_OUTPUTS_SUFFIX,
+          },)] ?? '',
+        },),
       },
       ...allJobs()
         .map(function read(job: string,): JobAnswer {
+          /**
+           The outputs the job's matrix leg published.
+           */
+          const outputs: Record<string, string> = {
+            ...recordOf({
+              text: process.env[jobVariableOf({
+                job,
+                suffix: JOB_OUTPUTS_SUFFIX,
+              },)] ?? '',
+            },),
+          };
+          if ((job === ANDROID_APP_JOB) && (linterKotlinOutcome !== '')) outputs['linter-kotlin-outcome'] = linterKotlinOutcome;
           return {
             job,
             result: process.env[jobVariableOf({
               job,
               suffix: JOB_RESULT_SUFFIX,
             },)] ?? '',
-            outputs: recordOf({
-              text: process.env[jobVariableOf({
-                job,
-                suffix: JOB_OUTPUTS_SUFFIX,
-              },)] ?? '',
-            },),
+            outputs,
           };
         },),
       // A run whose workflow hands over no result of such a job holds none to start the publish with.
@@ -197,7 +277,7 @@ export function inputOf(): StatusInput {
 
 /**
  Every job the workflow hands this step an answer for: every job the catalogue's checks run in, except the quick job
- itself, which is the one that holds the plan, and this one.
+ itself, which is read outside this list together with the plan job, and this one.
 
  @returns each job's id, sorted so the summary reads in one order
 
