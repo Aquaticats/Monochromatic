@@ -361,12 +361,6 @@ async function createWindowsSandbox(args: {
     alias: context.alias,
     os: context.os,
   },);
-  await refuseOpenSandbox({
-    alias: context.alias,
-    context,
-    name: args.name,
-    notes,
-  },);
   /**
    Sandbox identity chosen before the task starts, so clean-up can name it.
    */
@@ -829,7 +823,6 @@ export {
   type SandboxTaskResult,
 } from './sandbox-task.ts';
 export {
-  powerShellSingleQuoted,
   SANDBOX_ID_FILE,
   SANDBOX_TASK_NAME_PREFIX,
   SANDBOX_WORK_AREA,
