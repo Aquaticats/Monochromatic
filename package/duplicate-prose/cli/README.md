@@ -278,8 +278,9 @@ A pair is reported from `0.72` up
 from the plan's "Which score decides" section);
 `--from` changes it for one run.
 Two passages with the same text in different files are reported with score `1` without asking Voyage.
-Pairs that share a passage join into one group,
-and a group keeps its highest pair score.
+A passage joins a group only when its pairs with at least half of the passages already in the group are reported ones,
+so a chain of neighbouring pairs cannot chain unrelated passages into one group;
+a group keeps its highest pair score.
 Groups are ordered by their highest score plus a small bonus per folder step
 (`FOLDER_DISTANCE_BONUS` in `src/report_settings.rs`),
 so between groups with nearly the same score the one whose files lie further apart comes first.
@@ -301,15 +302,25 @@ moving a passage within its file keeps it dismissed,
 while changing its text or path brings the group back.
 Dismissed identifiers that match no group any more are named so the file can be cleaned.
 
+Optional path arguments,
+a file or a folder or several of either,
+limit the report to groups with a passage in one of those paths.
+A path outside the checkout or missing stops the run with an error naming it.
+
 For people the report prints a first line with the group,
 passage and file counts and the dismissed group count,
 then each visible group's identifier and score,
 and each passage as `path:line` with at most 300 characters of text
 (`REPORT_PASSAGE_TEXT_CHARS` in `src/report_settings.rs`).
-`--json` prints the same summary and groups as JSON lines with the whole passage texts.
-The summary counts the visible groups,
+By default it prints the twenty highest groups
+(`DEFAULT_REPORT_LIMIT` in `src/report_settings.rs`)
+and then one line saying how many groups remain and how to see them with `--all` or `--limit <n>`.
+`--json` prints the same summary and groups as JSON lines with the whole passage texts;
+when groups remain,
+its last line gives the remaining count and options.
+The summary counts the visible groups in the report scope,
 passages and distinct files,
-and the dismissed count says how many found groups were left out.
+and the dismissed count says how many selected groups were left out by the dismissal file.
 
 ## Limits, prices and retries
 
@@ -430,6 +441,11 @@ The scoring tests cover:
 The report tests cover:
 
 - three passages joined through one middle passage form one group;
+- a chain of neighbouring pairs does not become one group of four;
+- paths limit the report to groups with a passage in them;
+- the default twenty-group limit,
+  the more line,
+  `--all` and `--limit`;
 - two groups with nearly the same score put the far-apart files first;
 - a dismissed group stays hidden,
   stays hidden after lines are added in front of its passage,

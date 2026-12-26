@@ -114,5 +114,13 @@ pub(crate) enum Command {
         /// defaulting to the plan's report threshold.
         #[arg(long, default_value_t = DEFAULT_REPORT_FROM)]
         from: f64,
+        /// Print every matching group instead of the first twenty.
+        #[arg(long)]
+        all: bool,
+        /// Print at most this many highest groups instead of twenty.
+        #[arg(long, conflicts_with = "all")]
+        limit: Option<usize>,
+        /// Files or folders whose passages must be in a reported group.
+        paths: Vec<String>,
     },
 }

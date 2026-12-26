@@ -66,6 +66,19 @@ pub const REPORT_PASSAGE_TEXT_CHARS: usize = 300;
 pub const GROUP_ID_HEX_DIGITS: usize = 12;
 
 /// What:
+///     How many groups the report prints when neither `--all` nor `--limit` is given.
+/// Why:
+///     The brief asks the plain report to start with the twenty highest groups
+///     and then say how many more there are and how to see them,
+///     because the first real run of the repository is expected to find thousands of groups.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEFAULT_REPORT_LIMIT = 20;
+/// ```
+pub const DEFAULT_REPORT_LIMIT: usize = 20;
+
+/// What:
 ///     The file at the repository root where a person dismisses groups.
 /// Why:
 ///     Every command message and the ignore reader name this one relative path.

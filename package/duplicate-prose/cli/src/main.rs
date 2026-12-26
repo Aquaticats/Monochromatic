@@ -95,7 +95,10 @@ fn main() -> ExitCode {
         command_line::Command::Report {
             json,
             from,
-        } => run_report(from, json),
+            all,
+            limit,
+            paths,
+        } => run_report(from, json, all, limit, paths.as_slice()),
     };
 }
 
@@ -191,15 +194,21 @@ fn run_score(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runReport(from: number, json: boolean): number { try { reportPassages(stdout, from, json); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// function runReport(from: number, json: boolean, all: boolean, limit: number | undefined, paths: string[]): number { try { reportPassages(stdout, from, json, all, limit, paths); return 0 } catch (error) { stderr.write(...); return 1 } }
 /// ```
-fn run_report(from: f64, json: bool) -> ExitCode {
+fn run_report(
+    from: f64,
+    json: bool,
+    all: bool,
+    limit: Option<usize>,
+    paths: &[String],
+) -> ExitCode {
     // `io::stdout()` gives the process's standard output handle.
     let stdout = io::stdout();
     // `lock()` borrows the handle for the whole report.
     let mut output = stdout.lock();
     // `report_passages` prints the report or returns the first failure as a message.
-    if let Err(message) = report_passages(&mut output, from, json) {
+    if let Err(message) = report_passages(&mut output, from, json, all, limit, paths) {
         // `io::stderr()` gives the diagnostic stream, kept separate from the report lines.
         let stderr = io::stderr();
         // `lock()` borrows the diagnostic stream for the one message.

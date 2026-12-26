@@ -36,6 +36,18 @@ use crate::embeddings::hash_of_text;
 /// import { scanPassages, type Passage } from './listing.ts';
 /// ```
 use crate::listing::scan_passages;
+/// Import the checkout-root lookup.
+/// What:
+///     `repository_root` finds the checkout root from the folder the command runs in;
+///     its sibling `tracked_paths` lists Git's tracked paths at that root.
+/// Why:
+///     The report reads its dismissal file and database path from the same checkout root the scan uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryRoot } from './trackedFiles.ts';
+/// ```
+use crate::tracked_files::repository_root;
 /// Import the shared passage record.
 /// What:
 ///     `ReportPassage` holds one current passage's path,
@@ -135,8 +147,10 @@ pub(crate) struct CurrentPassages {
 pub(crate) fn scan_current_passages() -> Result<CurrentPassages, String> {
     // `Vec::new()` collects one report passage per listed passage in scanning order.
     let mut passages: Vec<ReportPassage> = Vec::new();
-    // The scan returns the root and checked never-compared pairs.
-    let environment = scan_passages(|path: &str, passage: &crate::passages::Passage| -> Result<(), String> {
+    // `repository_root` finds the checkout root for the dismissal file and database path.
+    let root: PathBuf = repository_root()?;
+    // The scan checks settings and hands each current passage to the visitor.
+    scan_passages(|path: &str, passage: &crate::passages::Passage| -> Result<(), String> {
         passages.push(ReportPassage {
             path: path.to_string(),
             start_line: passage.start_line,
@@ -146,7 +160,7 @@ pub(crate) fn scan_current_passages() -> Result<CurrentPassages, String> {
         return Ok(());
     })?;
     return Ok(CurrentPassages {
-        root: environment.repository_root,
+        root,
         passages,
     });
 }

@@ -120,7 +120,10 @@ fn the_command_parses_its_report_subcommand_and_options() {
         command_line::Command::Report {
             json: false,
             from: monochromatic_duplicate_prose::REPORT_THRESHOLD,
-        }
+            all: false,
+            limit: None,
+            ref paths,
+        } if paths.is_empty()
     ));
     let chosen: command_line::Cli = command_line::Cli::parse_from([
         "duplicate-prose",
@@ -128,14 +131,44 @@ fn the_command_parses_its_report_subcommand_and_options() {
         "--json",
         "--from",
         "0.6",
+        "--limit",
+        "5",
+        "package/a",
+        "doc/one.md",
     ]);
     assert!(matches!(
         chosen.command,
         command_line::Command::Report {
             json: true,
             from,
-        } if from == 0.6
+            all: false,
+            limit: Some(5),
+            ref paths,
+        } if from == 0.6 && paths.len() == 2
     ));
+    let all: command_line::Cli = command_line::Cli::parse_from([
+        "duplicate-prose",
+        "report",
+        "--all",
+    ]);
+    assert!(matches!(
+        all.command,
+        command_line::Command::Report {
+            all: true,
+            limit: None,
+            ..
+        }
+    ));
+    assert!(
+        command_line::Cli::try_parse_from([
+            "duplicate-prose",
+            "report",
+            "--all",
+            "--limit",
+            "5"
+        ])
+        .is_err()
+    );
 }
 
 /// What:

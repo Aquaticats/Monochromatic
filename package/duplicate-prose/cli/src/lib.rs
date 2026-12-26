@@ -66,6 +66,12 @@ mod report;
 /// Why:
 ///     Plain text and JSON lines share one formatting step.
 mod report_format;
+/// Declare the module that builds group identifiers and folder distances.
+/// What:
+///     `mod report_group_identity;` links `src/report_group_identity.rs` as a private module.
+/// Why:
+///     Identifiers and folder distances are separate from the grouping rule.
+mod report_group_identity;
 /// Declare the module that groups scored pairs.
 /// What:
 ///     `mod report_grouping;` links `src/report_grouping.rs` as a private module.
@@ -84,6 +90,12 @@ mod report_ignore;
 /// Why:
 ///     The report steps share these records without importing one another's work.
 mod report_model;
+/// Declare the module that filters report groups by file or folder paths.
+/// What:
+///     `mod report_paths;` links `src/report_paths.rs` as a private module.
+/// Why:
+///     A person working on one package wants only groups with a passage in its paths.
+mod report_paths;
 /// Declare the module that scans current passages and checks vectors.
 /// What:
 ///     `mod report_passages;` links `src/report_passages.rs` as a private module.
@@ -260,6 +272,7 @@ pub use report::{
 /// Why:
 ///     Tests and callers use the named settings instead of repeating the plan's numbers.
 pub use report_settings::{
+    DEFAULT_REPORT_LIMIT,
     FOLDER_DISTANCE_BONUS,
     GROUP_ID_HEX_DIGITS,
     IGNORE_FILE_NAME,

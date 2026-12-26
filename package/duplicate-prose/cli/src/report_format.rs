@@ -181,10 +181,11 @@ pub(crate) fn write_report<W: Write>(
     dismissed: usize,
     unmatched: &[String],
     json: bool,
+    limit: usize,
 ) -> Result<(), String> {
-    // `BTreeSet::new()` counts each file of the printed groups once.
+    // `BTreeSet::new()` counts each file of the visible groups once.
     let mut files: BTreeSet<&str> = BTreeSet::new();
-    // `usize` adds up the passages of the printed groups.
+    // `usize` adds up the passages of the visible groups.
     let mut passage_count: usize = 0;
     for group in groups {
         passage_count += group.passages.len();
@@ -192,6 +193,10 @@ pub(crate) fn write_report<W: Write>(
             files.insert(passages[*passage_index].path.as_str());
         }
     }
+    // `take` selects the highest groups allowed by `--limit`, or every group for `--all`.
+    let printed_count: usize = groups.len().min(limit);
+    let printed_groups = groups.iter().take(printed_count);
+    let more: usize = groups.len().saturating_sub(printed_count);
     if json {
         let summary = SummaryRecord {
             groups: groups.len(),
@@ -206,7 +211,7 @@ pub(crate) fn write_report<W: Write>(
             );
         })?;
         write_summary_line(output, "report", line.as_str())?;
-        for group in groups {
+        for group in printed_groups {
             // `Vec::with_capacity` reserves one JSON passage per group member.
             let mut json_passages: Vec<JsonPassage<'_>> =
                 Vec::with_capacity(group.passages.len());
@@ -231,6 +236,12 @@ pub(crate) fn write_report<W: Write>(
             })?;
             write_summary_line(output, "report", group_line.as_str())?;
         }
+        if more > 0 {
+            let more_line: String = format!(
+                "{{\"moreGroups\":{more},\"showWith\":\"--all or --limit <n>\"}}"
+            );
+            write_summary_line(output, "report", more_line.as_str())?;
+        }
         return Ok(());
     }
     let summary_line: String = format!(
@@ -247,7 +258,7 @@ pub(crate) fn write_report<W: Write>(
         );
         write_summary_line(output, "report", warning.as_str())?;
     }
-    for group in groups {
+    for group in printed_groups {
         let heading: String = format!("group {} score {:.4}", group.id, group.score);
         write_summary_line(output, "report", heading.as_str())?;
         for passage_index in group.passages.iter() {
@@ -259,6 +270,12 @@ pub(crate) fn write_report<W: Write>(
             );
             write_summary_line(output, "report", line.as_str())?;
         }
+    }
+    if more > 0 {
+        let more_line: String = format!(
+            "more groups: {more}; run with --all to print every group or --limit <n> to raise the limit"
+        );
+        write_summary_line(output, "report", more_line.as_str())?;
     }
     return Ok(());
 }

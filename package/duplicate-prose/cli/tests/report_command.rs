@@ -56,6 +56,7 @@ use monochromatic_duplicate_prose::{
     REPORT_PASSAGE_TEXT_CHARS,
     REPORT_THRESHOLD,
     SCHEMA_VERSION,
+    SECOND_MODEL_THRESHOLD,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
 };
@@ -298,15 +299,16 @@ impl Fixture {
             .expect("create the version 2 schema");
     }
 
-    /// Stores one fixture vector for a passage text.
-    fn insert_vector(
+    /// Stores one fixture vector for a passage text along one axis.
+    fn insert_vector_at(
         &self,
         text: &str,
+        axis: usize,
     ) {
         let mut vectors: Vectors =
             Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, 1).expect("the model width is nonzero");
         let mut values: Vec<f32> = vec![0.0; VOYAGE_VECTOR_WIDTH];
-        values[0] = 1.0;
+        values[axis] = 1.0;
         vectors
             .add_f32(values.as_slice())
             .expect("the fixture vector quantizes");
@@ -322,6 +324,14 @@ impl Fixture {
                 params![VOYAGE_MODEL, text_hash(text), bytes],
             )
             .expect("insert one fixture vector");
+    }
+
+    /// Stores one fixture vector for a passage text along the first axis.
+    fn insert_vector(
+        &self,
+        text: &str,
+    ) {
+        self.insert_vector_at(text, 0);
     }
 
     /// Stores one directional rerank score.
@@ -392,15 +402,60 @@ impl Fixture {
         );
     }
 
-    /// Stores first-model scores below the second-model threshold and the instructed score.
+    /// Stores first-model scores above the second-model threshold and the instructed score.
     fn insert_scored_pair(
         &self,
         first_text: &str,
         second_text: &str,
         instructed_score: f64,
     ) {
-        self.insert_lite_pair(first_text, second_text, 0.6);
+        self.insert_lite_pair(
+            first_text,
+            second_text,
+            SECOND_MODEL_THRESHOLD + 0.05,
+        );
         self.insert_instructed_pair(first_text, second_text, instructed_score);
+    }
+
+    /// Stores many first-model pairs in one transaction for large report fixtures.
+    fn insert_lite_pairs(
+        &self,
+        pairs: &[(&str, &str, f64)],
+    ) {
+        let mut connection: Connection = self.open_database();
+        let transaction = connection
+            .transaction()
+            .expect("start the fixture score transaction");
+        {
+            let mut insert = transaction
+                .prepare(
+                    "INSERT OR REPLACE INTO rerank_scores (model, instruction, query_sha256, document_sha256, score) VALUES (?1, ?2, ?3, ?4, ?5)",
+                )
+                .expect("prepare the fixture score insert");
+            for (first_text, second_text, score) in pairs {
+                insert
+                    .execute(params![
+                        RERANK_LITE_MODEL,
+                        "",
+                        text_hash(first_text),
+                        text_hash(second_text),
+                        *score
+                    ])
+                    .expect("insert one forward fixture lite score");
+                insert
+                    .execute(params![
+                        RERANK_LITE_MODEL,
+                        "",
+                        text_hash(second_text),
+                        text_hash(first_text),
+                        *score
+                    ])
+                    .expect("insert one reverse fixture lite score");
+            }
+        }
+        transaction
+            .commit()
+            .expect("commit the fixture lite scores");
     }
 }
 
@@ -806,7 +861,7 @@ fn missing_scores_name_the_count_and_the_score_command() {
         no_scores_error.contains("duplicate-prose score"),
         "error names the score command: {no_scores_error}"
     );
-    fixture.insert_lite_pair(text_a.as_str(), text_b.as_str(), 0.6);
+    fixture.insert_lite_pair(text_a.as_str(), text_b.as_str(), SECOND_MODEL_THRESHOLD);
     let no_instructed: Output = fixture.run_report(&[]);
     assert!(!no_instructed.status.success(), "missing instructed score must fail");
     let no_instructed_error: String = stderr_text(&no_instructed);
@@ -946,4 +1001,190 @@ fn the_default_cut_off_reports_at_or_above_and_from_changes_it() {
         "--from 0.70 reports both groups:\n{from_lower_text}"
     );
     assert!(from_lower_text.contains("score 0.7100"), "lower group reported:\n{from_lower_text}");
+}
+
+/// What:
+///     Checks a chain of neighbouring pairs does not become one group of four.
+#[test]
+fn a_chain_of_neighbours_does_not_become_one_group_of_four() {
+    let text_a: String = passage_text("chainalpha");
+    let text_b: String = passage_text("chainbeta");
+    let text_c: String = passage_text("chaingamma");
+    let text_d: String = passage_text("chaindelta");
+    let fixture: Fixture = fixture_with(
+        "chain",
+        &[
+            ("a.md", text_a.as_str()),
+            ("b.md", text_b.as_str()),
+            ("c.md", text_c.as_str()),
+            ("d.md", text_d.as_str()),
+        ],
+        "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
+    );
+    fixture.create_database();
+    for text in [&text_a, &text_b, &text_c, &text_d] {
+        fixture.insert_vector(text.as_str());
+    }
+    fixture.insert_scored_pair(text_a.as_str(), text_b.as_str(), 0.90);
+    fixture.insert_scored_pair(text_b.as_str(), text_c.as_str(), 0.80);
+    fixture.insert_scored_pair(text_c.as_str(), text_d.as_str(), 0.70);
+    for (left, right) in [
+        (&text_a, &text_c),
+        (&text_a, &text_d),
+        (&text_b, &text_d),
+    ] {
+        fixture.insert_lite_pair(left.as_str(), right.as_str(), 0.10);
+    }
+    let output: Output = fixture.run_report(&[]);
+    expect_success(&output);
+    let text: String = stdout_text(&output);
+    assert!(
+        text.starts_with("groups: 1, passages: 3, files: 3, dismissed: 0\n"),
+        "the chain must stop at three passages:\n{text}"
+    );
+    assert!(
+        !text.contains("  d.md:"),
+        "the fourth passage must not join the three:\n{text}"
+    );
+}
+
+/// What:
+///     Checks optional file and folder paths limit the report to groups touching them.
+#[test]
+fn paths_limit_the_report_to_groups_with_a_passage_in_them() {
+    let alpha_one: String = passage_text("alphaone");
+    let alpha_two: String = passage_text("alphatwo");
+    let beta_one: String = passage_text("betaone");
+    let beta_two: String = passage_text("betatwo");
+    let fixture: Fixture = fixture_with(
+        "paths",
+        &[
+            ("package/alpha/one.md", alpha_one.as_str()),
+            ("package/alpha/two.md", alpha_two.as_str()),
+            ("package/beta/one.md", beta_one.as_str()),
+            ("package/beta/two.md", beta_two.as_str()),
+        ],
+        "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
+    );
+    fixture.create_database();
+    for text in [&alpha_one, &alpha_two, &beta_one, &beta_two] {
+        fixture.insert_vector(text.as_str());
+    }
+    fixture.insert_scored_pair(alpha_one.as_str(), alpha_two.as_str(), 0.90);
+    fixture.insert_scored_pair(beta_one.as_str(), beta_two.as_str(), 0.80);
+    for (left, right) in [
+        (&alpha_one, &beta_one),
+        (&alpha_one, &beta_two),
+        (&alpha_two, &beta_one),
+        (&alpha_two, &beta_two),
+    ] {
+        fixture.insert_lite_pair(left.as_str(), right.as_str(), 0.10);
+    }
+    let all: Output = fixture.run_report(&[]);
+    expect_success(&all);
+    assert!(stdout_text(&all).starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"));
+    let folder: Output = fixture.run_report(&["package/alpha"]);
+    expect_success(&folder);
+    let folder_text: String = stdout_text(&folder);
+    assert!(folder_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"));
+    assert!(folder_text.contains("package/alpha/one.md:1"));
+    assert!(!folder_text.contains("package/beta/"));
+    let file: Output = fixture.run_report(&["package/beta/two.md"]);
+    expect_success(&file);
+    let file_text: String = stdout_text(&file);
+    assert!(file_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"));
+    assert!(file_text.contains("score 0.8000"));
+    let both: Output = fixture.run_report(&["package/alpha", "package/beta/two.md"]);
+    expect_success(&both);
+    assert!(stdout_text(&both).starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"));
+    let missing: Output = fixture.run_report(&["package/missing.md"]);
+    assert!(!missing.status.success(), "missing path must fail");
+    assert!(stderr_text(&missing).contains("package/missing.md"));
+}
+
+/// What:
+///     Checks the default twenty-group limit and the more line,
+///     plus `--all` and `--limit`.
+#[test]
+fn the_default_report_prints_twenty_groups_and_says_how_many_more() {
+    let group_count: usize = 21;
+    let mut paths: Vec<String> = Vec::new();
+    let mut texts: Vec<String> = Vec::new();
+    for index in 0..group_count {
+        paths.push(format!("g{index:02}/left.md"));
+        texts.push(passage_text(&format!("limit{index}left")));
+        paths.push(format!("g{index:02}/right.md"));
+        texts.push(passage_text(&format!("limit{index}right")));
+    }
+    let files: Vec<(&str, &str)> = paths
+        .iter()
+        .zip(texts.iter())
+        .map(|(path, text)| return (path.as_str(), text.as_str()))
+        .collect();
+    let fixture: Fixture = fixture_with(
+        "limit",
+        files.as_slice(),
+        "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
+    );
+    fixture.create_database();
+    for index in 0..group_count {
+        fixture.insert_vector_at(texts[index * 2].as_str(), index);
+        fixture.insert_vector_at(texts[index * 2 + 1].as_str(), index);
+    }
+    for index in 0..group_count {
+        let left: &String = &texts[index * 2];
+        let right: &String = &texts[index * 2 + 1];
+        fixture.insert_scored_pair(
+            left.as_str(),
+            right.as_str(),
+            0.900 - (index as f64) * 0.005,
+        );
+    }
+    let mut cross_pairs: Vec<(&str, &str, f64)> = Vec::new();
+    for first in 0..group_count {
+        for second in (first + 1)..group_count {
+            for left in [&texts[first * 2], &texts[first * 2 + 1]] {
+                for right in [&texts[second * 2], &texts[second * 2 + 1]] {
+                    cross_pairs.push((left.as_str(), right.as_str(), 0.10));
+                }
+            }
+        }
+    }
+    fixture.insert_lite_pairs(cross_pairs.as_slice());
+    let default_run: Output = fixture.run_report(&[]);
+    expect_success(&default_run);
+    let default_text: String = stdout_text(&default_run);
+    assert!(
+        default_text.starts_with("groups: 21, passages: 42, files: 42, dismissed: 0\n"),
+        "default summary differs:\n{default_text}"
+    );
+    let default_group_lines: usize = default_text
+        .lines()
+        .filter(|line| return line.starts_with("group "))
+        .count();
+    assert_eq!(default_group_lines, 20, "default prints twenty groups");
+    assert!(
+        default_text.contains("more groups: 1;")
+            && default_text.contains("--all")
+            && default_text.contains("--limit <n>"),
+        "more line names the count and options:\n{default_text}"
+    );
+    let all: Output = fixture.run_report(&["--all"]);
+    expect_success(&all);
+    let all_text: String = stdout_text(&all);
+    let all_group_lines: usize = all_text
+        .lines()
+        .filter(|line| return line.starts_with("group "))
+        .count();
+    assert_eq!(all_group_lines, 21);
+    assert!(!all_text.contains("more groups:"));
+    let limited: Output = fixture.run_report(&["--limit", "2"]);
+    expect_success(&limited);
+    let limited_text: String = stdout_text(&limited);
+    let limited_group_lines: usize = limited_text
+        .lines()
+        .filter(|line| return line.starts_with("group "))
+        .count();
+    assert_eq!(limited_group_lines, 2);
+    assert!(limited_text.contains("more groups: 19;"));
 }

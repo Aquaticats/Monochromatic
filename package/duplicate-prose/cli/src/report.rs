@@ -92,6 +92,22 @@ use crate::report_passages::{
     require_stored_vectors,
     scan_current_passages,
 };
+/// Import the optional path filter and its group check.
+/// What:
+///     `build_path_selector` turns file or folder arguments into a filter,
+///     and `group_matches_selector` says whether a group has a passage in it;
+///     their siblings are the scan and scoring steps.
+/// Why:
+///     A person working on one package wants only groups touching its files or folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildPathSelector, groupMatchesSelector } from './reportPaths.ts';
+/// ```
+use crate::report_paths::{
+    build_path_selector,
+    group_matches_selector,
+};
 /// Import the scored pair finder and the default search threads.
 /// What:
 ///     `score_report_pairs` reads stored scores and returns pairs above the threshold,
@@ -153,11 +169,24 @@ pub fn report_passages<W: Write>(
     output: &mut W,
     from: f64,
     json: bool,
+    all: bool,
+    limit: Option<usize>,
+    paths: &[String],
 ) -> Result<(), String> {
+    if let Some(value) = limit
+        && value == 0
+    {
+        return Err(
+            "--limit must be at least 1; pass a positive group count or use --all, then run duplicate-prose report again"
+                .to_string(),
+        );
+    }
     // `scan_current_passages` scans exactly the passages the other commands see.
     let current = scan_current_passages()?;
     // `require_stored_vectors` refuses the run and names `embed` when any passage lacks a vector.
     require_stored_vectors(current.passages.as_slice())?;
+    // `build_path_selector` resolves optional file or folder arguments before paid lookups.
+    let path_selector = build_path_selector(current.root.as_path(), paths)?;
     // `read_dismissals` checks the dismissal file before the search spends time.
     let dismissals: Vec<String> = read_dismissals(current.root.as_path())?;
     // `score_report_pairs` reads stored scores and refuses the run and names `score` when any pair lacks one.
@@ -166,7 +195,7 @@ pub fn report_passages<W: Write>(
         from,
         DEFAULT_SEARCH_THREADS,
     )?;
-    // `build_groups` joins pairs sharing a passage and orders the groups.
+    // `build_groups` joins qualifying pairs and orders the groups.
     let all_groups = build_groups(current.passages.as_slice(), pairs.as_slice());
     // `HashSet::new()` collects every found group identifier for the unmatched check.
     let mut found_ids: HashSet<String> = HashSet::new();
@@ -177,9 +206,14 @@ pub fn report_passages<W: Write>(
     let dismissed_ids: HashSet<&str> = dismissals.iter().map(String::as_str).collect();
     // `Vec::new()` keeps the visible groups in their sorted order.
     let mut visible = Vec::new();
-    // `usize` counts found groups left out because the file dismisses them.
+    // `usize` counts selected groups left out because the file dismisses them.
     let mut dismissed_count: usize = 0;
     for group in all_groups {
+        if let Some(selector) = path_selector.as_ref()
+            && !group_matches_selector(selector, &group, current.passages.as_slice())
+        {
+            continue;
+        }
         if dismissed_ids.contains(group.id.as_str()) {
             dismissed_count += 1;
             continue;
@@ -198,6 +232,11 @@ pub fn report_passages<W: Write>(
             unmatched.push(identifier.clone());
         }
     }
+    let effective_limit: usize = if all {
+        usize::MAX
+    } else {
+        limit.unwrap_or(crate::report_settings::DEFAULT_REPORT_LIMIT)
+    };
     write_report(
         output,
         current.passages.as_slice(),
@@ -205,6 +244,7 @@ pub fn report_passages<W: Write>(
         dismissed_count,
         unmatched.as_slice(),
         json,
+        effective_limit,
     )?;
     return flush_report(output);
 }
