@@ -691,7 +691,7 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
             && matches!(
                 &change,
                 Change::Paths(paths)
-                    if paths.sorted().iter().all(|(path, _)| made_before_open.contains(path))
+                    if paths.sorted().iter().all(|(path, _)| return made_before_open.contains(path))
             )
         {
             continue;

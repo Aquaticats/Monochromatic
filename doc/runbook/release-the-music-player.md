@@ -20,6 +20,25 @@ so the owner is told once more before that merge
 (`package/music-player/design/decisions.md`,
 D178).
 
+## An alpha release
+
+An alpha has a version ending `-alpha.N` in both manifests,
+with N at most 98,
+and a short text in `package/music-player/changelog/<version>.md`.
+Add both in a commit on `main` or on a branch;
+a dispatch with `dry-run=false` from `main` also starts it.
+The first alpha of a plain version whose tag does not exist yet may be lower than that plain version.
+An alpha runs no proof job,
+no speed check,
+no test or smoke test step,
+no Flatpak repository publish and no public release check;
+its builds,
+signing,
+checksums,
+attestations and GitHub pre-release stay as for any version.
+It leaves no Flatpak repository update,
+and an existing tag still skips it without failing.
+
 ## Default release path
 
 Build once in the production workflow.

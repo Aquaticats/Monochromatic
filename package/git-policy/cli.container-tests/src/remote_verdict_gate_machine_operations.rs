@@ -28,8 +28,10 @@ use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the chosen guest record the snapshot push takes as guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
-/// Import the destroy steps and the outcome record that tell a destroyed machine from one already gone.
+/// Import the destroy steps,
+/// the machines they select and the outcome record that tell a destroyed machine from one already gone.
 use crate::remote_machine_destroy::{
+    DestroyChoice,
     MachineDestroyOutcome,
     destroy_one_machine,
     destroy_the_machines_of_the_round,
@@ -391,18 +393,19 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
     }
 
     /// What:
-    ///  `fn destroy_the_machines_of_the_round` ends every machine of the round's prefix and answers the exit status the destroy step produced.
+    ///  `fn destroy_the_machines_of_the_round` ends the machines a destroy call selected and answers the exit status the destroy step produced.
     /// Why:
-    ///  a destroy call leaves no machine of that round standing.
+    ///  a destroy call leaves none of its selected machines standing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// destroyTheMachinesOfTheRound(runner, chosen, backend, report);
+    /// destroyTheMachinesOfTheRound(runner, chosen, backend, choice, report);
     /// ```
     fn destroy_the_machines_of_the_round(
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
+        choice: &DestroyChoice,
     ) -> Result<i32, RemoteVerdictError> {
         let runner_cell = &self.runner;
         let report_cell = &self.report;
@@ -411,7 +414,8 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
             let mut sink = report_cell.borrow_mut();
             sink(line);
         };
-        let result = destroy_the_machines_of_the_round(&mut *runner, chosen, backend, &mut report);
+        let result =
+            destroy_the_machines_of_the_round(&mut *runner, chosen, backend, choice, &mut report);
         return result.map_err(|error| return RemoteVerdictError::rented_machine(error.message()));
     }
 

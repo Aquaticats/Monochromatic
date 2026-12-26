@@ -263,6 +263,57 @@ async function stepsOf(program: string,): Promise<readonly string[]> {
   return list.split(', ',);
 }
 
+/**
+ One step of a YAML file by its `- name:` line and its lines until the next step.
+
+ @param source - The workflow or action text
+
+ @param name - The step name
+
+ @returns The step's lines joined into one line, or the empty string when no step has that name
+
+ @example
+ ```ts
+ const condition = stepTextOf(source, 'Run macOS tests before release compilation');
+ ```
+ */
+function stepTextOf(source: string, name: string,): string {
+  const lines = source.split('\n',);
+  const start = lines.findIndex(function isStep(line: string,): boolean {
+    return line.trim() === `- name: ${name}`;
+  },);
+  if (start === (-1))
+    return '';
+  const end = lines.findIndex(function nextStep(line: string, index: number,): boolean {
+    return (index > start) && line.trim()
+      .startsWith('- name:',);
+  },);
+  return lines.slice(
+    start,
+    end === (-1) ? lines.length : end,
+  )
+    .join(' ',);
+}
+
+/**
+ Reads one action's YAML text.
+
+ @param name - The action folder under `.github/actions`
+
+ @returns The action text
+
+ @example
+ ```ts
+ const text = await actionTextOf('music-player-desktop');
+ ```
+ */
+async function actionTextOf(name: string,): Promise<string> {
+  return await readFile(
+    new URL(`../../../../.github/actions/${name}/action.yml`, import.meta.url,),
+    'utf8',
+  );
+}
+
 //endregion The workflow and the plan it reads
 
 await describe({
@@ -425,7 +476,7 @@ await describe({
         const kindStep = lines.slice(kindIndex - 2, kindIndex + 4,)
           .join('\n',);
         expect(kindStep,).toContain(`if: \${{ runner.os == 'macOS' }}`,);
-        expect(kindStep,).toContain('suffix=-\${{ fromJSON(inputs.platform).runner }}',);
+        expect(kindStep,).toContain(`suffix=-\${{ fromJSON(inputs.platform).runner }}`,);
         const keyIndex = lines.findIndex(function isCacheKey(line: string,): boolean {
           return line.trim()
             .startsWith('key: music-player-desktop-v1-',);
@@ -433,17 +484,18 @@ await describe({
         expect(keyIndex,).toBeGreaterThan(kindIndex,);
         const cacheKey = lines[keyIndex] ?? '';
         expect(cacheKey,).toContain(
-          '\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-',
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
         );
-        const restoreIndex = lines.findIndex(function isRestoreKeys(line: string,): boolean {
-          return line.trim() === 'restore-keys: |';
-        },);
-        const restoreLine = lines[restoreIndex + 1] ?? '';
+        // The restore prefix stands on a line of its own; the file's first restore-keys belongs to the MSYS2 cache.
+        const restoreLine = lines.find(function isRestorePrefix(line: string,): boolean {
+          return line.trim()
+            .startsWith('music-player-desktop-v1-',);
+        },) ?? '';
         expect(restoreLine,).toContain(
-          '\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-',
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
         );
       },
-    },
+    },),
 
     //endregion The matrix jobs
 
@@ -465,10 +517,10 @@ await describe({
           name: 'gives the Flatpak signing secret only to main',
           fn: async function flatpakSecretOnMain() {
             expect(flattened('build-flatpak',),).toContain(
-              "FLATPAK_GPG_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+              `FLATPAK_GPG_PRIVATE_KEY: \${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}`,
             );
             expect(flattened('build-flatpak',),).not.toContain(
-              'FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+              `FLATPAK_GPG_PRIVATE_KEY: \${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
             );
           },
         },),
@@ -564,7 +616,7 @@ await describe({
           name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
           fn: async function speedGatesPublication() {
             const speed = flattened('speed',);
-            expect(speed,).toContain('if: ${{ needs.detect.outputs.should_build == \'true\' }}',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
             expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
             expect(flattened('release',),).toContain(
               'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
@@ -610,6 +662,94 @@ await describe({
     },),
 
     //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(`alpha: \${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(`alpha: \${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'still repeats the Android build on a fresh runner when it asks for one',
+          fn: async function freshRunnerForAnAlpha() {
+            // Without a status function GitHub would skip the job, because the tests before it were skipped.
+            expect(flattened('android-fresh-runner',),)
+              .toContain("!cancelled() && needs.build-android.result == 'success' && needs.build-android.outputs.fresh_runner == 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
 
     //region The job that tries the public release
 

@@ -10,6 +10,9 @@ inputs:
   dry_run:
     description: Keep the artifact a shorter time on a dry run.
     required: true
+  alpha:
+    description: Whether this run releases an alpha, which leaves out the test steps.
+    required: true
 runs:
   using: composite
   steps:
@@ -67,7 +70,7 @@ runs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts mingw-path
     - name: Run Windows tests before release compilation
-      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      if: ${{ fromJSON(inputs.platform).os == 'windows' && inputs.alpha != 'true' }}
       uses: ./.github/actions/music-player-windows-tests
       env:
         SLINT_EMIT_DEBUG_INFO: '1'
@@ -85,20 +88,20 @@ runs:
 
     # Keep debug dependencies out of the release cache and free the ephemeral runner's disk space.
     - name: Clear the Windows test target directory
-      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      if: ${{ fromJSON(inputs.platform).os == 'windows' && inputs.alpha != 'true' }}
       shell: bash
       run: rm --recursive --force -- package/music-player/desktop-app/target
     # The whole test suite on the macOS runner, before the release build, as the Windows targets have theirs. A failure
     # blocks the release. The shortcuts, the drive errors and the scheduling of background threads differ on macOS.
     - name: Install cargo-nextest (macOS)
-      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' }}
       shell: bash
       env:
         NEXTEST_VERSION: '0.9.148'
         NEXTEST_SHA256: '6c23b7fb4ca82c571fc8dfedbab45bfa773d45918f933170c85d21cd7f4b852b'
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-macos-nextest
     - name: Run macOS tests before release compilation
-      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' }}
       working-directory: package/music-player/desktop-app
       shell: bash
       env:
@@ -109,12 +112,12 @@ runs:
       run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
     # No test may write the person's configuration folder. The runner is fresh and the player has not run on it yet.
     - name: Check that no test wrote the configuration folder (macOS)
-      if: ${{ fromJSON(inputs.platform).os == 'macos' && !cancelled() }}
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && !cancelled() }}
       shell: bash
       run: test ! -e "$HOME/Library/Application Support/dev.monochromatic.musicplayer"
     # Keep debug dependencies out of the release cache.
     - name: Clear the macOS test target directory
-      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' }}
       shell: bash
       run: rm -rf -- package/music-player/desktop-app/target
 
@@ -179,6 +182,7 @@ runs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts check-linker
     - name: Smoke test the binary (--version)
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts smoke-test
     - name: Package (Linux tarball)

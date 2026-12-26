@@ -44,6 +44,11 @@ const HELPER_STAND_IN = join(
 const SILENT_HOLD_MS = 86_400_000;
 
 /**
+ Longest a paused call waits for its release file, in milliseconds.
+ */
+const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
+
+/**
  Options taking the following word.
  */
 const OPTIONS_WITH_VALUE = new Set([
@@ -535,7 +540,12 @@ async function main(): Promise<number> {
   /**
    Alias world's mode.
    */
-  const world = await (async function readWorld(): Promise<{ mode?: string; }> {
+  const world = await (async function readWorld(): Promise<{
+    mode?: string;
+    pauseContains?: string;
+    pauseReached?: string;
+    pauseRelease?: string;
+  }> {
     try {
       /**
        Parsed JSON of the alias world file.
@@ -547,7 +557,14 @@ async function main(): Promise<number> {
         ),
         'utf8',
       ),);
-      return ((typeof parsed) === 'object') && (parsed !== null) ? parsed as { mode?: string; } : {};
+      return ((typeof parsed) === 'object') && (parsed !== null)
+        ? parsed as {
+          mode?: string;
+          pauseContains?: string;
+          pauseReached?: string;
+          pauseRelease?: string;
+        }
+        : {};
     }
     catch (error: unknown) {
       if (!Error.isError(error,))
@@ -558,6 +575,63 @@ async function main(): Promise<number> {
   if (world.mode === 'silent') {
     await delay(SILENT_HOLD_MS,);
     return 0;
+  }
+  /**
+   Pause marker when the world names one, empty text otherwise.
+   */
+  const pauseContains = world.pauseContains ?? '';
+  /**
+   Remote words after the alias joined for the pause check.
+   */
+  const remoteText = collected.remoteWords
+    .slice(1,)
+    .join(' ',);
+  if ((pauseContains !== '') && remoteText.includes(pauseContains,)) {
+    /**
+     Whether this gate was already reached by another call.
+     */
+    let gateReached = false;
+    if ((world.pauseReached ?? '') !== '') {
+      try {
+        await readFile(
+          world.pauseReached ?? '',
+        );
+        gateReached = true;
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    if (!gateReached) {
+      if ((world.pauseReached !== undefined) && (world.pauseReached !== '')) {
+        await writeFile(
+          world.pauseReached,
+          'reached',
+        );
+      }
+      /**
+       Longest this paused call waits for its release file.
+       */
+      const pauseStartedAt = Date.now();
+      while ((Date.now() - pauseStartedAt) < PAUSE_RELEASE_TIMEOUT_MS) {
+        if ((world.pauseRelease ?? '') !== '') {
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the release file per wait step
+            await readFile(
+              world.pauseRelease ?? '',
+            );
+            break;
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
+        // oxlint-disable-next-line no-await-in-loop -- waiting for the release file the test writes
+        await delay(10,);
+      }
+    }
   }
   /**
    Alias's throwaway home.

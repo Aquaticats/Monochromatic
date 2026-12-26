@@ -17,6 +17,7 @@ import {
   limitOf,
   otherCratesNeededBy,
   prerequisiteOf,
+  prerequisiteTasksOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
   stepsNeededBy,
@@ -162,12 +163,14 @@ async function failedStepOf({
   readonly output: string;
 }>> {
   /**
-   The tasks the crate's prerequisite names, none for a crate without one.
+   The tasks the crate's prerequisite names, none for a crate without one or one whose tests run on the runner.
    */
-  const prerequisiteTasks: readonly string[] = prerequisite.present
-    ? prerequisite.value
-      .tasks
-    : [];
+  const prerequisiteTasks = prerequisiteTasksOf({
+    prerequisite,
+    job: process.env
+      .GITHUB_JOB
+      ?? '',
+  },);
   /**
    The tasks that build what the crate's own targets need, then what its tests need beyond that.
    */

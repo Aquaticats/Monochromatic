@@ -1,0 +1,260 @@
+/**
+ One JSON state file shared by the parallel invocations of a stand-in: each
+ change reads the current file, applies itself, and writes the whole file under
+ one lock, so no invocation overwrites a change another made meanwhile.
+
+ The lock is a file created with `wx` that names the holding process, so a
+ stand-in a test ended with a signal leaves no lock that blocks the next one.
+
+ @module
+ */
+
+import { randomUUID, } from 'node:crypto';
+import {
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { setTimeout as delay, } from 'node:timers/promises';
+
+import { LAST_RESORT_MS, } from './fixture.test-limits-values.ts';
+
+/**
+ Milliseconds between two tries of the lock file.
+ */
+const LOCK_RETRY_MS = 2;
+
+/**
+ Path of the lock file beside a state file.
+
+ @param path - path of the state file
+
+ @returns path of its lock
+ */
+function lockPathOf(path: string,): string {
+  return `${path}.lock`;
+}
+
+/**
+ Whether the process named in a lock file still stands.
+
+ @param pid - process number the lock names
+
+ @returns whether the process answers a signal check
+ */
+function processStands(pid: number,): boolean {
+  try {
+    process.kill(
+      pid,
+      0,
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    return !(Error.isError(error,) && ('code' in error)
+      && (error.code === 'ESRCH'));
+  }
+}
+
+/**
+ Removes a lock whose holding process is gone.
+
+ @param lockPath - path of the lock file
+ */
+async function removeStaleLock(lockPath: string,): Promise<void> {
+  try {
+    /**
+     Contents of the lock file.
+     */
+    const text = await readFile(
+      lockPath,
+      'utf8',
+    );
+    /**
+     Process number the lock names.
+     */
+    const pid = Math.trunc(
+      Number(text.trim(),),
+    );
+    if (!Number.isSafeInteger(pid,))
+      return;
+    if (pid <= 0)
+      return;
+    if (processStands(pid,))
+      return;
+    await rm(
+      lockPath,
+      { force: true, },
+    );
+  }
+  catch (error: unknown) {
+    if (!(Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')))
+      throw error;
+  }
+}
+
+/**
+ One held state file lock, released when its scope ends.
+ */
+type StateFileLock = {
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Acquires one state file's lock.
+
+ @param path - path of the state file
+
+ @returns the held lock
+
+ @throws Error when the lock is still held at the last-resort bound
+ */
+async function acquireStateFileLock({ path, }: {
+  readonly path: string;
+},): Promise<StateFileLock> {
+  /**
+   Lock file this holder creates and removes.
+   */
+  const lockPath = lockPathOf(path,);
+  /**
+   When waiting for the lock gives up.
+   */
+  const deadline = Date.now() + LAST_RESORT_MS;
+  for (;;) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one try of the lock per turn
+      await writeFile(
+        lockPath,
+        String(process.pid,),
+        {
+          flag: 'wx',
+          mode: 0o600,
+        },
+      );
+      return {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await rm(lockPath,);
+        },
+      };
+    }
+    catch (error: unknown) {
+      if (!(Error.isError(error,) && ('code' in error)
+        && (error.code === 'EEXIST')))
+        throw error;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- a lock whose holder is gone is cleared before the next try
+    await removeStaleLock(lockPath,);
+    if (Date.now() >= deadline)
+      throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
+    // oxlint-disable-next-line no-await-in-loop -- the pause between tries
+    await delay(LOCK_RETRY_MS,);
+  }
+}
+
+/**
+ Writes one whole JSON state file in one atomic rename.
+
+ @param path - path of the state file
+
+ @param value - value the file holds
+ */
+async function writeJsonAtomic({
+  path,
+  value,
+}: {
+  readonly path: string;
+  readonly value: unknown;
+},): Promise<void> {
+  /**
+   Temporary path beside the state file.
+   */
+  const temporaryPath = `${path}.${randomUUID()}.tmp`;
+  await writeFile(
+    temporaryPath,
+    JSON.stringify(value,),
+  );
+  await rename(
+    temporaryPath,
+    path,
+  );
+}
+
+/**
+ Reads one JSON state file under its lock, applies a change, and writes the
+ result back before releasing the lock.
+
+ @param path - path of the state file
+
+ @param read - reads the current state file, answering the empty state when absent
+
+ @param change - applies this invocation's change to the current state and answers the state to write and what to return
+
+ @returns what `change` answered
+
+ @example
+ ```ts
+ const hangs = await changeJsonStateFile({ change, path, read });
+ ```
+ */
+export async function changeJsonStateFile<State, Result>({
+  path,
+  read,
+  change,
+}: {
+  readonly path: string;
+  readonly read: () => Promise<State>;
+  readonly change: (current: State,) => readonly [
+    State,
+    Result,
+  ];
+},): Promise<Result> {
+  /**
+   Held lock that keeps this change whole.
+   */
+  await using _lock = await acquireStateFileLock({ path, },);
+  /**
+   State as it stands now, under the lock.
+   */
+  const current = await read();
+  /**
+   State to write and what to return.
+   */
+  const [next, result,] = change(current,);
+  if (next !== current)
+    await writeJsonAtomic({
+      path,
+      value: next,
+    },);
+  return result;
+}
+
+/**
+ Replaces one JSON state file under its lock.
+
+ @param path - path of the state file
+
+ @param value - value the file holds
+
+ @example
+ ```ts
+ await writeJsonStateFile({ path, value: { disks: [] } });
+ ```
+ */
+export async function writeJsonStateFile({
+  path,
+  value,
+}: {
+  readonly path: string;
+  readonly value: unknown;
+},): Promise<void> {
+  /**
+   Held lock that keeps this replacement whole.
+   */
+  await using _lock = await acquireStateFileLock({ path, },);
+  await writeJsonAtomic({
+    path,
+    value,
+  },);
+}

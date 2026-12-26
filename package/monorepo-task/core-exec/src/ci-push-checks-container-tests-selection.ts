@@ -62,6 +62,7 @@ import {
  */
 export const CONTAINER_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   '.cargo/',
+  'browserslist-data.lock.json',
   'clippy.toml',
   'package/cachyos-image/core/src/',
   'package/container-limit/core/src/disk-weight*',
