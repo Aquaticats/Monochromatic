@@ -603,8 +603,8 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    Every guest's share started before the archive finishes, so their create and prepare overlap its build.
    */
-  const resultsPromise = Promise.all(shares.map(async function runShare(share): Promise<GuestShareResult> {
-    return await runOneGuestShare({
+  const resultsPromise = Promise.all(shares.map(function startShare(share): Promise<GuestShareResult> {
+    return runOneGuestShare({
       options,
       share,
       archivePromise,
