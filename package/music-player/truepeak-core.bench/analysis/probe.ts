@@ -28,7 +28,7 @@ export function makeMaxHeap(bins: ArrayLike<number>) {
   }
   function pop(): number {
     const top = heap[0];
-    const last = heap.pop();
+    const last = heap.pop() ?? 0;
     if (heap.length > 0) {
       heap[0] = last;
       let p = 0;
@@ -80,7 +80,7 @@ export function evenIndices({
     Math.round(coverage * binCount)
   );
   const span = binCount - 1;
-  const indices = unique ? new Set<number>() : [];
+  const indices: Set<number> | number[] = unique ? new Set<number>() : [];
   for (let index = 0; index < count; index += 1) {
     const i = count <= 1 ? Math.floor(span / 2) : Math.round((index / (count - 1)) * span);
     if (indices instanceof Set) indices.add(i);
