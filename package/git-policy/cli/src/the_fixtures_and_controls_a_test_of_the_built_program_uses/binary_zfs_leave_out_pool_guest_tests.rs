@@ -835,6 +835,7 @@ fn full_walk_as_the_add_saw(
 }
 
 /// One case of the pair of adds.
+#[derive(Clone, Copy)]
 enum AddCase {
     /// The source stays as the first add left it.
     NothingChanged,
