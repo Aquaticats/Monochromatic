@@ -63,7 +63,10 @@ pub(crate) fn clear_swept_mark(
     return match std::fs::remove_file(mark.as_path()) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("the swept mark {} cannot be removed ({error})", mark.display())),
+        Err(error) => Err(format!(
+            "the swept mark {} cannot be removed ({error})",
+            mark.display()
+        )),
     };
 }
 

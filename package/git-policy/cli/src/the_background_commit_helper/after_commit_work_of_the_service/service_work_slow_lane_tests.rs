@@ -1801,7 +1801,11 @@ fn a_filling_record(staged: &Stage) -> WorkItem {
     };
 }
 
-fn age_pending(work: &Path, prefix: &str, seconds: u64) {
+fn age_pending(
+    work: &Path,
+    prefix: &str,
+    seconds: u64,
+) {
     let pending: PathBuf = state_directory(work, PENDING);
     for entry in std::fs::read_dir(pending).expect("pending").flatten() {
         if entry.file_name().to_string_lossy().starts_with(prefix) {
@@ -1845,9 +1849,15 @@ fn a_filling_older_than_a_pending_relink_waits_then_runs_after_the_relink() {
         PREWARM_KINDS,
     ));
     assert!(waited.is_some(), "the filling left a later look");
-    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 0, "the filling did not start");
+    assert_eq!(
+        counted.prewarms.load(Ordering::SeqCst),
+        0,
+        "the filling did not start"
+    );
     assert!(
-        names_in_at(work.as_path(), PENDING).iter().any(|name| name.starts_with("prewarm-")),
+        names_in_at(work.as_path(), PENDING)
+            .iter()
+            .any(|name| name.starts_with("prewarm-")),
         "the filling stayed pending without spending a try"
     );
     assert!(names_in_at(work.as_path(), CLAIMED).is_empty());
@@ -1856,13 +1866,21 @@ fn a_filling_older_than_a_pending_relink_waits_then_runs_after_the_relink() {
         Arc::clone(&counted),
         OTHER_SLOW_KINDS,
     ));
-    assert_eq!(counted.relinks.load(Ordering::SeqCst), 1, "the relink ran first");
+    assert_eq!(
+        counted.relinks.load(Ordering::SeqCst),
+        1,
+        "the relink ran first"
+    );
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
         git_dir.as_path(),
         Arc::clone(&counted),
         PREWARM_KINDS,
     ));
-    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 1, "the filling ran after the relink");
+    assert_eq!(
+        counted.prewarms.load(Ordering::SeqCst),
+        1,
+        "the filling ran after the relink"
+    );
     remove(staged.root.as_path());
 }
 
@@ -1887,8 +1905,16 @@ fn a_filling_waits_while_another_living_process_holds_the_relink_claim() {
         PREWARM_KINDS,
     ));
     assert!(waited.is_some(), "the filling left a later look");
-    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 0, "the filling did not start");
-    assert!(names_in_at(work.as_path(), PENDING).iter().any(|name| name.starts_with("prewarm-")));
+    assert_eq!(
+        counted.prewarms.load(Ordering::SeqCst),
+        0,
+        "the filling did not start"
+    );
+    assert!(
+        names_in_at(work.as_path(), PENDING)
+            .iter()
+            .any(|name| name.starts_with("prewarm-"))
+    );
     remove(staged.root.as_path());
 }
 
@@ -1919,7 +1945,11 @@ fn a_filling_runs_after_a_dead_relink_holder_is_taken_back() {
         5,
     );
     assert_eq!(moved, 1, "the dead relink claim was taken back at once");
-    assert!(names_in_at(work.as_path(), PENDING).iter().any(|name| name.starts_with("relink-")));
+    assert!(
+        names_in_at(work.as_path(), PENDING)
+            .iter()
+            .any(|name| name.starts_with("relink-"))
+    );
     assert!(names_in_at(work.as_path(), RECOVERING).is_empty());
     let filling: WorkItem = a_filling_record(&staged);
     enqueue(work.as_path(), &filling).expect("filling written");
@@ -1935,6 +1965,10 @@ fn a_filling_runs_after_a_dead_relink_holder_is_taken_back() {
         Arc::clone(&counted),
         PREWARM_KINDS,
     ));
-    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 1, "the filling ran once the dead relink was cleared");
+    assert_eq!(
+        counted.prewarms.load(Ordering::SeqCst),
+        1,
+        "the filling ran once the dead relink was cleared"
+    );
     remove(staged.root.as_path());
 }

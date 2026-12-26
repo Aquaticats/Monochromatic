@@ -280,16 +280,17 @@ pub fn next_claim_expiry(
                 Claimant::Unjudged => holder_of_a_relink(work_dir, name.as_str()),
                 judged => judged,
             };
-            let left: Duration = if name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
-                Duration::ZERO
-            } else {
-                match held {
-                    Claimant::Gone | Claimant::PushRuns => Duration::ZERO,
-                    Claimant::Runs | Claimant::Unjudged => {
-                        lease_left(now, &stamp_of_entry(name.as_str(), modified), lease)
+            let left: Duration =
+                if name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
+                    Duration::ZERO
+                } else {
+                    match held {
+                        Claimant::Gone | Claimant::PushRuns => Duration::ZERO,
+                        Claimant::Runs | Claimant::Unjudged => {
+                            lease_left(now, &stamp_of_entry(name.as_str(), modified), lease)
+                        }
                     }
-                }
-            };
+                };
             least = Some(match least {
                 Some(known) => known.min(left),
                 None => left,
