@@ -36,24 +36,22 @@ import {
 } from './the-add-suite-account-result.ts';
 import {
   addSuiteTestNamesFromListJson,
+  DEFAULT_ADD_SUITE_GUESTS,
   mergeAddSuiteLogs,
   type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  secondsSince,
+} from './the-add-suite-step-seconds.ts';
+import {
+  failureTextWithStandingMachines,
+  type StandingMachine,
+} from './the-add-suite-standing-machines.ts';
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
 
 //region Constants
-
-/**
- The words each suite guest name gets after `--name`, so a run's guests are named for their part.
- */
-const PART_WORDS = [
-  'one',
-  'two',
-  'three',
-  'four',
-] as const;
 
 /**
  How many trailing lines of the combined log the run prints.
@@ -64,16 +62,6 @@ const LOG_TAIL_LINES = 100;
  Milliseconds in one second, for the reported whole-suite seconds.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- Milliseconds in one tenth of a second, for rounding reported step durations.
- */
-const TEN_SECONDS = 100;
-
-/**
- Tenths in one second, for turning rounded tenths back into seconds.
- */
-const SECONDS_PER_TENTH = 10;
 
 /**
  The mode every summary log this module writes is given.
@@ -189,21 +177,6 @@ async function namesOf(archiveAndNames: Promise<{
 //region The whole suite
 
 /**
- Seconds since a start, rounded to one decimal, as text for the timing log.
-
- @param startedAt - milliseconds the step started at
-
- @returns seconds with one decimal as text
- */
-function secondTextOf(startedAt: number,): string {
-  /**
-   The rounded tenths of a second.
-   */
-  const tenths = Math.round((Date.now() - startedAt) / TEN_SECONDS,);
-  return (tenths / SECONDS_PER_TENTH).toFixed(1,);
-}
-
-/**
  Build the archive on a rented machine and run the add suite across several guests side by side.
 
  @param options - run options, including backend, name, guest count and log directory
@@ -241,7 +214,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    How many suite guests the tests are shared over, beside the account guest.
    */
-  const guestCount = options.suiteGuests ?? 2;
+  const guestCount = options.suiteGuests ?? DEFAULT_ADD_SUITE_GUESTS;
   /**
    The full test names the suite covers, used only when the archive list cannot be read.
    */
@@ -276,12 +249,8 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
         _unused: unknown,
         index: number,
       ): GuestShare {
-        /**
-         The word that names this part in its guest name.
-         */
-        const word = PART_WORDS[index] ?? String(index + 1,);
         return {
-          name: `${options.name}-part-${word}`,
+          name: `${options.name}-part-${String(index + 1,)}`,
           index,
           runsAccount: false,
           accountOnly: false,
@@ -318,7 +287,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    Seconds the archive build took, from the step start.
    */
-  timings.push(`archive run-commit ${secondTextOf(suiteStarted,)} s`,);
+  timings.push(`archive run-commit ${String(secondsSince(suiteStarted,),)} s`,);
   /**
    Every guest's result.
    */
@@ -371,7 +340,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       accountResult.accountText,
       { mode: LOG_FILE_MODE, },
     );
-  timings.push(`whole add suite ${secondTextOf(suiteStarted,)} s`,);
+  timings.push(`whole add suite ${String(secondsSince(suiteStarted,),)} s`,);
   await writeFile(
     join(
       options.logDir,
@@ -411,24 +380,52 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     'step10-suite.log',
   );
   /**
+   Every machine the run's failed destroys left standing.
+   */
+  const standingMachines: readonly StandingMachine[] = results.flatMap(function standingOf(result: GuestShareResult,): readonly StandingMachine[] {
+    return result.standingMachines ?? [];
+  },);
+  /**
    What the archive build answered.
    */
   const { outcome } = archiveAndNames;
-  if (!outcome.ok)
-    throw new Error(`the add suite archive build failed: ${outcome.errorText}; combined log in ${combinedLogPath}`,);
+  if (!outcome.ok) {
+    /**
+     The archive failure's words before standing machines are appended.
+     */
+    const archiveFailure = `the add suite archive build failed: ${outcome.errorText}; combined log in ${combinedLogPath}`;
+    throw new Error(failureTextWithStandingMachines({
+      message: archiveFailure,
+      machines: standingMachines,
+    },),);
+  }
   if (neverRanNames.length > 0) {
     /**
      The never-ran names joined for the error message.
      */
     const neverRanList = neverRanNames.join(', ',);
-    throw new Error(`the add suite was cut off by the limit and ${neverRanNames.length} tests never ran: ${neverRanList}; combined log in ${combinedLogPath}`,);
+    /**
+     The cut-off failure's words before standing machines are appended.
+     */
+    const cutOffFailure = `the add suite was cut off by the limit and ${neverRanNames.length} tests never ran: ${neverRanList}; combined log in ${combinedLogPath}`;
+    throw new Error(failureTextWithStandingMachines({
+      message: cutOffFailure,
+      machines: standingMachines,
+    },),);
   }
   if (failedNames.length > 0) {
     /**
      The failed names joined for the error message.
      */
     const failedList = failedNames.join(', ',);
-    throw new Error(`the add suite failed ${failedNames.length} tests: ${failedList}; combined log in ${combinedLogPath}`,);
+    /**
+     The failed-suite error's words before standing machines are appended.
+     */
+    const suiteFailure = `the add suite failed ${failedNames.length} tests: ${failedList}; combined log in ${combinedLogPath}`;
+    throw new Error(failureTextWithStandingMachines({
+      message: suiteFailure,
+      machines: standingMachines,
+    },),);
   }
 }
 

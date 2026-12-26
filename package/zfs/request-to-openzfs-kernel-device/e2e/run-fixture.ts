@@ -35,7 +35,7 @@
 // into, built once in an Ubuntu 24.04 container; every `zfs-add-*` and `zfs-sweep-*` arm step reads that directory and
 // runs the nextest archive without a compiler in the guest. A run that names no build keeps building inside the guest
 // for the add arms. `zfs-add-suite` builds that archive on a rented machine from the pushed commit, shares the listed
-// tests over `--suite-guests` guests side by side (default four, at most four), runs the delegated account arm too,
+// tests over `--suite-guests` guests side by side (default two, at most two), runs the delegated account arm too,
 // gathers every guest's log into one summary and destroys each guest as soon as its share ends.
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
 // `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused

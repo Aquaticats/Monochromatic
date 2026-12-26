@@ -1,17 +1,11 @@
-// Holding the add-suite split, the rented archive script, the guest destruction and the record and account faults.
-//
-// What:  checks the measured split and filtersets, the combined log of passing, lost and cut-off shares, the rented
-//        archive command, that a share's guest is destroyed when it ends and when it fails, and the two old faults'
-//        first-step refusal and present-log manifest.
-// Why stand-ins: the shares run against the stand-in `mvm` with no rented machine; every claim is behavior the recipe
-//        itself performs, and a removed behavior turns the matching claim red.
+// Holding the static add-suite claims: the rented archive script, measured split, merged logs and the two old faults.
 
 import {
   rentedAddTestsBuildScript,
 } from './building-the-add-tests-on-a-rented-machine.ts';
 import {
-  runAOneGuestShareWithStandIn,
-} from './running-a-guest-share-against-the-mvm-stand-in.ts';
+  holdTheAddSuiteGuestShareClaims,
+} from './holding-the-add-suite-guest-share-claims.ts';
 import {
   claimsHeld,
   hold,
@@ -76,6 +70,11 @@ const SAMPLE_PASS_LOG = '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add
 const SAMPLE_CUT_OFF_LOG = '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a\nCUT OFF BY THE LIMIT after 300 s with no progress in the log; the bound is three times the slowest measured add test (94.4 s)';
 
 /**
+ The sorted names the sample list JSON holds.
+ */
+const SAMPLE_LISTED_NAMES = addSuiteTestNamesFromListJson(SAMPLE_LIST_JSON,);
+
+/**
  The present and missing log names split from one record manifest.
  */
 const SAMPLE_RECORD_SPLIT = presentAndMissingLogs({
@@ -96,73 +95,12 @@ const SAMPLE_RECORD_PRESENT = SAMPLE_RECORD_SPLIT.present;
  */
 const SAMPLE_RECORD_MISSING = SAMPLE_RECORD_SPLIT.missing;
 
-/**
- The sorted names the sample list JSON holds.
- */
-const SAMPLE_LISTED_NAMES = addSuiteTestNamesFromListJson(SAMPLE_LIST_JSON,);
-
 //endregion Constants
-
-//region Destruction call reading
-
-/**
- Count the stand-in calls whose verb is `destroy`.
-
- @param calls - every call the stand-in logged
-
- @returns how many destroy calls the recipe made
-
- @example
- ```ts
- destroyCallsOf(['--backend beam destroy guest-a']); // 1
- ```
- */
-function destroyCallsOf(calls: readonly string[],): number {
-  /**
-   Every stand-in call whose verb is destroy.
-   */
-  const destroyCalls = calls.filter(function isDestroy(call: string,): boolean {
-    /**
-     The words of one stand-in call.
-     */
-    const words = call.split(' ',);
-    return words.includes('destroy',);
-  },);
-  return destroyCalls.length;
-}
-
-/**
- Count the stand-in calls whose verb is `create`.
-
- @param calls - every call the stand-in logged
-
- @returns how many create calls the recipe made
-
- @example
- ```ts
- createCallsOf(['--backend beam create guest-a']); // 1
- ```
- */
-function createCallsOf(calls: readonly string[],): number {
-  /**
-   Every stand-in call whose verb is create.
-   */
-  const createCalls = calls.filter(function isCreate(call: string,): boolean {
-    /**
-     The words of one stand-in call.
-     */
-    const words = call.split(' ',);
-    return words.includes('create',);
-  },);
-  return createCalls.length;
-}
-
-//endregion Destruction call reading
 
 //region The add-suite claims
 
 /**
- Hold every claim for the add-suite step, its reds and the two old recipe faults.
+ Hold every static claim for the add-suite step, its split and logs, the guest-share claims and the two old faults.
 
  @param folder - the check's own home folder, under which the stand-in shares work
 
@@ -331,59 +269,7 @@ export async function holdTheAddSuiteClaims({
       && (cutOffFailedNames.length === 0)
       && (cutOffNeverRanNames.join(',',) === 'zfs_add_guest::b'),
   },);
-  /**
-   The share that ends successfully through the stand-in `mvm`.
-   */
-  const endedShare = await runAOneGuestShareWithStandIn({
-    folder,
-    name: 'add-suite-share-ends',
-    ending: 'ends',
-  },);
-  /**
-   The ending share's stand-in calls, remaining machines and result log.
-   */
-  const {
-    calls: endedCalls,
-    machines: endedMachines,
-    result: endedResult,
-  } = endedShare;
-  /**
-   The ending share's result log.
-   */
-  const endedLog = endedResult.log;
-  hold({
-    claim: 'a guest whose share ends is destroyed and leaves no machine in the store',
-    holds: (destroyCallsOf(endedCalls,) >= 1)
-      && (endedMachines.length === 0)
-      && (endedLog.failureReason === undefined),
-  },);
-  /**
-   The share that fails after its guest is created through the stand-in `mvm`.
-   */
-  const failedShare = await runAOneGuestShareWithStandIn({
-    folder,
-    name: 'add-suite-share-fails',
-    ending: 'prepare-fails',
-  },);
-  /**
-   The failing share's stand-in calls, remaining machines and result log.
-   */
-  const {
-    calls: failedCalls,
-    machines: failedMachines,
-    result: failedResult,
-  } = failedShare;
-  /**
-   The failing share's result log.
-   */
-  const failedLog = failedResult.log;
-  hold({
-    claim: 'a guest whose share fails is destroyed on every attempt and leaves no machine in the store',
-    holds: (createCallsOf(failedCalls,) > 0)
-      && (destroyCallsOf(failedCalls,) >= createCallsOf(failedCalls,))
-      && (failedMachines.length === 0)
-      && (failedLog.failureReason !== undefined),
-  },);
+  await holdTheAddSuiteGuestShareClaims({ folder, },);
   hold({
     claim: 'zfs-add-arm-account refuses a guest another add arm used in its first step and names worktrees and slot records',
     holds: accountGuestCheckScript()

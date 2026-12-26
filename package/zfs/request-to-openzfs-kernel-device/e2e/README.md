@@ -502,7 +502,6 @@ So the inference is about those drivers and their rounds,
 not about this folder,
 and it is recorded here because this is where the issue was filed against.
 
-This section is unapproved and non-final.
 What was done and checked is above.
 What is open is the six folders in the owner's home,
 and the drivers of `package/git-policy/cli/e2e` that made them.
@@ -1185,8 +1184,9 @@ times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest f
 `--suite-guests` sets the guest count,
 default two;
 more than two is refused.
-Every guest is named `<name>-part-<word>` and installs the same pushed archive without a compiler.
-The delegated account arm runs on a guest of its own () so no root-owned worktree of another add arm stands in its checkout;
+Every guest is named `<name>-part-<number>` and installs the same pushed archive without a compiler.
+The delegated account arm runs on a guest of its own,
+so no root-owned worktree of another add arm stands in its checkout;
 the reboot and power-cut arms need libvirt and stay
 in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
 and the combined log names them as not run.
@@ -1205,8 +1205,6 @@ and `step10-suite-timing.log` holds the step timings.
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
   zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 2
 ```
-
-This section is unapproved and non-final.
 
 ### The root sweep's guest tests
 

@@ -14,11 +14,9 @@ import {
 } from 'node:path';
 
 import {
-  create,
-} from './creating-the-guest.ts';
-import {
-  destroy,
-} from './destroying-the-guest.ts';
+  createTheGuestAsAProgram,
+  destroyTheGuestAsAProgram,
+} from './running-the-recipe-create-and-destroy-steps.ts';
 import {
   prepare,
 } from './preparing-the-guest.ts';
@@ -41,9 +39,13 @@ import {
 } from './the-step-10-teardown-and-record.ts';
 import {
   addSuiteFiltersetOf,
-  partitionAddSuiteTests,
   type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  assignedNamesOf,
+  destroyAfterFailedAttempt,
+  failureResultOf,
+} from './the-add-suite-guest-share-helpers.ts';
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
@@ -51,6 +53,13 @@ import {
   runAccountArm,
   runSuiteShare,
 } from './pulling-an-add-suite-guest-log.ts';
+import {
+  secondsSince,
+} from './the-add-suite-step-seconds.ts';
+import {
+  failureTextWithStandingMachines,
+  type StandingMachine,
+} from './the-add-suite-standing-machines.ts';
 import {
   installZfsAddTestsBuild,
 } from './what-the-add-tests-build-installs.ts';
@@ -65,21 +74,6 @@ import {
  The first try plus two replacements covers a provider taking a guest back during create, prepare or the suite.
  */
 const GUEST_SHARE_ATTEMPTS = 3;
-
-/**
- Milliseconds in one second, for turning a step duration into seconds.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- Milliseconds in one tenth of a second, for rounding a step duration to one decimal.
- */
-const MILLISECONDS_PER_TENTH = 100;
-
-/**
- Tenths in one second, for turning rounded tenths back into seconds.
- */
-const TENTHS_PER_SECOND = 10;
 
 //endregion Constants
 
@@ -110,97 +104,12 @@ export type GuestShareResult = {
   readonly log: AddSuitePartLog;
   readonly accountText?: string;
   readonly timings: readonly string[];
+  readonly standingMachines?: readonly StandingMachine[];
 };
 
 //endregion Types
 
-//region Timing and account log helpers
-
-/**
- Seconds a step took, rounded to one decimal for the timing log.
-
- @param startedAt - milliseconds the step started at
-
- @returns seconds with one decimal
- */
-function secondsSince(startedAt: number,): number {
-  return Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,)
-    / TENTHS_PER_SECOND;
-}
-
-//endregion Timing and account log helpers
-
 //region Running one share
-
-/**
- This guest's assigned test names, or none for the account-only guest.
-
- @param namesPromise - every test name the archive listed
-
- @param guestCount - how many suite guests the tests are shared over
-
- @param share - this guest's position and role
-
- @returns the full test names assigned to this guest
- */
-async function assignedNamesOf({
-  namesPromise,
-  guestCount,
-  share,
-}: {
-  readonly namesPromise: Promise<readonly string[]>;
-  readonly guestCount: number;
-  readonly share: GuestShare;
-}): Promise<readonly string[]> {
-  if (share.accountOnly)
-    return [];
-  /**
-   Every test the archive listed, shared over the suite guests by measured time.
-   */
-  const allNames = await namesPromise;
-  return partitionAddSuiteTests({
-    names: allNames,
-    guestCount,
-  },)[share.index] ?? [];
-}
-
-/**
- A failed share result, carrying the tests assigned to this guest.
-
- @param share - this guest's position and role
-
- @param namesPromise - every test name the archive listed
-
- @param guestCount - how many suite guests the tests are shared over
-
- @param failureReason - what kept the share from returning a log
-
- @returns the failure result
- */
-async function failureResultOf({
-  share,
-  namesPromise,
-  guestCount,
-  failureReason,
-}: {
-  readonly share: GuestShare;
-  readonly namesPromise: Promise<readonly string[]>;
-  readonly guestCount: number;
-  readonly failureReason: string;
-}): Promise<GuestShareResult> {
-  return {
-    log: {
-      label: share.name,
-      assignedNames: await assignedNamesOf({
-        namesPromise,
-        guestCount,
-        share,
-      },),
-      failureReason,
-    },
-    timings: [],
-  };
-}
 
 /**
  One attempt to run and destroy this guest.
@@ -219,6 +128,8 @@ async function failureResultOf({
 
  @param timings - timing lines the run records
 
+ @param standingMachines - machines this share's failed destroys left standing, appended to
+
  @returns this guest's result
  */
 async function attemptGuestShare({
@@ -229,6 +140,7 @@ async function attemptGuestShare({
   guestCount,
   attempt,
   timings,
+  standingMachines,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
@@ -237,6 +149,7 @@ async function attemptGuestShare({
   readonly guestCount: number;
   readonly attempt: number;
   readonly timings: string[];
+  readonly standingMachines: StandingMachine[];
 }): Promise<GuestShareResult> {
   /**
    This attempt's own log folder, so an earlier attempt's logs are kept.
@@ -273,7 +186,7 @@ async function attemptGuestShare({
      When this guest's create started.
      */
     const createStart = Date.now();
-    create({ options: guestOptions, },);
+    await createTheGuestAsAProgram({ options: guestOptions, },);
     machineState.mayExist = true;
     timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(createStart,),)} s`,);
     /**
@@ -356,7 +269,7 @@ async function attemptGuestShare({
      When this guest's destroy started.
      */
     const destroyStart = Date.now();
-    destroy(guestOptions,);
+    await destroyTheGuestAsAProgram({ options: guestOptions, },);
     machineState.mayExist = false;
     timings.push(`${share.name} attempt ${attempt} destroy ${String(secondsSince(destroyStart,),)} s`,);
     return {
@@ -375,14 +288,46 @@ async function attemptGuestShare({
      What failed this attempt, in its own words.
      */
     const failureText = String(error,);
-    if (machineState.mayExist) {
-      try {
-        destroy(guestOptions,);
-        timings.push(`${share.name} attempt ${attempt} destroy after failure ok`,);
-      }
-      catch (destroyFailure) {
-        console.error(`zfs add suite: destroying '${share.name}' after a failed attempt also failed: ${String(destroyFailure,)}`,);
-      }
+    /**
+     What destroying this attempt's guest after its failure failed with, or empty text when it was destroyed.
+     */
+    const destroyFailureText = machineState.mayExist
+      ? await destroyAfterFailedAttempt({
+        options,
+        guestOptions,
+        share,
+        timings,
+        standingMachines,
+      },)
+      : '';
+    /**
+     The failure words including a destroy failure when the guest could not be destroyed.
+     */
+    const message = (destroyFailureText === '')
+      ? failureText
+      : `${failureText}; destroying the guest also failed: ${destroyFailureText}`;
+    /**
+     The failure words with every standing machine and its ending command appended.
+     */
+    const failureMessage = failureTextWithStandingMachines({
+      message,
+      machines: standingMachines,
+    },);
+    if (destroyFailureText !== '') {
+      /**
+       The share result for the guest whose destroy left a machine standing.
+       */
+      const failedShare = await failureResultOf({
+        share,
+        namesPromise,
+        guestCount,
+        failureReason: failureMessage,
+        standingMachines,
+      },);
+      return {
+        ...failedShare,
+        timings,
+      };
     }
     /**
      What the shared archive build answered, so an archive failure is not retried as a guest fault.
@@ -396,7 +341,8 @@ async function attemptGuestShare({
         share,
         namesPromise,
         guestCount,
-        failureReason: failureText,
+        failureReason: failureMessage,
+        standingMachines,
       },);
       return {
         ...failedShare,
@@ -411,7 +357,8 @@ async function attemptGuestShare({
         share,
         namesPromise,
         guestCount,
-        failureReason: failureText,
+        failureReason: failureMessage,
+        standingMachines,
       },);
       return {
         ...failedShare,
@@ -427,6 +374,7 @@ async function attemptGuestShare({
       guestCount,
       attempt: attempt + 1,
       timings,
+      standingMachines,
     },);
   }
 }
@@ -468,6 +416,10 @@ export async function runOneGuestShare({
    Timing lines this guest's attempts record.
    */
   const timings: string[] = [];
+  /**
+   Machines this share's failed destroys left standing.
+   */
+  const standingMachines: StandingMachine[] = [];
   return await attemptGuestShare({
     options,
     share,
@@ -476,6 +428,7 @@ export async function runOneGuestShare({
     guestCount,
     attempt: 1,
     timings,
+    standingMachines,
   },);
 }
 

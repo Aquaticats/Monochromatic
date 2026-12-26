@@ -196,6 +196,8 @@ async function writeShareWorld({
 
  @param ending - whether the share ends successfully or fails in prepare
 
+ @param destroyRefusal - what the stand-in's destroy answers instead of removing the machine, or empty text
+
  @returns the share result and the stand-in's calls and remaining machines
 
  @example
@@ -207,10 +209,12 @@ export async function runAOneGuestShareWithStandIn({
   folder,
   name,
   ending,
+  destroyRefusal = '',
 }: {
   readonly folder: string;
   readonly name: string;
   readonly ending: 'ends' | 'prepare-fails';
+  readonly destroyRefusal?: string;
 },): Promise<StandInShareAnswer> {
   /**
    The folder this scenario keeps its stand-in state and logs in.
@@ -292,6 +296,7 @@ export async function runAOneGuestShareWithStandIn({
    */
   const scenarioControls: Readonly<Record<string, string>> = {
     'create-records-machine': 'yes',
+    ...((destroyRefusal === '') ? {} : { 'destroy-refusal': destroyRefusal, }),
   };
   await Promise.all(
     CONTROL_NAMES.map(async function oneControl(controlName: string,): Promise<void> {

@@ -13,8 +13,10 @@ import {
 //region Constants
 
 /**
- The most guest shares one run may rent beside the archive machine and the account guest.
- The owner's bound for a Google run is four guests of eight processors at once.
+ The most guest shares one run may make beside the archive machine and the account guest.
+ The measured add suite takes 648 s over two shares, about 324 s each, so a third share would save about 108 s;
+ guest preparation measured 349 to 512 s per guest in proof-run-6, so a further guest costs more preparation than
+ it saves in tests.
  */
 export const MAX_ADD_SUITE_GUESTS = 2;
 

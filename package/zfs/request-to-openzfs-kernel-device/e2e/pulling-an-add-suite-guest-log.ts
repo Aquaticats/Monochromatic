@@ -27,6 +27,9 @@ import {
   ADD_SUITE_NO_PROGRESS_SECONDS,
   ADD_SUITE_TRANSPORT_LIMIT_MS,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  secondsSince,
+} from './the-add-suite-step-seconds.ts';
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
@@ -37,30 +40,6 @@ import type {
  Milliseconds one guest log pull may take.
  */
 const LOG_PULL_TIMEOUT_MS = 300_000;
-
-/**
- Milliseconds in one second, for timing the guest suite command.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- Tenths in one second, for rounding a step duration to one decimal.
- */
-const TENTHS_PER_SECOND = 10;
-
-/**
-
-/**
- Seconds since a start, rounded to one decimal for the timing log.
-
- @param startedAt - milliseconds the step started at
-
- @returns seconds with one decimal
- */
-function secondsSince(startedAt: number,): number {
-  return Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,)
-    / TENTHS_PER_SECOND;
-}
 
 /**
  The pulled guest log read after host pull.
