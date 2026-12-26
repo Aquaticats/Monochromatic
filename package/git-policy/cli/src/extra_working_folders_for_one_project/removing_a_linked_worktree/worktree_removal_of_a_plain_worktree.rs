@@ -570,7 +570,7 @@ fn finish_a_plain_registration(
         ));
     }
     if let Err(error) = verify_below(&admin, admin_path.as_path())
-        .and_then(|()| empty_directory_taking_last(&admin, admin_path.as_path(), "gitdir"))
+        .and_then(|()| return empty_directory_taking_last(&admin, admin_path.as_path(), "gitdir"))
     {
         return RemoveOutcome::Incomplete(format!(
             "the registration {} cannot be emptied ({error})",
