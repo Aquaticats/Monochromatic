@@ -776,6 +776,81 @@ no overlap rotation can be signed.
 [flatpak-repositories]: https://docs.flatpak.org/en/latest/repositories.html
 [flatpak-bundles]: https://docs.flatpak.org/en/latest/single-file-bundles.html
 [flatpak-builder-signing]: https://github.com/flatpak/flatpak-docs/blob/5a6b0c1df0921e503b75b2f6e4bdf335404c0989/docs/flatpak-builder.rst#L54-L72
+## What the local Worker trial measures, 2026-12-26T04:20-05:00
+
+**Written by Claude.**
+The script is
+[`publish-and-update-flatpak-repository-trial.sh`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.sh).
+It runs under `systemd-run` with its log on disk on a rented machine,
+against `wrangler dev --local` on port 8787 and a logging proxy on port 8788.
+
+What is measured so far:
+
+- First publication into an empty bucket:
+  42 PUTs,
+  16,378 bytes,
+  3 seconds.
+  The Worker answered 404 for `/music-player.flatpakref` before the first
+  upload and 200 after it.
+- The trial has not yet completed a client install,
+  update,
+  cut upload,
+  retry,
+  wrong key or wrong token.
+  The first run exposed that OSTree delta names contain a raw `+` that the
+  Worker rejected because it did not decode percent-encoded paths;
+  commit `d195cc988d9` decodes the path once before checking it.
+- `//package/config/flatpak-r2-worker` build,
+  unit tests and type lint passed;
+  `//package/config/lfs-r2-worker` build,
+  unit tests,
+  lint and type lint
+  passed;
+  `//package/config/r2-bucket-worker-support` unit tests,
+  lint and type lint
+  passed;
+  `//:check.files` passed;
+  `//package/config/flatpak-r2-worker:lint` and
+  `//package/monorepo-task/core-exec:lint`,
+  `lint.types` and the selected
+  release-step tests failed in that run and were not diagnosed before the
+  wall clock ended.
+
+### The moment when a new summary signature meets the old summary index
+
+Flatpak 1.14.6,
+`common/flatpak-dir.c`:
+`flatpak_dir_remote_fetch_summary_index` fetches `summary.idx` at line 12331,
+computes its SHA-256,
+requests `summaries/<digest>.idx.sig` and falls back to `summary.idx.sig` at
+lines 12359 to 12367,
+and calls `remote_verify_signature` at lines 12379 to 12382.
+`remote_verify_signature` calls `ostree_repo_gpg_verify_data` at
+`common/flatpak-dir.c:12225` and
+`ostree_gpg_verify_result_require_valid_signature` at line 12231.
+On a mismatch the signature result has no valid signature;
+OSTree 2024.5 `src/libostree/ostree-gpg-verify-result.c:719` to `773`
+sets `OSTREE_GPG_ERROR_INVALID_SIGNATURE` and returns false.
+Flatpak returns false from `flatpak_dir_remote_fetch_summary_index`
+without retrying;
+`common/flatpak-dir.c:12689` to `12709` propagates the error as a hard
+failure unless the caller asked for an optional state,
+where it records `summary_fetch_error` and continues with no summary.
+The previous cached summary on disk is not replaced because caching happens
+only after verification at lines 12392 to 12396.
+No old summary is used as a fallback in the hard-error path;
+the error text is the signature description from
+`ostree-gpg-verify-result.c`.
+The cheapest avoidance is to keep the upload order that puts every new
+content-addressed object and the new summary files before `repo/summary.idx`,
+and to keep the old hashed `summaries/<old-digest>.idx.sig` in the bucket
+(no pruning),
+so a client still reading the old index finds its matching old
+signature first.
+The legacy `summary.idx.sig` window exists for a client whose hashed-signature
+lookup returns 404;
+its duration in the trial was not yet measured because the trial did not complete.
+
 [flatpak-import-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-import-bundle.xml
 [flatpak-update-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-update-repo.xml
 [flatpak-remote-modify]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-remote-modify.xml
