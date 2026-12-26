@@ -138,6 +138,19 @@ pub fn descriptor_is_file_with(
     if held != Some(inode) {
         return Ok(false);
     }
+    // What: whether the descriptor was opened with write access, from the last octal digit of its record's `flags:` line.
+    // Why:  whoever makes a lock has it open for writing and a judge opens it read-only, so a descriptor without write
+    //  access is no holder. A record without a readable `flags:` line is no evidence of use either, so it keeps nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!descriptorIsOpenForWriting(text)) return false;
+    // ```
+    if !crate::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
+        text.as_str(),
+    ) {
+        return Ok(false);
+    }
     let file: crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile =
         match opened(process, fd) {
             Ok(found) => found,
