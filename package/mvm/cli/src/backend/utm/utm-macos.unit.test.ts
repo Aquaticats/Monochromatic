@@ -398,7 +398,7 @@ await describe({
       },
     },),
     it({
-      name: 'refuses a macOS screenshot and --network none, naming what the framework and helper offer',
+      name: 'does not take a picture of a macOS machine, naming what the framework offers',
       fn: async () => {
         const world = await makeWorld();
         await withWorld(world, async () => {
@@ -420,6 +420,15 @@ await describe({
           expect(String(shot,),).toContain('does not take a picture of macOS machine',);
           expect(String(shot,),).toContain('VZVirtualMachineView',);
           expect(await pathStands(out,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses --network none on a macOS machine, naming the virtio socket and its guest requirement',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
           let net: unknown;
           try {
             await utmBackend.create({
@@ -438,7 +447,6 @@ await describe({
           expect(String(net,),).toContain('VZVirtioSocketDevice',);
           expect(String(net,),).toContain('VZVirtualMachineConfiguration',);
           expect(String(net,),).toContain('no machine was made',);
-          await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);
         },);
       },
     },),

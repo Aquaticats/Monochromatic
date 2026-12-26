@@ -1301,7 +1301,7 @@ await describe({
       },
     },),
     it({
-      name: 'refuses a screenshot of a Linux machine and --network none on it, naming the sources',
+      name: 'refuses a screenshot of a Linux machine, naming the sources',
       fn: async () => {
         const world = await makeWorld();
         await withWorld(world, async () => {
@@ -1333,6 +1333,15 @@ await describe({
           expect(String(shot,),).toContain('does not take a picture of Linux machine',);
           expect(String(shot,),).toContain('Display array is empty',);
           expect(String(shot,),).toContain('utmctl has no screenshot subcommand',);
+          expect(await pathStands(out,),).toBe(false,);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses --network none on a Linux machine, naming what utmctl answered',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
           let net: unknown;
           try {
             await utmBackend.create({

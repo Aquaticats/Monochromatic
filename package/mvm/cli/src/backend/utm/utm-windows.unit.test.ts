@@ -619,47 +619,81 @@ await describe({
       },
     },),
     it({
-      name: 'saves a Windows machine screen as PNG and refuses a black frame, a QEMU refusal and a machine without a monitor socket',
+      name: 'saves a Windows machine screen as PNG',
       fn: async () => {
         const world = await makeWorld();
         await withWorld(world, async () => {
           await createMachine({ name: 'win-shot', world, },);
-          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
-          const folder = notes[0]?.folder ?? '';
           const out = join(world.state, 'win-shot.png',);
           expect(await utmScreenshot({ file: out, name: 'win-shot', },),).toBe(out,);
           const bytes = await readFile(out,);
           expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+          await utmBackend.destroy({ by: 'name', word: 'win-shot', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses an all-black Windows screen without writing a file',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-black', world, },);
           await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'black', },),);
-          const refused = join(world.state, 'refused.png',);
+          const refused = join(world.state, 'black.png',);
           let black: unknown;
           try {
-            await utmScreenshot({ file: refused, name: 'win-shot', },);
+            await utmScreenshot({ file: refused, name: 'win-black', },);
           }
           catch (error: unknown) {
             black = error;
           }
           expect(String(black,),).toContain('all black',);
           expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-black', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a Windows screen where QEMU has no display output yet',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-inactive', world, },);
           await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'inactive', },),);
+          const refused = join(world.state, 'inactive.png',);
           let inactive: unknown;
           try {
-            await utmScreenshot({ file: refused, name: 'win-shot', },);
+            await utmScreenshot({ file: refused, name: 'win-inactive', },);
           }
           catch (error: unknown) {
             inactive = error;
           }
           expect(String(inactive,),).toContain('no display output yet',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-inactive', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a Windows screen when the attempt folder holds no monitor socket',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-nosock', world, },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
           await rm(join(folder, 'monitor.sock',), { force: true, },);
+          const refused = join(world.state, 'nosock.png',);
           let noSocket: unknown;
           try {
-            await utmScreenshot({ file: refused, name: 'win-shot', },);
+            await utmScreenshot({ file: refused, name: 'win-nosock', },);
           }
           catch (error: unknown) {
             noSocket = error;
           }
           expect(String(noSocket,),).toContain('holds no QEMU monitor socket',);
-          await utmBackend.destroy({ by: 'name', word: 'win-shot', },);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-nosock', },);
         },);
       },
     },),
