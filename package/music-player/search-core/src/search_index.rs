@@ -344,7 +344,7 @@ impl SearchIndex {
     /// `first_characters` lists each first character that has a bucket,
     /// with the bucket's size.
     /// Why:
-    /// the warm-up pass starts with the largest buckets.
+    /// the tests compare every single-character answer the index can give.
     pub(crate) fn first_characters(&self) -> FirstCharacters<'_> {
         return FirstCharacters {
             buckets: self.by_first.iter(),

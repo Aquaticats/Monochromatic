@@ -95,9 +95,9 @@ checks and measurements live in the round's report.
   Each position receives the same key as `folder_rail::collation_key` gives Search.
   A character encodes one byte of the key,
   so Kotlin can compare the keys as strings.
-  Warm-up is not exported yet:
+  Warm-up is not exported:
   each parts snapshot holds its one-character answers,
-  but that surface exports no warm-up call.
+  and no warm-up call exists.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:

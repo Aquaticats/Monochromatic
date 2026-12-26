@@ -26,7 +26,7 @@
 
 /// Imports the map type of the cached answers.
 use std::collections::HashMap;
-/// Imports the shared ownership and lock types that share the cache between searches and the warm-up thread.
+/// Imports the shared ownership and lock types that share the cache between searches.
 use std::sync::{
     Arc,
     Mutex,
@@ -82,7 +82,7 @@ pub(crate) struct TopEntry {
 ///  The cache of single-character answers,
 /// shared by threads.
 /// Why:
-///       The query worker and the warm-up pass both read and store entries;
+///       Queries read and store entries from any thread;
 /// the lock guards only the map,
 /// never a ranking.
 #[derive(Debug, Default)]
@@ -155,19 +155,6 @@ impl TopCache {
                 + 2 * std::mem::size_of::<usize>();
         }
         return total;
-    }
-
-    /// What:
-    /// `covered` is the number of tracks the entry of `character` covers,
-    /// or `None` without an entry.
-    /// Why:
-    /// the warm-up pass refreshes entries that fall behind.
-    pub(crate) fn covered(
-        &self,
-        character: char,
-    ) -> Option<usize> {
-        let entry = self.get(character)?;
-        return Some(entry.through);
     }
 }
 
@@ -262,23 +249,6 @@ pub(crate) fn first_member_from(
 }
 
 /// What:
-/// `by_bucket_size_then_character` orders `(character, bucket size)` pairs with the largest bucket first,
-/// and the smaller character first among equal sizes.
-/// Why:
-/// the warm-up serves the characters that most queries start with first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const byBucketSizeThenCharacter = (left: [string, number], right: [string, number]): number => right[1] - left[1] || compare(left[0], right[0]);
-/// ```
-fn by_bucket_size_then_character(
-    left: &(char, usize),
-    right: &(char, usize),
-) -> std::cmp::Ordering {
-    return right.1.cmp(&left.1).then(left.0.cmp(&right.0));
-}
-
-/// What:
 ///      `pub(crate) fn single_character_tracks(index: &SearchIndex, character: char) -> (Vec<Ranked>, usize)`.
 ///  The best tracks for a query that is one character,
 /// with the number of matching tracks.
@@ -336,31 +306,4 @@ pub(crate) fn single_character_tracks(
         }),
     );
     return (best, matched);
-}
-
-/// What:
-///      `pub fn warm_characters(index: &SearchIndex) -> Vec<char>`.
-///  The first characters whose cached answer is missing or behind the library,
-/// largest bucket first.
-/// Why:
-///       A background pass refreshes them one at a time,
-/// so the first keystroke of a common letter is a cache read.
-#[must_use]
-pub fn warm_characters(index: &SearchIndex) -> Vec<char> {
-    let mut behind: Vec<(char, usize)> = Vec::new();
-    for (character, bucket_len) in index.first_characters() {
-        let covered_enough: bool = match index.top().covered(character) {
-            Some(through) => through >= index.track_count(),
-            None => false,
-        };
-        if bucket_len > 0 && !covered_enough {
-            behind.push((character, bucket_len));
-        }
-    }
-    behind.sort_by(by_bucket_size_then_character);
-    let mut characters: Vec<char> = Vec::with_capacity(behind.len());
-    for (character, _bucket_len) in behind {
-        characters.push(character);
-    }
-    return characters;
 }
