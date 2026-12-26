@@ -74,6 +74,7 @@ export type DetachedAttemptAnswer = {
   readonly exitStatus: number;
   readonly endedBySignal: boolean;
   readonly stderr: string;
+  readonly unfinished: string;
 };
 
 /**
@@ -106,6 +107,8 @@ function chunkText(chunk: unknown,): string {
  @param stdout - the attempt's standard output stream
 
  @param onRecord - receives each framed record, awaited before the next line is read
+
+ @returns the unfinished final line, when the answer did not end with a newline
  */
 async function readFramedRecords({
   onRecord,
@@ -113,7 +116,7 @@ async function readFramedRecords({
 }: {
   readonly onRecord: (record: DetachedRecord,) => Promise<void>;
   readonly stdout: NodeJS.ReadableStream;
-},): Promise<void> {
+},): Promise<string> {
   /**
    The unfinished last line carried between chunks.
    */
@@ -156,6 +159,7 @@ async function readFramedRecords({
     }
   }
   // A line a dropped connection cut in half is discarded; its bytes are read again from the committed offset.
+  return reading.pending;
 }
 
 /**
@@ -270,7 +274,7 @@ export async function runDetachedAttempt({
   /**
    The child's close arguments beside both streams read to their ends.
    */
-  const [closed,] = await Promise.all([
+  const [closed, unfinished,] = await Promise.all([
     once(
       child,
       'close',
@@ -306,6 +310,7 @@ export async function runDetachedAttempt({
     exitStatus: ((typeof code) === 'number') ? code : UNKNOWN_EXIT_STATUS,
     endedBySignal: (typeof code) !== 'number',
     stderr: seen.stderr,
+    unfinished,
   };
 }
 

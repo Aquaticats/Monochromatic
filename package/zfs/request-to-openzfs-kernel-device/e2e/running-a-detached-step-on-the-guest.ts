@@ -18,7 +18,10 @@ import {
   machineGoneWordsOf,
   namesNoMissingMachine,
 } from './reading-a-gone-machine-from-an-mvm-answer.ts';
-import { runDetachedAttempt, } from './sending-a-detached-step-through-the-guest.ts';
+import {
+  runDetachedAttempt,
+  type DetachedAttemptAnswer,
+} from './sending-a-detached-step-through-the-guest.ts';
 import { cancelGuestStep, } from './stopping-a-guest-step-this-run-started.ts';
 import {
   guestCommandOf,
@@ -42,7 +45,38 @@ const RECONNECT_DELAY_MS = 250;
  */
 const RECONNECT_MAX_DELAY_MS = 5_000;
 
+/**
+ Answers in a row that ended without an end record and brought no new byte before the step fails.
+ */
+const NO_PROGRESS_ATTEMPT_LIMIT = 3;
+
 //endregion Bounds
+
+//region Answers
+
+/**
+ The text one answer left, for a failure that names what mvm said.
+
+ @param attempt - what one connection attempt answered
+
+ @returns the last answer text, or a note that it wrote none
+ */
+function lastAnswerTextOf(attempt: DetachedAttemptAnswer,): string {
+  /**
+   Standard error and the unfinished last standard-output line that carried text.
+   */
+  const parts = [
+    attempt.stderr
+      .trim(),
+    attempt.unfinished
+      .trim(),
+  ].filter(function hasText(text,) { return text !== ''; },);
+  if (parts.length === 0)
+    return '(no text)';
+  return parts.join('\n',);
+}
+
+//endregion Answers
 
 //region Running one detached step
 
@@ -116,11 +150,13 @@ export async function detachedGuest({
     readonly active: Set<ChildProcess>;
     readonly stopped: { signal?: NodeJS.Signals; };
     readonly cleaning: { task?: Promise<void>; };
+    noProgressAttempts: number;
     reconnectDelayMs: number;
   } = {
     active: new Set(),
     stopped: {},
     cleaning: {},
+    noProgressAttempts: 0,
     reconnectDelayMs: RECONNECT_DELAY_MS,
   };
   /**
@@ -210,6 +246,10 @@ export async function detachedGuest({
       throw new Error(`the detached step did not finish within ${String(timeout,)} ms; see ${log}`,);
     }
     /**
+     Output bytes already committed before this attempt, to tell an answer that brought progress.
+     */
+    const committedBefore = offsets.output + offsets.error;
+    /**
      What one connection attempt answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one connection attempt at a time, from the last committed offsets
@@ -244,6 +284,20 @@ export async function detachedGuest({
         mvmWords: goneWords,
         options,
       },);
+    if ((offsets.output + offsets.error) > committedBefore)
+      state.noProgressAttempts = 0;
+    else {
+      state.noProgressAttempts += 1;
+      if (state.noProgressAttempts >= NO_PROGRESS_ATTEMPT_LIMIT) {
+        /**
+         How mvm exec ended, in words for the failure.
+         */
+        const ending = attempt.endedBySignal ? 'ended by signal' : `exit ${String(attempt.exitStatus,)}`;
+        throw new Error(
+          `mvm exec ended ${String(state.noProgressAttempts,)} times in a row without an end record and brought no new byte (${ending}); last answer: ${lastAnswerTextOf(attempt,)}`,
+        );
+      }
+    }
     // A connection that dropped, a silent attempt the deadline ended or a guest that answered late is asked again
     // from the bytes already committed.
     process.stderr

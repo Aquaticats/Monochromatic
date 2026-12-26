@@ -58,6 +58,26 @@ const PROCESS_GONE_LOOKS = 40;
 const PROCESS_GONE_PAUSE_MS = 50;
 
 /**
+ How long a step whose answers keep ending without an end record and new bytes may take to fail.
+ */
+const NO_PROGRESS_WAIT_BOUND_MS = 10_000;
+
+/**
+ Seconds a quiet step stays silent while the guest still runs it.
+ */
+const QUIET_STEP_SECONDS = 1.2;
+
+/**
+ Milliseconds in one second, for the quiet wait bound.
+ */
+const MILLISECONDS_IN_A_SECOND = 1_000;
+
+/**
+ Milliseconds a quiet step stays silent while the guest still runs it.
+ */
+const QUIET_STEP_MS = QUIET_STEP_SECONDS * MILLISECONDS_IN_A_SECOND;
+
+/**
  Whether one case's child ended with the named status.
 
  @param code - expected exit status
@@ -288,6 +308,76 @@ hold({
 hold({
   claim: 'the guest step stopped and nothing of it goes on in the guest',
   holds: (ended.guestPid > 0) && await waitForProcessGone(ended.guestPid,),
+  subject: 'the detached step',
+},);
+
+/**
+ What the case whose answers kept ending without an end record and new bytes said and logged.
+ */
+const noProgress = await runCase({
+  controls: {
+    'strip-last-newline': 'yes',
+  },
+  folder: folders.folder,
+  script: String.raw`printf 'one\n'`,
+},);
+hold({
+  claim: `an answer without an end record and new bytes failed after a few (said: ${noProgress.failed})`,
+  holds: exitedWith({
+    code: 1,
+    run: noProgress,
+  },)
+    && noProgress.failed
+      .includes('without an end record',)
+    && noProgress.failed
+      .includes('brought no new byte',)
+    && noProgress.failed
+      .includes('last answer:',)
+    && noProgress.failed
+      .includes('MVM1 END 0',),
+  subject: 'the detached step',
+},);
+hold({
+  claim: `the no-progress failure came soon (${String(noProgress.elapsedMs,)} ms)`,
+  holds: noProgress.elapsedMs < NO_PROGRESS_WAIT_BOUND_MS,
+  subject: 'the detached step',
+},);
+hold({
+  claim: `the host log held the step output once (log was ${JSON.stringify(noProgress.log,)})`,
+  holds: noProgress.log === 'one\n',
+  subject: 'the detached step',
+},);
+
+/**
+ What the quiet step that stayed silent while the guest ran said and logged.
+ */
+const quiet = await runCase({
+  controls: {},
+  folder: folders.folder,
+  script: `printf 'quiet-begins\\n'; sleep ${String(QUIET_STEP_SECONDS,)}; printf 'quiet-ends\\n'`,
+},);
+hold({
+  claim: `a quiet step finished with status 0 (said: ${quiet.failed})`,
+  holds: exitedWith({
+    code: 0,
+    run: quiet,
+  }),
+  subject: 'the detached step',
+},);
+hold({
+  claim: `a quiet step kept both its lines once (log was ${JSON.stringify(quiet.log,)})`,
+  holds: quiet.log === 'quiet-begins\nquiet-ends\n',
+  subject: 'the detached step',
+},);
+hold({
+  claim: `a quiet step was waited for (${String(quiet.elapsedMs,)} ms)`,
+  holds: quiet.elapsedMs >= QUIET_STEP_MS,
+  subject: 'the detached step',
+},);
+hold({
+  claim: 'a quiet step was not reported as a broken connection',
+  holds: !quiet.failed
+    .includes('broke off',),
   subject: 'the detached step',
 },);
 

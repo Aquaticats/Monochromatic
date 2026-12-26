@@ -35,6 +35,11 @@ const USAGE_REFUSAL_STATUS = 64;
 const DEFAULT_DROP_AFTER_MS = 250;
 
 /**
+ Byte value of a carriage return, as a stream carries it.
+ */
+const CARRIAGE_RETURN_BYTE = 13;
+
+/**
  The folder every control and call log of this run lives in.
  */
 const root = process.env
@@ -263,6 +268,50 @@ if (callNumber <= dropFirstCalls) {
 }
 
 /**
+ Whether this answer strips one trailing newline from both streams, as real `mvm exec` did through nano-spawn.
+ */
+const stripLastNewline = (await control('strip-last-newline',)) === 'yes';
+/**
+ Reads one stream to its end as bytes.
+
+ @param stream - stream to read
+
+ @returns every byte it wrote
+ */
+async function readBytes(stream: NodeJS.ReadableStream,): Promise<Buffer> {
+  /**
+   Bytes read so far, in order.
+   */
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    if (Buffer.isBuffer(chunk,))
+      chunks.push(chunk,);
+    else if ((typeof chunk) === 'string')
+      chunks.push(Buffer.from(
+        chunk,
+        'utf8',
+      ),);
+    else
+      throw new Error('stand-in mvm: a stream gave a chunk that is neither text nor bytes',);
+  }
+  return Buffer.concat(chunks,);
+}
+/**
+ Drops one final newline from a stream answer, as nano-spawn's getOutput does.
+
+ @param bytes - bytes the command wrote
+
+ @returns the bytes without one trailing newline
+ */
+function withoutLastNewline(bytes: Buffer,): Buffer {
+  if (bytes.at(-1,) !== 10)
+    return bytes;
+  return bytes.subarray(
+    0,
+    bytes.at(-2,) === CARRIAGE_RETURN_BYTE ? -2 : -1,
+  );
+}
+/**
  The local shell that runs the guest command line.
  */
 const ran = spawn(
@@ -274,18 +323,37 @@ const ran = spawn(
   {
     stdio: [
       'ignore',
-      'inherit',
-      'inherit',
+      stripLastNewline ? 'pipe' : 'inherit',
+      stripLastNewline ? 'pipe' : 'inherit',
     ],
   },
 );
 /**
  What its close event carried: status first, nothing when a signal ended it.
  */
-const [code,] = await once(
+const closed = once(
   ran,
   'close',
-) as readonly unknown[];
+);
+if (stripLastNewline) {
+  if ((ran.stdout === null) || (ran.stderr === null))
+    throw new Error('stand-in mvm: the stripped call has no output streams',);
+  /**
+   Both streams read before the answer strips its last newline.
+   */
+  const [stdout, stderr] = await Promise.all([
+    readBytes(ran.stdout,),
+    readBytes(ran.stderr,),
+  ],);
+  process.stdout
+    .write(withoutLastNewline(stdout,),);
+  process.stderr
+    .write(withoutLastNewline(stderr,),);
+}
+/**
+ Exit status first, nothing when a signal ended it.
+ */
+const [code,] = await closed as readonly unknown[];
 process.exit(((typeof code) === 'number') ? code : 1,);
 
 //endregion Answering as the configured transport
