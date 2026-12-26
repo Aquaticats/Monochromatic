@@ -1691,8 +1691,20 @@ impl Fixture {
             let _unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
                 .expect("the cleanup unmount runs and answers within the arm's ceiling");
         }
-        // A clone the control killed may carry a temporary `cli-git-changed` snapshot of its proof.
-        let _destroyed: Output = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+        // A clone the control killed may be in a service try's proof: ask the try to give way and
+        // retry its destroy while the try lets the temporary snapshot go.
+        let give_way: PathBuf = self.home().join(format!("{name}.give-way"));
+        std::fs::write(give_way.as_path(), format!("pid={}\n", std::process::id()))
+            .expect("the give-way word is written");
+        let mut destroyed: Output = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+        for _try_number in 0..200 {
+            if destroyed.status.success() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            destroyed = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+        }
+        let _gone: std::io::Result<()> = std::fs::remove_file(give_way.as_path());
         let snapshots: Output = self.zfs(&[
             "list",
             "-H",
