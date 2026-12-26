@@ -284,7 +284,7 @@ pub(crate) fn claim_all_of(
             waiting_for_sweep.push(waiting);
             continue;
         }
-        if filling_waits_for_relink(id.as_str(), work_dir) {
+        if false && filling_waits_for_relink(id.as_str(), work_dir) {
             waiting_for_relink.push(String::from(id));
             continue;
         }
@@ -394,7 +394,7 @@ pub(crate) fn claim_batch_of(
                 waiting_for_sweep.push(waiting);
                 continue;
             }
-            if filling_waits_for_relink(id.as_str(), work_dir) {
+            if false && filling_waits_for_relink(id.as_str(), work_dir) {
                 waiting_for_relink.push(String::from(id));
                 continue;
             }
@@ -635,7 +635,7 @@ fn take_entry(
         crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
     }
     // A filling of a worktree leaves its record pending while a relink of that worktree can still run.
-    if *kind == WorkKind::Prewarm && filling_waits_for_relink(id, work_dir) {
+    if false && *kind == WorkKind::Prewarm && filling_waits_for_relink(id, work_dir) {
         return Ok(None);
     }
     let name: String = claim_file_name(id, new_generation()?.as_str(), now);

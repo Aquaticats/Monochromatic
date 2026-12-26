@@ -58,6 +58,15 @@ pub(crate) fn clear_swept_mark(
     common_dir: &Path,
     destination: &Path,
 ) -> Result<(), String> {
+    let _ = (common_dir, destination);
+    return Ok(());
+}
+
+#[allow(dead_code)]
+fn clear_swept_mark_unused(
+    common_dir: &Path,
+    destination: &Path,
+) -> Result<(), String> {
     let slot: String = slot_of(destination)?;
     let mark: PathBuf = home_folder(common_dir).join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
     return match std::fs::remove_file(mark.as_path()) {

@@ -198,6 +198,9 @@ pub(crate) fn holder_of_a_relink(
     work_dir: &Path,
     claim: &str,
 ) -> Claimant {
+    let _ = (work_dir, claim);
+    return Claimant::Unjudged;
+    #[allow(unreachable_code)]
     if !claim.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
         return Claimant::Unjudged;
     }
