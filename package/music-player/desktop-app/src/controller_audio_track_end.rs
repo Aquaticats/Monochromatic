@@ -18,11 +18,8 @@
 //! class Controller { onTrackEnd() {} stageNextTrack() {} crossTrackBoundary() {} tickPlayback() {} }
 //! ```
 
-/// Imports the duration and instant types that time the drain hold and the idle park.
-use std::time::{
-    Duration,
-    Instant,
-};
+/// Imports the instant type that times the drain hold.
+use std::time::Instant;
 
 /// Imports the update that the controller sends to the window.
 use crate::command::Update;
@@ -34,9 +31,11 @@ use crate::controller::Controller;
 use crate::decode::AudioSpec;
 /// Imports the decoder trait so the staged return can hand a reopened source back to the controller.
 use crate::decode::Source;
-
-/// Imports the conversion from frames to seconds from the sound engine crate (`package/sound-engine/core-rust`).
-use monochromatic_sound_engine::frames_to_secs;
+/// Import the readiness of a held file and the size of one piece.
+use monochromatic_file_read_ahead::{
+    PIECE_BYTES,
+    Readiness,
+};
 
 /// What:
 ///      `impl Controller { ... }`.
@@ -91,7 +90,7 @@ impl Controller {
         if moved.is_some() && next_is_away {
             self.select_again(before);
             self.set_playing(false);
-            if !self.load_current() {
+            if !self.load_current() && !self.open_given_up {
                 self.emit_no_track();
             }
             return;
@@ -244,6 +243,14 @@ impl Controller {
         if self.stage_next_track() {
             return;
         }
+        if self.open_given_up {
+            self.waiting_for_next = false;
+            return;
+        }
+        if self.waiting_for_next && self.ring_queued_frames() > 0 {
+            return;
+        }
+        self.waiting_for_next = false;
         if self.clock.begin_drain() {
             if let Some(output) = self.keeper.output() {
                 output.set_draining(true);
@@ -272,6 +279,8 @@ impl Controller {
     /// stageNextTrack(): boolean { ... }
     /// ```
     pub(crate) fn stage_next_track(&mut self) -> bool {
+        self.open_given_up = false;
+        self.waiting_for_next = false;
         // The one file that stands in for a list still being made has no next.
         if self.clock.has_boundary()
             || !self.audio.has_producer()
@@ -292,9 +301,44 @@ impl Controller {
             return false;
         }
         // The next track is read into the room the playing one leaves; usually it is there already.
-        let held = self.read_ahead.keep_next(&path);
+        let ticket = self.drive_wait.begin_opening(&path);
+        let Some(held) = self
+            .read_ahead
+            .keep_next_checked(&path, Some((&self.drive_wait, ticket)))
+        else {
+            let _ = self.drive_wait.finish(ticket);
+            self.open_given_up = true;
+            return false;
+        };
         held.wake_on_news(std::thread::current());
-        let source = match crate::decode::open_heard(&path, held) {
+        // A next track whose start has not arrived must not hold this thread while the playing one is heard.
+        match held.readiness(2 * PIECE_BYTES) {
+            Readiness::Ready => {}
+            Readiness::Waiting => {
+                let _ = self.drive_wait.finish(ticket);
+                self.waiting_for_next = true;
+                tracing::info!(path = %path.display(), "the next track is not ready yet; the ring plays on");
+                return false;
+            }
+            Readiness::Failing => {
+                let _ = self.drive_wait.finish(ticket);
+                return false;
+            }
+        }
+        if !self.drive_wait.attach_opening(ticket, &held) {
+            let _ = self.drive_wait.finish(ticket);
+            self.read_ahead.forget_if_spent(&path);
+            self.open_given_up = true;
+            return false;
+        }
+        let opened = crate::decode::open_heard_interruptible(&path, held);
+        let cancelled: bool = self.drive_wait.finish(ticket);
+        if cancelled {
+            self.read_ahead.forget_if_spent(&path);
+            self.open_given_up = true;
+            return false;
+        }
+        let source = match opened {
             Ok(source) => source,
             Err(e) => {
                 tracing::warn!(path = %path.display(), error = %e, "cannot open the next track early; playing out the ring");
@@ -493,13 +537,15 @@ impl Controller {
                 }
             }
             None => {
-                self.pending_peak = Some(crate::peak_swap::prepare_track_gain(
+                let fingerprint = self.fingerprint_of_held_or_file(&path);
+                self.pending_peak = Some(crate::peak_swap::prepare_track_gain_from(
                     &path,
                     &self.peaks,
                     self.peak_generation,
                     std::thread::current(),
                     std::sync::Arc::clone(&self.music_folder_start.private_levels),
                     self.music_folder_start.measure_notify.clone(),
+                    fingerprint,
                 ));
             }
         }
@@ -527,52 +573,6 @@ impl Controller {
     ///  the time the output needs to play the audio it already took from the ring
     ///  (`FILL_FRAMES_FLOOR` frames at the track's rate),
     /// or zero without an output.
-    /// Why:
-    ///       Rebuilding the stream drops what it still holds;
-    ///  waiting this long keeps the last milliseconds of the track audible.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// drainHold(): number { return this.keeper.output() ? framesToSecs(FILL_FRAMES_FLOOR, rate) : 0; }
-    /// ```
-    pub(crate) fn drain_hold(&self) -> Duration {
-        if self.keeper.output().is_none() {
-            return Duration::ZERO;
-        }
-        let rate = match self.audible_spec() {
-            Some(spec) => spec.rate,
-            None => 0,
-        };
-        return Duration::from_secs_f64(frames_to_secs(
-            crate::output::FILL_FRAMES_FLOOR as u64,
-            rate,
-        ));
-    }
-
-    /// What:
-    ///      `pub(crate) fn idle_park_timeout(&self, fallback: Duration) -> Duration`.
-    ///  How long the engine thread may sleep:
-    /// `fallback`,
-    /// or less while an end-of-track hold is running.
-    ///  `pub(crate)` so `engine::run` can call it before parking.
-    /// Why:
-    ///       The output does not wake the engine once the ring is empty,
-    ///  so without this the hold would stretch to the idle timeout.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// idleParkTimeout(fallback: number): number { ... }
-    /// ```
-    pub(crate) fn idle_park_timeout(
-        &self,
-        fallback: Duration,
-    ) -> Duration {
-        return match self.clock.drain_wait(Instant::now(), self.drain_hold()) {
-            Some(left) => left.max(Duration::from_millis(1)).min(fallback),
-            None => fallback,
-        };
-    }
-
     /// What:
     ///      `pub(crate) fn tick_playback(&mut self) -> bool`.
     ///  Emit the audible position when due,

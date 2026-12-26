@@ -168,7 +168,7 @@ use crate::peak_swap::{
     PendingPeakMeasurement,
     PendingPeakStatus,
     fallback_track_gain,
-    prepare_track_gain,
+    prepare_track_gain_from,
 };
 /// What:
 ///      `use monochromatic_sound_engine::PlaybackClock;`.
@@ -480,6 +480,17 @@ pub(crate) struct Controller {
     /// The files held in memory:
     /// the one that is heard and the one that can come next.
     pub(crate) read_ahead: crate::read_ahead::ReadAhead,
+    /// The one wait for a drive on this thread,
+    /// ended by a newer command.
+    pub(crate) drive_wait: Arc<crate::drive_wait::DriveWait>,
+    /// Set once the decoder reached the end while the next track's start was not ready.
+    pub(crate) waiting_for_next: bool,
+    /// Set when the last open or move was ended by a newer command,
+    /// so its caller changes nothing more.
+    pub(crate) open_given_up: bool,
+    /// The song and the place in it that was asked for and is not reached yet,
+    /// because its drive has not answered.
+    pub(crate) place_to_reach: Option<(PathBuf, f64)>,
     /// At most one refresh sweep runs;
     /// requests that arrive meanwhile become one follow-up (D113).
     pub(crate) refresh: crate::refresh_coalescer::RefreshCoalescer,
@@ -604,6 +615,8 @@ impl Controller {
         output: Option<Box<dyn SoundOutput>>,
         peaks: CacheHandle,
     ) -> Controller {
+        let (delivery, callback) = crate::drive_wait::callback_and_delivery(on_update);
+        let drive_wait = Arc::new(crate::drive_wait::DriveWait::new(Some(delivery)));
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
         //           gain starts at 1.0; `peaks` is the injected cache handle (field
         //           shorthand). Tail -> return.
@@ -616,7 +629,7 @@ impl Controller {
         //          clock: new PlaybackClock(), staged: null, pending: [], pendingPos: 0 };
         // ```
         return Controller {
-            on_update,
+            on_update: callback,
             keeper: monochromatic_sound_engine::OutputKeeper::new(output),
             queue: Queue::new(),
             source_root: None,
@@ -652,6 +665,10 @@ impl Controller {
             loaded_file: None,
             // `default()` is the empty value: nothing held.
             read_ahead: crate::read_ahead::ReadAhead::default(),
+            drive_wait,
+            waiting_for_next: false,
+            open_given_up: false,
+            place_to_reach: None,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             restore_run: None,
             restore_notice_wait: None,
@@ -693,6 +710,15 @@ impl Controller {
     /// ```ts
     /// emit(update) { this.onUpdate(update); }
     /// ```
+    /// Share the engine's drive wait so a command sender can end its wait.
+    pub(crate) fn attach_drive_wait(
+        &mut self,
+        drive_wait: Arc<crate::drive_wait::DriveWait>,
+    ) {
+        self.drive_wait = drive_wait;
+    }
+
+    /// Emit one update.
     pub(crate) fn emit(
         &self,
         update: Update,
@@ -787,13 +813,15 @@ impl Controller {
                     self.tell_startable_tracks();
                     return;
                 }
-                let pending = prepare_track_gain(
+                let fingerprint = self.fingerprint_of_held_or_file(path);
+                let pending = prepare_track_gain_from(
                     path,
                     &self.peaks,
                     generation,
                     thread::current(),
                     Arc::clone(&self.music_folder_start.private_levels),
                     self.music_folder_start.measure_notify.clone(),
+                    fingerprint,
                 );
                 self.pending_peak = Some(pending);
             }
@@ -999,3 +1027,8 @@ mod restore_tests;
 #[cfg(test)]
 #[path = "controller_gain_tests.rs"]
 mod gain_tests;
+
+/// Tests that a song whose drive never answers does not hold the player.
+#[cfg(test)]
+#[path = "controller_a_song_that_never_answers_tests.rs"]
+mod song_never_answers_tests;

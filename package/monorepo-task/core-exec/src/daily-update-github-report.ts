@@ -16,7 +16,6 @@ import type {
 } from './daily-update-check-state.ts';
 import {
   GITHUB_CHECK_IDS,
-  listPushRuns,
   type PushCheckRun,
   PUSH_CHECKS_WORKFLOW,
   readRunRecords,
@@ -26,9 +25,19 @@ import {
   type Broken,
   judgeWaiting,
   type Judged,
-  type RecordsOfRun,
 } from './daily-update-github-judgment.ts';
-import { publishIssues, } from './daily-update-issue-publish.ts';
+import type { RecordsOfRun, } from './daily-update-github-newest-record.ts';
+import {
+  closePassingReports,
+  openAfterClosing,
+} from './daily-update-github-open-reports.ts';
+import {
+  listOpenReports,
+  type OpenReportsRead,
+  publishIssues,
+} from './daily-update-issue-publish.ts';
+import { pushRunsForNight, } from './daily-update-github-night-runs.ts';
+import { reportMarkerOf, } from './daily-update-report-marker.ts';
 import type {
   CheckEffects,
   CheckReport,
@@ -118,42 +127,38 @@ function recordsReaderOf({
 async function judgeAll({
   checkEffects,
   waiting,
+  runs,
+  recordsOf,
+  listed,
   problems,
 }: {
   readonly checkEffects: CheckEffects;
   readonly waiting: readonly Waiting[];
+  readonly runs: readonly PushCheckRun[];
+  readonly recordsOf: RecordsOfRun;
+  readonly listed: boolean;
   readonly problems: string[];
 },): Promise<readonly Judged[]> {
   if (waiting.length === 0) return [];
-  try {
-    /**
-     The push runs, newest first.
-     */
-    const runs = await listPushRuns({ checkEffects, },);
-    /**
-     Reads one run's records at most once.
-     */
-    const recordsOf = recordsReaderOf({ checkEffects, },);
-    return await Promise.all(waiting.map(async function judge(entry: Waiting,): Promise<Judged> {
-      return await judgeWaiting({
-        checkEffects,
-        waiting: entry,
-        runs,
-        recordsOf,
-        problems,
-      },);
-    },),);
-  }
-  catch (error) {
-    problems.push(`GitHub's push runs could not be listed, so their results are read by the next run: ${String(error,)}`,);
+  if (!listed) {
     return waiting.map(function keep(entry: Waiting,): Judged {
       return {
         waiting: entry,
         broken: [],
+        passedLater: [],
         remaining: entry,
       };
     },);
   }
+  return await Promise.all(waiting.map(async function judge(entry: Waiting,): Promise<Judged> {
+    return await judgeWaiting({
+      checkEffects,
+      waiting: entry,
+      runs,
+      recordsOf,
+      problems,
+    },);
+  },),);
 }
 
 /**
@@ -204,9 +209,11 @@ function noticeLine(judged: Judged,): string {
 async function publishOrKeep({
   checkEffects,
   issues,
+  openReports,
 }: {
   readonly checkEffects: CheckEffects;
   readonly issues: readonly RenderedIssue[];
+  readonly openReports: OpenReportsRead;
 },): Promise<readonly PublishOutcome[]> {
   /**
    What came of publishing them.
@@ -214,6 +221,7 @@ async function publishOrKeep({
   const outcomes = await publishIssues({
     gh: checkEffects.gh,
     issues,
+    openReports,
   },);
   /**
    Issues that could not be published.
@@ -278,13 +286,66 @@ export async function reportGithubChecks({
   if (state.kind === 'unreadable')
     problems.push(`The record of what waits for GitHub could not be read (${state.reason}), so the results of the update's earlier commits are not read.`,);
   /**
+   The open reports as the night found them.
+   */
+  const open = await listOpenReports({ gh: checkEffects.gh, },);
+  /**
+   What waits for GitHub from earlier runs.
+   */
+  const waiting = state.kind === 'present' ? state.waiting : [];
+  /**
+   The open reports as listed.
+   */
+  const listedReports = open.reports;
+  /**
+   Whether an open report names a package and check to close.
+   */
+  const hasReportsToClose = listedReports.some(function isReport(report,) {
+    /**
+     The marker the report body carries, if any.
+     */
+    const marker = reportMarkerOf(report.body,);
+    return marker.present;
+  },);
+  /**
+   The push runs, newest first, empty when no waiting entry or report needs them.
+   */
+  const {
+    runs,
+    listed,
+  } = await pushRunsForNight({
+    checkEffects,
+    needed: (waiting.length > 0) || hasReportsToClose,
+    problems,
+  },);
+  /**
+   Reads one run's records at most once.
+   */
+  const recordsOf = recordsReaderOf({ checkEffects, },);
+  /**
    Each waiting entry judged.
    */
   const judged = await judgeAll({
     checkEffects,
-    waiting: state.kind === 'present' ? state.waiting : [],
+    waiting,
+    runs,
+    recordsOf,
+    listed,
     problems,
   },);
+  /**
+   The open report issues closed because a newer record passes them.
+   */
+  const closed: readonly number[] = (listed && hasReportsToClose)
+    ? await closePassingReports({
+      effects,
+      checkEffects,
+      open,
+      runs,
+      recordsOf,
+      problems,
+    },)
+    : [];
   /**
    The entries of earlier runs that still wait.
    */
@@ -315,11 +376,28 @@ export async function reportGithubChecks({
     },);
   },),);
   /**
+   The issues to publish.
+   */
+  const flatIssues = issues.flat();
+  /**
+   The open reports still open after the closing step.
+   */
+  const openReports: OpenReportsRead = {
+    reports: openAfterClosing({
+      reports: listedReports,
+      closed,
+    },),
+    problem: open.problem,
+  };
+  if ((open.problem !== '') && (flatIssues.length === 0))
+    problems.push(`The open issues of the daily update could not be listed, so none was closed: ${open.problem}`,);
+  /**
    What came of publishing them.
    */
   const outcomes = await publishOrKeep({
     checkEffects,
-    issues: issues.flat(),
+    issues: flatIssues,
+    openReports,
   },);
   /**
    The commits this run made.
@@ -343,6 +421,20 @@ export async function reportGithubChecks({
       },),
     ],
   },);
+  for (const one of judged) {
+    for (const passed of one.passedLater) {
+      /**
+       The package, check and runs the journal line names.
+       */
+      const {
+        check,
+        foundRun,
+        package: packageDirectory,
+        passedRun,
+      } = passed;
+      effects.log(`package ${packageDirectory} (${check}) was found red in run ${String(foundRun.id,)} at ${foundRun.headSha} and passed in newer run ${String(passedRun.id,)} at ${passedRun.headSha}, so no issue is opened.`,);
+    }
+  }
   for (const outcome of outcomes) {
     effects.log(
       `issue ${outcome.issue

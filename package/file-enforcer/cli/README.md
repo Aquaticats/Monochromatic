@@ -64,6 +64,7 @@ file-enforcer write --outputs local         # regenerate only the gitignored out
 file-enforcer watch                         # keep files current, warn on hand edits
 file-enforcer watch-service install         # install and start the login user service that runs watch here
 file-enforcer explain CLAUDE.md             # which rules read or write this path
+file-enforcer outputs                       # every generated path, one JSON line each
 file-enforcer user write                    # rules that write outside the repository
 file-enforcer user check
 ```
@@ -74,6 +75,40 @@ file-enforcer user check
 - `--user-config <path>` names the per-user config;
   the default is `<config dir>/monochromatic-dev/file-enforcer/user.config.jsonc`.
 - Unknown flags are rejected.
+
+## Listing every generated path
+
+`file-enforcer outputs` prints one JSON line for each path a rule of the repository config generates
+and writes nothing.
+A path is listed whether or not the file exists and whether or not it has drifted:
+the plan's owners and declared rule outputs are read without comparing file contents.
+Each line has `"type":"outputs"`,
+`"code":"generated-path"`,
+`path` (relative to the worktree root),
+`rule`,
+`kind`,
+and `wholeFile`:
+
+- `wholeFile` is `true` when the rule writes the whole content of the file
+  (such as `concat`,
+  `mirror`,
+  `split-lines`,
+  `shell-path`,
+  `browserslist`,
+  `package-licenses` or `directory-path-list`).
+- `wholeFile` is `false` when the rule only owns some keys,
+  lines or the mode of a file somebody else writes
+  (such as `json-keys`,
+  `toml-keys`,
+  `publish-exports`,
+  `rust-catalog`,
+  `jetbrains-harper` or `mode-only`).
+
+Order is the sorted path order.
+A path owned by composing rules names the last rule that planned it.
+Warnings are still printed as their own lines;
+a rule failure prints its error lines and exits 1 instead of listing paths,
+as `explain` does.
 
 ## Committed and local outputs
 
@@ -86,6 +121,7 @@ The option takes exactly one value:
 a repeated `--outputs`,
 an unknown word,
 and `--outputs` on `explain`,
+`outputs`,
 `watch` or the `user` commands are usage errors (exit 2).
 To cover both sides,
 omit the option.

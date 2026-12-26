@@ -17,6 +17,9 @@ Nothing is adopted or built.
 - The meaning search uses Voyage,
   with a key the owner will supply.
   "please don't use that key yet" was said of the key slopo uses.
+- The new key is kept by the `secret` command as `DUPLICATE_PROSE_VOYAGE_API_KEY`,
+  and this search is the first real trial of that command.
+  The owner makes the first run.
 - Costs are tracked,
   although the owner's Voyage limits are almost unlimited.
 
@@ -46,23 +49,192 @@ so they are a small and possibly easy sample.
   At 0.7 the search keeps four of the twelve and 1297 passage pairs;
   at 0.6 it keeps eleven and 23211 pairs.
 
-## What follows from it
+### The same test with Voyage
+
+The owner made this run on 2026-12-26 through the `secret` command.
+`voyage-4-large` read 5024 passages for 277182 tokens,
+which is 0.033 US dollars at list price.
+
+- The right rule came first for nine of the twelve,
+  against ten for the offline model.
+  For a tenth,
+  the first place went to the text in `doc/philosophy/agents.md` that explains the same rule.
+- All twelve decoys,
+  which share the topic and say something else,
+  scored lower than the rewording,
+  against eleven for the offline model.
+- At 0.7 it keeps four of the twelve and 639 passage pairs;
+  at 0.6 it keeps eight and 5988 pairs.
+- Twelve rewordings are too few to call either model better.
+
+### How many proposed pairs are real
+
+Each passage was paired with the passage nearest to it in another file,
+which gives 4421 pairs.
+Claude read twelve random pairs from each band of scores,
+alone and once.
+
+- 0.8 and higher,
+  80 pairs:
+  nine of twelve say the same thing.
+- 0.7 to 0.8,
+  354 pairs:
+  one of twelve,
+  a rule and the text that explains it.
+- 0.6 to 0.7,
+  1348 pairs:
+  one of twelve.
+- Lower than 0.6,
+  2639 pairs:
+  none of twelve.
+
+### Voyage's rerankers
+
+A reranker reads both passages together and scores the pair,
+where an embedding scores each passage alone.
+Every pair was scored in both directions and the two scores averaged.
+The searches in this section used 5024 passages and their ten nearest neighbours in other files.
+
+- All twelve hand-made rewordings scored higher than every decoy with each of the five setups tried.
+- With `rerank-3-lite`,
+  0.65 keeps ten of the twelve and 534 passage pairs.
+  By embedding score alone,
+  keeping ten takes 42953 pairs.
+- One rewording was never proposed,
+  because its rule is not among its ten nearest neighbours.
+- 290 of the 296 pairs from 0.7 up came from the five nearest neighbours.
+- Claude read twelve new random pairs from each band,
+  alone and once.
+  From 0.8 up,
+  eleven of twelve say the same thing.
+  From 0.65 to 0.8,
+  three of 24 do.
+- Letting all five setups vote was no better than the best single one,
+  which was `rerank-2.5` told to accept the same idea and to refuse the same topic.
+  The sample was drawn with the scores of `rerank-3-lite`,
+  which favours the others,
+  so this order is not settled.
+- The search took 38 seconds.
+  All tests together cost 0.25 US dollars at list price.
+
+## Proposed first version
 
 These are suggestions,
 not decisions.
+The owner's word on it:
+"Voyage only,
+but there are a lot of things we can do with just voyage,
+and slopo,
+the de-facto prior art for this new tool,
+has many built in logics too to deal with a single embedding model's unreliability."
 
-- Meaning search is good at proposing pairs and poor at judging them.
-  A language model has to read each proposed pair and say whether both state the same idea.
-- slopo 0.9.1 embeds code only:
-  it has no Markdown parser and refuses other file extensions.
-- [jscpd](https://github.com/kucherenko/jscpd) reads Markdown and compares words.
-  It would be a cheap first pass for pasted text,
-  and it has not been run here.
+1.  Read tracked Markdown,
+    without the files `file-enforcer` generates,
+    archives and logs.
+    Keep `AGENTS.md` and `doc/philosophy/agents.md` from being compared with each other,
+    because one explains the other.
+2.  Embed each passage with `voyage-4-large`,
+    and keep the result by a hash of the text,
+    so only changed text costs again.
+3.  Take each passage's five nearest neighbours.
+4.  Score those pairs with `rerank-3-lite`,
+    and score what is left from 0.55 up again with `rerank-2.5` and the instruction.
+5.  Report in two ways,
+    as slopo does.
+    A report on everything shows only pairs from 0.8 up.
+    A check of a change shows pairs from 0.65 up,
+    but only for passages the change touches,
+    where a few false alarms cost little.
+6.  Taken over from slopo as ideas:
+    pairs that share a passage become one group,
+    copies that lie far apart rank higher,
+    and a dismissed group stays dismissed until its text or path changes.
 
-## Next step
+slopo is under AGPL-3.0-or-later,
+so its code is not copied.
 
-Run the same twelve rewordings through `voyage-4-large` when the owner's key arrives,
-and compare it with the offline model.
-[Voyage's price](https://docs.voyageai.com/docs/pricing) is 0.12 US dollars per million tokens,
-so the test costs about 0.03 dollars.
-The test script writes the tokens and cost of every request to a file.
+A first run over all 104969 live passages costs about 3 US dollars at
+[Voyage's list price](https://docs.voyageai.com/docs/pricing),
+scaled up from the test.
+Every request's tokens and cost are written down.
+
+## Accepted, and what the build adds
+
+The owner chose "A:
+Build it (Recommended)" on 2026-12-26,
+for a new package that only reports and never blocks a commit.
+
+**Written by Claude**,
+decided while starting the build:
+
+- The package is `package/duplicate-prose/cli`,
+  a Rust crate,
+  and its command is `duplicate-prose`.
+  TypeScript was chosen first,
+  on the time of the search alone and because the owner reads it best.
+  The owner asked about memory and said that they read Rust too,
+  "just not as proficient".
+  Rust then did better on both counts,
+  as "Memory and time of the neighbour search" shows.
+- `file-enforcer` gets a command that lists every path it generates.
+  Asking `file-enforcer explain` took about 0.2 seconds for each file with twelve calls at once,
+  which is eight minutes for the live Markdown.
+
+### Memory and time of the neighbour search
+
+Measured on 2026-12-26 with 104969 vectors
+(the real ones of the test,
+repeated)
+and four threads,
+on a computer that was busy with other work.
+The times are scaled up from a few passages for each thread.
+
+- Rust,
+  every number of a vector kept as one byte,
+  all of it in memory:
+  108 to 109 MB at the peak,
+  1.6 to 2.3 minutes when built for this processor
+  and 3.1 to 3.6 minutes when built for any x86-64 processor.
+  It finds 99.5 percent of the true five nearest.
+- Rust,
+  the first 256 numbers in memory and whole vectors read from disk:
+  105 to 112 MB,
+  1.5 to 15.5 minutes.
+  The search itself takes under three of them;
+  the rest is reading,
+  which depends on how busy the disk is.
+- TypeScript,
+  in the same way:
+  247 to 250 MB,
+  6.9 to 14.7 minutes.
+
+**Written by Claude**:
+the tool keeps one byte for each number and never reads a vector from disk during the search.
+It uses four threads unless told otherwise.
+A test holds the peak memory at full size.
+
+### File format
+
+The owner asked for a standard format for the vectors.
+
+**Written by Claude**:
+everything that was paid for (vectors,
+reranker scores and the cost of each request) is kept in one SQLite file,
+as slopo does.
+A vector is a blob with one signed byte for each number,
+which is how [sqlite-vec](https://alexgarcia.xyz/sqlite-vec/api-reference.html) reads `int8` vectors,
+so common tools can open and search the file.
+
+- SQLite grows by a few passages at a time,
+  finds a vector by the hash of its text,
+  and survives a run that is cut off.
+  Reading whole vectors through it took 5 to 7 MB more memory than a plain file.
+- [safetensors](https://github.com/huggingface/safetensors) is a header followed by one block of numbers without gaps.
+  It suits a finished set of vectors:
+  adding one changes the header,
+  and it has nowhere to look up a text.
+
+## Open
+
+- The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
+- `rerank-2.5` is listed by Voyage as an older model.

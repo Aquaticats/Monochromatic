@@ -277,6 +277,11 @@ impl Rule for NotWiredRule {
         return &self.kind;
     }
 
+    /// A kind that is not linked owns no output it could describe.
+    fn whole_file(&self) -> bool {
+        return false;
+    }
+
     /// What:
     ///  Report that the kind is not linked and plan nothing.
     /// Why:
@@ -298,6 +303,7 @@ impl Rule for NotWiredRule {
         let warning = Diagnostic::new("kind-not-wired", &message).with_rule(&self.id);
         return Ok(RulePlan {
             changes: Vec::new(),
+            outputs: Vec::new(),
             warnings: vec![warning],
             errors: Vec::new(),
         });

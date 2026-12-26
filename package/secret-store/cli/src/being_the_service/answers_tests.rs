@@ -88,6 +88,16 @@ const RULES: &str = r#"{ "secrets": {
     "ZERO": { "realValueWithoutLimitsFor": ["/usr/bin/zero"] }
 } }"#;
 
+/// The programs in those rules,
+/// each once and in their order.
+const PROGRAMS: [&str; 5] = [
+    "/usr/bin/limited",
+    "/usr/bin/both",
+    "/usr/bin/unlimited",
+    "/usr/bin/missing",
+    "/usr/bin/zero",
+];
+
 /// What:
 /// The answer about a program.
 /// Why:
@@ -103,8 +113,20 @@ fn about(
         caller,
         &Question::ForAProgram {
             path: path.to_owned(),
+            folder: String::from("/"),
         },
     );
+}
+
+/// What:
+/// The question of a program that becomes a shell in this folder.
+/// Why:
+/// Most tests ask it.
+fn for_this_shell(folder: &str) -> Question {
+    return Question::ForThisShell {
+        process: None,
+        folder: folder.to_owned(),
+    };
 }
 
 /// What:
@@ -146,12 +168,16 @@ fn a_shell_gets_stand_ins_only() {
         variables,
         go_between,
         for_ssh,
-    } = answer_to(&held, &around(), command(), &Question::ForThisShell {})
+        by_folder,
+        programs,
+    } = answer_to(&held, &around(), command(), &for_this_shell("/"))
     else {
         panic!("is not for a shell");
     };
     assert_eq!(go_between, "127.0.0.1:1");
     assert_eq!(for_ssh, None);
+    assert!(!by_folder);
+    assert_eq!(programs, PROGRAMS);
     let names: Vec<&str> = variables
         .iter()
         .map(|one| return one.name.as_str())
@@ -175,12 +201,7 @@ fn stand_ins_need_no_proof() {
         ..command()
     };
     assert!(matches!(
-        answer_to(
-            &service(RULES),
-            &around(),
-            caller,
-            &Question::ForThisShell {}
-        ),
+        answer_to(&service(RULES), &around(), caller, &for_this_shell("/")),
         Answer::Shell { .. }
     ));
 }
@@ -194,10 +215,11 @@ fn another_person_gets_nothing() {
         ..command()
     };
     for question in [
-        Question::ForThisShell {},
+        for_this_shell("/"),
         Question::Status {},
         Question::ForAProgram {
             path: String::from("/usr/bin/unlimited"),
+            folder: String::from("/"),
         },
     ] {
         assert!(why(answer_to(&held, &around(), caller, &question)).contains("somebody else"));
@@ -297,10 +319,11 @@ fn an_unusable_secret_is_told() {
 fn mistakes_are_told_to_everyone_who_asks() {
     let held = service(r#"{ "secrets": { "9": {}, "A": { "sentIn": ["a"] } } }"#);
     for question in [
-        Question::ForThisShell {},
+        for_this_shell("/"),
         Question::Status {},
         Question::ForAProgram {
             path: String::from("/usr/bin/a"),
+            folder: String::from("/"),
         },
     ] {
         let words = why(answer_to(&held, &around(), command(), &question));
@@ -331,14 +354,87 @@ fn a_shell_learns_where_ssh_can_ask() {
         &service(r#"{ "secrets": { "SENT": { "sshKey": true } } }"#),
         &around(),
         command(),
-        &Question::ForThisShell {},
+        &for_this_shell("/"),
     );
     assert_eq!(
         answer,
         Answer::Shell {
             variables: vec![],
             for_ssh: Some(String::from("/ssh")),
-            go_between: String::from("127.0.0.1:1")
+            go_between: String::from("127.0.0.1:1"),
+            by_folder: false,
+            programs: vec![],
         }
     );
+}
+
+/// Two projects use the same variable for different secrets,
+/// and the folder decides which one it is.
+/// That holds for stand-ins and for real values.
+#[test]
+fn the_folder_decides_between_two_secrets() {
+    let held = service(
+        r#"{ "secrets": {
+          "WORK": { "goesTo": ["a[.]example"], "sentIn": ["authorization"], "alsoCalled": ["KEY"], "inFolders": ["/work"] },
+          "CUSTOMER": { "goesTo": ["a[.]example"], "sentIn": ["authorization"], "alsoCalled": ["KEY"], "inFolders": ["/work/customer"] },
+          "UNLIMITED": { "realValueWithoutLimitsFor": ["/usr/bin/tool"], "inFolders": ["/work/customer"] }
+        } }"#,
+    );
+    for (folder, expected) in [
+        ("/", vec![]),
+        ("/work", vec![("WORK", "WORK"), ("KEY", "WORK")]),
+        (
+            "/work/customer/src",
+            vec![
+                ("CUSTOMER", "CUSTOMER"),
+                ("KEY", "CUSTOMER"),
+                ("WORK", "WORK"),
+            ],
+        ),
+    ] {
+        let Answer::Shell {
+            variables,
+            by_folder,
+            ..
+        } = answer_to(&held, &around(), command(), &for_this_shell(folder))
+        else {
+            panic!("is not for a shell");
+        };
+        assert!(by_folder);
+        let mut found: Vec<(String, String)> = Vec::new();
+        for one in variables {
+            let stand_in = held.stand_ins.find(&one.value).expect("can look");
+            found.push((one.name, stand_in[0].name.as_text().to_owned()));
+        }
+        let mut wanted: Vec<(String, String)> = Vec::new();
+        for (name, secret) in expected {
+            wanted.push((String::from(name), String::from(secret)));
+        }
+        assert_eq!(found, wanted, "{folder}");
+    }
+    for (folder, is_given) in [("/work", false), ("/work/customer", true)] {
+        let question = Question::ForAProgram {
+            path: String::from("/usr/bin/tool"),
+            folder: String::from(folder),
+        };
+        let answer = answer_to(&held, &around(), command(), &question);
+        assert_eq!(
+            matches!(answer, Answer::RealValuesWithoutLimits { .. }),
+            is_given,
+            "{folder}"
+        );
+    }
+}
+
+/// Stand-ins can be asked for another process,
+/// but not for one of somebody else.
+#[test]
+fn the_shell_of_somebody_else_is_refused() {
+    // The first program of every system belongs to the administrator.
+    let question = Question::ForThisShell {
+        process: Some(1),
+        folder: String::from("/"),
+    };
+    let words = why(answer_to(&service(RULES), &around(), command(), &question));
+    assert!(words.contains("belongs to somebody else"), "{words}");
 }

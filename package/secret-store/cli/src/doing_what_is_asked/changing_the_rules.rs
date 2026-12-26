@@ -176,6 +176,7 @@ use crate::places_on_this_computer::where_everything_is::{
     COMMAND,
     folder_files,
     folder_of,
+    place_of_sudo,
 };
 
 /// What:
@@ -263,7 +264,7 @@ pub fn change_the_rules() -> Result<i32, String> {
             return Err(String::from("nothing was changed"));
         }
     }
-    let saved: io::Result<ExitStatus> = Command::new("sudo")
+    let saved: io::Result<ExitStatus> = Command::new(place_of_sudo())
         .args(["--", COMMAND, "rules", "--save"])
         .arg(&copy)
         .status();

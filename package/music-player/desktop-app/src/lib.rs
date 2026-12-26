@@ -505,6 +505,13 @@ pub mod shortened_in_the_middle;
 /// ```
 pub mod engine;
 
+/// Registers the one drive wait on the engine thread and ends it for a newer command.
+mod drive_wait;
+
+/// A test's opener whose file reads wait until the test lets them go.
+#[cfg(test)]
+mod hung_file_reads;
+
 /// What:
 ///      `mod folders_the_watcher_ignores;` which folders the Source Root's watcher leaves out
 ///           (`src/folders_the_watcher_ignores.rs`).
@@ -1494,6 +1501,8 @@ pub(crate) mod controller_queue_measurement;
 
 /// The controller methods that write the last track and position.
 pub(crate) mod controller_listening_state;
+/// The controller methods that keep the place a song is to go on from until it stands there.
+pub(crate) mod controller_place_to_reach;
 
 /// Sealed names of the selected track,
 /// asked for early and taken when they come.

@@ -150,10 +150,14 @@ pub fn answer_to(
         Err(mistakes) => return refused(&all_mistakes(&mistakes)),
     };
     let result: Result<Answer, String> = match question {
-        Question::ForThisShell {} => for_a_shell(held, around, caller, &rules),
+        Question::ForThisShell {
+            process,
+            folder,
+        } => for_a_shell(held, around, caller, &rules, *process, folder),
         Question::ForAProgram {
             path,
-        } => for_a_program(held, around, caller, &rules, path),
+            folder,
+        } => for_a_program(held, around, caller, &rules, path, folder),
         Question::ForAnApp(request) => for_an_app(held, around, caller, &rules, request),
         Question::Status {} => Ok(status(&rules)),
     };
@@ -198,28 +202,44 @@ fn all_mistakes(mistakes: &[Mistake]) -> String {
 }
 
 /// What:
-/// The stand-ins for the process that asks.
+/// The stand-ins for a shell.
+/// That is the process in `other`,
+/// or the one that asks.
 /// Why:
-/// It becomes a shell right afterwards and keeps its number,
-/// so they count until that shell is closed.
+/// They count until that shell is closed,
+/// and the service stays for as long.
+/// Stand-ins for the shell of another person would be worth nothing,
+/// and asking for them can only be a mistake.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function forAShell(held: Held, around: Around, caller: Caller, rules: Rules): Answer
+/// function forAShell(held: Held, around: Around, caller: Caller, rules: Rules, other: number | undefined, folder: string): Answer
 /// ```
 fn for_a_shell(
     held: &Held,
     around: &Around,
     caller: Caller,
     rules: &Rules,
+    other: Option<u32>,
+    folder: &str,
 ) -> Result<Answer, String> {
-    let program: RunningProgram = match RunningProgram::look_up(caller.process) {
+    let program: RunningProgram = match RunningProgram::look_up(other.unwrap_or(caller.process)) {
         Ok(Some(program)) => program,
         Ok(None) => return Err(String::from("the program that asked has ended")),
         Err(cause) => return Err(format!("cannot find out who asks: {cause}")),
     };
+    // Whose process it is that asks was settled before.
+    if other.is_some() {
+        match program.belongs_to(caller.person) {
+            Ok(true) => {}
+            Ok(false) => return Err(String::from("this shell belongs to somebody else")),
+            Err(cause) => return Err(format!("cannot find out whose shell it is: {cause}")),
+        }
+    }
+    held.terminals.stay_for(program, &held.work);
+    let here: Vec<&SecretRule> = rules.in_folder(folder);
     let mut variables: Vec<Variable> = Vec::new();
-    for secret in &rules.secrets {
+    for secret in &here {
         if secret.gets_a_stand_in() {
             add_variables(
                 &mut variables,
@@ -229,15 +249,29 @@ fn for_a_shell(
         }
     }
     let mut for_ssh: Option<String> = None;
-    for secret in &rules.secrets {
+    let mut programs: Vec<String> = Vec::new();
+    for secret in &here {
         if secret.ssh_key {
             for_ssh = Some(around.for_ssh.clone());
+        }
+        for pattern in secret
+            .real_value_for
+            .iter()
+            .chain(&secret.real_value_without_limits_for)
+        {
+            if let Some(path) = pattern.plain_path()
+                && !programs.contains(&path)
+            {
+                programs.push(path);
+            }
         }
     }
     return Ok(Answer::Shell {
         variables,
         for_ssh,
         go_between: around.go_between.clone(),
+        by_folder: rules.depend_on_the_folder(),
+        programs,
     });
 }
 
@@ -249,7 +283,7 @@ fn for_a_shell(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function forAProgram(held: Held, around: Around, caller: Caller, rules: Rules, path: string): Answer
+/// function forAProgram(held: Held, around: Around, caller: Caller, rules: Rules, path: string, folder: string): Answer
 /// ```
 fn for_a_program(
     held: &Held,
@@ -257,10 +291,11 @@ fn for_a_program(
     caller: Caller,
     rules: &Rules,
     path: &str,
+    folder: &str,
 ) -> Result<Answer, String> {
     let mut with_limits: Vec<&SecretRule> = Vec::new();
     let mut without_limits: Vec<&SecretRule> = Vec::new();
-    for secret in &rules.secrets {
+    for secret in rules.in_folder(folder) {
         if any_fits(&secret.real_value_without_limits_for, path) {
             without_limits.push(secret);
         } else if any_fits(&secret.real_value_for, path) {
@@ -355,6 +390,13 @@ fn add_variables(
     let mut names: Vec<&SecretName> = vec![&secret.name];
     names.extend(&secret.also_called);
     for name in names {
+        // A rule for a folder further in was here before.
+        if variables
+            .iter()
+            .any(|one| return one.name == name.as_text())
+        {
+            continue;
+        }
         variables.push(Variable {
             name: name.as_text().to_owned(),
             value: value.to_owned(),

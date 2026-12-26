@@ -6,6 +6,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
+import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -22,6 +23,17 @@ import kotlinx.coroutines.ensureActive
  * Round 1 at 5 ms had eight take 0.130; four bounds the answered cursors held to four.
  */
 internal const val FOLDER_ASKERS: Int = 4
+
+/**
+ * How many folders below [treeUri] are asked at once: one of the device's own storage, several of any other provider,
+ * as a cloud drive's, whose answers take their time on the way.
+ *
+ * On a Pixel 6 with 4,423 songs on its own storage, walks of a fresh start took 9.0 to 16.6 s with four askers
+ * (six walks, 2026-12-26) and 8.5 to 10.8 s with one the day before: several gain nothing there and only work beside
+ * the music.
+ */
+internal fun folderAskersOf(treeUri: Uri): Int =
+    if (treeUri.authority == EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) 1 else FOLDER_ASKERS
 
 /** Log tag for a dropped folder query whose answer could not be read. */
 private const val FOLDER_WALK_AHEAD_TAG: String = "FolderWalkAhead"

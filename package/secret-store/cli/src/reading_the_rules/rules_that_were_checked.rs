@@ -187,6 +187,53 @@ impl Rules {
         }
         return fitting;
     }
+
+    /// What:
+    /// The rules that count in a folder,
+    /// the one for the folder furthest in first.
+    /// Why:
+    /// Two projects can use the same variable for different secrets.
+    /// The first rule that fills a variable is the right one then.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// inFolder(folder: string): SecretRule[]
+    /// ```
+    pub fn in_folder(
+        &self,
+        folder: &str,
+    ) -> Vec<&SecretRule> {
+        let mut with_depth: Vec<(usize, &SecretRule)> = Vec::new();
+        for secret in &self.secrets {
+            if let Some(depth) = secret.depth_in(folder) {
+                with_depth.push((depth, secret));
+            }
+        }
+        // This keeps the order of the file where the depth is the same.
+        with_depth.sort_by_key(|(depth, _)| return std::cmp::Reverse(*depth));
+        return with_depth
+            .into_iter()
+            .map(|(_, secret)| return secret)
+            .collect();
+    }
+
+    /// What:
+    /// Whether any rule counts only in some folders.
+    /// Why:
+    /// Without such a rule a terminal need not ask again when it moves to another folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// dependOnTheFolder(): boolean
+    /// ```
+    pub fn depend_on_the_folder(&self) -> bool {
+        for secret in &self.secrets {
+            if !secret.in_folders.is_empty() {
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 /// What:
@@ -318,6 +365,7 @@ impl Check<'_> {
             &written.real_value_without_limits_for,
             Kind::Program,
         );
+        let in_folders = self.patterns(&place, "inFolders", &written.in_folders, Kind::Folder);
         // What:
         // The `?` ends the function with `None` when the name was refused.
         // Why:
@@ -341,6 +389,7 @@ impl Check<'_> {
             real_value_for,
             real_value_without_limits_for,
             ssh_key: written.ssh_key,
+            in_folders,
         });
     }
 
@@ -438,9 +487,11 @@ impl Check<'_> {
     /// What:
     /// Finds variables that two secrets would share,
     /// and secrets that are written down twice.
+    /// Two secrets may share a variable when each counts only in some folders.
     /// Why:
     /// A program would get one of the two,
     /// and nobody could say which.
+    /// With folders the one further in counts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -450,7 +501,7 @@ impl Check<'_> {
         &mut self,
         secrets: &[SecretRule],
     ) {
-        let mut owners: HashMap<&SecretName, &SecretName> = HashMap::new();
+        let mut owners: HashMap<&SecretName, &SecretRule> = HashMap::new();
         for secret in secrets {
             let mut variables: Vec<&SecretName> = vec![&secret.name];
             variables.extend(&secret.also_called);
@@ -462,12 +513,20 @@ impl Check<'_> {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const before = owners.get(variable); owners.set(variable, secret.name);
+                // const before = owners.get(variable); owners.set(variable, secret);
                 // ```
-                if let Some(before) = owners.insert(variable, &secret.name) {
+                let Some(before) = owners.insert(variable, secret) else {
+                    continue;
+                };
+                let folders_decide: bool =
+                    !before.in_folders.is_empty() && !secret.in_folders.is_empty();
+                if before.name == secret.name || !folders_decide {
                     self.add(
                         format!("secrets.{}", secret.name),
-                        format!("the name {variable} is already taken by {before}"),
+                        format!(
+                            "the name {variable} is already taken by {}; two secrets can share a name only if both have inFolders",
+                            before.name
+                        ),
                     );
                 }
             }

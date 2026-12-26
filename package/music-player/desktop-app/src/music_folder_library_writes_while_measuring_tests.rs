@@ -3,6 +3,8 @@
 use super::*;
 use std::io;
 
+use truepeak_core::music_folder_library::when_a_write_is_due::MIN_WAIT_BETWEEN_WRITES;
+
 impl MusicFolderLibrary {
     /// Gives the worker a test's clock for the pace of its writes.
     fn set_clock(
@@ -108,8 +110,9 @@ fn a_player_that_dies_while_measuring_keeps_all_but_the_levels_since_the_last_wr
         found, written,
         "the next start finds what the writes reported"
     );
-    // The wait at 1,000 measured songs is a little over 2 s, so at most three batches follow the last write.
-    let at_most_lost = 3 * SONGS_A_BATCH as usize;
+    // The wait at 1,000 measured songs is half a minute, so at most that many batches follow the last write.
+    let batches_in_wait = (MIN_WAIT_BETWEEN_WRITES.as_millis() / BATCH_MILLIS as u128) as usize;
+    let at_most_lost = batches_in_wait * SONGS_A_BATCH as usize;
     assert!(
         found >= SONGS as usize - at_most_lost,
         "{found} of {SONGS} levels found"

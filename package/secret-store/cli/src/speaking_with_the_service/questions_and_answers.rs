@@ -97,7 +97,7 @@ pub struct AppRequest {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Question = { ask: 'for-this-shell' } | { ask: 'for-a-program'; path: string } | { ask: 'status' };
+/// type Question = { ask: 'for-this-shell'; process?: number; folder: string } | { ask: 'for-a-program'; path: string; folder: string } | { ask: 'status' };
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(
@@ -107,16 +107,21 @@ pub struct AppRequest {
     deny_unknown_fields
 )]
 pub enum Question {
-    /// Which stand-ins does the process that asks get?
-    /// It becomes the shell right afterwards.
-    /// The empty brackets are needed:
-    /// without them the library would not notice an unknown part.
-    ForThisShell {},
+    /// Which stand-ins does a shell get?
+    ForThisShell {
+        /// The number of the shell,
+        /// if it is not the process that asks and becomes a shell right afterwards.
+        process: Option<u32>,
+        /// The folder it is in.
+        folder: String,
+    },
     /// What does this program get,
     /// which the command is about to start?
     ForAProgram {
         /// The full path of the program.
         path: String,
+        /// The folder it is started in.
+        folder: String,
     },
     /// May this app have this secret for its app password?
     ForAnApp(
@@ -124,6 +129,8 @@ pub enum Question {
         AppRequest,
     ),
     /// How is the service doing?
+    /// The empty brackets are needed:
+    /// without them the library would not notice an unknown part.
     Status {},
 }
 
@@ -193,6 +200,11 @@ pub enum Answer {
         /// Where programs send their connections,
         /// such as `127.0.0.1:41234`.
         go_between: String,
+        /// Whether another folder can mean another answer.
+        by_folder: bool,
+        /// The programs that need `secret run`,
+        /// each by its full path.
+        programs: Vec<String>,
     },
     /// For a program that the rules say nothing special about.
     /// It keeps its stand-ins,

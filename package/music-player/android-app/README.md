@@ -513,8 +513,19 @@ and already holds the hidden `.monochromatic-music-player` folder,
 or the opened folder itself;
 grants of other providers are never compared as paths,
 and the chosen folder is read from `LibraryRoot.rememberedRoot` rather than inferred from the grant list.
-Provider calls obtain a detached descriptor for one read or write at a time
-and close it on every path;
+**Written by Claude:**
+each read or append asks the provider for one detached descriptor and keeps it in the returned record-file handle until that handle drops,
+so one append of levels opens the file once and closes it once however many records it holds,
+and the shared logic keeps no handle for the folder's life.
+The store remembers the document id of each cache file it found or made until the folder changes or a provider call shows it is gone,
+so one child lookup serves a file name.
+A new file is written through one created handle,
+closed,
+then renamed;
+Android's provider still asks for a media scan at creation,
+at the close of a writable handle and around the rename,
+and the hidden cache folder has no `.nomedia` file because its dot name already marks it hidden.
+The wait between facts writes while measuring is at least half a minute (see [the facts file on a cloud drive](../design/plan-the-levels-file-on-a-cloud-drive.md)).
 renames refuse an existing target,
 and any provider-chosen different name removes the new file.
 `music_folder_cache_folders.rs` implements the traits and the temporary-name write protocol;

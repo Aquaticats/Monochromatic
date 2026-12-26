@@ -104,7 +104,7 @@ impl Controller {
         drop(self.stop_letting_go());
         // During a visit the session holds the chosen folder's place, so the visit's own is taken from the player.
         let playing_here: Option<PathBuf> = self.queue.current_path().cloned();
-        let position_here: f64 = self.audible_secs();
+        let position_here: f64 = self.place_to_save();
         // The place is stored under the old path before the session is read, so the newest one is followed.
         self.leave_the_folder();
         let session: Session = Session::load();
