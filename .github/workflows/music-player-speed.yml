@@ -55,4 +55,51 @@ jobs:
           SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
         run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast
 
-  # A second job, `turns`, will compare the last release against this build taking turns (D184).
+  turns:
+    runs-on: ubuntu-24.04
+    # Measured by dispatching this workflow on 2026-12-26 (run 51958432781): 13m49s, of which the build of the player and
+    # its turns took 9m40s and the nested compositor 2m43s. The two arms of one build differed by 1 to 8 percent there.
+    timeout-minutes: 40
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # Ubuntu equivalents of the desktop app's build packages, the nested compositor's build packages, and the
+      # private D-Bus daemon, Mesa's software renderer (llvmpipe) and a font the speed test draws with.
+      - name: Install the system libraries
+        env:
+          LIBRARIES: clang libclang-dev cmake libpipewire-0.3-dev libspa-0.2-dev libfontconfig1-dev libfreetype-dev dbus fonts-dejavu-core libwayland-dev libxkbcommon-dev libdrm-dev libegl1-mesa-dev libgl1-mesa-dev libgl1-mesa-dri libegl-mesa0 libgl1 libegl1
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+      - name: Install the Rust toolchain chromapm.lock.json names
+        uses: ./.github/actions/rust-toolchain-setup
+
+      - name: Install cargo-nextest
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
+
+      - name: Get the last released player
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node package/monorepo-task/core-exec/src/music-player-speed-baseline.ts
+
+      - name: Build the nested compositor
+        working-directory: package/nested-wayland-session/cli
+        run: cargo build --release --locked
+
+      - name: Show the machine
+        run: lscpu
+
+      # Fat LTO stays on, because the released player the test compares against was built with it.
+      - name: Time the desktop player against the last release
+        working-directory: package/music-player/desktop-app
+        env:
+          MUSIC_PLAYER_SPEED_BASELINE: ${{ steps.baseline.outputs.program }}
+          SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+        run: cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_the_desktop_player_is

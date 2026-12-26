@@ -2659,6 +2659,76 @@ CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
   cargo nextest run --profile limits --release --locked --no-capture
 ```
 
+## Speed
+
+`tests/how_fast_the_desktop_player_is.rs` times what a person waits for with the build under test and with the last
+release taking turns on one machine,
+and fails when the new build takes more than both one frame of a 60 Hz screen (1000 / 60 ms) and a quarter more than
+the last release.
+A difference of at most one frame is fine whatever the ratio says,
+and the control's two arms may differ by at most one frame before a run says nothing;
+the printed line says which bound decided.
+It is ignored in an ordinary run because consistent times need a machine that does nothing else;
+`music-player-release.yml` runs it in its `turns` job on GitHub's runners.
+The test makes a few thousand short WAV songs in its own throwaway folder,
+starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
+and reads only what both versions have:
+the compositor's control protocol and window list,
+and the log lines both versions print when the first songs are put into the window and when the player says it
+plays (D184).
+The songs folder is a folder the player knows,
+so the newer build may use its kept list beside the songs after the
+warm-up turns while the older release walks it each time.
+No sound device is needed:
+a player without one still shows its songs,
+says it plays,
+and ends when its window closes.
+
+The three times are:
+
+- from starting the player on the folder until its list is in the window and the window has drawn a frame;
+- from a click on the first song until the player's `ui_state` line says it plays;
+- from closing the window until the process is gone.
+
+Run it by hand in a release build with the other player's path in `MUSIC_PLAYER_SPEED_BASELINE`:
+
+```sh
+# package/music-player/desktop-app
+MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player \
+  cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture \
+  --test how_fast_the_desktop_player_is
+```
+
+The test needs the nested compositor built at `package/nested-wayland-session/cli/target/release/`,
+Mesa's software
+renderer,
+and `dbus-daemon`.
+Tried on a rented machine with eight processors on 2026-12-26,
+with one shader cache folder for all turns and a 250 ms pause before the click and before the close:
+
+- a build against itself:
+  first songs 1.063 times the control (151.53 ms against 142.49 ms,
+  control arms 1.97 ms apart),
+  click 0.999 times the control (5.60 ms against 5.61 ms,
+  control arms 0.05 ms apart),
+  closing 0.999 times the control (39.38 ms against 39.43 ms,
+  control arms 1.09 ms apart),
+  all within by the one-frame allowance;
+- a build whose list waits two seconds on purpose is refused on the first songs,
+  14.586 times the control (2134.11 ms against 146.31 ms,
+  control arms 4.15 ms apart),
+  over both bounds;
+- against 0.1.21 the first songs are within by the one-frame allowance,
+  0.647 times the control (151.57 ms against 234.24 ms,
+  control arms 3.09 ms apart),
+  and the click is within by the one-frame allowance,
+  0.472 times the control (8.84 ms against 18.75 ms,
+  control arms 0.23 ms apart);
+  closing is refused over both bounds,
+  2.040 times the control (39.47 ms against 19.35 ms,
+  control arms about 1.0 ms apart),
+  which is known while 0.1.21 is the older baseline.
+
 ## Keyboard
 
 The keyboard map and the focus model are decision D106 (extending D102) in `package/music-player/design/decisions.md`.

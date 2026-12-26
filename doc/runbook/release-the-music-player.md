@@ -203,7 +203,27 @@ The nextest profile `limits` in the desktop app's `.config/nextest.toml` selects
 so a caller missing from it fails the ordinary suite.
 A second job,
 `turns`,
-will compare the last release against this build taking turns and is not written yet.
+starts the last released player and this build in turns on one runner,
+in the nested compositor with a few thousand short songs,
+and times what a person waits for:
+the first songs on the screen,
+from a click until it plays,
+and from closing the window until the process is gone.
+It fails when this build takes more than one frame of a 60 Hz screen longer than the last release and more than a
+quarter longer;
+the log's `SPEED` lines name each figure and what decided
+(`tests/how_fast_the_desktop_player_is.rs`).
+The last release is the newest tag that is no alpha and not this version,
+so a dry run of a version that is out already compares with the one before it.
+In its first run,
+[51958432781](https://github.com/Aquaticats/Monochromatic/actions/runs/51958432781),
+0.2.0 showed its first songs after 159 ms where 0.1.21 took 219,
+played a clicked song after 9 ms instead of 19,
+and closed in 39 ms instead of 17,
+which the job refuses.
+**Written by Claude:**
+that stays as it is,
+because closing takes the window off the screen first and then saves.
 
 Run the limits by hand from `package/music-player/desktop-app`:
 
