@@ -28,15 +28,6 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `import android.util.Log` pulls in `Log`, Android's logger.
-// Why:      We log when a track ends and we advance.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Log } from "android/util";
-// ```
-import android.util.Log
-
 // What:     `import androidx.compose.runtime.getValue` imports the `getValue` OPERATOR
 //           function. It is what makes the `by mutableStateOf(...)` property DELEGATION
 //           READABLE: when a property is delegated with `by`, reading it calls the
@@ -183,18 +174,15 @@ import dev.monochromatic.musicplayer.core.trackFileNameOf
 // ```
 import dev.monochromatic.musicplayer.core.trackTitleFor
 
-// What:     `class PlayerController(private val engine: AudioEngine) { ... }` declares a
-//           class with a PRIMARY CONSTRUCTOR. `private val engine: AudioEngine` is a
-//           constructor parameter that is ALSO a private read-only PROPERTY (the `val`
-//           on a constructor param is Kotlin shorthand for "store this argument as a
-//           field"); `private` hides it outside the class.
-// Why:      The controller drives the concrete `AudioEngine` it is handed; storing it as a
-//           private field lets every method reach it.
+// What:     `class PlayerController(private val engine: AudioEngine, private val log: (String, Boolean) -> Unit)`
+//           takes an engine and a log sink that receives one message and whether it is a warning.
+// Why:      The controller drives the engine it is handed and reports its own events through the sink, so plain JVM
+//           tests need no Android logger and the service wires Logcat in production.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // class PlayerController {
-//   constructor(private readonly engine: AudioEngine) {}
+//   constructor(private readonly engine: AudioEngine, private readonly log: (message: string, warning: boolean) => void = () => {}) {}
 //   // ...state and methods below...
 // }
 // ```
@@ -202,7 +190,10 @@ import dev.monochromatic.musicplayer.core.trackTitleFor
  * Defines player controller type for this music-player component; the TypeScript-oriented notes above explain
  * its role.
  */
-class PlayerController(private val engine: AudioEngine) {
+class PlayerController(
+    private val engine: AudioEngine,
+    private val log: (message: String, warning: Boolean) -> Unit = { _, _ -> },
+) {
     // What:     `private val queue: Queue = Queue.new()` declares a private read-only
     //           field `queue`, built by the FACTORY `Queue.new()` (a companion-object
     //           function on `Queue`, not a constructor; no `new` keyword in Kotlin).
@@ -665,7 +656,7 @@ class PlayerController(private val engine: AudioEngine) {
             wasPlaying = engine.playWhenReady(),
             gain = engine.knownGain(uri),
         )
-        Log.i(LOG_TAG, "the playing volume is leaving; paused at the last sound heard")
+        log("the playing volume is leaving; paused at the last sound heard", false)
         engine.pause()
         // The pause is for the track that loses its files. A track of another volume that was asked to play while it
         // opens keeps that wish.
@@ -884,26 +875,26 @@ class PlayerController(private val engine: AudioEngine) {
         // In TS you'd write (pseudocode):
         // ```ts
         // this.engine.setOnTrackEnded(() => {
-        //   Log.i(LOG_TAG, "track ended; advancing");
+        //   this.log("track ended; advancing", false);
         //   this.queue.advance(true);
         //   this.playCurrent();
         // });
         // ```
         engine.setOnTrackEnded {
-            // What:     `Log.i(LOG_TAG, "track ended; advancing")` logs the natural end.
+            // What:     `log("track ended; advancing", false)` reports the natural end.
             // Why:      Trace auto-advance for verification.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // console.info(`[${LOG_TAG}] track ended; advancing`);
+            // console.info("track ended; advancing");
             // ```
             if (openingUri != null) {
                 // The track on its way takes over; should it not open, the end is answered then.
-                Log.i(LOG_TAG, "track ended while another opens")
+                log("track ended while another opens", false)
                 endedWhileOpening = true
                 return@setOnTrackEnded
             }
-            Log.i(LOG_TAG, "track ended; advancing")
+            log("track ended; advancing", false)
             // What:     `handleNaturalEnd()` moves on after the track ended by itself.
             // Why:      Kept in a named method so unit tests can drive a natural end without
             //           the Android logger.
@@ -915,7 +906,7 @@ class PlayerController(private val engine: AudioEngine) {
             handleNaturalEnd()
         }
         engine.setOnLoadFailed { uri, reason ->
-            Log.w(LOG_TAG, "track could not be opened reason=${reason.name} origin=${latestLoadOrigin.name}")
+            log("track could not be opened reason=${reason.name} origin=${latestLoadOrigin.name}", true)
             if (reason == LoadFailure.NO_OUTPUT || reason == LoadFailure.OUTPUT_LOST) {
                 // Nothing is wrong with the file: keep it loaded and pause.
                 engine.pause()

@@ -1059,19 +1059,26 @@ class PlaybackService : MediaSessionService() {
         // console.info(`[${LOG_TAG}] PlaybackService.onCreate`);
         // ```
         Log.i(LOG_TAG, "PlaybackService.onCreate")
-        // What:     `controller = PlayerController(createAudioEngine(this))` ASSIGNS the
-        //           `lateinit` field. `PlayerController(...)` is a constructor call (no
-        //           `new`); its argument `createAudioEngine(this)` builds the production audio
-        //           engine, passed `this` (the service as a `Context`).
-        // Why:      Create the one brain, wired to the app's audio engine.
+        // What:     `controller = PlayerController(engine = createAudioEngine(this), log = ...)` ASSIGNS the
+        //           `lateinit` field with the production engine and the Android logger sink.
+        // Why:      Create the one brain wired to the app's audio engine; the service owns the Logcat call.
         // Gotcha:   This is the assignment the `lateinit` promised; reading `controller`
         //           before this line would throw.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.controller = new PlayerController(createAudioEngine(this));
+        // this.controller = new PlayerController(createAudioEngine(this), (msg, warn) => warn ? Log.w(LOG_TAG, msg) : Log.i(LOG_TAG, msg));
         // ```
-        controller = PlayerController(createAudioEngine(this))
+        controller = PlayerController(
+            engine = createAudioEngine(this),
+            log = { message, warning ->
+                if (warning) {
+                    Log.w(LOG_TAG, message)
+                } else {
+                    Log.i(LOG_TAG, message)
+                }
+            },
+        )
         // A card or drive that leaves is the controller's to hear: the track that read from it pauses.
         LeavingVolumes.add(volumeListener)
         controller.onHeldTrackWanted = { folder ->

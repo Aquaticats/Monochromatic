@@ -5,14 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-/**
- * Pins the row rule (D124) where a load fails: the controller logs a failure through `android.util.Log`, which a plain
- * JVM test cannot call, so these cases run under Robolectric.
- */
-@RunWith(RobolectricTestRunner::class)
+/** Pins the row rule (D124) where a load fails, as plain JVM cases with no Android logger. */
 class PlayerControllerRowFailureTest {
     /** Engine double that reports playing changes and load failures. */
     private val engine = ReportingAudioEngine()
