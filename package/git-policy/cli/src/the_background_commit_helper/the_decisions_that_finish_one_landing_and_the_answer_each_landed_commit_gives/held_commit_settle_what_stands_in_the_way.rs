@@ -163,6 +163,8 @@ pub(crate) struct HolderIdentity {
 pub(crate) struct WaitingState {
     /// The branch value read from the ref files.
     pub(crate) branch: Option<String>,
+    /// The locks that stand now.
+    pub(crate) locks: Vec<PathBuf>,
     /// The locks and their pid files,
     /// with the identity of each file that exists.
     pub(crate) files: Vec<(PathBuf, Option<FileIdentity>)>,
@@ -291,6 +293,7 @@ pub(crate) fn waiting_state_now(
         .collect();
     return WaitingState {
         branch: branch_value_now(&context.git, held),
+        locks: locks_now(held),
         files,
         pid_holder: pid_holder_of(held),
     };

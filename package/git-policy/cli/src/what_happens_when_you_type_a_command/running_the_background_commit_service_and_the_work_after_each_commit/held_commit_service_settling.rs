@@ -29,8 +29,6 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
     settled_words,
 };
 use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
-use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
-use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
@@ -50,6 +48,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     Fingerprint,
     HeldWait,
     WaitingSeen,
+    records_of,
     fingerprint_of,
     locks_match,
     promote_push_of,
@@ -232,7 +231,7 @@ impl HeldService {
         busy: &Arc<AtomicUsize>,
         counted: &mut bool,
     ) -> HeldWait {
-        let records: Vec<Held> = self.records_of(context, instance, own_git_dir);
+        let records: Vec<Held> = records_of(context, instance, own_git_dir);
         let pause: bool = std::mem::take(&mut self.pause);
         let watch: Option<HeldWatch> = if records.is_empty() {
             None
@@ -265,18 +264,28 @@ impl HeldService {
             if !was_waiting && same {
                 continue;
             }
-            if same_locks {
-                if !pause {
-                    continue;
-                }
+            let standing: bool = !cheap.locks.is_empty();
+            if standing {
                 let holder: Option<HolderIdentity> = cheap.pid_holder.clone().or_else(|| {
-                    seen.as_ref()
-                        .and_then(|seen| return seen.live_holder.clone())
+                    return seen
+                        .as_ref()
+                        .and_then(|found| return found.live_holder.clone());
                 });
-                let Some(holder) = holder else {
-                    continue;
+                let known: Option<HolderIdentity> = match holder {
+                    Some(found) => Some(found),
+                    None if seen.is_none() || !same_locks => live_git_holder(held),
+                    None => None,
                 };
-                if holder_alive(&holder) {
+                self.waiting_seen.insert(
+                    key.clone(),
+                    WaitingSeen {
+                        state: cheap.clone(),
+                        live_holder: known.clone(),
+                    },
+                );
+                self.waiting.insert(key.clone());
+                self.last.insert(key, fingerprint);
+                if known.is_none() || known.as_ref().is_some_and(holder_alive) || !pause {
                     continue;
                 }
             }
@@ -376,49 +385,6 @@ impl HeldService {
             watch,
             fallback_pause: self.fallback,
         };
-    }
-
-    /// What:
-    ///  The held records of the worktree this service serves.
-    /// Why:
-    ///  A service named for a worktree reads its own Git directory;
-    ///  a development run without one reads the worktrees its open journal batches name.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// service.recordsOf(context, instance, ownGitDir)
-    /// ```
-    fn records_of(
-        &self,
-        context: &LandContext,
-        instance: Option<&str>,
-        own_git_dir: Option<&Path>,
-    ) -> Vec<Held> {
-        if let Some(git_dir) = own_git_dir {
-            return list(git_dir).0;
-        }
-        let mut directories: Vec<PathBuf> = Vec::new();
-        for (_, found) in list_intents(context.journal.as_path(), OPEN_EXTENSION) {
-            let Some(intent) = found else {
-                continue;
-            };
-            if let Some(named) = instance
-                && crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
-                    intent.git_dir.as_path(),
-                ) != named
-            {
-                continue;
-            }
-            if !directories.contains(&intent.git_dir) {
-                directories.push(intent.git_dir.clone());
-            }
-        }
-        let mut records: Vec<Held> = Vec::new();
-        for directory in directories {
-            records.extend(list(directory.as_path()).0);
-        }
-        records.sort_by_key(|held| return held.seq);
-        return records;
     }
 }
 

@@ -2,6 +2,7 @@
 use super::*;
 use super::support_tests::*;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
+use crate::the_background_commit_helper::landing_commits::service_journal::mark_done;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_queue_received_on_the_runtime::Received;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Job;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
@@ -12,10 +13,14 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{
+    AtomicBool,
     AtomicUsize,
     Ordering,
 };
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 use tokio::sync::mpsc::{
     UnboundedReceiver,
     UnboundedSender,
@@ -72,11 +77,7 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
         &busy,
         &Vec::new(),
     );
-    assert_eq!(
-        started_settlements(),
-        1,
-        "the first look tries the settlement"
-    );
+    assert_eq!(started_settlements(), 0, "a standing lock is not settled");
     assert_eq!(busy.load(Ordering::SeqCst), 1);
     let arrived: Received<Job> = tasks.receive(&mut receiver, Duration::from_secs(10));
     assert!(
@@ -91,8 +92,8 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
     tasks.look();
     assert_eq!(
         started_settlements(),
-        1,
-        "the pause tries the settlement once more"
+        0,
+        "the same standing lock is still not settled"
     );
     assert_eq!(busy.load(Ordering::SeqCst), 1);
     hooks::clear();
