@@ -141,7 +141,7 @@ pub(super) fn the_printed_diff_grant_is_the_only_one_that_gives_the_list(fixture
     add_as_the_account(fixture, "account-l-only-a");
     let local_said: String = add_as_the_account(fixture, "account-l-only-b");
     assert!(
-        local_said.contains(expected_prefix.as_str()),
+        local_said.contains("zfs allow -d -u <account> diff <the checkout's dataset>"),
         "the walking add names the descendant command once: {local_said}"
     );
     let local_record: serde_json::Value = last_timing_record(fixture);
