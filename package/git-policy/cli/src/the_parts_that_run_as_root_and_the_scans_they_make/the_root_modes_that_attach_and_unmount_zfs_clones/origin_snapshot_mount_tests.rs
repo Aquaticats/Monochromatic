@@ -507,9 +507,9 @@ fn each_identity_mismatch_is_refused() {
     dead_owner.owner_pid = 999_999;
     dead_owner.owner_birth = String::from("linux:1");
     let (dead_facts, dead_verified) = facts_with_request(&dead_owner);
-    let dead_line: Result<Option<String>, String> =
+    let dead_answer: Result<Option<String>, String> =
         answer(&fixture, &calls, &dead_facts, &dead_verified, &pool);
-    let dead_line: String = dead_line
+    let dead_line: String = dead_answer
         .expect("a refusal receipt")
         .expect("an ended add's request is answered with a refusal line");
     assert!(dead_line.contains("refused"), "{dead_line}");
