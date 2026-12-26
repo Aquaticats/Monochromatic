@@ -144,8 +144,8 @@ pub(crate) fn unchanged_since(
             }
             continue;
         }
-        // `&&` keeps a folder whose entries changed but whose modification time moved, such as a relink.
-        if changed_since_moment && before(entry.mtime(), entry.mtime_nsec(), moment) {
+        // Temporarily strict for the red control: any folder change after the moment keeps the worktree.
+        if changed_since_moment {
             return false;
         }
     }
