@@ -12,9 +12,6 @@
 import {
   caughtValueText,
 } from '@monochromatic-dev/caught-value-core/ts';
-import {
-  readEnvLocalJson,
-} from '@monochromatic-dev/env-local-json-core/ts';
 
 import {
   AUTO_BACKEND_KIND,
@@ -143,7 +140,7 @@ export async function loadBackendCredentials({
   kind,
   cwd = import.meta.dirname,
   env = process.env,
-  readStore = readEnvLocalJson,
+  readStore,
 }: {
   readonly kind: BackendKind;
   readonly cwd?: string;
@@ -172,9 +169,16 @@ export async function loadBackendCredentials({
   }
   try {
     /**
+     Reader of the encrypted store, loaded only when a backend asks for stored fill-ins.
+     */
+    const read: CredentialStoreReader = readStore ?? async function readTheStore(options,) {
+      const { readEnvLocalJson, } = await import('@monochromatic-dev/env-local-json-core/ts');
+      return await readEnvLocalJson(options,);
+    };
+    /**
      Fill-ins the store answered for the missing names.
      */
-    const { values, } = await readStore({
+    const { values, } = await read({
       keys: missing,
       cwd,
       env,
