@@ -91,6 +91,34 @@ await describe({
       },
     },),
     it({
+      name: 'groups music-player-gradle-build-v1 entry-name digests under one family for each runner',
+      fn: async () => {
+        for (const runner of [
+          { os: 'Linux', arch: 'X64', },
+          { os: 'macOS', arch: 'ARM64', },
+          { os: 'Windows', arch: 'X64', },
+        ]) {
+          /**
+           One key of the Android app's Gradle build cache family.
+           */
+          const current = `music-player-gradle-build-v1-${runner.os}-${runner.arch}-${lockHash('current entry names',)}`;
+          /**
+           Another key of the same family.
+           */
+          const superseded = `music-player-gradle-build-v1-${runner.os}-${runner.arch}-${lockHash('previous entry names',)}`;
+          /**
+           The family the prune keeps one entry of.
+           */
+          const expected = `music-player-gradle-build-v1-${runner.os}-${runner.arch}`;
+          expect(current,).not.toBe(superseded,);
+          expect(familyOfKey(current,),).toBe(expected,);
+          expect(familyOfKey(superseded,),).toBe(expected,);
+          expect(familyOfKey(`music-player-gradle-v2-${runner.os}-${runner.arch}-${lockHash('downloads',)}`,),)
+            .toBe(`music-player-gradle-v2-${runner.os}-${runner.arch}`,);
+        }
+      },
+    },),
+    it({
       name: 'groups two music-player-notices-v1 lock hashes under one family for each runner',
       fn: async () => {
         for (const runner of [
