@@ -17,7 +17,8 @@
 /// version and help text.
 ///     Its sibling `Arg` describes a single option instead of a whole command.
 /// Why:
-///     The binary needs `passages` as a named subcommand and a help screen that explains it.
+///     The binary needs `passages`,
+/// `embed` and `score` as named subcommands and a help screen that explains them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,6 +27,21 @@
 use clap::{
     Parser,
     Subcommand,
+};
+/// Import the default thread and concurrency settings for the score subcommand.
+/// What:
+///     `DEFAULT_SEARCH_THREADS` is four and `DEFAULT_REQUESTS_AT_ONCE` is twelve;
+///     their siblings are the plan's threshold and neighbour count.
+/// Why:
+///     The option defaults come from the named settings instead of repeated literals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_REQUESTS_AT_ONCE, DEFAULT_SEARCH_THREADS } from './scoring_settings.ts';
+/// ```
+use monochromatic_duplicate_prose::{
+    DEFAULT_REQUESTS_AT_ONCE,
+    DEFAULT_SEARCH_THREADS,
 };
 
 /// What:
@@ -73,5 +89,18 @@ pub(crate) enum Command {
         /// then stop without reading a key or sending a request.
         #[arg(long)]
         estimate: bool,
+    },
+    /// Score the nearest passage pairs with Voyage's rerankers and store every answer in `.duplicate-prose.local.dir/index.sqlite`.
+    Score {
+        /// Print the pair counts and estimated tokens and dollars,
+        /// then stop without reading a key or sending a request.
+        #[arg(long)]
+        estimate: bool,
+        /// How many worker threads the nearest neighbour search uses.
+        #[arg(long, default_value_t = DEFAULT_SEARCH_THREADS)]
+        threads: usize,
+        /// How many rerank requests may run at once.
+        #[arg(long, default_value_t = DEFAULT_REQUESTS_AT_ONCE)]
+        requests_at_once: usize,
     },
 }
