@@ -28,13 +28,23 @@ const UNPARSED_TEXT: unique symbol = Symbol('note file text did not parse and wa
  named already.
  */
 export type ParsedHostNoteFile =
-  | {
-    readonly kind: 'note';
-    readonly note: HostNote;
-  }
-  | {
-    readonly kind: 'damaged';
-  };
+  | WholeHostNoteFile
+  | DamagedHostNoteFile;
+
+/**
+ Whole note parsed from its file.
+ */
+type WholeHostNoteFile = {
+  readonly kind: 'note';
+  readonly note: HostNote;
+};
+
+/**
+ Damaged note file marker.
+ */
+type DamagedHostNoteFile = {
+  readonly kind: 'damaged';
+};
 
 /**
  Names a damaged note file at warn level so it is not silent, and lets the

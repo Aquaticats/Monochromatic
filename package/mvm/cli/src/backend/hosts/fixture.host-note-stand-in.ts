@@ -395,7 +395,11 @@ export async function hostCallCount({ state, }: { readonly state: string; },): P
      Lines of the call log.
      */
     const callLines = callLog.split('\n',);
-    return callLines.filter(Boolean,).length;
+    /**
+     Nonempty lines of the call log.
+     */
+    const keptLines = callLines.filter(Boolean,);
+    return keptLines.length;
   }
   catch (error: unknown) {
     if (!Error.isError(error,))

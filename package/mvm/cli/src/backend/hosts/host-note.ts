@@ -150,7 +150,7 @@ export async function readHostNotes({
     /**
      The whole note read from this file.
      */
-    const note = parsed.note;
+    const { note, } = parsed;
     if (seenAttempts.has(note.attempt,))
       continue;
     notes.push(note,);

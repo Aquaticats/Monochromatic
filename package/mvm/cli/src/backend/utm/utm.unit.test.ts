@@ -395,14 +395,24 @@ async function readAgentPlist({
 //endregion Fixtures
 
 /**
+ Success of one list call in the gone-note create control.
+ */
+type ListingSucceeded = {
+  readonly failed: false;
+};
+
+/**
+ Failure of one list call in the gone-note create control.
+ */
+type ListingFailed = {
+  readonly error: unknown;
+  readonly failed: true;
+};
+
+/**
  Answer of one list call in the gone-note create control.
  */
-type ListingResult =
-  | { readonly failed: false; }
-  | {
-    readonly failed: true;
-    readonly error: unknown;
-  };
+type ListingResult = ListingSucceeded | ListingFailed;
 
 await describe({
   name: 'the UTM backend on Mac stand-ins',
