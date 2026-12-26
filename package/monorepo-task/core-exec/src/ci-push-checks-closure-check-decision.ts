@@ -12,6 +12,7 @@ import {
   decodeClosureRecordState,
 } from './ci-push-checks-closure-record-state.ts';
 import { closureToolLockRowsChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
@@ -257,6 +258,14 @@ export async function decideClosureRustCheck({
      */
     const perList = await listChangesOf(requestChanged,);
     /**
+     The version-only manifests and changelogs of the request's range.
+     */
+    const ignoredPaths = await ignoredPathsOfRange({
+      changed: requestChanged,
+      headCommit,
+      textAt,
+    },);
+    /**
      The packages the request's cumulative range selects.
      */
     const selection = selectClosurePackages({
@@ -264,6 +273,7 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
+      ignoredPaths,
       ...(requestToolLockChange.present ? { toolLockChange: requestToolLockChange.value, } : {}),
       ...(await rootBuildOfRange({
         changed: requestChanged,
@@ -359,6 +369,14 @@ export async function decideClosureRustCheck({
    */
   const perList = await listChangesOf(changed,);
   /**
+   The version-only manifests and changelogs of this push's range.
+   */
+  const ignoredPaths = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
    The packages this push checks.
    */
   const selection = selectClosurePackages({
@@ -366,6 +384,7 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
+    ignoredPaths,
     ...(toolLockChange.present ? { toolLockChange: toolLockChange.value, } : {}),
     ...(await rootBuildOfRange({
       changed,
