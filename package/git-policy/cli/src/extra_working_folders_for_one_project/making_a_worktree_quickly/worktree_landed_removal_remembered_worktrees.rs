@@ -40,6 +40,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     LandedPlace,
     LandedSweep,
     LandedSweepProgress,
+    registration_of_worktree,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
@@ -52,30 +53,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  The registration whose worktree is the path a kept record remembers,
-///  or `None` when no registration names that path.
-/// Why:
-///   A kept worktree is remembered by its path,
-///  so a worktree the person removed takes its retry record with it,
-///  and a named function takes the place of a closure that captured the record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// registered.find((one) => one.worktree === worktree)
-/// ```
-fn registration_of_worktree<'a>(
-    registered: &'a [RegisteredWorktree],
-    worktree: &Path,
-) -> Option<&'a RegisteredWorktree> {
-    for one in registered {
-        if one.worktree == worktree {
-            return Some(one);
-        }
-    }
-    return None;
-}
 
 /// What:
 ///  Examine every kept landed worktree a later sweep remembers,
@@ -286,16 +263,15 @@ pub(super) fn retry_remembered(
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         }
-        let finished_entry = finished_by_destination
-            .entry(remembered.destination.clone())
-            .or_insert_with(|| {
-                return finished_branches(
-                    place.context,
-                    place.common_dir,
-                    lineage,
-                    remembered.destination.as_str(),
-                );
-            });
+        let finished_entry = match finished_by_destination.entry(remembered.destination.clone()) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(slot) => slot.insert(finished_branches(
+                place.context,
+                place.common_dir,
+                lineage,
+                remembered.destination.as_str(),
+            )),
+        };
         let finished: &HashSet<String> = match finished_entry {
             Ok(found) => found,
             Err(reason) => {

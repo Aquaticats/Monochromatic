@@ -404,3 +404,59 @@ pub(crate) fn examine_and_remove(
         Attempt::EmptiedAround => Examined::EmptiedAround,
     };
 }
+
+/// What:
+///  The words a kept-for-a-builder line carries,
+///  after writing the retry record a later sweep reads.
+/// Why:
+///  A worktree kept because another branch builds on it is no candidate of a later merge,
+///  so without the record it would hold its snapshot for ever.
+pub(super) fn kept_for_a_builder(
+    place: &LandedPlace<'_>,
+    one: &RegisteredWorktree,
+    branch: &str,
+    tip: &str,
+    destination: &str,
+    landing_commit: Option<&str>,
+    builder: &str,
+) -> String {
+    let why: String = format!(
+        "the branch {builder} contains its tip and is still built on, so the worktree stays"
+    );
+    let record_problem: Option<String> =
+        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+            &one.worktree,
+            &one.admin,
+        ) {
+            Ok(standing) => {
+                let checkout: Option<PathBuf> = checkout_of_branch(
+                    place.context,
+                    place.common_dir,
+                    destination,
+                    one.worktree.as_path(),
+                )
+                .ok()
+                .flatten();
+                let remembered = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+                    worktree: one.worktree.clone(),
+                    registration: one.admin.clone(),
+                    identity: standing,
+                    branch: branch.to_owned(),
+                    destination: destination.to_owned(),
+                    tip: tip.to_owned(),
+                    landed_commit: landing_commit.map(str::to_owned),
+                    source_root: checkout,
+                };
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+                    place.common_dir,
+                    &remembered,
+                )
+                .err()
+            }
+            Err(reason) => Some(reason),
+        };
+    return match record_problem {
+        None => why,
+        Some(reason) => format!("{why}; no retry record was written ({reason})"),
+    };
+}

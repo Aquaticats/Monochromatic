@@ -15,10 +15,8 @@
 //!  Renaming a folder moves that folder's change time and no change time below it,
 //!  and adding or removing a name in a folder moves both its change and modification times.
 //!  A file of a moved folder keeps its old change time under either,
-//!  so age alone proves nothing
-//!  once a folder above the file changed:
-//!  the file counts as given by the add only where the compared
-//!  checkout holds the same content,
+//!  so age alone proves nothing once a folder above the file changed:
+//!  the file counts as given by the add only where the compared checkout holds the same content,
 //!  which is checked before this question is asked.
 //!  Folders that did not change keep the cheap age proof for their whole subtree.
 //!

@@ -206,10 +206,13 @@
 //! - `worktree_landed_removal_remembered_worktrees.rs`:
 //!   the kept landed worktrees a later sweep remembers,
 //!   examined again after proving the same worktree and branch still stand.
+//! - `worktree_landed_removal_entry.rs`:
+//!   the two ways a landed sweep begins:
+//!   after the merge and from its durable record.
 //! - `worktree_landed_removal.rs`:
 //!   the removal of every wrapper-made worktree whose branch a merge landed,
 //!   which the commit service performs:
-//!   the candidates this merge landed and the walk over them.
+//!   the walk over the candidates this merge landed.
 //! - `worktree_landed_sweep_notice.rs`:
 //!   the words one landed sweep prints.
 //! - `worktree_landed_after_a_merge.rs`:
@@ -708,9 +711,13 @@ pub(crate) mod worktree_landed_removal_where_it_landed;
 /// examined again after proving the same worktree and branch still stand.
 pub(crate) mod worktree_landed_removal_remembered_worktrees;
 
+/// The two ways a landed-worktree sweep begins:
+/// after the merge that just ran and from its durable record.
+pub mod worktree_landed_removal_entry;
+
 /// The removal of every wrapper-made worktree whose branch a merge landed,
 /// which the commit service performs:
-/// the candidates this merge landed and the walk over them.
+/// the walk over the candidates this merge landed.
 pub mod worktree_landed_removal;
 
 /// The words one landed sweep prints.
