@@ -1,18 +1,6 @@
 //! Tests of the drop target COM object and its path extraction.
 //! Each drop reaches one `IDropTarget::Drop` call with a fake COM data object holding `CF_HDROP` memory.
 
-/// Imports the owned operating-system string.
-/// What:
-///     `OsString` is an owned operating-system string,
-///     the sibling of the borrowed `OsStr` and of `String`.
-/// Why:
-///     The lone-surrogate fixture builds a path from raw UTF-16 units.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OsString = string;
-/// ```
-use std::ffi::OsString;
 /// Imports the manual-drop wrapper for the medium's optional release object.
 /// What:
 ///     `ManuallyDrop` keeps the value's bytes without running its destructor;
@@ -29,21 +17,6 @@ use std::mem::{
     ManuallyDrop,
     size_of,
 };
-/// Imports the UTF-16 extension methods on Windows strings.
-/// What:
-///     `OsStrExt::encode_wide` reads a path's exact UTF-16 units;
-///     `OsStringExt::from_wide` builds an owned string from such units.
-/// Why:
-///     The tests compare exact units and build a lone-surrogate path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // In Node: String.fromCharCode and string.charCodeAt.
-/// ```
-use std::os::windows::ffi::{
-    OsStrExt,
-    OsStringExt,
-};
 /// Imports the owned path type.
 /// What:
 ///     `PathBuf` is an owned file path,
@@ -55,10 +28,7 @@ use std::os::windows::ffi::{
 /// ```ts
 /// type PathBuf = string;
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// Imports the shared owner,
 /// mutex and message channel.
 /// What:

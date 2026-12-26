@@ -469,10 +469,10 @@ fn visible_lookup_returns_and_audio_pumps_while_cache_actor_is_held_then_answer_
     cache.flush();
     controller.queue.set_tracks(vec![track.clone()]);
     controller.queue.play_index(0);
-    controller.playing = true;
+    controller.audio.set_playing(true);
     assert!(controller.load_current(), "the fixture track loads for pumping");
     let (producer, mut consumer) = HeapRb::<f32>::new(TEST_RING_SAMPLES).split();
-    controller.producer = Some(producer);
+    controller.audio.set_producer(Some(producer));
 
     let hold = cache.hold_actor_for_test();
     let watchdog_hold = hold.clone();

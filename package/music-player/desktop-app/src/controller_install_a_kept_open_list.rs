@@ -97,7 +97,7 @@ impl Controller {
                                 self.seek(safe_position);
                             }
                             self.emit(Update::Playing(play && loaded));
-                            self.playing = play && loaded;
+                            self.audio.set_playing(play && loaded);
                         }
                         None => {
                             // As at a restore: the kept list can be behind the folder.

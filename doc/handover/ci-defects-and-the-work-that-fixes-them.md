@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T21:45-05:00.
+as of 2026-12-25T22:52-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -58,16 +58,12 @@ Being worked on:
   where each chose everything.
   The first whole run of `main` with them is to show what that saves;
   the runs before spent 91 of 309 machine-minutes on the first two.
-- `feat/monorepo-task-core-exec-the-bundles-github-built-are-taken-with-one-command`:
-  a red check of the committed plugin bundles throws away the right files it built.
-  A run keeps them now and a command takes them,
-  at its last check on GitHub (run 51885300566);
-  it takes no run of a pull request,
-  which anybody can open from a branch named `main`.
-  The daily update moves the bundler and builds nothing on the owner's computer,
-  so it left nine bundles behind on 2026-12-25;
-  it is to call that command itself,
-  and a writer for that starts when the command is on `main`.
+- `feat/monorepo-task-core-exec-the-daily-update-takes-the-bundles-github-built`:
+  the daily update moves the bundler and builds nothing on the owner's computer,
+  so it left nine committed plugin bundles behind on 2026-12-25.
+  Since 21:57 that day a red check of the bundles keeps the files it built and `task-take-plugin-bundles` takes them,
+  only from runs a writer of this repository started.
+  A writer lets the update call it.
 - `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
   the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
   A writer divides the files of such a package over machines by their measured times,
@@ -76,22 +72,33 @@ Being worked on:
   the tests run for every user of a changed package,
   over any number of steps,
   so one new helper file in `test-harness/core` runs those of 248 of 265 packages.
-  By the files a package imports,
-  a rough count over nine ranges of `main` gives a median of 57 packages where it is 249 today
-  (highest 226,
-  lowest 9).
-  A writer builds it.
+  A graph of the files a package imports is written and green,
+  but narrowed almost nothing:
+  a file that only holds folder names as texts counted as an import of everything in them,
+  and passed that on to all its users.
+  Without that,
+  and without packages that only got a new version number,
+  ten ranges of `main` choose 13,
+  18,
+  32,
+  45,
+  54,
+  80,
+  161 and 221 packages of about 230,
+  and all of them twice.
+  A writer mends it.
+  **Open for the owner once it is measured**:
+  in eight of the ten ranges a program that chooses or starts the tests changed too,
+  and that runs everything whatever the graph says.
+  The choice is between that and the package of these programs with a sample,
+  while the daily run at 04:17 UTC goes over everything as it does now.
 - two follow-ups of the narrow lists,
   a writer each:
   a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
   which it did in at least five of ten ranges,
   and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
-- speed tests,
-  one writer for each:
-  `file-manager/variant-electron`,
-  `ide/app`,
-  `windows-firewall/pop-up-app`,
-  and both packages of `browser-selector`.
+- the speed test of `ide/app`,
+  written and to be made green on GitHub.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -179,17 +186,24 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51875693465 (commit of 2026-12-25T20:11-05:00),
-  three jobs of 27,
-  none for work of this register:
+  by its runs 51879146274 and 51887156602 (commits of 2026-12-25T20:23-05:00 and 21:57):
+  - `pi-shared/subagent-driver`:
+    one test gave a run two seconds
+    and expected the message of its last stretch,
+    which a run whose start took four fifths of its clock never gets.
+    It waits for the message since 22:20;
+  - the repository lint:
+    eight findings in `git-policy/cli.e2e` and sixteen in `opened-files/core-rust`,
+    all mended on `main` by 22:21.
+    The long files and folder links of `git-policy/cli` are exempt and go with its next release;
+  - `opened-files` (unused imports on Windows) and a long file of the music player's Windows setup:
+    both mended on `main` since;
+  - two lock files held `proc-macro2` 1.0.108,
+    which was some hours old where a day is asked for;
+    both hold 1.0.107 again since 22:46;
   - `mvm/cli`,
-    stopped at its limit;
-  - `opened-files/core-rust` and one place of `sound-engine/core-rust`,
-    not formatted,
-    and one file of `music-player/desktop-app` and two of `truepeak-core` for the repository lint:
-    all with the music player's session;
-  - two findings about the order of files in the Git wrapper,
-    which its session mends on `main`.
+    at its limit of time in some runs,
+    until its test files run on several machines.
 - **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
   where the one before it took 52 (51858781061),
   the others of that day 35 to 50,
@@ -328,9 +342,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **9 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T21:45-05:00.
-  Five have a writer,
+- **5 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T22:52-05:00.
+  `ide/app` has a writer,
   and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,

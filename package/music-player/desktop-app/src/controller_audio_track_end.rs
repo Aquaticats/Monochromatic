@@ -24,17 +24,11 @@ use std::time::{
     Instant,
 };
 
-/// Imports the ring buffer trait that reads how many samples the output has not taken yet.
-use ringbuf::traits::Observer;
-
 /// Imports the update that the controller sends to the window.
 use crate::command::Update;
 
 /// Imports the controller whose end-of-track behavior this file extends.
 use crate::controller::Controller;
-
-/// Imports the staged track that waits behind the sounding one.
-use crate::controller_audio::StagedTrack;
 
 /// Imports the audio format of the audible track.
 use crate::decode::AudioSpec;
@@ -43,9 +37,6 @@ use crate::decode::Source;
 
 /// Imports the conversion from frames to seconds from the sound engine crate (`package/sound-engine/core-rust`).
 use monochromatic_sound_engine::frames_to_secs;
-
-/// Imports the conversion from samples to frames from the sound engine crate (`package/sound-engine/core-rust`).
-use monochromatic_sound_engine::frames_of_samples;
 
 /// What:
 ///      `impl Controller { ... }`.
@@ -148,40 +139,7 @@ impl Controller {
     /// ringQueuedFrames(): number { return framesOfSamples(this.producer?.length ?? 0, this.spec?.channels ?? 0); }
     /// ```
     pub(crate) fn ring_queued_frames(&self) -> u64 {
-        let channels = match self.spec.as_ref() {
-            Some(spec) => spec.channels,
-            None => 0,
-        };
-        let queued_samples = match self.producer.as_ref() {
-            Some(producer) => producer.occupied_len(),
-            None => 0,
-        };
-        return frames_of_samples(queued_samples, channels);
-    }
-
-    /// What:
-    ///      `fn pending_unpushed_frames(&self) -> u64`.
-    ///  Whole frames decoded into the carryover chunk that have not been pushed into the ring yet.
-    ///  `u64` matches the clock's frame counts;
-    ///  the sample tail `pending_pos` already pushed into the ring is not counted twice.
-    /// Why:
-    ///       `pump_audio` gains the whole decoded chunk before pushing it,
-    ///  so the carryover tail's frames have advanced the level though nobody heard them.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pendingUnpushedFrames(): number {
-    ///   const channels = this.spec?.channels ?? 0;
-    ///   return framesOfSamples(this.pending.length - this.pendingPos, channels);
-    /// }
-    /// ```
-    pub(crate) fn pending_unpushed_frames(&self) -> u64 {
-        let channels = match self.spec.as_ref() {
-            Some(spec) => spec.channels,
-            None => 0,
-        };
-        let remaining_samples = self.pending.len().saturating_sub(self.pending_pos);
-        return frames_of_samples(remaining_samples, channels);
+        return self.audio.queued_frames();
     }
 
     /// What:
@@ -200,7 +158,7 @@ impl Controller {
     /// }
     /// ```
     pub(crate) fn unheard_frames_for_current_track(&self) -> u64 {
-        return self.ring_queued_frames() + self.pending_unpushed_frames();
+        return self.audio.unheard_frames();
     }
 
     /// What:
@@ -238,7 +196,7 @@ impl Controller {
     /// audibleSecs(): number { return this.clock.audibleSecs(this.ringQueuedFrames(), this.spec?.rate ?? 0); }
     /// ```
     pub(crate) fn audible_secs(&self) -> f64 {
-        let rate = match self.spec.as_ref() {
+        let rate = match self.audio.spec() {
             Some(spec) => spec.rate,
             None => 0,
         };
@@ -259,12 +217,7 @@ impl Controller {
         &mut self,
         samples_pushed: usize,
     ) {
-        let channels = match self.spec.as_ref() {
-            Some(spec) => spec.channels,
-            None => 0,
-        };
-        self.clock
-            .record_pushed(frames_of_samples(samples_pushed, channels));
+        self.audio.record_pushed(samples_pushed, &mut self.clock);
     }
 
     /// What:
@@ -316,10 +269,10 @@ impl Controller {
     /// ```
     pub(crate) fn stage_next_track(&mut self) -> bool {
         // The one file that stands in for a list still being made has no next.
-        if self.clock.has_boundary() || self.producer.is_none() || self.a_press_waits_for_its_list() {
+        if self.clock.has_boundary() || !self.audio.has_producer() || self.a_press_waits_for_its_list() {
             return false;
         }
-        let Some(previous_spec) = self.spec else {
+        let Some(previous_spec) = self.audio.spec() else {
             return false;
         };
         let Some(index) = self.queue.peek_next(true) else {
@@ -361,22 +314,19 @@ impl Controller {
         // ```ts
         // const previousGainChange = this.gainChange.clone();
         // ```
-        let previous_gain_change = self.gain_change.clone();
+        let previous_gain_change = self.audio.clone_gain_change();
         self.prepare_peak_for_path(&path, spec);
         self.source = Some(source);
-        self.spec = Some(spec);
+        self.next_song = self.next_song.wrapping_add(1);
+        let song = self.next_song;
+        self.audio.stage_next(song, spec, previous_gain_change);
+        self.staged_path = Some((song, path.clone()));
         self.clock.mark_boundary();
         tracing::info!(
             path = %path.display(),
             queued_frames = self.ring_queued_frames(),
             "the next track follows in the same stream"
         );
-        self.staged = Some(StagedTrack {
-            path,
-            spec,
-            previous_spec,
-            previous_gain_change,
-        });
         return true;
     }
 
@@ -399,25 +349,29 @@ impl Controller {
     /// crossTrackBoundary(): boolean { ... }
     /// ```
     pub(crate) fn cross_track_boundary(&mut self) -> bool {
-        let Some(staged) = self.staged.take() else {
+        let Some(staged) = self.audio.take_staged_crossing() else {
             self.clock.cross_boundary();
             return false;
         };
+        let staged_path = match self.staged_path.take() {
+            Some((song, path)) if song == staged.song => path,
+            _ => return false,
+        };
         let moved = self.queue.advance(true);
-        if self.queue.current_path() != Some(&staged.path) {
+        if self.queue.current_path() != Some(&staged_path) {
             tracing::warn!(
-                staged = %staged.path.display(),
+                staged = %staged_path.display(),
                 "the queue changed while the next track was staged; reloading the current track"
             );
             self.after_move(moved);
             return true;
         }
-        tracing::info!(path = %staged.path.display(), "the next track is audible now");
+        tracing::info!(path = %staged_path.display(), "the next track is audible now");
         self.clock.cross_boundary();
         // The next track is now the playing one: it gets the whole room. `drop` discards the extra pointer.
-        drop(self.read_ahead.play(&staged.path));
-        self.emit_now_playing(&staged.path, staged.spec.duration_secs);
-        self.note_loaded_track(&staged.path);
+        drop(self.read_ahead.play(&staged_path));
+        self.emit_now_playing(&staged_path, staged.spec.duration_secs);
+        self.note_loaded_track(&staged_path);
         // What:     Tell the actor which tracks can now start next after the hand-over moved the current track.
         // Why:      The table keeps the newly playing folder and page ahead of the rest of the library.
         //
@@ -430,13 +384,13 @@ impl Controller {
     }
 
     /// What:
-    ///      `pub(crate) fn install_audible_after_staging(&mut self, staged: StagedTrack, source: Box<dyn Source>)`.
+    ///      `pub(crate) fn install_audible_after_staging(&mut self, source: Box<dyn Source>)`.
     ///  Commit the staged return once the audible track's reopened decoder is ready and,
     ///  in a seek,
     ///  already positioned:
     ///  retire the staged track's pending measurement and restore the audible track's gain state,
     ///  rewound by the old track's unheard queued frames.
-    ///  `staged` is consumed because its saved state is moved back;
+    ///  The ring producer returns to its saved audible state;
     ///  `source` is the reopened audible decoder.
     /// Why:
     ///       Both a plain staged return and a failed-safe seek need the same commit,
@@ -444,7 +398,7 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// installAudibleAfterStaging(staged: StagedTrack, source: Source): void {
+    /// installAudibleAfterStaging(source: Source): void {
     ///   const unheard = this.stagedUnheardFrames();
     ///   this.peakGeneration += 1; this.retirePendingPeak();
     ///   this.pendingPeak = null; this.pendingStartDecision = null;
@@ -455,7 +409,6 @@ impl Controller {
     /// ```
     pub(crate) fn install_audible_after_staging(
         &mut self,
-        staged: StagedTrack,
         source: Box<dyn Source>,
     ) {
         // What:     `let unheard_frames = self.staged_unheard_frames();` reads how many old-track
@@ -479,26 +432,20 @@ impl Controller {
         self.retire_pending_peak();
         self.pending_peak = None;
         self.pending_start_decision = None;
-        // What:     Restore the audible track's gain movement state that was saved when staging started.
+        // What:     `self.audio.return_to_previous(unheard_frames)` restores the audible track's
+        //           gain movement and format, rewound by the unheard frames.
         // Why:      The level continues from where it was toward its late target instead of jumping to the table gain.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainChange = staged.previousGainChange;
+        // const restored = this.audio.returnToPrevious(unheardFrames);
         // ```
-        self.gain_change = staged.previous_gain_change;
-        // What:     `self.gain_change.rewind_frames(unheard_frames);` moves the restored level back
-        //           along its change to the last old-track frame heard.
-        // Why:      The cloned state had advanced through the old track's decoded tail,
-        //           which the return is about to discard with the ring.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.gainChange.rewindFrames(unheardFrames);
-        // ```
-        self.gain_change.rewind_frames(unheard_frames);
+        // A return with nothing staged changes nothing.
+        if self.audio.return_to_previous(unheard_frames).is_none() {
+            return;
+        }
+        self.staged_path = None;
         self.source = Some(source);
-        self.spec = Some(staged.previous_spec);
         self.find_the_audible_tracks_gain_again();
     }
 
@@ -534,8 +481,8 @@ impl Controller {
                 // ```ts
                 // if (gain !== this.gainChange.targetGain()) this.gainChange.setMeasuredGain(gain);
                 // ```
-                if gain.to_bits() != self.gain_change.target_gain().to_bits() {
-                    self.gain_change.set_measured_gain(gain);
+                if gain.to_bits() != self.audio.target_gain().to_bits() {
+                    self.audio.set_measured_gain(gain);
                 }
             }
             None => {
@@ -564,10 +511,7 @@ impl Controller {
     /// audibleSpec(): AudioSpec | null { return this.staged?.previousSpec ?? this.spec; }
     /// ```
     pub(crate) fn audible_spec(&self) -> Option<AudioSpec> {
-        return match self.staged.as_ref() {
-            Some(staged) => Some(staged.previous_spec),
-            None => self.spec,
-        };
+        return self.audio.audible_spec();
     }
 
     /// What:
@@ -646,7 +590,7 @@ impl Controller {
             return false;
         }
         // Silent mode (no stream) has nothing audible to report.
-        if self.producer.is_none() {
+        if !self.audio.has_producer() {
             return false;
         }
         let Some(spec) = self.audible_spec() else {
@@ -661,7 +605,7 @@ impl Controller {
         }
         // A paused player keeps its ring, so a drain that is still in progress resumes with play.
         let hold = self.drain_hold();
-        if !self.playing || !self.clock.drain_finished(queued, Instant::now(), hold) {
+        if !self.audio.is_playing() || !self.clock.drain_finished(queued, Instant::now(), hold) {
             return false;
         }
         tracing::info!("the last frame of the track was consumed; starting the next track");
