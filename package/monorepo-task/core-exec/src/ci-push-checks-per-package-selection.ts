@@ -251,6 +251,10 @@ export type PackageSelection = {
    Why every package is selected, when that is more exact than the check's own words.
    */
   readonly reason?: string;
+  /**
+   A sentence a reason line adds for a selection less than every package.
+   */
+  readonly note?: string;
 };
 
 /**

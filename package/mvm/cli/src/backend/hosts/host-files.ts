@@ -385,7 +385,7 @@ export async function createHostFileExclusively({
     words: scriptWords({
       macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && if ln -- ${posixQuote(temp,)} ${posixQuote(path,)} 2>/dev/null; then printf CREATED; else printf EXISTS; fi; rm -f -- ${posixQuote(temp,)}`,
       os,
-      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}, $false); Write-Output 'CREATED' } catch { Write-Output 'EXISTS' }; Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force -ErrorAction SilentlyContinue`,
+      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}); Write-Output 'CREATED' } catch { Write-Output 'EXISTS' }; if (Test-Path -LiteralPath ${powerShellQuote(temp,)}) { Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force }`,
     },),
   },);
   if (answer.status !== 0) {
@@ -484,7 +484,7 @@ export async function removeHostFile({
     words: scriptWords({
       macScript: `rm -f -- ${posixQuote(path,)}`,
       os,
-      windowsScript: `Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force -ErrorAction SilentlyContinue`,
+      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force }`,
     },),
   },);
   if (answer.status !== 0) {

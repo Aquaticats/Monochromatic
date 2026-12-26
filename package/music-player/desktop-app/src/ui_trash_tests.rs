@@ -68,7 +68,7 @@ const AT_ONCE: Duration = Duration::from_secs(2);
 
 /// How long a played call waits for the test's answer before it gives up,
 /// so a test of a window that does wait ends and fails instead of hanging.
-const PLAYED_PATIENCE: Duration = Duration::from_secs(10);
+const PLAYED_PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 
 /// How long a test leaves a request that must stay in line the chance to start:
 /// a thread starts in well under a millisecond on an idle machine.

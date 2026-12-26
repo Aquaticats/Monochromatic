@@ -153,7 +153,7 @@ impl Rig {
         &mut self,
         condition: impl Fn(&[Update]) -> bool,
     ) -> bool {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while Instant::now() < deadline {
             self.pump();
             if condition(&self.updates.lock().expect("the sink is not poisoned")) {
@@ -185,7 +185,7 @@ impl Rig {
         name: &str,
         count: usize,
     ) -> bool {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while Instant::now() < deadline {
             self.pump();
             if self.measures_with_peak(name) >= count {

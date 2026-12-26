@@ -69,9 +69,9 @@ fn wait_for_gain(
     path: &Path,
     want: f32,
 ) -> bool {
-    // What:     Poll until the reader answers the wanted gain or two seconds pass.
+    // What:     Poll until the reader answers the wanted gain or the wait counts as a hang.
     // Why:      A failed table write should fail the test instead of hanging.
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         if let Some(gain) = cache.gain_of_path(path)
             && (gain - want).abs() < 1e-6

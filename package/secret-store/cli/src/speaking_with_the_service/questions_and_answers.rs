@@ -238,6 +238,8 @@ pub enum Answer {
         version: String,
         /// The secrets that shells get stand-ins for.
         stand_ins: Vec<String>,
+        /// The master keys that could be opened.
+        master_keys: Vec<String>,
     },
     /// The answer is no.
     Refused {
