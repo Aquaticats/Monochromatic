@@ -56,10 +56,14 @@ pub(crate) use service::PageLookup;
 /// Convert a `SystemTime` into signed nanoseconds relative to the Unix epoch.
 pub(crate) fn system_time_ns(time: SystemTime) -> i128 {
     match time.duration_since(UNIX_EPOCH) {
-        Ok(duration) => return i128::from(duration.as_secs()) * 1_000_000_000 + i128::from(duration.subsec_nanos()),
+        Ok(duration) => {
+            return i128::from(duration.as_secs()) * 1_000_000_000
+                + i128::from(duration.subsec_nanos());
+        }
         Err(error) => {
             let before = error.duration();
-            return -(i128::from(before.as_secs()) * 1_000_000_000 + i128::from(before.subsec_nanos()));
+            return -(i128::from(before.as_secs()) * 1_000_000_000
+                + i128::from(before.subsec_nanos()));
         }
     }
 }
@@ -141,6 +145,17 @@ pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
         Some(pair) => Some(pair.0),
         None => None,
     };
+}
+
+/// Version token from the stamp the held file already took,
+/// without asking the drive.
+pub(crate) fn fingerprint_from_stamp(
+    path: &Path,
+    stamp: monochromatic_file_read_ahead::Stamp,
+) -> u64 {
+    let mtime_nanos: u128 = u128::try_from(stamp.modified_nanos).unwrap_or(0);
+    let path_text = path.to_string_lossy();
+    return track_fingerprint(&path_text, stamp.size, mtime_nanos);
 }
 
 /// Read size and time once for both the fingerprint and the facts stamp.

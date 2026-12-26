@@ -251,8 +251,13 @@ pub(crate) fn apply_update(
         Update::OpenedSongs(opened) => {
             write_screen().set_opened_songs(*opened);
         }
-        Update::OpenedFolderWritable { folder, writable } => {
-            write_screen().opened_folder_writable.insert(folder.clone(), *writable);
+        Update::OpenedFolderWritable {
+            folder,
+            writable,
+        } => {
+            write_screen()
+                .opened_folder_writable
+                .insert(folder.clone(), *writable);
         }
         // The Search index takes scan batches on the engine thread (main.rs); the window has nothing to draw for them.
         Update::ScanBatch {
@@ -340,6 +345,15 @@ pub(crate) fn apply_update(
         // What the person just did is answered here (D148).
         Update::PlayUnheard => {
             crate::ui_overlays::show_notice(app, crate::ui_notices::audio_unavailable_message());
+        }
+        // A song whose drive has not answered for a moment is named in a notice of the window.
+        Update::SongNotAnswering {
+            name,
+        } => {
+            crate::ui_overlays::show_notice(
+                app,
+                &crate::ui_notices::song_not_answering_message(name),
+            );
         }
         // A chosen file that cannot be opened: the row is marked and the window says so (D148).
         Update::TapUnplayable(path) => {

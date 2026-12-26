@@ -50,7 +50,9 @@ impl Controller {
                 place,
             } => {
                 // A place the session knows only by hash, newer than the folder's, is chosen once the list is there.
-                let (chosen, chosen_position) = match self.await_the_last_place(&root, answer, &place, false) {
+                let (chosen, chosen_position) = match self
+                    .await_the_last_place(&root, answer, &place, false)
+                {
                     Some(last_position) => (None, last_position),
                     None => self.choose_restored_place(&root, answer, selected, position, &place),
                 };
@@ -184,7 +186,9 @@ impl Controller {
                 Some(idx) => {
                     self.queue.play_index(idx);
                     let ok = self.load_current();
-                    self.set_playing(play && ok);
+                    if !self.open_given_up {
+                        self.set_playing(play && ok);
+                    }
                 }
                 None => {
                     self.queue.clear_selection();
@@ -195,7 +199,9 @@ impl Controller {
             None => {
                 if play && self.queue.current_path().is_some() {
                     let ok = self.load_current();
-                    self.set_playing(ok);
+                    if !self.open_given_up {
+                        self.set_playing(ok);
+                    }
                 } else {
                     self.queue.clear_selection();
                     self.emit_no_track();

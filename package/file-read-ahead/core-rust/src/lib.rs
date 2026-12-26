@@ -230,6 +230,7 @@ impl HeldFile {
             file: self.clone(),
             at: 0,
             leading: false,
+            interruptible: false,
         };
     }
 
@@ -241,6 +242,18 @@ impl HeldFile {
             file: self.clone(),
             at: 0,
             leading: true,
+            interruptible: false,
+        };
+    }
+
+    /// The leading reader whose wait for a missing piece can be ended while the file stays usable.
+    #[must_use]
+    pub fn leading_reader_that_can_be_interrupted(&self) -> HeldReader {
+        return HeldReader {
+            file: self.clone(),
+            at: 0,
+            leading: true,
+            interruptible: true,
         };
     }
 
@@ -314,6 +327,27 @@ impl HeldFile {
         self.handle.shared.moved.notify_all();
     }
 
+    /// Ends the wait of every interruptible reader for a piece that has not come.
+    /// The file is not spent:
+    /// bytes already held stay,
+    /// the reading goes on,
+    /// and a later read waits again.
+    pub fn interrupt_waiting_readers(&self) {
+        let mut held = self.handle.shared.lock();
+        held.wait_ended = true;
+        if let Some(waker) = held.waker.as_ref() {
+            waker.unpark();
+        }
+        self.handle.shared.moved.notify_all();
+    }
+
+    /// Lets interruptible readers wait again after `interrupt_waiting_readers`.
+    pub fn let_readers_wait_again(&self) {
+        let mut held = self.handle.shared.lock();
+        held.wait_ended = false;
+        self.handle.shared.moved.notify_all();
+    }
+
     /// Allows the file another amount of memory and whether to read ahead at all.
     /// A file that no longer comes first only serves what its readers ask for.
     pub fn allow(
@@ -348,6 +382,8 @@ pub struct HeldReader {
     at: u64,
     /// Whether this place is the one read ahead of.
     leading: bool,
+    /// Whether ending the wait for a missing piece wakes this reader.
+    interruptible: bool,
 }
 
 /// What a reader has beyond reading and seeking.
@@ -368,6 +404,12 @@ impl HeldReader {
             }
             if let Some(why) = held.spent.as_ref() {
                 return Err(why.to_error());
+            }
+            if self.interruptible && held.wait_ended {
+                return Err(Error::new(
+                    ErrorKind::Interrupted,
+                    "the wait for the file was ended",
+                ));
             }
             // Gives the record back, sleeps until the reading thread says something changed, takes it again.
             held = shared.wait(held);
@@ -424,6 +466,12 @@ impl Read for HeldReader {
             // A piece that is already known to fail ends this loop on its first round, without any wait.
             if let Some(why) = held.known_to_fail(index) {
                 break Err(why.to_error());
+            }
+            if self.interruptible && held.wait_ended {
+                break Err(Error::new(
+                    ErrorKind::Interrupted,
+                    "the wait for the file was ended",
+                ));
             }
             held = shared.wait(held);
         };

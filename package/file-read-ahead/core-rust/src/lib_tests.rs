@@ -654,3 +654,103 @@ fn a_small_room_still_answers_another_reader() {
     let held = drive.held(PIECE_BYTES * FEWEST_PIECES);
     check_bytes(&mut held.reader(), PIECE_BYTES * 9, 10);
 }
+
+/// An interruptible reader's wait for the file's size can be ended,
+/// and the file still opens later.
+#[test]
+fn an_interruptible_reader_ends_its_wait_for_size_and_the_file_goes_on() {
+    let (opened_out, opened) = std::sync::mpsc::channel::<()>();
+    let (release, released) = std::sync::mpsc::channel::<()>();
+    let held = HeldFile::start(
+        Box::new(move || {
+            let _ = opened_out.send(());
+            let _ = released.recv_timeout(Duration::from_secs(10));
+            return Ok(Box::new(Pretended::new(100)) as Box<dyn Drive>);
+        }),
+        AMPLE,
+        Box::new(|| return Box::new(())),
+    );
+    opened
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the opener started");
+    let (answered_out, answered) = std::sync::mpsc::channel();
+    let waiting = held.clone();
+    std::thread::spawn(move || {
+        let outcome = waiting.leading_reader_that_can_be_interrupted().size();
+        let _ = answered_out.send(outcome);
+    });
+    std::thread::sleep(Duration::from_millis(20));
+    held.interrupt_waiting_readers();
+    let failure = answered
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the wait ended")
+        .expect_err("the wait was ended");
+    assert_eq!(failure.kind(), ErrorKind::Interrupted);
+    assert!(!held.is_spent(), "the file is not spent");
+    let _ = release.send(());
+    held.let_readers_wait_again();
+    assert_eq!(
+        held.leading_reader_that_can_be_interrupted()
+            .size()
+            .expect("the size later"),
+        100
+    );
+}
+
+/// Ending a wait wakes only readers that can be interrupted;
+/// the file stays whole and usable.
+#[test]
+fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_waits_on() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    let held = drive.held(AMPLE);
+    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    let (ordinary_out, ordinary) = std::sync::mpsc::channel();
+    let ordinary_held = held.clone();
+    std::thread::spawn(move || {
+        let mut reader = ordinary_held.reader();
+        reader
+            .seek(SeekFrom::Start(PIECE_BYTES as u64 * 7))
+            .expect("seek");
+        let mut into = [0_u8; 10];
+        let outcome = reader
+            .read(&mut into)
+            .map(|given| return into[..given].to_vec());
+        let _ = ordinary_out.send(outcome);
+    });
+    std::thread::sleep(Duration::from_millis(20));
+    let (ended_out, ended) = std::sync::mpsc::channel();
+    let interrupted_held = held.clone();
+    std::thread::spawn(move || {
+        let mut reader = interrupted_held.leading_reader_that_can_be_interrupted();
+        reader
+            .seek(SeekFrom::Start(PIECE_BYTES as u64 * 5))
+            .expect("seek");
+        let mut into = [0_u8; 10];
+        let outcome = reader.read(&mut into);
+        let _ = ended_out.send(outcome);
+    });
+    std::thread::sleep(Duration::from_millis(20));
+    held.interrupt_waiting_readers();
+    let failure = ended
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the wait ended")
+        .expect_err("the wait was ended");
+    assert_eq!(failure.kind(), ErrorKind::Interrupted);
+    assert!(!held.is_spent(), "the file is not spent");
+    assert!(
+        ordinary.recv_timeout(Duration::from_millis(20)).is_err(),
+        "an ordinary reader still waits"
+    );
+    drive.set(usize::MAX, false);
+    let got = ordinary
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the ordinary reader answered")
+        .expect("the bytes");
+    let expected: Vec<u8> = (0..10)
+        .map(|index| return byte_at(PIECE_BYTES * 7 + index))
+        .collect();
+    assert_eq!(got, expected);
+    held.let_readers_wait_again();
+    check_bytes(&mut held.reader(), PIECE_BYTES * 5, 10);
+}

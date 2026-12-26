@@ -183,7 +183,9 @@ impl Controller {
                 // Selecting it as a row press does, then loading it at once.
                 self.queue.play_index(index);
                 let ok: bool = self.load_current();
-                self.set_playing(play && ok);
+                if !self.open_given_up {
+                    self.set_playing(play && ok);
+                }
             }
             None => {
                 // The first song is in the list just installed; this arm keeps the state consistent otherwise.
@@ -297,7 +299,10 @@ impl Controller {
         for answer in answers {
             handled = true;
             match answer {
-                OpenedSongAnswer::Song { path, presence } => {
+                OpenedSongAnswer::Song {
+                    path,
+                    presence,
+                } => {
                     let was_removed: bool = self.opened_songs_removed.contains(&path);
                     match presence {
                         OpenedSongPresence::Gone => {
@@ -316,11 +321,19 @@ impl Controller {
                         OpenedSongPresence::NoAnswer => {}
                     }
                 }
-                OpenedSongAnswer::Folder { folder, writable } => {
+                OpenedSongAnswer::Folder {
+                    folder,
+                    writable,
+                } => {
                     self.opened_folder_writable.insert(folder.clone(), writable);
-                    self.emit(Update::OpenedFolderWritable { folder, writable });
+                    self.emit(Update::OpenedFolderWritable {
+                        folder,
+                        writable,
+                    });
                 }
-                OpenedSongAnswer::DriveDone { drive } => {
+                OpenedSongAnswer::DriveDone {
+                    drive,
+                } => {
                     self.opened_songs_pending_drives.remove(&drive);
                     if self.opened_songs_refresh_wanted.remove(&drive) {
                         wanted_done.push(drive);

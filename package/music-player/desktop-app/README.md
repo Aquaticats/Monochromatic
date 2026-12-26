@@ -313,6 +313,51 @@ track and position stay in the session,
 and the folder opens paused when it is back.
 A folder that has not answered for two seconds gets "The folder “Music” is not answering yet.
 It opens by itself when its drive answers."
+A song whose file does not answer is waited for on the player's thread,
+and a newer command that changes what is to be heard or a quit ends that wait at once (`src/drive_wait.rs`).
+The commands that end a wait are `OpenRoot`,
+`Restore`,
+`RestoreWhenThere`,
+`RestoreDefault`,
+`OpenNamed`,
+`OpenNamedWithSavedSettings`,
+`TogglePlay`,
+`Play`,
+`Pause`,
+`Next`,
+`Prev`,
+`SelectIndex`,
+`PressRow`,
+`Seek` and `Quit`.
+A song given up that way is dropped without a message and is never marked unplayable.
+Playback mode,
+page,
+page scope,
+visible tracks,
+rescans,
+source changes,
+a lost front window,
+sweep reports and keystore retries wait their turn and do not end an opening;
+when the opening is quick they apply after it.
+A slow drive has no time limit:
+when nothing newer is asked,
+the song plays when its pieces answer.
+After two seconds without an answer the window shows the notice
+"The song “name” is not answering yet.
+It starts by itself when its drive answers.",
+with the song's name cut in the middle when long.
+A hang while the next song is fetched or staged does not hold the playing song:
+`keep_next` asks the drive no freshness question,
+and `stage_next_track` opens the next song only when its first two pieces are held;
+otherwise the sound ring plays out.
+Opening a song on a thread of its own would move the whole open,
+install,
+queue cursor and playback state
+off the engine thread,
+with asynchronous answers for every failure and cancellation,
+ordering against later commands,
+and tests for every path that opens a track;
+that was not built.
 A folder that is there but empty,
 while a position or a track is saved in it,
 counts as not there,
@@ -990,8 +1035,16 @@ What still waits for the drive:
 
 - Opening a track waits for the pieces its start needs,
   on the player's thread,
-  as before.
-- A seek to a place that is not in memory yet waits for that place.
+  as before;
+  a newer command that changes what is to be heard or a quit ends that wait at once,
+  silently,
+  and the held file lets go after its one unanswered read returns.
+- A seek to a place that is not in memory yet waits for that place,
+  and the same newer commands end that wait with an `Interrupted` read and leave the file usable.
+- A freshness question about an already held file runs on a helper thread,
+  so the same newer commands end its wait too.
+- Staging the next song waits on nothing:
+  it opens the next file only when the pieces its start needs are already held.
 - An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens

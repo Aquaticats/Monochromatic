@@ -965,6 +965,16 @@ pub enum Update {
         /// Name of the folder.
         name: String,
     },
+    /// The song being opened or staged has not been answered by its drive for a moment.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "songNotAnswering"; name: string }
+    /// ```
+    SongNotAnswering {
+        /// Name of the song.
+        name: String,
+    },
     /// What:
     ///      `FolderDenied { name }` the folder to open is there and the system does not let the player read it.
     /// Why:

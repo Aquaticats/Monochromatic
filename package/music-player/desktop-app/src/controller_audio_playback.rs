@@ -34,18 +34,6 @@ use monochromatic_file_read_ahead::Readiness;
 use std::path::Path;
 
 /// What:
-///      `use monochromatic_sound_engine::MeterReporter` brings the once-a-second reporter for the output's counters
-///      from the sound engine crate (`package/sound-engine/core-rust`).
-/// Why:
-///      The engine loop owns one,
-///  and these methods feed it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MeterReporter } from "monochromatic-sound-engine";
-/// ```
-use monochromatic_sound_engine::MeterReporter;
-/// What:
 ///      `use crate::command::Update` brings the engine-to-window message enum.
 /// Why:
 ///      The position,
@@ -89,6 +77,18 @@ use crate::decode::AudioSpec;
 /// import { fileNameOf } from "./playback";
 /// ```
 use crate::playback::file_name_of;
+/// What:
+///      `use monochromatic_sound_engine::MeterReporter` brings the once-a-second reporter for the output's counters
+///      from the sound engine crate (`package/sound-engine/core-rust`).
+/// Why:
+///      The engine loop owns one,
+///  and these methods feed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MeterReporter } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::MeterReporter;
 /// What:
 ///      `impl Controller` with the four methods that announce the playing track,
 ///  seek,
@@ -241,11 +241,17 @@ impl Controller {
                 // ```ts
                 // catch (e) { logger.warn(e); return; }
                 // ```
+                Err(e) if crate::drive_wait::is_wait_ended(&e) => {
+                    return;
+                }
                 Err(e) => {
                     tracing::warn!(path = %path.display(), error = %e, "cannot reopen the audible track to seek in it");
                     return;
                 }
             };
+            if self.open_given_up {
+                return;
+            }
             // What:     `if let Err(e) = source.seek(secs) { tracing::warn!(...); return; }` seeks the
             //           reopened audible decoder, aborting with nothing changed if it refuses.
             // Why:      The old audio is still queued in the ring when the seek fails,
@@ -255,7 +261,19 @@ impl Controller {
             // ```ts
             // try { source.seek(secs); } catch (e) { logger.warn(e); return; }
             // ```
-            if let Err(e) = source.seek(secs) {
+            let ticket = self.drive_wait.begin_seeking(&path);
+            if let Some(held) = self.read_ahead.held_file_of(&path)
+                && !self.drive_wait.attach_seeking(ticket, &held)
+            {
+                let _ = self.drive_wait.finish(ticket);
+                return;
+            }
+            let seek_result = source.seek(secs);
+            let cancelled: bool = self.drive_wait.finish(ticket);
+            if cancelled {
+                return;
+            }
+            if let Err(e) = seek_result {
                 tracing::warn!(error = %e, "seek failed");
                 return;
             }
@@ -326,7 +344,18 @@ impl Controller {
             // ```ts
             // if (!this.source) return; this.source.seek(secs);
             // ```
-            if let Some(source) = self.source.as_mut() {
+            let path = self.queue.current_path().cloned();
+            let ticket = path
+                .as_ref()
+                .map(|at| return self.drive_wait.begin_seeking(at));
+            if let (Some(at), Some(ticket)) = (path.as_ref(), ticket)
+                && let Some(held) = self.read_ahead.held_file_of(at)
+                && !self.drive_wait.attach_seeking(ticket, &held)
+            {
+                let _ = self.drive_wait.finish(ticket);
+                return;
+            }
+            let seek_result = if let Some(source) = self.source.as_mut() {
                 // What:     `if let Err(e) = source.seek(secs) { eprintln!(...); return; }`.
                 //           Attempt the seek; on the error variant, log and abort.
                 // Why:      A failed seek leaves the old audio playing and must not corrupt
@@ -336,10 +365,7 @@ impl Controller {
                 // ```ts
                 // try { source.seek(secs); } catch (e) { console.error(e); return; }
                 // ```
-                if let Err(e) = source.seek(secs) {
-                    tracing::warn!(error = %e, "seek failed");
-                    return;
-                }
+                source.seek(secs)
             } else {
                 // What:     `return;`. No source -> nothing to seek.
                 // Why:      Guard.
@@ -348,6 +374,15 @@ impl Controller {
                 // ```ts
                 // return;
                 // ```
+                return;
+            };
+            let cancelled: bool =
+                ticket.is_some_and(|ticket| return self.drive_wait.finish(ticket));
+            if cancelled {
+                return;
+            }
+            if let Err(e) = seek_result {
+                tracing::warn!(error = %e, "seek failed");
                 return;
             }
             // What:     `let unheard_frames = self.unheard_frames_for_current_track();` counts the

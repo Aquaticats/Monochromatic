@@ -34,6 +34,8 @@ use super::{
 /// import { Command } from './command';
 /// ```
 use crate::command::Command;
+/// Import the shared drive wait so a quit ends an opening that is still hanging.
+use crate::drive_wait::DriveWait;
 /// Import the cache handle.
 /// What:
 ///     `CacheHandle` is the sending side of the private cache's thread.
@@ -45,21 +47,6 @@ use crate::command::Command;
 /// import { CacheHandle } from './peakcache';
 /// ```
 use crate::peakcache::CacheHandle;
-/// Import the shared slot's two wrappers.
-/// What:
-///     `Arc` is a shared owner of one value across threads;
-///     `Mutex` gives its holders turns.
-/// Why:
-///     Every holder of a quit sees the same stages and the same "already done".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: objects are shared by reference, so there is nothing to import.
-/// ```
-use std::sync::{
-    Arc,
-    Mutex,
-};
 /// Import the one flag two threads read and write without taking turns.
 /// What:
 ///     `AtomicBool` is a `bool` that several threads may read and write at once;
@@ -88,6 +75,21 @@ use std::sync::atomic::{
 use std::sync::mpsc::{
     Receiver,
     Sender,
+};
+/// Import the shared slot's two wrappers.
+/// What:
+///     `Arc` is a shared owner of one value across threads;
+///     `Mutex` gives its holders turns.
+/// Why:
+///     Every holder of a quit sees the same stages and the same "already done".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: objects are shared by reference, so there is nothing to import.
+/// ```
+use std::sync::{
+    Arc,
+    Mutex,
 };
 /// Import the handle that wakes a sleeping thread.
 /// What:
@@ -163,6 +165,9 @@ pub struct EngineQuit {
     /// which the quit gives up before anything else,
     /// or `None` when this program does not hold it.
     name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
+    /// The one wait for a drive on the engine thread,
+    /// ended by a quit.
+    drive_wait: Arc<DriveWait>,
 }
 
 /// What an `EngineQuit` does.
@@ -180,6 +185,7 @@ impl EngineQuit {
         stages: Receiver<QuitStage>,
         known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
         name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
+        drive_wait: Arc<DriveWait>,
     ) -> EngineQuit {
         // What:     `Arc::new(Mutex::new(x))` puts `x` behind a lock that several owners share.
         //           A field written by its name alone takes the variable of that name.
@@ -197,6 +203,7 @@ impl EngineQuit {
             known_place,
             done: Arc::new(Mutex::new(false)),
             name_holder,
+            drive_wait,
         };
     }
 
@@ -246,6 +253,8 @@ impl EngineQuit {
         }
         // `let _ =` drops the answer: a worker that has ended needs no quit.
         let _ = self.tx.send(Command::Quit);
+        // End an opening that still waits for its drive, so the engine thread can take the quit.
+        self.drive_wait.cancel();
         self.worker.unpark();
         // What:     The lock gives turns on the shared slot; `clone()` copies the place out and frees the lock at once.
         // Why:      The worker may be held by a drive while it is not holding this lock.
@@ -266,7 +275,8 @@ impl EngineQuit {
         // It gets what the engine thread left of its own two waits, so the quit takes no longer than before.
         // What is not written by then is measured again at a later start.
         // `saturating_sub` stops at nothing instead of going below it.
-        let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
+        let left: Duration =
+            (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
         if !self.cache.finish_writes_within(left) {
             tracing::warn!(
                 wait_ms = left.as_millis(),

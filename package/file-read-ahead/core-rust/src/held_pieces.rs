@@ -240,6 +240,8 @@ pub(super) struct State {
     pub(super) failing: BTreeMap<u64, Failed>,
     /// Set when nobody holds the file any more.
     pub(super) stop: bool,
+    /// Set while readers that asked to be interruptible end their wait.
+    pub(super) wait_ended: bool,
     /// The thread to wake on news.
     pub(super) waker: Option<Thread>,
 }
@@ -582,6 +584,7 @@ impl Shared {
                 wanted: Vec::new(),
                 failing: BTreeMap::new(),
                 stop: false,
+                wait_ended: false,
                 waker: None,
             }),
             moved: Condvar::new(),

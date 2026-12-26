@@ -88,6 +88,9 @@ impl Controller {
             self.queue.play_index(index);
             self.load_current()
         };
+        if self.open_given_up {
+            return;
+        }
         self.set_playing(loaded);
     }
 
@@ -117,6 +120,7 @@ impl Controller {
     /// }
     /// ```
     pub(crate) fn load_selected(&mut self) -> bool {
+        self.open_given_up = false;
         let Some(path) = self.queue.current_path().cloned() else {
             tracing::info!("a row was selected but the queue has no current path");
             return false;
@@ -132,6 +136,10 @@ impl Controller {
             Ok(source) => {
                 self.install_source(source, &path);
                 return true;
+            }
+            Err(error) if crate::drive_wait::is_wait_ended(&error) => {
+                self.open_given_up = true;
+                return false;
             }
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot open the selected file; the row stays selected");
@@ -233,7 +241,7 @@ impl Controller {
         if self.queue.rewind_scope().is_none() {
             return;
         }
-        if !self.load_current() {
+        if !self.load_current() && !self.open_given_up {
             self.emit_no_track();
         }
     }
@@ -326,7 +334,11 @@ impl Controller {
         // `&std::path::Path` borrows the path.
         path: &std::path::Path,
     ) {
-        let version = crate::peakcache::fingerprint(path);
+        let version = self
+            .read_ahead
+            .stamp_of(path)
+            .map(|stamp| crate::peakcache::fingerprint_from_stamp(path, stamp))
+            .or_else(|| crate::peakcache::fingerprint(path));
         // The lock guard is dropped at the end of this statement, before the update is sent.
         crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable)
             // `.to_path_buf()` copies the borrowed path into an owned one.

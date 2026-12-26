@@ -32,6 +32,9 @@ impl Controller {
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));
         self.audio.set_playing(false);
         let loaded: bool = self.load_current();
+        if self.open_given_up {
+            return;
+        }
         if !loaded {
             self.emit_no_track();
         }
@@ -44,5 +47,4 @@ impl Controller {
             self.seek(position);
         }
     }
-
 }

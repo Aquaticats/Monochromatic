@@ -505,6 +505,13 @@ pub mod shortened_in_the_middle;
 /// ```
 pub mod engine;
 
+/// Registers the one drive wait on the engine thread and ends it for a newer command.
+mod drive_wait;
+
+/// A test's opener whose file reads wait until the test lets them go.
+#[cfg(test)]
+mod hung_file_reads;
+
 /// What:
 ///      `mod folders_the_watcher_ignores;` which folders the Source Root's watcher leaves out
 ///           (`src/folders_the_watcher_ignores.rs`).
@@ -883,6 +890,8 @@ mod search_stream;
 /// off the window thread.
 pub mod search_feed;
 
+/// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
+pub(crate) mod folders_read_ahead;
 /// What:
 ///      `pub(crate) mod scan_stream;` the folder walk that reports tracks while it walks (`src/scan_stream.rs`).
 /// Why:
@@ -890,8 +899,6 @@ pub mod search_feed;
 /// Search must work while the library is still being scanned,
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
-/// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
-pub(crate) mod folders_read_ahead;
 
 /// What:
 ///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
@@ -1181,10 +1188,10 @@ pub(crate) mod controller_press_during_the_walk;
 /// which names its song.
 pub(crate) mod controller_press_on_a_shown_row;
 
-/// The rows a walk that is still running has shown.
-pub(crate) mod walked_rows;
 /// `pub(crate) mod controller_rows_of_a_walk;` puts the songs a walk has found on the window's list.
 pub(crate) mod controller_rows_of_a_walk;
+/// The rows a walk that is still running has shown.
+pub(crate) mod walked_rows;
 
 /// The controller methods for a folder found under another path.
 pub(crate) mod controller_following_the_folder;
@@ -1324,12 +1331,12 @@ pub mod scan_indicator;
 /// the analysis indicator's Pause and Resume stop and restart the sweep workers through it (D107).
 pub mod sweep_gate;
 
-/// Counts the music files open on the drive and refuses more while it is being ejected.
-pub(crate) mod files_on_the_drive;
-/// Listens for the eject of the opened folder's drive.
-pub(crate) mod drive_watch;
 /// Lets go of the drive and goes on when it is back.
 pub(crate) mod controller_drive_leaving;
+/// Listens for the eject of the opened folder's drive.
+pub(crate) mod drive_watch;
+/// Counts the music files open on the drive and refuses more while it is being ejected.
+pub(crate) mod files_on_the_drive;
 
 /// What:
 /// `pub mod what_is_heard_goes_first;` the sign that background reading steps aside for.

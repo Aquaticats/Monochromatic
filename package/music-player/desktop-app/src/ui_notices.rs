@@ -67,6 +67,18 @@ pub(crate) fn folder_away_message(name: &str) -> String {
     return format!("The folder “{shown}” is not there right now.");
 }
 
+/// What:
+/// `song_not_answering_message` says that the song being opened has not been answered by its drive.
+/// Why:
+/// it reuses the words of the folder that is not answering yet,
+/// with a long name cut in the middle so the message can be read whole.
+pub(crate) fn song_not_answering_message(name: &str) -> String {
+    let shown: String = shortened_in_the_middle(name, SHOWN_NAME_MOST_CLUSTERS);
+    return format!(
+        "The song “{shown}” is not answering yet. It starts by itself when its drive answers."
+    );
+}
+
 /// The systems the player runs on,
 /// as far as the words to a person differ.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,9 +100,15 @@ pub(crate) enum SoundSystem {
 /// so each sentence is tested on any system.
 pub(crate) fn audio_unavailable_message_on(system: SoundSystem) -> &'static str {
     return match system {
-        SoundSystem::Linux => "No sound output. Start PipeWire or set up an ALSA sound card; the player goes on by itself.",
-        SoundSystem::MacOs => "No sound output. Connect or turn on speakers or headphones; the player goes on by itself.",
-        SoundSystem::Windows => "No sound output. Plug in or turn on speakers or headphones; the player goes on by itself.",
+        SoundSystem::Linux => {
+            "No sound output. Start PipeWire or set up an ALSA sound card; the player goes on by itself."
+        }
+        SoundSystem::MacOs => {
+            "No sound output. Connect or turn on speakers or headphones; the player goes on by itself."
+        }
+        SoundSystem::Windows => {
+            "No sound output. Plug in or turn on speakers or headphones; the player goes on by itself."
+        }
     };
 }
 

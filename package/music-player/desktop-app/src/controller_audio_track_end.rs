@@ -34,6 +34,11 @@ use crate::controller::Controller;
 use crate::decode::AudioSpec;
 /// Imports the decoder trait so the staged return can hand a reopened source back to the controller.
 use crate::decode::Source;
+/// Import the readiness of a held file and the size of one piece.
+use monochromatic_file_read_ahead::{
+    PIECE_BYTES,
+    Readiness,
+};
 
 /// Imports the conversion from frames to seconds from the sound engine crate (`package/sound-engine/core-rust`).
 use monochromatic_sound_engine::frames_to_secs;
@@ -91,7 +96,7 @@ impl Controller {
         if moved.is_some() && next_is_away {
             self.select_again(before);
             self.set_playing(false);
-            if !self.load_current() {
+            if !self.load_current() && !self.open_given_up {
                 self.emit_no_track();
             }
             return;
@@ -112,7 +117,10 @@ impl Controller {
     /// so that a change of track waits for no drive.
     pub(crate) fn fetch_next_ahead(&mut self) {
         // A folder that is away is not asked for what follows at every turn.
-        if self.music_folder_start.folder_gone || self.a_drive_is_leaving() || self.a_press_waits_for_its_list() {
+        if self.music_folder_start.folder_gone
+            || self.a_drive_is_leaving()
+            || self.a_press_waits_for_its_list()
+        {
             return;
         }
         // `let ... else` leaves when there is no next track.
@@ -176,7 +184,8 @@ impl Controller {
     /// }
     /// ```
     fn staged_unheard_frames(&self) -> u64 {
-        return self.clock
+        return self
+            .clock
             .queued_frames_before_boundary(self.ring_queued_frames())
             .unwrap_or(0);
     }
@@ -240,6 +249,9 @@ impl Controller {
         if self.stage_next_track() {
             return;
         }
+        if self.open_given_up {
+            return;
+        }
         if self.clock.begin_drain() {
             if let Some(output) = self.keeper.output() {
                 output.set_draining(true);
@@ -268,8 +280,12 @@ impl Controller {
     /// stageNextTrack(): boolean { ... }
     /// ```
     pub(crate) fn stage_next_track(&mut self) -> bool {
+        self.open_given_up = false;
         // The one file that stands in for a list still being made has no next.
-        if self.clock.has_boundary() || !self.audio.has_producer() || self.a_press_waits_for_its_list() {
+        if self.clock.has_boundary()
+            || !self.audio.has_producer()
+            || self.a_press_waits_for_its_list()
+        {
             return false;
         }
         let Some(previous_spec) = self.audio.spec() else {
@@ -286,8 +302,27 @@ impl Controller {
         }
         // The next track is read into the room the playing one leaves; usually it is there already.
         let held = self.read_ahead.keep_next(&path);
+        // A next track whose start has not arrived must not hold this thread while the playing one is heard.
+        if held.readiness(2 * PIECE_BYTES) != Readiness::Ready {
+            tracing::info!(path = %path.display(), "the next track is not ready yet; playing out the ring");
+            return false;
+        }
+        let ticket = self.drive_wait.begin_opening(&path);
+        if !self.drive_wait.attach_opening(ticket, &held) {
+            let _ = self.drive_wait.finish(ticket);
+            self.read_ahead.forget_if_spent(&path);
+            self.open_given_up = true;
+            return false;
+        }
         held.wake_on_news(std::thread::current());
-        let source = match crate::decode::open_heard(&path, held) {
+        let opened = crate::decode::open_heard_interruptible(&path, held);
+        let cancelled: bool = self.drive_wait.finish(ticket);
+        if cancelled {
+            self.read_ahead.forget_if_spent(&path);
+            self.open_given_up = true;
+            return false;
+        }
+        let source = match opened {
             Ok(source) => source,
             Err(e) => {
                 tracing::warn!(path = %path.display(), error = %e, "cannot open the next track early; playing out the ring");
@@ -486,13 +521,19 @@ impl Controller {
                 }
             }
             None => {
-                self.pending_peak = Some(crate::peak_swap::prepare_track_gain(
+                let fingerprint = self
+                    .read_ahead
+                    .stamp_of(&path)
+                    .map(|stamp| crate::peakcache::fingerprint_from_stamp(&path, stamp))
+                    .or_else(|| crate::peakcache::fingerprint(&path));
+                self.pending_peak = Some(crate::peak_swap::prepare_track_gain_from(
                     &path,
                     &self.peaks,
                     self.peak_generation,
                     std::thread::current(),
                     std::sync::Arc::clone(&self.music_folder_start.private_levels),
                     self.music_folder_start.measure_notify.clone(),
+                    fingerprint,
                 ));
             }
         }
