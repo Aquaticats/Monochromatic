@@ -30,7 +30,9 @@ import {
   HOSTS_FILE_ENV,
   hostBackend,
   hostHoldPath,
+  makerProcessPath,
   parseHostNotes,
+  readMakerProcess,
   readHostNotes,
   releaseHostHold,
   type HostNote,
@@ -174,7 +176,6 @@ function noteOf({
   computer = 'test-computer',
   folder = '/Volumes/MacData/mvm/mac-1-attempt-1',
   machineId = 'machine-1',
-  makerPid = 2,
   name = 'mac-1',
   state = 'ready',
 }: {
@@ -182,7 +183,6 @@ function noteOf({
   readonly computer?: string;
   readonly folder?: string;
   readonly machineId?: string;
-  readonly makerPid?: number;
   readonly name?: string;
   readonly state?: 'making' | 'ready';
 },): HostNote {
@@ -192,7 +192,6 @@ function noteOf({
     computer,
     createdAt: '2026-12-25T20:00:00.000Z',
     folder,
-    makerPid,
     name,
     pid: 1,
   };
@@ -234,7 +233,6 @@ await describe({
               return { gone: true, };
             },
             folder: '/Volumes/MacData/mvm/mac-1',
-            makerPid: 2,
             memoryGiB: 1,
             name: 'mac-1',
             maker: async function maker(place,) {
@@ -275,7 +273,6 @@ await describe({
                 return { gone: true, };
               },
               folder: '/Volumes/MacData/mvm/mac-1',
-              makerPid: 2,
               memoryGiB: 1,
               name: 'mac-1',
               maker: async function maker() {
@@ -315,7 +312,6 @@ await describe({
                 return { gone: false, left: 'half-made VM vm-123', };
               },
               folder: '/Volumes/MacData/mvm/mac-1',
-              makerPid: 2,
               memoryGiB: 1,
               name: 'mac-1',
               maker: async function maker() {
@@ -338,7 +334,6 @@ await describe({
               return { gone: true, };
             },
             folder: '/Volumes/MacData/mvm/mac-1',
-            makerPid: 2,
             memoryGiB: 1,
             name: 'mac-1',
             maker: async function maker() {
@@ -401,6 +396,22 @@ await describe({
           expect(rows.map(function displayed(row,) {
             return row.state;
           },),).toEqual(['ended', 'ended',],);
+        },);
+      },
+    },),
+    it({
+      name: 'reads the maker process record from the attempt folder and answers none when absent',
+      fn: async () => {
+        const { root, state, } = await machineWorld();
+        const folder = join(root, 'mac-1-attempt',);
+        await withEnv(envOf({ alias: 'mac-host', root, state, },), async () => {
+          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toBeUndefined();
+          await mkdir(folder, { recursive: true, },);
+          await writeFile(makerProcessPath(folder,), '4242\tThu Dec 25 21:00:00 2026\n',);
+          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toEqual({
+            pid: 4_242,
+            startedAt: 'Thu Dec 25 21:00:00 2026',
+          },);
         },);
       },
     },),

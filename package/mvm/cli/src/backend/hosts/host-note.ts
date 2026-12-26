@@ -46,11 +46,6 @@ export type HostNoteBase = {
    */
   readonly folder: string;
   /**
-   Process on the host that makes the machine. Ending the SSH connection does
-   not end it, so clean-up ends it or waits until it is gone before looking.
-   */
-  readonly makerPid: number;
-  /**
    Host backend that is making the machine.
    */
   readonly backend: string;
@@ -110,8 +105,6 @@ function isHostNote(value: unknown,): value is HostNote {
     return false;
   if ((!('folder' in value)) || ((typeof value.folder) !== 'string')
     || (value.folder === ''))
-    return false;
-  if ((!('makerPid' in value)) || ((typeof value.makerPid) !== 'number'))
     return false;
   if ((!('backend' in value)) || ((typeof value.backend) !== 'string'))
     return false;
@@ -287,7 +280,6 @@ export async function writeHostNoteBeforeMachine({
   os,
   backend,
   folder,
-  makerPid,
   name,
   notes,
 }: {
@@ -295,7 +287,6 @@ export async function writeHostNoteBeforeMachine({
   readonly os: HostOs;
   readonly backend: string;
   readonly folder: string;
-  readonly makerPid: number;
   readonly name: string;
   readonly notes?: readonly HostNote[];
 },): Promise<HostNoteMaking> {
@@ -316,7 +307,6 @@ export async function writeHostNoteBeforeMachine({
     createdAt: new Date()
       .toISOString(),
     folder,
-    makerPid,
     name,
     pid: process.pid,
     state: 'making',
