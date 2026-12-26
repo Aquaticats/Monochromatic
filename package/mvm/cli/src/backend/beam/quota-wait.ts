@@ -181,11 +181,14 @@ export async function beamQuotaWaitHolders(name: string,): Promise<QuotaWaitHold
 export function accountQuotaAcceptedLine({
   fullName,
   tier,
+  tries,
 }: {
   readonly fullName: string;
   readonly tier: string;
+  readonly tries?: number;
 },): string {
-  return `Beam accepted ${fullName} after waiting for room; it is made on the ${tier} tier now`;
+  const counted = (tries === undefined) ? '' : `: ${String(tries,)} ${(tries === 1) ? 'try was' : 'tries were'} refused`;
+  return `Beam accepted ${fullName} after waiting for room${counted}; it is made on the ${tier} tier now`;
 }
 
 //endregion Lines

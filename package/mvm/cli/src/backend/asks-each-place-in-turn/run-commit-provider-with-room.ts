@@ -25,6 +25,7 @@ import {
   type QuotaWaitReportState,
 } from '../quota-wait-report.ts';
 import type { VmInfo, } from '../../list.ts';
+import type { ProviderName, } from '../provider-records.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
 import { askOffers, } from './run-commit-offer-pass.ts';
@@ -137,7 +138,7 @@ export async function attemptWithRoom({
     /**
      Cloud providers this wait asks.
      */
-    const providers = [...new Set(state.offers
+    const providers: ProviderName[] = [...new Set<ProviderName>(state.offers
       .map(function providerOf(attempt,) {
         return attempt.provider;
       },)
@@ -317,6 +318,10 @@ export async function attemptWithRoom({
       state.report.told = true;
     }
     state.report.tries = (state.report.tries ?? 0) + 1;
+    /**
+     Processors the first offer's create asks for, when it named any.
+     */
+    const offeredVcpus = state.offers[0]?.create.vcpus;
     // oxlint-disable-next-line no-await-in-loop -- one report line after the pass that found no room
     await reportQuotaWait({
       acceptedClause: 'one cloud offer has room',
@@ -327,7 +332,7 @@ export async function attemptWithRoom({
         lead: `for ${fullName}: ${full.join(' and ',)} refused for a full quota`,
         quota: `the quotas of ${full.join(' and ',)} are full; each refusal says which quota and where`,
         reason: pass.refusals.join('; ',),
-        requestVcpus: state.offers[0]?.create.vcpus,
+        ...((offeredVcpus === undefined) ? {} : { requestVcpus: offeredVcpus, }),
         shortLead: `for ${fullName} on ${full.join(' and ',)}`,
       },
       forced: !askingAgain,

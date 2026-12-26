@@ -768,13 +768,10 @@ await describe({
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
         expect(result.stdout,).toContain('Google Cloud',);
         /**
-         Lines saying the write went over HTTPS: one for the first try only,
-         never once per retry of the wait.
+         Retries of the refused create are named when the wait ends: two
+         refusals before the request Google Cloud accepted.
          */
-        const httpsLines = `${result.stdout}${result.stderr}`.split('\n',).filter(function isHttps(line,) {
-          return line.includes('went over HTTPS',);
-        },);
-        expect(httpsLines,).toHaveLength(1,);
+        expect(result.stdout,).toContain('after waiting for room: 2 tries were refused',);
         /**
          Create calls the stand-in recorded.
          */

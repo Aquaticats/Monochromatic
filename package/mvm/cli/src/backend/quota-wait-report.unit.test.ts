@@ -19,7 +19,7 @@ import {
   reportQuotaWait,
   type QuotaWaitHolders,
   type QuotaWaitReportState,
-} from '../../../dist/final/node/index.mjs';
+} from '../../dist/final/node/index.mjs';
 
 //region Fixtures
 

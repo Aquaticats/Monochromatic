@@ -328,13 +328,16 @@ export function gcloudQuotaWaitDescription({
 export function gcloudQuotaAcceptedLine({
   fullName,
   model,
+  tries,
   zone,
 }: {
   readonly fullName: string;
   readonly model: string;
+  readonly tries?: number;
   readonly zone: string;
 },): string {
-  return `Google Cloud accepted ${fullName} in ${zone} after waiting for room; creating it on the ${model} model now`;
+  const counted = (tries === undefined) ? '' : `: ${String(tries,)} ${(tries === 1) ? 'try was' : 'tries were'} refused`;
+  return `Google Cloud accepted ${fullName} in ${zone} after waiting for room${counted}; creating it on the ${model} model now`;
 }
 
 //endregion State and lines

@@ -244,6 +244,7 @@ export async function tryGcloudCreateOption({
         rl.info(gcloudQuotaAcceptedLine({
           fullName,
           model,
+          ...((quotaWait.tries === undefined) ? {} : { tries: quotaWait.tries, }),
           zone: attempt.zone,
         },),);
       }

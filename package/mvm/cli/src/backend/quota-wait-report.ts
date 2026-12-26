@@ -119,8 +119,8 @@ export function quotaWaitWayOut({
   chosenBackend,
   requestVcpus,
 }: {
-  readonly chosenBackend?: string;
-  readonly requestVcpus?: number;
+  readonly chosenBackend?: string | undefined;
+  readonly requestVcpus?: number | undefined;
 },): string {
   const ways: string[] = [];
   if (chosenBackend !== 'auto')
@@ -163,8 +163,8 @@ export type QuotaWaitDescription = {
   readonly shortLead: string;
   readonly quota: string;
   readonly reason: string;
-  readonly chosenBackend?: string;
-  readonly requestVcpus?: number;
+  readonly chosenBackend?: string | undefined;
+  readonly requestVcpus?: number | undefined;
 };
 
 /**

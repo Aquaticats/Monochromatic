@@ -242,6 +242,7 @@ export async function tryGcloudRunCommitOption({
         rl.info(gcloudQuotaAcceptedLine({
           fullName: setup.fullName,
           model: option.model,
+          ...((quotaWait.tries === undefined) ? {} : { tries: quotaWait.tries, }),
           zone: option.attempt
             .zone,
         },),);
