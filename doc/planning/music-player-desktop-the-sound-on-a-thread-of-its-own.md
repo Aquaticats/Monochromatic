@@ -1000,8 +1000,7 @@ Needs (what the part takes from the player,
 each with its line):
 - the format of the loaded track:
   `install_source_silently` (`controller_audio_source_installation.rs:506`),
-  `stage_next_track` (`controller_audio_track_end.rs:367`) and
-  `new_ring` (`controller_lost_output.rs:72` to `:80`,
+  `stage_next_track` (`controller_audio_track_end.rs:367`) and `new_ring` (`controller_lost_output.rs:72` to `:80`,
   called from `configure_output` at `:85` to `:94` and `find_sound_output` at `:59` to `:64`);
 - the play or pause choice:
   `set_playing` (`controller_playing_flag.rs:63`),
@@ -1019,8 +1018,7 @@ each with its line):
   and the decoder's readiness (`:600` to `:625`),
   then decodes at `:627`;
 - the starting and measured gains:
-  `prepare_peak_for_path` (`controller.rs:829`,
-  `:849`) and
+  `prepare_peak_for_path` (`controller.rs:829` and `:849`),
   `apply_peak_result` (`controller.rs:914`),
   and the re-lookup in `find_the_audible_tracks_gain_again`
   (`controller_audio_track_end.rs:537` to `:538`);
@@ -1079,8 +1077,7 @@ the play gate,
 the staged next song as an opaque `u64` ticket,
 and the `LateGainChange` of `truepeak-core`.
 `AudioSpec` moved too:
-desktop `decode.rs` now re-exports `truepeak_core::AudioSpec`
-through the crate's `audio_spec.rs`,
+desktop `decode.rs` now re-exports `truepeak_core::AudioSpec` through the crate's `audio_spec.rs`,
 so player and crate share one format type;
 no file,
 list or song is named by it.
@@ -1136,8 +1133,7 @@ and `Update` messages.
 `stage_next_track`,
 `cross_track_boundary`,
 `install_audible_after_staging`,
-`seek` and
-`tick_playback` keep their orchestration and call the part.
+`seek` and `tick_playback` keep their orchestration and call the part.
 The desktop lost-output and gain tests that only needed the crate's own state moved to the crate's tests where they fit without a player.
 
 Android,

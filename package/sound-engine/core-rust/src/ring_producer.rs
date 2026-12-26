@@ -110,20 +110,6 @@ use truepeak_core::{
 /// ```
 use crate::audio_spec::AudioSpec;
 /// What:
-///     `use crate::ring_producer_records::{AudibleNext, RingPush, StagedSong};` brings the plain records.
-/// Why:
-///     The part keeps one staged record and returns the other two by value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AudibleNext, RingPush, StagedSong } from "./ring_producer_records";
-/// ```
-use crate::ring_producer_records::{
-    AudibleNext,
-    RingPush,
-    StagedSong,
-};
-/// What:
 ///     `use crate::playback_clock::{PlaybackClock, frames_of_samples};` brings the audible frame counter and the sample-to-frame conversion.
 /// Why:
 ///     `record_pushed` counts the frames this part just wrote into the ring,
@@ -147,6 +133,20 @@ use crate::playback_clock::{
 /// import { processSample } from "./playback_math";
 /// ```
 use crate::playback_math::process_sample;
+/// What:
+///     `use crate::ring_producer_records::{AudibleNext, RingPush, StagedSong};` brings the plain records.
+/// Why:
+///     The part keeps one staged record and returns the other two by value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AudibleNext, RingPush, StagedSong } from "./ring_producer_records";
+/// ```
+use crate::ring_producer_records::{
+    AudibleNext,
+    RingPush,
+    StagedSong,
+};
 
 /// What:
 ///     `pub struct RingProducer` is the write end of the sample ring with its format,
@@ -930,9 +930,12 @@ impl RingProducer {
     /// }
     /// ```
     pub fn take_staged_crossing(&mut self) -> Option<AudibleNext> {
-        // What:     `self.staged.take()` removes the record and yields it as `Some` or `None`.
+        // What:     `self.staged.take()?` removes the record, or returns `None` when nothing is staged.
         // Why:      The crossing is announced once.
-        return self.staged.take().map(|staged| return AudibleNext {
+        let staged = self.staged.take()?;
+        // What:     `Some(AudibleNext { ... })` hands the ticket and format back.
+        // Why:      The player resolves the ticket and announces the song.
+        return Some(AudibleNext {
             song: staged.song,
             spec: staged.spec,
         });

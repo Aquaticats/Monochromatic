@@ -310,7 +310,9 @@ fn a_sound_loop_turn_through_the_ring_producer_costs_no_more_than_the_old_direct
     let highest = ratios.last().copied().expect("ratios are not empty");
     // What:     `eprintln!` writes the measurement to the test log.
     // Why:      The report quotes the measured ratio and range.
-    eprintln!("ring producer turn ratio to old direct push: median={median:.3} range={lowest:.3}..{highest:.3}");
+    eprintln!(
+        "ring producer turn ratio to old direct push: median={median:.3} range={lowest:.3}..{highest:.3}"
+    );
     // What:     The test fails when the middle pair cost more than half again the old arm.
     // Why:      Same operations must cost about the same; a large rise would mean added work.
     assert!(
