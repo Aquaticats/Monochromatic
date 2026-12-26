@@ -416,15 +416,28 @@ await describe({
 
     describe({
       name: 'the jobs with no matrix',
-      children: SWITCHED_JOBS.map(function single([job, switchName,]: readonly [string, string]) {
-        return it({
-          name: `${job} runs only when ${switchName} says so`,
-          fn: async function switched() {
-            expect(flattened(job,),)
-              .toContain(`needs.detect.outputs.${switchName} == 'true'`,);
+      children: [
+        ...SWITCHED_JOBS.map(function single([job, switchName,]: readonly [string, string]) {
+          return it({
+            name: `${job} runs only when ${switchName} says so`,
+            fn: async function switched() {
+              expect(flattened(job,),)
+                .toContain(`needs.detect.outputs.${switchName} == 'true'`,);
+            },
+          },);
+        },),
+        it({
+          name: 'gives the Flatpak signing secret only to main',
+          fn: async function flatpakSecretOnMain() {
+            expect(flattened('build-flatpak',),).toContain(
+              "FLATPAK_GPG_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              'FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+            );
           },
-        },);
-      },),
+        },),
+      ],
     },),
 
     //endregion The jobs with no matrix

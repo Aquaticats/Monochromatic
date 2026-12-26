@@ -85,10 +85,10 @@ One release holds one file per platform and a checksum file:
   musl)
 - `dev.monochromatic.musicplayer.flatpak` (x86_64 only;
   the one release file without the version in its name;
-  an unsigned single file built in the freedesktop SDK,
+  a single file built in the freedesktop SDK that carries the repository's address,
+  runtime repository and public signing key,
   with the desktop notices inside,
-  that runs on the Flathub runtime and brings no updates;
-  the repository named after this list does)
+  that runs on the Flathub runtime and updates itself from the repository named after this list)
 - `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`
   (one APK per ABI,
   no universal APK;
@@ -110,6 +110,9 @@ at `https://music-player-flatpak.aquaticat.workers.dev`,
 so a client installs and updates from there.
 The GitHub environment `music-player-flatpak` holds the secrets
 `MUSIC_PLAYER_FLATPAK_WRITE_TOKEN` and `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY`.
+The job `build-flatpak` also uses that environment to sign the single file's commit and embed the committed
+public key,
+and `publish-flatpak` checks the secret's public halves against that key file before any upload.
 [The Flatpak repository runbook](music-player-flatpak-repository.md) makes,
 restores or rotates them.
 A failure in that job never fails the run or touches the GitHub release.

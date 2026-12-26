@@ -724,15 +724,18 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-Installed from the player's own repository it is updated by `flatpak update`:
+Installed from the player's own repository or from the released single file,
+it is updated by `flatpak update`:
 
 ```sh
 flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
+flatpak install --user dev.monochromatic.musicplayer.flatpak
 ```
 
-A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`.
-It brings no updates:
-install the file of a newer release over it.
+The single file carries the repository's address,
+the runtime repository and the public signing key:
+installing it does not need the repository to answer,
+and `flatpak update` later brings newer releases from it.
 Both start with `flatpak run dev.monochromatic.musicplayer`,
 and the runtime comes from Flathub.
 The installation gives the player the Music folder permission from the start,
@@ -744,9 +747,13 @@ The two description files
 [`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
 [`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
 hold a placeholder where the release step puts the public signing key before the upload.
+The public key the single file trusts,
+and the release step checks the secret against,
+is
+[`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
-into the unsigned repository folder `dist/flatpak/repo`
+into the repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
 with the license notices inside.
 Uncommitted changes are not built.
@@ -758,6 +765,10 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
+whose public halves must be the committed key file,
+so the commit in the single file is signed by the repository key;
+without it a local build makes a single file without updates and without an embedded key.
 The task writes the license notices first,
 with `cargo-about` of the repository's tools
 (`pants --no-pantsd run //:chromapm.install`),
