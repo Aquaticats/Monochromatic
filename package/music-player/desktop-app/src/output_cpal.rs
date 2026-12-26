@@ -76,6 +76,12 @@ use std::sync::atomic::{
 /// // both closures capture the same `playing` variable
 /// ```
 use std::sync::Arc;
+/// The clock and duration for checking the default device now and then on Windows.
+#[cfg(target_os = "windows")]
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///      `use std::thread::Thread;`.
@@ -289,18 +295,16 @@ fn pulled_out(
     note: u8,
     names_outlive_devices: bool,
     opened_on: Option<&str>,
-    present: &[String],
+    present: Option<&[String]>,
 ) -> bool {
     if names_outlive_devices {
         return note == DEVICE_NOT_AVAILABLE;
     }
     // What:     `is_some_and` asks only when there is a name; `.iter().any(...)` is TS's `.some(...)`.
-    // Why:      An unknown name proves nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return openedOn !== undefined && !present.includes(openedOn);
-    // ```
+    // Why:      An unreadable device list is unknown, not empty, so it proves nothing and pauses nothing.
+    let Some(present) = present else {
+        return false;
+    };
     return opened_on.is_some_and(|old| return !present.iter().any(|name| return name == old));
 }
 
@@ -318,6 +322,38 @@ fn pulled_out(
 /// ```
 fn default_output_name() -> Option<String> {
     return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
+}
+
+/// The default output opened as its own concrete endpoint on Windows,
+/// not cpal's virtual default stand-in whose activation fails after endpoint notifications.
+fn default_output_device(host: &cpal::Host) -> Option<cpal::Device> {
+    #[cfg(target_os = "windows")]
+    {
+        let wanted = host.default_output_device()?.id().ok()?.to_string();
+        let devices = host.output_devices().ok()?;
+        for device in devices {
+            if device.id().ok().is_some_and(|id| return id.to_string() == wanted) {
+                return Some(device);
+            }
+        }
+        return None;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        return host.default_output_device();
+    }
+}
+
+/// Whether the default output moved away from the one that was opened.
+#[cfg(any(target_os = "windows", test))]
+fn default_moved_from(
+    opened_on: Option<&str>,
+    now_default: Option<&str>,
+) -> bool {
+    return match (opened_on, now_default) {
+        (Some(old), Some(now)) => old != now,
+        _ => false,
+    };
 }
 
 /// What:
@@ -351,6 +387,9 @@ pub struct Output {
     /// What the stream was opened on,
     /// by its lasting name.
     opened_on: Option<String>,
+    /// When the default output was last checked on Windows.
+    #[cfg(target_os = "windows")]
+    last_default_check: std::cell::Cell<Option<Instant>>,
     /// What the error callback noted;
     /// the stream is silent until it is looked into.
     noted: Arc<AtomicU8>,
@@ -469,8 +508,7 @@ impl Output {
         // const device = host.defaultOutputDevice();
         // if (!device) throw new PlayerError("audio: no default output device");
         // ```
-        let device = host
-            .default_output_device()
+        let device = default_output_device(&host)
             .ok_or_else(|| return PlayerError::Audio("no default output device".to_string()))?;
 
         // What:     `let playing = Arc::new(AtomicBool::new(false));`. Build the shared
@@ -498,6 +536,8 @@ impl Output {
         // ```
         return Ok(Output {
             opened_on: None,
+            #[cfg(target_os = "windows")]
+            last_default_check: std::cell::Cell::new(None),
             noted: Arc::new(AtomicU8::new(NOTHING)),
             device,
             stream: None,
@@ -839,23 +879,32 @@ impl Output {
     /// Whether the output was just found to be pulled out;
     /// the stream stays silent from then on.
     pub fn take_pulled_out(&mut self) -> bool {
+        #[cfg(target_os = "windows")]
+        {
+            let now = Instant::now();
+            let due = match self.last_default_check.get() {
+                Some(last) => now.duration_since(last) >= Duration::from_millis(500),
+                None => true,
+            };
+            if due {
+                self.last_default_check.set(Some(now));
+                if default_moved_from(self.opened_on.as_deref(), default_output_name().as_deref()) {
+                    self.lost.store(true, Ordering::Release);
+                    self.noted.store(ROUTE_ENDED, Ordering::Release);
+                }
+            }
+        }
         let note = self.noted.load(Ordering::Acquire);
         if note == NOTHING {
             return false;
         }
-        // What:     `output_devices()` lists what can play now; `.filter_map(...)` keeps the names that can be read,
-        //           `.collect()` gathers them into a list. `.map(...).unwrap_or_default()` gives an empty list on error.
+        // What:     `output_devices()` lists what can play now; an error is unknown, not an empty list.
         // Why:      The old device is looked for among them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const present = host.outputDevices().flatMap((device) => device.id() ?? []);
-        // ```
-        let present: Vec<String> = cpal::default_host()
+        let present: Option<Vec<String>> = cpal::default_host()
             .output_devices()
-            .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect())
-            .unwrap_or_default();
-        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), &present);
+            .ok()
+            .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect());
+        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), present.as_deref());
         if pulled {
             self.playing.store(false, Ordering::Release);
         } else {
