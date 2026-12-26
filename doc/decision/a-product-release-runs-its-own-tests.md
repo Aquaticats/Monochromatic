@@ -280,9 +280,8 @@ so a release waits for the slower of its builds and its tests.
   ([run 51946334011](https://github.com/Aquaticats/Monochromatic/actions/runs/51946334011)).
   The old proof job took 29 minutes at worst,
   5 minutes longer than its builds alone.
-  On Namespace machines in dry run
-  [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646)
-  (2026-12-26)
+  On Namespace machines in dry run,
+  [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
   the `tests` job took 11 min 23 s,
   the x64 build 7 min 44 s and the arm64 build 19 min 40 s;
   the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124,
@@ -294,8 +293,7 @@ so a release waits for the slower of its builds and its tests.
   [52000722095](https://github.com/Aquaticats/Monochromatic/actions/runs/52000722095),
   failed because the machine setup installed `passt` but not `slirp4netns`,
   which podman build asks for;
-  `package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts`
-  installs it now.
+  `package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts` installs it now.
   In that run one checkout took 17 minutes,
   so the workflow sets `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME`
   and git starts a slow transfer again.

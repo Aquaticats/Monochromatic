@@ -178,8 +178,8 @@ The steps are:
    The bound follows the machine the job got:
    `container-bounds-for-ci-runner.ts` reads it at run time through
    `ciRunnerBound` in `package/ide/app/bin/container-bounds.ts`,
-   giving the containers every processor and the host's
-   memory less 4 GiB,
+   giving the containers every processor,
+   and the host's memory less 4 GiB,
    so the runner keeps room for podman and the runner processes.
 
 The `build` task passes no `--locked` to cargo.
@@ -638,7 +638,7 @@ In dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/run
 (2026-12-26) on these machines the tests job took 11 min 23 s,
 the x64 leg 7 min 44 s and the arm64 leg 19 min 40 s;
 the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124.
-Each job printed
+Each job printed the bound:
 `Container bound on this runner: 16 CPUs, 27g memory, leaving 4 GiB to Podman and the runner`,
 both glibc checks printed `newest glibc symbol version: 2.39`,
 and both legs passed every gate.
