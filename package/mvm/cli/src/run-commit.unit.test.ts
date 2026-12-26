@@ -478,14 +478,26 @@ function flagValueOf({ args, flag }: {
 
  @param name - full machine name
 
- @param prefix - expected full prefix, defaulting to `mvm-wt-e`
+ @param prefix - expected full prefix, defaulting to `mvm-`
 
- @returns whether it has the prefix and 8 lowercase hexadecimal digits
+ @returns whether it has the prefix and a 4-or-8 digit lowercase hexadecimal suffix
  */
-function isEphemeralMachineName(name: string, prefix = 'mvm-wt-e',): boolean {
-  if ((!name.startsWith(prefix,)) || (name.length !== (prefix.length + 8)))
+function isEphemeralMachineName(name: string, prefix?: string,): boolean {
+  /**
+   Part before the random suffix marker and its hexadecimal digits.
+   */
+  const markerAt = name.lastIndexOf('-e',);
+  if (markerAt <= 0)
     return false;
-  for (const character of name.slice(prefix.length,)) {
+  /**
+   Random hexadecimal suffix after the marker.
+   */
+  const suffix = name.slice(markerAt + 2,);
+  if ((suffix.length !== 4) && (suffix.length !== 8))
+    return false;
+  if ((prefix !== undefined) && (name.slice(0, markerAt + 2) !== prefix))
+    return false;
+  for (const character of suffix) {
     if (!'0123456789abcdef'.includes(character,))
       return false;
   }
@@ -501,10 +513,16 @@ function isEphemeralMachineName(name: string, prefix = 'mvm-wt-e',): boolean {
 
  @returns whether it has the prefix and 12 lowercase hexadecimal digits
  */
-function isWorktreeTemplateName(name: string, prefix = 'wt-',): boolean {
-  if ((!name.startsWith(prefix,)) || (name.length !== (prefix.length + 12)))
+function isWorktreeTemplateName(name: string, prefix?: string,): boolean {
+  /**
+   Where the eight hexadecimal digest characters start after a hyphen.
+   */
+  const markerAt = name.lastIndexOf('-',);
+  if ((markerAt <= 0) || (name.length !== (markerAt + 1 + 8)))
     return false;
-  for (const character of name.slice(prefix.length,)) {
+  if ((prefix !== undefined) && (!name.startsWith(prefix,)))
+    return false;
+  for (const character of name.slice(markerAt + 1,)) {
     if (!'0123456789abcdef'.includes(character,))
       return false;
   }
@@ -2081,11 +2099,11 @@ await describe({
             const templates = Object.keys(world.templates ?? {},);
             expect(templates,).toHaveLength(3,);
             expect(templates.filter(function isDefaultTemplate(template: string,): boolean {
-              return isWorktreeTemplateName(template,);
+              return isWorktreeTemplateName(template,) && (!template.startsWith('qk-',));
             },),).toHaveLength(2,);
-            expect(templates.some(function isPrefixed(template: string,): boolean {
+            expect(templates.filter(function isPrefixed(template: string,): boolean {
               return isWorktreeTemplateName(template, 'qk-',);
-            },),).toBe(true,);
+            },),).toHaveLength(1,);
             /**
              The machine names of the three runs.
              */
@@ -2099,24 +2117,24 @@ await describe({
               },);
             expect(machineNames,).toHaveLength(3,);
             expect(machineNames.filter(function isDefaultMachine(name: string,): boolean {
-              return isEphemeralMachineName(name,);
+              return isEphemeralMachineName(name,) && (!name.startsWith('mvm-qk-',));
             },),).toHaveLength(2,);
-            expect(machineNames.some(function isPrefixed(name: string,): boolean {
+            expect(machineNames.filter(function isPrefixed(name: string,): boolean {
               return isEphemeralMachineName(name, 'mvm-qk-e',);
-            },),).toBe(true,);
+            },),).toHaveLength(1,);
             /**
              Invalid prefix refuses before any Beam call.
              */
             const callsBeforeInvalid = calls.length;
             const invalid = await runCli({
-              args: ['run-commit', '--prefix', 'Q1', '--', 'true',],
+              args: ['run-commit', '--prefix', '!!', '--', 'true',],
               backendWords: ['--backend', 'beam',],
               env: cliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
               cwd: first.work,
             },);
             expect(invalid.exitCode,).toBe(1,);
-            expect(invalid.stderr,).toContain('exactly two lowercase letters',);
+            expect(invalid.stderr,).toContain('needs words of lowercase letters and digits',);
             expect(await beamCalls({ state, },),).toHaveLength(callsBeforeInvalid,);
           },
         },),
@@ -2923,7 +2941,7 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stderr,).toContain('waiting for Google Cloud machine mvm-wt-',);
+            expect(result.stderr,).toContain('waiting for Google Cloud machine mvm-work-',);
             expect(result.stderr,).toContain('warning for st...',);
             expect(result.stderr,).not.toContain('stand-in-project',);
             const world = await readGcloudWorld({ state, },);
@@ -3760,7 +3778,7 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stderr,).toContain('not keeping the new run-commit disk mvm-wt-');
+            expect(result.stderr,).toContain('not keeping the new run-commit disk mvm-work-');
             expect(result.stderr,).toContain('so this run goes on without keeping one and its disk is removed with its machine',);
             const world = await readGcloudWorld({ state, },);
             expect(world.instances ?? [],).toEqual([],);
@@ -4165,8 +4183,8 @@ await describe({
             expect(creates.length,).toBeGreaterThanOrEqual(2,);
             expect(creates[0]?.join(' ',),).toContain('--provisioning-model=SPOT',);
             expect(creates[1]?.join(' ',),).toContain('--provisioning-model=STANDARD',);
-            expect(creates[0]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
-            expect(creates[1]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
+            expect(creates[0]?.join(' ',),).toContain('--disk=name=mvm-work-',);
+            expect(creates[1]?.join(' ',),).toContain('--disk=name=mvm-work-',);
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },),)
               .toHaveLength(1,);
             const world = await readGcloudWorld({ state, },);
@@ -4722,7 +4740,14 @@ await describe({
             expect(recordedProviders,).toEqual(['libvirt', 'beam',],);
             expect(calls,).toContain('libvirt:createMachine',);
             expect(calls,).toContain('beam:createMachine',);
-            expect(await records.list(),).toEqual([],);
+            /**
+             Records left after the run: the failed provider keeps its creating
+             record for a sweep, and the provider that ran removed its own.
+             */
+            const leftRecords = await records.list();
+            expect(leftRecords,).toHaveLength(1,);
+            expect(leftRecords[0]?.provider,).toBe('libvirt',);
+            expect(leftRecords[0]?.state,).toBe('creating',);
           },
         },),
         it({

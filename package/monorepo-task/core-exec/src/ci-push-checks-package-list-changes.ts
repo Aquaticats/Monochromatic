@@ -97,32 +97,69 @@ const PATTERN_CHARACTERS: readonly string[] = [
 ];
 
 /**
- Leaves out an entry's reason while it is written as JSON, and refuses what JSON would drop without a word.
+ Whether a value is an object as a literal writes it, and not one with a class of its own.
 
- @param key - the key being written
+ @param value - the value
 
- @param value - its value
-
- @returns the value to write, or nothing for a reason
-
- @throws TypeError for a function, a symbol or an object with a class of its own, such as a map
+ @returns whether it is one
 
  @example
  ```ts
- JSON.stringify({ folder: 'package/a/core', reason: 'why' }, dataAlone); // '{"folder":"package/a/core"}'
+ isPlainObject({}); // true
  ```
  */
-function dataAlone(
-  key: string,
-  value: unknown,
-): unknown {
+function isPlainObject(value: unknown,): value is object {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (Object.getPrototypeOf(value,) === Object.prototype);
+}
+
+/**
+ What of one value is compared: nothing of an entry's reason, and everything else as it is.
+
+ @param key - the key the value stands at
+
+ @param value - the value
+
+ @returns the value to compare
+
+ @throws TypeError for what JSON would drop without a word: a function, a symbol, or an object with a class of its own,
+   such as a map
+
+ @example
+ ```ts
+ comparedValueOf({ key: 'reason', value: 'why' }); // undefined
+ ```
+ */
+function comparedValueOf({
+  key,
+  value,
+}: {
+  readonly key: string;
+  readonly value: unknown;
+},): unknown {
   if (key === REASON_KEY) return undefined;
   if (((typeof value) === 'function') || ((typeof value) === 'symbol')) throw new TypeError(`${key} holds no data`,);
-  if (((typeof value) === 'object')
-    && (value !== null)
-    && (!Array.isArray(value,))
-    && (Object.getPrototypeOf(value,) !== Object.prototype)) throw new TypeError(`${key} holds more than data`,);
-  return value;
+  if (((typeof value) !== 'object') || (value === null) || Array.isArray(value,) || isPlainObject(value,)) return value;
+  throw new TypeError(`${key} holds more than data`,);
+}
+
+/**
+ The entries of one exported list: an array's items, a record's keys with their values, or the one value it is.
+
+ @param list - the exported value
+
+ @returns its entries
+
+ @example
+ ```ts
+ itemsOf({ 'package/a/core': ['zig'] }); // [['package/a/core', ['zig']]]
+ ```
+ */
+function itemsOf(list: unknown,): readonly unknown[] {
+  if (Array.isArray(list,)) return list;
+  if (isPlainObject(list,)) return Object.entries(list,);
+  return [list,];
 }
 
 /**
@@ -143,7 +180,8 @@ async function entriesOf(text: string,): Promise<ReadonlySet<string>> {
   /**
    The list as a module of its own.
    */
-  const loaded: object = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`);
+  const loaded: unknown = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`);
+  if (((typeof loaded) !== 'object') || (loaded === null)) throw new TypeError('the list did not load as a module',);
   return new Set(Object.entries(loaded,)
     .flatMap(function entriesOfExport([
       name,
@@ -152,23 +190,24 @@ async function entriesOf(text: string,): Promise<ReadonlySet<string>> {
       string,
       unknown,
     ],): readonly string[] {
-      /**
-       The export's entries: an array's items, a record's keys with their values, or the one value it is.
-       */
-      const items: readonly unknown[] = Array.isArray(list,)
-        ? list
-        : ((typeof list) === 'object') && (list !== null) && (Object.getPrototypeOf(list,) === Object.prototype)
-        ? Object.entries(list,)
-        : [list,];
-      return items.map(function textOfItem(item: unknown,): string {
-        return JSON.stringify(
-          [
-            name,
-            item,
-          ],
-          dataAlone,
-        );
-      },);
+      return itemsOf(list,)
+        .map(function textOfItem(item: unknown,): string {
+          return JSON.stringify(
+            [
+              name,
+              item,
+            ],
+            function leaveReasonsOut(
+              key: string,
+              value: unknown,
+            ): unknown {
+              return comparedValueOf({
+                key,
+                value,
+              },);
+            },
+          );
+        },);
     },),);
 }
 
@@ -192,14 +231,20 @@ function foldersNamedIn(entry: string,): readonly string[] {
        */
       const [path = '',] = (piece.startsWith('//',) ? piece.slice('//'.length,) : piece).split(':',);
       if (!path.startsWith('package/',)) return [];
+      /**
+       The path's parts.
+       */
+      const parts = path.split('/',);
+      /**
+       The parts that name a package folder.
+       */
+      const folderParts = parts.slice(
+        0,
+        PACKAGE_FOLDER_PARTS,
+      );
       return [
         path,
-        path.split('/',)
-          .slice(
-            0,
-            PACKAGE_FOLDER_PARTS,
-          )
-          .join('/',),
+        folderParts.join('/',),
       ];
     },);
 }
@@ -226,6 +271,9 @@ export async function changedFoldersOfListTexts({
   readonly after: string;
 },): Promise<Absence<readonly string[]>> {
   try {
+    /**
+     The entries of both versions.
+     */
     const [
       earlier,
       later,
@@ -320,6 +368,9 @@ export async function packageListChangesAmongShared({
       path,
       folders: present([],),
     };
+    /**
+     The list at both ends of the range.
+     */
     const [
       before,
       after,

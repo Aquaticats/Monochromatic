@@ -12,7 +12,10 @@ import {
 } from './gcloud-https-requests.ts';
 import { isRecord, } from './record-fields.ts';
 import { parseLabelFilter, } from './gcloud-https-read-flags.ts';
-import { readAllPages, } from './gcloud-https-listings.ts';
+import {
+  readAggregatedRouters,
+  readAllPages,
+} from './gcloud-https-listings.ts';
 import type { ReadContext, } from './gcloud-https-request-context.ts';
 import {
   readOneResource,
@@ -270,6 +273,33 @@ export async function readComputeOperation({
     },);
     return {
       answer,
+      kind: 'answer',
+    };
+  }
+  if ((resource === 'routers') && (verb === 'list')) {
+    /**
+     Routers across every region.
+     */
+    const pages = await readAggregatedRouters({
+      context,
+      label,
+      path: `/projects/${encodeURIComponent(project,)}/aggregated/routers`,
+    },);
+    if ('kind' in pages)
+      return {
+        answer: pages.answer,
+        kind: 'answer',
+      };
+    return {
+      answer: {
+        status: 0,
+        stderr: '',
+        stdout: JSON.stringify(selectFields({
+          fields,
+          records: pages.items,
+        }),),
+        timedOut: false,
+      },
       kind: 'answer',
     };
   }

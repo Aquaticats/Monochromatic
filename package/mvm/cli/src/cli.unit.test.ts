@@ -256,6 +256,7 @@ await describe({
         expect(result.exitCode,).not.toBe(0,);
         expect(result.stderr,).toContain('virsh',);
         expect(result.stderr,).not.toContain('no backend named',);
+        expect(result.stderr,).not.toContain('could not sweep',);
       },
     },),
 
@@ -269,6 +270,7 @@ await describe({
         expect(result.exitCode,).not.toBe(0,);
         expect(result.stderr,).toContain('virsh',);
         expect(result.stderr,).not.toContain('no backend named',);
+        expect(result.stderr,).not.toContain('could not sweep',);
       },
     },),
 
@@ -288,6 +290,7 @@ await describe({
         },);
         expect(result.exitCode,).not.toBe(0,);
         expect(`${result.stdout}${result.stderr}`,).toContain('HCLOUD_TOKEN',);
+        expect(result.stderr,).not.toContain('could not sweep',);
       },
     },),
 
