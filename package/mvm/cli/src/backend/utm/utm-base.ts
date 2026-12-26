@@ -323,7 +323,7 @@ if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
   exit 1
 fi
 if [ ! -x qimg ] || [ "$(cat qimg.source.sha256 2>/dev/null)" != "${qemuImgSourceSha256}" ]; then
-  clang -o qimg qemu-img-helper.c
+  clang -o qimg qemu-img-helper.c -Wl,-rpath,/Applications/UTM.app/Contents/Frameworks
   printf %s ${qemuImgSourceSha256} > qimg.source.sha256
 fi
 if [ ! -x efi-store ] || [ "$(cat efi-store.source.sha256 2>/dev/null)" != "${efiSourceSha256}" ]; then
