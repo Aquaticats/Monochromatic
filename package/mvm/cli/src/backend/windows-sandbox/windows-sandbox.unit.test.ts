@@ -296,7 +296,7 @@ await describe({
           },);
           expect(result.stdoutBytes?.equals(stdoutBytes,),).toBe(true,);
           expect(result.stderrBytes?.equals(stderrBytes,),).toBe(true,);
-          expect(result.stdout,).toBe(`${'é ü € 漢'}\uFFFD`,);
+          expect(result.stdout,).toBe('é ü € 漢\uFFFD',);
           expect(result.stderr,).toBe('é ü € 漢',);
           await setWorld({
             state,
@@ -312,8 +312,12 @@ await describe({
             standardInput: 'end',
             words: ['cmd.exe', '/c', 'rem',],
           },);
-          expect(empty.stdoutBytes?.equals(Buffer.alloc(0,),),).toBe(true,);
-          expect(empty.stderrBytes?.equals(Buffer.alloc(0,),),).toBe(true,);
+          /**
+           No bytes at all.
+           */
+          const noBytes = Buffer.alloc(0,);
+          expect(empty.stdoutBytes?.equals(noBytes,),).toBe(true,);
+          expect(empty.stderrBytes?.equals(noBytes,),).toBe(true,);
           expect(empty.stdout,).toBe('',);
           expect(empty.stderr,).toBe('',);
           await windowsSandboxBackend.destroy({ word: 'sb-1', },);
