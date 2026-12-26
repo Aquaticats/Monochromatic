@@ -176,6 +176,10 @@ import kotlinx.coroutines.CancellationException
 // // no equivalent — JS is single-threaded; picture a Worker pool named "IO"
 // ```
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 
 // What:     `import kotlinx.coroutines.currentCoroutineContext` pulls in the accessor for the
 //           coroutine context that runs the walk, which holds its job and cancellation state.
@@ -330,6 +334,135 @@ object SafTreeSource {
      */
     private data class Frame(val documentId: String, val prefix: String)
 
+    /** Outcome of one folder query asked ahead of the walk. */
+    private sealed class FolderQueryOutcome {
+        /** Provider answered this cursor, which may be null. */
+        class Answered(val cursor: android.database.Cursor?) : FolderQueryOutcome()
+
+        /** Provider threw this failure while the query ran. */
+        class Failed(val failure: Exception) : FolderQueryOutcome()
+    }
+
+    /** One query asked ahead of the walk and whether the walk has taken its answer. */
+    private class AskedQuery(val job: Deferred<FolderQueryOutcome>) {
+        /** Whether the walk has taken the answer, so its cursor already belongs to the walk. */
+        var taken: Boolean = false
+    }
+
+    /**
+     * Queries folders ahead of the walk on the walk's coroutine scope, keeping at most [mostAtOnce]
+     * queries in flight. Each answer is held until the walk reaches that folder, so the walk still
+     * processes every folder, its songs, batches and lock reports in the same order as before.
+     */
+    private class FolderWalkAhead(
+        private val resolver: ContentResolver,
+        private val treeUri: Uri,
+        private val projection: Array<String>,
+        private val scope: CoroutineScope,
+    ) {
+        /** Queries in flight or waiting to be taken, keyed by folder document id. */
+        private val asked: MutableMap<String, AskedQuery> = HashMap()
+
+        /** Starts queries for pending folders, next to be walked first, until [atMost] are in flight. */
+        fun fill(pending: ArrayDeque<Frame>, visited: Set<String>, atMost: Int) {
+            /** Queries that may still start in this turn. */
+            var room: Int = atMost - asked.size
+            /** Index in the pending deque, starting at the stack top the walk takes next. */
+            var index: Int = pending.size - 1
+            while (index >= 0 && room > 0) {
+                /** Folder frame the walk would take at this place. */
+                val frame: Frame = pending[index]
+                index -= 1
+                if (frame.documentId !in visited && !asked.containsKey(frame.documentId)) {
+                    /** Query of this folder, run on the walk's scope. */
+                    val query: Deferred<FolderQueryOutcome> = scope.async {
+                        ask(documentId = frame.documentId)
+                    }
+                    asked[frame.documentId] = AskedQuery(job = query)
+                    room -= 1
+                }
+            }
+        }
+
+        /** Whether [documentId] has a query already asked. */
+        fun has(documentId: String): Boolean = asked.containsKey(documentId)
+
+        /** Waits for the already asked query of [documentId], or null when none was asked. */
+        suspend fun take(documentId: String): FolderQueryOutcome? {
+            /** The asked query being taken, or null when none was asked. */
+            val query: AskedQuery = asked.remove(documentId) ?: return null
+            try {
+                /** Answer of the query. */
+                val answer: FolderQueryOutcome = query.job.await()
+                query.taken = true
+                return answer
+            } catch (cancellation: CancellationException) {
+                discard(query = query)
+                throw cancellation
+            }
+        }
+
+        /** Asks one folder's children query and keeps its cursor or failure for the walk. */
+        private suspend fun ask(documentId: String): FolderQueryOutcome {
+            /** Cursor the provider answered, closed if this query is cancelled after it returns. */
+            var cursor: android.database.Cursor? = null
+            try {
+                /** Uri listing this folder's children within the granted tree. */
+                val childrenUri: Uri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
+                cursor = resolver.query(childrenUri, projection, null, null, null)
+                currentCoroutineContext().ensureActive()
+                return FolderQueryOutcome.Answered(cursor = cursor)
+            } catch (cancellation: CancellationException) {
+                cursor?.close()
+                throw cancellation
+            } catch (failure: Exception) {
+                return FolderQueryOutcome.Failed(failure = failure)
+            }
+        }
+
+        /** Drops an asked query and closes its cursor if that already arrived. */
+        private fun discard(query: AskedQuery) {
+            if (query.taken) {
+                return
+            }
+            query.taken = true
+            /** Job of the dropped query. */
+            val job: Deferred<FolderQueryOutcome> = query.job
+            if (job.isCompleted) {
+                closeCompleted(job = job)
+            } else {
+                job.invokeOnCompletion { cause ->
+                    if (cause == null) {
+                        closeCompleted(job = job)
+                    }
+                }
+                job.cancel()
+            }
+        }
+
+        /** Closes the cursor of a completed query nobody took. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private fun closeCompleted(job: Deferred<FolderQueryOutcome>) {
+            try {
+                /** Completed answer of the job. */
+                val answer: FolderQueryOutcome = job.getCompleted()
+                if (answer is FolderQueryOutcome.Answered) {
+                    answer.cursor?.close()
+                }
+            } catch (cancelled: IllegalStateException) {
+                // A cancelled job has no completed answer to read.
+            }
+        }
+
+        /** Cancels every query still held and closes any cursor the walk will not take. */
+        fun close() {
+            for (query in asked.values) {
+                discard(query = query)
+            }
+            asked.clear()
+        }
+    }
+
     // What:     `private data class ChildRow(...)` stores one non-null SAF row.
     // Why:      Null ids or names are unusable, so cursor decoding happens once before row handling.
     /** Non-null child document row read from a SAF cursor. */
@@ -423,6 +556,26 @@ object SafTreeSource {
         // startDocumentId: string | null = null,
         // ```
         startDocumentId: String? = null,
+    ): FolderWalkResult = queryWithAskers(
+        resolver = resolver,
+        treeUri = treeUri,
+        onBatch = onBatch,
+        listed = listed,
+        startDocumentId = startDocumentId,
+        askers = null,
+    )
+
+    /**
+     * Walks [treeUri] with a fixed number of folder queries at once when [askers] is given.
+     * The walk itself, the order of rows and every side effect stay the same as [query]'s.
+     */
+    internal suspend fun queryWithAskers(
+        resolver: ContentResolver,
+        treeUri: Uri,
+        onBatch: (suspend (List<Track>) -> Unit)? = null,
+        listed: List<Track>? = null,
+        startDocumentId: String? = null,
+        askers: Int? = null,
     ): FolderWalkResult = withContext(Dispatchers.IO) {
         // What:     `val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)`
         //           declares a read-only `String` local `rootDocumentId`.
@@ -532,95 +685,131 @@ object SafTreeSource {
         // ```ts
         // while (pending.length > 0) { ... }
         // ```
-        while (pending.isNotEmpty()) {
-            // What:     `currentCoroutineContext().ensureActive()` throws a `CancellationException` when the
-            //           coroutine that called `query` was cancelled.
-            // Why:      A provider query blocks and never notices cancellation, so without this check a cancelled
-            //           walk reads every remaining folder and then hands its stale result to the folder's library.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (signal.aborted) throw new CancellationError();
-            // ```
-            currentCoroutineContext().ensureActive()
-            // What:     `val frame: Frame = pending.removeLast()` declares a read-only `Frame`
-            //           local `frame` and POPS it off the stack. `removeLast()` removes and
-            //           returns the deque's tail element, making the deque a LIFO stack
-            //           (depth-first walk). Sibling `removeFirst()` would make it FIFO
-            //           (breadth-first).
-            // Why:      Take the next directory to list; LIFO gives a depth-first traversal.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const frame: Frame = pending.pop()!;
-            // ```
-            /**
-             * Defines frame value for this music-player component; the TypeScript-oriented notes above explain
-             * its source and use.
-             */
-            val frame: Frame = pending.removeLast()
-            // What:     `if (!visited.add(frame.documentId)) { continue }`. `visited.add(x)`
-            //           returns a `Boolean`: `true` if `x` was NEWLY inserted, `false` if it
-            //           was ALREADY in the set. `!` negates it, so the condition is "this id
-            //           was already visited." `continue` then skips to the next loop
-            //           iteration. (Folds in the old inline note: a provider that reports a
-            //           document twice, a cycle or a hardlink-like alias, must not loop
-            //           forever; the first visit wins, later ones are dropped.)
-            // Why:      Drop a re-reported document so a cyclic provider terminates.
-            // Gotcha:   Kotlin's `Set.add` returns whether the element was new; JS's
-            //           `Set.add` returns the set itself, so the one-line "add-or-skip"
-            //           idiom does not translate directly.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (visited.has(frame.documentId)) continue;
-            // visited.add(frame.documentId);
-            // ```
-            if (!visited.add(frame.documentId)) {
-                // What:     `continue` skips the rest of this iteration and goes to the next.
-                // Why:      Already visited this document; do not list it again.
+        /** Fixed number of folder queries at once for this walk, or null for the adaptive search. */
+        val allowedAskers: Int = askers ?: 1
+        /** Queries asked ahead of this walk. */
+        val ahead: FolderWalkAhead = FolderWalkAhead(
+            resolver = resolver,
+            treeUri = treeUri,
+            projection = PROJECTION,
+            scope = this,
+        )
+        try {
+            while (pending.isNotEmpty()) {
+                // What:     `currentCoroutineContext().ensureActive()` throws a `CancellationException` when the
+                //           coroutine that called `query` was cancelled.
+                // Why:      A provider query blocks and never notices cancellation, so without this check a cancelled
+                //           walk reads every remaining folder and then hands its stale result to the folder's library.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // continue;
+                // if (signal.aborted) throw new CancellationError();
                 // ```
-                continue
+                currentCoroutineContext().ensureActive()
+                // What:     `ahead.fill(...)` starts the next folders' queries when this walk asks for several at once.
+                // Why:      those folders already wait on the walk's stack; asking them early is all the parallelism,
+                //           while the walk still pops and processes them in the same order.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (allowed > 1) ahead.fill(pending, visited, allowed);
+                // ```
+                if (allowedAskers > 1) {
+                    ahead.fill(pending = pending, visited = visited, atMost = allowedAskers)
+                }
+                // What:     `val frame: Frame = pending.removeLast()` declares a read-only `Frame`
+                //           local `frame` and POPS it off the stack. `removeLast()` removes and
+                //           returns the deque's tail element, making the deque a LIFO stack
+                //           (depth-first walk). Sibling `removeFirst()` would make it FIFO
+                //           (breadth-first).
+                // Why:      Take the next directory to list; LIFO gives a depth-first traversal.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const frame: Frame = pending.pop()!;
+                // ```
+                /**
+                 * Defines frame value for this music-player component; the TypeScript-oriented notes above explain
+                 * its source and use.
+                 */
+                val frame: Frame = pending.removeLast()
+                // What:     `if (!visited.add(frame.documentId)) { continue }`. `visited.add(x)`
+                //           returns a `Boolean`: `true` if `x` was NEWLY inserted, `false` if it
+                //           was ALREADY in the set. `!` negates it, so the condition is "this id
+                //           was already visited." `continue` then skips to the next loop
+                //           iteration. (Folds in the old inline note: a provider that reports a
+                //           document twice, a cycle or a hardlink-like alias, must not loop
+                //           forever; the first visit wins, later ones are dropped.)
+                // Why:      Drop a re-reported document so a cyclic provider terminates.
+                // Gotcha:   Kotlin's `Set.add` returns whether the element was new; JS's
+                //           `Set.add` returns the set itself, so the one-line "add-or-skip"
+                //           idiom does not translate directly.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (visited.has(frame.documentId)) continue;
+                // visited.add(frame.documentId);
+                // ```
+                if (!visited.add(frame.documentId)) {
+                    // What:     `continue` skips the rest of this iteration and goes to the next.
+                    // Why:      Already visited this document; do not list it again.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // continue;
+                    // ```
+                    continue
+                }
+                // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., found = ...)`
+                //           calls the private helper with NAMED ARGUMENTS (`paramName = value`),
+                //           which label each argument at the call site. It lists one directory:
+                //           pushing subdirectories onto `pending`, adding audio files to
+                //           `found`, which emits a streamed batch when one is full.
+                // Why:      Do the actual per-directory listing for this frame, threading the
+                //           SAME `found` through every directory so the running total and emit cadence
+                //           span the whole scan.
+                // Gotcha:   `scanDirectory` is now a `suspend` call (it can emit, which awaits);
+                //           that is legal here because `query`'s body already runs in a coroutine.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks);
+                // ```
+                // What:     `if (!scanDirectory(...)) { complete = false }` records that one directory could not be
+                //           listed completely while keeping the rows it did list.
+                // Why:      callers must know the walk is not whole so they keep unlisted folders and record no look.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks)) {
+                //   complete = false;
+                // }
+                // ```
+                // What:     `ahead.take(frame.documentId)` waits for the query asked ahead of this folder, if any.
+                // Why:      the walk takes folders in the same order as before and only uses a cursor that was asked
+                //           ahead; with one asker it asks the folder itself.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const askedAhead = ahead.has(frame.documentId) ? await ahead.take(frame.documentId) : null;
+                // ```
+                /** Prefetched query of this folder, or null when this walk asks it itself. */
+                val askedAhead: FolderQueryOutcome? =
+                    if (ahead.has(frame.documentId)) ahead.take(frame.documentId) else null
+                if (!scanDirectory(
+                    resolver = resolver,
+                    treeUri = treeUri,
+                    frame = frame,
+                    pending = pending,
+                    found = found,
+                    folderLocks = folderLocks,
+                    prefetched = askedAhead,
+                )) {
+                    complete = false
+                }
             }
-            // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., found = ...)`
-            //           calls the private helper with NAMED ARGUMENTS (`paramName = value`),
-            //           which label each argument at the call site. It lists one directory:
-            //           pushing subdirectories onto `pending`, adding audio files to
-            //           `found`, which emits a streamed batch when one is full.
-            // Why:      Do the actual per-directory listing for this frame, threading the
-            //           SAME `found` through every directory so the running total and emit cadence
-            //           span the whole scan.
-            // Gotcha:   `scanDirectory` is now a `suspend` call (it can emit, which awaits);
-            //           that is legal here because `query`'s body already runs in a coroutine.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks);
-            // ```
-            // What:     `if (!scanDirectory(...)) { complete = false }` records that one directory could not be
-            //           listed completely while keeping the rows it did list.
-            // Why:      callers must know the walk is not whole so they keep unlisted folders and record no look.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks)) {
-            //   complete = false;
-            // }
-            // ```
-            if (!scanDirectory(
-                resolver = resolver,
-                treeUri = treeUri,
-                frame = frame,
-                pending = pending,
-                found = found,
-                folderLocks = folderLocks,
-            )) {
-                complete = false
-            }
+        } finally {
+            ahead.close()
         }
 
         // What:     `currentCoroutineContext().ensureActive()` checks cancellation once more after the last folder.
@@ -790,6 +979,8 @@ object SafTreeSource {
         // folderLocks: FolderLockSession,
         // ```
         folderLocks: FolderLockSession,
+        /** Query outcome asked ahead for this folder, or null when this call asks it itself. */
+        prefetched: FolderQueryOutcome? = null,
     ): Boolean {
         /** Parent folder name for files directly under the picked folder root. */
         val rootFolderName: String = treeFolderNameOf(treeUri)
@@ -880,7 +1071,11 @@ object SafTreeSource {
             // cursor.use((cursor) => { ... });
             // ```
             /** Cursor of this directory's children, or null when the provider answered none. */
-            val cursor = resolver.query(childrenUri, PROJECTION, null, null, null)
+            val cursor: android.database.Cursor? = when (prefetched) {
+                null -> resolver.query(childrenUri, PROJECTION, null, null, null)
+                is FolderQueryOutcome.Answered -> prefetched.cursor
+                is FolderQueryOutcome.Failed -> throw prefetched.failure
+            }
             if (cursor == null) {
                 Log.w(SOURCE_TAG, "directory ${frame.documentId} answered no cursor")
                 return false
