@@ -63,8 +63,10 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::refresh_age;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
-    Unheld,
     remove_if_unowned_recording_the_walk,
+};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::{
+    Unheld,
     told_words,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;

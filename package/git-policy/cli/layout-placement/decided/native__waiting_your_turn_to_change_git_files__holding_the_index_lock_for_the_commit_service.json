@@ -16,5 +16,11 @@
     "folder": "holding_the_index_lock_for_the_commit_service",
     "file": "service_index_unheld_removal_set_aside",
     "why": "It checks a judged lock's identity again and names the discarded folder where a removed lock and its stale PID file are set aside."
+  },
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_proof.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "service_index_unheld_removal_proof",
+    "why": "It holds what a removal of an unheld index lock proved and the lines the journal and the person are told about it."
   }
 }

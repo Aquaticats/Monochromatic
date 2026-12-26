@@ -25,17 +25,17 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::find
     locks_that_can_refuse_a_write,
 };
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
-use kept_reference;
+use crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference;
 use crate::the_background_commit_helper::landing_commits::service_land_reference_lock::{
     Waiting,
     wait_out_the_reference_locks_of,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
-    Unheld,
     remove_if_unowned,
 };
-use lock_path_of;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
 use std::path::PathBuf;
 use std::time::Instant;

@@ -10,6 +10,13 @@
 //! and the acquisition that goes on to land over it.
 
 use super::*;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::{
+    Disuse,
+    Proof,
+    Unheld,
+    journal_words,
+    told_words,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_hold_on_the_index_lock::{
     acquire_on,
@@ -45,9 +52,9 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     fixture_git_commands::with_no_account_setting::git as fixture_git,
     fixture_repository_makers::repository,
 };
-use lock_pid_path;
-use executable;
-use spawn_owned;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,
@@ -1041,14 +1048,11 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
 }
 
 /// What:
-///  The state of issue 7289 exactly:
-///  an empty index lock,
-///  no living process holding it,
+///  The state of issue 7289 exactly: an empty index lock, no living process holding it,
 ///  and an older `index~pid.lock` of a process that no longer exists.
 /// Why:
 ///  An older PID file belongs to an earlier holder and is not a sign of this lock's maker;
-///  the lock is set aside,
-///  and the leftover PID file goes with it.
+///  the lock is set aside, and the leftover PID file goes with it.
 #[test]
 fn an_empty_lock_beside_an_older_dead_pid_file_is_set_aside_with_it() {
     let (root, index) = index_in("unowned-older-pid-file");

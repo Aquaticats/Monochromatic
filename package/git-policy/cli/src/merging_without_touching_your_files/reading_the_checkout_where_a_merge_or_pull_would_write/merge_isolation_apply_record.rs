@@ -25,9 +25,9 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// Removing an index lock a gone process left,
 /// on the commit service's proof of disuse.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
-    Unheld,
     remove_if_the_owner_is_gone,
 };
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
 /// Scanning every readable process for a descriptor on that lock.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::look_at_the_index_before_a_merge;

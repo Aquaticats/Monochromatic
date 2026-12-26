@@ -62,7 +62,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// ```ts
 /// import type { Unheld } from './service_index_unheld_removal';
 /// ```
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::Unheld;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
 /// Import the proof and the removal.
 /// What:
 ///     `remove_if_unheld` removes the empty lock only when no PID file and no process stands behind it.
@@ -85,7 +85,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// ```ts
 /// import { toldWords } from './service_index_unheld_removal';
 /// ```
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::told_words;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::told_words;
 /// Import the scan for processes that hold a file open.
 /// What:
 ///     `the_bounded_holder_scan` reads the open files of every readable process,

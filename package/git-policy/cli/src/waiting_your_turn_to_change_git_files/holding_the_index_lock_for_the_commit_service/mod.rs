@@ -65,6 +65,8 @@
 //!   and the stale lock it may remove before it tries again.
 //! - `service_index_next_wake.rs`:
 //!   how long one wait for the held index lock blocks before it looks again.
+//! - `service_index_unheld_removal_proof.rs`:
+//!   what a removal proved, the evidence of disuse it acted on, and the lines written to the journal and the person.
 //! - `service_index_unheld_removal_set_aside.rs`:
 //!   the identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
 //! - `service_index_unheld_removal.rs`:
@@ -150,6 +152,9 @@ pub mod waiting_for_the_services_hold;
 /// The removal of a stale index lock,
 /// by a rename and a second look.
 pub mod removing_a_stale_index_lock;
+
+/// What a removal proved, the evidence of disuse it acted on, and the lines written to the journal and the person.
+pub mod service_index_unheld_removal_proof;
 
 /// The identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
 pub mod service_index_unheld_removal_set_aside;
