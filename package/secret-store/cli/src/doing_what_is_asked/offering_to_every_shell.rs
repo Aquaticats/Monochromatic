@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! async function offerToEveryShell(isNew: boolean): Promise<number>; function takeTheLinesBack(): void;
+//! async function offerToEveryShell(): Promise<number>; function takeTheLinesBack(): void;
 //! ```
 
 /// What:
@@ -40,7 +40,7 @@ use std::io::{
 };
 
 /// What:
-/// The type for a path.
+/// The types for paths.
 /// Why:
 /// The home folder is one.
 ///
@@ -48,7 +48,10 @@ use std::io::{
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// The number of the person this program runs for.
@@ -131,16 +134,17 @@ pub fn somebody_is_there() -> bool {
 
 /// What:
 /// Lets the person tick the shells that have stand-ins in every new terminal.
-/// What is ticked at the start is how it is now.
-/// After the first installation their usual shell is ticked as well.
+/// Every shell is ticked at the start,
+/// except one that was in this list before and has no line now.
 /// Why:
-/// Later installations must not suggest again what was turned down.
+/// Most people want it everywhere.
+/// What somebody turned down is not suggested again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function offerToEveryShell(isNew: boolean): Promise<number>
+/// async function offerToEveryShell(): Promise<number>
 /// ```
-pub fn offer_to_every_shell(is_new: bool) -> Result<i32, String> {
+pub fn offer_to_every_shell() -> Result<i32, String> {
     if !somebody_is_there() {
         return Err(String::from(
             "this list needs a person at a terminal; for one shell the line is shown by: secret init fish",
@@ -148,6 +152,8 @@ pub fn offer_to_every_shell(is_new: bool) -> Result<i32, String> {
     }
     let person: Person = Person::with_number(getuid().as_raw())?;
     let home: PathBuf = person.home.clone();
+    let record: PathBuf = record_of_offers(&home);
+    let offered: String = std::fs::read_to_string(&record).unwrap_or_default();
     let mut files: Vec<(SettingsFile, bool)> = Vec::new();
     let mut entries: Vec<Entry> = Vec::new();
     for file in files_of_installed_shells(&home) {
@@ -161,11 +167,11 @@ pub fn offer_to_every_shell(is_new: bool) -> Result<i32, String> {
                 continue;
             }
         };
-        let is_usual: bool = person.shell.ends_with(file.shell.name());
+        let was_offered: bool = offered.lines().any(|line| return line == file.shell.name());
         entries.push(Entry {
             name: file.shell.name().to_owned(),
             about: file.shown(&home),
-            ticked: has_it || (is_new && is_usual),
+            ticked: has_it || !was_offered,
         });
         files.push((file, has_it));
     }
@@ -185,7 +191,60 @@ pub fn offer_to_every_shell(is_new: bool) -> Result<i32, String> {
         }
         Err(problem) => return Err(format!("the terminal cannot be read: {problem}")),
     };
+    remember_the_offer(&record, &offered, &files);
     return change(&files, &chosen, &home);
+}
+
+/// What:
+/// The file with the names of the shells that were in the list before.
+/// Why:
+/// It is where programs of a person keep such things.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordOfOffers = (home: string) => join(process.env.XDG_STATE_HOME ?? join(home, '.local/state'), 'secret/shells-that-were-offered');
+/// ```
+fn record_of_offers(home: &Path) -> PathBuf {
+    let folder: PathBuf = match variable("XDG_STATE_HOME") {
+        Some(folder) if !folder.is_empty() => PathBuf::from(folder),
+        _ => home.join(".local").join("state"),
+    };
+    return folder.join("secret").join("shells-that-were-offered");
+}
+
+/// What:
+/// Adds the names of these shells to that file.
+/// Why:
+/// Ctrl and C does not get here,
+/// because somebody who breaks off has decided nothing.
+/// Without the file the list only suggests more than it should.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rememberTheOffer(record: string, before: string, files: [SettingsFile, boolean][]): void
+/// ```
+fn remember_the_offer(
+    record: &Path,
+    before: &str,
+    files: &[(SettingsFile, bool)],
+) {
+    let mut names: Vec<&str> = before.lines().collect();
+    for (file, _) in files {
+        if !names.contains(&file.shell.name()) {
+            names.push(file.shell.name());
+        }
+    }
+    let written: io::Result<()> = match record.parent() {
+        Some(folder) => std::fs::create_dir_all(folder)
+            .and_then(|()| return std::fs::write(record, names.join("\n") + "\n")),
+        None => Ok(()),
+    };
+    if let Err(problem) = written {
+        remark(&format!(
+            "secret: {} cannot be written, so this list suggests every shell again: {problem}",
+            record.display()
+        ));
+    }
 }
 
 /// What:
@@ -201,7 +260,7 @@ pub fn offer_to_every_shell(is_new: bool) -> Result<i32, String> {
 fn change(
     files: &[(SettingsFile, bool)],
     chosen: &[Entry],
-    home: &std::path::Path,
+    home: &Path,
 ) -> Result<i32, String> {
     let mut changed: usize = 0;
     let mut failed: usize = 0;
@@ -291,6 +350,15 @@ pub fn take_the_lines_back() -> Result<(), String> {
             )),
         }
     }
+    let record: PathBuf = record_of_offers(&person.home);
+    if let Err(problem) = std::fs::remove_file(&record)
+        && problem.kind() != io::ErrorKind::NotFound
+    {
+        remark(&format!(
+            "secret: {} is left over: {problem}",
+            record.display()
+        ));
+    }
     return Ok(());
 }
 
@@ -303,7 +371,7 @@ pub fn take_the_lines_back() -> Result<(), String> {
 /// ```ts
 /// function filesOfInstalledShells(home: string): SettingsFile[]
 /// ```
-fn files_of_installed_shells(home: &std::path::Path) -> Vec<SettingsFile> {
+fn files_of_installed_shells(home: &Path) -> Vec<SettingsFile> {
     let folders: OsString = std::env::var_os("PATH").unwrap_or_default();
     let mut files: Vec<SettingsFile> = Vec::new();
     for shell in Shell::ALL {

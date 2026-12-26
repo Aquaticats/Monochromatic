@@ -34,15 +34,18 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// What:
 /// The functions under test.
 /// Why:
-/// Both have to say yes for a warning.
+/// The first two have to say yes for a warning,
+/// and the last one compares a shell with the rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { anyoneMayTakeALabel, namesALabel } from './checking_the_store.ts';
 /// ```
 use super::{
+    MARK,
     anyone_may_take_a_label,
     names_a_label,
+    replaced_in_this_shell,
 };
 
 /// What:
@@ -80,5 +83,38 @@ fn only_rules_with_a_label_count() {
         );
         let rules: Rules = Rules::read(&source, "/home/you").expect("has no mistake");
         assert_eq!(names_a_label(&rules), expected, "{source}");
+    }
+}
+
+/// Something else in the place of a stand-in is found,
+/// and a missing one as well.
+/// Outside of its folders a secret is not expected,
+/// and in an ordinary shell none is.
+#[test]
+fn only_what_should_be_here_is_missed() {
+    let source: &str = r#"{ "secrets": {
+      "HERE": { "goesTo": ["a[.]example"], "sentIn": ["authorization"] },
+      "WORK": { "goesTo": ["a[.]example"], "sentIn": ["authorization"], "inFolders": ["~/work"] },
+      "ONLY_REAL": { "realValueWithoutLimitsFor": ["/usr/bin/a"] }
+    } }"#;
+    let rules: Rules = Rules::read(source, "/home/you").expect("has no mistake");
+    for (folder, mark, here, expected) in [
+        ("/home/you", true, "standin-HERE-1-1-a", vec![]),
+        ("/home/you", true, "a real value", vec!["HERE"]),
+        ("/home/you/work/a", true, "standin-HERE-1-1-a", vec!["WORK"]),
+        ("/home/you/work/a", false, "a real value", vec![]),
+    ] {
+        let findings = replaced_in_this_shell(&rules, folder, |name| {
+            return match name {
+                MARK if mark => Some(String::from("1")),
+                "HERE" => Some(String::from(here)),
+                _ => None,
+            };
+        });
+        let mut names: Vec<&str> = Vec::new();
+        for finding in &findings {
+            names.push(finding.split(' ').next().unwrap_or_default());
+        }
+        assert_eq!(names, expected, "{folder} {here}");
     }
 }
