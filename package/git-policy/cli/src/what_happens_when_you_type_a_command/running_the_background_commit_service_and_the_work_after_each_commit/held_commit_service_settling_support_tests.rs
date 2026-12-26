@@ -27,12 +27,10 @@ pub(super) use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::
 };
 pub(super) use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 pub(super) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-pub(super) use std::cell::Cell;
 pub(super) use std::path::{
     Path,
     PathBuf,
 };
-pub(super) use std::rc::Rc;
 pub(super) use std::sync::atomic::AtomicBool;
 pub(super) use std::time::Instant;
 
@@ -190,13 +188,10 @@ pub(super) fn is_pending(
     .exists();
 }
 
-/// Counts the settlements started on this thread.
-pub(super) fn count_settlements() -> Rc<Cell<usize>> {
-    let count: Rc<Cell<usize>> = Rc::new(Cell::new(0));
-    let raised: Rc<Cell<usize>> = Rc::clone(&count);
-    hooks::set(
-        "held-before-a-settlement-decides",
-        Rc::new(move || raised.set(raised.get() + 1)),
-    );
-    return count;
+/// Counts the settlements started on this thread since the last call.
+pub(super) fn started_settlements() -> usize {
+    return hooks::take_events()
+        .iter()
+        .filter(|event| return event.as_str() == "held-settlement-started")
+        .count();
 }

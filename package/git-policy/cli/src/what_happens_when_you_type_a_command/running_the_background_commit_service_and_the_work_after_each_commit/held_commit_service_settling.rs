@@ -273,13 +273,13 @@ impl HeldService {
         for directory in woke {
             let _sent = work.send((directory, None));
         }
-        self.last.retain(|key, _| present.contains(key));
-        self.waiting.retain(|key| present.contains(key));
+        self.last.retain(|key, _| return present.contains(key));
+        self.waiting.retain(|key| return present.contains(key));
         self.skip.clear();
         let has_held: bool = records.iter().any(|held| {
             return path_of(held.git_dir.as_path(), held.seq).exists();
         });
-        let has_waiting: bool = self.waiting.iter().any(|key| present.contains(key));
+        let has_waiting: bool = self.waiting.iter().any(|key| return present.contains(key));
         if !has_waiting {
             self.fallback = HELD_LOCK_POLL_FIRST;
         }
@@ -331,8 +331,8 @@ impl HeldService {
             return list(git_dir).0;
         }
         let mut directories: Vec<PathBuf> = Vec::new();
-        for (_, intent) in list_intents(context.journal.as_path(), OPEN_EXTENSION) {
-            let Some(intent) = intent else {
+        for (_, found) in list_intents(context.journal.as_path(), OPEN_EXTENSION) {
+            let Some(intent) = found else {
                 continue;
             };
             if let Some(named) = instance
@@ -350,7 +350,7 @@ impl HeldService {
         for directory in directories {
             records.extend(list(directory.as_path()).0);
         }
-        records.sort_by_key(|held| held.seq);
+        records.sort_by_key(|held| return held.seq);
         return records;
     }
 }

@@ -39,7 +39,7 @@ fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order()
     assert!(held.has_waiting, "both records wait for the lock");
     assert_eq!(head_of(repo.as_path()), base, "the branch has not moved");
     // A look at the unchanged state starts no settlement.
-    let count: Rc<Cell<usize>> = count_settlements();
+    let _ = hooks::take_events();
     let still: HeldWait = service.look(
         &context,
         None,
@@ -48,7 +48,11 @@ fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order()
         &busy,
         &mut counted,
     );
-    assert_eq!(count.get(), 0, "an unchanged waiting record is not tried");
+    assert_eq!(
+        started_settlements(),
+        0,
+        "an unchanged waiting record is not tried"
+    );
     assert!(still.has_held);
     assert_eq!(head_of(repo.as_path()), base);
     std::fs::remove_file(lock.as_path()).expect("the lock goes");

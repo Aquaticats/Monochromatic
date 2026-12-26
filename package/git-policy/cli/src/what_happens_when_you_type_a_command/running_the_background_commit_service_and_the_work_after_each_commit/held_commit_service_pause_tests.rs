@@ -45,7 +45,7 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
     let (_queue_sender, mut receiver): (UnboundedSender<Job>, UnboundedReceiver<Job>) =
         tokio::sync::mpsc::unbounded_channel();
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let count: Rc<Cell<usize>> = count_settlements();
+    let _ = hooks::take_events();
     let git_dir: PathBuf = repo.join(".git");
     let mut tasks: HeldTasks<'_> = HeldTasks::start(
         &context,
@@ -55,15 +55,28 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
         &busy,
         &Vec::new(),
     );
-    assert_eq!(count.get(), 1, "the first look tries the settlement");
+    assert_eq!(
+        started_settlements(),
+        1,
+        "the first look tries the settlement"
+    );
     assert_eq!(busy.load(Ordering::SeqCst), 1);
     let arrived: Received<Job> = tasks.receive(&mut receiver, Duration::from_secs(10));
     assert!(
         matches!(arrived, Received::Item(Job::Activity)),
         "the pause wakes a waiting record"
     );
+    assert_eq!(
+        started_settlements(),
+        0,
+        "the pause itself starts no settlement"
+    );
     tasks.look();
-    assert_eq!(count.get(), 2, "the pause tries the settlement once more");
+    assert_eq!(
+        started_settlements(),
+        1,
+        "the pause tries the settlement once more"
+    );
     assert_eq!(busy.load(Ordering::SeqCst), 1);
     hooks::clear();
     remove(root.as_path());
@@ -73,15 +86,15 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
 fn other_lock_files_in_the_common_directory_start_no_settlement() {
     let (root, repo, context) = world("held-service-noise-locks");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
-    std::fs::write(lock.as_path(), "").expect("the lock");
     let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    std::fs::write(lock.as_path(), "").expect("the lock");
     let git_dir: PathBuf = repo.join(".git");
-    let count: Rc<Cell<usize>> = count_settlements();
     let (sender, _work_receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
         tokio::sync::mpsc::unbounded_channel();
     let (_queue_sender, mut receiver): (UnboundedSender<Job>, UnboundedReceiver<Job>) =
         tokio::sync::mpsc::unbounded_channel();
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let _ = hooks::take_events();
     let mut tasks: HeldTasks<'_> = HeldTasks::start(
         &context,
         None,
@@ -90,7 +103,8 @@ fn other_lock_files_in_the_common_directory_start_no_settlement() {
         &busy,
         &Vec::new(),
     );
-    assert_eq!(count.get(), 1);
+    let mut tried: usize = started_settlements();
+    assert_eq!(tried, 1);
     let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stopper: Arc<AtomicBool> = Arc::clone(&stop);
     let noise_dir: PathBuf = git_dir.clone();
@@ -107,11 +121,12 @@ fn other_lock_files_in_the_common_directory_start_no_settlement() {
         if let Received::Item(Job::Activity) = tasks.receive(&mut receiver, Duration::from_secs(10))
         {
             tasks.look();
+            tried += started_settlements();
         }
     }
     stop.store(true, Ordering::SeqCst);
     noise.join().expect("the noise thread");
-    let tried: usize = count.get();
+    tried += started_settlements();
     assert!(
         tried <= 5,
         "only the pause schedule starts settlements while another session makes and removes locks, got {tried}"
@@ -124,8 +139,8 @@ fn other_lock_files_in_the_common_directory_start_no_settlement() {
 fn a_waiting_record_lands_when_the_lock_goes_without_waiting_for_the_pause() {
     let (root, repo, context) = world("held-service-lock-goes");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
-    std::fs::write(lock.as_path(), "").expect("the lock");
     let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    std::fs::write(lock.as_path(), "").expect("the lock");
     let (sender, _receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
         tokio::sync::mpsc::unbounded_channel();
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
@@ -141,7 +156,7 @@ fn a_waiting_record_lands_when_the_lock_goes_without_waiting_for_the_pause() {
     );
     assert!(first.has_waiting);
     std::fs::remove_file(lock.as_path()).expect("the lock goes");
-    let count: Rc<Cell<usize>> = count_settlements();
+    let _ = hooks::take_events();
     let landed: HeldWait = service.look(
         &context,
         None,
@@ -151,7 +166,7 @@ fn a_waiting_record_lands_when_the_lock_goes_without_waiting_for_the_pause() {
         &mut counted,
     );
     assert!(!landed.has_held);
-    assert_eq!(count.get(), 1, "the lock's going settles at once");
+    assert_eq!(started_settlements(), 1, "the lock's going settles at once");
     assert_eq!(subjects(repo.as_path()), "base\nheld one");
     hooks::clear();
     remove(root.as_path());

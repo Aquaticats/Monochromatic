@@ -204,6 +204,7 @@ fn one_for(
     held: &Held,
     clearing: Clearing,
 ) -> Settled {
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::note("held-settlement-started");
     if let Err(locks) = readiness(held, clearing) {
         return Settled::WaitsForLocks(locks);
     }

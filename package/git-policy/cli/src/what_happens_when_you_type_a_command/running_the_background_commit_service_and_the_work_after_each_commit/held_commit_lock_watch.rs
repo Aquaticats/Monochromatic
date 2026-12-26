@@ -231,7 +231,7 @@ impl HeldWatch {
                 return true;
             }
             if let Some(names) = self.names_by_descriptor.get(&descriptor)
-                && names.iter().any(|wanted| wanted.as_slice() == name)
+                && names.iter().any(|wanted| return wanted.as_slice() == name)
             {
                 return true;
             }
@@ -358,8 +358,8 @@ pub(crate) fn wait_next(
     wait: Option<Duration>,
     watch: Option<&HeldWatch>,
 ) -> Arrival {
-    if let Some(watch) = watch {
-        return receive_or_watch_for_at_most(receiver, wait, watch);
+    if let Some(found) = watch {
+        return receive_or_watch_for_at_most(receiver, wait, found);
     }
     return match run_on_runtime(receive_for_at_most_awaiting(receiver, wait)) {
         Ok(Received::Item(job)) => Arrival::Job(job),
