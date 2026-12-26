@@ -1012,6 +1012,42 @@ and each unread answer is said rather than guessed:
   or one where the units were never installed,
   is told what could not be read and is not called faulty.
 
+### task-take-plugin-bundles
+
+Takes the committed bundle files a red `plugin-bundles` run built into the checkout.
+`pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles` runs it;
+the package bin is `task-take-plugin-bundles`.
+Given a run number it reads that run;
+given none it asks GitHub for the newest failed `push-checks` run of the branch checked out.
+It refuses a run of another commit unless `--allow-another-commit` is given.
+It takes only a run that a push,
+a schedule or a manual start began,
+never one of a pull request:
+anybody can open one from a branch of any name,
+and these files run on the computer that takes them.
+It downloads the run's `plugin-bundles-built` artifact into a temporary folder under `${HOME}/temp/agent`,
+refuses the whole write when any artifact path leaves the checkout's committed bundle folders,
+writes only those files at their repository-relative paths,
+prints `Wrote <path>` for each,
+and commits nothing.
+A run without the artifact,
+or a branch with no failed run,
+is refused with its reason.
+The run number reaches `gh` as one argument,
+never through a shell.
+Its logic is in `src/take-plugin-bundles-logic.ts`,
+`src/take-plugin-bundles-command-line.ts`,
+`src/take-plugin-bundles-run.ts`,
+`src/take-plugin-bundles-programs.ts`,
+`src/take-plugin-bundles-failed-run.ts`,
+`src/plugin-bundles-built-artifact.ts` and `src/plugin-bundles-artifact-files.ts`;
+the controls are in `src/started-take-plugin-bundles.unit.test.ts`.
+
+```sh
+pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles -- 123456
+pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles
+```
+
 ### task-oxlint
 
 Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
@@ -4767,10 +4803,32 @@ and a package added later is found the same way.
 For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
 A red line names the plugin,
-the file and `pants --no-pantsd export-codegen //<package>:build`.
+the file,
+`pants --no-pantsd export-codegen //<package>:build` and the command that takes what GitHub built,
+`pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles`.
 Finding no committed build at all is red too:
 a moved build folder would otherwise end green having built nothing.
-A build failure prints the task's output and names the plugin and the same command.
+A build failure prints the task's output and names the plugin and the bundle build command.
+
+When a bundle differs,
+the check copies only that bundle's changed files into `target/plugin-bundles-built/` at their
+repository-relative paths.
+The workflow keeps that folder as the artifact `plugin-bundles-built` for seven days only when the check step's
+outcome is `failure`.
+A green run removes the folder and uploads nothing;
+a bundle whose build failed is named in the log and none of its files is kept.
+The command `pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles` takes that artifact,
+with a run number or the newest failed `push-checks` run of the checked out branch,
+writes only paths under the checkout's committed bundle folders,
+refuses another commit's run unless `--allow-another-commit` is given,
+takes no run of a pull request,
+says each path it wrote,
+and commits nothing.
+Its bin is `task-take-plugin-bundles` (`src/take-plugin-bundles.ts`).
+After the daily update moves the dependency locks,
+it would need to call the same `take.plugin.bundles` target with the run that turned red,
+or the per-bundle build commands on a rented machine,
+and commit the written files with the lock.
 
 The build is deterministic across folders and machines:
 the committed files built byte for byte the same in a second checkout at another path,
@@ -4806,7 +4864,10 @@ the range's no-build decision,
 the plugin,
 file and command in a red line,
 the environment launcher's committed bundle,
-and the workflow's step order and record.
+the keep of built files for a stale bundle and nothing for a fresh or failed one,
+the refusal of a path that would leave its bundle folder,
+and the workflow's step order,
+record and artifact step.
 
 ### The package test kinds check
 
