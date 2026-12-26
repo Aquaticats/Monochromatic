@@ -7,6 +7,7 @@
  */
 
 import {
+  EVENTS_ONLY_WRITERS_START,
   isRecord,
   parsedAnswerOf,
   PUSH_CHECKS_WORKFLOW,
@@ -84,7 +85,7 @@ export async function newestFailedRunOf({
       '--limit',
       FAILED_RUN_LIMIT,
       '--json',
-      'databaseId,headSha',
+      'databaseId,event,headSha',
     ],
     cwd,
   },);
@@ -132,7 +133,17 @@ export async function newestFailedRunOf({
       reason: 'gh run list did not answer a JSON list',
     };
   }
-  if (value.length === 0) {
+  /**
+   The newest run that a writer of this repository started, or the first row that is no object.
+   */
+  const first: unknown = value.find(function mayBeTaken(row: unknown,): boolean {
+    if (!isRecord(row,)) return true;
+    return EVENTS_ONLY_WRITERS_START.includes(textFieldOf({
+      record: row,
+      field: 'event',
+    },),);
+  },);
+  if (first === undefined) {
     return {
       found: false,
       runIdentifier: '',
@@ -140,10 +151,6 @@ export async function newestFailedRunOf({
       reason: '',
     };
   }
-  /**
-   The newest run row.
-   */
-  const first: unknown = value[0];
   if (!isRecord(first,)) {
     return {
       found: false,

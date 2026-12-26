@@ -66,6 +66,18 @@ export type TakePluginBundlesProgramRunner = (
  */
 export const PUSH_CHECKS_WORKFLOW: string = 'push-checks.yml';
 
+/**
+ The events by which only an account that may write to this repository starts a run.
+
+ A pull request is not among them. Anybody can open one, its branch may have any name, and GitHub lists its runs under
+ that name: a stranger's branch `main` stands in the same list as this repository's.
+ */
+export const EVENTS_ONLY_WRITERS_START: readonly string[] = [
+  'push',
+  'schedule',
+  'workflow_dispatch',
+];
+
 //endregion Constants
 
 //region Reading program answers
@@ -266,7 +278,7 @@ export async function gitAnswerOf({
 
  @param runIdentifier - the run's number
 
- @returns its run number and head commit, or nothing when GitHub refused the read
+ @returns its run number, its head commit and the event that started it, or nothing when GitHub refused the read
 
  @example
  ```ts
@@ -284,6 +296,7 @@ export async function runMetadataOf({
 },): Promise<Absence<{
   readonly runIdentifier: string;
   readonly headSha: string;
+  readonly event: string;
 }>> {
   /**
    What `gh run view` answered for the run.
@@ -295,7 +308,7 @@ export async function runMetadataOf({
       'view',
       runIdentifier,
       '--json',
-      'databaseId,headSha',
+      'databaseId,event,headSha',
     ],
     cwd,
   },);
@@ -325,6 +338,10 @@ export async function runMetadataOf({
   return present({
     runIdentifier: reported === '' ? runIdentifier : reported,
     headSha,
+    event: textFieldOf({
+      record: value,
+      field: 'event',
+    },),
   },);
 }
 

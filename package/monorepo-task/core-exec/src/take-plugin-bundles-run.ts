@@ -31,6 +31,7 @@ import {
   newestFailedRunOf,
 } from './take-plugin-bundles-failed-run.ts';
 import {
+  EVENTS_ONLY_WRITERS_START,
   gitAnswerOf,
   PUSH_CHECKS_WORKFLOW,
   runMetadataOf,
@@ -122,6 +123,17 @@ export async function resolvedRunOf({
     },);
     if (!metadata.present) {
       printError(`::error::take-plugin-bundles: gh run view could not read run ${named.runIdentifier}.`,);
+      return NOTHING_FOUND;
+    }
+    /**
+     The event that started the named run.
+     */
+    const { event, } = metadata.value;
+    if (!EVENTS_ONLY_WRITERS_START.includes(event,)) {
+      printError(
+        `::error::take-plugin-bundles: run ${named.runIdentifier} was started by "${event}", and only runs started by `
+          + `${EVENTS_ONLY_WRITERS_START.join(', ',)} are taken: anybody can open a pull request, and these files run here.`,
+      );
       return NOTHING_FOUND;
     }
     return metadata;

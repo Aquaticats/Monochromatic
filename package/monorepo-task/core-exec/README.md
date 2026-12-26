@@ -1020,6 +1020,11 @@ the package bin is `task-take-plugin-bundles`.
 Given a run number it reads that run;
 given none it asks GitHub for the newest failed `push-checks` run of the branch checked out.
 It refuses a run of another commit unless `--allow-another-commit` is given.
+It takes only a run that a push,
+a schedule or a manual start began,
+never one of a pull request:
+anybody can open one from a branch of any name,
+and these files run on the computer that takes them.
 It downloads the run's `plugin-bundles-built` artifact into a temporary folder under `${HOME}/temp/agent`,
 refuses the whole write when any artifact path leaves the checkout's committed bundle folders,
 writes only those files at their repository-relative paths,
@@ -4730,6 +4735,7 @@ The command `pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin
 with a run number or the newest failed `push-checks` run of the checked out branch,
 writes only paths under the checkout's committed bundle folders,
 refuses another commit's run unless `--allow-another-commit` is given,
+takes no run of a pull request,
 says each path it wrote,
 and commits nothing.
 Its bin is `task-take-plugin-bundles` (`src/take-plugin-bundles.ts`).

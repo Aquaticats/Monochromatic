@@ -103,6 +103,11 @@ const BUILT_CONTENT = 'export const built = true;\n';
 const COMMITTED_CONTENT = 'export const built = false;\n';
 
 /**
+ The number of a pull request's run, which stands under the name of its branch beside this repository's runs.
+ */
+const PULL_REQUEST_RUN_NUMBER = '999';
+
+/**
  One runner request the stand-in recorded.
  */
 type RecordedRequest = TakePluginBundlesProgramRequest;
@@ -113,10 +118,12 @@ type RecordedRequest = TakePluginBundlesProgramRequest;
 type RunAnswer = {
   readonly runIdentifier?: string;
   readonly headSha?: string;
+  readonly event?: string;
   readonly missingArtifact?: boolean;
   readonly listFailure?: boolean;
   readonly viewFailure?: boolean;
   readonly noListedRun?: boolean;
+  readonly pullRequestRunListedFirst?: boolean;
   readonly branch?: string;
   readonly listedRun?: {
     readonly runIdentifier: string;
@@ -287,6 +294,7 @@ function fixtureRunner({
             status: OK_STATUS,
             stdout: JSON.stringify({
               databaseId: Number(answer.runIdentifier ?? RUN_NUMBER,),
+              event: answer.event ?? 'push',
               headSha: answer.headSha ?? head,
             },),
             stderr: '',
@@ -306,8 +314,18 @@ function fixtureRunner({
           return {
             status: OK_STATUS,
             stdout: JSON.stringify([
+              ...(answer.pullRequestRunListedFirst === true
+                ? [
+                  {
+                    databaseId: Number(PULL_REQUEST_RUN_NUMBER,),
+                    event: 'pull_request',
+                    headSha: listed.headSha,
+                  },
+                ]
+                : []),
               {
                 databaseId: Number(listed.runIdentifier,),
+                event: answer.event ?? 'push',
                 headSha: listed.headSha,
               },
             ],),
@@ -432,9 +450,9 @@ const args = process.argv.slice(2);
 appendFileSync(process.env.STAND_IN_GH_CALLS, JSON.stringify(args) + '\\n');
 const head = process.env.STAND_IN_GH_HEAD;
 if (args[0] === 'run' && args[1] === 'view') {
-  process.stdout.write(JSON.stringify({ databaseId: Number(args[2]), headSha: head }));
+  process.stdout.write(JSON.stringify({ databaseId: Number(args[2]), event: 'push', headSha: head }));
 } else if (args[0] === 'run' && args[1] === 'list') {
-  process.stdout.write(JSON.stringify([{ databaseId: Number(args[2] ?? '123456'), headSha: head }]));
+  process.stdout.write(JSON.stringify([{ databaseId: Number(args[2] ?? '123456'), event: 'push', headSha: head }]));
 } else if (args[0] === 'run' && args[1] === 'download') {
   const dir = args[args.indexOf('--dir') + 1];
   const path = process.env.STAND_IN_GH_ARTIFACT_PATH;
@@ -608,6 +626,46 @@ await describe({
       },
     },),
     it({
+      name: 'passes over a pull request\'s run of a branch of the same name, and refuses one named by its number',
+      fn: async () => {
+        await using fixture = await makeCheckout();
+        const named = await runTake({
+          folder: fixture.folder,
+          checkout: fixture.checkout,
+          argv: [
+            PULL_REQUEST_RUN_NUMBER,
+            '--allow-another-commit',
+          ],
+          answer: { event: 'pull_request', },
+        },);
+        expect(named.status,).toBe(FAILED_STATUS,);
+        expect(named.errors.join('\n',),).toContain('was started by "pull_request"',);
+        const alone = await runTake({
+          folder: fixture.folder,
+          checkout: fixture.checkout,
+          argv: ['--allow-another-commit',],
+          answer: { event: 'pull_request', },
+        },);
+        expect(alone.status,).toBe(FAILED_STATUS,);
+        expect(alone.errors.join('\n',),).toContain('no failed',);
+        expect(await readFile(fixture.bundleFile, 'utf8',),).toBe(COMMITTED_CONTENT,);
+        const beside = await runTake({
+          folder: fixture.folder,
+          checkout: fixture.checkout,
+          argv: [],
+          answer: { pullRequestRunListedFirst: true, },
+        },);
+        expect(beside.status,).toBe(OK_STATUS,);
+        /**
+         What `gh run download` was asked.
+         */
+        const download = beside.requests.find(function isDownload(request,) {
+          return (request.file === 'gh') && (request.args[1] === 'download');
+        },);
+        expect(download?.args[2],).toBe(RUN_NUMBER,);
+      },
+    },),
+    it({
       name: 'accepts --run, refuses a non-numeric run number and unknown options, and reports a run read failure',
       fn: async () => {
         await using fixture = await makeCheckout();
@@ -691,6 +749,7 @@ await describe({
                 status: OK_STATUS,
                 stdout: JSON.stringify({
                   databaseId: 7,
+                  event: 'push',
                   headSha: fixture.commit,
                 },),
                 stderr: '',
@@ -714,6 +773,7 @@ await describe({
           value: {
             runIdentifier: '7',
             headSha: fixture.commit,
+            event: 'push',
           },
         },);
         expect(await runMetadataOf({
