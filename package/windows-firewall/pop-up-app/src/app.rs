@@ -332,12 +332,6 @@ const READINESS_TICK_MS: u64 = 50;
 /// function runPopup(question: Question): Answer
 /// ```
 pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
-    // PLANTED COST: burn processor cycles before the window is created,
-    // so the speed test is shown red once.
-    let planted_started = std::time::Instant::now();
-    while planted_started.elapsed() < Duration::from_millis(200) {
-        std::hint::spin_loop();
-    }
     // What: Tell Windows this process works in real physical pixels.
     // Why: The corner position and scale factor must be exact at 100, 150 and
     //      200 percent scaling.
