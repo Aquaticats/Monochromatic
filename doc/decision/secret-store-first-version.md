@@ -412,3 +412,11 @@ The first trial with an emulated chip found
 that the service could not reach it,
 because `PrivateDevices=` of systemd also shuts off the step before the start of the service.
 `DeviceAllow=` now names the chip.
+
+The owner installed it on 2026-12-26.
+Their store with a single key was taken over,
+and the real key still arrives at its site.
+With a real chip the service takes 0.7 seconds to start,
+and 0.24 with the emulated one.
+That is the first terminal after the start of the computer,
+or after three hours without an open one.
