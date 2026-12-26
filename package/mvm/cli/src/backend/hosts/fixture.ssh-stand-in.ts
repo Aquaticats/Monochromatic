@@ -3841,10 +3841,7 @@ async function runPowerShellScript({
         { recursive: true, },
       );
       await writeFile(
-        join(
-          folder,
-          'guest-ip.txt',
-        ),
+        `${folder}\\guest-ip.txt`,
         address,
       );
     }
