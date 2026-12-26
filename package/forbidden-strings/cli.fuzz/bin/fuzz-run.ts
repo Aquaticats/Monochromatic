@@ -25,6 +25,18 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { promisify, } from 'node:util';
 
+/**
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
+ The generic `promisify(execFile)` form trips `strict-void-return`;
+ see `doc/troubleshooting/oxlint-promisify-void-return.md`.
+ */
+const promisifyExecFile: (original: typeof execFile,) => typeof execFile.__promisify__ = promisify;
+
+/**
+ `execFile` with a promise result, which never goes through a shell.
+ */
+const executeFile = promisifyExecFile(execFile,);
+
 //region Arguments
 
 /**
@@ -41,7 +53,7 @@ async function fuzzTargets(): Promise<readonly string[]> {
   /**
    What `cargo fuzz list` printed, one target name on each line.
    */
-  const { stdout, } = await promisify(execFile,)(
+  const { stdout, } = await executeFile(
     'cargo',
     [
       'fuzz',
@@ -73,12 +85,16 @@ async function fuzzTargets(): Promise<readonly string[]> {
  */
 function forwardedWords(): readonly string[] {
   /**
+   The wrapper's positional array as JSON.
+   */
+  const { usage_args_json: wordsAsJson = '[]', } = process.env;
+  /**
    Decoded JSON value of the wrapper's positional array.
    */
-  const decoded: unknown = JSON.parse(process.env.usage_args_json ?? '[]',);
+  const decoded: unknown = JSON.parse(wordsAsJson,);
   if (!Array.isArray(decoded,)) return [];
   return decoded.filter(function isWord(word: unknown,): word is string {
-    return typeof word === 'string';
+    return (typeof word) === 'string';
   },);
 }
 
@@ -136,7 +152,8 @@ async function seedNamesIn(seedDir: string,): Promise<readonly string[]> {
     return await readdir(seedDir,);
   }
   catch (error) {
-    if ((!(error instanceof Error)) || (!('code' in error)) || (error.code !== 'ENOENT')) throw error;
+    if ((!Error.isError(error,)) || (!('code' in error))) throw error;
+    if (error.code !== 'ENOENT') throw error;
     console.error(`the fuzzer starts without committed seeds: ${error.message}`,);
     return [];
   }
@@ -268,14 +285,18 @@ async function runFuzz({
     ],
     { stdio: 'inherit', },
   );
-  /**
-   Exit status and ending signal, one of them null.
-   */
-  const [status, signal,]: readonly unknown[] = await once(
+  await once(
     fuzzer,
     'close',
   );
-  if (status !== 0) throw new Error(`cargo fuzz run ${target} ended with ${String(status ?? signal,)}`,);
+  /**
+   Exit status and ending signal, one of them null.
+   */
+  const {
+    exitCode,
+    signalCode,
+  } = fuzzer;
+  if (exitCode !== 0) throw new Error(`cargo fuzz run ${target} ended with ${String(exitCode ?? signalCode,)}`,);
 }
 
 /**
@@ -329,12 +350,20 @@ async function runOne(work: string,): Promise<void> {
    */
   const forwarded = forwardedWords();
   /**
+   Target name the wrapper gave on its own, absent when it forwarded every word.
+   */
+  const { usage_target: namedTarget, } = process.env;
+  /**
+   First forwarded word, which names the target when the wrapper did not.
+   */
+  const [firstWord = '',] = forwarded;
+  /**
    Target name, from the wrapper or the first forwarded word.
    */
-  const target = process.env.usage_target ?? forwarded[0] ?? '';
+  const target = namedTarget ?? firstWord;
   // A help request arrives as the first forwarded word instead of a target name.
   // Print this task's usage and make no corpus or seed target for it.
-  if ((process.env.usage_target === undefined) && target.startsWith('-',)) {
+  if ((namedTarget === undefined) && target.startsWith('-',)) {
     console.error(`run: ${target} was forwarded as the fuzz target, which takes a target name; printing this task help`,);
     console.error('usage: run <target> [libFuzzer flags] [inputs]',);
     return;
@@ -343,7 +372,7 @@ async function runOne(work: string,): Promise<void> {
   /**
    Words after the target when the wrapper did not name it separately.
    */
-  const extras = (process.env.usage_target === undefined) ? forwarded.slice(1,) : forwarded;
+  const extras = (namedTarget === undefined) ? forwarded.slice(1,) : forwarded;
   /**
    LibFuzzer flags among the forwarded words.
    */
