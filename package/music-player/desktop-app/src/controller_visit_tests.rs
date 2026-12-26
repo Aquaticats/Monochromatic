@@ -28,7 +28,7 @@ use std::time::{
     Instant,
 };
 
-const PROMPT: Duration = Duration::from_secs(20);
+const PROMPT: Duration = crate::time_limits_for_tests::A_HANG;
 /// The place stored for the chosen folder.
 const PLACE: f64 = 41.0;
 /// A place inside the tone fixture,

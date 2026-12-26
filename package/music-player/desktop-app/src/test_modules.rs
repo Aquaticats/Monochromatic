@@ -34,7 +34,7 @@ pub(crate) mod wine_for_tests;
 /// for the binary's own tests.
 #[cfg(test)]
 #[path = "time_limits_for_tests.rs"]
-mod time_limits_for_tests;
+pub(crate) mod time_limits_for_tests;
 
 /// Guards that the binary's tests use a disposable profile.
 #[cfg(test)]

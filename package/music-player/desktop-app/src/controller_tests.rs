@@ -320,7 +320,7 @@ fn background_sweep_skips_current_track() {
     // Why:      Assert it stays uncached by this sweep.
     // What:     the end of the wait is far away on purpose.
     // Why:      it only ends a sweep that hangs; how long a sweep takes on a busy machine is no fault of it.
-    let hang: std::time::Instant = std::time::Instant::now() + Duration::from_secs(300);
+    let hang: std::time::Instant = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while controller.peaks.get_path(&other).is_none() {
         assert!(
             std::time::Instant::now() < hang,
@@ -437,20 +437,16 @@ fn a_plain_open_measures_the_first_track_too() {
         "a plain open selects nothing"
     );
 
-    let mut both_found = false;
-    for _ in 0..200 {
-        if controller.peaks.get_path(&first).is_some()
-            && controller.peaks.get_path(&second).is_some()
-        {
-            both_found = true;
-            break;
-        }
+    let hang: std::time::Instant = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    while controller.peaks.get_path(&first).is_none()
+        || controller.peaks.get_path(&second).is_none()
+    {
+        assert!(
+            std::time::Instant::now() < hang,
+            "the sweep measured the first track as well as the second"
+        );
         std::thread::sleep(Duration::from_millis(50));
     }
-    assert!(
-        both_found,
-        "the sweep measured the first track as well as the second"
-    );
 
     let _ = std::fs::remove_file(&cache_path);
     std::fs::remove_dir_all(&root).ok();

@@ -31,7 +31,7 @@ use std::time::{
 };
 
 /// How long any test may wait for the controller to reach a state.
-const PROMPT: Duration = Duration::from_secs(20);
+const PROMPT: Duration = crate::time_limits_for_tests::A_HANG;
 /// The bar the opening of 10,000 songs is held to.
 /// In a release build,
 /// which is what a person runs,

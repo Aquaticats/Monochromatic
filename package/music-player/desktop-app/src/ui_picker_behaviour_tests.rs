@@ -56,7 +56,7 @@ fn send(
 /// as the event loop does.
 fn wait(app: &AppWindow) {
     // Only a picker that hangs ends this wait: beside other tests on two processors one took over a minute.
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while crate::ui_picker::building() {
         assert!(
             std::time::Instant::now() < deadline,
