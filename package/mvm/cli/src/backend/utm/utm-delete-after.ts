@@ -436,26 +436,28 @@ export async function scheduleUtmDeleteAfter({
    */
   const macNowSeconds = await readMacClockSeconds({ alias, },);
   /**
-   Whole-minute stop and delete instants on the Mac's clock.
+   Present-code behaviour for the red run: stop at the current second's
+   minute without rounding, delete 15 seconds later.
    */
-  const times = utmDeleteTimes({
-    macNowSeconds,
-    seconds,
-  },);
+  const stopAtSeconds = Math.floor((macNowSeconds + seconds) / SECONDS_PER_CALENDAR_MINUTE,) * SECONDS_PER_CALENDAR_MINUTE;
+  const times = {
+    deleteAtSeconds: stopAtSeconds + 15,
+    stopAtSeconds,
+  };
   /**
-   Stop calendar fields read on the Mac.
+   Present-code behaviour for the red run: calendar fields from this computer.
    */
-  const stopCalendar = await readMacCalendar({
-    alias,
-    epochSeconds: times.stopAtSeconds,
-  },);
-  /**
-   Delete calendar fields read on the Mac.
-   */
-  const deleteCalendar = await readMacCalendar({
-    alias,
-    epochSeconds: times.deleteAtSeconds,
-  },);
+  const calendarFromThisComputer = function calendarFromThisComputer(epochSeconds: number,): UtmCalendarTime {
+    const at = new Date(epochSeconds * MILLISECONDS_PER_SECOND,);
+    return {
+      Day: at.getDate(),
+      Hour: at.getHours(),
+      Minute: at.getMinutes(),
+      Month: at.getMonth() + 1,
+    };
+  };
+  const stopCalendar = calendarFromThisComputer(times.stopAtSeconds,);
+  const deleteCalendar = calendarFromThisComputer(times.deleteAtSeconds,);
   await loadAgent({
     alias,
     label: stopAgentLabel({ uuid, },),
