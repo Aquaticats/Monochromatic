@@ -914,6 +914,46 @@ await describe({
       ],
     },),
     //endregion The concurrency
+    //region The download limit
+    describe({
+      name: 'its limit for a crawling download',
+      children: [
+        it({
+          name: 'ends a download under the limit unless the input or the repository variable says not to, and sets none where the checkout asks for files late',
+          fn: async () => {
+            /**
+             The workflow's own environment.
+             */
+            const environment = children({
+              lines: LINES,
+              keyAt: keyLineOf({ key: 'env', },),
+            },);
+            expect(valueOfKey({ lines: environment, key: 'GIT_HTTP_LOW_SPEED_LIMIT', },),).toBe(
+              `\${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}`,
+            );
+            expect(LINES.some(function isInput(line: string,): boolean {
+              return line === '      no-enforce-download-speed:';
+            },),).toBe(true,);
+            for (const job of JOBS) {
+              /**
+               Whether the job's checkout asks for file contents only after its fetch.
+               */
+              const asksLate = job.lines
+                .some(function isLate(line: string,): boolean {
+                  /**
+                   The line without its indentation.
+                   */
+                  const text = line.trim();
+                  return text.startsWith('filter: blob:none',) || text.startsWith('sparse-checkout:',);
+                },);
+              expect(job.lines
+                .includes("      GIT_HTTP_LOW_SPEED_LIMIT: '0'",),).toBe(asksLate,);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The download limit
     //region The quick job's setup
     describe({
       name: "the quick job's setup",

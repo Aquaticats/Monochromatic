@@ -2035,6 +2035,23 @@ no reviewer from another vendor has read it.
   no carry and no check run,
   so its commit shows no status from this workflow;
   the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
+- A newer commit of a pull request ends the run of the older one:
+  each of its runs looks at all the request changes and leaves no record,
+  so the older run says nothing the newer does not.
+- A download of the repository that stays under 1 MB each second for a minute is ended and started again,
+  three times at most,
+  because one crawling connection held a machine for 11 minutes where others needed 39 seconds.
+  On a connection that is always slow all three tries end with "Operation too slow" and the job is red.
+  Let it take as long as it needs with
+  `gh workflow run push-checks.yml --ref <branch> --field no-enforce-download-speed=true`,
+  or for every run,
+  pushes and pull requests included,
+  with `gh variable set NO_ENFORCE_DOWNLOAD_SPEED --body true`.
+  The jobs `plan`,
+  `quick`,
+  `windows-firewall-tests` and `status` have no such limit:
+  they ask for their files after the fetch,
+  which the checkout action tries only once.
 - A run started by hand has a group of its own since 2026-12-25,
   so several on one branch work at the same time:
   each was asked for its own checks,
