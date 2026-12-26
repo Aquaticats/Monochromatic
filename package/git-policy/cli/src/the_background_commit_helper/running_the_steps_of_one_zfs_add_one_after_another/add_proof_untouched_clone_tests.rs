@@ -4,13 +4,13 @@
 //!  the live pool's answers are the guest controls' of `binary_zfs_add_guest_tests.rs`.
 
 use super::the_copy_holds_what_it_was_made_with;
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_clone_written_record::{
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::{
     ReadsWrittenSpace,
     record_the_written_space_of_a_new_clone,
     when_the_copy_was_made,
     written_space_when_made,
 };
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_when_a_clone_was_made::{
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_when_a_clone_was_made::{
     When,
     read_when_now,
 };

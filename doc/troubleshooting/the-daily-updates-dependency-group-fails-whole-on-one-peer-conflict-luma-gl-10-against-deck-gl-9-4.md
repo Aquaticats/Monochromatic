@@ -1,5 +1,22 @@
 # pnpm 12.23.0 fails the daily update's whole dependency group when the luma.gl floor crosses 10 and deck.gl 9.4 still asks for luma.gl 9.4
 
+## Ended on 2026-12-26
+
+deck.gl 10.0.0,
+the first stable release that accepts luma.gl 10,
+was published 2026-12-25T11:22:33Z.
+The catalog now holds deck.gl from 10.0.0,
+luma.gl from 10.0.7 and `@loaders.gl/core` from 5.0.10,
+and `package/dependency-catalog/cli-cube` lists the peers the family asks its user for.
+The hold this file describes stays in the daily update for the next family that moves in two steps.
+It is the daily update's alone:
+until this move,
+any other command that resolved the open floors anew,
+such as `pnpm update` by hand,
+printed the block of "Symptom".
+`@deck.gl/layers` 10 brought a defect of its own,
+[an import it does not declare](deck-gl-layers-10-imports-apache-arrow-without-declaring-it.md).
+
 ## Symptom
 
 The nightly `toolchain-daily-update.service` run of 2026-11-30 ended `failed` with exit status 1 after 1 hour 20 minutes,

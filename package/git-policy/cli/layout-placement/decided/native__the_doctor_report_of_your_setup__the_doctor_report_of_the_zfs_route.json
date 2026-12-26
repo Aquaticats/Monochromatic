@@ -10,5 +10,11 @@
     "folder": "the_doctor_report_of_the_zfs_route",
     "file": "settling_clone_gathering",
     "why": "It gathers the facts that line reads."
+  },
+  "native/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/route_checks_facts.rs": {
+    "crate": "cli",
+    "folder": "the_doctor_report_of_the_zfs_route",
+    "file": "route_checks_facts",
+    "why": "It holds the facts one clone's checks and the whole report's checks read, apart from the list of answers."
   }
 }

@@ -127,6 +127,58 @@ const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
 /// The stop switch the kills use.
 const STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
 
+/// The folder the product installs its root half into.
+const INSTALLED_ROOT_HALF_FOLDER: &str = "/usr/libexec/monochromatic-git-policy-cli";
+
+/// The installed name of the root half the account asks for its help.
+const INSTALLED_ROOT_HALF_NAME: &str = "history_event-mount_git_worktree_clone_datasets";
+
+/// The clone-local property an add writes its origin snapshot mount request on.
+const ORIGIN_SNAPSHOT_REQUEST_PROPERTY: &str =
+    "org.monochromatic:git-worktree-origin-snapshot-mount-request";
+
+/// The folder the root half mounts one add's origin snapshot at.
+const ORIGIN_SNAPSHOT_MOUNTS_FOLDER: &str = "/run/git-worktree-clone-mount-sweeps/origin-snapshots";
+
+/// The folder the root half files origin snapshot mount receipts in.
+const ORIGIN_SNAPSHOT_RECEIPTS_FOLDER: &str = "/run/git-worktree-origin-snapshot-mount-results";
+
+/// What:
+///  A root half older than the origin snapshot mount request stands at the installed path,
+///  and is replaced by this build's when the value drops.
+/// Why:
+///  The old-order arms must keep exercising the capture-before-snapshot path and its proof refusal.
+struct RootHalfWithoutTheRequest {
+    wrapper: PathBuf,
+}
+
+impl Drop for RootHalfWithoutTheRequest {
+    fn drop(&mut self) {
+        let link: PathBuf =
+            PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
+        let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
+        let _restored: std::io::Result<()> =
+            std::os::unix::fs::symlink(&self.wrapper, link.as_path());
+    }
+}
+
+/// The kernel's mount number of the mount standing at `path`,
+/// or zero.
+fn mount_id_at(path: &Path) -> u64 {
+    let table: String = std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
+    let wanted: String = path.display().to_string();
+    for line in table.lines() {
+        if line.split(' ').nth(4) == Some(wanted.as_str()) {
+            return line
+                .split(' ')
+                .next()
+                .and_then(|id| return id.parse().ok())
+                .unwrap_or(0);
+        }
+    }
+    return 0;
+}
+
 /// A command of the main checkout that hears of another worktree's add:
 /// only a `git worktree` command prints anything about it.
 const NEXT_COMMAND: &[&str] = &["worktree", "list"];
@@ -710,6 +762,14 @@ impl Fixture {
         &self,
         named: Option<String>,
     ) {
+        // What: every simulated history event gets a sweep window of its own.
+        // Why:  the arm polls the handler far faster than ZFS events arrive, and a spent budget would make the sweep refuse an add's pending origin snapshot request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // forgetTheSweepWindow(); runHandler(named);
+        // ```
+        super::zfs_sweep_guest::forget_the_sweep_window();
         let binary: PathBuf =
             super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
         let mut command: Command = Command::new(binary);
@@ -1010,6 +1070,50 @@ impl Fixture {
         let link: PathBuf = bin.join("git");
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
         std::os::unix::fs::symlink(&self.wrapper, link.as_path()).expect("the wrapper's git link");
+        self.make_the_installed_root_copy_link();
+    }
+
+    /// What:
+    ///  Put this build's root half at the path the account half asks for its help,
+    ///  as the product's install puts it there.
+    /// Why:
+    ///  With it there the add's help probe names the origin snapshot mount request,
+    ///  so the add takes the new order:
+    ///  the snapshot first and the capture from it.
+    fn make_the_installed_root_copy_link(&self) {
+        let folder: PathBuf = PathBuf::from(INSTALLED_ROOT_HALF_FOLDER);
+        std::fs::create_dir_all(folder.as_path()).expect("the root half's folder");
+        let link: PathBuf = folder.join(INSTALLED_ROOT_HALF_NAME);
+        let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
+        std::os::unix::fs::symlink(&self.wrapper, link.as_path())
+            .expect("the installed root half's link");
+    }
+
+    /// What:
+    ///  Put a root half at the installed path whose help names no origin snapshot mount request,
+    ///  like a release older than this one.
+    /// Why:
+    ///  The old-order arms must keep testing the capture-before-snapshot path,
+    ///  and the new root half would make every add take the new order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const old = fixture.root_half_without_the_request(); // restores on drop
+    /// ```
+    fn root_half_without_the_request(&self) -> RootHalfWithoutTheRequest {
+        let link: PathBuf =
+            PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
+        let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
+        std::fs::write(
+            link.as_path(),
+            b"#!/bin/sh\necho 'usage: history_event-mount_git_worktree_clone_datasets'\nexit 0\n",
+        )
+        .expect("the old root half is written");
+        std::fs::set_permissions(link.as_path(), std::fs::Permissions::from_mode(0o755))
+            .expect("the old root half's mode");
+        return RootHalfWithoutTheRequest {
+            wrapper: self.wrapper.clone(),
+        };
     }
 
     /// Run one `zfs` command and answer its output.
@@ -1315,6 +1419,7 @@ impl Fixture {
         if !self.dataset_stands(clone.as_str()) || !slot.is_dir() {
             return;
         }
+        self.serve_one_origin_snapshot_step(clone.as_str());
         let intent: String = self.intent_value(clone.as_str());
         if intent.ends_with(":mount") && self.mounted_at(slot.as_path()) == false {
             // What: the mount of the add's clone at its slot, built as the command the bounded wait takes.
@@ -1372,6 +1477,147 @@ impl Fixture {
         }
     }
 
+    /// What:
+    ///  Serve one poll of the clone's origin snapshot mount or unmount request
+    ///  as the guest's own read-only mount and receipt stand-in.
+    /// Why:
+    ///  The add asks the installed root half to mount its origin snapshot read-only at a private path
+    ///  and reads the capture from there,
+    ///  while this fixture mounts the snapshot as root and runs no handler;
+    ///  this step answers the request with the kernel's own read-only mount and the product's receipt.
+    fn serve_one_origin_snapshot_step(
+        &self,
+        clone: &str,
+    ) {
+        let request: String = self.zfs_value(ORIGIN_SNAPSHOT_REQUEST_PROPERTY, clone);
+        let fields: Vec<&str> = request.split('|').collect();
+        if fields.len() != 9 || fields[0] != "v1" {
+            return;
+        }
+        let nonce: String = String::from(fields[1]);
+        let operation: &str = fields[2];
+        let Ok(clone_guid) = DatasetGuid::parse(fields[3]) else {
+            return;
+        };
+        let Ok(request_nonce) = RequestNonce::parse(nonce.as_str()) else {
+            return;
+        };
+        let receipts: ReceiptsFolder =
+            ReceiptsFolder::at(PathBuf::from(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER), 0);
+        let nonce_folder: PathBuf = Path::new(ORIGIN_SNAPSHOT_MOUNTS_FOLDER).join(nonce.as_str());
+        let private: PathBuf = nonce_folder.join("snapshot");
+        let already_done = receipts
+            .read(clone_guid)
+            .ok()
+            .flatten()
+            .is_some_and(|receipt| {
+                return receipt.nonce == request_nonce
+                    && receipt.operation == MountOperation::Mount
+                    && receipt.outcome == ReceiptOutcome::Done;
+            });
+        match (operation, already_done) {
+            ("mount", true) if private.is_dir() => return,
+            ("mount", _) => {
+                let origin: String = self.zfs_value("origin", clone);
+                if origin.is_empty() {
+                    return;
+                }
+                let base: &Path = Path::new(ORIGIN_SNAPSHOT_MOUNTS_FOLDER);
+                std::fs::create_dir_all(base).expect("the origin snapshot mounts folder");
+                std::fs::set_permissions(base, std::fs::Permissions::from_mode(0o711))
+                    .expect("the mounts folder's mode");
+                let _made: std::io::Result<()> = std::fs::remove_dir_all(nonce_folder.as_path());
+                std::fs::create_dir_all(nonce_folder.as_path()).expect("the private folder");
+                std::fs::set_permissions(
+                    nonce_folder.as_path(),
+                    std::fs::Permissions::from_mode(0o700),
+                )
+                .expect("the private folder's mode");
+                std::fs::create_dir(private.as_path()).expect("the snapshot mount point");
+                std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o700))
+                    .expect("the mount point's mode");
+                let mut mount: Command = Command::new("/usr/bin/mount");
+                mount.args([
+                    "-t",
+                    "zfs",
+                    "-o",
+                    "ro,nosuid,nodev,noexec",
+                    origin.as_str(),
+                    private.to_str().expect("a text path"),
+                ]);
+                let mounted: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
+                    .expect("the read-only snapshot mount runs within the arm's ceiling");
+                assert!(
+                    mounted.status.success(),
+                    "the snapshot {origin} cannot be mounted read-only at {}: {}",
+                    private.display(),
+                    String::from_utf8_lossy(mounted.stderr.as_slice())
+                );
+                let facts: std::fs::Metadata =
+                    std::fs::metadata(private.as_path()).expect("the private mount's metadata");
+                let mount_id: u64 = mount_id_at(private.as_path());
+                let receipt: CloneMountReceipt = CloneMountReceipt {
+                    dataset: clone_guid,
+                    operation: MountOperation::Mount,
+                    nonce: request_nonce,
+                    outcome: ReceiptOutcome::Done,
+                    mount: Some(
+                        git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptMountIdentity {
+                            mount_id,
+                            device: facts.dev(),
+                            inode: facts.ino(),
+                            source: origin,
+                            canonical_path: private.display().to_string(),
+                        },
+                    ),
+                    failed_step: None,
+                    errno: None,
+                    said: None,
+                    boot: this_boot(),
+                    time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+                };
+                if receipts.prepare().is_ok() {
+                    receipts
+                        .publish(&receipt)
+                        .expect("the origin snapshot mount receipt is filed");
+                }
+            }
+            ("unmount", _) => {
+                if self.mounted_at(private.as_path()) {
+                    let mut unmount: Command = Command::new("/usr/bin/umount");
+                    unmount.arg(private.as_path());
+                    let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+                        .expect("the snapshot unmount runs within the arm's ceiling");
+                    assert!(
+                        unmounted.status.success(),
+                        "the snapshot mount at {} cannot be unmounted: {}",
+                        private.display(),
+                        String::from_utf8_lossy(unmounted.stderr.as_slice())
+                    );
+                }
+                let _removed: std::io::Result<()> = std::fs::remove_dir_all(nonce_folder.as_path());
+                let receipt: CloneMountReceipt = CloneMountReceipt {
+                    dataset: clone_guid,
+                    operation: MountOperation::Unmount,
+                    nonce: request_nonce,
+                    outcome: ReceiptOutcome::Done,
+                    mount: None,
+                    failed_step: None,
+                    errno: None,
+                    said: None,
+                    boot: this_boot(),
+                    time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+                };
+                if receipts.prepare().is_ok() {
+                    receipts
+                        .publish(&receipt)
+                        .expect("the origin snapshot unmount receipt is filed");
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// The clone's durable mount or unmount request property,
     /// trimmed.
     fn intent_value(
@@ -1413,6 +1659,30 @@ impl Fixture {
         name: &str,
     ) {
         let slot: PathBuf = self.slot(name);
+        let clone: String = self.clone(name);
+        let clone_guid: String = match self.dataset_stands(clone.as_str()) {
+            true => self.dataset_guid(clone.as_str()),
+            false => String::new(),
+        };
+        let table: String = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+        for line in table.lines() {
+            let Some(point) = line.split(' ').nth(4) else {
+                continue;
+            };
+            if !point.starts_with(ORIGIN_SNAPSHOT_MOUNTS_FOLDER) {
+                continue;
+            }
+            let mut unmount: Command = Command::new("/usr/bin/umount");
+            unmount.arg(point);
+            let _unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+                .expect("the cleanup's snapshot unmount runs and answers within the arm's ceiling");
+            let _removed: std::io::Result<()> = std::fs::remove_dir_all(point);
+        }
+        if !clone_guid.is_empty() {
+            let _gone: std::io::Result<()> = std::fs::remove_file(
+                Path::new(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER).join(clone_guid.as_str()),
+            );
+        }
         if self.mounted_at(slot.as_path()) {
             // What: the cleanup's own `umount`, built as the command the bounded wait takes.
             // Why:  a `umount` the kernel holds answering would hold the guest run, and the ceiling ends it.
@@ -1421,7 +1691,6 @@ impl Fixture {
             let _unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
                 .expect("the cleanup unmount runs and answers within the arm's ceiling");
         }
-        let clone: String = self.clone(name);
         let _destroyed: Output = self.zfs(&["destroy", clone.as_str()]);
         let snapshots: Output = self.zfs(&[
             "list",
@@ -2028,9 +2297,7 @@ fn the_next_command_settles_an_add_ended_at(
     fixture.clear_the_slot(name.as_str());
     let mut command: Command = fixture.add_command(name.as_str(), Some(step));
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    if step != "mount-intent" {
-        fixture.serve_the_real_handler_until_end(&child);
-    }
+    fixture.serve_the_real_handler_until_end(&child);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),
@@ -3379,6 +3646,7 @@ fn a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration() 
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _old_root_half = fixture.root_half_without_the_request();
     std::fs::write(fixture.root.join("big.bin"), vec![7u8; 1024 * 1024]).expect("the big file");
     std::thread::sleep(std::time::Duration::from_secs(1));
     fixture.git(&["add", "big.bin"]);
@@ -3844,12 +4112,14 @@ fn waiting_text(until: &Path) -> String {
 ///  The add writes its marker inside the hold,
 ///  so reading a changed marker is where a control safely saves and commits between capture and snapshot.
 fn wait_for_waiting_change(
+    fixture: &Fixture,
     child: &Child,
     until: &Path,
     previous: &str,
 ) -> String {
     let started: Instant = Instant::now();
     loop {
+        fixture.run_the_real_handler();
         let now: String = waiting_text(until);
         if !now.is_empty() && now != previous {
             return now;
@@ -3863,6 +4133,35 @@ fn wait_for_waiting_change(
             started.elapsed() < WAIT,
             "the add did not write its waiting marker {} before the bound",
             until.with_extension("waiting").display()
+        );
+        std::thread::sleep(POLL);
+    }
+}
+
+/// Wait for the add's hold at the capture while the real root handler serves its requests.
+/// Why:
+///  A hold at the capture in the new order is reached only after the root handler mounts the origin snapshot,
+///  so the handler must answer while the arm waits for the waiting marker.
+fn wait_for_the_capture_hold_serving_the_handler(
+    fixture: &Fixture,
+    child: &Child,
+    release: &Path,
+) -> String {
+    let started: Instant = Instant::now();
+    loop {
+        fixture.run_the_real_handler();
+        let waiting: String =
+            std::fs::read_to_string(release.with_extension("waiting")).unwrap_or_default();
+        if !waiting.is_empty() {
+            return waiting;
+        }
+        assert!(
+            !the_child_has_ended_without_reaping(child),
+            "the add ended before it reached the capture hold"
+        );
+        assert!(
+            started.elapsed() < WAIT,
+            "the add did not reach the capture hold while the real handler served it"
         );
         std::thread::sleep(POLL);
     }
@@ -3933,6 +4232,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _old_root_half = fixture.root_half_without_the_request();
     let _restore = fixture.shared_restore(Some("proof-retry-once"));
     fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_ONCE_RELEASE);
@@ -3945,7 +4245,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+    let _held: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
     fixture.save_and_commit_the_proof_retry_file(
         b"written once between capture and snapshot\n",
         "write between capture and snapshot",
@@ -4039,6 +4339,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _old_root_half = fixture.root_half_without_the_request();
     let _restore = fixture.shared_restore(Some("proof-retry-every"));
     fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_EVERY_RELEASE);
@@ -4052,7 +4353,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    let first: String = wait_for_waiting_change(&child, release.as_path(), "");
+    let first: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the first attempt\n",
         "write on attempt one",
@@ -4340,11 +4641,12 @@ fn an_add_goes_through_while_another_command_holds_the_index_lock() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
+    let _old_root_half_arm4 = fixture.root_half_without_the_request();
     let mut held: Command = fixture.add_command("lock-after-preflight", None);
     held.env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let held_child: Child = spawn_owned(&mut held).expect("the held add starts");
-    let _previous: String = wait_for_waiting_change(&held_child, release.as_path(), "");
+    let _previous: String = wait_for_waiting_change(&fixture, &held_child, release.as_path(), "");
     std::fs::write(
         lock.as_path(),
         b"a lock taken after the preflight passed and the capture was written\n",
@@ -4413,6 +4715,7 @@ impl Fixture {
         slot: &str,
         branch: Option<&str>,
     ) -> String {
+        let _old_root_half = self.root_half_without_the_request();
         let release: PathBuf = PathBuf::from(PROOF_RETRY_FAILED_RELEASE);
         let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
         let _stale_waiting: std::io::Result<()> =
@@ -4427,7 +4730,7 @@ impl Fixture {
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
         let child: Child = spawn_owned(&mut command).expect("the add starts");
-        let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+        let _held: String = wait_for_waiting_change(self, &child, release.as_path(), "");
         self.save_and_commit_the_proof_retry_file(
             format!("written before the refused settle at {slot}\n").as_bytes(),
             format!("write before a refused settle at {slot}").as_str(),
@@ -4796,6 +5099,7 @@ fn a_holder_in_another_mount_namespace_still_leaves_a_right_worktree() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _old_root_half = fixture.root_half_without_the_request();
     let _restore = fixture.shared_restore(Some(PROOF_RETRY_HELD_SLOT));
     fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_HELD_RELEASE);
@@ -5617,6 +5921,7 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
         return;
     }
     let fixture = Fixture::prepare();
+    let _old_root_half = fixture.root_half_without_the_request();
     let _restore = fixture.shared_restore(Some("proof-draft-before-settle"));
     fixture.prepare_the_real_handler();
     let name = "proof-draft-before-settle";
@@ -6645,3 +6950,252 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
     fixture.clear_the_slot(name);
     _restore.forget();
 }
+
+//region The live checkout changes between the snapshot and the proof
+
+/// The tracked file the snapshot-facts arms edit in the live checkout while the add is held.
+const SNAPSHOT_FACTS_FILE: &str = "plain.txt";
+
+/// What:
+///  What another session does to the live main checkout while the add is held between its snapshot and its proof.
+/// Why:
+///  The four writes of the brief each stopped a proof when the capture was read from the live checkout;
+///  with the capture read from the snapshot none of them refuses anything.
+#[derive(Clone, Copy)]
+enum LiveChange {
+    /// Another session commits a saved tracked file.
+    Commit,
+    /// Another session stages a saved tracked file.
+    Add,
+    /// Another session runs a `git status` that refreshes the index's cached times.
+    Status,
+    /// Another session edits a tracked file without staging it.
+    Edit,
+}
+
+impl LiveChange {
+    fn word(self) -> &'static str {
+        return match self {
+            LiveChange::Commit => "commit",
+            LiveChange::Add => "add",
+            LiveChange::Status => "status",
+            LiveChange::Edit => "edit",
+        };
+    }
+}
+
+impl Fixture {
+    /// What:
+    ///  Make one live-checkout change of the four while the add stands held at its capture.
+    /// Why:
+    ///  The hold is after the snapshot and the snapshot's mount and before the proof,
+    ///  which is the window the new order closes.
+    fn make_the_live_change(
+        &self,
+        change: LiveChange,
+    ) {
+        let path: PathBuf = self.root.join(SNAPSHOT_FACTS_FILE);
+        match change {
+            LiveChange::Commit => {
+                std::fs::write(path.as_path(), b"committed by another session\n")
+                    .expect("the other session's save");
+                self.git(&["add", "--", SNAPSHOT_FACTS_FILE]);
+                self.git(&[
+                    "-c",
+                    "user.name=Other",
+                    "-c",
+                    "user.email=other@example.invalid",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "another session's commit",
+                ]);
+            }
+            LiveChange::Add => {
+                std::fs::write(path.as_path(), b"staged by another session\n")
+                    .expect("the other session's save");
+                self.git(&["add", "--", SNAPSHOT_FACTS_FILE]);
+            }
+            LiveChange::Status => {
+                // A later tick's touch makes the cached stat times stale, so `git status` rewrites the index.
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                let touched: Output = output_of_within_bound(
+                    Command::new("/usr/bin/touch").arg(path.as_path()),
+                    COMMAND_CEILING,
+                )
+                .expect("touch answers within the arm's ceiling");
+                assert!(touched.status.success(), "the tracked file is touched");
+                self.git(&["status", "--porcelain"]);
+            }
+            LiveChange::Edit => {
+                std::fs::write(path.as_path(), b"edited by another session\n")
+                    .expect("the other session's edit");
+            }
+        }
+    }
+
+    /// What:
+    ///  The add's own timing record of one slot,
+    ///  as the JSON line it wrote.
+    /// Why:
+    ///  The brief asks which step times name the new steps,
+    ///  and the last line naming this slot is this add's own.
+    fn timing_record_line(
+        &self,
+        slot: &str,
+    ) -> String {
+        let path: PathBuf = self
+            .common()
+            .join("monochromatic-git-policy-cli-worktree-add-timing.jsonl");
+        let text: String = std::fs::read_to_string(path.as_path()).unwrap_or_default();
+        let _ = slot;
+        return text.lines().next_back().unwrap_or("").to_string();
+    }
+
+    /// One add held between its snapshot and its proof,
+    /// one live change made in the window,
+    /// and the worktree the add makes from the snapshot's facts.
+    fn one_snapshot_facts_arm(
+        &self,
+        change: LiveChange,
+    ) {
+        let name: String = format!("snapshot-facts-{}", change.word());
+        let _restore = self.shared_restore(Some(name.as_str()));
+        self.prepare_the_real_handler();
+        let release: PathBuf = PathBuf::from(format!(
+            "/root/zfs-snapshot-facts-{}-release",
+            change.word()
+        ));
+        let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+        let _stale_waiting: std::io::Result<()> =
+            std::fs::remove_file(release.with_extension("waiting"));
+        self.prepare_repeated_capture(name.as_str());
+        let mut command: Command = self.add_command(name.as_str(), None);
+        command
+            .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+            .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        let _held: String =
+            wait_for_the_capture_hold_serving_the_handler(self, &child, release.as_path());
+        self.make_the_live_change(change);
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+        self.serve_the_real_handler_until_end(&child);
+        let output: Output = output_of_the_started_child(child);
+        let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+        assert!(
+            output.status.success(),
+            "the add with a {} in the window after its snapshot failed: {said}",
+            change.word()
+        );
+        assert!(
+            !said.contains("the frozen proof refused"),
+            "the snapshot facts refuse nothing, so this add had no proof refusal: {said}"
+        );
+        assert!(
+            said.contains("made the worktree as a ZFS clone"),
+            "the add makes the worktree as a ZFS clone on its first attempt: {said}"
+        );
+        let timing: String = self.timing_record_line(name.as_str());
+        assert!(
+            timing.contains("zfsCaptureFromSnapshot"),
+            "the timing record names the capture read from the snapshot: {timing}"
+        );
+        assert!(
+            !timing.contains("zfsOriginSnapshotFallback"),
+            "the add with the installed root half never fell back to today's order: {timing}"
+        );
+        let record: BindingRecord = self.binding(name.as_str()).expect("the add's binding");
+        assert_eq!(record.phase, Phase::Filled, "the add filled its clone");
+        assert_eq!(
+            self.porcelain(name.as_str()),
+            "",
+            "the filled worktree is clean"
+        );
+        assert_eq!(
+            std::fs::read_to_string(self.slot(name.as_str()).join(SNAPSHOT_FACTS_FILE))
+                .expect("the worktree's tracked file"),
+            "plain\n",
+            "the worktree holds the commit the add asked for, not what the live checkout holds now"
+        );
+        // What: the add's own unmount request is awaited by the add, so no mount stands when it ends.
+        // Why:  an extra sweep here hid that the add returned before the handler answered its unmount request.
+        let table: String =
+            std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
+        let prefix: String = format!("{ORIGIN_SNAPSHOT_MOUNTS_FOLDER}/{}/", record.nonce.as_str());
+        let left: Vec<&str> = table
+            .lines()
+            .filter(|line| {
+                return line
+                    .split(' ')
+                    .nth(4)
+                    .is_some_and(|point| return point.starts_with(prefix.as_str()));
+            })
+            .collect();
+        assert!(
+            left.is_empty(),
+            "the add awaited its own unmount request and no origin snapshot mount stands: {left:?}"
+        );
+        let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+        self.clear_the_slot(name.as_str());
+    }
+}
+
+/// What:
+///  Another session commits to the live checkout while the add stands between its snapshot and its proof.
+/// Why:
+///  With today's order the live capture predates the commit and the proof refuses the clone;
+///  with the snapshot's own facts nothing is refused and the worktree is still made at the snapshot.
+#[test]
+fn a_commit_in_the_live_checkout_between_the_snapshot_and_the_proof_refuses_nothing() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.one_snapshot_facts_arm(LiveChange::Commit);
+}
+
+/// What:
+///  Another session stages a change with `git add` while the add stands between its snapshot and its proof.
+#[test]
+fn a_staged_change_in_the_live_checkout_between_the_snapshot_and_the_proof_refuses_nothing() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.one_snapshot_facts_arm(LiveChange::Add);
+}
+
+/// What:
+///  A `git status` that refreshes the index's times runs in the live checkout while the add stands
+///  between its snapshot and its proof.
+#[test]
+fn a_status_that_refreshes_times_between_the_snapshot_and_the_proof_refuses_nothing() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.one_snapshot_facts_arm(LiveChange::Status);
+}
+
+/// What:
+///  Another session edits a tracked file of the live checkout while the add stands
+///  between its snapshot and its proof.
+#[test]
+fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.one_snapshot_facts_arm(LiveChange::Edit);
+}
+
+//endregion The live checkout changes between the snapshot and the proof
+
+/// The root half's origin snapshot mount arm runs inside the add suite.
+#[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]
+mod origin_snapshot_mount;
+
+/// The old root halves,
+/// the given-up attempt's own objects and the new order's kills run inside the add suite.
+#[path = "binary_zfs_add_old_roots_and_kills_guest_tests.rs"]
+mod old_roots_and_kills;

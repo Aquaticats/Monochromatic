@@ -9,7 +9,22 @@ and checks the commands and the commits that pass through it against policies th
 
 The executable a caller runs is `monochromatic-git-policy-cli`.
 The release holds that one executable,
-and the ZFS worktree route's root modes are modes of it
+and the ZFS worktree route's root modes are modes of it.
+The root half mounts a new worktree add's origin snapshot read-only at a private place for a moment
+(owner's words),
+at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot` below a root-owned `0710` folder that only the checkout's account and root reach through a named-user ACL entry,
+so other accounts cannot enter even when they share the account's primary group and the account cannot exchange what stands in it;
+the kernel's mount point check in a rename is local to the caller's mount namespace,
+so an exchange through a private mount namespace made before the mount works at any time,
+not only in a race window,
+and the root-owned folder together with the recorded mount id and `UMOUNT_NOFOLLOW` keep it from unmounting another filesystem,
+with records as `0640` files in a `0750` folder read by root and that account alone through the same kind of ACL entry (they name the nonce;
+the person's own `doctor` reads them),
+and takes the mount away by the recorded mount id without following a link,
+proves the request against the pool,
+answers it with a receipt,
+and when it never answers the add still gives the worktree through Git's own checkout while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
@@ -1094,8 +1109,8 @@ run the real Git unchanged.
   so a rerun or a removal recognises the clone as already set aside.
   The commit service looks through a set-aside clone once the worktree stands,
   one at a time at low priority:
-  it destroys a clone that holds only what the add made it with,
-  and keeps a clone that holds anything else.
+  it destroys a clone that holds only what the add made it with and that clone's origin snapshot together,
+  and keeps a clone that holds anything else with its origin snapshot.
   A clone the service cannot compare is tried a few times,
   then left as it is for `git monochromatic-git-policy-cli doctor`,
   which also names a set-aside folder whose record cannot be read.

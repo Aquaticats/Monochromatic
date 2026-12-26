@@ -258,6 +258,40 @@ pub(super) fn release_and_checkout_with_git(
     return Ok(lines);
 }
 
+/// What:
+///  Leave an attempted clone and its origin snapshot to the commit service
+///  and finish the worktree with Git's own checkout when the root half never answered
+///  and its mount could not be proved gone.
+/// Why:
+///  Nothing of the clone or snapshot is destroyed while a late mount may still come;
+///  the clone is set aside with its records for the service,
+///  and the worktree is still there.
+///
+/// # Errors
+/// The clone cannot be set aside or unmounted,
+/// or Git's own checkout refused.
+pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+) -> Result<Vec<String>, StepRefusal> {
+    match set_the_refused_clone_aside(steps, record)? {
+        AsideEnd::SetAside => {}
+        AsideEnd::Held => {
+            return Err(StepRefusal::refused(String::from(
+                "the attempted clone is held in another mount namespace and cannot be set aside for the commit service yet",
+            )));
+        }
+        AsideEnd::NoCloneStands => {
+            return Err(StepRefusal::refused(String::from(
+                "the attempted clone no longer stands, so no worktree can be made from its slot",
+            )));
+        }
+    }
+    let lines: Vec<String> = release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
+    remove_the_adds_records(steps)?;
+    return Ok(lines);
+}
+
 /// Remove every record the add left,
 /// the marker and capture before the settle marker and the binding last.
 pub(super) fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefusal> {

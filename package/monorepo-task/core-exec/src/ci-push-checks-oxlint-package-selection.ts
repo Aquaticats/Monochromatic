@@ -57,6 +57,7 @@ import {
   workflowJobChangeOfRange,
 } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
@@ -142,10 +143,11 @@ export function selectOxlintPackages({
   readonly versionOnlyManifestPaths?: ReadonlySet<string>;
 },): OxlintSelection {
   /**
-   The changed paths the Oxlint check can have changed, in the order the range listed them, leaving out a manifest whose
-   only change is its version when the range read it by content.
+   The changed paths the Oxlint check can have changed, in the order the range listed them, leaving out a changelog and a
+   manifest whose only change is its version when the range read it by content.
    */
-  const paths = [...changed.paths,].filter(function isNotVersionOnly(path: string,): boolean {
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    if (isChangelogPath(path,)) return false;
     return !(versionOnlyManifestPaths
       ?.has(path,)
       ?? false);

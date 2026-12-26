@@ -34,6 +34,7 @@ import {
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
 import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import {
@@ -246,16 +247,26 @@ export async function selectTestedCrates({
   readonly textAt: CommitTextReader;
   readonly needs?: readonly PackageRunnerNeed[];
 },): Promise<PackageSelection> {
-  /**
-   The changed paths, in the order the range listed them.
-   */
-  const paths = [...changed.paths,];
   if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
     };
   }
+  /**
+   The changed paths this check ignores, version-only manifests and changelogs.
+   */
+  const ignored = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
+   The changed paths, in the order the range listed them.
+   */
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !ignored.has(path,);
+  },);
   /**
    The changed paths that matched the shared inputs of every crate's tests.
    */

@@ -102,6 +102,7 @@ const {
   step10BootRebootStep,
   step10LogDraftAfterStep,
   step10LogDraftBeforeStep,
+  step10OriginSnapshotStep,
   step10PoolStep,
   step10PowerAfterStep,
   step10PowerBeforeStep,
@@ -241,8 +242,21 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   'zfs-add-build': buildZfsAddTestsStep,
   'zfs-add': step10Step,
   'zfs-add-arm': step10ArmsStep,
+  'zfs-add-origin-snapshot-arm': step10OriginSnapshotStep,
   'zfs-batch-arm': step16Arm,
 },),);
+/**
+ The add suite's reading of skipped tests lets another step run them only when this recipe has that step.
+ */
+const { allowedNotRunWithMissingStep, } = await import('./fixture.run-the-zfs-worktree-add-tests.ts');
+/**
+ The add suite's allowed skips that name a step this recipe does not dispatch.
+ */
+const missingSteps: readonly string[] = allowedNotRunWithMissingStep(
+  new Set(commands.keys(),),
+);
+if (missingSteps.length > 0)
+  throw new Error(missingSteps.join('; ',),);
 
 refuseAStepThatNeedsAPowerCycle({
   backend: chosen.backend,

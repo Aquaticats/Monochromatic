@@ -55,6 +55,11 @@ export const STEP10_OPENZFS: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PAT
  The wrapper crate's folder relative to the repository root, whose add tests `zfs-add-build` archives.
  */
 export const ADD_TESTS_CRATE_FOLDER: string = 'package/git-policy/cli';
+/**
+ The account the origin snapshot arm's checkout and private mount belong to.
+ The arm makes the account, its home folder and the other account itself.
+ */
+export const STEP10_ORIGIN_SNAPSHOT_ACCOUNT: string = 'frozenlooker';
 
 //endregion The step 10 arm's own paths
 
@@ -132,7 +137,9 @@ export function step10Environment(options: Options,): string {
     +
     `CLI_GIT_ZFS_ADD_POOL=${STEP10_POOL} `
     +
-    `CLI_GIT_ZFS_ADD_SBIN=${OPENZFS_PREFIX}/sbin`;
+    `CLI_GIT_ZFS_ADD_SBIN=${OPENZFS_PREFIX}/sbin `
+    +
+    `CLI_GIT_ZFS_ORIGIN_SNAPSHOT_PARENT=/home/${STEP10_ORIGIN_SNAPSHOT_ACCOUNT}`;
 }
 
 //endregion The step 10 arm's environment

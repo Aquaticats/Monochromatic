@@ -15,6 +15,7 @@ import type {
 import type { VmInfo, } from '../../list.ts';
 import {
   askEveryHost,
+  hostNotesFolderPath,
   hostRootFolder,
   listHostFolder,
   listMachinesOnHost,
@@ -86,6 +87,8 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
    Bookkeeping files, not machines.
    */
   const bookkeeping = new Set([
+    hostNotesFolderPath('macos',)
+      .slice(root.length + 1,),
     'notes.json',
     'hold.json',
     baseFolderName,

@@ -1,0 +1,8 @@
+FROM localhost/mvm-dev-tools-cachyos:0c791887a86d087693cf59465b3f0a94
+USER root
+RUN pacman --sync --refresh --sysupgrade --noconfirm qemu-system-x86 qemu-img swtpm libisoburn || true
+# A rule of the computer around this container applies to programs at these places, so they get other ones.
+RUN cp /usr/bin/swtpm /usr/local/bin/chip-emulator && cp /usr/bin/qemu-system-x86_64 /usr/local/bin/computer-emulator && command -v xorriso qemu-img
+RUN mkdir --parents /firmware && cd /firmware && F=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/e/ && N=$(curl --silent --location "$F" | grep --only-matching 'edk2-ovmf-[^"<>]*noarch.rpm' | sort --unique | tail -1) && curl --silent --show-error --location --output ovmf.rpm "$F$N" && bsdtar --extract --file ovmf.rpm && find . -type f | sort
+RUN curl --silent --show-error --location --output /firmware/system.qcow2 https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2 && qemu-img info /firmware/system.qcow2
+RUN rm --recursive /firmware/usr && cd /firmware && F=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/e/ && N=$(curl --silent --location "$F" | grep --only-matching 'edk2-ovmf-[0-9][^"<>]*noarch.rpm' | sort --unique | tail -1) && curl --silent --show-error --location --output ovmf.rpm "$F$N" && bsdtar --extract --file ovmf.rpm && echo "firmware from $N" && find . -type f -path '*edk2*' | sort

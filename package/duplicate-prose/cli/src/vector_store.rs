@@ -1,9 +1,12 @@
 //! What:
-//!     The versioned SQLite file that keeps each passage's vector and every embedding request's cost.
+//!     The versioned SQLite file that keeps each passage's vector,
+//!     each reranker score and every request's cost,
+//!     and opens,
+//!     upgrades or refuses the file.
 //! Why:
 //!     One file survives a cut-off run,
 //!     holds every answer already paid for,
-//!     and lets a later run ask Voyage only for texts that have no vector yet.
+//!     and lets a later run ask Voyage only for texts or pairs that have no stored answer yet.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,7 +23,8 @@
 ///     Its sibling `Transaction` is an open transaction on a connection.
 /// Why:
 ///     The version check must open a newer database read-only and leave it alone,
-///     and each answer's vectors and cost row must commit in one transaction.
+///     each answer's vectors and cost row must commit in one transaction,
+///     and the version 1 to 2 upgrade must move rows atomically.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,32 +33,7 @@
 use rusqlite::{
     Connection,
     OpenFlags,
-    params,
 };
-/// Import the set that holds the stored text hashes of one model.
-/// What:
-///     `HashSet` keeps unique values with no order;
-///     its siblings `BTreeSet` keeps sorted order and `Vec` keeps duplicates.
-/// Why:
-///     The embedding scan asks whether a passage's hash already has a stored vector and needs no order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: new Set<string>().
-/// ```
-use std::collections::HashSet;
-/// Import the file-system calls that create the database folder and check whether the file exists.
-/// What:
-///     `std::fs` is the standard library file-system module,
-///     `create_dir_all` makes every missing parent folder and `exists` tests one path.
-/// Why:
-///     The database folder lives under the repository root and may not exist on the first run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { existsSync, mkdirSync } from 'node:fs';
-/// ```
-use std::fs;
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` borrows a file-system path and `PathBuf` owns one;
@@ -71,18 +50,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///     `repository_root` finds the checkout root from whatever folder the command starts in.
-/// Why:
-///     The database lies at that root,
-///     where the settings file and the tracked paths are looked up too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { repositoryRoot } from './tracked_files.ts';
-/// ```
-use crate::tracked_files::repository_root;
 
 /// What:
 ///     The folder under the repository root that holds local duplicate-prose state.
@@ -114,29 +81,103 @@ pub const DATABASE_FILE_NAME: &str = "index.sqlite";
 ///     stored in SQLite's `user_version`.
 /// Why:
 ///     A database made by a newer build has a higher number and is refused before any write;
-///     bumping this number is how a later schema extension tells older builds to stop.
+///     version 2 uses an ordinary rowid table for vectors so a vector keeps its bytes compact.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SCHEMA_VERSION = 1;
+/// const SCHEMA_VERSION = 2;
 /// ```
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 /// What:
-///     Builds the absolute database path at the repository root.
+///     The SQL that creates every table of schema version 2.
 /// Why:
-///     Every command that reads or writes vectors must find the same `.duplicate-prose.local.dir/index.sqlite`.
+///     A new database and an upgraded version 1 database must agree on every table,
+///     and the ordinary rowid tables keep each vector and score out of overflow pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SCHEMA_SQL = `CREATE TABLE ...;`;
+/// ```
+const SCHEMA_SQL: &str = "CREATE TABLE IF NOT EXISTS vectors (
+    id INTEGER PRIMARY KEY,
+    model TEXT NOT NULL,
+    text_sha256 BLOB NOT NULL,
+    vector BLOB NOT NULL,
+    UNIQUE (model, text_sha256)
+);
+CREATE TABLE IF NOT EXISTS requests (
+    id INTEGER PRIMARY KEY,
+    requested_at TEXT NOT NULL,
+    model TEXT NOT NULL,
+    text_count INTEGER NOT NULL,
+    tokens INTEGER NOT NULL,
+    us_dollars REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rerank_scores (
+    id INTEGER PRIMARY KEY,
+    model TEXT NOT NULL,
+    instruction TEXT NOT NULL,
+    query_sha256 BLOB NOT NULL,
+    document_sha256 BLOB NOT NULL,
+    score REAL NOT NULL,
+    UNIQUE (model, instruction, query_sha256, document_sha256)
+);";
+
+/// What:
+///     The SQL that moves the version 1 vector rows into the version 2 ordinary table.
+/// Why:
+///     Version 1 stored vectors in a WITHOUT ROWID table whose rows overflowed into large pages;
+///     the upgrade copies every vector and then drops the old table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UPGRADE_VECTORS_SQL = `CREATE TABLE vectors_v2 ...; INSERT INTO vectors_v2 ...; DROP TABLE vectors; ALTER TABLE vectors_v2 RENAME TO vectors;`;
+/// ```
+const UPGRADE_VECTORS_SQL: &str = "CREATE TABLE vectors_v2 (
+    id INTEGER PRIMARY KEY,
+    model TEXT NOT NULL,
+    text_sha256 BLOB NOT NULL,
+    vector BLOB NOT NULL,
+    UNIQUE (model, text_sha256)
+);
+INSERT INTO vectors_v2 (model, text_sha256, vector)
+    SELECT model, text_sha256, vector FROM vectors;
+DROP TABLE vectors;
+ALTER TABLE vectors_v2 RENAME TO vectors;";
+
+/// What:
+///     The instruction beside the journal and synchronous pragmas.
+/// Why:
+///     The disks here are often busy and each commit of SQLite waits for the disk;
+///     write-ahead logging with `synchronous=NORMAL` lets one writer commit answers of several
+///     requests at once without paying a full disk wait each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const JOURNAL_PRAGMAS = ['PRAGMA journal_mode = WAL', 'PRAGMA synchronous = NORMAL'];
+/// ```
+const JOURNAL_PRAGMAS: &str = "PRAGMA synchronous = NORMAL";
+
+/// What:
+///     Builds the absolute database path in the main checkout.
+/// Why:
+///     Every command that reads or writes vectors must find the same `.duplicate-prose.local.dir/index.sqlite`,
+///     from every worktree of the repository,
+///     so that nothing is paid for twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function databasePath(): string {
-///   return path.join(repositoryRoot(), DATABASE_DIRECTORY, DATABASE_FILE_NAME);
+///   return path.join(mainCheckoutOf(repositoryRoot()), DATABASE_DIRECTORY, DATABASE_FILE_NAME);
 /// }
 /// ```
 pub(crate) fn database_path() -> Result<PathBuf, String> {
-    // `root.join(...)` appends the folder and file names with the platform separator.
-    let root: PathBuf = repository_root()?;
-    return Ok(root.join(DATABASE_DIRECTORY).join(DATABASE_FILE_NAME));
+    let checkout: PathBuf = crate::tracked_files::repository_root()?;
+    // `.as_path()` lends the path, because the lookup only reads it.
+    let main: PathBuf = crate::tracked_files::main_checkout_of(checkout.as_path())?;
+    // `main.join(...)` appends the folder and file names with the platform separator.
+    return Ok(main.join(DATABASE_DIRECTORY).join(DATABASE_FILE_NAME));
 }
 
 /// What:
@@ -147,23 +188,24 @@ pub(crate) fn database_path() -> Result<PathBuf, String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ensureSupportedVersion(path: string, version: number): void {
+/// function ensureSupportedVersion(path: string, version: number, command: string): void {
 ///   if (version > SCHEMA_VERSION) throw new Error(`${path}: database schema version ${version} is newer than ${SCHEMA_VERSION}`);
 /// }
 /// ```
 fn ensure_supported_version(
     path: &Path,
     version: i64,
+    command: &'static str,
 ) -> Result<(), String> {
     if version > SCHEMA_VERSION {
         return Err(format!(
-            "{}: database schema version {version} is newer than this duplicate-prose supports ({SCHEMA_VERSION}); update duplicate-prose or move this database aside, then run duplicate-prose embed again",
+            "{}: database schema version {version} is newer than this duplicate-prose supports ({SCHEMA_VERSION}); update duplicate-prose or move this database aside, then run duplicate-prose {command} again",
             path.display()
         ));
     }
     if version < 0 {
         return Err(format!(
-            "{}: database schema version {version} is invalid; move this database aside and run duplicate-prose embed again",
+            "{}: database schema version {version} is invalid; move this database aside and run duplicate-prose {command} again",
             path.display()
         ));
     }
@@ -184,13 +226,14 @@ fn ensure_supported_version(
 fn schema_version(
     connection: &Connection,
     path: &Path,
+    command: &'static str,
 ) -> Result<i64, String> {
     // `query_row` runs the pragma and reads its one integer column.
     return connection
         .query_row("PRAGMA user_version", [], |row| return row.get::<_, i64>(0))
         .map_err(|error| {
             return format!(
-                "{}: cannot read the database schema version: {error}; check that the file is a readable SQLite database or move it aside, then run duplicate-prose embed again",
+                "{}: cannot read the database schema version: {error}; check that the file is a readable SQLite database or move it aside, then run duplicate-prose {command} again",
                 path.display()
             );
         });
@@ -216,7 +259,7 @@ pub(crate) struct StoredVector {
 /// What:
 ///     One open SQLite database with its path for error messages.
 /// Why:
-///     Lookups read stored hashes before any request,
+///     Lookups read stored hashes and scores before any request,
 ///     and one write transaction per answer keeps vectors and cost together.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,24 +267,30 @@ pub(crate) struct StoredVector {
 /// class VectorStore {
 ///   connection: Connection;
 ///   path: string;
+///   command: string;
 /// }
 /// ```
 pub(crate) struct VectorStore {
-    /// The open SQLite connection.
-    connection: Connection,
+    /// The open SQLite connection,
+    /// lent to the store extension modules beside this file.
+    pub(crate) connection: Connection,
     /// The file path,
     /// named in errors so the reader knows which database to inspect.
-    path: PathBuf,
+    pub(crate) path: PathBuf,
     /// The schema version read when this connection opened;
     /// zero means the file has no tables yet.
-    schema_version_value: i64,
+    pub(crate) schema_version_value: i64,
+    /// The command name printed in diagnostics,
+    /// `embed` or `score`.
+    pub(crate) command: &'static str,
 }
 
 /// What:
 ///     Opens and queries the versioned vector database.
 /// Why:
 ///     The estimate reads only and creates nothing,
-///     while the embedding run opens the same file for writing and initializes the first schema.
+///     while a paid run opens the same file for writing,
+///     upgrades version 1 and initializes the first schema.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -256,9 +305,12 @@ impl VectorStore {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static openExistingReadOnly(path: string): VectorStore | undefined
+    /// static openExistingReadOnly(path: string, command: string): VectorStore | undefined
     /// ```
-    pub(crate) fn open_existing_read_only(path: &Path) -> Result<Option<VectorStore>, String> {
+    pub(crate) fn open_existing_read_only(
+        path: &Path,
+        command: &'static str,
+    ) -> Result<Option<VectorStore>, String> {
         if !path.exists() {
             // `None` says no database file exists yet, so every text lacks a vector.
             return Ok(None);
@@ -270,35 +322,41 @@ impl VectorStore {
         )
         .map_err(|error| {
             return format!(
-                "{}: cannot open the database read-only: {error}; check that the file is a readable SQLite database or move it aside, then run duplicate-prose embed again",
+                "{}: cannot open the database read-only: {error}; check that the file is a readable SQLite database or move it aside, then run duplicate-prose {command} again",
                 path.display()
             );
         })?;
-        let version: i64 = schema_version(&connection, path)?;
-        ensure_supported_version(path, version)?;
+        let version: i64 = schema_version(&connection, path, command)?;
+        ensure_supported_version(path, version, command)?;
         return Ok(Some(VectorStore {
             connection,
             path: path.to_path_buf(),
             schema_version_value: version,
+            command,
         }));
     }
 
     /// What:
-    ///     Opens the database for writing and creates the version 1 schema when the file is new.
+    ///     Opens the database for writing,
+    ///     applying write-ahead logging,
+    ///     creating schema version 2 when the file is new and upgrading version 1 in place.
     /// Why:
-    ///     The embedding command commits each answer only after the version check has passed,
-    ///     so a newer database stays untouched.
+    ///     The embedding and score commands commit answers only after the version check has passed,
+    ///     while a version 1 file keeps every vector and cost row and gets compact vectors.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static openForWriting(path: string): VectorStore
+    /// static openForWriting(path: string, command: string): VectorStore
     /// ```
-    pub(crate) fn open_for_writing(path: &Path) -> Result<VectorStore, String> {
+    pub(crate) fn open_for_writing(
+        path: &Path,
+        command: &'static str,
+    ) -> Result<VectorStore, String> {
         if let Some(parent) = path.parent() {
             // `create_dir_all` makes the hidden state folder on the first run and does nothing when it exists.
-            fs::create_dir_all(parent).map_err(|error| {
+            std::fs::create_dir_all(parent).map_err(|error| {
                 return format!(
-                    "{}: cannot create the database folder: {error}; check that the repository root is writable, then run duplicate-prose embed again",
+                    "{}: cannot create the database folder: {error}; check that the repository root is writable, then run duplicate-prose {command} again",
                     parent.display()
                 );
             })?;
@@ -311,15 +369,15 @@ impl VectorStore {
             )
             .map_err(|error| {
                 return format!(
-                    "{}: cannot open the database read-only for its version check: {error}; check that the file is a readable SQLite database or move it aside, then run duplicate-prose embed again",
+                    "{}: cannot open the database read-only for its version check: {error}; check that the file is a readable SQLite database or move it aside, then run duplicate-prose {command} again",
                     path.display()
                 );
             })?;
-            let existing_version: i64 = schema_version(&read_only, path)?;
-            ensure_supported_version(path, existing_version)?;
+            let existing_version: i64 = schema_version(&read_only, path, command)?;
+            ensure_supported_version(path, existing_version, command)?;
         }
         // `SQLITE_OPEN_CREATE` makes the file when it does not exist yet.
-        let connection: Connection = Connection::open_with_flags(
+        let mut connection: Connection = Connection::open_with_flags(
             path,
             OpenFlags::SQLITE_OPEN_READ_WRITE
                 | OpenFlags::SQLITE_OPEN_CREATE
@@ -327,210 +385,125 @@ impl VectorStore {
         )
         .map_err(|error| {
             return format!(
-                "{}: cannot open the database for writing: {error}; check that the file is writable or move it aside, then run duplicate-prose embed again",
+                "{}: cannot open the database for writing: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
                 path.display()
             );
         })?;
-        let version: i64 = schema_version(&connection, path)?;
-        ensure_supported_version(path, version)?;
+        let version: i64 = schema_version(&connection, path, command)?;
+        ensure_supported_version(path, version, command)?;
+        // Write-ahead logging plus synchronous=NORMAL: the disks here are often busy and each commit
+        // waits for the disk; the batched writer keeps at most a second's worth of answers in one
+        // transaction, so a power loss can cost a second of answers, worth a fraction of a cent.
+        connection
+            .query_row("PRAGMA journal_mode = WAL", [], |row| {
+                return row.get::<_, String>(0);
+            })
+            .map_err(|error| {
+                return format!(
+                    "{}: cannot set write-ahead logging: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
+                    path.display()
+                );
+            })?;
+        connection.execute_batch(JOURNAL_PRAGMAS).map_err(|error| {
+            return format!(
+                "{}: cannot set synchronous=NORMAL: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
+                path.display()
+            );
+        })?;
         if version == 0 {
-            // `CREATE TABLE IF NOT EXISTS` creates the two version 1 tables on the first run.
-            connection
-                .execute_batch(
-                    "CREATE TABLE IF NOT EXISTS vectors (
-                        model TEXT NOT NULL,
-                        text_sha256 BLOB NOT NULL,
-                        vector BLOB NOT NULL,
-                        PRIMARY KEY (model, text_sha256)
-                    ) WITHOUT ROWID;
-                    CREATE TABLE IF NOT EXISTS requests (
-                        id INTEGER PRIMARY KEY,
-                        requested_at TEXT NOT NULL,
-                        model TEXT NOT NULL,
-                        text_count INTEGER NOT NULL,
-                        tokens INTEGER NOT NULL,
-                        us_dollars REAL NOT NULL
-                    );",
-                )
-                .map_err(|error| {
-                    return format!(
-                        "{}: cannot create the database schema: {error}; check that the file is writable or move it aside, then run duplicate-prose embed again",
-                        path.display()
-                    );
-                })?;
+            // `CREATE TABLE IF NOT EXISTS` creates the three version 2 tables on the first run.
+            connection.execute_batch(SCHEMA_SQL).map_err(|error| {
+                return format!(
+                    "{}: cannot create the database schema: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
+                    path.display()
+                );
+            })?;
             // `pragma_update` writes SQLite's `user_version` to the schema version this build owns.
             connection
                 .pragma_update(None, "user_version", SCHEMA_VERSION)
                 .map_err(|error| {
                     return format!(
-                        "{}: cannot record the database schema version: {error}; check that the file is writable or move it aside, then run duplicate-prose embed again",
+                        "{}: cannot record the database schema version: {error}; check that the file is writable or move it aside, then run duplicate-prose {command} again",
                         path.display()
                     );
                 })?;
+        } else if version == 1 {
+            // The migration and the new score table commit together, so a stop at any moment leaves version 1 whole.
+            let transaction = connection.transaction().map_err(|error| {
+                return format!(
+                    "{}: cannot start the schema version 2 upgrade: {error}; check that the file is writable and not locked, then run duplicate-prose {command} again",
+                    path.display()
+                );
+            })?;
+            transaction.execute_batch(UPGRADE_VECTORS_SQL).map_err(|error| {
+                return format!(
+                    "{}: cannot move the version 1 vectors into the version 2 table: {error}; check that the file is intact or move it aside, then run duplicate-prose {command} again",
+                    path.display()
+                );
+            })?;
+            transaction.execute_batch(SCHEMA_SQL).map_err(|error| {
+                return format!(
+                    "{}: cannot create the version 2 score table: {error}; check that the file is intact or move it aside, then run duplicate-prose {command} again",
+                    path.display()
+                );
+            })?;
+            transaction
+                .pragma_update(None, "user_version", SCHEMA_VERSION)
+                .map_err(|error| {
+                    return format!(
+                        "{}: cannot record the schema version 2 upgrade: {error}; check that the file is intact or move it aside, then run duplicate-prose {command} again",
+                        path.display()
+                    );
+                })?;
+            transaction.commit().map_err(|error| {
+                return format!(
+                    "{}: cannot commit the schema version 2 upgrade: {error}; check that the file is writable and not locked, then run duplicate-prose {command} again",
+                    path.display()
+                );
+            })?;
+            // `VACUUM` gives the freed pages of the old table back; it is crash-safe and runs after the commit.
+            connection.execute_batch("VACUUM").map_err(|error| {
+                return format!(
+                    "{}: cannot compact the database after the version 2 upgrade: {error}; check that the disk has free space and the file is not locked, then run duplicate-prose {command} again",
+                    path.display()
+                );
+            })?;
         }
         return Ok(VectorStore {
             connection,
             path: path.to_path_buf(),
-            schema_version_value: version.max(SCHEMA_VERSION),
+            schema_version_value: SCHEMA_VERSION,
+            command,
         });
-    }
-
-    /// What:
-    ///     Reads every text hash stored for one model.
-    /// Why:
-    ///     The scan checks each passage's hash against this set so a stored text is never sent again.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// storedHashes(model: string): Set<Uint8Array>
-    /// ```
-    pub(crate) fn stored_hashes(
-        &self,
-        model: &str,
-    ) -> Result<HashSet<[u8; 32]>, String> {
-        // `HashSet::new()` makes the empty result set.
-        let mut hashes: HashSet<[u8; 32]> = HashSet::new();
-        if self.schema_version_value == 0 {
-            return Ok(hashes);
-        }
-        // `prepare` compiles the one lookup query once.
-        let mut statement = self
-            .connection
-            .prepare("SELECT text_sha256 FROM vectors WHERE model = ?1")
-            .map_err(|error| {
-                return format!(
-                    "{}: cannot prepare the stored-vector lookup: {error}; check that the database is intact or move it aside, then run duplicate-prose embed again",
-                    self.path.display()
-                );
-            })?;
-        // `query` binds the model name and returns a cursor over its rows.
-        let mut rows = statement.query(params![model]).map_err(|error| {
-            return format!(
-                "{}: cannot read stored vector hashes: {error}; check that the database is intact or move it aside, then run duplicate-prose embed again",
-                self.path.display()
-            );
-        })?;
-        loop {
-            // `next` advances to the next row or `None` at the end.
-            let Some(row) = rows.next().map_err(|error| {
-                return format!(
-                    "{}: cannot read one stored vector hash: {error}; check that the database is intact or move it aside, then run duplicate-prose embed again",
-                    self.path.display()
-                );
-            })?
-            else {
-                break;
-            };
-            let bytes: Vec<u8> = row.get(0).map_err(|error| {
-                return format!(
-                    "{}: cannot read a stored vector hash: {error}; check that the database is intact or move it aside, then run duplicate-prose embed again",
-                    self.path.display()
-                );
-            })?;
-            // `try_into` turns the blob into a fixed 32-byte SHA-256 array or gives the bytes back with the wrong length.
-            let hash: [u8; 32] = bytes.try_into().map_err(|wrong_length_bytes: Vec<u8>| {
-                return format!(
-                    "{}: a stored vector hash is {} bytes where 32 are expected; move this database aside and run duplicate-prose embed again",
-                    self.path.display(),
-                    wrong_length_bytes.len()
-                );
-            })?;
-            hashes.insert(hash);
-        }
-        return Ok(hashes);
-    }
-
-    /// What:
-    ///     Stores one answer's vectors and its cost row in one transaction.
-    /// Why:
-    ///     A run cut off at any moment keeps every answer it paid for,
-    ///     and no later request is sent until this transaction has committed.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// recordEmbeddingAnswer(model: string, requestedAt: string, vectors: StoredVector[], tokens: number, usDollars: number): void
-    /// ```
-    pub(crate) fn record_embedding_answer(
-        &mut self,
-        model: &str,
-        requested_at: &str,
-        vectors: &[StoredVector],
-        tokens: u64,
-        us_dollars: f64,
-    ) -> Result<(), String> {
-        // `transaction()` starts one SQLite transaction that commits or rolls back as a unit.
-        let transaction = self.connection.transaction().map_err(|error| {
-            return format!(
-                "{}: cannot start the answer transaction: {error}; check that the file is writable and not locked, then run duplicate-prose embed again",
-                self.path.display()
-            );
-        })?;
-        // The block drops the prepared statement before the transaction is committed.
-        {
-            // `prepare` compiles the vector insert once for all entries of this answer.
-            let mut vector_insert = transaction
-                .prepare(
-                    "INSERT OR REPLACE INTO vectors (model, text_sha256, vector) VALUES (?1, ?2, ?3)",
-                )
-                .map_err(|error| {
-                    return format!(
-                        "{}: cannot prepare the vector insert: {error}; check that the database is intact or move it aside, then run duplicate-prose embed again",
-                        self.path.display()
-                    );
-                })?;
-            for vector in vectors {
-                // `execute` binds the model, the 32-byte hash and the 1024-byte vector blob.
-                vector_insert
-                    .execute(params![model, &vector.text_sha256, &vector.vector_bytes])
-                    .map_err(|error| {
-                        return format!(
-                            "{}: cannot store one vector: {error}; check that the database is intact or move it aside, then run duplicate-prose embed again",
-                            self.path.display()
-                        );
-                    })?;
-            }
-        }
-        // `text_count` is the number of texts this answer embedded.
-        let text_count: i64 = i64::try_from(vectors.len()).map_err(|error| {
-            return format!(
-                "{}: cannot record the request's text count: {error}; report this defect and run duplicate-prose embed again",
-                self.path.display()
-            );
-        })?;
-        // `token_count` converts the unsigned token total to SQLite's signed integer type.
-        let token_count: i64 = i64::try_from(tokens).map_err(|error| {
-            return format!(
-                "{}: cannot record the request's token count: {error}; report this defect and run duplicate-prose embed again",
-                self.path.display()
-            );
-        })?;
-        // `execute` writes the request row with its time, model, text count, tokens and dollars.
-        transaction
-            .execute(
-                "INSERT INTO requests (requested_at, model, text_count, tokens, us_dollars) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![requested_at, model, text_count, token_count, us_dollars],
-            )
-            .map_err(|error| {
-                return format!(
-                    "{}: cannot store the request cost row: {error}; check that the database is intact or move it aside, then run duplicate-prose embed again",
-                    self.path.display()
-                );
-            })?;
-        // `commit` makes the vectors and the cost row durable together.
-        transaction.commit().map_err(|error| {
-            return format!(
-                "{}: cannot commit the answer transaction: {error}; check that the file is writable and not locked, then run duplicate-prose embed again",
-                self.path.display()
-            );
-        })?;
-        return Ok(());
     }
 }
 
 /// What:
+///     The embedding-table access methods that live beside the open logic.
+/// Why:
+///     One file owns row writes for one table family so no source file grows past the repository line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // embedding_store.ts declares methods on VectorStore.
+/// ```
+#[path = "embedding_store.rs"]
+pub(crate) mod embedding_store;
+/// What:
+///     The rerank-score table access methods that live beside the open logic.
+/// Why:
+///     Score lookups and batch writes need a prepared statement and one transaction for several answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // rerank_store.ts declares methods on VectorStore.
+/// ```
+#[path = "rerank_store.rs"]
+pub(crate) mod rerank_store;
+/// What:
 ///     The unit controls of schema version handling and database paths.
 /// Why:
-///     They check the refusal rule without a real newer database file.
+///     They check the refusal rule and the compact vector rows without a real newer database file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

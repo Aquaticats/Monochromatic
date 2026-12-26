@@ -166,6 +166,45 @@ impl StepRefusal {
 }
 
 /// What:
+///  Say once per add,
+///  in one short line ending with a line break,
+///  that the worktree is made anyway the older way,
+///  and put the details in the journal and the timing record.
+/// Why:
+///  A person reads one short line about what was tried and that the worktree is made anyway;
+///  the full refusal words and the snapshot's name are for the record and a verbose journal,
+///  and a later fallback in the same add must not print a second line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayFallingBackToTheOlderWay(steps: Steps, reason: string, detail: string): void;
+/// ```
+pub(crate) fn say_falling_back_to_the_older_way(
+    steps: &Steps<'_>,
+    reason: &str,
+    detail: &str,
+) {
+    let already_said: bool = steps
+        .out
+        .borrow()
+        .iter()
+        .any(|line| return line.contains("the older way:"));
+    if !already_said {
+        steps.out.borrow_mut().push(format!(
+            "monochromatic-git-policy-cli: {reason}; the worktree is made anyway, the older way: the capture is taken before the snapshot\n"
+        ));
+    }
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        "originSnapshotMount",
+        detail,
+    );
+    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
+        "zfsOriginSnapshotFallback",
+        detail,
+    );
+}
+
+/// What:
 ///  Persist one phase of the record and flush it.
 /// Why:
 ///  Every write of this record is flushed,

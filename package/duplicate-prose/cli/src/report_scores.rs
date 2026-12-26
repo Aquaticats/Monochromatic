@@ -1,0 +1,308 @@
+//! What:
+//!     Finds the pairs of current passages that say the same thing in the stored scores,
+//!     and counts what `score` has not compared yet.
+//! Why:
+//!     Every score is stored by the hashes of its two texts,
+//!     so the report needs no search of its own and answers in seconds.
+//!     Other sessions edit documents all the time,
+//!     so there is nearly always a passage without a score:
+//!     the report says how many there are and shows the rest.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // reportScores.ts
+//! // storedPairs(current: CurrentPassages, from: number): StoredPairs
+//! ```
+
+/// Import the shared records.
+/// What:
+///     `ScoredPair` is two passages with their score;
+///     its sibling `ReportPassage` is one passage.
+/// Why:
+///     Grouping takes the pairs in this form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScoredPair } from './report_model.ts';
+/// ```
+use crate::report_model::ScoredPair;
+/// Import the scan's result.
+/// What:
+///     `CurrentPassages` holds the passages as they are now and the pairs of files that are never compared.
+/// Why:
+///     A stored score counts only for texts that still stand in two files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CurrentPassages } from './report_passages.ts';
+/// ```
+use crate::report_passages::CurrentPassages;
+/// Import the names under which the scores are stored.
+/// What:
+///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the two models,
+///     and `RERANK_INSTRUCTION` is the text in front of the second model's query.
+/// Why:
+///     The second model's score decides,
+///     and the first model's scores show what was compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION, RERANK_LITE_MODEL } from './rerank_api.ts';
+/// ```
+use crate::rerank_api::{
+    RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION,
+    RERANK_LITE_MODEL,
+};
+/// Import the named score settings.
+/// What:
+///     `SECOND_MODEL_THRESHOLD` is the first model's score from which the second model reads a pair,
+///     and `IDENTICAL_TEXT_SCORE` is the score of equal texts.
+/// Why:
+///     A pair over the first number without a score of the second model is still waiting for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { IDENTICAL_TEXT_SCORE, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
+/// ```
+use crate::scoring_settings::{
+    IDENTICAL_TEXT_SCORE,
+    SECOND_MODEL_THRESHOLD,
+};
+/// Import the SQLite store and the path of its file.
+/// What:
+///     `database_path` finds the main checkout's database,
+///     and `VectorStore` opens it for reading only.
+/// Why:
+///     The report changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { databasePath, VectorStore } from './vector_store.ts';
+/// ```
+use crate::vector_store::{
+    VectorStore,
+    database_path,
+};
+/// Import the map from a text to its passages and the sets for quick questions.
+/// What:
+///     `HashMap` finds a value by its key and `HashSet` answers whether it holds a value;
+///     their siblings `BTreeMap` and `BTreeSet` keep an order too.
+/// Why:
+///     Scores name texts by their hash,
+///     and the report prints the places where those texts stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: new Map<string, number[]>() and new Set<string>().
+/// ```
+use std::collections::{
+    HashMap,
+    HashSet,
+};
+
+/// What:
+///     The pairs to report and how much is not compared yet.
+/// Why:
+///     A reader must know that something is missing,
+///     and a part is more use than nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoredPairs = { pairs: ScoredPair[]; passagesNotScored: number; pairsNotScored: number };
+/// ```
+pub(crate) struct StoredPairs {
+    /// Every pair of passages in two files whose score reaches the cut-off.
+    pub(crate) pairs: Vec<ScoredPair>,
+    /// The passages whose text `score` has not compared with anything.
+    pub(crate) passages_not_scored: usize,
+    /// The pairs of texts that still wait for the second model.
+    pub(crate) pairs_not_scored: usize,
+}
+
+/// What:
+///     Where the current texts stand,
+///     and which files are never compared.
+/// Why:
+///     One question,
+///     "in which places may these two texts be compared",
+///     is asked for every stored score.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Places = { current: CurrentPassages; byText: Map<string, number[]>; forbidden: Set<string> };
+/// ```
+struct Places<'current> {
+    /// The passages,
+    /// borrowed from the caller for as long as this value lives.
+    current: &'current CurrentPassages,
+    /// The passages that hold each text.
+    by_text: HashMap<[u8; 32], Vec<usize>>,
+    /// The pairs of files that are never compared,
+    /// each in alphabetical order.
+    forbidden: HashSet<(&'current str, &'current str)>,
+}
+
+/// What:
+///     Builds the places and answers which pairs of them may be compared.
+/// Why:
+///     Equal texts and scored texts follow the same rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Places { static of(current: CurrentPassages): Places; pairsOf(first: Uint8Array, second: Uint8Array): [number, number][] }
+/// ```
+impl<'current> Places<'current> {
+    /// Sorts the passages by their text and the forbidden pairs by name.
+    fn of(current: &'current CurrentPassages) -> Places<'current> {
+        let mut by_text: HashMap<[u8; 32], Vec<usize>> = HashMap::new();
+        for (index, passage) in current.passages.iter().enumerate() {
+            // `or_default` makes an empty list the first time a text appears.
+            by_text.entry(passage.text_sha256).or_default().push(index);
+        }
+        let mut forbidden: HashSet<(&str, &str)> = HashSet::new();
+        for pair in current.never_compared_pairs.iter() {
+            forbidden.insert(in_order(pair[0].as_str(), pair[1].as_str()));
+        }
+        return Places {
+            current,
+            by_text,
+            forbidden,
+        };
+    }
+
+    /// Lists every two passages with these texts that stand in different files which may be compared,
+    /// each pair once and the earlier passage first.
+    fn pairs_of(
+        &self,
+        first_text: &[u8; 32],
+        second_text: &[u8; 32],
+    ) -> Vec<(usize, usize)> {
+        let mut pairs: Vec<(usize, usize)> = Vec::new();
+        // A text that nobody has any more gives no pair.
+        let (Some(firsts), Some(seconds)) =
+            (self.by_text.get(first_text), self.by_text.get(second_text))
+        else {
+            return pairs;
+        };
+        for first in firsts.iter() {
+            for second in seconds.iter() {
+                // With equal texts both lists are the same, so each pair would come twice.
+                if first_text == second_text && first >= second {
+                    continue;
+                }
+                let first_path: &str = self.current.passages[*first].path.as_str();
+                let second_path: &str = self.current.passages[*second].path.as_str();
+                if first_path == second_path
+                    || self.forbidden.contains(&in_order(first_path, second_path))
+                {
+                    continue;
+                }
+                pairs.push((*first.min(second), *first.max(second)));
+            }
+        }
+        return pairs;
+    }
+}
+
+/// What:
+///     Puts two paths into alphabetical order.
+/// Why:
+///     A pair of files must be found whichever of them is named first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inOrder(first: string, second: string): [string, string]
+/// ```
+fn in_order<'text>(
+    first: &'text str,
+    second: &'text str,
+) -> (&'text str, &'text str) {
+    if first <= second {
+        return (first, second);
+    }
+    return (second, first);
+}
+
+/// What:
+///     Reads the stored scores and keeps the pairs of current passages from `from` up,
+///     together with every two passages of equal text.
+/// Why:
+///     This is all the report knows about its passages,
+///     and it costs neither a request nor a search.
+///
+/// # Errors
+///
+/// Returns a message naming the database when it cannot be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storedPairs(current: CurrentPassages, from: number): StoredPairs
+/// ```
+pub(crate) fn stored_pairs(
+    current: &CurrentPassages,
+    from: f64,
+) -> Result<StoredPairs, String> {
+    let places: Places<'_> = Places::of(current);
+    let mut pairs: Vec<ScoredPair> = Vec::new();
+    for text in places.by_text.keys() {
+        for (first, second) in places.pairs_of(text, text) {
+            pairs.push(ScoredPair {
+                first,
+                second,
+                score: IDENTICAL_TEXT_SCORE,
+            });
+        }
+    }
+    let database_file = database_path()?;
+    let store: Option<VectorStore> =
+        VectorStore::open_existing_read_only(database_file.as_path(), "report")?;
+    let Some(open) = store else {
+        // Without a database only equal texts are known, and every passage waits for its first score.
+        return Ok(StoredPairs {
+            pairs,
+            passages_not_scored: current.passages.len(),
+            pairs_not_scored: 0,
+        });
+    };
+    // The set remembers which texts the second model read, for the count of those it did not.
+    let mut read_by_second: HashSet<([u8; 32], [u8; 32])> = HashSet::new();
+    open.visit_average_scores(
+        RERANK_INSTRUCTED_MODEL,
+        RERANK_INSTRUCTION,
+        |first_text, second_text, average| {
+            read_by_second.insert((first_text, second_text));
+            if average < from {
+                return;
+            }
+            for (first, second) in places.pairs_of(&first_text, &second_text) {
+                pairs.push(ScoredPair {
+                    first,
+                    second,
+                    score: average,
+                });
+            }
+        },
+    )?;
+    let mut pairs_not_scored: usize = 0;
+    open.visit_average_scores(RERANK_LITE_MODEL, "", |first_text, second_text, average| {
+        if average >= SECOND_MODEL_THRESHOLD
+            && !read_by_second.contains(&(first_text, second_text))
+            && !places.pairs_of(&first_text, &second_text).is_empty()
+        {
+            pairs_not_scored += 1;
+        }
+    })?;
+    let compared: HashSet<[u8; 32]> = open.queries_of(RERANK_LITE_MODEL, "")?;
+    let mut passages_not_scored: usize = 0;
+    for passage in current.passages.iter() {
+        if !compared.contains(&passage.text_sha256) {
+            passages_not_scored += 1;
+        }
+    }
+    return Ok(StoredPairs {
+        pairs,
+        passages_not_scored,
+        pairs_not_scored,
+    });
+}

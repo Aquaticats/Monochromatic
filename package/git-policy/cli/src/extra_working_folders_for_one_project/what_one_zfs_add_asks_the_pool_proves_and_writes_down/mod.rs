@@ -37,10 +37,27 @@
 //!   what the pool answers about the clone a standing plan records.
 //! - `add_route_steps_facts_and_refusal.rs`:
 //!   the facts every step is given and the refusal each stops with.
+//! - `add_proof_when_a_clone_was_made.rs`:
+//!   the time a clone was made,
+//!   and whether change times can still be compared with it.
+//! - `add_proof_clone_written_record.rs`:
+//!   the record of what a new clone counted as written and when it was made.
+//! - `add_route_origin_snapshot_receipts.rs`:
+//!   the receipt wait and the installed root half's request check.
+//! - `add_route_origin_snapshot_mount.rs`:
+//!   the add's request that the root half mount its origin snapshot read-only,
+//!   and the request that takes the mount away again.
+//! - `add_route_steps_clone.rs`:
+//!   the clone step:
+//!   make or adopt the clone,
+//!   publish its inventory,
+//!   and ask for its mount.
 //! - `add_route_steps_slot_and_registration.rs`:
 //!   the empty slot's identity and Git's registration with the scan that settles one.
 //! - `add_route_steps_snapshot_and_capture.rs`:
-//!   the frozen capture and the checkout snapshot taken after it.
+//!   the checkout snapshot and the frozen capture taken from it.
+//! - `add_route_origin_snapshot_capture.rs`:
+//!   the capture read from the origin snapshot's mount and the fallback to today's order.
 //! - `add_grants.rs`:
 //!   the account's effective delegation,
 //!   refused unless it is the decided one.
@@ -78,6 +95,25 @@ pub mod add_plan_stop;
 /// One step per phase.
 pub mod add_route_steps_facts_and_refusal;
 
+/// The time a clone was made,
+/// and whether change times can still be compared with it.
+pub(crate) mod add_proof_when_a_clone_was_made;
+
+/// The record of what a new clone counted as written and when it was made.
+pub(crate) mod add_proof_clone_written_record;
+
+/// The receipt wait and the installed root half's request check.
+pub(crate) mod add_route_origin_snapshot_receipts;
+
+/// The add's request that the root half mount its origin snapshot read-only.
+pub(crate) mod add_route_origin_snapshot_mount;
+
+/// The clone step:
+/// make or adopt the clone,
+/// publish its inventory,
+/// and ask for its mount.
+pub mod add_route_steps_clone;
+
 /// The pool's calls.
 pub mod add_zfs;
 
@@ -94,6 +130,9 @@ pub mod add_zfs_pool_answers;
 pub mod add_route_steps_slot_and_registration;
 
 pub mod add_route_steps_snapshot_and_capture;
+
+/// The capture read from the origin snapshot's mount and the fallback to today's order.
+pub(crate) mod add_route_origin_snapshot_capture;
 
 /// What A0 proves before the claim writes anything.
 pub mod add_preflight;

@@ -118,6 +118,15 @@ async function bundleController(): Promise<string> {
   await using bundle = await rolldown({
     input: CONTROLLER_ENTRY_PATH,
     platform: 'browser',
+    resolve: {
+      // The builds of deck.gl and luma.gl without WebGPU. They draw with WebGL2 in every browser, where the full builds
+      // take WebGPU when a browser has it, and they make the report smaller.
+      // https://deck.gl/docs/developer-guide/building-apps#bundle-size
+      conditionNames: [
+        'visgl:webgl-only',
+        'browser',
+      ],
+    },
   },);
   /**
    Generated bundle; `output` holds at least one chunk for the single entry point.

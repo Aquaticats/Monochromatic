@@ -401,6 +401,9 @@ and answers whether it wrote.
 The entry shows nowhere by itself.
 `windows::unregister(identity)` takes the app's toasts out of the notification center and deletes the key.
 What Windows keeps of the person's notification settings for the app stays.
+`windows::clear_history(id)` removes every standing toast of that app from the notification center
+and leaves its registration in place.
+The music player calls it while quitting when a Windows run ends.
 
 The crate never calls `register` by itself.
 The music player calls it once in a run,

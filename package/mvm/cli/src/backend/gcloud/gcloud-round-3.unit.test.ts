@@ -18,6 +18,7 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
+import { execFileSync, } from 'node:child_process';
 import { join, } from 'node:path';
 
 import {
@@ -52,6 +53,8 @@ import {
   type GcloudProvisioningModel,
 } from '../../../dist/final/node/index.mjs';
 import {
+  CLI_PATH,
+  cliEnvironment,
   createSandbox,
   runCli,
   type Sandbox,
@@ -1391,6 +1394,43 @@ await describe({
         expect(sshCall,).toContain('--ssh-flag=StrictHostKeyChecking=accept-new',);
         expect(sshCall,).not.toContain('--format=json',);
         expect(result.stdout,).not.toContain('blue-example-project',);
+      },
+    },),
+    it({
+      name: 'exec keeps the last newline a guest command wrote',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one machine and a command answer ending in a newline.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [
+              { machineType: 'n4-highcpu-4', name: 'mvm-dev', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
+            ],
+            project: 'blue-example-project',
+            sshStdout: 'MVM1 END 0\n',
+            zones: standardZones(),
+          },
+        },);
+        /**
+         Every byte the built mvm wrote on standard output.
+         */
+        const stdout = execFileSync(
+          process.execPath,
+          [CLI_PATH, ...GCLOUD_WORDS, 'exec', 'dev', '--', 'uname', '-a',],
+          {
+            env: cliEnvironment({
+              env: {
+                ...gcloudEnv({ state, }),
+                ...await hostKeyEnv({ sandbox, }),
+              },
+              sandbox,
+            },),
+          },
+        );
+        expect(stdout.toString('utf8',)).toBe('MVM1 END 0\n',);
       },
     },),
     it({

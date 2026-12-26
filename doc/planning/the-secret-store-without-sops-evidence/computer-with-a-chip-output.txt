@@ -1,0 +1,1107 @@
+/firmware/usr/share/edk2/ovmf/OVMF_CODE_4M.secboot.qcow2 /firmware/usr/share/edk2/ovmf/OVMF_VARS_4M.secboot.qcow2 /firmware/usr/share/edk2/ovmf/OVMF_VARS_4M.qcow2
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+--- started after 31 s
+
+================ installation with Secure Boot
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: cat: /home/you/.config/secret/master-keys/how-they-are-locked: No such file or directory
+ls: cannot access '/home/you/.config/secret/master-keys': No such file or directory
+ls: cannot access '/home/you/.config/secret/secrets': No such file or directory
+
+yes
++firmware
++driver
++system
++subsystem
++libraries
+  +libtss2-esys.so.0
+  +libtss2-rc.so.0
+  +libtss2-mu.so.0
+systemd 262 (262-3.fc45)
+Enforcing
+
+### install
+$ /opt/trial/secret install
+    Some keys you could simply get again, such as an API key from a website.
+    secret locks those to this computer, so that a stolen disk or a copy of your
+    backup is useless to a thief. How tightly?
+    1  This computer
+    Does not stop somebody who has the whole computer and starts it with a
+    system of their own, such as from a USB stick.
+    Needs a command from you: before a BIOS update.
+    2  This computer, with its startup check as it is now (recommended)
+    The check (Secure Boot) lets only approved systems start. This also stops
+    somebody who turns the check off to start a system of their own.
+    Needs a command from you: before a BIOS update, and before the startup
+    check is changed or its lists are updated.
+    3  This computer, with its startup check and its BIOS as they are now
+    Also stops somebody who replaces the BIOS with a manipulated one.
+    Needs a command from you: the same as 2, but forgetting it before a BIOS
+    update always closes these keys, not only sometimes.
+    The command is: secret before-bios-update
+    If you forget it, secret tells you, and you may have to get these keys again.
+    Keys that you could not get again are kept differently, with a copy that you
+    store yourself. No BIOS update can touch those.
+    How tightly? (1 to 3, Enter takes 2)
+    Next, sudo asks whether it is you. With that you allow: secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret.
+    We trust you have received the usual lecture from the local System
+    Administrator. It usually boils down to these three things:
+    #1) Respect the privacy of others.
+    #2) Think before you type.
+    #3) With great power comes great responsibility.
+    For security reasons, the password you type will not be visible.
+    [sudo] password for you:
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret check      says what is not in order
+    Each secret is locked with one of two master keys, and secret set asks which:
+    this-computer  for what you could simply get again; it opens only here
+    with-a-copy    for everything else; you keep a copy of this master key
+    Before you update the BIOS or change its settings, type:
+    secret before-bios-update
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] bash  ~/.bashrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    ~/.bashrc: new terminals have stand-ins.
+    Terminals that are open now stay as they are.
+    (exit code 0)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+
+### set API_KEY
+$ secret set API_KEY
+    If this computer were gone, could you simply get a new API_KEY? (y or n) y
+    Then it opens only on this computer. Before a BIOS update, type: secret before-bios-update
+    New value for API_KEY, which is not shown: (9 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret API_KEY gets the value you just entered.
+    [sudo] password for you:
+    API_KEY was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### set PASSPHRASE
+$ secret set PASSPHRASE
+    If this computer were gone, could you simply get a new PASSPHRASE? (y or n) n
+    Then you need a copy of its master key, which you keep elsewhere. To see it, type: secret key
+    New value for PASSPHRASE, which is not shown: (10 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret PASSPHRASE gets the value you just entered.
+    [sudo] password for you:
+    PASSPHRASE was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+start of the service: 236 ms
+start of the service: 233 ms
+start of the service: 239 ms
+
+
+--- started after 16 s
+
+================ after an ordinary restart
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+
+================ the command before a BIOS update
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### before
+$ secret before-bios-update
+    Next, sudo asks whether it is you. With that you allow: your master keys open without the security chip until the next start of this computer.
+    [sudo] password for you:
+    Now do the update, or change the setting.
+    After the next start of this computer, secret ties the master keys to it again by itself.
+    Until then, whoever gets a copy of the whole disk could open their secrets.
+    If you start the computer for something else first, type this command again.
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    Please note: the security chip is left out of the lock for a BIOS update. It comes back by itself after the next start of this computer.
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+the-chip-is-left-out-since
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+
+--- the chip was cleared, as a BIOS update can do
+--- started after 18 s
+
+================ after the BIOS update
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+the-chip-is-left-out-since
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+--- started after 16 s
+
+================ and one more restart
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+--- the chip was cleared, as a BIOS update can do
+--- started after 24 s
+
+================ after a BIOS update without the command
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    secret: this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    (Failed to unseal secret using TPM2: State not recoverable)
+    (exit code 1)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+secret: this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+(Failed to unseal secret using TPM2: State not recoverable)
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+
+================ the way out
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### after-bios-update
+$ secret after-bios-update
+    Next, sudo asks whether it is you. With that you allow: secret tries your master keys, and asks you before it changes anything.
+    [sudo] password for you:
+    this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    (Failed to unseal secret using TPM2: State not recoverable)
+    Make a new master key this-computer? Its secrets then need new values. (y or n) y
+    These secrets need a new value, because their master key is lost. Type for each:
+    secret set API_KEY
+    (exit code 0)
+### set API_KEY again
+$ secret set API_KEY
+    If this computer were gone, could you simply get a new API_KEY? (y or n) y
+    Then it opens only on this computer. Before a BIOS update, type: secret before-bios-update
+    New value for API_KEY, which is not shown: (11 characters)
+    Next, sudo asks whether it is you. With that you allow: API_KEY gets the value you just entered, in place of its old one.
+    [sudo] password for you:
+    API_KEY was changed. The old value was not opened.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value-2
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+
+--- started after 23 s
+
+================ Secure Boot was turned off
+chip: /dev/tpmrm0
+Secure Boot:   0
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    secret: this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    (this failed: systemd-creds --name=secret-store-master-key decrypt - -: TPM policy does not match current system state. Either system has been tampered with or policy out-of-date: Operation not permitted)
+    (exit code 1)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   0
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+secret: this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+(this failed: systemd-creds --name=secret-store-master-key decrypt - -: TPM policy does not match current system state. Either system has been tampered with or policy out-of-date: Operation not permitted)
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+--- started after 16 s
+
+================ and turned on again
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value-2
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+
+================ locked to the BIOS as well
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### lock to the BIOS as well
+$ secret install --lock-to bios
+    Next, sudo asks whether it is you. With that you allow: this version of secret takes the place of the installed one; your secrets and the rules stay as they are.
+    [sudo] password for you:
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret check      says what is not in order
+    Each secret is locked with one of two master keys, and secret set asks which:
+    this-computer  for what you could simply get again; it opens only here
+    with-a-copy    for everything else; you keep a copy of this master key
+    Before you update the BIOS or change its settings, type:
+    secret before-bios-update
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] bash  ~/.bashrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    Nothing was changed.
+    (exit code 0)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+
+--- started after 23 s
+
+================ after a restart with that
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value-2
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+--- started after 16 s
+
+================ the chip was turned off in the BIOS
+chip: ls: cannot access '/dev/tpmrm0': No such file or directory
+Secure Boot:   1
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    secret: this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    (this failed: systemd-creds --name=secret-store-master-key decrypt - -: ERROR:tcti:src/tss2-tcti/tcti-device.c:421:Tss2_Tcti_Device_Init() Failed to open specified TCTI device file /dev/tpmrm0: No such file or directory)
+    (exit code 1)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: ls: cannot access '/dev/tpmrm0': No such file or directory
+Secure Boot:   1
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+secret: this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+(this failed: systemd-creds --name=secret-store-master-key decrypt - -: ERROR:tcti:src/tss2-tcti/tcti-device.c:421:Tss2_Tcti_Device_Init() Failed to open specified TCTI device file /dev/tpmrm0: No such file or directory)
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+--- started after 31 s
+
+================ and turned on again
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value-2
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    API_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+--- started after 16 s
+
+================ a new installation without Secure Boot
+chip: /dev/tpmrm0
+Secure Boot:   0
+locked: bios
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer-lost-1.lost
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+
+### uninstall
+$ secret uninstall
+    Next, sudo asks whether it is you. With that you allow: secret is taken off this computer; your secrets, the rules and the master keys stay in ~/.config/secret.
+    [sudo] password for you:
+    secret is uninstalled for you.
+    Your secrets, the rules and the master keys are still in /home/you/.config/secret.
+    The line in ~/.bashrc is gone.
+    (exit code 0)
+removed
+
+### install without Secure Boot
+$ /opt/trial/secret install
+    Next, sudo asks whether it is you. With that you allow: secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret.
+    [sudo] password for you:
+    Please note: the startup check of this computer (Secure Boot) is off or cannot be used. The secrets of the master key this-computer open only in this computer, but whoever has it can start it with a system of their own, such as from a USB stick, and could open them. If you turn the check on, type afterwards: secret install
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret check      says what is not in order
+    Each secret is locked with one of two master keys, and secret set asks which:
+    this-computer  for what you could simply get again; it opens only here
+    with-a-copy    for everything else; you keep a copy of this master key
+    Before you update the BIOS or change its settings, type:
+    secret before-bios-update
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] bash  ~/.bashrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    ~/.bashrc: new terminals have stand-ins.
+    Terminals that are open now stay as they are.
+    (exit code 0)
+chip: /dev/tpmrm0
+Secure Boot:   0
+locked: no-secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    Please note: the startup check of this computer (Secure Boot) is off or cannot be used. The secrets of the master key this-computer open only in this computer, but whoever has it can start it with a system of their own, such as from a USB stick, and could open them. If you turn the check on, type afterwards: secret install
+    (exit code 1)
+### set API_KEY
+$ secret set API_KEY
+    If this computer were gone, could you simply get a new API_KEY? (y or n) y
+    Then it opens only on this computer. Before a BIOS update, type: secret before-bios-update
+    New value for API_KEY, which is not shown: (9 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret API_KEY gets the value you just entered.
+    [sudo] password for you:
+    API_KEY was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### set PASSPHRASE
+$ secret set PASSPHRASE
+    If this computer were gone, could you simply get a new PASSPHRASE? (y or n) n
+    Then you need a copy of its master key, which you keep elsewhere. To see it, type: secret key
+    New value for PASSPHRASE, which is not shown: (10 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret PASSPHRASE gets the value you just entered.
+    [sudo] password for you:
+    PASSPHRASE was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+
+### check, in order
+$ PATH=/usr/local/bin:/usr/bin secret check
+    Everything is in order.
+    Please note: the startup check of this computer (Secure Boot) is off or cannot be used. The secrets of the master key this-computer open only in this computer, but whoever has it can start it with a system of their own, such as from a USB stick, and could open them. If you turn the check on, type afterwards: secret install
+    (exit code 0)
+
+--- started after 16 s
+
+================ Secure Boot was turned on afterwards
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: no-secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    Please note: this computer can lock your master keys more tightly now. To choose how, type: secret install
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: no-secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+
+================ so the installation asks now
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: no-secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### check
+$ PATH=/usr/local/bin:/usr/bin secret check
+    Everything is in order.
+    Please note: this computer can lock your master keys more tightly now. To choose how, type: secret install
+    (exit code 0)
+### install again
+$ secret install
+    Some keys you could simply get again, such as an API key from a website.
+    secret locks those to this computer, so that a stolen disk or a copy of your
+    backup is useless to a thief. How tightly?
+    1  This computer
+    Does not stop somebody who has the whole computer and starts it with a
+    system of their own, such as from a USB stick.
+    Needs a command from you: before a BIOS update.
+    2  This computer, with its startup check as it is now (recommended)
+    The check (Secure Boot) lets only approved systems start. This also stops
+    somebody who turns the check off to start a system of their own.
+    Needs a command from you: before a BIOS update, and before the startup
+    check is changed or its lists are updated.
+    3  This computer, with its startup check and its BIOS as they are now
+    Also stops somebody who replaces the BIOS with a manipulated one.
+    Needs a command from you: the same as 2, but forgetting it before a BIOS
+    update always closes these keys, not only sometimes.
+    The command is: secret before-bios-update
+    If you forget it, secret tells you, and you may have to get these keys again.
+    Keys that you could not get again are kept differently, with a copy that you
+    store yourself. No BIOS update can touch those.
+    How tightly? (1 to 3, Enter takes 2)
+    Next, sudo asks whether it is you. With that you allow: this version of secret takes the place of the installed one; your secrets and the rules stay as they are.
+    [sudo] password for you:
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret check      says what is not in order
+    Each secret is locked with one of two master keys, and secret set asks which:
+    this-computer  for what you could simply get again; it opens only here
+    with-a-copy    for everything else; you keep a copy of this master key
+    Before you update the BIOS or change its settings, type:
+    secret before-bios-update
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] bash  ~/.bashrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    Nothing was changed.
+    (exit code 0)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### check
+$ PATH=/usr/local/bin:/usr/bin secret check
+    Everything is in order.
+    (exit code 0)
+### a program in a new terminal
+$ the prompt came after 81 ms
+$ echo "[$API_KEY]" | cut -c1-17
+    [standin-API_KEY-
+$ curl --silent --max-time 20 --header "authorization: Bearer $API_KEY" https://postman-echo.com/headers | grep --only-matching "Bearer [a-z-]*"
+    Bearer api-value
+
+--- started after 16 s
+
+================ after one more restart
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+### show API_KEY
+$ secret show API_KEY
+    Next, sudo asks whether it is you. With that you allow: API_KEY is shown in this terminal.
+    [sudo] password for you:
+    api-value
+    (exit code 0)
+### show PASSPHRASE
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    (exit code 1)
+chip: /dev/tpmrm0
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+Starting secret-store-1000.service - Puts the secrets of you into their requests...
+Started secret-store-1000.service - Puts the secrets of you into their requests.
+
+
+--- started after 16 s
+
+================ a new installation without a chip
+chip: ls: cannot access '/dev/tpmrm0': No such file or directory
+Secure Boot:   1
+locked: secure-boot
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+API_KEY.this-computer.age
+PASSPHRASE.with-a-copy.age
+
+
+### uninstall
+$ secret uninstall
+    Next, sudo asks whether it is you. With that you allow: secret is taken off this computer; your secrets, the rules and the master keys stay in ~/.config/secret.
+    [sudo] password for you:
+    secret is uninstalled for you.
+    Your secrets, the rules and the master keys are still in /home/you/.config/secret.
+    The line in ~/.bashrc is gone.
+    (exit code 0)
+removed
+
+### install without Secure Boot
+$ /opt/trial/secret install
+    Next, sudo asks whether it is you. With that you allow: secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret.
+    [sudo] password for you:
+    Please note: this computer has no security chip (TPM), or it is turned off in the BIOS. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. If you turn the chip on, type: secret install
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret check      says what is not in order
+    Each secret is locked with one of two master keys, and secret set asks which:
+    this-computer  for what you could simply get again; it opens only here
+    with-a-copy    for everything else; you keep a copy of this master key
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] bash  ~/.bashrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    ~/.bashrc: new terminals have stand-ins.
+    Terminals that are open now stay as they are.
+    (exit code 0)
+chip: ls: cannot access '/dev/tpmrm0': No such file or directory
+Secure Boot:   1
+locked: no-chip
+/home/you/.config/secret/master-keys:
+how-they-are-locked
+this-computer.sealed
+with-a-copy.key
+
+/home/you/.config/secret/secrets:
+
+### check
+$ secret check
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of the file that your shell reads when it starts, such as ~/.bashrc: PATH="/usr/local/bin:$PATH"
+    Please note: this computer has no security chip (TPM), or it is turned off in the BIOS. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. If you turn the chip on, type: secret install
+    (exit code 1)
+### set API_KEY
+$ secret set API_KEY
+    If this computer were gone, could you simply get a new API_KEY? (y or n) y
+    Then it opens only on this computer.
+    New value for API_KEY, which is not shown: (9 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret API_KEY gets the value you just entered.
+    [sudo] password for you:
+    API_KEY was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### set PASSPHRASE
+$ secret set PASSPHRASE
+    If this computer were gone, could you simply get a new PASSPHRASE? (y or n) n
+    Then you need a copy of its master key, which you keep elsewhere. To see it, type: secret key
+    New value for PASSPHRASE, which is not shown: (10 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret PASSPHRASE gets the value you just entered.
+    [sudo] password for you:
+    PASSPHRASE was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+
+### check, in order
+$ PATH=/usr/local/bin:/usr/bin secret check
+    Everything is in order.
+    Please note: this computer has no security chip (TPM), or it is turned off in the BIOS. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. If you turn the chip on, type: secret install
+    (exit code 0)
+
+=== everything was tried
+=== ended 0

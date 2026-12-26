@@ -1,52 +1,125 @@
 //! What:
 //!  The add's third step:
-//!  the frozen capture taken before the snapshot,
 //!  the checkout snapshot,
+//!  the frozen capture the clone is proved against,
 //!  and the origin inventory published beside them.
 //! Why:
-//!  `add_route_steps.rs` runs every step and would go over the file-size limit carrying these too,
-//!  and the capture and the snapshot are the one pair a later comparison of the clone rests on,
-//!  so a reader meets the order the two are written in one place.
-//!  The capture must predate the snapshot,
-//!  which is why it is written first and why a snapshot without one refuses.
+//!  The owner chose on 2026-12-25 that the capture is read from the snapshot itself
+//!  (`doc/decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md`),
+//!  so a commit or an edit in the live checkout no longer refuses the copy.
+//!  The snapshot comes first,
+//!  the root half mounts it read-only,
+//!  and the capture is read from that mount.
+//!  A root half that does not know this request,
+//!  does not answer in its time,
+//!  or refuses
+//!  sends the add back to today's order:
+//!  the capture first,
+//!  then the snapshot,
+//!  with one line saying so.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await stepSnapshot(steps); // the capture, then the snapshot, then the inventory
+//! await stepSnapshot(steps);           // snapshot first, or today's order with an old root half
+//! await stepCaptureFromTheSnapshot(steps); // the capture read from the mounted snapshot
 //! ```
 
-use super::add_route_steps_facts_and_refusal::{
-    StepRefusal,
-    Steps,
-    write_the_record,
-};
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::{
-    Capture,
-    CaptureInput,
-    capture_the_source,
-};
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
-    publish_capture,
-    read_capture,
-};
+use super::add_route_origin_snapshot_receipts::installed_root_half_names_the_request;
+
+use super::add_route_steps_facts_and_refusal::StepRefusal;
+use super::add_route_steps_facts_and_refusal::Steps;
+use super::add_route_steps_facts_and_refusal::say_falling_back_to_the_older_way;
+use super::add_route_steps_facts_and_refusal::write_the_record;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::Capture;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CaptureInput;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::capture_the_source;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::publish_capture;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::InventoryKind;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
-    RecordRefusalAtTheFile,
-    publish_inventory,
-    read_inventory,
-};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::RecordRefusalAtTheFile;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::publish_inventory;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_inventory;
+
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::origin_inventory_name;
+
+use std::path::PathBuf;
 
 /// Take the checkout snapshot,
 /// publish its inventory,
 /// and move to `snapshotted`.
+/// Why:
+///  A fresh attempt takes the snapshot first when the root half can mount it read-only,
+///  and in today's order when it cannot,
+///  with one line saying which.
 pub fn step_snapshot(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    let the_capture_stood: bool = write_the_capture(steps, record)?;
+    let capture_stands: bool = read_capture(steps.home_path, steps.route.slot.as_str())
+        .map_err(StepRefusal::refused)?
+        .is_some();
+    let snapshot_stands: bool = record.origin_snapshot_guid.is_some();
+    // What: an add whose exchange already happened refuses when its capture is gone.
+    // Why:  the clone may hold work a person wrote, and the new order's fallback would destroy it;
+    //  this is the base release's refusal, before any mount request or destroy.
+    if !capture_stands && snapshot_stands && record.phase.order() >= Phase::Mounted.order() {
+        return Err(StepRefusal::refused(format!(
+            "the snapshot {} stands and the frozen capture that proves it is gone, so nothing can compare the clone with the source; Ways forward: inspect the snapshot, remove it and the records, then run the add again",
+            record.origin_snapshot
+        )));
+    }
+    let todays_order: bool = if capture_stands || snapshot_stands {
+        // A standing capture was taken before its snapshot, and a standing snapshot
+        // without a capture is the new order's own resume.
+        capture_stands
+    } else {
+        match installed_root_half_names_the_request() {
+            Ok(true) => false,
+            Ok(false) => {
+                say_falling_back_to_the_older_way(
+                    steps,
+                    "the installed root half does not know the origin snapshot mount request",
+                    "the installed root half does not know the origin snapshot mount request, so this add takes the capture before the snapshot as earlier releases did",
+                );
+                true
+            }
+            Err(said) => {
+                say_falling_back_to_the_older_way(
+                    steps,
+                    "the installed root half cannot be asked whether it mounts the origin snapshot",
+                    format!(
+                        "the installed root half cannot be asked whether it mounts an origin snapshot ({said}), so this add takes the capture before the snapshot as earlier releases did"
+                    )
+                    .as_str(),
+                );
+                true
+            }
+        }
+    };
+    let the_capture_stood: bool = if todays_order {
+        write_the_capture(steps, record)?
+    } else {
+        false
+    };
+    return snapshot_and_inventory(steps, record, the_capture_stood, !todays_order);
+}
+
+/// Take or verify the checkout snapshot,
+/// publish its origin inventory,
+/// and move to `snapshotted`.
+pub(super) fn snapshot_and_inventory(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+    the_capture_stood: bool,
+    adopt_standing_snapshot: bool,
+) -> Result<(), StepRefusal> {
+    steps
+        .stops
+        .hold("before-snapshot")
+        .map_err(StepRefusal::refused)?;
     let origin: ObjectIdentity = match record.origin_snapshot_guid {
         Some(guid) => {
             let live: ObjectIdentity = steps
@@ -74,11 +147,12 @@ pub fn step_snapshot(
                 .snapshot_the_checkout(
                     steps.route.pool.as_str(),
                     record.origin_snapshot.as_str(),
-                    the_capture_stood,
+                    the_capture_stood || adopt_standing_snapshot,
                 )
                 .map_err(StepRefusal::refused)?;
             record.origin_snapshot_guid = Some(live.guid);
             record.origin_snapshot_createtxg = Some(live.createtxg);
+            steps.stops.after("snapshot-taken");
             live
         }
     };
@@ -111,13 +185,13 @@ pub fn step_snapshot(
             }
         }
         Err(refusal) => {
-            return Err(StepRefusal::refused(refusal.message(
-                &steps.home_path.join(
-                    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::origin_inventory_name(
-                        steps.route.slot.as_str(),
-                    ),
+            return Err(StepRefusal::refused(
+                refusal.message(
+                    &steps
+                        .home_path
+                        .join(origin_inventory_name(steps.route.slot.as_str())),
                 ),
-            )));
+            ));
         }
     }
     record.origin_dataset = Some(steps.route.checkout_dataset.clone());
@@ -128,6 +202,7 @@ pub fn step_snapshot(
         record.phase = Phase::Snapshotted;
     }
     write_the_record(steps, record)?;
+    steps.stops.after("snapshot");
     steps.stops.after("origin-inventory");
     return Ok(());
 }
@@ -137,9 +212,9 @@ pub fn step_snapshot(
 ///  or use the one an earlier run published.
 ///  The answer says whether one stood before this run.
 /// Why:
-///  The capture must predate the snapshot,
+///  Today's order must keep the capture before the snapshot,
 ///  so a run that finds a snapshot but no capture has lost the only proof its clone can be compared with.
-fn write_the_capture(
+pub(super) fn write_the_capture(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<bool, StepRefusal> {
@@ -155,15 +230,12 @@ fn write_the_capture(
             record.origin_snapshot
         )));
     }
-    let admin: std::path::PathBuf = match record.registration_path() {
-        Some(found) => found,
-        None => {
-            return Err(StepRefusal::refused(String::from(
-                "the record names no registration, so the capture has no worktree to read its HEAD from",
-            )));
-        }
+    let Some(admin) = record.registration_path() else {
+        return Err(StepRefusal::refused(String::from(
+            "the record names no registration, so the capture has no worktree to read its HEAD from",
+        )));
     };
-    let index: std::path::PathBuf = steps.source.git_dir.join("index");
+    let index: PathBuf = steps.source.git_dir.join("index");
     let bytes: Vec<u8> = match std::fs::read(index.as_path()) {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -183,11 +255,7 @@ fn write_the_capture(
         }
     };
     let format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat =
-        if steps.source.clean.hash_length == 20 {
-            crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
-        } else {
-            crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
-        };
+        object_format_of(steps.source.clean.hash_length);
     let Some(head) = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::head_commit(admin.as_path(), steps.route.common_dir.as_path(), format) else {
         return Err(StepRefusal::refused(String::from(
             "the new worktree's HEAD names no commit, so the capture cannot record what the add checks out",
@@ -216,4 +284,16 @@ fn write_the_capture(
     }
     steps.stops.hold("capture").map_err(StepRefusal::refused)?;
     return Ok(false);
+}
+
+/// The object name length's format word.
+pub(super) fn object_format_of(
+    hash_length: usize,
+) -> crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat
+{
+    return if hash_length == 20 {
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
+    } else {
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
+    };
 }
