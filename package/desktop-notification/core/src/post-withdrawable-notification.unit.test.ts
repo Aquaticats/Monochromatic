@@ -16,7 +16,7 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 
 import { postWithdrawableNotification, } from '../dist/final/node/index.mjs';
 import { requestText, } from '../dist/final/node/testing.mjs';
-import type { JobNotification, } from './posting-program-fixture.ts';
+import type { JobNotification, } from './what-the-posting-program-is-asked-and-prints-fixture.ts';
 import { startRecordingService, } from './recording-service-fixture.ts';
 import { runPostingProgram, } from './run-posting-program-fixture.ts';
 import { buildRustPrograms, } from './rust-programs-fixture.ts';
