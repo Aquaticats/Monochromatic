@@ -373,12 +373,15 @@ fn try_again_reading<W: Write + ?Sized>(
     // ```ts
     // if (!sideRef || !typedRef || !targetRef || conflictPaths) return { kind: 'leave' };
     // ```
-    let (Some(side_ref), Some(typed), Some(target)) = (
-        intent.side_ref.as_deref(),
-        intent.typed_ref.as_deref(),
-        intent.target_ref.as_deref(),
-    ) else {
+    let (Some(side_ref), Some(target)) = (intent.side_ref.as_deref(), intent.target_ref.as_deref())
+    else {
         return Ok(Attempt::Leave);
+    };
+    let typed: &str = match intent.typed_ref.as_deref() {
+        Some(found) => found,
+        // A pull saved behind a held commit keeps the commit that was typed as the saved merge's second parent.
+        None if intent.saved_behind_index_lock => "",
+        None => return Ok(Attempt::Leave),
     };
     if intent.conflict_paths.is_some()
         || intent.repository_root.as_path() != place.root
@@ -470,7 +473,7 @@ fn try_again_reading<W: Write + ?Sized>(
     // if (carried) return isContained(typedRef, head) ? leave : not(...);
     // ```
     if intent.carried.is_some() {
-        if is_behind(session, typed, head.as_str())? {
+        if typed.is_empty() || is_behind(session, typed, head.as_str())? {
             return Ok(Attempt::Leave);
         }
         return Ok(Attempt::Not(String::from(
@@ -494,19 +497,20 @@ fn try_again_reading<W: Write + ?Sized>(
                 "the saved merge commit has no second parent to make the merge again from",
             )));
         };
-        let moved_note: String = match answer(
-            session,
-            &["rev-parse", "--verify", "--quiet", typed],
-        )? {
-            Some(now) if now == commit => String::new(),
-            Some(now) => format!(
-                "{typed_short} has moved on since the merge was typed, to {now}; this merge uses the commit {commit} that was typed. ",
-                typed_short = short(typed)
-            ),
-            None => format!(
-                "{typed_short} is gone since the merge was typed; this merge uses the commit {commit} that was typed. ",
-                typed_short = short(typed)
-            ),
+        let moved_note: String = if typed.is_empty() {
+            String::new()
+        } else {
+            match answer(session, &["rev-parse", "--verify", "--quiet", typed])? {
+                Some(now) if now == commit => String::new(),
+                Some(now) => format!(
+                    "{typed_short} has moved on since the merge was typed, to {now}; this merge uses the commit {commit} that was typed. ",
+                    typed_short = short(typed)
+                ),
+                None => format!(
+                    "{typed_short} is gone since the merge was typed; this merge uses the commit {commit} that was typed. ",
+                    typed_short = short(typed)
+                ),
+            }
         };
         (commit, moved_note)
     } else {
@@ -596,7 +600,11 @@ fn try_again_reading<W: Write + ?Sized>(
         place,
         session,
         intent,
-        (head.as_str(), typed_tip.as_str(), typed),
+        (
+            head.as_str(),
+            typed_tip.as_str(),
+            if typed.is_empty() { typed_tip.as_str() } else { typed },
+        ),
     ) {
         Ok((merged, report)) => {
             let _reached = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
