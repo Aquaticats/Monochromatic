@@ -258,13 +258,19 @@ fn wall_old_enough(
 ///   : wallOldEnough(modified, now.wall, age);
 /// ```
 fn finished_record_old_enough(
-    _reading: Option<ClaimTime>,
+    reading: Option<ClaimTime>,
     modified: Option<SystemTime>,
-    _now: &ClaimTime,
+    now: &ClaimTime,
     wall_now: SystemTime,
     age: Duration,
 ) -> bool {
-    return wall_old_enough(modified, wall_now, age);
+    let Some(written) = reading else {
+        return wall_old_enough(modified, wall_now, age);
+    };
+    if now.is_past_the_boot_of(&written) {
+        return true;
+    }
+    return now.elapsed_since(&written) >= age;
 }
 
 /// What:

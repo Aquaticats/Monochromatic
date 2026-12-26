@@ -230,7 +230,8 @@ pub fn settle_named(
     if state == DONE
         && let Ok(text) = read_plain_text(from.as_path())
     {
-        let stamped: String = text;
+        let stamped: String = WorkItem::with_settled_reading(text.as_str(), &ClaimTime::read());
+        // A reading that cannot be written leaves the record judged by its file time, which costs it nothing.
         let _stamped: std::io::Result<()> =
             replace_private_file_unsynced(from.as_path(), stamped.as_bytes());
     }
