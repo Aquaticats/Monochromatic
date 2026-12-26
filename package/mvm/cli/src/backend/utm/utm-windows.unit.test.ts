@@ -537,17 +537,17 @@ await describe({
           const firmware = join(world.root, 'UTM-firmware.fd',);
           await writeFile(firmware, 'FIRMWARE\n',);
           process.env.MVM_UTM_QEMU_FIRMWARE_PATH = firmware;
-          try {
-            await createMachine({ name: 'win-firmware', world, },);
-            const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
-            const folder = notes[0]?.folder ?? '';
-            expect(await readFile(join(folder, 'edk2-aarch64-code.fd',), 'utf8',),)
-              .toBe('FIRMWARE\n',);
-            await utmBackend.destroy({ by: 'name', word: 'win-firmware', },);
-          }
-          finally {
-            Reflect.deleteProperty(process.env, 'MVM_UTM_QEMU_FIRMWARE_PATH',);
-          }
+          using _restoreFirmware = {
+            [Symbol.dispose]() {
+              Reflect.deleteProperty(process.env, 'MVM_UTM_QEMU_FIRMWARE_PATH',);
+            },
+          };
+          await createMachine({ name: 'win-firmware', world, },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
+          expect(await readFile(join(folder, 'edk2-aarch64-code.fd',), 'utf8',),)
+            .toBe('FIRMWARE\n',);
+          await utmBackend.destroy({ by: 'name', word: 'win-firmware', },);
         },);
       },
     },),

@@ -20,9 +20,21 @@
  ```
  */
 export function windowsGuestFirmwareCopyScript(): string {
+  /**
+   Firmware file path given for tests, when any.
+   */
   const overridePath = process.env.MVM_UTM_QEMU_FIRMWARE_PATH;
+  /**
+   Firmware file path to copy.
+   */
   const firmware = overridePath ?? '/Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd';
+  /**
+   Shell condition deciding whether the copy runs.
+   */
   const guard = (overridePath === undefined) ? '[ -d /Applications/UTM.app ]' : 'true';
+  /**
+   Firmware path single-quoted for shell.
+   */
   const quoted = firmware.replaceAll("'", "'\\''");
   return `if ${guard}; then
   firmware='${quoted}'
