@@ -24,10 +24,7 @@ import {
   sharedPatternsWithJobFiles,
   type JobFilesReader,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
-import {
-  packageListChangesAmongShared,
-  type PackageListChanges,
-} from './ci-push-checks-package-list-changes.ts';
+import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
@@ -424,28 +421,6 @@ export async function decideOxlintCheck({
             textAt,
           },);
         /**
-         The files the job runs, when it could read them.
-         */
-        const jobFiles = await jobFilesOfRange({
-          changed,
-          ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
-        },);
-        /**
-         What the changed list modules reach, read from their two versions.
-         */
-        const listChanges = ((headCommit === undefined) || (textAt === undefined))
-          ? undefined
-          : await packageListChangesAmongShared({
-            paths: [...changed.paths,],
-            sharedPatterns: sharedPatternsWithJobFiles({
-              patterns: OXLINT_SHARED_INPUT_PATTERNS,
-              ...jobFiles,
-            },),
-            start: changed.start,
-            headCommit,
-            textAt,
-          },);
-        /**
          The workflow's part, read only when the range has both ends.
          */
         const workflowJob = ((headCommit === undefined) || (textAt === undefined))
@@ -475,8 +450,10 @@ export async function decideOxlintCheck({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),
           },)),
-          ...jobFiles,
-          ...(listChanges === undefined ? {} : { listChanges, }),
+          ...(await jobFilesOfRange({
+            changed,
+            ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
+          },)),
           ...workflowJob,
           ...(lockImpact === undefined ? {} : { lockImpact, }),
           ...(toolLockChanged === undefined ? {} : { toolLockChanged, }),

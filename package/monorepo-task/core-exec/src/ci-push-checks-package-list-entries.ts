@@ -397,42 +397,44 @@ function exportSpansOf(text: string,): Absence<readonly ExportSpan[]> {
         '=',
         nameEnd.at,
       );
-      if (name !== '') {
-        if (equalsAt !== (-1)) {
-          if (equalsAt < lineEnd) {
-            /**
-             Where the value begins, after the spaces after the equals sign.
-             */
-            const valueAt = { at: equalsAt + 1, };
-            while (valueAt.at < lineEnd) {
-              /**
-               The character before the value.
-               */
-              const before = text.charAt(valueAt.at,);
-              if ((before !== ' ') && (before !== '\t')) break;
-              valueAt.at += 1;
-            }
-            /**
-             The bracket that opens the value.
-             */
-            const open = text.charAt(valueAt.at,);
-            if ((open === '[') || (open === '{')) {
-              /**
-               Where its matching close stands.
-               */
-              const closeAt = matchingCloseAt({
-                text,
-                openAt: valueAt.at,
-              },);
-              if (closeAt < 0) return NOTHING_FOUND;
-              spans.push({
-                name,
-                openAt: valueAt.at,
-                closeAt,
-                open,
-              },);
-            }
-          }
+      /**
+       Whether this line names a constant whose value starts here.
+       */
+      const namesValue = (name !== '')
+        && (equalsAt !== (-1))
+        && (equalsAt < lineEnd);
+      if (namesValue) {
+        /**
+         Where the value begins, after the spaces after the equals sign.
+         */
+        const valueAt = { at: equalsAt + 1, };
+        while (valueAt.at < lineEnd) {
+          /**
+           The character before the value.
+           */
+          const before = text.charAt(valueAt.at,);
+          if ((before !== ' ') && (before !== '\t')) break;
+          valueAt.at += 1;
+        }
+        /**
+         The bracket that opens the value.
+         */
+        const open = text.charAt(valueAt.at,);
+        if ((open === '[') || (open === '{')) {
+          /**
+           Where its matching close stands.
+           */
+          const closeAt = matchingCloseAt({
+            text,
+            openAt: valueAt.at,
+          },);
+          if (closeAt < 0) return NOTHING_FOUND;
+          spans.push({
+            name,
+            openAt: valueAt.at,
+            closeAt,
+            open,
+          },);
         }
       }
     }

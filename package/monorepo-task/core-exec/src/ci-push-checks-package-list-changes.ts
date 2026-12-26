@@ -309,7 +309,7 @@ export function changedFoldersOfListTexts({
  ```
  */
 function isJsonObject(value: unknown,): value is Readonly<Record<string, unknown>> {
-  if (typeof value !== 'object') return false;
+  if ((typeof value) !== 'object') return false;
   if (value === null) return false;
   return !Array.isArray(value,);
 }
@@ -494,7 +494,8 @@ export async function packageListChangesOfRange({
     /**
      The folders the entries that changed name.
      */
-    const folders = reading.path.endsWith('.json',)
+    const isJson = reading.path.endsWith('.json',);
+    const folders = isJson
       ? changedFoldersOfJsonListTexts({
         before: reading.before,
         after: reading.after,
