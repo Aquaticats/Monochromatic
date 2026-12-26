@@ -519,8 +519,11 @@ export class IapTunnel {
     if (this.#closed)
       return;
     if (!this.#connected) {
-      if (this.#settleHandshake !== undefined)
-        this.#settleHandshake.reject(new Error(reason,),);
+      if (this.#settleHandshake !== undefined) {
+        this.#settleHandshake.reject(new IapTunnelRefusedError(
+          `the tunnel connection ended before its handshake answer (${reason})`,
+        ),);
+      }
       return;
     }
     if (this.#reconnecting)
