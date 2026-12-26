@@ -146,7 +146,18 @@ pub(crate) fn a_round_that_met_a_moved_branch(
     reference: &str,
     detail: &str,
 ) -> Bail {
-    return match settle_failed_merge(place, record, intent, &mut std::io::stderr()) {
+    let began: std::time::Instant = std::time::Instant::now();
+    let action: Result<MergeRecoveryAction, _> = loop {
+        match settle_failed_merge(place, record, intent, &mut std::io::stderr()) {
+            Ok(MergeRecoveryAction::IndexHeld(_))
+                if began.elapsed() < crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING =>
+            {
+                std::thread::sleep(crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HELD_LOCK_POLL_FIRST);
+            }
+            other => break other,
+        }
+    };
+    return match action {
         Ok(
             MergeRecoveryAction::Discarded
             | MergeRecoveryAction::BranchMoved

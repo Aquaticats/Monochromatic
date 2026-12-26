@@ -193,7 +193,11 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
     }
     let markers: PathBuf = fixture.root.join("markers-moved");
     std::fs::create_dir(&markers).expect("marker directory");
-    let mut pull = wrapped_commit(&fixture, repo.as_path(), &["pull", "--no-rebase", "--no-edit"]);
+    let mut pull = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["pull", "--no-rebase", "--no-edit"],
+    );
     pull.env(
         PHASE_SIGNAL_VARIABLE,
         format!("merge-intent:pause:{}", markers.display()),
@@ -334,7 +338,11 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     std::fs::remove_file(lock.as_path()).expect("the lock goes after the pull saved its merge");
     let markers_owed: PathBuf = fixture.root.join("markers-owed");
     std::fs::create_dir(&markers_owed).expect("marker directory");
-    let mut settle = wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let mut settle = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-edit", "--ff-only", "main"],
+    );
     settle.env(
         PHASE_SIGNAL_VARIABLE,
         format!("merge-push-owed:pause:{}", markers_owed.display()),
