@@ -438,9 +438,21 @@ export async function handleRequest({
   const url = new URL(request.url,);
   hl.debug(`${request.method} ${url.pathname}`,);
   /**
-   The pathname without its leading slash, which is also the bucket key.
+   The pathname without its leading slash, decoded once, which is also the
+   bucket key; an encoding that does not decode names no repository file.
    */
-  const path = url.pathname.startsWith('/',) ? url.pathname.slice(1,) : url.pathname;
+  let path: string;
+  try {
+    const rawPath = url.pathname.startsWith('/',) ? url.pathname.slice(1,) : url.pathname;
+    path = decodeURIComponent(rawPath,);
+  }
+  catch (error) {
+    hl.info(`undecodable path for ${request.method} ${url.pathname}: ${String(error,)}`,);
+    return new Response(
+      'Not found',
+      { status: NOT_FOUND, },
+    );
+  }
   if (!isRepositoryPath(path,)) {
     hl.info(`no repository file for ${request.method} ${url.pathname}`,);
     return new Response(
