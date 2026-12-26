@@ -278,15 +278,11 @@ async function waitForLiveBuilder({
    When this wait began.
    */
   const startedAt = Date.now();
-  /**
-   Milliseconds left before the next look.
-   */
-  let remaining = waitMs - (Date.now() - startedAt);
-  while (remaining > 0) {
+  while ((Date.now() - startedAt) < waitMs) {
     // oxlint-disable-next-line no-await-in-loop -- wait between looks at the living builder
     await delay(Math.min(
       BASE_MAKING_POLL_MS,
-      remaining,
+      waitMs - (Date.now() - startedAt),
     ),);
     /**
      Notes standing after the wait step.
@@ -315,7 +311,6 @@ async function waitForLiveBuilder({
       note: current,
     },))
       return;
-    remaining = waitMs - (Date.now() - startedAt);
   }
   throw new Error(`the base on host ${alias} is still being built by process ${String(note.pid,)} on computer ${note.computer} since ${note.createdAt}; waited ${String(waitMs,)} ms and did not end it`,);
 }
@@ -378,6 +373,101 @@ export async function endBaseBuild({
 //region Settling earlier work
 
 /**
+ Sentinel returned when a live builder was waited for and the record must be
+ judged again.
+ */
+const SETTLE_AGAIN: unique symbol = Symbol('returned when the base record must be read again after a builder finished');
+
+/**
+ One settling pass over the base record on the Mac.
+
+ @param alias - SSH alias of the Mac
+
+ @param bundle - base bundle path
+
+ @param computer - this computer's mark
+
+ @param folder - base folder on the Mac
+
+ @returns the finished base, that a new build may start, or that a live
+ builder finished and the record must be read again
+ */
+async function settleBaseOnce({
+  alias,
+  bundle,
+  computer,
+  folder,
+}: {
+  readonly alias: string;
+  readonly bundle: string;
+  readonly computer: string;
+  readonly folder: string;
+},): Promise<BaseSettlement | typeof SETTLE_AGAIN> {
+  /**
+   Notes standing on the Mac.
+   */
+  const notes = await readHostNotes({
+    alias,
+    os: 'macos',
+  },);
+  /**
+   The base's own making note, when one stands.
+   */
+  const baseNote = notes.find(function baseFolder(entry,) {
+    return entry.folder === folder;
+  },);
+  if (baseNote !== undefined) {
+    if (baseNote.computer !== computer)
+      throw anotherComputerBuild({
+        alias,
+        note: baseNote,
+      },);
+    if (await noteWriterIsAliveHere({
+      computer,
+      note: baseNote,
+    },)) {
+      await waitForLiveBuilder({
+        alias,
+        computer,
+        folder,
+        note: baseNote,
+      },);
+      return SETTLE_AGAIN;
+    }
+    /**
+     What ending the dead build proved.
+     */
+    const outcome = await endBaseBuild({
+      alias,
+      note: baseNote,
+    },);
+    if (!outcome.gone) {
+      throw new Error(`the unfinished base record on host ${alias} for machine ${baseNote.machineId ?? 'unrecorded'} could not be ended: ${outcome.left}; the base record stays`,);
+    }
+    return { kind: 'build', };
+  }
+  /**
+   Finished base record, when one stands.
+   */
+  const ready = await readReadyBaseRecord({
+    alias,
+    bundle,
+    folder,
+  },);
+  if (ready !== NO_READY_BASE)
+    return {
+      kind: 'ready',
+      record: ready,
+    };
+  // No note stands; remove a leftover folder of an earlier failed or damaged build before making anew.
+  await runMacScript({
+    alias,
+    script: `rm -rf -- ${posixQuote(folder,)}`,
+  },);
+  return { kind: 'build', };
+}
+
+/**
  Settles what earlier base work left on the Mac: returns a finished base whose
  making record is gone, waits for a living builder here, refuses another
  computer's build, or ends a dead build's machine and folder and removes its
@@ -413,83 +503,21 @@ export async function settleBaseRecord({
    */
   const computer = await computerMark();
   /**
-   Whether another pass is needed after settling a dead build's record.
+   One pass over the record.
    */
-  let again = true;
-  while (again) {
-    again = false;
-    /**
-     Notes standing on the Mac.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- loop re-reads the record after settling it
-    const notes = await readHostNotes({
-      alias,
-      os: 'macos',
-    },);
-    /**
-     The base's own making note, when one stands.
-     */
-    const baseNote = notes.find(function baseFolder(entry,) {
-      return entry.folder === folder;
-    },);
-    if (baseNote !== undefined) {
-      if (baseNote.computer !== computer)
-        throw anotherComputerBuild({
-          alias,
-          note: baseNote,
-        },);
-      // oxlint-disable-next-line no-await-in-loop -- judge the base note before touching anything
-      if (await noteWriterIsAliveHere({
-        computer,
-        note: baseNote,
-      },)) {
-        // oxlint-disable-next-line no-await-in-loop -- wait for that builder before looking again
-        await waitForLiveBuilder({
-          alias,
-          computer,
-          folder,
-          note: baseNote,
-        },);
-        again = true;
-        continue;
-      }
-      /**
-       What ending the dead build proved.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one dead build ended before rebuilding
-      const outcome = await endBaseBuild({
-        alias,
-        note: baseNote,
-      },);
-      if (!outcome.gone) {
-        throw new Error(`the unfinished base record on host ${alias} for machine ${baseNote.machineId ?? 'unrecorded'} could not be ended: ${outcome.left}; the base record stays`,);
-      }
-      again = true;
-      continue;
-    }
-    /**
-     Finished base record, when one stands.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one read after any earlier note was settled
-    const ready = await readReadyBaseRecord({
-      alias,
-      bundle,
-      folder,
-    },);
-    if (ready !== NO_READY_BASE)
-      return {
-        kind: 'ready',
-        record: ready,
-      };
-    // No note stands; remove a leftover folder of an earlier failed or damaged build before making anew.
-    // oxlint-disable-next-line no-await-in-loop -- one stale folder removed before building anew
-    await runMacScript({
-      alias,
-      script: `rm -rf -- ${posixQuote(folder,)}`,
-    },);
-    return { kind: 'build', };
-  }
-  throw new Error(`settling the base on host ${alias} ended without knowing whether a base stands`,);
+  const settled = await settleBaseOnce({
+    alias,
+    bundle,
+    computer,
+    folder,
+  },);
+  if (settled !== SETTLE_AGAIN)
+    return settled;
+  return await settleBaseRecord({
+    alias,
+    bundle,
+    folder,
+  },);
 }
 
 //endregion Settling earlier work
