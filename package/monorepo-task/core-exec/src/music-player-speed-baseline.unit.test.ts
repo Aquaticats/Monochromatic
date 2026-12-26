@@ -172,7 +172,7 @@ async function prepare(
  */
 async function runBaseline(fixture: StepFixture,): Promise<StepRun> {
   return fixture.run({
-    command: ['node', PROGRAM,],
+    command: [process.execPath, PROGRAM,],
     env: {
       GH_TOKEN: 'fixture-token',
       GH_RELEASES_FILE: join(
