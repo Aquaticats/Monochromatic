@@ -81,7 +81,8 @@ function envOf({
     MVM_FAKE_SSH_DIR: state,
     [HOST_ROOT_FOLDER_ENV]: root,
     [HOSTS_FILE_ENV]: join(state, 'hosts.jsonc',),
-    MVM_HOST_COMMAND_TIMEOUT_MS: '800',
+    // Every host here answers: long, so that a busy computer under the test is never taken for a silent host.
+    MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),

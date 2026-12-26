@@ -110,7 +110,8 @@ export async function utmIpAddress({
   readonly uuid: string;
 },): Promise<string> {
   /**
-   What `utmctl ip-address` answered; it prints `started, <address>` or `[]`.
+   What `utmctl ip-address` answered; one address on each line, the IPv4
+   one first, or `[]` while the guest has none (seen on 2026-12-26).
    */
   const answer = await runUtmctl({
     alias,
@@ -122,24 +123,10 @@ export async function utmIpAddress({
   if (answer.status !== 0)
     return '';
   /**
-   Text after the comma when present.
+   First address the answer names.
    */
-  /**
-   Position of the comma after the status word, or negative one.
-   */
-  const commaAt = answer.stdout
-    .indexOf(',',);
-  /**
-   Text after the comma when present, the whole answer otherwise.
-   */
-  const afterComma = (commaAt === (-1))
-    ? answer.stdout
-    : answer.stdout
-      .slice(commaAt + 1,);
-  /**
-   Trimmed last field.
-   */
-  const candidate = afterComma.trim()
+  const candidate = answer.stdout
+    .trim()
     .split('\n',)[0]
     ?.trim()
     ?? '';

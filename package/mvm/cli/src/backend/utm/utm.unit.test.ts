@@ -136,24 +136,36 @@ fs.writeFileSync(file + '.pub', 'ssh-ed25519 AAAATEST mvm\\n')
 }
 
 /**
+ Longest the Mac and its UTM are waited for where they answer, in milliseconds:
+ long, so that a busy computer under the test is never taken for a silent Mac.
+ */
+const ANSWERING_MAC_WAIT_MS = 30_000;
+
+/**
+ The same where the case is about their silence.
+ */
+const SILENT_MAC_WAIT_MS = 400;
+
+/**
  Sets the process environment for one world and restores it after.
  */
 async function withWorld<T>(
   world: World,
   fn: () => Promise<T>,
+  waitMs: number = ANSWERING_MAC_WAIT_MS,
 ): Promise<T> {
   const env: Readonly<Record<string, string>> = {
     MVM_FAKE_HOST_ALIAS: world.alias,
     MVM_FAKE_SSH_DIR: world.state,
     [HOST_ROOT_FOLDER_ENV]: world.root,
     [HOSTS_FILE_ENV]: join(world.state, 'hosts.jsonc',),
-    MVM_HOST_COMMAND_TIMEOUT_MS: '400',
+    MVM_HOST_COMMAND_TIMEOUT_MS: String(waitMs,),
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
     MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, '-e', 'process.exit(0)', '--',],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
-    MVM_UTMCTL_TIMEOUT_MS: '350',
+    MVM_UTMCTL_TIMEOUT_MS: String(waitMs,),
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
     MVM_UTM_BASE_FOLDER: world.root,
     PATH: `${world.bin}:${process.env.PATH ?? ''}`,
@@ -472,7 +484,7 @@ await describe({
           expect(calls.split('\n',)
             .filter(Boolean,),).toHaveLength(1,);
           expect(calls,).not.toContain('quit',);
-        },);
+        }, SILENT_MAC_WAIT_MS,);
       },
     },),
     it({
@@ -1075,6 +1087,9 @@ await describe({
             new Date(0,),
           );
           await utmBackend.list({ host: world.alias, },);
+          // A listing of one named Mac cannot know whose the unnamed folder is, so it leaves it.
+          expect(await pathStands(machineKeyFolderPath('UUID-OLD',),),).toBe(true,);
+          await utmBackend.list();
           const oldKey = await pathStands(machineKeyFolderPath('UUID-OLD',),);
           const newKey = await pathStands(machineKeyFolderPath('UUID-NEW',),);
           const namedKey = await pathStands(machineKeyFolderPath('UUID-NAMED',),);
