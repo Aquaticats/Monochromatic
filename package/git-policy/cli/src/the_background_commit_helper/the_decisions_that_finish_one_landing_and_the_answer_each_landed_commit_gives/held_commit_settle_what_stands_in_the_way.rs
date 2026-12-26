@@ -36,7 +36,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -97,8 +97,11 @@ pub(crate) fn readiness(
     let index_lock: PathBuf = lock_path_of(held.index.as_path());
     if index_lock.symlink_metadata().is_ok() {
         if matches!(clearing, Clearing::Proved) {
-            let outcome =
-                remove_if_unowned(&SYSTEM, held.index.as_path(), &the_bounded_holder_scan);
+            let outcome = remove_if_unowned(
+                &SYSTEM,
+                held.index.as_path(),
+                &the_bounded_holder_scan_where_only_a_writer_counts,
+            );
             if matches!(outcome, Unheld::Removed(_)) {
                 // The lock is set aside, so the branch may move.
             } else if index_lock.symlink_metadata().is_ok() {

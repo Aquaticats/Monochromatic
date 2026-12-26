@@ -18,6 +18,7 @@
 //! ```
 
 use super::process_use_targets_and_answers::Unread;
+use super::process_use_targets_and_answers::WhoCountsAsHolder;
 use std::path::Path;
 /// What:
 ///  Whether the descriptor `fd` of the process whose table directory is `process` is the file with this device number and inode.
@@ -45,7 +46,7 @@ use std::path::Path;
 /// ```ts
 /// const { ino } = descriptorRecord({ process, fd, targeted: 'real-file' });
 /// const opened = ino === inode ? openedFileOf({ process, fd }) : undefined;
-/// opened?.device === device && opened?.inode === inode;
+/// opened?.device === device && opened?.inode === inode && (who === 'anyone-with-it-open' || openedForWriting);
 /// ```
 #[cfg(unix)]
 pub fn descriptor_is_file(
@@ -53,12 +54,14 @@ pub fn descriptor_is_file(
     fd: &std::ffi::OsStr,
     device: u64,
     inode: u64,
+    who: WhoCountsAsHolder,
 ) -> Result<bool, Unread> {
     return descriptor_is_file_with(
         process,
         fd,
         device,
         inode,
+        who,
         crate::which_programs_are_running_and_since_when::open_file_of_a_descriptor::opened_file_of,
     );
 }
@@ -75,7 +78,7 @@ pub fn descriptor_is_file(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// descriptorIsFileWith({ process, fd, device, inode, opened });
+/// descriptorIsFileWith({ process, fd, device, inode, who, opened });
 /// ```
 #[cfg(unix)]
 pub fn descriptor_is_file_with(
@@ -83,6 +86,7 @@ pub fn descriptor_is_file_with(
     fd: &std::ffi::OsStr,
     device: u64,
     inode: u64,
+    who: WhoCountsAsHolder,
     opened: fn(
         &Path,
         &std::ffi::OsStr,
@@ -108,11 +112,23 @@ pub fn descriptor_is_file_with(
                 crate::which_programs_are_running_and_since_when::descriptor_record::RECORD_BYTES_AT_MOST
             )));
         }
-        // A record that cannot be read while the link could is no evidence that the process uses the file:
-        //  only evidence that a process uses a lock keeps it, so the descriptor is answered as no holder.
+        // What: what a record that cannot be read while the link could means depends on what the caller asked.
+        // Why:  for a Git lock only evidence that a process uses the lock keeps it, so it is no holder;
+        //  for everything else an unread record is the process's own reason, exactly as before.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (record.kind === 'unreadable') return who === 'only-a-writer-of-a-lock' ? false : Err(Unread.Process(record.reason));
+        // ```
         crate::which_programs_are_running_and_since_when::descriptor_record::Record::Unreadable {
+            reason,
             ..
-        } => return Ok(false),
+        } => {
+            return match who {
+                WhoCountsAsHolder::OnlyAWriterOfALock => Ok(false),
+                WhoCountsAsHolder::AnyoneWithItOpen => Err(Unread::Process(reason)),
+            };
+        }
         // The kind of a descriptor whose link text cannot be read is unknown, so it may be the file.
         crate::which_programs_are_running_and_since_when::descriptor_record::Record::KindUnknown {
             reason,
@@ -138,17 +154,20 @@ pub fn descriptor_is_file_with(
     if held != Some(inode) {
         return Ok(false);
     }
-    // What: whether the descriptor was opened with write access, from the last octal digit of its record's `flags:` line.
-    // Why:  whoever makes a lock has it open for writing and a judge opens it read-only, so a descriptor without write
-    //  access is no holder. A record without a readable `flags:` line is no evidence of use either, so it keeps nothing.
+    // What: for a Git lock, whether the descriptor was opened with write access, from the last octal digit of its
+    //  record's `flags:` line; for every other file the flags are not read at all because any descriptor counts.
+    // Why:  whoever makes a Git lock has it open for writing and a judge opens it read-only, so a descriptor without write
+    //  access is no holder; a record without a readable `flags:` line is no evidence of use either, so it keeps nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!descriptorIsOpenForWriting(text)) return false;
+    // if (who === 'only-a-writer-of-a-lock' && !descriptorIsOpenForWriting(text)) return false;
     // ```
-    if !crate::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
-        text.as_str(),
-    ) {
+    if who == WhoCountsAsHolder::OnlyAWriterOfALock
+        && !crate::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
+            text.as_str(),
+        )
+    {
         return Ok(false);
     }
     let file: crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile =
@@ -263,7 +282,8 @@ pub fn descriptor_is_file(
     fd: &std::ffi::OsStr,
     device: u64,
     inode: u64,
+    who: WhoCountsAsHolder,
 ) -> Result<bool, Unread> {
-    let _ = (process, fd, device, inode);
+    let _ = (process, fd, device, inode, who);
     return Ok(false);
 }

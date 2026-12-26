@@ -841,6 +841,7 @@ fn two_subvolumes_that_share_an_inode_number_are_two_files() {
     let own: UseScan = processes_using(&UseTarget::File {
         device: held_metadata.dev(),
         inode: held_metadata.ino(),
+        who: monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
     });
     assert!(
         own.users.iter().any(|user| {
@@ -851,6 +852,7 @@ fn two_subvolumes_that_share_an_inode_number_are_two_files() {
     let lock_users: UseScan = processes_using(&UseTarget::File {
         device: lock_metadata.dev(),
         inode: lock_metadata.ino(),
+        who: monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
     });
     assert!(
         !lock_users.users.iter().any(|user| {

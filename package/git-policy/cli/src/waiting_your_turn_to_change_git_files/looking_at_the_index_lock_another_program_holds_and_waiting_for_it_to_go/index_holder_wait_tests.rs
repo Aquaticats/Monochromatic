@@ -19,7 +19,7 @@
 //! ```
 
 use super::*;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::look_at_the_index_before_a_merge;
 use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::Helper;
@@ -607,7 +607,8 @@ fn the_scan_sees(
     let Ok(Some(metadata)) = crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = the_bounded_holder_scan(lock, metadata.device, metadata.inode);
+    let seen =
+        the_bounded_holder_scan_where_only_a_writer_counts(lock, metadata.device, metadata.inode);
     return seen.holders.iter().any(|holder| {
         return holder.pid == pid;
     });
