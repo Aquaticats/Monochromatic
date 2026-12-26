@@ -155,8 +155,8 @@ has_invalid_signature_sync_failure() {
 }
 
 rotate_one_mirror_list() {
-  mirror_file=$1
-  rotated=$(awk '
+  target_mirror_file=$1
+  rotated_text=$(awk '
     /^[[:space:]]*Server[[:space:]]*=/ {
       server_count++
       if (server_count == 1) {
@@ -172,20 +172,20 @@ rotate_one_mirror_list() {
       }
       exit 1
     }
-  ' "$mirror_file") || return 1
-  printf '%s\n' "$rotated" > "$mirror_file"
+  ' "$target_mirror_file") || return 1
+  printf '%s\n' "$rotated_text" > "$target_mirror_file"
   return 0
 }
 
 rotate_mirror_lists() {
-  rotated=1
+  any_mirror_rotated=0
   for mirror_file in "$mirror_directory"/*mirrorlist; do
     [ -f "$mirror_file" ] || continue
     if rotate_one_mirror_list "$mirror_file"; then
-      rotated=0
+      any_mirror_rotated=1
     fi
   done
-  return "$rotated"
+  [ "$any_mirror_rotated" -eq 1 ]
 }
 
 retries=0
