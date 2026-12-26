@@ -199,8 +199,10 @@ if (args[0] === 'run') {
   process.stderr.write('INFO queue applied; the library rows are projected next names=7\\nINFO queue projected\\n');
   setInterval(() => {}, 1000);
 }
-process.stderr.write('stand-in flatpak: unsupported command\\n');
-process.exit(1);
+else {
+  process.stderr.write('stand-in flatpak: unsupported command\\n');
+  process.exit(1);
+}
 `;
 
 /**
