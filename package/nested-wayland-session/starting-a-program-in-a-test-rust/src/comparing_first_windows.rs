@@ -10,7 +10,7 @@
 //! one uncounted warm-up round,
 //! five counted rounds before the first verdict,
 //! fifteen at most,
-//! the fastest turn as each arm's figure,
+//! a turn near the fastest as each arm's figure,
 //! and a control spread the four window tests measured.
 
 /// Import the compositor that programs are timed in.
@@ -124,7 +124,7 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::Bounds;
 /// What:
 ///     `Figure` is the fastest counted turn or the middle one.
 /// Why:
-///     The window tests compare fastest turns,
+///     The window tests compare turns near the fastest,
 /// as they did before the shared crate.
 ///
 /// In TS you'd write (pseudocode):
@@ -348,7 +348,7 @@ pub fn expect_first_window_within_times_of(
             at_most: COUNTED_ROUNDS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times,
             most_control_spread: MOST_CONTROL_SPREAD,
         },

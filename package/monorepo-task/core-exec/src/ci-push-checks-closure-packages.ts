@@ -1,14 +1,12 @@
 /**
- The closure rule check of `.github/workflows/push-checks.yml`: each Rust package the plan selected is fetched and
- checked with `rust/avoidable-closure` at the severity the repository's `monochromatic-lint.config.jsonc` gives that
- file, once per package.
+ The judgement of the closure rule check of `.github/workflows/push-checks.yml`: what one package's linter run must
+ print to pass, and what makes it red.
 
- The check runs the linter over one package folder with the repository's own configuration, and reads from its output
+ The linter runs over one package folder with the repository's own configuration, and the check reads from its output
  only findings of `rust/avoidable-closure` and runs that cannot be trusted: an unreadable output, a processing failure,
  a gap of the closure rule, and a status other than the linter's own finding statuses. Another rule's finding is the
- business of the step that lints the changed files. A package that cannot be fetched, whose closure finding has error
- severity, or whose output names the rule as skipped or unable to run turns the check red, even when the linter itself
- ended with status 0.
+ business of the step that lints the changed files. A package whose closure finding has error severity, or whose output
+ names the rule as skipped or unable to run, turns the check red, even when the linter itself ended with status 0.
 
  @module
  */
@@ -21,21 +19,10 @@ import {
   PROCESSING_FAILURE_CODE,
   WARNING_SEVERITY,
 } from './ci-push-checks-lint-findings.ts';
-import {
-  fetchLockedPackage,
-  type CargoProgramAnswer,
-  type CargoProgramRunner,
+import type {
+  CargoProgramAnswer,
+  CargoProgramRunner,
 } from './cargo-fetch-locked-package.ts';
-import {
-  closurePackageMillisecondsOf,
-  closureShardFoldersOf,
-} from './ci-push-checks-closure-shards.ts';
-import * as measuredTime from './ci-push-checks-measured-time.ts';
-import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
-import {
-  say,
-  sayOnStandardError,
-} from './github-actions-step-support.ts';
 
 //region The words the check reads
 
@@ -43,11 +30,6 @@ import {
  The closure rule's code, which names a gap line on standard error and a skip finding on standard output.
  */
 export const CLOSURE_RULE_CODE = 'rust/avoidable-closure';
-
-/**
- The linter program the job installs before this check runs.
- */
-const LINTER_PROGRAM = 'monochromatic-lint';
 
 //endregion The words the check reads
 
@@ -313,176 +295,4 @@ function findingsOrReason({ answer, }: { readonly answer: ClosureProgramAnswer; 
   }
 }
 
-/**
- Prints the linter's own output, so a failing package's details stay in the log.
-
- @param answer - what the linter printed
-
- @param print - where standard output goes
-
- @param printError - where standard error goes
-
- @example
- ```ts
- sayLinterOutput({ answer, print: say, printError: sayOnStandardError });
- ```
- */
-function sayLinterOutput({
-  answer,
-  print,
-  printError,
-}: {
-  readonly answer: ClosureProgramAnswer;
-  readonly print: ClosureCheckPrinter;
-  readonly printError: ClosureCheckPrinter;
-},): void {
-  for (const line of answer.stdout
-    .split('\n',)) {
-    if (line !== '') print(line,);
-  }
-  for (const line of answer.stderr
-    .split('\n',)) {
-    if (line !== '') printError(line,);
-  }
-}
-
 //endregion Judging one package's output
-
-//region Checking the selected packages
-
-/**
- Fetches and checks each selected Rust package, one at a time, and judges every run.
-
- @param packages - the plan's space-separated package list
-
- @param shard - the matrix shard whose packages this run checks
-
- @param cwd - the checkout root
-
- @param run - what runs Cargo and the linter
-
- @param print - where the step's lines go
-
- @param printError - where the step's error lines go
-
- @param onRecord - receives the packages that are red after this run
-
- @returns 0 when every selected package passed
-
- @example
- ```ts
- const status = await closureChangedPackages({ packages: 'package/wg/cli-quicker-exempt', shard: { index: 1, total: 1 }, cwd, run, print, printError });
- ```
- */
-export async function closureChangedPackages({
-  packages,
-  shard = {
-    index: 1,
-    total: 1,
-  },
-  cwd,
-  run,
-  print = say,
-  printError = sayOnStandardError,
-  onRecord,
-  now = Date.now,
-}: {
-  readonly packages: string;
-  readonly shard?: OxlintShard;
-  readonly cwd: string;
-  readonly run: ClosureProgramRunner;
-  readonly print?: ClosureCheckPrinter;
-  readonly printError?: ClosureCheckPrinter;
-  readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void>;
-  readonly now?: () => number;
-},): Promise<number> {
-  /**
-   This shard's folders, in their sorted order.
-   */
-  const folders = closureShardFoldersOf({
-    packages,
-    shard,
-  },);
-  // The plan starts this job only for packages to check and never more legs than packages, so an empty leg means the list
-  // was lost on the way. Passing it would record that nothing is red.
-  if (folders.length === 0) {
-    printError('::error::PACKAGES names no Rust package for this shard, so nothing would be checked; the plan step writes the list',);
-    return 1;
-  }
-  print(`Checking ${String(folders.length,)} Rust package(s) with the closure rule: ${folders.join(' ',)}`,);
-  /**
-   Packages the check judged red.
-   */
-  const redPackages: string[] = [];
-  // One package is fetched and checked at a time: the Cargo registry cache and the Dylint build folder are shared.
-  /* oxlint-disable eslint/no-await-in-loop -- the packages share one Cargo cache and one Dylint build folder, so their runs are ordered. */
-  for (const folder of folders) {
-    /**
-     When this package's fetch and check started.
-     */
-    const startedAt = now();
-    /**
-     What fetching this package's locked Cargo dependencies left.
-     */
-    const fetched = await fetchLockedPackage({
-      folder,
-      cwd,
-      run,
-    },);
-    if (fetched.status !== 0) {
-      redPackages.push(folder,);
-      printError(`::error::${folder} could not fetch its Cargo dependencies before the closure rule check (status ${String(fetched.status,)}); the package cannot be built`,);
-      sayLinterOutput({
-        answer: fetched,
-        print,
-        printError,
-      },);
-      continue;
-    }
-    /**
-     What checking this package with the closure rule left.
-     */
-    const answer = await run({
-      file: LINTER_PROGRAM,
-      args: [folder,],
-      cwd,
-    },);
-    /**
-     This package's red reason and closure warning count.
-     */
-    const judgement = closureRunJudgementOf({ answer, },);
-    measuredTime.reportMeasuredTime({
-      list: measuredTime.MEASURED_TIME_LISTS
-        .closurePackages,
-      item: folder,
-      milliseconds: now() - startedAt,
-      listedMilliseconds: closurePackageMillisecondsOf({ folder, },),
-      passed: judgement.problem === '',
-    },);
-    if (judgement.problem === '') {
-      print(`Passed ${folder}: the closure rule reported ${String(judgement.warnings,)} warning(s) and no error`,);
-      continue;
-    }
-    redPackages.push(folder,);
-    printError(`::error::${folder} failed the closure rule check: ${judgement.problem}`,);
-    sayLinterOutput({
-      answer,
-      print,
-      printError,
-    },);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  /**
-   The packages that are red after this run, ordered and without repeats.
-   */
-  const red = [...new Set(redPackages,),].toSorted(function byPath(
-    left: string,
-    right: string,
-  ): number {
-    return left.localeCompare(right,);
-  },);
-  if (onRecord !== undefined) await onRecord({ redPackages: red, },);
-  return red.length > 0 ? 1 : 0;
-}
-
-//endregion Checking the selected packages

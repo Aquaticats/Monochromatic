@@ -5321,7 +5321,8 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   Whether the release gate should run this package's tests at all is the owner's to decide.
 - The push-checks workflow runs this package's test suite on Linux
   through the `cargo-shadow-suite` check of `.github/workflows/push-checks.yml`,
-  as the package task `//package/cargo-shadow/cli:test:push-check` in the heavy Linux job.
+  as the package task `//package/cargo-shadow/cli:test:push-check` in its own job,
+  `cargo-shadow-suite`.
   The workflow gives the job a lingering user manager with `sudo loginctl enable-linger "$USER"`,
   then writes `/etc/systemd/system/user@.service.d/10-delegate.conf` with `Delegate=pids memory cpu io`,
   reloads the system manager and restarts the running user manager so the drop-in takes effect,

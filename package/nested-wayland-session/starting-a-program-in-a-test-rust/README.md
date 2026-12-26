@@ -96,7 +96,7 @@ of its toolkit (`smallest_gtk_window`,
 one uncounted warm-up round,
 five counted rounds before the first verdict,
 fifteen at most,
-and the fastest turn of each arm as its figure.
+and a turn near the fastest of each arm as its figure.
 The shared crate runs the control twice and says the run says nothing when its two arms differ by more than 1.25.
 It prints every turn's time,
 so a passing run leaves its numbers in the log.

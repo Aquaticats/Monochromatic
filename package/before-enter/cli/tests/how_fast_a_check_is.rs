@@ -626,7 +626,7 @@ fn a_check_costs_little_beside_a_program_that_does_nothing() {
             at_most: TURNS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times: MOST_TIMES_DOING_NOTHING,
             most_control_spread: MOST_SPREAD_OF_TRUE,
         },

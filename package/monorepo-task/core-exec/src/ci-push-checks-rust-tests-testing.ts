@@ -23,7 +23,12 @@ export {
   crateLegNeedsOf,
   prerequisiteTasksOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
-export { testCrates, } from './ci-push-checks-rust-tests-run.ts';
+export { CRATE_TEST_MILLISECONDS, } from './ci-push-checks-rust-tests-times.data.ts';
+export {
+  startOrderOf,
+  testCrates,
+} from './ci-push-checks-rust-tests-run.ts';
+export { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 export {
   CRATE_TEST_RUNNER_NEEDS,
   FIREFOX_NEED,

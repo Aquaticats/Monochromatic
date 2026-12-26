@@ -1,6 +1,6 @@
 /**
- The measured times of the heavy Linux jobs: every check of them has one, and no job's checks add up to more than the
- longest leg a sharded check aims for.
+ The measured times of the heavy Linux jobs: every check of them has one, and no job's checks add up to more than ten
+ minutes.
 
  The heavy checks ran in one job until it took 38 to 61 minutes in ten runs of main while every other job was done after
  about 30, so they are split into jobs by hand, where the other long checks split themselves into shards from times like
@@ -18,23 +18,13 @@ import {
 
 import {
   CHECK_CATALOGUE,
-  CLOSURE_SHARD_TARGET_MILLISECONDS,
   HEAVY_LINUX_CHECK_MILLISECONDS,
+  HEAVY_LINUX_JOB_TARGET_MILLISECONDS,
   HEAVY_LINUX_JOBS,
   HEAVY_LINUX_SETUP_MILLISECONDS,
-  RUST_LINT_SHARD_TARGET_MILLISECONDS,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The limit and the checks it covers
-
-/**
- The longest a heavy Linux job's measured time may be: the longest leg any sharded check aims for, so none of these jobs
- is planned to outlast what the sharded checks are planned to take.
- */
-const LONGEST_LEG_MILLISECONDS = Math.max(
-  CLOSURE_SHARD_TARGET_MILLISECONDS,
-  RUST_LINT_SHARD_TARGET_MILLISECONDS,
-);
 
 /**
  Every check of the catalogue that runs in one job.
@@ -78,7 +68,7 @@ await describe({
     },),
     ...HEAVY_LINUX_JOBS.map(function limitOfJob(job: string,) {
       return it({
-        name: `keeps the job ${job} within the longest leg a sharded check aims for`,
+        name: `keeps the job ${job} within ten minutes`,
         fn: async () => {
           /**
            What the job's setup and checks take, one after another.
@@ -93,7 +83,7 @@ await describe({
             },
             HEAVY_LINUX_SETUP_MILLISECONDS,
             );
-          expect(milliseconds,).toBeLessThanOrEqual(LONGEST_LEG_MILLISECONDS,);
+          expect(milliseconds,).toBeLessThanOrEqual(HEAVY_LINUX_JOB_TARGET_MILLISECONDS,);
         },
       },);
     },),

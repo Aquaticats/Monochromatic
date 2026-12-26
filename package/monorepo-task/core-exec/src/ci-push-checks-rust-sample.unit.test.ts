@@ -658,12 +658,12 @@ await describe({
               return [decision.id, decision,] as const;
             },),);
             /**
-             The sample each check's profile chooses.
+             What each check's profile chooses.
              */
-            const expected = new Map([
-              ['closure-rust', sampleTestRunWaysOf({ profile: closureSampleOf({ folders: CRATES, },), }).sample,],
-              ['rust-lint', sampleTestRunWaysOf({ profile: rustLintSampleOf({ folders: CRATES, },), }).sample,],
-              ['rust-tests', sampleTestRunWaysOf({ profile: rustTestsSampleOf({ tested: testableOf(CRATES,).tested, },), }).sample,],
+            const samples = new Map([
+              ['closure-rust', sampleTestRunWaysOf({ profile: closureSampleOf({ folders: CRATES, },), }),],
+              ['rust-lint', sampleTestRunWaysOf({ profile: rustLintSampleOf({ folders: CRATES, },), }),],
+              ['rust-tests', sampleTestRunWaysOf({ profile: rustTestsSampleOf({ tested: testableOf(CRATES,).tested, },), }),],
             ],);
             for (const id of ['closure-rust', 'rust-lint', 'rust-tests',]) {
               /**
@@ -673,12 +673,10 @@ await describe({
               if (decision === undefined) throw new Error(`the plan holds no ${id}`,);
               expect(decision.run,).toBe(true,);
               expect(decision.packages,).toContain('package/system-monitor/app',);
-              expect(decision.packages,).not.toBe([...CRATES,].toSorted().join(' ',),);
               expect(decision.reason,).toContain('; the sample adds ',);
               expect(decision.reason,).toContain('crate(s)',);
-              for (const folder of expected.get(id,) ?? []) {
-                expect(decision.packages,).toContain(folder,);
-              }
+              for (const folder of samples.get(id,)
+                ?.ways.values() ?? []) expect(decision.packages,).toContain(folder,);
             }
             expect(await jobProgramFilesOf({
               job: 'rust-lint',

@@ -4,9 +4,11 @@
 
  A need is `user-manager`, a lingering systemd user manager for the job's account, `tool:<name>`, a tool the
  repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, `task:<address>`, a
- Pants task the step runs before the crate's tests, `firefox`, Mozilla's Firefox package when `PATH` has none, or
+ Pants task the step runs before the crate's tests, `firefox`, Mozilla's Firefox package when `PATH` has none,
  `crates:<folder>`, another crate whose locked dependencies the step fetches because a task the tests start builds it
- offline. A crate is also tested again when a tool it names moves in the lock.
+ offline, `crates-without-lock:<folder>`, a fixture manifest with no tracked `Cargo.lock` whose dependencies the step
+ fetches for a test that resolves it offline, or `runs-alone`, that its tests run while no other crate's tests run. A
+ crate is also tested again when a tool it names moves in the lock.
 
  A crate with a window test also needs what `WINDOW_TEST_NEEDS` names, because its test starts the built program in the
  nested compositor.
@@ -120,6 +122,14 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its disk work test counts one plain question of the program under strace',
   },
   {
+    folder: 'package/fy/cli-rust',
+    needs: [
+      'crates:package/fs-id/core-rust',
+      'crates-without-lock:package/fy/cli-rust/tests/runner-registry-prefetch',
+    ],
+    reason: 'its tests resolve disposable crates offline with the registry crates its fixture manifest names, and call the fs-id crate whose locked dependencies they build',
+  },
+  {
     folder: 'package/file-manager/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
@@ -209,17 +219,28 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:speech-dispatcher',
       'apt:zenity',
       FIREFOX_NEED,
+      'runs-alone',
       'task://package/monorepo-task/core-exec:ci.install-orca',
       'tool:electron',
       'tool:slint-viewer',
       'user-namespaces',
     ],
-    reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher, Firefox and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. The Firefox browser test needs Mozilla\'s Firefox package where PATH has none, because Ubuntu\'s firefox package is the snap and a Namespace container has no snapd. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time',
+    reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher, Firefox and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. The Firefox browser test needs Mozilla\'s Firefox package where PATH has none, because Ubuntu\'s firefox package is the snap and a Namespace container has no snapd. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time. It runs alone because beside other crates its Orca test of a Slint window heard nothing within 30 s (run 51985617526)',
   },
   {
     folder: 'package/pnpm-shadow/cli',
     needs: ['apt:strace',],
     reason: 'its disk work test counts one plain pnpm start under strace',
+  },
+  {
+    folder: 'package/nearest-vectors/core-rust',
+    needs: ['runs-alone',],
+    reason: 'its search speed test compares wall-clock times, and beside other crates one of its two controls took 10.2 ms in each of its turns where the other took 1.7, so the comparison said nothing (run 51992088245)',
+  },
+  {
+    folder: 'package/podman/lean',
+    needs: ['runs-alone',],
+    reason: 'its cleanup speed test compares the processor time of one pass with that of a program that does nothing, and a pass took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
   },
   {
     folder: 'package/search-shadow/cli',

@@ -27,6 +27,13 @@ use std::time::Duration;
 /// ```
 use crate::taking_turns::Turns;
 
+/// Of how many turns the figure near the fastest leaves out one.
+/// On 2026-12-26 one of 90 turns of a program that does nothing read 0.01 ms where the others read 0.31 to 0.76,
+/// and one of 30 first windows took 47 ms where the others took 63 to 80
+/// (push-checks run 51989568214):
+/// by the very fastest turn each made a comparison say nothing.
+const TURNS_FOR_EACH_ONE_LEFT_OUT: usize = 10;
+
 /// What:
 ///     An `enum` is one of a fixed set of values;
 ///     `#[derive(...)]` writes the copying and printing code for it.
@@ -35,14 +42,16 @@ use crate::taking_turns::Turns;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Figure = 'fastest' | 'middle';
+/// type Figure = 'nearFastest' | 'middle';
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub enum Figure {
-    /// The fastest turn:
+    /// The turn a tenth of the way in from the fastest,
+    /// which is the fastest itself of fewer than ten turns:
     /// what a busy computer adds to a turn is only ever time,
-    /// so the fastest is nearest to what the program itself takes.
-    Fastest,
+    /// so the fast turns are nearest to what the program itself takes,
+    /// and one turn that a clock read as far too short does not stand for all.
+    NearFastest,
     /// The middle turn:
     /// one turn that something held up does not move it.
     Middle,
@@ -59,7 +68,7 @@ impl Figure {
         turns: &[Duration],
     ) -> f64 {
         // What:     `.to_vec()` copies the borrowed list, so that sorting leaves the caller's order alone.
-        // Why:      The fastest and the middle turn are both places in the sorted list.
+        // Why:      Both figures are places in the sorted list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -72,10 +81,10 @@ impl Figure {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const chosen = figure === 'fastest' ? sorted[0] : sorted[Math.floor(sorted.length / 2)];
+        // const chosen = sorted[Math.floor(sorted.length / (figure === 'nearFastest' ? 10 : 2))];
         // ```
         let chosen: Duration = match self {
-            Figure::Fastest => sorted[0],
+            Figure::NearFastest => sorted[sorted.len() / TURNS_FOR_EACH_ONE_LEFT_OUT],
             Figure::Middle => sorted[sorted.len() / 2],
         };
         // What:     `.as_secs_f64()` is the time in seconds as a fraction.

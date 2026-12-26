@@ -24,8 +24,11 @@ import {
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
   closureChangedPackages,
+  closureFamiliesOf,
+  closureFamilyOf,
   closurePackageMillisecondsOf,
   closureRunJudgementOf,
   closureRunProblemOf,
@@ -75,6 +78,26 @@ const CARGO_FOLDERS: ReadonlySet<string> = new Set([
   'package/b/core',
   'package/c/core',
 ]);
+
+/**
+ Processors a GitHub hosted machine of 4 processors and 16 GiB has.
+ */
+const GITHUB_PROCESSORS = 4;
+
+/**
+ Bytes in the 16 GiB memory of a GitHub hosted machine.
+ */
+const GITHUB_MEMORY_BYTES = 16 * 1_024 * 1_024 * 1_024;
+
+/**
+ Processors a Namespace machine of 16 processors and 32 GiB has.
+ */
+const NAMESPACE_PROCESSORS = 16;
+
+/**
+ Bytes in the 32 GiB memory of a Namespace machine.
+ */
+const NAMESPACE_MEMORY_BYTES = 32 * 1_024 * 1_024 * 1_024;
 
 /**
  How many unmeasured packages take twice the time one shard aims for, so a selection of them is past one shard.
@@ -182,7 +205,8 @@ function recordingRun({
   readonly requests: readonly {
     readonly file: string;
     readonly args: readonly string[];
-    readonly cwd: string
+    readonly cwd: string;
+    readonly environment?: Readonly<Record<string, string>>;
   }[]
 } {
   /**
@@ -191,7 +215,8 @@ function recordingRun({
   const requests: {
     readonly file: string;
     readonly args: readonly string[];
-    readonly cwd: string
+    readonly cwd: string;
+    readonly environment?: Readonly<Record<string, string>>;
   }[] = [];
   return {
     requests,
@@ -344,6 +369,44 @@ await describe({
             },)
               .join(' ',);
             expect(closureShardCountOf({ packages: large, },),).toBeGreaterThan(1,);
+          },
+        },),
+        it({
+          name: 'puts the family with the longest listed time first and keeps the order of its packages',
+          fn: async () => {
+            /**
+             The package with the longest listed time.
+             */
+            const [longest = '',] = Object.keys(CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,)
+              .toSorted(function longerFirst(
+                left,
+                right,
+              ) {
+                return closurePackageMillisecondsOf({ folder: right, },) - closurePackageMillisecondsOf({ folder: left, },);
+              },);
+            /**
+             A second package of its family, which no run measured.
+             */
+            const beside = `${closureFamilyOf(longest,)}/unmeasured`;
+            expect(closureFamiliesOf({
+              folders: [
+                'package/unmeasured/core',
+                longest,
+                beside,
+              ],
+            },),).toEqual([
+              {
+                family: closureFamilyOf(longest,),
+                folders: [
+                  longest,
+                  beside,
+                ],
+              },
+              {
+                family: 'package/unmeasured',
+                folders: ['package/unmeasured/core',],
+              },
+            ],);
           },
         },),
         it({
@@ -561,6 +624,11 @@ await describe({
             const status = await closureChangedPackages({
               packages: 'package/a/core package/b/core',
               cwd: '/checkout',
+              processors: GITHUB_PROCESSORS,
+              totalMemoryBytes: GITHUB_MEMORY_BYTES,
+              reportMeasuredTime: function quiet() {
+                // The measured-time lines go to the step's log in the job.
+              },
               run,
               print: function quiet() {
                 // The lines go to the step's log in the job.
@@ -945,6 +1013,371 @@ await describe({
               .map(function folderOf(request,) {
                 return request.args.at(-1);
               },),).toStrictEqual(['package/b/core',],);
+          },
+        },),
+        it({
+          name: 'runs families beside each other and the packages of one family one after another in the family\'s own target folder',
+          fn: async () => {
+            /**
+             The packages, two in each of two families.
+             */
+            const folders = [
+              'package/a/core',
+              'package/a/other',
+              'package/b/core',
+              'package/b/other',
+            ];
+            /**
+             How many packages of each family run now.
+             */
+            const activeInFamily = new Map<string, number>();
+            /**
+             The families running now.
+             */
+            const activeFamilies = new Set<string>();
+            /**
+             The most families that ran beside each other.
+             */
+            let mostActiveFamilies = 0;
+            /**
+             The target folder each family was given.
+             */
+            const targetOfFamily = new Map<string, string>();
+            /**
+             The measured times reported, which stay empty while families run beside each other.
+             */
+            const reported: unknown[] = [];
+            /**
+             The packages that ended red, as the record step receives them.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             Resolves when the first package of each family has started its linter.
+             */
+            const bothStarted = Promise.withResolvers<void>();
+            /**
+             The status the step ended with.
+             */
+            const status = await closureChangedPackages({
+              packages: folders.join(' ',),
+              cwd: '/checkout',
+              processors: NAMESPACE_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_MEMORY_BYTES,
+              progressIntervalMilliseconds: 60_000,
+              buildEnvironmentOf: function targetOf(family: string,) {
+                return { CARGO_TARGET_DIR: `/targets/${family}`, };
+              },
+              reportMeasuredTime: function report(request,) {
+                reported.push(request,);
+              },
+              run: async function answer(request,) {
+                if (request.file === 'cargo') return CLEAN_ANSWER;
+                /**
+                 The folder the linter was asked about.
+                 */
+                const folder = request.args.at(-1,) ?? '';
+                /**
+                 The family the folder belongs to.
+                 */
+                const family = closureFamilyOf(folder,);
+                /**
+                 The target folder the request was given.
+                 */
+                const target = request.environment?.CARGO_TARGET_DIR ?? '';
+                /**
+                 The target earlier packages of the family were given, absent for the first.
+                 */
+                const earlier = targetOfFamily.get(family,);
+                if (earlier === undefined) targetOfFamily.set(family, target,);
+                else expect(target,).toBe(earlier,);
+                /**
+                 How many packages of the family run now, which is one because they run one after another.
+                 */
+                const active = (activeInFamily.get(family,) ?? 0) + 1;
+                expect(active,).toBe(1,);
+                activeInFamily.set(family, active,);
+                activeFamilies.add(family,);
+                mostActiveFamilies = Math.max(mostActiveFamilies, activeFamilies.size,);
+                if (activeFamilies.size === 2) bothStarted.resolve();
+                await Promise.race([
+                  bothStarted.promise,
+                  new Promise<void>(function afterWait(resolve,) {
+                    setTimeout(resolve, 500,);
+                  },),
+                ],);
+                activeFamilies.delete(family,);
+                activeInFamily.set(family, active - 1,);
+                return CLEAN_ANSWER;
+              },
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(mostActiveFamilies,).toBe(2,);
+            expect(targetOfFamily.get('package/a',),).toBe('/targets/package/a',);
+            expect(targetOfFamily.get('package/b',),).toBe('/targets/package/b',);
+            expect(reported,).toStrictEqual([],);
+            expect(recorded,).toStrictEqual([[],],);
+          },
+        },),
+        it({
+          name: 'turns one family red beside a green one and records only the red packages, sorted',
+          fn: async () => {
+            /**
+             The stand-in linter's error finding.
+             */
+            const errored: ClosureProgramAnswer = {
+              status: 1,
+              stdout: CLOSURE_ERROR_FINDING,
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const {
+              run,
+              requests,
+            } = recordingRun({
+              answers: new Map([
+                ['package/a/broken', errored,],
+                ['package/a/core', CLEAN_ANSWER,],
+                ['package/b/core', CLEAN_ANSWER,],
+                ['package/z/broken', errored,],
+              ],),
+            },);
+            /**
+             The lines the step printed to standard output.
+             */
+            const printed: string[] = [];
+            /**
+             The lines the step printed to standard error.
+             */
+            const errors: string[] = [];
+            /**
+             The packages that ended red, as the record step receives them.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The folders the check ran over.
+             */
+            const folders = [
+              'package/a/broken',
+              'package/a/core',
+              'package/b/core',
+              'package/z/broken',
+            ];
+            /**
+             The status the step ended with.
+             */
+            const status = await closureChangedPackages({
+              packages: folders.join(' ',),
+              cwd: '/checkout',
+              processors: NAMESPACE_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_MEMORY_BYTES,
+              progressIntervalMilliseconds: 60_000,
+              reportMeasuredTime: function quiet() {
+                // The measured-time lines go to the step's log in the job.
+              },
+              run,
+              print: function record(line: string,) {
+                printed.push(line,);
+              },
+              printError: function recordError(line: string,) {
+                errors.push(line,);
+              },
+              onRecord: async function recordRed({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual([['package/a/broken', 'package/z/broken',],],);
+            expect(requests.filter(function isLinter(request,) {
+              return request.file === 'monochromatic-lint';
+            },)
+              .map(function folderOf(request,) {
+                return request.args.at(-1,) ?? '';
+              },)
+              .toSorted(function byPath(left: string, right: string,): number {
+                return left.localeCompare(right,);
+              },),).toStrictEqual(folders.toSorted(function byPath(left: string, right: string,): number {
+                return left.localeCompare(right,);
+              },),);
+            expect(printed.join('\n',),).toContain('Passed package/a/core: the closure rule reported 0 warning(s) and no error',);
+            expect(printed.join('\n',),).toContain('Passed package/b/core: the closure rule reported 0 warning(s) and no error',);
+            for (const folder of folders) {
+              expect(printed,).toContain(`::group::${folder}: closure rule (${String(folders.indexOf(folder,) + 1,)} of ${String(folders.length,)})`,);
+            }
+            expect(printed.filter(function isEndGroup(line: string,): boolean {
+              return line === '::endgroup::';
+            },),).toHaveLength(folders.length,);
+            expect(errors.join('\n',),).toContain('::error::package/a/broken failed the closure rule check',);
+            expect(errors.join('\n',),).toContain('::error::package/z/broken failed the closure rule check',);
+          },
+        },),
+        it({
+          name: 'starts no package once the time limit passes while two families are still running',
+          fn: async () => {
+            /**
+             The moment the test reads as now.
+             */
+            let clock = 0;
+            /**
+             How many packages run their linter now.
+             */
+            let active = 0;
+            /**
+             Resolves when both families have started their first package.
+             */
+            const bothStarted = Promise.withResolvers<void>();
+            /**
+             The packages fetched, in order.
+             */
+            const fetched: string[] = [];
+            /**
+             The packages whose linter ran, in order.
+             */
+            const linted: string[] = [];
+            /**
+             The error lines printed.
+             */
+            const errors: string[] = [];
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The status the step ended with.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core package/a/other package/b/core package/c/core',
+              cwd: '/checkout',
+              deadline: 10,
+              now: function moment(): number {
+                return clock;
+              },
+              processors: 5,
+              totalMemoryBytes: GITHUB_MEMORY_BYTES,
+              progressIntervalMilliseconds: 60_000,
+              reportMeasuredTime: function quiet() {
+                // The measured-time lines go to the step's log in the job.
+              },
+              run: async function answer(request,) {
+                if (request.file === 'cargo') {
+                  fetched.push((request.args[3] ?? '').replace('/Cargo.toml', '',),);
+                  return CLEAN_ANSWER;
+                }
+                linted.push(request.args.at(-1,) ?? '',);
+                active += 1;
+                if (active === 2) {
+                  // Time moves past the deadline while both families still run.
+                  clock = 100;
+                  bothStarted.resolve();
+                }
+                await bothStarted.promise;
+                active -= 1;
+                return CLEAN_ANSWER;
+              },
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function recordError(line: string,) {
+                errors.push(line,);
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(fetched.toSorted(),).toStrictEqual(['package/a/core', 'package/b/core',],);
+            expect(linted.toSorted(),).toStrictEqual(['package/a/core', 'package/b/core',],);
+            expect(recorded,).toStrictEqual([['package/a/other', 'package/c/core',],],);
+            expect(errors.toSorted(),).toStrictEqual([
+              '::error::package/a/other was not looked at: the shard\'s time ran out before it started',
+              '::error::package/c/core was not looked at: the shard\'s time ran out before it started',
+            ].toSorted(),);
+          },
+        },),
+        it({
+          name: 'runs one family at a time on a small machine and reports each package\'s measured time',
+          fn: async () => {
+            /**
+             How many packages run their linter now.
+             */
+            let active = 0;
+            /**
+             The most packages that ran beside each other.
+             */
+            let mostActive = 0;
+            /**
+             The packages whose linter ran, in order.
+             */
+            const linted: string[] = [];
+            /**
+             The measured times reported, with each package and whether it passed.
+             */
+            const reported: { readonly item: string; readonly passed: boolean }[] = [];
+            /**
+             The stand-in programs, clean for every package.
+             */
+            const { run, } = recordingRun({
+              answers: new Map([
+                ['package/a/core', CLEAN_ANSWER,],
+                ['package/b/core', CLEAN_ANSWER,],
+              ],),
+            },);
+            /**
+             The status the step ended with.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core package/b/core',
+              cwd: '/checkout',
+              processors: GITHUB_PROCESSORS,
+              totalMemoryBytes: GITHUB_MEMORY_BYTES,
+              progressIntervalMilliseconds: 60_000,
+              reportMeasuredTime: function report(request,) {
+                reported.push({
+                  item: request.item,
+                  passed: request.passed,
+                },);
+              },
+              run: async function answer(request,) {
+                if (request.file === 'cargo') return CLEAN_ANSWER;
+                active += 1;
+                mostActive = Math.max(mostActive, active,);
+                linted.push(request.args.at(-1,) ?? '',);
+                await new Promise<void>(function wait(resolve,) {
+                  setTimeout(resolve, 5,);
+                },);
+                active -= 1;
+                return CLEAN_ANSWER;
+              },
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(mostActive,).toBe(1,);
+            expect(linted,).toStrictEqual(['package/a/core', 'package/b/core',],);
+            expect(reported,).toStrictEqual([
+              {
+                item: 'package/a/core',
+                passed: true,
+              },
+              {
+                item: 'package/b/core',
+                passed: true,
+              },
+            ],);
           },
         },),
       ],

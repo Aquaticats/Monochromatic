@@ -11,11 +11,15 @@
  */
 
 import {
+  existsSync,
+} from 'node:fs';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { join, } from 'node:path';
 
 import {
   FAKE_RECORD_DIRECTORY_VARIABLE,
@@ -79,9 +83,11 @@ function standInSource(name: string,): string {
   return `
 const fs = require('node:fs');
 const path = require('node:path');
+const target = process.env.CARGO_TARGET_DIR ?? '';
+if (target !== '') fs.mkdirSync(target, { recursive: true });
 fs.appendFileSync(
   path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${CALLS_FILE}'),
-  JSON.stringify({ program: '${name} ' + (process.argv[2] ?? ''), target: process.env.CARGO_TARGET_DIR ?? '' }) + '\\n',
+  JSON.stringify({ program: '${name} ' + (process.argv[2] ?? ''), target }) + '\\n',
 );
 `;
 }
@@ -194,15 +200,29 @@ await describe({
         expect(status,).toBe(0,);
         expect(calls.map(function programOf(call: Call,): string {
           return call.program;
-        },),).toStrictEqual([...PROGRAMS_OF_TWO_PACKAGES,],);
+        },)
+          .toSorted(),).toStrictEqual([...PROGRAMS_OF_TWO_PACKAGES,].toSorted(),);
+        /**
+         The target folder one named program was given.
+         */
+        function targetOfProgram(program: string,): string {
+          return calls.find(function isProgram(call: Call,): boolean {
+            return call.program === program;
+          },)?.target
+            ?? '';
+        }
         /**
          Every folder a program was given, each kept once.
          */
-        const targets = [...new Set(calls.map(function targetOf(call: Call,): string {
+        const targets = [...new Set(calls.map(function targetOfCall(call: Call,): string {
           return call.target;
         },),),];
-        expect(targets,).toHaveLength(1,);
-        expect(targets[0]?.startsWith(`${fixture.runnerTemp}/`,),).toBe(true,);
+        expect(targets,).toHaveLength(2,);
+        for (const target of targets) expect(target.startsWith(`${fixture.runnerTemp}/closure-rule-target/`),).toBe(true,);
+        expect(targetOfProgram('cargo dylint'),).toBe(targetOfProgram('monochromatic-lint package/a/core'),);
+        expect(targetOfProgram('monochromatic-lint package/a/core'),)
+          .not.toBe(targetOfProgram('monochromatic-lint package/b/core'),);
+        for (const target of targets) expect(existsSync(target,),).toBe(false,);
       },
     },),
     it({
@@ -220,6 +240,10 @@ await describe({
           env: { RUNNER_TEMP: '', },
         },);
         expect(status,).toBe(0,);
+        expect(calls.map(function programOf(call: Call,): string {
+          return call.program;
+        },)
+          .toSorted(),).toStrictEqual([...PROGRAMS_OF_TWO_PACKAGES,].toSorted(),);
         expect(calls.map(function targetOf(call: Call,): string {
           return call.target;
         },),).toStrictEqual(PROGRAMS_OF_TWO_PACKAGES.map(function none(): string {

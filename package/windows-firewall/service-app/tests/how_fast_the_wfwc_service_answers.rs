@@ -1248,7 +1248,7 @@ fn a_service_answer_costs_little_beside_an_empty_rust_program() {
             at_most: COUNTED_ROUNDS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times: MOST_TIMES_OF_AN_EMPTY_PROGRAM,
             most_control_spread: MOST_SPREAD_OF_THE_EMPTY_PROGRAM,
         },
