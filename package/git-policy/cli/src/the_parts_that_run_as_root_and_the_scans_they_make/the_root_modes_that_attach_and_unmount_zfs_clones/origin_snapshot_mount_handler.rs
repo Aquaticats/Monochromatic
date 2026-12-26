@@ -32,6 +32,7 @@ use super::origin_snapshot_mount_folders::open_mount_point;
 use super::origin_snapshot_mount_folders::owner_still_runs;
 use super::origin_snapshot_mount_calls::OriginSnapshotMountCalls;
 use super::origin_snapshot_mount_answers::take_record_away;
+use super::per_slot_root_claim::SlotClaimDirectory;
 
 /// Reconcile records left by an add killed,
 /// a handler killed or an earlier sweep before anything asks.
@@ -40,6 +41,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
     calls: &dyn OriginSnapshotMountCalls,
     boot: &str,
     time: &str,
+    claims: &SlotClaimDirectory,
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let records: PathBuf = places.records();
@@ -80,6 +82,12 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                 warn(TAG, said.as_str());
                 continue;
             }
+        };
+        // What: one pass answers and reconciles one slot's origin snapshot under the slot's own claim.
+        // Why:  a boot pass and an event pass can meet on one request; without the claim one removes the other's record or folder between its record write and mount.
+        let slot: &str = record.clone.rsplit('/').next().unwrap_or(record.clone.as_str());
+        let Ok(_claim) = claims.claim(slot) else {
+            continue;
         };
         let live: bool = owner_still_runs(record.owner_pid, record.owner_birth.as_str());
         if !live {

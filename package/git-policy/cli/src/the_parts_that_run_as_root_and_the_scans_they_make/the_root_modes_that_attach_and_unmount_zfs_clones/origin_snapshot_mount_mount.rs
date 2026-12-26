@@ -68,6 +68,10 @@ pub(super) fn mount_for_request(
     if let Some(existing) = read_record(places, verified.dataset)? {
         if existing.nonce == request.nonce {
             if let Some(mount_id) = existing.mount_id {
+                let mut updated: OriginSnapshotMountRecord = existing.clone();
+                updated.owner_pid = request.owner_pid;
+                updated.owner_birth = request.owner_birth.clone();
+                write_record(places, &updated)?;
                 let mount: ReceiptMountIdentity = ReceiptMountIdentity {
                     mount_id,
                     device: 0,
@@ -116,7 +120,7 @@ pub(super) fn mount_for_request(
             );
         }
     }
-    let folder: File = match make_private_folder(&base, request.nonce.as_str(), request.account) {
+    let folder: File = match make_private_folder(&base, request.nonce.as_str()) {
         Ok(folder) => folder,
         Err(said) => {
             return refuse_with_receipt(
@@ -168,14 +172,19 @@ pub(super) fn mount_for_request(
             };
             let mut unmount_failed: Option<String> = None;
             if mount_stands {
-                match open_standing_parent(&base, request.nonce.as_str()) {
-                    Ok(Some(parent)) => {
-                        if let Err((_errno, why)) = calls.unmount(&parent, MOUNT_POINT_NAME) {
+                let live_id: Option<u64> = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_folders::open_mount_point(&folder)
+                    .ok()
+                    .flatten()
+                    .and_then(|point| return calls.mount_id(&point).ok());
+                match (live_id, open_standing_parent(&base, request.nonce.as_str())) {
+                    (Some(expected), Ok(Some(parent))) => {
+                        if let Err((_errno, why)) = calls.unmount(&parent, MOUNT_POINT_NAME, expected) {
                             unmount_failed = Some(why);
                         }
                     }
-                    Ok(None) => {}
-                    Err(why) => unmount_failed = Some(why),
+                    (Some(_expected), Ok(None)) => {}
+                    (Some(_expected), Err(why)) => unmount_failed = Some(why),
+                    (None, _) => unmount_failed = Some(String::from("the standing mount's id could not be read")),
                 }
             }
             if let Some(why) = unmount_failed {

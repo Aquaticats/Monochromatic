@@ -25,6 +25,8 @@ use super::origin_snapshot_mount_record::read_record;
 use super::origin_snapshot_mount_record::remove_record;
 use super::origin_snapshot_mount_folders::prepare_base;
 use super::origin_snapshot_mount_folders::open_standing_parent;
+use super::origin_snapshot_mount_folders::open_mount_point;
+use super::origin_snapshot_mount_folders::owner_still_runs;
 use super::origin_snapshot_mount_calls::OriginSnapshotMountCalls;
 use super::origin_snapshot_mount_proof::receipt_of;
 use super::origin_snapshot_mount_proof::refuse_with_receipt;
@@ -112,7 +114,20 @@ pub(super) fn unmount_for_request(
             ));
         }
     };
-    if let Err((errno, said)) = calls.unmount(&parent, MOUNT_POINT_NAME) {
+    let base_id: u64 = calls.mount_id(&base).map_err(|said| return said)?;
+    let expected_id: Option<u64> = match record.mount_id {
+        Some(id) => Some(id),
+        None => match open_mount_point(&parent)? {
+            None => None,
+            Some(point) => match calls.mount_id(&point)? {
+                id if id == base_id => None,
+                id => Some(id),
+            },
+        },
+    };
+    if let Some(expected_id) = expected_id
+        && let Err((errno, said)) = calls.unmount(&parent, MOUNT_POINT_NAME, expected_id)
+    {
         let receipt: CloneMountReceipt = receipt_of(
             verified,
             &request.nonce,
@@ -197,6 +212,13 @@ pub(crate) fn answer_origin_snapshot_request(
         }
         RequestReading::Request(request) => request,
     };
+    // What: an ended add's property with no record left is answered with nothing.
+    // Why:  the property stays on the clone after the add finishes, and a refusal receipt for it would warn on every later sweep and spend the pass budget.
+    if !owner_still_runs(request.owner_pid, request.owner_birth.as_str())
+        && read_record(places, verified.dataset)?.is_none()
+    {
+        return Ok(None);
+    }
     if let Err((step, said)) = prove_request(
         &request,
         verified,
@@ -253,10 +275,36 @@ pub(super) fn take_record_away(
             return;
         }
     };
-    if let Some(held) = folder
-        && let Err((_errno, said)) = calls.unmount(&held, MOUNT_POINT_NAME)
-    {
-        warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
+    let base_id: u64 = calls.mount_id(base).unwrap_or(0);
+    let mut gone_or_taken: bool = true;
+    if let Some(held) = folder {
+        let expected_id: Result<Option<u64>, String> = match record.mount_id {
+            Some(id) => Ok(Some(id)),
+            None => match open_mount_point(&held) {
+                Ok(None) => Ok(None),
+                Ok(Some(point)) => match calls.mount_id(&point) {
+                    Ok(id) if id == base_id => Ok(None),
+                    Ok(id) => Ok(Some(id)),
+                    Err(said) => Err(said),
+                },
+                Err(said) => Err(said),
+            },
+        };
+        match expected_id {
+            Ok(None) => {}
+            Ok(Some(expected_id)) => {
+                if let Err((_errno, said)) = calls.unmount(&held, MOUNT_POINT_NAME, expected_id) {
+                    warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
+                    gone_or_taken = false;
+                }
+            }
+            Err(said) => {
+                warn(TAG, format!("the origin snapshot mount of `{}` at {} could not be read ({why}): {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
+                gone_or_taken = false;
+            }
+        }
+    }
+    if !gone_or_taken {
         return;
     }
     if let Err(error) = remove_record(places, record.dataset_guid) {

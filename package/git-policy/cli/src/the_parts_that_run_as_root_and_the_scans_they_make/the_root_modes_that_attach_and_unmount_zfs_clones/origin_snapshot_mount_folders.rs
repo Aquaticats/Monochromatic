@@ -12,11 +12,11 @@ use std::ffi::OsStr;
 use std::fs::File;
 use std::path::Path;
 use std::path::PathBuf;
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::MetadataExt;
 use super::origin_snapshot_mount_places::MOUNT_POINT_NAME;
 use super::origin_snapshot_mount_places::BASE_MODE;
-use super::origin_snapshot_mount_places::PRIVATE_MODE;
+use super::origin_snapshot_mount_places::RECORDS_FOLDER_MODE;
+use super::origin_snapshot_mount_places::MOUNT_FOLDER_MODE;
 use super::origin_snapshot_mount_places::OriginSnapshotMountPlaces;
 
 /// Make and prove the folders and return the base folder's descriptor.
@@ -28,7 +28,7 @@ pub(super) fn prepare_base(places: &OriginSnapshotMountPlaces) -> Result<File, S
         ));
     }
     let records: PathBuf = places.records();
-    if let Err(refusal) = make_and_prove(records.as_path(), places.root_owner, PRIVATE_MODE) {
+    if let Err(refusal) = make_and_prove(records.as_path(), places.root_owner, RECORDS_FOLDER_MODE) {
         return Err(format!(
             "the origin snapshot mount record folder {} cannot be used ({refusal:?})",
             records.display()
@@ -67,16 +67,16 @@ pub(super) fn path_on_or_below(
         || real_folder.starts_with(&real_candidate);
 }
 
-/// Create the private folder under the held base folder and give it to the account alone.
+/// Create the private folder under the held base folder,
+/// owned by root with traverse permission for others.
 pub(super) fn make_private_folder(
     base: &File,
     name: &str,
-    account: u32,
 ) -> Result<File, String> {
     if let Err(error) = rustix::fs::mkdirat(
         base,
         OsStr::new(name),
-        rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE),
+        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
     ) {
         return Err(format!(
             "the private snapshot folder `{name}` could not be created ({error})"
@@ -101,25 +101,14 @@ pub(super) fn make_private_folder(
         }
     };
     if let Err(error) =
-        rustix::fs::fchmod(&folder, rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE))
+        rustix::fs::fchmod(&folder, rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE))
     {
         return Err(format!(
             "the private snapshot folder `{name}` could not be made private ({error})"
         ));
     }
-    let changed: libc::c_int = unsafe {
-        libc::fchown(
-            folder.as_raw_fd(),
-            account as libc::uid_t,
-            account as libc::gid_t,
-        )
-    };
-    if changed != 0 {
-        return Err(format!(
-            "the private snapshot folder `{name}` could not be given to account {account} ({})",
-            std::io::Error::last_os_error()
-        ));
-    }
+    // What: the private folder stays root's; the account only traverses it to reach the mounted snapshot.
+    // Why:  an account-owned folder lets the account rename or replace the mount point under a standing mount, so root would unmount another filesystem or lose its own mount.
     let facts: std::fs::Metadata = match folder.metadata() {
         Ok(metadata) => metadata,
         Err(error) => {
@@ -128,9 +117,10 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    if facts.uid() != account || facts.mode() & 0o7777 != PRIVATE_MODE {
+    let base_owner: u32 = base.metadata().map_err(|error| return error.to_string())?.uid();
+    if facts.uid() != base_owner || facts.mode() & 0o7777 != MOUNT_FOLDER_MODE {
         return Err(format!(
-            "the private snapshot folder `{name}` is owner {} mode {:04o}, not account {account} mode {PRIVATE_MODE:04o}",
+            "the private snapshot folder `{name}` is owner {} mode {:04o}, not owner {base_owner} mode {MOUNT_FOLDER_MODE:04o}",
             facts.uid(),
             facts.mode() & 0o7777
         ));
@@ -138,7 +128,7 @@ pub(super) fn make_private_folder(
     if let Err(error) = rustix::fs::mkdirat(
         &folder,
         OsStr::new(MOUNT_POINT_NAME),
-        rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE),
+        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
     ) {
         return Err(format!(
             "the mount point `{MOUNT_POINT_NAME}` in the private snapshot folder `{name}` could not be created ({error})"

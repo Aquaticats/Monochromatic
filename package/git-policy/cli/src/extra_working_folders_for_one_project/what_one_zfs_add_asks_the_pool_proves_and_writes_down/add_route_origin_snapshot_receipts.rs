@@ -97,14 +97,32 @@ pub(super) fn receipt_look_of(
         || found_receipt.operation != operation
         || found_receipt.dataset != clone_guid
     {
-        return ReceiptLook::Foreign(format!(
-            "the receipt in {ORIGIN_SNAPSHOT_RECEIPTS_FOLDER} answers nonce {} and operation {}, and this add asked nonce {nonce} and operation {}",
-            found_receipt.nonce.as_str(),
-            found_receipt.operation.word(),
-            operation.word()
-        ));
+        // What: another request's or another operation's receipt is no answer to this one yet.
+        // Why:  the mount receipt stands until the unmount receipt replaces it, so the first look after an unmount
+        //  request must keep waiting for the unmount instead of reporting a foreign answer at once.
+        return ReceiptLook::None;
     }
     return ReceiptLook::Answered(Box::new(found_receipt));
+}
+
+/// The standing receipt read before a request is written,
+/// so a later look accepts only a receipt that differs from it.
+pub(super) fn standing_receipt_text(
+    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
+) -> Option<String> {
+    let path: PathBuf = origin_snapshot_receipts().directory().join(clone_guid.file_name());
+    return std::fs::read_to_string(path.as_path()).ok();
+}
+
+/// Whether `look` is a matching receipt that differs from the one that stood before the request was written.
+pub(super) fn fresh_answer(
+    look: ReceiptLook,
+    previous_text: Option<&str>,
+) -> ReceiptLook {
+    return match look {
+        ReceiptLook::Answered(receipt) if previous_text == Some(receipt.text().as_str()) => ReceiptLook::None,
+        other => other,
+    };
 }
 
 /// Read the receipt for this add's request.
@@ -127,12 +145,13 @@ pub(super) fn wait_for_the_receipt(
     clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
     nonce: &str,
     operation: MountOperation,
+    previous_text: Option<&str>,
 ) -> ReceiptLook {
     let bound: std::time::Duration = the_mount_wait();
     let started: Instant = Instant::now();
     let mut last: ReceiptLook = ReceiptLook::None;
     while started.elapsed() < bound {
-        last = look_at_the_receipt(clone_guid, nonce, operation);
+        last = fresh_answer(look_at_the_receipt(clone_guid, nonce, operation), previous_text);
         if !matches!(last, ReceiptLook::None) {
             return last;
         }

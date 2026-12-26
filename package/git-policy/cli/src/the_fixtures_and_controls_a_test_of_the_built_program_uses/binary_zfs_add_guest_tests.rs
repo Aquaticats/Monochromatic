@@ -7119,15 +7119,8 @@ impl Fixture {
             "plain\n",
             "the worktree holds the commit the add asked for, not what the live checkout holds now"
         );
-        // What: the add may leave its unmount request for the next event-driven sweep, as the event service serves it in real use.
-        // Why:  the add ends before the next handler pass, and the mount may stand only until that sweep takes it away.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // runHandler(cloneMadeLast()); // the next event service pass
-        // expect(noMountRowFor(nonce)).toBe(true);
-        // ```
-        self.run_the_real_handler();
+        // What: the add's own unmount request is awaited by the add, so no mount stands when it ends.
+        // Why:  an extra sweep here hid that the add returned before the handler answered its unmount request.
         let table: String =
             std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
         let prefix: String = format!("{ORIGIN_SNAPSHOT_MOUNTS_FOLDER}/{}/", record.nonce.as_str());
@@ -7142,7 +7135,7 @@ impl Fixture {
             .collect();
         assert!(
             left.is_empty(),
-            "the origin snapshot mount may stand only until the next handler sweep, and that sweep took it away: {left:?}"
+            "the add awaited its own unmount request and no origin snapshot mount stands: {left:?}"
         );
         let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
         self.clear_the_slot(name.as_str());

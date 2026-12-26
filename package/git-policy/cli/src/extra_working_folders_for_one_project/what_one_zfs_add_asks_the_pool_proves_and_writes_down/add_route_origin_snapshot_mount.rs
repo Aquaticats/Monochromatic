@@ -46,6 +46,7 @@ use super::add_route_origin_snapshot_receipts::ReceiptLook;
 use super::add_route_origin_snapshot_receipts::installed_root_half_names_the_request;
 use super::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
+use super::add_route_origin_snapshot_receipts::standing_receipt_text;
 
 /// What the add does about the origin snapshot mount.
 /// Why:
@@ -181,6 +182,7 @@ fn ask_for_the_mount(
             "the record names no clone GUID, so no origin snapshot mount request can be written",
         )));
     };
+    let previous: Option<String> = standing_receipt_text(clone_guid);
     if let Err(error) = steps
         .device
         .request_the_origin_snapshot_mount(record.clone_dataset.as_str(), request)
@@ -198,6 +200,7 @@ fn ask_for_the_mount(
         clone_guid,
         record.nonce.as_str(),
         MountOperation::Mount,
+        previous.as_deref(),
     ) {
         ReceiptLook::Answered(receipt) => *receipt,
         ReceiptLook::None => {
@@ -286,6 +289,7 @@ pub(crate) fn unmount_the_origin_snapshot(
     let Some(clone_guid) = record.clone_guid else {
         return Ok(UnmountAskEnd::Gone);
     };
+    let previous: Option<String> = standing_receipt_text(clone_guid);
     if let Err(error) = steps
         .device
         .request_the_origin_snapshot_mount(record.clone_dataset.as_str(), &request)
@@ -296,7 +300,7 @@ pub(crate) fn unmount_the_origin_snapshot(
         )));
     }
     let answer: ReceiptLook =
-        wait_for_the_receipt(clone_guid, record.nonce.as_str(), MountOperation::Unmount);
+        wait_for_the_receipt(clone_guid, record.nonce.as_str(), MountOperation::Unmount, previous.as_deref());
     return match answer {
         ReceiptLook::Answered(receipt) if receipt.outcome == ReceiptOutcome::Done => {
             Ok(UnmountAskEnd::Gone)

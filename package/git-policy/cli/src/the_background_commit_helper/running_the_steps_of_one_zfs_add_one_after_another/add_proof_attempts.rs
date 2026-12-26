@@ -177,7 +177,13 @@ pub(crate) fn run_proof_attempts(
                 unmount_the_origin_snapshot(steps, record),
             )? {
                 UnmountAskEnd::Gone => {}
-                UnmountAskEnd::Left(line) => steps.out.borrow_mut().push(line),
+                UnmountAskEnd::Left(line) => {
+                    let mut ended: String = line;
+                    if !ended.ends_with('\n') {
+                        ended.push('\n');
+                    }
+                    steps.out.borrow_mut().push(ended);
+                }
             }
         }
         let refusal: StepRefusal = match filled {

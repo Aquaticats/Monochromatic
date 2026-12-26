@@ -152,6 +152,7 @@ pub fn sweep(context: &SweepContext<'_>) -> SweepRun {
         &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_calls::LiveOriginSnapshotMountCalls,
         context.boot,
         &(context.time)(),
+        context.claims,
     );
     for line in snapshot_lines {
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("originSnapshotMount", line.as_str());

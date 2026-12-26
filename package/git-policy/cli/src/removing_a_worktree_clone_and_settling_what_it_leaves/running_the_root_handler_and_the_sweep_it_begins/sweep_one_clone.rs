@@ -175,20 +175,29 @@ fn sweep_one_clone_once(
     // ```ts
     // const snapshotLine = answerOriginSnapshotRequest(facts, verified, context);
     // ```
-    match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_answers::answer_origin_snapshot_request(
-        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces::live(),
-        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_calls::LiveOriginSnapshotMountCalls,
-        &facts,
-        &verified,
-        context.reader,
-        context.checkout,
-        context.checkout_dataset,
-        context.boot,
-        &(context.time)(),
-    ) {
-        Ok(Some(line)) => debug(TAG, line.as_str()),
-        Ok(None) => {}
-        Err(said) => warn(TAG, said.as_str()),
+    // What: the snapshot request is answered under the slot's claim, so two passes never answer one slot at once.
+    // Why:  a boot pass and an event pass can meet one request; without the claim one removes the other's folder and record
+    //  between its record write and mount, or files a refusal while the other mounts.
+    {
+        let answer_claim = context.claims.claim(verified.slot.as_str()).ok();
+        if answer_claim.is_some() {
+            match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_answers::answer_origin_snapshot_request(
+                &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces::live(),
+                &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_calls::LiveOriginSnapshotMountCalls,
+                &facts,
+                &verified,
+                context.reader,
+                context.checkout,
+                context.checkout_dataset,
+                context.boot,
+                &(context.time)(),
+            ) {
+                Ok(Some(line)) => debug(TAG, line.as_str()),
+                Ok(None) => {}
+                Err(said) => warn(TAG, said.as_str()),
+            }
+        }
+        drop(answer_claim);
     }
     if is_destruction_owed(Some(&facts.properties), name) {
         return CloneOutcome::NothingAsked {

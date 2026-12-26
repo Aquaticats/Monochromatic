@@ -525,6 +525,31 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     );
     println!("ORIGIN-SNAPSHOT read-by-account=yes write-refused=yes other-account-refused=yes");
 
+    // The private folder is root's, so the account cannot exchange the mount point for a link.
+    let nonce_folder: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce);
+    let exchanged: Output = run_as(
+        READING_ACCOUNT,
+        format!("mv {} {}/moved", private.display(), nonce_folder.display()).as_str(),
+    );
+    assert!(
+        !exchanged.status.success(),
+        "the checkout's account cannot move the mount point out of the root's private folder"
+    );
+    // Another mount stands beside the wrapper's own, and the mount point is exchanged for a link to it.
+    let other_mount: PathBuf = PathBuf::from("/root/origin-snapshot-other-mount");
+    let _made_other: std::io::Result<()> = std::fs::create_dir_all(other_mount.as_path());
+    let mounted_other: Output = output_of_command(
+        Command::new("mount").args(["-t", "tmpfs", "tmpfs"]).arg(other_mount.as_path()),
+    );
+    assert!(mounted_other.status.success(), "the other mount stands: {}", String::from_utf8_lossy(mounted_other.stderr.as_slice()));
+    let moved: PathBuf = nonce_folder.join("moved");
+    std::fs::create_dir_all(moved.as_path()).expect("the moved folder");
+    let moved_mount: Output = output_of_command(
+        Command::new("mount").args(["--move"]).arg(private.as_path()).arg(moved.as_path()),
+    );
+    assert!(moved_mount.status.success(), "the wrapper's own mount moves: {}", String::from_utf8_lossy(moved_mount.stderr.as_slice()));
+    let _removed_plain: std::io::Result<()> = std::fs::remove_dir(private.as_path());
+    std::os::unix::fs::symlink(other_mount.as_path(), private.as_path()).expect("the link to the other mount");
     let unmount_value: String = request_text(
         "unmount",
         nonce,
@@ -544,13 +569,20 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         unmounting.said
     );
     assert!(
-        mount_row(private.as_path()).is_none(),
-        "the private mount is gone after its own unmount request"
+        mount_row(other_mount.as_path()).is_some(),
+        "the other mount still stands: the unmount never followed the link"
     );
     assert!(
-        !Path::new(MOUNTS_FOLDER).join(nonce).exists(),
+        mount_row(moved.as_path()).is_none(),
+        "the wrapper's own mount is the one unmounted by its recorded id"
+    );
+    assert!(
+        !nonce_folder.exists(),
         "the private folder is removed after the unmount"
     );
+    let unmounted_other: Output = output_of_command(Command::new("umount").arg(other_mount.as_path()));
+    assert!(unmounted_other.status.success(), "the other mount is unmounted by the arm after its check");
+    let _other_gone: std::io::Result<()> = std::fs::remove_dir(other_mount.as_path());
     let unmount_receipt: String = wait_for_receipt_nonce(clone_guid_text.as_str(), nonce);
     assert!(
         unmount_receipt.contains("operation unmount") && unmount_receipt.contains("outcome done"),

@@ -8,9 +8,18 @@
 use super::origin_snapshot_mount_places::{
     MAXIMUM_RECORD_BYTES,
     OriginSnapshotMountPlaces,
+    RECORD_FILE_MODE,
+};
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use std::os::unix::fs::{
+    OpenOptionsExt as _,
+    PermissionsExt as _,
+};
 use std::path::PathBuf;
 
 /// One record of a snapshot mount the handler made or began to make.
@@ -135,18 +144,44 @@ pub(super) fn read_record(
         });
 }
 
-/// Write one clone's record whole.
+/// Distinguishes the staging siblings of two writes one process makes.
+static WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Write one clone's record whole:
+/// a sibling is filled and renamed over the record,
+/// so a kill or a full `/run` mid-write
+/// leaves the earlier whole record and never a partial one every reader refuses.
+/// The file is world-readable because it holds no secret and the person's own `doctor` reads it.
 pub(super) fn write_record(
     places: &OriginSnapshotMountPlaces,
     record: &OriginSnapshotMountRecord,
 ) -> Result<(), String> {
+    use std::io::Write as _;
     let path: PathBuf = record_path(places, record.dataset_guid);
-    return std::fs::write(path.as_path(), record.text().as_bytes()).map_err(|error| {
-        return format!(
+    let attempt: u64 = WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let staging: PathBuf = places.records().join(format!(
+        "{}.staging.{}.{attempt}",
+        record.dataset_guid.file_name(),
+        std::process::id()
+    ));
+    let write = || -> std::io::Result<()> {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(RECORD_FILE_MODE)
+            .open(staging.as_path())?;
+        file.set_permissions(std::fs::Permissions::from_mode(RECORD_FILE_MODE))?;
+        file.write_all(record.text().as_bytes())?;
+        std::fs::rename(staging.as_path(), path.as_path())
+    };
+    if let Err(error) = write() {
+        let _stale: std::io::Result<()> = std::fs::remove_file(staging.as_path());
+        return Err(format!(
             "the origin snapshot mount record {} could not be written ({error})",
             path.display()
-        );
-    });
+        ));
+    }
+    return Ok(());
 }
 
 /// Remove one clone's record when it is there.

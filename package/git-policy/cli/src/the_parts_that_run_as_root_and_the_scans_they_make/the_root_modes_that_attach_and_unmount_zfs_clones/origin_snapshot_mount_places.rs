@@ -24,8 +24,18 @@ pub(crate) const MOUNT_POINT_NAME: &str = "snapshot";
 /// root owns it,
 /// the account may traverse a known nonce name only.
 pub(super) const BASE_MODE: u32 = 0o711;
-/// The mode of the record folder and the private mount folder.
-pub(super) const PRIVATE_MODE: u32 = 0o700;
+/// The mode of the private mount folder and its mount point:
+/// root owns it,
+/// the account may traverse the known nonce name to the mounted snapshot,
+/// and nobody but root may list it or exchange what stands in it.
+pub(super) const MOUNT_FOLDER_MODE: u32 = 0o711;
+/// The mode of the record folder and each record file:
+/// records hold no secret (they name the clone,
+/// dataset and snapshot GUIDs and the add process) and the person's own `doctor` reads them,
+/// so the folder is world-readable and the files are world-readable.
+pub(super) const RECORDS_FOLDER_MODE: u32 = 0o755;
+/// The mode of one record file.
+pub(super) const RECORD_FILE_MODE: u32 = 0o644;
 /// The bound of one record file.
 pub(super) const MAXIMUM_RECORD_BYTES: usize = 4096;
 /// The mount attributes of an origin snapshot mount.
