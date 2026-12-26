@@ -399,6 +399,10 @@ pub mod remote_machine_create;
 #[path = "remote_machine_destroy.rs"]
 pub mod remote_machine_destroy;
 
+/// Destroy the one machine a gate call drove and prove it gone.
+#[path = "remote_machine_destroy_one_machine.rs"]
+pub mod remote_machine_destroy_one_machine;
+
 /// Pinned tool releases read from the repository lockfile.
 #[path = "remote_machine_pins.rs"]
 pub mod remote_machine_pins;
@@ -422,6 +426,10 @@ pub mod remote_machine_peak_memory;
 /// One complete rented machine call and its integration hooks.
 #[path = "remote_machine_main.rs"]
 pub mod remote_machine_main;
+
+/// Refusal hooks of a process without preparation bindings.
+#[path = "remote_machine_unbound_preparation_hooks.rs"]
+pub mod remote_machine_unbound_preparation_hooks;
 
 /// Snapshot host commands over the injected rented machine runner.
 #[path = "remote_machine_hooks_snapshot_hosts.rs"]

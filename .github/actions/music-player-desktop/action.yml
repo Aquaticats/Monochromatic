@@ -124,7 +124,16 @@ runs:
     # Registry downloads and compiled dependencies. The key names the runner, target, toolchain and lock file;
     # the restore key drops the lock file hash, so a changed lock file starts from the previous dependencies
     # and cargo rebuilds only the crates whose version changed (cargo-publish.yml's exact-key cache rebuilds all).
+    # A macOS key also names the machine's runner label: a cached build script's CMakeCache names tools of the machine
+    # that built it (`/opt/homebrew/bin/ninja` on GitHub's Mac, absent on Namespace's), so an entry of one kind of
+    # machine must never reach the other (run 51941046441; doc/decision/music-player-releases.md).
     # The Windows GNU job skips this restore, the report, the trim and the save: doc/decision/music-player-releases.md.
+    - name: Name the machine in the macOS cache key
+      id: cache-machine
+      if: ${{ runner.os == 'macOS' }}
+      shell: bash
+      run: echo "suffix=-${{ fromJSON(inputs.platform).runner }}" >> "$GITHUB_OUTPUT"
+
     - name: Restore the cargo and target caches
       id: cache
       if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' }}
@@ -135,9 +144,9 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/git/db
           package/music-player/desktop-app/target
-        key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}${{ steps.cache-machine.outputs.suffix }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
         restore-keys: |
-          music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ env.RUSTUP_TOOLCHAIN }}-
+          music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}${{ steps.cache-machine.outputs.suffix }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
     - name: Report the cache restore
       if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' }}
