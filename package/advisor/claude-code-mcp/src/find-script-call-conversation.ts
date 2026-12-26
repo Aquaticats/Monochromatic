@@ -202,7 +202,7 @@ async function findScriptCallingConversation({
     pollIntervalMs,
     logger: log,
   },);
-  if (outcome.kind === 'found' && toolUseId.length === 0) {
+  if (outcome.kind === 'found') {
     /**
      Candidates still possible after applying the focus question when it helps.
      */
