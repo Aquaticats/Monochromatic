@@ -211,6 +211,59 @@ fn the_death_of_a_holder_without_removing_its_lock_is_met_within_the_pause() {
 }
 
 /// What:
+///  A Git that ended before the service's first look at the held commit:
+///  the lock stands,
+///  no process holds it,
+///  and the commit lands within the pause.
+/// Why:
+///  The first look finds no holder then,
+///  and the lock file never changes again,
+///  so a look that waits for a known holder's death or for a change of the lock would leave the commit held
+///  until somebody types a command.
+///  It was met in a whole run of the suite on 2026-12-26,
+///  where the Git ended between the hold and the first look.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hold(); writeLock(); const tasks = HeldTasks.start(); await pauses(tasks); expect(subjects()).toBe('base\nheld one');
+/// ```
+#[test]
+fn a_holder_that_ended_before_the_first_look_is_met_within_the_pause() {
+    let (root, repo, context) = world("held-service-holder-gone-first");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(lock.as_path(), b"").expect("the lock");
+    let (sender, _work_receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let (_queue_sender, mut receiver): (UnboundedSender<Job>, UnboundedReceiver<Job>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let git_dir: PathBuf = repo.join(".git");
+    let mut tasks: HeldTasks<'_> = HeldTasks::start(
+        &context,
+        None,
+        Some(git_dir.as_path()),
+        &sender,
+        &busy,
+        &Vec::new(),
+    );
+    let began: Instant = Instant::now();
+    let mut landed: bool = false;
+    while began.elapsed() < Duration::from_secs(10) {
+        if let Received::Item(Job::Activity) = tasks.receive(&mut receiver, Duration::from_secs(10))
+        {
+            tasks.look();
+        }
+        if subjects(repo.as_path()) == "base\nheld one" {
+            landed = true;
+            break;
+        }
+    }
+    assert!(landed, "a lock nobody holds is met within the pause");
+    assert!(!lock.exists(), "the dead lock is gone");
+    remove(root.as_path());
+}
+
+/// What:
 ///  Measures one look at a waiting record while about 2,000 sleeping processes run.
 /// Why:
 ///  The pause cost of a long wait must be known beside its constants;

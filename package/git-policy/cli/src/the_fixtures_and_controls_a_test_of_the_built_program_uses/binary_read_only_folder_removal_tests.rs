@@ -512,7 +512,8 @@ fn wait_for_the_service_to_end_at_its_fault(
     );
     assert!(
         matches!(ended, crate::support_fixture_service::ServiceEnd::Ended(_)),
-        "the service ended at the armed point"
+        "the service ended at the armed point; the services said: {}",
+        crate::support_fixture_service_log::service_log(fixture.root.as_path())
     );
 }
 
