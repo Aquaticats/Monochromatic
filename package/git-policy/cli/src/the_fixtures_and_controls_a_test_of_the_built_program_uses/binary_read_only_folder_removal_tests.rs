@@ -61,23 +61,14 @@ use crate::support_running_a_command_and_reading_the_answer::{
 /// import { record } from './worktreeAddedByTheWrapper';
 /// ```
 use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
-/// The instant in a landed sweep before a worktree is examined.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LANDED_SWEEP_EXAMINING } from './serviceWorkLandedSweep';
-/// ```
-use git_policy_cli::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::LANDED_SWEEP_EXAMINING;
 /// The service's named test points.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FAULT_VARIABLE, STALL_MILLISECONDS_VARIABLE, STALL_VARIABLE, WORKTREE_REMOVAL_GIT_ENDED } from './serviceFault';
+/// import { FAULT_VARIABLE, WORKTREE_REMOVAL_GIT_ENDED } from './serviceFault';
 /// ```
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::{
     FAULT_VARIABLE,
-    STALL_MILLISECONDS_VARIABLE,
-    STALL_VARIABLE,
     WORKTREE_REMOVAL_GIT_ENDED,
 };
 /// The mode bits of a folder and a fixture file aged past the racy rule.
@@ -261,6 +252,17 @@ fn a_worktree_with_read_only_folders(label: &str) -> (Fixture, PathBuf, PathBuf)
     );
     let linked: PathBuf = fixture.root.join("linked");
     record(repo.join(".git").as_path(), linked.as_path()).expect("the record of this program");
+    // Make one tracked file's modification time later than any index Git writes, so the removal's stat proof refuses
+    // it and the landed sweep hands the removal to Git, where the armed fault points and a stand-in Git are reached.
+    // Written in the index's own second, a file is already refused as racy; written after the second began, it passes
+    // the proof and the service removes the plain worktree itself without running Git.
+    let ignore: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(linked.join(".gitignore"))
+        .expect("the tracked ignore file");
+    ignore
+        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(3600))
+        .expect("a modification time later than the index");
     std::fs::create_dir_all(linked.join("target/outer/middle/inner")).expect("build output");
     for file in [
         "target/outer/one",
@@ -349,15 +351,7 @@ fn the_commit_services_removal_after_a_landing_takes_read_only_folders() {
 fn a_removal_the_service_was_killed_in_is_finished_later() {
     let (fixture, repo, linked) = a_worktree_with_read_only_folders("read-only-service-killed");
     crate::support::give_service_environment(&fixture, FAULT_VARIABLE, WORKTREE_REMOVAL_GIT_ENDED);
-    // Hold the landed sweep before it examines the worktree, so this control can make the worktree's stat proof
-    // pass before the service decides whether Git or the service's own plain removal takes it.
-    crate::support::give_service_environment(&fixture, STALL_VARIABLE, LANDED_SWEEP_EXAMINING);
-    crate::support::give_service_environment(&fixture, STALL_MILLISECONDS_VARIABLE, "20000");
     land(&fixture, &repo, &linked);
-    age(linked.join(".gitignore").as_path());
-    age(linked.join("kept/tracked.txt").as_path());
-    age(linked.join("landed.txt").as_path());
-    git(&fixture, &linked, &["update-index", "--refresh"]);
     wait_for_the_service_to_end_at_its_fault(&fixture, &repo);
     assert!(linked.join("target").exists(), "Git left the folder behind");
     start_the_service_again(&fixture, &repo, FAULT_VARIABLE);
