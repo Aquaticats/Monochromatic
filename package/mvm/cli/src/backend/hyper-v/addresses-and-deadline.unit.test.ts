@@ -1,8 +1,7 @@
 /**
  Hyper-V guest addresses and a create that ends when its deadline passed or its
  machine is gone: DHCP in the seed, reading the address by the machine's own
- hardware address, a static picker that avoids held addresses, and the two end
- sentences of readiness.
+ hardware address, and the two end sentences of readiness.
 
  Every host program is the stand-in `fixture.ssh-stand-in.ts`.
 
@@ -12,6 +11,8 @@
 import {
   mkdir,
   mkdtemp,
+  readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -27,7 +28,6 @@ import {
   findGuestAddress,
   parseGuestAddressLookup,
   parseStartedMachineMac,
-  pickGuestAddress,
   seedIsoBytes,
   startMachineScript,
   waitForHyperVSshReady,
@@ -46,6 +46,19 @@ const ROOT = await mkdtemp(join(homedir(), 'temp', 'agent', 'hvaddr-',),);
 const STATE = join(ROOT, 'state',);
 await mkdir(STATE, { recursive: true, },);
 const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'mh-',),);
+await writeFile(
+  join(ROOT, 'guest-ssh.mjs',),
+  [
+    "import { readFileSync, writeFileSync, } from 'node:fs';",
+    `const path = ${JSON.stringify(join(STATE, 'probes.json',),)};`,
+    "let probes = [];",
+    "try { probes = JSON.parse(readFileSync(path, 'utf8')); } catch {}",
+    "const first = probes.length === 0;",
+    "probes.push(process.argv.slice(2));",
+    "writeFileSync(path, JSON.stringify(probes));",
+    "process.exit(first ? 1 : 0);",
+  ].join('\n',),
+);
 
 const ENV = {
   MVM_FAKE_HOST_ALIAS: 'x13-win',
@@ -54,6 +67,10 @@ const ENV = {
   MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
   MVM_HOST_CONNECTION_PROBE_MS: '500',
   MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+  MVM_HYPER_V_GUEST_SSH_COMMAND: JSON.stringify([
+    process.execPath,
+    join(ROOT, 'guest-ssh.mjs',),
+  ],),
   XDG_RUNTIME_DIR: SHORT_RUNTIME,
 };
 
@@ -92,28 +109,6 @@ await describe({
   name: '',
   concurrency: 1,
   children: [
-    it({
-      name: 'two names with the same character sum get different static addresses, and a neighbour holding the wanted address is skipped',
-      fn: async () => {
-        expect('ad'.split('',).reduce((sum, c) => sum + c.codePointAt(0)!, 0),).toBe('bc'.split('',).reduce((sum, c) => sum + c.codePointAt(0)!, 0),);
-        const first = pickGuestAddress({
-          gateway: '172.25.208.1',
-          name: 'ad',
-        },);
-        const second = pickGuestAddress({
-          gateway: '172.25.208.1',
-          name: 'bc',
-        },);
-        expect(first,).not.toBe(second,);
-        const held = pickGuestAddress({
-          gateway: '172.25.208.1',
-          name: 'ad',
-          used: [first,],
-        },);
-        expect(held,).not.toBe(first,);
-        expect(held,).not.toBe('172.25.208.1',);
-      },
-    },),
     it({
       name: 'the seed carries DHCP rather than one chosen address for two names with the same character sum',
       fn: async () => {
@@ -165,6 +160,58 @@ await describe({
         expect(parseGuestAddressLookup('MACHINE_GONE\n').state,).toBe('gone',);
         expect(parseGuestAddressLookup('WAITING\n').state,).toBe('waiting',);
       },
+    },),
+    it({
+      name: 'a later lookup answering another address ends the old relay and starts one for the new address',
+      fn: async () => {
+        await rm(join(STATE, 'relays.jsonl',), { force: true, },);
+        await rm(join(STATE, 'probes.json',), { force: true, },);
+        await writeWorld({
+          mode: 'ok',
+          vms: {
+            'id-relay': {
+              addresses: [
+                '172.25.208.61',
+                '172.25.208.62',
+              ],
+            },
+          },
+        },);
+        await withEnv(async () => {
+          await waitForHyperVSshReady({
+            alias: 'x13-win',
+            deadlineMs: Date.now() + 60_000,
+            folder: join(ROOT, 'attempt-relay',),
+            machineId: 'id-relay',
+            machineMac: '00155D000001',
+            name: 'relay-1',
+          },);
+        },);
+        const relayLines = (await readFile(join(STATE, 'relays.jsonl',), 'utf8',))
+          .split('\n',)
+          .filter(Boolean,)
+          .map(function parsed(line,) {
+            return JSON.parse(line,) as { readonly address?: string; readonly event: string; readonly pid?: number; };
+          },);
+        const starts = relayLines.filter(function started(entry,) {
+          return entry.event === 'start';
+        },);
+        expect(starts.map(function address(entry) {
+          return entry.address;
+        },),).toEqual(['172.25.208.61', '172.25.208.62',],);
+        const stopAt = relayLines.findIndex(function stopped(entry,) {
+          return (entry.event === 'stop') && (entry.pid === starts[0]?.pid);
+        },);
+        const secondStartAt = relayLines.findIndex(function second(entry,) {
+          return (entry.event === 'start') && (entry.pid === starts[1]?.pid);
+        },);
+        expect(stopAt,).toBeGreaterThanOrEqual(0,);
+        expect(stopAt,).toBeLessThan(secondStartAt,);
+        const probes = JSON.parse(await readFile(join(STATE, 'probes.json',), 'utf8',),) as readonly (readonly string[])[];
+        expect(probes,).toHaveLength(2,);
+        expect(probes[0]?.join(' '),).not.toBe(probes[1]?.join(' ',));
+      },
+      timeout: 15_000,
     },),
     it({
       name: 'a deadline that passed ends at once saying the time ran out and nothing is left',

@@ -1948,8 +1948,6 @@ the times below are the 2 GiB run.
   33.47 s,
   both reported their own machine name,
   and their addresses differed.
-  A tested static picker walks the whole subnet by a hash of the name and
-  skips occupied addresses.
 - At the end the host had no machine in `C:\ProgramData\mvm`,
   no `mvm-*` scheduled task,
   and the run's files and relays were gone;

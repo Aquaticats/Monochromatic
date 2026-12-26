@@ -40,6 +40,7 @@ import {
 } from './utm-delete-after.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmAliasOf, } from './utm-host-lookup.ts';
+import { askUtmMachineStates, } from './utm-states.ts';
 import {
   ensureKeypair,
   machineKeyDir,
@@ -179,6 +180,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    A note written before anything starts: `machineId` is already the UUID.
    */
   const made = await beginHostMachine({
+    askStates: askUtmMachineStates,
     backend: 'utm',
     endMachine: endUtmMachine,
     folder,

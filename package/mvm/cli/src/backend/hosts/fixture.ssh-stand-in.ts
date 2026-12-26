@@ -10,6 +10,7 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { readFileSync, } from 'node:fs';
 import { createHash, } from 'node:crypto';
 import {
   appendFile,
@@ -200,7 +201,7 @@ async function writeMessage({
 type AliasWorld = {
   readonly delayMs?: number;
   readonly mode?: string;
-  readonly vms?: Readonly<Record<string, { readonly gone?: boolean; readonly address?: string; }>>;
+  readonly vms?: Readonly<Record<string, { readonly gone?: boolean; readonly address?: string; readonly addresses?: readonly string[]; }>>;
   readonly neighbors?: readonly { readonly mac?: string; readonly address?: string; readonly state?: string; }[];
 };
 
@@ -267,7 +268,7 @@ async function readWorld({
      Machines the alias world knows.
      */
     const vms = isJsonValue(parsed.vms)
-      ? parsed.vms as Readonly<Record<string, { readonly gone?: boolean; readonly address?: string; }>>
+      ? parsed.vms as Readonly<Record<string, { readonly gone?: boolean; readonly address?: string; readonly addresses?: readonly string[]; }>>
       : undefined;
     /**
      Neighbour entries the alias world holds.
@@ -633,6 +634,33 @@ async function runPowerShellScript({
      Address the machine itself carries, when the world names one.
      */
     let address = typeof vm.address === 'string' ? vm.address : undefined;
+    if ((address === undefined) && Array.isArray(vm.addresses,) && (vm.addresses.length > 0)) {
+      address = vm.addresses[0];
+      /**
+       Remaining addresses after this lookup.
+       */
+      const remaining = vm.addresses.slice(1,);
+      /**
+       Alias this lookup runs for.
+       */
+      const alias = process.env.MVM_FAKE_HOST_ALIAS ?? '';
+      await writeFile(
+        join(
+          state,
+          `${alias}.json`,
+        ),
+        JSON.stringify({
+          ...world,
+          vms: {
+            ...world.vms,
+            [machineId]: {
+              ...vm,
+              addresses: remaining,
+            },
+          },
+        },),
+      );
+    }
     if (address === undefined) {
       for (const neighbor of world.neighbors ?? []) {
         if (((neighbor.mac ?? '').toUpperCase().replaceAll(/[^0-9A-F]/g, '',) === raw)
@@ -668,6 +696,29 @@ async function runPowerShellScript({
       status: 0,
       stderr: '',
       stdout: '4194304 8388608\n',
+    };
+  }
+  if (script.includes('Get-Process -Id') && script.includes('Stop-Process -Id')) {
+    /**
+     Process number the script stops.
+     */
+    const stopped = /Stop-Process -Id (\d+)/u.exec(script);
+    if (stopped !== null) {
+      await appendFile(
+        join(
+          state,
+          'relays.jsonl',
+        ),
+        `${JSON.stringify({
+          event: 'stop',
+          pid: Number(stopped[1],),
+        },)}\n`,
+      );
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
     };
   }
   if (script.includes('[IO.File]::Open(',)) {
@@ -1320,6 +1371,56 @@ async function main(): Promise<number> {
      What the script answered.
      */
     const result = await runShellScript({
+      home,
+      script,
+    },);
+    process.stdout
+      .write(result.stdout,);
+    process.stderr
+      .write(result.stderr,);
+    return result.status;
+  }
+  if ((parsed.remoteWords[0] === 'powershell')
+    && parsed.remoteWords.includes('-Command',)
+    && (parsed.remoteWords[parsed.remoteWords.indexOf('-Command',) + 1] === '-')) {
+    /**
+     Script handed on standard input.
+     */
+    const script = readFileSync(0, 'utf8',);
+    if (script.includes('# mvm-relay')) {
+      /**
+       Guest address the relay script names.
+       */
+      const address = quotedAfter({
+        marker: '[void][MvmRelay]::Run(',
+        script,
+      },);
+      /**
+       Loopback port this stand-in relay reports.
+       */
+      const port = 20_000 + (process.pid % 20_000);
+      await appendFile(
+        join(
+          state,
+          'relays.jsonl',
+        ),
+        `${JSON.stringify({
+          address,
+          event: 'start',
+          pid: process.pid,
+          port,
+        },)}\n`,
+      );
+      process.stdout
+        .write(`RELAY_LISTENING ${String(port,)} ${String(process.pid,)}
+`,);
+      await delay(SILENT_HOLD_MS,);
+      return 0;
+    }
+    /**
+     What the script answered.
+     */
+    const result = await runPowerShellScript({
       home,
       script,
     },);

@@ -321,6 +321,7 @@ export function relayScript({
   )
     .toString('base64',);
   return [
+    '# mvm-relay',
     "$ErrorActionPreference = 'Stop'",
     `$mvmSource = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${sourceBase64}'))`,
     'Add-Type -TypeDefinition $mvmSource',
@@ -1101,8 +1102,15 @@ export async function waitForHyperVSshReady({
       if (lookup?.state === 'gone') {
         throw new Error(`machine ${name} on host ${alias} is gone before it answered SSH: the start had taken ${startSeconds()} s so far, and nothing is left`,);
       }
-      if (lookup?.state === 'address')
+      if (lookup?.state === 'address') {
+        if ((address !== undefined) && (lookup.address !== address)) {
+          if (relay !== undefined) {
+            await relay[Symbol.asyncDispose]();
+            relay = undefined;
+          }
+        }
         address = lookup.address;
+      }
       else if (lookup?.state === 'waiting')
         lastReason = 'waiting for the guest address on the host';
       if (address !== undefined) {

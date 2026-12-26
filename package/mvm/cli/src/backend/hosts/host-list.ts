@@ -26,10 +26,12 @@ import {
 } from './host-files.ts';
 import {
   readHostNotes,
+  removeHostNote,
   type HostNote,
 } from './host-note.ts';
 import type {
   HostAskMachineStates,
+  HostEndMachine,
   HostMachineStateAnswer,
 } from './host-machine.ts';
 
@@ -58,9 +60,11 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function listMachinesOnHost({
   askStates,
+  endMachine,
   entry,
   backend,
 }: {
+  readonly endMachine?: HostEndMachine;
   readonly entry: HostEntry;
   readonly backend: HostBackendKind;
   readonly askStates?: HostAskMachineStates;
@@ -72,7 +76,7 @@ export async function listMachinesOnHost({
   /**
    Notes standing on the host.
    */
-  const notes = await readHostNotes({
+  let notes = await readHostNotes({
     alias: entry.alias,
     os,
   },);
@@ -95,6 +99,35 @@ export async function listMachinesOnHost({
       answer.state,
     ] as const;
   },),);
+  if (endMachine !== undefined) {
+    /**
+     Ready notes whose machine the host no longer lists.
+     */
+    const goneNotes = notes.filter(function endedNote(note,) {
+      return (note.state === 'ready') && (states.get(note.attempt,) === 'ended');
+    },);
+    for (const note of goneNotes) {
+      // oxlint-disable-next-line no-await-in-loop -- one ended machine cleared at a time
+      const outcome = await endMachine({
+        alias: entry.alias,
+        note,
+        os,
+      },);
+      if (outcome.gone) {
+        // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
+        await removeHostNote({
+          alias: entry.alias,
+          attempt: note.attempt,
+          name: note.name,
+          notes,
+          os,
+        },);
+        notes = notes.filter(function still(entryNote,) {
+          return entryNote.attempt !== note.attempt;
+        },);
+      }
+    }
+  }
   return notes.map(function row(note,) {
     return {
       name: note.name,
@@ -292,9 +325,11 @@ export async function askEveryHost<T>({
 export async function listOnHosts({
   askStates,
   backend,
+  endMachine,
   host,
 }: {
   readonly backend: HostBackendKind;
+  readonly endMachine?: HostEndMachine;
   readonly host?: string;
   readonly askStates?: HostAskMachineStates;
 },): Promise<readonly VmInfo[]> {
@@ -307,6 +342,7 @@ export async function listOnHosts({
         backend,
         entry,
         ...(askStates === undefined ? {} : { askStates, }),
+        ...(endMachine === undefined ? {} : { endMachine, }),
       },);
     },
     backend,

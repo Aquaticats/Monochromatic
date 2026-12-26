@@ -393,7 +393,7 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
    */
   const shared = hostBackend({
     backend: 'hyper-v',
-    operations: { machineStates: hyperVMachineStates, },
+    operations: { machineStates: hyperVMachineStates, endMachine: endHyperVMachine, },
   },);
   return {
     ...shared,

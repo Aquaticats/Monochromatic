@@ -25,10 +25,7 @@ import { createIso, } from '../../iso9660.ts';
 import { DATA_DIR, validateName, } from '../../config.ts';
 import { spawn, } from '../../spawn.ts';
 import type { CreatedMachine, } from '../types.ts';
-import {
-  hostNotesPath,
-  writeHostText,
-} from '../hosts/host-files.ts';
+import { writeHostText, } from '../hosts/host-files.ts';
 import {
   beginHostMachine,
   type HostMadeMachine,
@@ -60,6 +57,7 @@ import {
   hyperVBaseDiskPath,
   hyperVMachineFolder,
   hyperVHostAlias,
+  hyperVMachineStates,
   readHyperVNotes,
   runHostPowerShell,
 } from './operations.ts';
@@ -192,112 +190,6 @@ export async function ensureMachineKeypair(name: string,): Promise<string> {
     publicPath,
     'utf8',
   )).trim();
-}
-
-/**
- Picks one static address from the whole subnet for a name, skipping the
- network, broadcast, gateway and every address somebody holds. The starting
- point is a hash of the name, so two names whose characters sum the same still
- start apart, and the walk goes on to the next free address.
-
- @param args - gateway, optional prefix length, machine name and occupied addresses
-
- @returns free IPv4 address
-
- @example
- ```ts
- pickGuestAddress({ gateway: '172.25.208.1', name: 'ad' });
- ```
- */
-export function pickGuestAddress({
-  gateway,
-  name,
-  prefixLength = 24,
-  used = [],
-}: {
-  readonly gateway: string;
-  readonly name: string;
-  readonly prefixLength?: number;
-  readonly used?: readonly string[];
-},): string {
-  /**
-   Octets of the gateway address.
-   */
-  const octets = gateway.split('.',)
-    .map(function octet(part,) {
-      return Number(part,);
-    },);
-  if ((octets.length !== 4) || octets.some(function bad(value,) {
-    return (!Number.isInteger(value,)) || (value < 0) || (value > 255);
-  },))
-    throw new Error(`gateway ${gateway} is not an IPv4 address`,);
-  /**
-   Gateway as an unsigned 32-bit number.
-   */
-  const gatewayNumber = (((octets[0] ?? 0) << 24) | ((octets[1] ?? 0) << 16) | ((octets[2] ?? 0) << 8) | (octets[3] ?? 0)) >>> 0;
-  if ((prefixLength < 1) || (prefixLength > 30))
-    throw new Error(`prefix length ${String(prefixLength,)} leaves no host addresses in the subnet`,);
-  /**
-   Subnet mask.
-   */
-  const mask = (0xFFFF_FFFF << (32 - prefixLength)) >>> 0;
-  /**
-   Network address.
-   */
-  const network = (gatewayNumber & mask) >>> 0;
-  /**
-   Broadcast address.
-   */
-  const broadcast = (network | ((~mask) >>> 0)) >>> 0;
-  /**
-   First and last usable host addresses.
-   */
-  const first = (network + 1) >>> 0;
-  const last = (broadcast - 1) >>> 0;
-  /**
-   Number of usable host addresses.
-   */
-  const count = last - first + 1;
-  /**
-   FNV-1a hash of the name.
-   */
-  let hash = 2_166_136_261;
-  for (const character of name) {
-    hash ^= character.codePointAt(0,) ?? 0;
-    hash = Math.imul(
-      hash,
-      16_777_619,
-    ) >>> 0;
-  }
-  /**
-   Occupied addresses, as numbers.
-   */
-  const occupied = new Set(used,);
-  /**
-   Start position inside the subnet.
-   */
-  const start = hash % count;
-  for (let offset = 0; offset < count; offset += 1) {
-    /**
-     Candidate host address.
-     */
-    const candidate = (first + ((start + offset) % count)) >>> 0;
-    if (candidate === gatewayNumber)
-      continue;
-    /**
-     Candidate text.
-     */
-    const address = [
-      (candidate >>> 24) & 0xFF,
-      (candidate >>> 16) & 0xFF,
-      (candidate >>> 8) & 0xFF,
-      candidate & 0xFF,
-    ]
-      .join('.',);
-    if (!occupied.has(address,))
-      return address;
-  }
-  throw new Error(`no free address is left in the subnet of gateway ${gateway}`,);
 }
 
 /**
@@ -599,16 +491,13 @@ export function parseStartedMachineMac(stdout: string,): string {
 export function deadlineDestroyScript({
   folder,
   machineId,
-  notesPath,
 }: {
   readonly folder: string;
   readonly machineId: string;
-  readonly notesPath: string;
 },): string {
   return [
     `param([string]$MachineId = ${powerShellSingleQuoted(machineId,)})`,
     `$mvmFolder = ${powerShellSingleQuoted(folder,)}`,
-    `$mvmNotesPath = ${powerShellSingleQuoted(notesPath,)}`,
     'Set-Location -LiteralPath (Split-Path -Parent $mvmFolder)',
     '$ErrorActionPreference = \'SilentlyContinue\'',
     'for ($mvmTry = 0; $mvmTry -lt 40; $mvmTry += 1) {',
@@ -623,22 +512,6 @@ export function deadlineDestroyScript({
     '  if (-not (Test-Path -LiteralPath $mvmFolder)) { break }',
     '  Remove-Item -LiteralPath $mvmFolder -Recurse -Force -ErrorAction SilentlyContinue',
     '  if (Test-Path -LiteralPath $mvmFolder) { Start-Sleep -Milliseconds 500 }',
-    '}',
-    'if (Test-Path -LiteralPath $mvmNotesPath) {',
-    '  try {',
-    '    $mvmRaw = [System.IO.File]::ReadAllText($mvmNotesPath)',
-    '    $mvmNotes = @()',
-    '    if ($mvmRaw.Trim() -ne \'\') {',
-    '      $mvmParsed = $mvmRaw | ConvertFrom-Json',
-    '      if ($mvmParsed -is [System.Array]) { foreach ($mvmOne in $mvmParsed) { $mvmNotes += $mvmOne } } else { $mvmNotes += $mvmParsed }',
-    '    }',
-    '    $mvmKeep = @()',
-    '    foreach ($mvmOne in $mvmNotes) { if (($mvmOne.folder -ne $mvmFolder) -and ($mvmOne.machineId -ne $MachineId)) { $mvmKeep += $mvmOne } }',
-    '    $mvmParts = @()',
-    '    foreach ($mvmOne in $mvmKeep) { $mvmParts += ($mvmOne | ConvertTo-Json -Compress -Depth 8) }',
-    '    $mvmText = \'[\' + ($mvmParts -join \',\') + \']\'',
-    '    [System.IO.File]::WriteAllText($mvmNotesPath, ($mvmText + "`n"), (New-Object System.Text.UTF8Encoding($false)))',
-    '  } catch { }',
     '}',
     '',
   ]
@@ -735,6 +608,7 @@ export async function createHyperVMachine({
    What began the machine.
    */
   const made: HostMadeMachine = await beginHostMachine({
+    askStates: hyperVMachineStates,
     backend: 'hyper-v',
     endMachine: endHyperVMachine,
     folder,
@@ -815,7 +689,6 @@ export async function createHyperVMachine({
       text: deadlineDestroyScript({
         folder,
         machineId: made.machineId,
-        notesPath: hostNotesPath('windows',),
       },),
     },);
     /**

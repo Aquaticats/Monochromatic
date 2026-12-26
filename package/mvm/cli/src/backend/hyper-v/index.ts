@@ -80,7 +80,6 @@ export {
   hyperVMachineKeyDir,
   parseCreatedMachineId,
   parseStartedMachineMac,
-  pickGuestAddress,
   seedIsoBytes,
   startMachineScript,
 } from './create.ts';

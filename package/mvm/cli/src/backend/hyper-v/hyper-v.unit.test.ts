@@ -15,6 +15,7 @@ import {
 import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
+  deadlineDestroyScript,
   DEADLINE_TASK_SETTINGS_SWITCHES,
   deadlineTaskName,
   endMakerProcessScript,
@@ -148,6 +149,20 @@ await describe({
         expect(read,).toContain('DisallowStartIfOnBatteries',);
         expect(read,).toContain('StopIfGoingOnBatteries',);
         expect(read,).not.toContain('AllowStartIfOnBatteries',);
+      },
+    },),
+    it({
+      name: 'makes the deadline destroy script without touching notes.json',
+      fn: async () => {
+        const script = deadlineDestroyScript({
+          folder: ATTEMPT_FOLDER,
+          machineId: MACHINE_ID,
+        },);
+        expect(script,).not.toContain('notes.json',);
+        expect(script,).not.toContain('mvmNotes',);
+        expect(script,).toContain('Remove-VM',);
+        expect(script,).toContain('Remove-Item',);
+        expect(script,).toContain('Remove-Item -LiteralPath $mvmFolder',);
       },
     },),
     it({
