@@ -439,7 +439,7 @@ fn try_again_reading<W: Write + ?Sized>(
         carried: filtered_capture,
         ..intent.clone()
     };
-    let intent: &MergeIntent = &filtered_intent;
+    let effective: &MergeIntent = &filtered_intent;
     // What: the branch already holds the saved merge, so the person landed it by hand or it landed earlier.
     // Why:  the record, its wait marker and its side ref go and no line is said.
     //
@@ -447,10 +447,10 @@ fn try_again_reading<W: Write + ?Sized>(
     // ```ts
     // if (isAncestor(newOid, head)) { deleteSideRef(sideRef, newOid); removeRecord(record); return leave; }
     // ```
-    if head == intent.new_oid {
+    if head == effective.new_oid {
         return Ok(Attempt::Leave);
     }
-    if is_behind(session, intent.new_oid.as_str(), head.as_str())? {
+    if is_behind(session, effective.new_oid.as_str(), head.as_str())? {
         let deleted: bool = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::step_succeeded(
             session,
             &[
@@ -459,7 +459,7 @@ fn try_again_reading<W: Write + ?Sized>(
                 "--no-deref",
                 "--",
                 side_ref,
-                intent.new_oid.as_str(),
+                effective.new_oid.as_str(),
             ],
         )?;
         let gone: bool = if deleted {
@@ -483,7 +483,7 @@ fn try_again_reading<W: Write + ?Sized>(
     // ```ts
     // if (carried) return isContained(typedRef, head) ? leave : not(...);
     // ```
-    if intent.carried.is_some() {
+    if effective.carried.is_some() {
         if typed.is_empty() || is_behind(session, typed, head.as_str())? {
             return Ok(Attempt::Leave);
         }
@@ -497,8 +497,8 @@ fn try_again_reading<W: Write + ?Sized>(
     // What: the commit the saved merge is made again from.
     // Why:  a merge saved behind a held index lock keeps the commit that was typed, even when the name moved, went or was made anew;
     //       a merge saved beside an open merge resolves the name again.
-    let (typed_tip, branch_moved_note): (String, String) = if intent.saved_behind_index_lock {
-        let second_parent: String = format!("{}^2", intent.new_oid);
+    let (typed_tip, branch_moved_note): (String, String) = if effective.saved_behind_index_lock {
+        let second_parent: String = format!("{}^2", effective.new_oid);
         let Some(commit) = answer(
             session,
             &["rev-parse", "--verify", "--quiet", second_parent.as_str()],
@@ -558,7 +558,7 @@ fn try_again_reading<W: Write + ?Sized>(
     if is_behind(session, typed_tip.as_str(), head.as_str())? {
         // The branch that was typed may have been set back since, and then nothing but the side ref
         // names the commit that was to be merged: the record ends, the side ref stays, and it is said.
-        let saved_second: String = format!("{}^2", intent.new_oid);
+        let saved_second: String = format!("{}^2", effective.new_oid);
         if !is_behind(session, saved_second.as_str(), head.as_str())? {
             return Ok(Attempt::Not(format!(
                 "{} was set back to a commit {} already holds, so the commit that was to be merged is in neither",
@@ -575,7 +575,7 @@ fn try_again_reading<W: Write + ?Sized>(
                 "-d",
                 "--no-deref",
                 side_ref,
-                intent.new_oid.as_str(),
+                effective.new_oid.as_str(),
             ],
         )? {
             Some(_) => {}
@@ -594,7 +594,7 @@ fn try_again_reading<W: Write + ?Sized>(
         }
         return Ok(Attempt::Leave);
     }
-    if !is_behind(session, intent.old_oid.as_str(), head.as_str())? {
+    if !is_behind(session, effective.old_oid.as_str(), head.as_str())? {
         return Ok(Attempt::Not(format!(
             "{} no longer holds the commit it was saved on",
             short(target)
@@ -610,7 +610,7 @@ fn try_again_reading<W: Write + ?Sized>(
     return match commit_the_merge(
         place,
         session,
-        intent,
+        effective,
         (
             head.as_str(),
             typed_tip.as_str(),
@@ -626,7 +626,7 @@ fn try_again_reading<W: Write + ?Sized>(
                 session,
                 place,
                 record,
-                intent,
+                effective,
                 side_ref,
                 (head, merged, report),
                 typed_tip.as_str(),

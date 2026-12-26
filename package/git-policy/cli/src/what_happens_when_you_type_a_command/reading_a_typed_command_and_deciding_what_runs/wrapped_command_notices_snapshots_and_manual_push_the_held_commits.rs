@@ -95,6 +95,8 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
     stripped: &StrippedInvocation,
     checks: &mut ShippedChecks<F>,
 ) {
+    // Ask where the repository is when this is the first step of the command, so a command that skips configuration still settles held commits.
+    let _ = checks.facts.location();
     let Some(git_dir) = checks.facts.known_git_dir() else {
         return;
     };
