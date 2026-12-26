@@ -262,8 +262,12 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     500 ms on GitHub's machine where 100 are allowed.
     Some of GitHub's machines have a drive of Amazon
     that answers its temperature only once each 500 ms after two or three reads.
-    Its session lets each sensor be read on a thread of its own;
-    the limit stays.
+    Mended since 94ad95fed06:
+    each sensor is read on a thread of its own,
+    a look waits at most 50 ms for all of them,
+    and the limit of the test stays
+    ([cause](../troubleshooting/amazon-local-disks-answer-one-temperature-read-every-half-second.md)).
+    A pass on a machine with such a drive is still to come.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,
