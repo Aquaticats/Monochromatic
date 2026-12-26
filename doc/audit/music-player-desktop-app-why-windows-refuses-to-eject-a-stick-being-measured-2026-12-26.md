@@ -232,3 +232,53 @@ so no metadata open starts once the drive is leaving.
 Whether that alone lets the first ejection work was not built or tried in
 this run,
 because the task asked for no mend.
+
+## Round 2: temporary switch built, the arm trial not completed
+
+**Written by Claude.**
+The next round rented one Google Cloud machine,
+`mp-eject-arms-1` (c3-highcpu-8 SPOT in asia-south2-a),
+and ran the same Windows Server 2025 guest and stick.
+A temporary Windows x64 program was built on that machine for
+`x86_64-pc-windows-gnullvm` with llvm-mingw release 20261215,
+because Ubuntu 24.04's MinGW-w64 build dies with `0xC0000005` at start
+(as `doc/troubleshooting/windows-exe-cross-built-with-ubuntu-mingw-crashes-at-start.md` records).
+It read one switch from `MP_EJECT_ARMS`:
+A unchanged;
+B guarded the fingerprint stamp with `OpenOnTheDrive::unless_the_drive_leaves()`;
+C waited for the folder watcher's registration thread to handle its unwatch
+(the Windows notify crate waits on the acknowledgement in `unwatch` itself);
+D skipped `flush_before_switch` between the eject question and the answer.
+The switch and its edits were never committed and were reverted;
+the temporary program is not part of this repository.
+
+What was measured before the wall-clock limit ended the round:
+
+- Positive controls before and after the interleaved run would have started:
+  the plain four-reader PowerShell script without the player ejected both times
+  (gone in 996 ms and 684 ms);
+  a file held open by PowerShell (`FileShare.Read`,
+  no delete sharing)
+  was refused both times (`while_held gone=False ms=2003` and `ms=2034`),
+  and event 225 named `powershell.exe` with the hold-open script's command line
+  and also `System`,
+  process 4.
+- One smoke first ejection with arm A (as main is) while measuring was refused.
+
+Not measured:
+
+- The ten-first-ejection interleaved arms A B C D A B C D ...;
+  no arm count exists,
+  so no arm is shown to help or to be ruled out.
+- No combination of arms,
+  no real mend,
+  no red/green test and no mend-side
+  ten-ejection run.
+- `package/music-player/desktop-app/README.md` was left unchanged because
+  no new behavior holds afterwards.
+
+The summaries and pictures of this round are in scratch `keep/round2`.
+`mp-eject-arms-1` and its transfer bucket `mp-eject-arms-1-ts` were destroyed:
+`mvm list --prefix mp-eject-arms-1` said no VM begins the prefix,
+`gcloud compute instances` and `disks` filtered by `eject-arms` were empty,
+and no bucket with that name was listed.
