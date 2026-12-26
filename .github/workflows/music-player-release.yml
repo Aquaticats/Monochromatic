@@ -882,9 +882,8 @@ jobs:
     needs: [detect, release, publish-flatpak]
     if: ${{ !cancelled() && needs.detect.outputs.dry_run == 'false' && needs.release.result == 'success' && needs.publish-flatpak.result != 'skipped' }}
     runs-on: ubuntu-24.04
-    # No run has measured this job yet; build-flatpak's longest of 4 probe runs was 23 minutes (2026-12-24), and this
-    # job downloads the release files and Flatpak runtime, so 60 minutes is a first bound under GitHub's 6-hour cap.
-    timeout-minutes: 60
+    # Measured alone against the public 0.2.0 on 2026-12-26 (run 51962150942): 3m28s, of which the check took 1m49s.
+    timeout-minutes: 30
     permissions:
       contents: read
       attestations: read
@@ -912,5 +911,8 @@ jobs:
         LIBRARIES: flatpak weston dbus dbus-user-session gnupg ca-certificates curl
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
+    # A bound of its own, well inside the job's: a try that stood still once (run 51958386897) was ended with the whole
+    # job, and its log was lost.
     - name: Check the published release
+      timeout-minutes: 15
       run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts
