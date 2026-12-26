@@ -217,7 +217,11 @@ export function buildRunReportFromUsage({
     : {
       amount: size.hourlyPrice
         .amount
-        * ((usage.setupSeconds + usage.commandSeconds + (usage.afterCommandSeconds ?? 0)) / SECONDS_PER_HOUR),
+        * ((
+          usage.setupSeconds
+          + usage.commandSeconds
+          + (usage.afterCommandSeconds ?? 0)
+        ) / SECONDS_PER_HOUR),
       currency: size.hourlyPrice
         .currency,
     };

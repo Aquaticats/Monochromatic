@@ -756,13 +756,17 @@ await describe({
           fn: async () => {
             await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-commit-sync-',),);
             /**
-             Folder whose `sync` stands in for a slow one; the command itself runs as fast as sleep 0.
+             Folder the guest script's own PATH puts first, whose `sync` stands in for a slow one.
              */
             const bin = join(
               home.path,
+              '.local',
               'bin',
             );
-            await mkdir(bin,);
+            await mkdir(
+              bin,
+              { recursive: true, },
+            );
             await writeFile(
               join(bin, 'sync',),
               '#!/bin/sh\nsleep 1\n',
@@ -816,19 +820,23 @@ await describe({
                 encoding: 'utf8',
                 env: {
                   HOME: home.path,
-                  PATH: `${bin}:${process.env.PATH ?? ''}`,
+                  PATH: process.env.PATH ?? '',
                 },
                 timeout: 30_000,
               },
             );
             expect(ran.status,).toBe(0,);
             /**
-             Parsed metrics the wrapper wrote.
+             Metrics text the wrapper wrote.
              */
-            const reading = guestReadingOf(parseGuestMetrics(await readFile(
+            const metrics = await readFile(
               metricsPath,
               'utf8',
-            ),),);
+            );
+            /**
+             Parsed metrics the wrapper wrote.
+             */
+            const reading = guestReadingOf(parseGuestMetrics(metrics,),);
             /**
              Usage the reading gives.
              */
@@ -858,15 +866,19 @@ await describe({
           name: 'completes command end from the end mark and names after-command seconds only when notable',
           fn: async () => {
             /**
-             Synthetic reading whose command ended two seconds before the wrapper finish.
+             Synthetic metrics whose command ended two seconds before the wrapper finish.
              */
-            const reading = guestReadingOf(parseGuestMetrics([
+            const text = [
               `version=${String(GUEST_METRICS_VERSION,)}`,
               'start_uptime=100.00',
               'mark_uptime=105.00',
               'command_end_uptime=135.00',
               'end_uptime=137.00',
-            ].join('\n',),),);
+            ].join('\n',);
+            /**
+             Parsed synthetic reading.
+             */
+            const reading = guestReadingOf(parseGuestMetrics(text,),);
             /**
              Usage the reading gives.
              */
