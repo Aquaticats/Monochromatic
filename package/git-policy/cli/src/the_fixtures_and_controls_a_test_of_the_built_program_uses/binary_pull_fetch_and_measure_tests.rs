@@ -16,17 +16,14 @@ use super::super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::super::dead_index_lock::run_in_the_first_process_namespace;
 use super::super::held_lock_support::{
     Ended,
     run_acting_on_line,
 };
-use super::super::merge_isolation::{
-    copy_of,
-    diverged,
-};
+use super::super::merge_isolation::copy_of;
 use super::{
     diverged_with_remote,
+    native,
     run,
 };
 use crate::support_fixture_directories::fixture;
@@ -34,16 +31,12 @@ use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
     Observed,
     observe,
-    without_wait_notices,
 };
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// A repository whose `main` is one commit behind a bare remote and whose fetch refspec updates the branches,
 /// so a fetch moves the checked-out branch.

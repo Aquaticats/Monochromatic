@@ -11,13 +11,10 @@
 use super::super::commit::{
     git_text,
     remove_settled,
-    run_commit,
     wrapped_commit,
 };
 use super::super::dead_index_lock::run_in_the_first_process_namespace;
-use super::super::merge_isolation::diverged;
 use super::diverged_with_remote;
-use super::fetch_and_measure::behind_with_mirror_refspec;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
