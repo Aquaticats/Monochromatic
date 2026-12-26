@@ -484,7 +484,7 @@ export async function removeHostFile({
     words: scriptWords({
       macScript: `rm -f -- ${posixQuote(path,)}`,
       os,
-      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force }`,
+      windowsScript: `Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force`,
     },),
   },);
   if (answer.status !== 0) {
