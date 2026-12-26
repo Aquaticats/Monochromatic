@@ -1888,6 +1888,106 @@ await describe({
       ],
     },),
     //endregion The setup only the heavy jobs need
+    //region The Android app's Gradle build cache
+    describe({
+      name: 'the Android app\'s Gradle build cache',
+      children: [
+        it({
+          name: 'restores by the fixed runner prefix before the check, trims and names the key after it, and saves only from main on the leg that fills the folder with both Rust codegen entries',
+          fn: async () => {
+            /**
+             The Android job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'music-player-android-app', },), },);
+            /**
+             Where the Gradle downloads restore stands, which the release workflow shares with this job.
+             */
+            const downloadsAt = steps.findIndex(function isDownloads(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Restore Gradle dependencies and wrapper';
+            },);
+            /**
+             Where each Gradle build cache step stands.
+             */
+            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
+              return step.fields.get('id',) === 'gradle-build-cache-restore';
+            },);
+            const prepareAt = steps.findIndex(function isPrepare(step: WorkflowStep,): boolean {
+              return step.fields.get('run',) === 'node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts prepare';
+            },);
+            const checkAt = steps.findIndex(function isCheck(step: WorkflowStep,): boolean {
+              return step.fields.get('id',) === 'music-player-android-app';
+            },);
+            const keyAt = steps.findIndex(function isKey(step: WorkflowStep,): boolean {
+              return step.fields.get('id',) === 'gradle-build-cache-key';
+            },);
+            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Save the Gradle build cache';
+            },);
+            expect(downloadsAt,).toBeGreaterThanOrEqual(0,);
+            expect(restoreAt,).toBeGreaterThan(downloadsAt,);
+            expect(prepareAt,).toBeGreaterThan(restoreAt,);
+            expect(checkAt,).toBeGreaterThan(prepareAt,);
+            expect(keyAt,).toBeGreaterThan(checkAt,);
+            expect(saveAt,).toBeGreaterThan(keyAt,);
+            /**
+             The restore step and its lines without indentation.
+             */
+            const restore = steps[restoreAt];
+            expect(restore?.fields.get('if',) ?? '',).toContain('!cancelled()',);
+            expect(restore?.fields.get('if',) ?? '',).toContain(`check-music-player-android-app-runs == 'true'`,);
+            expect(restore?.fields.get('continue-on-error',),).toBe('true',);
+            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            /**
+             The fixed runner prefix the restore step takes the newest entry under.
+             */
+            const restorePrefix = `music-player-gradle-build-v1-\${{ runner.os }}-\${{ runner.arch }}-`;
+            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(restoreLines,).toContain('path: ~/.gradle/caches/build-cache-1',);
+            expect(restoreLines,).toContain(`key: ${restorePrefix}`,);
+            expect(restoreLines,).toContain('restore-keys: |',);
+            expect(restoreLines.filter(function isPrefix(line: string,): boolean {
+              return line === restorePrefix;
+            },),).toHaveLength(1,);
+            /**
+             The prepare step and its condition.
+             */
+            const prepare = steps[prepareAt];
+            expect(prepare?.fields.get('if',) ?? '',).toContain(`matrix.savesGradleBuildCache == true`,);
+            expect(prepare?.fields.get('if',) ?? '',).toContain(`check-music-player-android-app-runs == 'true'`,);
+            /**
+             The key step, its condition, its restored key and its program.
+             */
+            const key = steps[keyAt];
+            const keyCondition = key?.fields.get('if',) ?? '';
+            expect(keyCondition,).toContain(`github.ref == 'refs/heads/main'`,);
+            expect(keyCondition,).toContain(`matrix.savesGradleBuildCache == true`,);
+            expect(keyCondition,).toContain(`steps.music-player-android-app.outcome == 'success'`,);
+            expect(key?.fields.get('continue-on-error',),).toBe('true',);
+            expect((key?.lines ?? []).join('\n',),).toContain(`RESTORED_KEY: \${{ steps.gradle-build-cache-restore.outputs.cache-matched-key }}`,);
+            expect(key?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts',);
+            /**
+             The save step, its condition and its lines without indentation.
+             */
+            const save = steps[saveAt];
+            const saveCondition = save?.fields.get('if',) ?? '';
+            expect(saveCondition,).toContain(`github.ref == 'refs/heads/main'`,);
+            expect(saveCondition,).toContain(`matrix.savesGradleBuildCache == true`,);
+            expect(saveCondition,).toContain(`steps.music-player-android-app.outcome == 'success'`,);
+            expect(saveCondition,).toContain(`steps.gradle-build-cache-key.outcome == 'success'`,);
+            expect(saveCondition,).toContain(`steps.gradle-build-cache-key.outputs.changed == 'true'`,);
+            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(saveLines,).toContain('path: ~/.gradle/caches/build-cache-1',);
+            expect(saveLines,).toContain(`key: \${{ steps.gradle-build-cache-key.outputs.key }}`,);
+          },
+        },),
+      ],
+    }),
+    //endregion The Android app's Gradle build cache
     //region The nested compositor's build cache
     describe({
       name: 'the nested compositor\'s build cache',
