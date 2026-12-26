@@ -43,6 +43,8 @@ use std::rc::Rc;
 use music_player::command::Command;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
+/// Imports the focus zones that the window reports as integers.
+use music_player::keymap::FocusZone;
 /// Imports the component handle that reaches the window.
 use slint::{
     ComponentHandle,
@@ -429,7 +431,7 @@ fn wire_keys(
     let list_weak = app.as_weak();
     app.on_list_focused(move |zone| {
         if let Some(window) = list_weak.upgrade() {
-            crate::ui_lists::list_focused(&window, zone);
+            crate::ui_lists::list_focused(&window, FocusZone::from_int(zone));
         }
     });
     let zone_weak = app.as_weak();
