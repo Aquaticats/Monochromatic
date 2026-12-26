@@ -280,6 +280,9 @@ export async function windowsMachinePushFile({
       .trim()} ${answer.stdout
         .trim()}`,);
   }
+  if (facts.sha256 !== localHash) {
+    throw new Error(`copying ${hostPath} into Windows machine ${name} at ${guestPath} did not match: the local file's SHA-256 is ${localHash} and the guest file's is ${facts.sha256}`,);
+  }
   return guestPath;
 }
 
@@ -365,6 +368,12 @@ export async function windowsMachinePullFile({
     .update(bytes,)
     .digest('hex',)
     .toLowerCase();
+  if (pulledHash !== facts.sha256) {
+    throw new Error(`reading ${guestPath} from Windows machine ${name} did not match: the guest file's SHA-256 is ${facts.sha256} and the pulled bytes' is ${pulledHash}`,);
+  }
+  if (bytes.length !== facts.size) {
+    throw new Error(`reading ${guestPath} from Windows machine ${name} did not match: the guest file holds ${String(facts.size,)} bytes and the pulled bytes hold ${String(bytes.length,)}`,);
+  }
   return bytes;
 }
 

@@ -63,7 +63,6 @@ const HASH_SUFFIX_LENGTH = 4;
  ```
  */
 export function windowsMachineComputerName(name: string,): string {
-  return 'mvm-same';
   /**
    Readable part of the name, lowered and stripped to characters Windows takes.
    */

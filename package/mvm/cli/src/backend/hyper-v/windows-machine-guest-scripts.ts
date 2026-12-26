@@ -84,7 +84,7 @@ export function windowsMachineDirectScript({
     '    $mvmBmp.UnlockBits($mvmData)',
     '    $mvmBmp.Save($mvmPicture, [System.Drawing.Imaging.ImageFormat]::Png)',
     '    $mvmBmp.Dispose()',
-    '    Write-Output ("STALLED")',
+    '    Write-Output ("PICTURE " + $mvmPicture)',
     '  } catch {',
     '    Write-Output ("PICTURE_FAILED " + $_.Exception.Message)',
     '  }',
