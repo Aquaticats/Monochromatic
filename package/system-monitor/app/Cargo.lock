@@ -2659,6 +2659,13 @@ dependencies = [
 [[package]]
 name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
 version = "0.1.0-alpha.1"
+dependencies = [
+ "monochromatic-speed-comparison-in-turns",
+]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-system-monitor"
@@ -2679,6 +2686,7 @@ dependencies = [
  "anyhow",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-system-monitor",
+ "monochromatic-time-growth-with-input-size",
  "rustix 1.1.7",
  "serde",
  "slint",
@@ -2687,6 +2695,13 @@ dependencies = [
  "toml_edit",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "monochromatic-time-growth-with-input-size"
+version = "0.1.0"
+dependencies = [
+ "rustix 1.1.7",
 ]
 
 [[package]]

@@ -33,6 +33,17 @@ use crate::shown_line::{
 /// ```
 use monochromatic_system_monitor::Unit;
 /// What:
+///     Times work at two sizes of its input,
+///     and fails the test when the time grew much faster than the input.
+/// Why:
+///     A limit in seconds cannot tell a slow program from a busy computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertTimeGrowsLinearly } from '@monochromatic-dev/time-growth-with-input-size';
+/// ```
+use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
+/// What:
 ///     `Instant` is a moment on a clock that never goes back,
 ///     and `Duration` a span of time.
 /// Why:
@@ -289,4 +300,35 @@ fn the_top_of_the_scale_is_known_before_anything_is_drawn() {
             }
         }
     }
+}
+
+/// A person can ask for a long time in one graph,
+/// and every graph is drawn anew each second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('drawing a stack grows with the time it shows', () => ...);
+/// ```
+#[test]
+fn drawing_a_stack_grows_with_the_time_it_shows() {
+    assert_time_grows_linearly(
+        "a stack of three lines over a long time",
+        1_000,
+        |seconds: usize| {
+            let mut history: History = History::new(seconds);
+            for moment in 0..seconds {
+                history.push((0..3).map(|line| return Some((moment * 7 % 90 + line) as f64)));
+            }
+            let frame: Frame = Frame {
+                width: 380.0,
+                height: 80.0,
+                span: seconds as u32,
+            };
+            return (lines(3, true, None), history, frame);
+        },
+        |(shown, history, frame): &mut (Shown, History, Frame)| {
+            // `black_box` keeps the compiler from leaving out work whose result nobody uses.
+            std::hint::black_box(draw(shown, history, *frame));
+        },
+    );
 }

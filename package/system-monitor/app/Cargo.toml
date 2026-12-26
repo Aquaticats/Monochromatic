@@ -34,6 +34,8 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 
 [dev-dependencies]
+# Fails a test when time grows much faster than the input.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 # The window test starts the built program in the repository's compositor.
 monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 

@@ -244,3 +244,20 @@ and its share is what a graphics card would do instead.
 Memory grows until the graphs in view have a full history and then stays:
 two minutes later it was the same.
 The cost on a real graphics card is not measured yet.
+
+## What is not tested
+
+- Graphics cards from Nvidia and Intel:
+  nobody has run the program on a computer with one.
+  An Intel card gets no memory graph,
+  because the only number at hand is what this program itself has allocated.
+- The cost of drawing on a real graphics card is not measured.
+- Used space of ZFS pools has no automatic test against a real pool,
+  because the computers that run the tests have none.
+  The tests cover the parts around the question to the kernel.
+  A person compared one pool with `zfs list` by hand.
+- The automatic window test draws with Mesa's software driver,
+  because the computers that run it have no graphics card.
+  It cannot find a fault that only a real card or its driver has.
+- Fans,
+  ZFS's cache and the numbers of graphics cards were not compared with another program.

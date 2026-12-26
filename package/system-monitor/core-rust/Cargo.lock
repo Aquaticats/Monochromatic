@@ -123,12 +123,20 @@ name = "monochromatic-system-monitor"
 version = "0.1.0"
 dependencies = [
  "monochromatic-mounted-volumes",
+ "monochromatic-time-growth-with-input-size",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
  "procfs",
  "rustix",
  "sysinfo",
  "tempfile",
  "tracing",
+]
+
+[[package]]
+name = "monochromatic-time-growth-with-input-size"
+version = "0.1.0"
+dependencies = [
+ "rustix",
 ]
 
 [[package]]

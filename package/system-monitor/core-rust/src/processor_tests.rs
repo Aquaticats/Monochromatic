@@ -25,6 +25,17 @@ use crate::a_kernel_for_tests::{
     titles_of,
     value_of,
 };
+/// What:
+///     Times work at two sizes of its input,
+///     and fails the test when the time grew much faster than the input.
+/// Why:
+///     A limit in seconds cannot tell a slow program from a busy computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertTimeGrowsLinearly } from '@monochromatic-dev/time-growth-with-input-size';
+/// ```
+use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
 
 /// The kernel's times of two threads,
 /// where each number stands for user,
@@ -145,4 +156,32 @@ fn clock_speeds_of_this_computer_are_one_line_for_each_thread() {
         assert_eq!(line.key, format!("thread/{number}/clock"));
         assert!(value_of(&sheet, &line.key).is_some_and(|speed| return speed > 0.0));
     }
+}
+
+/// A server can have hundreds of threads,
+/// and each of them is read once a second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('reading the use of threads grows with their number', () => ...);
+/// ```
+#[test]
+fn reading_the_use_of_threads_grows_with_their_number() {
+    assert_time_grows_linearly(
+        "the times of many threads",
+        256,
+        |threads: usize| {
+            let mut text: String = "cpu  9 0 9 9 0 0 0 0 0 0\n".to_string();
+            for number in 0..threads {
+                text.push_str(&format!("cpu{number} 9 0 9 9 0 0 0 0 0 0\n"));
+            }
+            text.push_str("ctxt 1\nbtime 1\nprocesses 1\nprocs_running 1\nprocs_blocked 0\n");
+            let kernel: AKernel = AKernel::new();
+            kernel.write("proc/stat", &text);
+            return (kernel, Processor::default(), Sheet::default());
+        },
+        |(kernel, processor, sheet): &mut (AKernel, Processor, Sheet)| {
+            processor.read_use(&kernel.folders, sheet);
+        },
+    );
 }
