@@ -1372,10 +1372,11 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
   So a release nobody waits for with one of these commands leaves the older versions on offer;
   running the command later yanks them.
 - **Older** means a lower version number.
-  A mend of an old line yanks nothing newer than itself,
-  and a release candidate does yank the stable version before it:
-  until the next stable one,
-  `cargo install <crate>` finds nothing unless the version is named.
+  A mend of an old line yanks nothing newer than itself.
+- **A release candidate** leaves the newest stable version on offer and yanks everything else that is older;
+  the next stable release yanks that one too.
+  `cargo install <crate>` takes no candidate by itself,
+  so without a stable version it would find nothing.
 - **Nothing is yanked** when a check of the publish failed,
   for a version that does not go to crates.io,
   for a crate the registry does not list,
@@ -1390,10 +1391,12 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
   nor does `cargo install` without `--locked`.
   `cargo yank --undo --version <version> <crate>` takes it back.
 - **A crate that pins the yanked version** can be taken only with a lock file until it is released again itself.
-  The command names each one it finds:
+  Our crates pin each other,
+  and both sides are kept up to date:
+  release each crate the command names next.
 
   ```text
-  monochromatic-file-enforcer 0.1.2 still asks for monochromatic-jsonc-edit =0.1.3, which is yanked now: ...
+  monochromatic-file-enforcer 0.1.2 still asks for monochromatic-jsonc-edit =0.1.3, which is yanked now, so cargo takes it only with a lock file that names that version. Release monochromatic-file-enforcer next, so that it asks for monochromatic-jsonc-edit 0.2.2
   ```
 
 - **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.

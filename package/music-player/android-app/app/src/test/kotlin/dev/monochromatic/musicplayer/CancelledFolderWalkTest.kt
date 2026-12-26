@@ -10,7 +10,7 @@
 package dev.monochromatic.musicplayer
 
 // What:     `DocumentsContract` names the document tree and the directory mime type.
-// Why:      the walk reads a tree whose root lists six empty folders and one song.
+// Why:      the walk reads a tree whose root lists one song and a chain of six folders.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -83,9 +83,9 @@ private const val CASE_MS: Long = 30_000L
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const THE_FIFTH_FOLDER = "primary:Music/Folder3";
+// const THE_FIFTH_FOLDER = "primary:Music/Folder4";
 // ```
-private const val THE_FIFTH_FOLDER: String = "primary:Music/Folder3"
+private const val THE_FIFTH_FOLDER: String = "primary:Music/Folder4"
 
 /**
  * What:     a walk cancelled during its third folder.
@@ -133,18 +133,27 @@ class CancelledFolderWalkTest {
     private fun directory(id: String, name: String): Map<String, Any?> =
         row(id, name, Document.MIME_TYPE_DIR)
 
-    /** The root has one song and six empty folders, so the walk asks seven folders. */
+    /** The root has one song and a chain of six empty folders, so the walk asks seven folders. */
     private fun fillTree() {
-        /** The six empty folders' names, in listing order. */
-        val names: List<String> = (1..6).map { number -> "Folder$number" }
-        provider.answers = mapOf(
-            "primary:Music" to FolderAnswer.Rows(
-                listOf(row("primary:Music/Root.flac", "Root.flac", "audio/flac")) +
-                    names.map { name -> directory("primary:Music/$name", name) },
+        /** Answers by folder id. */
+        val answers = HashMap<String, FolderAnswer>()
+        answers["primary:Music"] = FolderAnswer.Rows(
+            listOf(
+                row("primary:Music/Root.flac", "Root.flac", "audio/flac"),
+                directory("primary:Music/Folder1", "Folder1"),
             ),
-        ) + names.associate { name ->
-            "primary:Music/$name" to FolderAnswer.Rows(emptyList())
+        )
+        for (number in 1..6) {
+            /** Folder id of this chain step. */
+            val id = "primary:Music/Folder$number"
+            val rows = if (number == 6) {
+                emptyList()
+            } else {
+                listOf(directory("primary:Music/Folder${number + 1}", "Folder${number + 1}"))
+            }
+            answers[id] = FolderAnswer.Rows(rows)
         }
+        provider.answers = answers
     }
 
     /** Runs one whole walk and answers its result. */

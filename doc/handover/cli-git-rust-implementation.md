@@ -34,7 +34,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Current state at 2026-12-25
 
 - **Git wrapper.**
-  Release `0.6.1-alpha.144` is installed for the account and as root handler.
+  Release `0.6.1-alpha.145` is installed for the account and as root handler.
   `MINIMUM_GIT_VERSION` is 2.56.0;
   this computer has Git 2.56.1,
   while Arch has 2.98.0 since 2026-12-22.
@@ -47,8 +47,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   It runs on Google Cloud with eight processors and 32 GiB,
   has the Btrfs controls,
   and deletes its machine after a time the gate names.
-  While a release gate runs,
-  `main` gets no wrapper code that gate did not see.
+  Nobody holds a landing for it:
+  before publishing,
+  the session compares the merge on `main` with the tested commit
+  and checks again what `main` brought into the wrapper's own crates.
 - **State folders.**
   The service removes the state folders of worktrees that are gone and owe nothing:
   18,056 of 19,323 on a copy.
@@ -60,6 +62,9 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   ([the runs][writer-runs]).
   The service's push line names its steps and why `git-lfs` ran,
   for the 63 slow pushes in [what a slow push costs][slow-pushes].
+- **`sudo`** waits for a touch of the owner's security key ([the runbook][sudo-touch]):
+  tell the owner first,
+  then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
   **`cargo-shadow`** `0.1.5-alpha.66`,
@@ -107,47 +112,93 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The **release branch** is `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`:
-everything the next wrapper release carries joins it first.
-The items of the release and of `mvm` hold the state of 2026-12-25 18:45,
+The items of the wrapper's releases and of `mvm` hold the state of 2026-12-25 21:00,
 the others that of 13:20.
 
 ### Git wrapper and its gate
 
-- **Release and install `0.6.1-alpha.145`** (task 198).
-  Gate,
-  ZFS suite and the checks of the last changed test file are green,
-  and the release branch is on `main`.
-  GitHub publishes it since 18:23;
-  the unit `install-145-b-6360` then installs it for the account and as root handler.
-  Afterwards:
-  time real worktree adds against the median of 268 s with alpha.144,
-  run `doctor`,
-  and update the issues it repairs,
-  closing only those that real use has settled.
-- **Release `0.6.1-alpha.146`** on `perf/git-policy-cli-the-gate-reaches-its-first-stage-sooner`.
-  Its parts are joined and its test packages green
-  apart from tests that need what a bare rented machine lacks.
-  Still to decide or join:
-  the bounded copy of ignored files (task 238,
-  only if its measurement shows a gain beyond the spread),
-  the record of an ended look that stays `running` (task 241)
-  and guest builds that use all processors (task 242).
-  Then gate,
-  ZFS suite and release;
-  `release-146-first-checks.sh.txt` in the session's scratch folder checks the note's length first.
+- **Release and install `0.6.1-alpha.146`** (task 250).
+  Gate and ZFS suite were green on `1eb80e4346f`,
+  which is on `main` since 20:38 as `f8ea7775052`.
+  `main` also brought a changed ZFS request crate,
+  so the ZFS suite runs again on the merge itself;
+  the unit `release-146-chain-6360` publishes when it is green,
+  and `install-146-6360` then installs for the account.
+  The root handler needs one touch of the owner's security key:
+  ask first,
+  then start `root-146.sh.txt` of the session's scratch folder
+  ([the runbook][sudo-touch]).
+  Afterwards run `doctor`,
+  look at real adds and pushes,
+  and update the issues.
+- **The release after it** joins these branches,
+  each read by the session first,
+  in a new integration branch named for what it bundles:
+  - `feat/mvm-cli-the-new-git-stands-where-programs-look-for-it` (`7d34026f0a1`,
+    task 244):
+    an untouched copied file holds no landed worktree;
+    ready.
+  - `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited` (task 213):
+    the root half mounts the add's snapshot read-only,
+    so a changed index no longer refuses the copy;
+    guest tests run.
+    Then the add takes its capture from that snapshot.
+  - `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use` (task 246,
+    issue 7289):
+    a dead empty index lock holds no commit.
+    Only a living Git that works in this repository keeps one;
+    a process that cannot be read keeps nothing.
+  - `fix/git-policy-cli-fuzz-the-smoke-check-fits-sixteen-gibibytes` (task 248):
+    finished work records go;
+    56,879 lie in the main checkout since 2026-11-01.
+  - `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files` (task 251):
+    the cleanup in a container goes by evidence too.
+  - `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon` (task 252):
+    a branch that others only build on is not landed.
+- **What real use still has to show of `0.6.1-alpha.145`**
+  (tasks 95,
+  97,
+  113,
+  133,
+  135,
+  146,
+  147,
+  155,
+  157,
+  158,
+  159,
+  163,
+  168,
+  179,
+  186,
+  205 and 223).
+  Issues 7290,
+  7294,
+  7298,
+  7310,
+  7313,
+  7315,
+  7316 and 7318 close when their case was met in use;
+  7317,
+  7319,
+  7320 and 7321 are closed with their evidence,
+  7297 is open.
+  Seen until the evening of 2026-12-25:
+  all adds ended well,
+  no push started `git-lfs` without need,
+  and landed sweeps ended at the first try.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
   short object names still fail on an unreadable index beside good ones;
   a sweep that keeps everything says nothing.
-- **Mend four lint errors of the wrapper on main** (task 197).
-  Two folder descriptions landed in `e2af1ce22c8`;
-  two max-lines are exempted until the crate split.
-  Done when a GitHub lint of `main` is green.
-  Added:
-  twelve findings in three files of `monorepo-task/core-exec`,
-  under `the-test-runner-passes-the-linter` on `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
+- **Turn the package tests and lint of `main` green** (tasks 197 and 218).
+  The test task of `package/mvm/cli` passes its limit of 1,200 s on GitHub.
+  The session "CI setup coverage and rule enforcement" splits one package's files over several machines
+  on `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`;
+  `perf/mvm-cli-the-longest-test-files-take-less-time` shortens the longest files.
+  The wrapper's two `rust/file-order-in-folder` findings are mended in `627f8ceb399`;
+  its long files stay exempted until the crate split.
 - **Shorten what the gate does before its first stage** (task 92).
   Measured in `rg-r22` on 2026-12-24:
   local build 66 s,
@@ -168,65 +219,9 @@ the others that of 13:20.
   where it took 12 to 16 s before.
   The gate makes about a dozen before its first stage;
   the next gate shows what that saves.
-- **Say that a push runs when another waits for it** (task 95).
-  Joined into the release branch.
-  Done when it was seen in real use after the release.
-- **Let a saved merge land on a moved branch** (task 133,
-  issue 7290).
-  Joined into the release branch;
-  two of its three red proofs stand and the third runs again with a repaired test.
-  Close the issue after real use of the release.
-- **Keep a large merge from losing to small commits** (task 179).
-  Joined into the release branch;
-  done with the release.
-- **Stop a cut-off add from slowing every command** (task 135,
-  issue 7291).
-  Joined into the release branch;
-  done with the release.
-- **Refuse Git in a worktree still being made** (task 146,
-  issue 7300 family),
-  **let a restarted add wait for a busy copy** (task 147,
-  issue 7301) and **record one worktree removal once** (task 186,
-  issue 7318):
-  all three are joined into the test-helpers branch and green;
-  red proofs stand;
-  all done with the release.
-- **Keep the service log small and name no ref list** (task 188,
-  issue 7320).
-  Joined into the release branch;
-  done with the release.
-- **Let a push look only at its own large files** (task 189,
-  issue 7321).
-  Joined into the release branch.
-  24 of 925 real pushes since alpha.144 ran out of the three seconds and paid up to 135 s.
-  After the release,
-  correct issue 7321 with the numbers of its push log.
-- **Let a fetched commit hold no landed worktree** (task 205).
-  Joined into the release branch.
-  After the release,
-  the worktree of `test/pi-shared-subagent-driver-the-tests-pass-on-a-github-runner` goes.
-- **Sweep the lock records with one service only** (task 159).
-  Branch `fix/git-policy-cli-one-sweep-of-the-lock-records-at-a-time` (`2809cbee115`),
-  for the release after 144.
-  It did NOT explain the reads of issue 7307 (19,000 read calls/s on `git-policy-work`);
-  Pi run `what-the-commit-service-reads-while-nobody-commits` looks for that.
 - **Fit the fuzz smoke check into 16 GiB** (task 227).
   The fuzz build compiles the wrapper and its container tests side by side and needs more;
   the job on GitHub has 16.
-- **Take the next zone when one has no disk room** (task 175,
-  issue 7312).
-  On `main`;
-  close the issue when a real run printed "has no room for the boot disk;
-  trying the next" and ended well.
-- **Put the new Git at `/usr/bin/git` on rented machines** (task 204).
-  With the wrapper's whole suite on a run-commit machine,
-  576 of 15,396 tests were red
-  because the tests ask `/usr/bin/git`,
-  Ubuntu's 2.43 there,
-  while `mvm`'s tools put 2.56.1 in `/usr/local/bin`.
-  The dev tools recipe must make `/usr/bin/git` the new one,
-  with a control.
-  Run `the-new-git-stands-at-usr-bin-git` since 10:11 on `feat/mvm-cli-the-new-git-stands-where-programs-look-for-it`.
 - **A restarted worktree add that takes seconds for real** (task 97,
   issue 7264).
   Branch `fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`
@@ -239,21 +234,6 @@ the others that of 13:20.
   The slot `music-player-android-a-rescan-needs-no-second-list`,
   its clone and `cli-git-recovery-5971d18fc3d6ed46` still stand;
   the session tries and removes them.
-- **Keep images a new worktree already holds** (task 155).
-  Branch `perf/git-policy-cli-an-add-does-not-write-again-the-lfs-files-the-clone-holds` (`91a9afa83fd`)
-  is joined into the test-helpers branch;
-  green at Beam and Google.
-  The eight reds came from `GIT_LFS_SKIP_SMUDGE`,
-  which `mvm`'s run-commit exports:
-  the whole suite must run with `env --unset=GIT_LFS_SKIP_SMUDGE`.
-  After the release,
-  measure an add of the real checkout.
-- **Ask Git once for the untracked files of an add** (task 156).
-  Branch `perf/git-policy-cli-an-add-asks-git-once-for-the-untracked-files` (`a0bd1b76c91`);
-  binary built,
-  unit tests,
-  Clippy and format not run.
-  Goes into the second integration of the next release.
 - **Ordinary add and its measurements** (tasks 114 and 121).
   With alpha.143 on 2026-12-25:
   11 adds,
@@ -273,52 +253,11 @@ the others that of 13:20.
   next is an early `git ls-tree` size read (about 10 s).
   Not taken up:
   the package repair after the add has returned.
-- **Copy at once only what a new worktree needs** (task 176,
-  issue 7309).
-  Branch `perf/git-policy-cli-a-worktree-add-copies-no-build-folder-it-sets-aside` (`ef62bc079cd`);
-  green at Beam;
-  goes into the second integration of the next release.
-  Not measured:
-  files read and written by one add.
-- **Make a worktree when a tracked link is missing** (task 157).
-  Branch `fix/git-policy-cli-a-worktree-add-goes-on-when-a-tracked-link-is-missing`
-  (head `a181a8c7d6c`),
-  green;
-  waits for the integration branch of the release after alpha.144.
-  Left:
-  the refusal for a tracked folder that became a link or a file still comes after registration.
-- **Wait for a commit service that is only slow** (task 158,
-  issue 7306).
-  Branch `fix/git-policy-cli-a-commit-waits-for-a-service-that-is-only-slow` (head `8382a597a71`);
-  waits for the integration branch after alpha.144.
-  Left:
-  the limits for connecting and writing the request and a withdrawal still end without looking at the process.
-- **Keep the clone route when a helper answers late** (task 163).
-  Branch `feat/git-policy-cli-a-worktree-add-returns-when-the-folder-can-be-used` (`52852ceba51`),
-  for the release after 144.
-  Open:
-  resuming after the new refusal needs a ZFS guest test;
-  three planning pages still describe the 100 ms bound.
-- **Set a refused worktree clone aside at once** (task 168,
-  issue 7310).
-  Joined into the release branch;
-  the ZFS guest suite runs before the release.
-- **Keep a changed index from refusing the worktree copy** (task 213).
-  An add records the live index and file facts,
-  then takes the snapshot;
-  a write in between makes the proof refuse.
-  On 2026-12-25 until 09:45,
-  24 of 158 adds were refused once and five of them twice,
-  which cost 14 to 22 minutes each.
-  The repair reads the facts from the snapshot,
-  which changes the owner's choice of 2026-11-22:
-  it waits for the first entry of [questions for the owner][owner-questions].
-- **Let old lock records of Git commands go** (task 113,
-  issue 7276).
-  Boot `e044d6c2...` was named as over on 2026-12-25 at 01:1x:
-  2,999 of 3,000 sampled records are of it,
-  and no record of it is newer.
-  See the records go and measure an add before and after.
+- **Leave folders out of a new worktree by the snapshot's difference** (tasks 114 and 121).
+  An add lists 65,268 folders each time to find what to leave out.
+  The design stands on the branch of task 213;
+  the owner gave the ZFS permission for it on 2026-12-25.
+  Starts when the add takes its capture from the snapshot.
 - **Two small leftovers of issue 7138:**
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record takes 30 seconds when the root store cannot be read.
@@ -367,12 +306,6 @@ the others that of 13:20.
 
 ### chromapm and the toolchain
 
-- **Let chromapm install a program from a `.deb`** (task 183).
-  On `main` since 2026-12-25 09:52;
-  the release `0.3.0-alpha.16` is being built.
-  Then move the lock,
-  install,
-  and only then the plan row with `update -- session-manager-plugin`.
 - **Let the daily update build and test elsewhere** (task 164).
   On `main` since 2026-12-25 10:07.
   A real Podman image build with a look for compilers runs here;
@@ -400,38 +333,52 @@ the others that of 13:20.
   On `main`:
   a job without a size takes the one that cost least in its own records.
   Open until real runs without a size show the choice.
-- **Boot the image of the day at Amazon** (task 207) on
-  `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
-  Tried at the real Amazon on 2026-12-25:
-  the image was ready 592 s after the first run,
-  a machine booted from it was set up in 126 s,
-  and `remove-image` took image and snapshot.
-  Its landing runs since 18:44.
-  The account may not list snapshots,
-  so `leftovers` cannot name one whose image is gone.
-  The [AWS design and what the account reported][aws-plan] stands in the plan.
-- **Bake images in the background from the agents' server too** (task 243) on
-  `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
-  The MCP server starts itself in place of `mvm` when it announces a bake,
-  so that image is never made.
-  Run `a-background-bake-always-runs-the-mvm-command` since 18:33.
 - **Offer Android emulators on a rented graphics card** (task 169).
   On `main` since 2026-12-25 10:02,
   with the price of N1 machines since 10:19.
   Left:
   one real run with card and `/dev/kvm` together,
   which waits until the account's only card is free.
-- **Build machines on the Windows computer** (task 170).
-  The four trials worked;
-  the design stands in [the plan][windows-mac-plan] and its evidence in [the evidence page][windows-mac-evidence].
-  Next:
-  the three questions to the owner,
-  then the tasks in the design's order.
+- **Reach and change Google's machines without `gcloud`** (task 247).
+  `fix/mvm-cli-a-late-answer-here-ends-no-machine-at-google`:
+  `mvm`'s own tunnel gave its first answer in 6.8 to 8.2 s at the real Google,
+  `gcloud`'s in 12.3 to 16.7,
+  three each in turns.
+  Left:
+  a red test of the kept connection,
+  the linter,
+  and 100 MB each way.
+  `fix/mvm-cli-a-run-keeps-its-own-time-marks`:
+  creating,
+  labelling and deleting over HTTPS.
+- **Give rented machines names that say what they are for** (task 245) on
+  `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
+  The owner on 2026-12-25:
+  "And make rented machines have more descriptive ids from now on."
+  The first rule cut every name to Beam's 24 characters;
+  the second goes by each provider's own limit.
+- **Build machines on the Windows computer** (task 170) on `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
+  Hosts,
+  the kept connection,
+  the hold,
+  `list` and `leftovers` are written.
+  The note of a machine has to stay until its end,
+  which its author repairs;
+  nothing is made on a host before that.
+  Then Hyper-V with Windows machines,
+  in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
+  It lands with the first machine that works,
+  because until then every other operation only refuses.
+  The owner answered on 2026-12-25:
+  `auto` picks these computers for special jobs and overflow,
+  and `wfwc` over SSH may allow what `winapp` needs.
 - **Build machines on the Mac** (task 171).
-  Linux and macOS work;
-  Windows for Arm is still tried.
-  UTM hangs since 03:40 on a permission dialog (`keep/for-the-owner-in-the-morning.md`).
-  The owner gave the Mac's permission at 03:28.
+  Linux and macOS work,
+  Windows for Arm was tried.
+  The owner on 2026-12-25:
+  "UTM plus ours,
+  and I just clicked allows."
+  First check that `osascript` can control UTM now.
 
 ### Old issues open to work
 
@@ -623,6 +570,7 @@ Each is the owner's and stays in force until the owner changes it.
 [issue-tracker]: ../agent/issue-tracker.md
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [owner-questions]: questions-for-the-owner.md
+[sudo-touch]: ../runbook/sudo-asks-for-a-security-key-touch-or-the-password.md
 [kept-branches]: ../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md

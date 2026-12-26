@@ -101,6 +101,9 @@
 //!   the service's own run of one landed sweep and the notices it records.
 //! - `service_work_unreachable_repository_plans.rs`:     
 //!   the plans of a repository that is gone or cannot be reached.
+//! - `service_work_looks_beside_the_drain.rs`:
+//!   the two looks that run beside the repository's other work:
+//!   the set-aside clones and the unfinished adds.
 //! - `service_work_worktree_upkeep.rs`:
 //!   the worktree work a landed commit leaves:
 //!   trash,
@@ -138,9 +141,6 @@
 //!   beside the round that serves the person's pushes.
 //! - `service_sweeping_lock_holder_records_beside_it.rs`:
 //!   the task of a serving service that sweeps the whole folder of lock-holder records.
-//! - `service_work_looks_beside_the_drain.rs`:
-//!   the two looks that run beside the repository's other work:
-//!   the set-aside clones and the unfinished adds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
