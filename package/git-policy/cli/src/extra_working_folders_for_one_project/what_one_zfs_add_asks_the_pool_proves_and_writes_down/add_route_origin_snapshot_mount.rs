@@ -286,7 +286,7 @@ fn ask_for_the_mount(
         record.nonce.as_str(),
         MountOperation::Mount,
     ) {
-        ReceiptLook::Answered(receipt) => receipt,
+        ReceiptLook::Answered(receipt) => *receipt,
         ReceiptLook::None => {
             return Ok(MountAskEnd::Today(format!(
                 "the root half did not answer the origin snapshot mount request for {} within {} milliseconds, so this add goes on in today's order: the capture is taken before the snapshot",
