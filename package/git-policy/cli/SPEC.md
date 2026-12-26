@@ -1002,6 +1002,9 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `zfs: unfinished add:`,
   the whole reason,
   and the `git worktree remove --force` command that removes it.
+  A cut-off add record with no binding whose sweep could not settle it is named in the same way,
+  beginning `zfs: cut-off add:`,
+  with the reason the sweep wrote.
   Only the record folder is read,
   so the line is printed also where no pool can be read,
   and the section leaves the exit status unchanged.
@@ -6948,10 +6951,20 @@ Every other command elsewhere asks the service in the same way and prints nothin
 a command that stands in the slot or names it prints the finished try's line too.
 The service
 starts its tries at unfinished adds on a thread of its own beside its other work,
-under one pass claim per repository,
-so the repository's relink,
+with no pass-wide claim:
+each slot is claimed on its own,
+so two services both finish their rounds and the repository's relink,
 prewarm,
-sweep and trash go on while it runs.
+sweep and trash go on while they run.
+Before those tries it sweeps every cut-off add record of the repository whose clone and snapshot the pool answers absent,
+whose Git registration stands not,
+whose slot shows no mount and no folder,
+and whose slot claim no living command holds:
+those records go with one line each saying so,
+and any other record gets its reason written once into its attempt record for `doctor` to show.
+An add at `snapshotted`,
+`cloned`,
+`mounted` or `settling` is left to the tries below.
 It makes one try for each unfinished add:
 `state=running` with its process number,
 then `state=done` with the line a command that hears of it prints once,
