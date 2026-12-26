@@ -7,7 +7,9 @@
  */
 
 import {
+  mkdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -16,6 +18,10 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import {
+  GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+  PROVIDER_RECORDS_DIR_ENV,
+} from '../dist/final/node/index.mjs';
 import {
   createSandbox,
   runCli,
@@ -29,9 +35,11 @@ import { it, } from './fixture.test-limits.ts';
 
 /**
  Node processes `mvm --backend gcloud list` starts for one zone holding no
- machine. Measured 2026-12-26 on a rented machine: 5.
+ machine while the once-in-ten-minutes sweep is not due: the command itself and
+ the project, zone and instance reads its listing asks for. Measured 2026-12-26
+ on a rented machine: 4.
  */
-const PROCESSES_FOR_A_GCLOUD_LISTING = 5;
+const PROCESSES_FOR_A_GCLOUD_LISTING = 4;
 
 /**
  Preload that records each Node process started under the environment.
@@ -45,6 +53,19 @@ await describe({
       name: `starts ${String(PROCESSES_FOR_A_GCLOUD_LISTING,)} processes`,
       fn: async () => {
         await using sandbox = await createSandbox({},);
+        /**
+         Folder holding provider records, whose fresh sweep stamp keeps the
+         detached once-in-ten-minutes sweep out of this count.
+         */
+        const recordsDirectory = join(sandbox.home, 'provider-records',);
+        await mkdir(recordsDirectory, { recursive: true, },);
+        await writeFile(
+          join(
+            recordsDirectory,
+            GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+          ),
+          '',
+        );
         /**
          State directory of the stand-in world.
          */
@@ -76,6 +97,7 @@ await describe({
           backendWords: ['--backend', 'gcloud',],
           env: {
             ...gcloudEnv({ state, },),
+            [PROVIDER_RECORDS_DIR_ENV]: recordsDirectory,
             [STARTED_PROCESS_FILE_ENV]: startedFile,
             NODE_OPTIONS: `--import=${PROCESS_RECORDER}`,
           },
