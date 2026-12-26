@@ -200,6 +200,8 @@ async function writeMessage({
 type AliasWorld = {
   readonly delayMs?: number;
   readonly mode?: string;
+  readonly vms?: Readonly<Record<string, { readonly gone?: boolean; readonly address?: string; }>>;
+  readonly neighbors?: readonly { readonly mac?: string; readonly address?: string; readonly state?: string; }[];
 };
 
 /**
@@ -261,9 +263,30 @@ async function readWorld({
      Mode when the file names a string.
      */
     const mode = ((typeof parsed.mode) === 'string') ? parsed.mode : undefined;
+    /**
+     Machines the alias world knows.
+     */
+    const vms = isJsonValue(parsed.vms)
+      ? parsed.vms as Readonly<Record<string, { readonly gone?: boolean; readonly address?: string; }>>
+      : undefined;
+    /**
+     Neighbour entries the alias world holds.
+     */
+    const neighbors = Array.isArray(parsed.neighbors)
+      ? parsed.neighbors.filter(isJsonValue,)
+        .map(function neighbor(entry,) {
+          return {
+            ...((typeof entry.address) === 'string' ? { address: entry.address, } : {}),
+            ...((typeof entry.mac) === 'string' ? { mac: entry.mac, } : {}),
+            ...((typeof entry.state) === 'string' ? { state: entry.state, } : {}),
+          };
+        },)
+      : undefined;
     return {
       ...(delayMs === undefined ? {} : { delayMs, }),
       ...(mode === undefined ? {} : { mode, }),
+      ...(vms === undefined ? {} : { vms, }),
+      ...(neighbors === undefined ? {} : { neighbors, }),
     };
   }
   catch (error: unknown) {
@@ -560,6 +583,84 @@ async function runPowerShellScript({
       status: 0,
       stderr: '',
       stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+    };
+  }
+  if (script.includes('# mvm-guest-address')) {
+    /**
+     Folder the script writes the address into.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmDir = ',
+      script,
+    },);
+    /**
+     Machine identifier the script looks up.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Hardware address the script matches.
+     */
+    const machineMac = quotedAfter({
+      marker: '$mvmRawMac = (',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env.MVM_FAKE_HOST_ALIAS ?? '',
+      root: state,
+    },);
+    /**
+     Machine entry when the world knows it.
+     */
+    const vm = world.vms?.[machineId];
+    if ((vm === undefined) || (vm.gone === true)) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'MACHINE_GONE\n',
+      };
+    }
+    /**
+     Hardware address normalized to the neighbour table's dashed form.
+     */
+    const raw = machineMac.toUpperCase().replaceAll(/[^0-9A-F]/g, '',);
+    /**
+     Address the machine itself carries, when the world names one.
+     */
+    let address = typeof vm.address === 'string' ? vm.address : undefined;
+    if (address === undefined) {
+      for (const neighbor of world.neighbors ?? []) {
+        if (((neighbor.mac ?? '').toUpperCase().replaceAll(/[^0-9A-F]/g, '',) === raw)
+          && ((neighbor.state ?? 'Reachable') !== 'Unreachable')
+          && (typeof neighbor.address === 'string')) {
+          address = neighbor.address;
+          break;
+        }
+      }
+    }
+    if (address === undefined) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'WAITING\n',
+      };
+    }
+    if (folder !== '') {
+      await mkdir(folder, { recursive: true, },);
+      await writeFile(
+        join(folder, 'guest-ip.txt',),
+        address,
+      );
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `ADDRESS ${address}\n`,
     };
   }
   if (script.includes('Get-CimInstance Win32_OperatingSystem',)) {

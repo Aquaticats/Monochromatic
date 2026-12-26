@@ -79,12 +79,17 @@ export {
   hyperVDataDir,
   hyperVMachineKeyDir,
   parseCreatedMachineId,
+  parseStartedMachineMac,
+  pickGuestAddress,
   seedIsoBytes,
+  startMachineScript,
 } from './create.ts';
 export {
   HYPER_V_SSH_READY_MILLISECONDS,
   HyperVRelayEndedError,
   RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,
+  findGuestAddress,
+  guestAddressLookupScript,
   guestAddressOf,
   guestCommandLine,
   guestSshCommand,
@@ -94,6 +99,7 @@ export {
   hyperVPushFile,
   hyperVStreamExec,
   machinePrivateKeyPath,
+  parseGuestAddressLookup,
   parseRelayListening,
   readyNoteOf,
   relayScript,
@@ -101,6 +107,7 @@ export {
   sshConnectionFailedText,
   startRelay,
   waitForHyperVSshReady,
+  type GuestAddressLookup,
   type GuestSshRunAnswer,
   type HyperVRelay,
 } from './run-command.ts';

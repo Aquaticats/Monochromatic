@@ -858,24 +858,157 @@ export function guestCommandLine({ words, }: { readonly words: readonly string[]
 
 //endregion Guest SSH
 
-//region Readiness
+//region Address lookup
 
 /**
- Waits until a machine answers SSH through the relay, polling inside the bound.
+ PowerShell that asks whether one machine still stands and, when it does, reads
+ the address its own hardware address holds in the Default Switch neighbour
+ table, writing it into the attempt folder's guest-ip.txt once known.
 
- @param args - host alias, machine identifier and machine name
+ @param args - attempt folder, machine identifier and hardware address
 
- @throws Error when no SSH answer came within the bound
+ @returns PowerShell statements
  */
-export async function waitForHyperVSshReady({
+export function guestAddressLookupScript({
+  folder,
+  machineId,
+  machineMac,
+}: {
+  readonly folder: string;
+  readonly machineId: string;
+  readonly machineMac: string;
+},): string {
+  return [
+    '$ErrorActionPreference = \'SilentlyContinue\'',
+    '# mvm-guest-address',
+    `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)} -ErrorAction SilentlyContinue`,
+    'if ($null -eq $mvmVm) { Write-Output \'MACHINE_GONE\'; exit 0 }',
+    `$mvmRawMac = (${powerShellSingleQuoted(machineMac,)} -replace '[^0-9A-Fa-f]', '')`,
+    '$mvmParts = @()',
+    'for ($mvmIndex = 0; $mvmIndex -lt $mvmRawMac.Length; $mvmIndex += 2) {',
+    '  if ($mvmIndex + 1 -lt $mvmRawMac.Length) { $mvmParts += $mvmRawMac.Substring($mvmIndex, 2) }',
+    '}',
+    '$mvmMac = ($mvmParts -join \'-\').ToUpper()',
+    "$mvmNeighbor = Get-NetNeighbor -InterfaceAlias 'vEthernet (Default Switch)' -AddressFamily IPv4 | Where-Object { $_.LinkLayerAddress -eq $mvmMac -and $_.State -ne 'Unreachable' } | Select-Object -First 1",
+    'if ($null -ne $mvmNeighbor) {',
+    '  $mvmIp = [string]$mvmNeighbor.IPAddress',
+    `  $mvmDir = ${powerShellSingleQuoted(folder,)}`,
+    '  if (Test-Path -LiteralPath $mvmDir) { [System.IO.File]::WriteAllText(($mvmDir + \'\\guest-ip.txt\'), $mvmIp) }',
+    '  Write-Output ("ADDRESS " + $mvmIp)',
+    '} else {',
+    '  Write-Output \'WAITING\'',
+    '}',
+  ]
+    .join('\n',);
+}
+
+/**
+ What one address lookup answered.
+ */
+export type GuestAddressLookup =
+  | { readonly state: 'gone'; }
+  | { readonly state: 'waiting'; }
+  | { readonly state: 'address'; readonly address: string; };
+
+/**
+ Parses what {@link guestAddressLookupScript} printed.
+
+ @param stdout - script output
+
+ @returns gone, waiting, or the address
+ */
+export function parseGuestAddressLookup(stdout: string,): GuestAddressLookup {
+  for (const line of stdout.split('\n',)) {
+    /**
+     Trimmed line.
+     */
+    const trimmed = line.trim();
+    if (trimmed === 'MACHINE_GONE')
+      return { state: 'gone', };
+    if (trimmed === 'WAITING')
+      return { state: 'waiting', };
+    if (trimmed.startsWith('ADDRESS ',)) {
+      /**
+       Address after the marker.
+       */
+      const address = trimmed.slice('ADDRESS '.length,)
+        .trim();
+      if (address !== '')
+        return {
+          address,
+          state: 'address',
+        };
+    }
+  }
+  return { state: 'waiting', };
+}
+
+/**
+ Asks the host for one machine's status and address.
+
+ @param args - host alias, attempt folder, machine identifier and hardware address
+
+ @returns gone, waiting, or the address
+
+ @throws Error when the host lookup failed
+ */
+export async function findGuestAddress({
   alias,
   folder,
-  name,
+  machineId,
+  machineMac,
 }: {
   readonly alias: string;
   readonly folder: string;
   readonly machineId: string;
+  readonly machineMac: string;
+},): Promise<GuestAddressLookup> {
+  /**
+   What the lookup script answered.
+   */
+  const answer = await runHostPowerShell({
+    alias,
+    script: guestAddressLookupScript({
+      folder,
+      machineId,
+      machineMac,
+    },),
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`looking up the guest address on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr.trim()}`,);
+  }
+  return parseGuestAddressLookup(answer.stdout,);
+}
+
+//endregion Address lookup
+
+//region Readiness
+
+/**
+ Waits until a machine answers SSH through the relay, polling inside the bound.
+ A create whose deadline has passed ends with the time ran out sentence; a
+ machine gone on the host ends at once with the same facts.
+
+ @param args - host alias, attempt folder, machine identifier, hardware address, machine name, optional deadline and start moment
+
+ @throws Error when no SSH answer came, the deadline passed, or the machine is gone
+ */
+export async function waitForHyperVSshReady({
+  alias,
+  deadlineMs,
+  folder,
+  machineId,
+  machineMac,
+  name,
+  startedAt = Date.now(),
+}: {
+  readonly alias: string;
+  readonly deadlineMs?: number;
+  readonly folder: string;
+  readonly machineId: string;
+  readonly machineMac: string;
   readonly name: string;
+  readonly startedAt?: number;
 },): Promise<void> {
   /**
    Logger scoped to this wait.
@@ -885,9 +1018,9 @@ export async function waitForHyperVSshReady({
     l,
   },);
   /**
-   When the wait began.
+   When the wait loop began, for the readiness bound.
    */
-  const startedAt = Date.now();
+  const waitStartedAt = Date.now();
   /**
    Last reason a probe failed, named when the bound runs out.
    */
@@ -900,40 +1033,100 @@ export async function waitForHyperVSshReady({
    One relay reused for every probe of this wait, started once an address stands.
    */
   let relay: HyperVRelay | undefined;
-  try {
-    while ((Date.now() - startedAt) < HYPER_V_SSH_READY_MILLISECONDS) {
+  /**
+   Address the host neighbour table gave for this machine's hardware address.
+   */
+  let address: string | undefined;
+  /**
+   Seconds the start has taken so far, one decimal place.
+   */
+  function startSeconds(): string {
+    return ((Date.now() - startedAt) / 1_000).toFixed(1,);
+  }
+  /**
+   Waits briefly for the deadline task to remove the machine and proves it gone.
+   */
+  async function waitUntilGone(): Promise<void> {
+    /**
+     When the brief wait began.
+     */
+    const begun = Date.now();
+    while ((Date.now() - begun) < 15_000) {
       try {
-        // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
-        const guestAddress = await guestAddressOf({
+        // oxlint-disable-next-line no-await-in-loop -- bounded wait for the host task
+        const found = await findGuestAddress({
           alias,
           folder,
-          name,
+          machineId,
+          machineMac,
         },);
-        if (relay === undefined) {
-          // oxlint-disable-next-line no-await-in-loop -- one relay per wait
-          relay = await startRelay({
-            alias,
-            guestAddress,
-          },);
-        }
-        // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
-        const probe = await runGuestSsh({
-          alias,
-          guestTarget: `${HYPER_V_GUEST_USER}@${guestAddress}`,
-          keyPath,
-          relay,
-          remoteCommand: 'true',
-        },);
-        if (probe.exitCode === 0) {
-          rl.debug(`machine ${name} answered SSH after ${String(Date.now() - startedAt,)} ms`,);
+        if (found.state === 'gone')
           return;
-        }
-        lastReason = probe.stderr.toString('utf8',)
-          .trim()
-          || `ssh exited with status ${String(probe.exitCode,)}`;
+      }
+      catch (error: unknown) {
+        rl.debug(`looking for machine ${name} gone failed: ${error instanceof Error ? error.message : String(error,)}`,);
+      }
+      // oxlint-disable-next-line no-await-in-loop -- bounded wait for the host task
+      await wait(250,);
+    }
+  }
+  try {
+    while ((Date.now() - waitStartedAt) < HYPER_V_SSH_READY_MILLISECONDS) {
+      if ((deadlineMs !== undefined) && (Date.now() >= deadlineMs)) {
+        await waitUntilGone();
+        throw new Error(`the time given ran out before machine ${name} on host ${alias} answered SSH: the start had taken ${startSeconds()} s so far, and nothing is left`,);
+      }
+      /**
+       What the host address lookup answered.
+       */
+      let lookup: GuestAddressLookup | undefined;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
+        lookup = await findGuestAddress({
+          alias,
+          folder,
+          machineId,
+          machineMac,
+        },);
       }
       catch (error: unknown) {
         lastReason = (error instanceof Error) ? error.message : String(error,);
+      }
+      if (lookup?.state === 'gone') {
+        throw new Error(`machine ${name} on host ${alias} is gone before it answered SSH: the start had taken ${startSeconds()} s so far, and nothing is left`,);
+      }
+      if (lookup?.state === 'address')
+        address = lookup.address;
+      else if (lookup?.state === 'waiting')
+        lastReason = 'waiting for the guest address on the host';
+      if (address !== undefined) {
+        try {
+          if (relay === undefined) {
+            // oxlint-disable-next-line no-await-in-loop -- one relay per wait
+            relay = await startRelay({
+              alias,
+              guestAddress: address,
+            },);
+          }
+          // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
+          const probe = await runGuestSsh({
+            alias,
+            guestTarget: `${HYPER_V_GUEST_USER}@${address}`,
+            keyPath,
+            relay,
+            remoteCommand: 'true',
+          },);
+          if (probe.exitCode === 0) {
+            rl.debug(`machine ${name} answered SSH after ${String(Date.now() - waitStartedAt,)} ms`,);
+            return;
+          }
+          lastReason = probe.stderr.toString('utf8',)
+            .trim()
+            || `ssh exited with status ${String(probe.exitCode,)}`;
+        }
+        catch (error: unknown) {
+          lastReason = (error instanceof Error) ? error.message : String(error,);
+        }
       }
       // oxlint-disable-next-line no-await-in-loop -- serial readiness polling
       await wait(SSH_READY_POLL_MILLISECONDS,);
