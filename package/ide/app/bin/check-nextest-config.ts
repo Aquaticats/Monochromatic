@@ -20,7 +20,8 @@ import {
   writeFile
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathDependencyVolumeArguments } from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
 import { containerBounds } from './container-bounds.ts';
 
 /**
@@ -189,7 +190,14 @@ async function run({
    The with file value.
    */
   const withFile = (await run({
-    volumes: [`${packageDirectory  }:/work`],
+    volumes: [
+      `${packageDirectory  }:/work`,
+      ...pathDependencyVolumeArguments({
+        crateFolder: packageDirectory,
+        containerCrateFolder: '/work',
+        repositoryRoot: resolve(packageDirectory, '../../..'),
+      }),
+    ],
     command: selectNothing
   }));
   console.log(JSON.stringify({
@@ -211,6 +219,11 @@ async function run({
   const withoutFile = (await run({
     volumes: [
       `${packageDirectory  }:/work`,
+      ...pathDependencyVolumeArguments({
+        crateFolder: packageDirectory,
+        containerCrateFolder: '/work',
+        repositoryRoot: resolve(packageDirectory, '../../..'),
+      }),
       `${hidden  }:/work/.config:ro`
     ],
     command: selectNothing
