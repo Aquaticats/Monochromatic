@@ -1813,8 +1813,15 @@ about the rule:
 because sometimes it doesn't just apply to publish."
 So `1GO` names neither tests nor releases.
 **Written by Claude**:
-its last sentence,
+the sentence about splitting,
 which keeps apart what cannot be done together or would cost more that way.
+
+A few minutes later the owner added:
+"And it should also prohibit running one part before running the whole anyway."
+That sentence stands last,
+after the exception,
+because the exception is not meant for it:
+"the part fails sooner" would otherwise excuse every such run.
 
 #### Pre-response checklist: why a work item's premise is checked before the work (IPM)
 

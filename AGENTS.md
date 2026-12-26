@@ -408,6 +408,7 @@ do both in one go:
 whatever needs it does it,
 right there.
 Split them only when together cannot work or costs more.
+Never run a part first when the whole runs anyway.
 
 RQB:
 Batch planned changes before costly checks,
