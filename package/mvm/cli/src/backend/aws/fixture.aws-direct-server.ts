@@ -1032,11 +1032,14 @@ async function machineAnswer({
     stateDirectory: state,
     world: machines,
   },);
-  if (
-    (request.action === 'TerminateInstances')
+  /**
+   Whether this answer ended machines the local server should report terminated.
+   */
+  // oxlint-disable-next-line stylistic/chain-per-line -- one short condition of three parts
+  const finishesMachines = (request.action === 'TerminateInstances')
     && (answered.failure === undefined)
-      && (world.machines?.neverTerminates !== true)
-  ) {
+    && (world.machines?.neverTerminates !== true);
+  if (finishesMachines) {
     /**
      Ids the request terminated.
      */
