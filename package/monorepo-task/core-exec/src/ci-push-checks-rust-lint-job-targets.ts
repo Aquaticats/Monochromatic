@@ -18,8 +18,8 @@ import {
   targetsIn,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
+import { extraCargoLintTaskNamesOf, } from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
 import {
-  extraCargoLintTaskNamesOf,
   SLINT_VIEWER_TOOL,
   lintTaskNamesRunningProgram,
 } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';

@@ -25,7 +25,7 @@ import {
 } from './ci-push-checks-rust-lint-job-targets.ts';
 import {
   extraLintManifestFoldersOf,
-} from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
+} from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import {
   runCrateCargo,

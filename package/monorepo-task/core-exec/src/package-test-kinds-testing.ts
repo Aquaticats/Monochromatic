@@ -14,10 +14,12 @@ export {
   cargoCheckCoveredByClippy,
   extraCargoLintTaskNamesOf,
   isSidecarBuildsCheckBody,
-  lintTaskNamesRunningProgram,
-  lintTaskNamesRunningTools,
   sidecarCompilesCovered,
   sidecarSiblingFoldersOf,
+} from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
+export {
+  lintTaskNamesRunningProgram,
+  lintTaskNamesRunningTools,
 } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
 export {
   lintTasksOxlintWrapperCovers,

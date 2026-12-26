@@ -16,7 +16,7 @@ import {
 import {
   cargoCheckCoveredByClippy,
   sidecarCompilesCovered,
-} from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
+} from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
 import { bodiesOf, } from './ci-push-checks-test-tasks.ts';
 
 //region Constants
