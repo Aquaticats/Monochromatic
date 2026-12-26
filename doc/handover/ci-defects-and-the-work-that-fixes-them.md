@@ -172,12 +172,6 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- **The desktop player's Windows and Mac tests ran only in a release**,
-  and three of them stopped release 0.2.0.
-  Its session starts `music-player-tests-on-windows-and-mac.yml` by hand before a change to the player lands.
-  A writer adds a run each night on GitHub's machines when what they read has changed
-  (`ci/the-players-windows-and-mac-tests-run-each-night-when-what-they-read-changed`).
-
 - **The night's container and fuzz tasks were red and no push showed it**
   (run 51937708363,
   the first whole night with fuzz runs):
