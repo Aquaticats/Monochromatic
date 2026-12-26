@@ -76,6 +76,26 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}ci-push-checks-lint-changed.ts`,
   ],
   [
+    'lint-agents-rules',
+    'pants --no-pantsd export-codegen //:lint.agents-rules',
+  ],
+  [
+    'lint-chromapm-cache-folder-names',
+    'pants --no-pantsd export-codegen //:lint.chromapm-cache-folder-names',
+  ],
+  [
+    'lint-forced-removal-record-amendments',
+    'pants --no-pantsd export-codegen //:lint.forced-removal-record-amendments',
+  ],
+  [
+    'lint-pnpm-overrides',
+    'pants --no-pantsd export-codegen //:lint.pnpm-overrides',
+  ],
+  [
+    'lint-skills',
+    'pants --no-pantsd export-codegen //:lint.skills',
+  ],
+  [
     'plugin-bundles',
     `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}ci-push-checks-plugin-bundles-changed.ts`,
   ],

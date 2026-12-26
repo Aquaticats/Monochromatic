@@ -411,6 +411,101 @@ await describe({
           },
         },),
         it({
+          name: 'starts each root lint task for the paths its task reads',
+          fn: async function rootLintTaskReads() {
+            /**
+             Each root lint check and one path its task reads and one it leaves unread.
+             */
+            const cases: readonly { readonly id: string; readonly reads: readonly string[]; readonly unread: readonly string[]; }[] = [
+              {
+                id: 'lint-agents-rules',
+                reads: [
+                  'AGENTS.md',
+                  '.agents/skills/css/SKILL.md',
+                  'package/monorepo-task/core-exec/README.md',
+                  'package/git-policy/cli/doc/a-bound-socket-refuses-the-clones-unmount-2026-12-01.md',
+                  'forbidden-strings.append.txt',
+                ],
+                unread: ['package/logger/core/src/wait.ts',],
+              },
+              {
+                id: 'lint-forced-removal-record-amendments',
+                reads: [
+                  'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md',
+                  'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md',
+                  'package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_endings.rs',
+                  'package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs',
+                ],
+                unread: [
+                  'doc/decision/other.md',
+                  'package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/other.rs',
+                ],
+              },
+              {
+                id: 'lint-pnpm-overrides',
+                reads: [
+                  'pnpm-workspace.yaml',
+                  'pnpm-lock.yaml',
+                  'package/logger/core/package.json',
+                ],
+                unread: ['package/logger/core/src/wait.ts',],
+              },
+              {
+                id: 'lint-skills',
+                reads: ['.agents/skills/css/SKILL.md',],
+                unread: [
+                  'AGENTS.md',
+                  'package/monorepo-task/core-exec/README.md',
+                ],
+              },
+            ];
+            for (const entry of cases) {
+              /**
+               The catalogue's check of this id.
+               */
+              const check = CHECK_CATALOGUE.find(function isThis(candidate,): boolean {
+                return candidate.id === entry.id;
+              },);
+              if (check === undefined) throw new Error(`the catalogue names no ${entry.id}`,);
+              /**
+               The patterns that select the check.
+               */
+              const patterns = patternsOfCheck({
+                check,
+                graph: GRAPH,
+              },);
+              for (const path of entry.reads) {
+                expect(anyPathMatches({
+                  path,
+                  patterns,
+                },), `${entry.id} reads ${path}`,).toBe(true,);
+              }
+              for (const path of entry.unread) {
+                expect(anyPathMatches({
+                  path,
+                  patterns,
+                },), `${entry.id} leaves ${path} unread`,).toBe(false,);
+              }
+            }
+            /**
+             The whole-tree cache-folder check.
+             */
+            const wholeTree = CHECK_CATALOGUE.find(function isWholeTree(candidate,): boolean {
+              return candidate.id === 'lint-chromapm-cache-folder-names';
+            },);
+            if (wholeTree === undefined) throw new Error('the catalogue names no lint-chromapm-cache-folder-names check',);
+            expect(wholeTree.wholeTree,).toBe(true,);
+            expect(coverageOf({
+              check: wholeTree,
+              graph: GRAPH,
+              changed: {
+                start: 'base',
+                paths: new Set(['package/logger/core/src/wait.ts',],),
+              },
+            },).matched,).toEqual(['package/logger/core/src/wait.ts',],);
+          },
+        },),
+        it({
           name: 'starts plugin-bundles for every folder a committed plugin build reads',
           fn: async function everyBundleFolderSelectsTheCheck() {
             /**

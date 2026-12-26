@@ -26,13 +26,6 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
   {
     reason: 'no job runs it yet',
     tasks: [
-      '//:lint.agents-rules',
-      '//:lint.chromapm-cache-folder-names',
-      '//:lint.dprint',
-      '//:lint.forced-removal-record-amendments',
-      '//:lint.oxlint',
-      '//:lint.pnpm-overrides',
-      '//:lint.skills',
       '//package/browserslist/core-rust:lint.scripts.oxlint',
       '//package/browserslist/core-rust:lint.scripts.types',
       '//package/config/tofu:lint.tofu',
@@ -79,13 +72,6 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
       '//package/zfs/request-to-openzfs-kernel-device:lint.types',
     ],
     needs: {
-      '//:lint.agents-rules': 'Node',
-      '//:lint.chromapm-cache-folder-names': 'Node and Git',
-      '//:lint.dprint': 'dprint',
-      '//:lint.forced-removal-record-amendments': 'Node',
-      '//:lint.oxlint': 'Node, the pnpm install and the built Oxlint config',
-      '//:lint.pnpm-overrides': 'Node and the pnpm install',
-      '//:lint.skills': 'Node',
       '//package/browserslist/core-rust:lint.scripts.oxlint': 'Node, the pnpm install and the built Oxlint config',
       '//package/browserslist/core-rust:lint.scripts.types': 'Node, the pnpm install (tsrs-filter) and the package build output',
       '//package/config/tofu:lint.tofu': 'tofu',
