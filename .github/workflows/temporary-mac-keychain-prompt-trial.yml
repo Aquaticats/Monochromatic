@@ -283,10 +283,10 @@ jobs:
         rustc +nightly-2026-12-26 --edition=2024 -O "$OUT/probe.rs" -o "$OUT/probe_b" 2> "$OUT/probe_b.err"
         make_probe_app() {
           local name="$1"
-          local app="$OUT/$name.app"
+          local app="$OUT/$name/Probe.app"
           mkdir -p "$app/Contents/MacOS"
-          cp "$OUT/$name" "$app/Contents/MacOS/$name"
-          chmod 755 "$app/Contents/MacOS/$name"
+          cp "$OUT/$name" "$app/Contents/MacOS/probe"
+          chmod 755 "$app/Contents/MacOS/probe"
           cat > "$app/Contents/Info.plist" <<PLIST
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -305,7 +305,9 @@ jobs:
         }
         make_probe_app probe_a
         make_probe_app probe_b
-        if [ -x "$OUT/probe_a.app/Contents/MacOS/probe_a" ] && [ -x "$OUT/probe_b.app/Contents/MacOS/probe_b" ]; then
+        PROBE_A_APP="$OUT/probe_a/Probe.app"
+        PROBE_B_APP="$OUT/probe_b/Probe.app"
+        if [ -x "$PROBE_A_APP/Contents/MacOS/probe" ] && [ -x "$PROBE_B_APP/Contents/MacOS/probe" ]; then
           section "probe cause"
           PROBE_SERVICE="dev.monochromatic.music-player.probe-$SYSTEM_NAME"
           PROBE_ACCOUNT="probe-account"
@@ -351,15 +353,17 @@ jobs:
             dismiss_prompts
             say "probe $label exit=$(cat "$statusfile") prompts=$prompt out=$(cat "$out" 2>/dev/null | tr '\n' ';') err=$(cat "$err" 2>/dev/null | tr '\n' ';')"
           }
-          run_probe "probe_a_make" "$OUT/probe_a.app" x make "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_uifail" "$OUT/probe_b.app" x read-uifail "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_legacyoff" "$OUT/probe_b.app" x read-legacyoff "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_legacyoff_only" "$OUT/probe_b.app" x read-legacyoff-only "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_update" "$OUT/probe_b.app" x update-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_delete" "$OUT/probe_b.app" x delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "probe_a_remake" "$OUT/probe_a.app" x make "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_update_delete_add" "$OUT/probe_b.app" x update-quiet-then-delete-add "$PROBE_SERVICE" "$PROBE_ACCOUNT"
-          run_probe "b_delete_own" "$OUT/probe_b.app" x delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "probe_a_make" "$PROBE_A_APP" x make "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_uifail" "$PROBE_B_APP" x read-uifail "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_legacyoff" "$PROBE_B_APP" x read-legacyoff "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_legacyoff_only" "$PROBE_B_APP" x read-legacyoff-only "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_update" "$PROBE_B_APP" x update-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_read_after_update" "$PROBE_B_APP" x read-legacyoff "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "a_read_after_update" "$PROBE_A_APP" x read-legacyoff "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_delete" "$PROBE_B_APP" x delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "probe_a_remake" "$PROBE_A_APP" x make "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_update_delete_add" "$PROBE_B_APP" x update-quiet-then-delete-add "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_delete_own" "$PROBE_B_APP" x delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
         else
           say "probe did not build: $(cat "$OUT/probe_a.err" "$OUT/probe_b.err" 2>/dev/null | tail -20)"
         fi
@@ -373,9 +377,10 @@ jobs:
         mkdir -p "$OUT/mnt-old"
         hdiutil attach "$OLD_DMG" -nobrowse -readonly -mountpoint "$OUT/mnt-old" > "$OUT/old_attach.out" 2> "$OUT/old_attach.err"
         say "old attach exit=$?"
-        ditto "$OUT/mnt-old/Music Player.app" "$OUT/Old Music Player.app" > "$OUT/old_ditto.out" 2> "$OUT/old_ditto.err"
+        mkdir -p "$OUT/old"
+        ditto "$OUT/mnt-old/Music Player.app" "$OUT/old/Music Player.app" > "$OUT/old_ditto.out" 2> "$OUT/old_ditto.err"
         hdiutil detach "$OUT/mnt-old" > "$OUT/old_detach.out" 2> "$OUT/old_detach.err"
-        codesign -dv "$OUT/Old Music Player.app" > "$OUT/old_codesign.txt" 2>&1
+        codesign -dv "$OUT/old/Music Player.app" > "$OUT/old_codesign.txt" 2>&1
 
         section "build branch app"
         APP_DIR="$GITHUB_WORKSPACE/package/music-player/desktop-app"
@@ -388,13 +393,15 @@ jobs:
           chmod 755 "$target_app/Contents/MacOS/music-player"
           cp "$source_dir/asset/music-player.icns" "$target_app/Contents/Resources/music-player.icns"
           sed -e 's/__MP_VERSION__/0.2.0/g' -e 's/__MP_BUILD_VERSION__/0.2.0/g' "$source_dir/macos/Info.plist" > "$target_app/Contents/Info.plist"
-          codesign --force --deep --sign - "$target_app" > "$OUT/codesign_$(basename "$target_app").out" 2> "$OUT/codesign_$(basename "$target_app").err"
-          codesign -dv "$target_app" > "$OUT/codesign_$(basename "$target_app").txt" 2>&1
-          say "$(basename "$target_app") assembled: $(ls -l "$target_app/Contents/MacOS/music-player" 2>&1)"
+          local safe
+          safe=$(echo "$target_app" | tr ' /' '__')
+          codesign --force --deep --sign - "$target_app" > "$OUT/codesign_${safe}.out" 2> "$OUT/codesign_${safe}.err"
+          codesign -dv "$target_app" > "$OUT/codesign_${safe}.txt" 2>&1
+          say "$target_app assembled: $(ls -l "$target_app/Contents/MacOS/music-player" 2>&1)"
         }
-        NEW_APP="$OUT/New Music Player.app"
+        NEW_APP="$OUT/new/Music Player.app"
         if [ -x "$APP_DIR/target/release/music-player" ]; then
-          NEW_APP="$OUT/New Music Player.app"
+          mkdir -p "$OUT/new"
           assemble_app "$APP_DIR" "$NEW_APP"
         fi
         section "build red branch app (before the mend)"
@@ -402,11 +409,12 @@ jobs:
         git -C "$GITHUB_WORKSPACE" fetch --depth 1 origin 7da3e0d16ecb992dd0a1e04be46e4d56c8388484 > "$OUT/red_fetch.out" 2> "$OUT/red_fetch.err"
         git -C "$GITHUB_WORKSPACE" worktree add --detach "$RED_SRC" 7da3e0d16ecb992dd0a1e04be46e4d56c8388484 > "$OUT/red_worktree.out" 2> "$OUT/red_worktree.err"
         RED_APP_DIR="$RED_SRC/package/music-player/desktop-app"
-        RED_APP="$OUT/Red Music Player.app"
+        RED_APP="$OUT/red/Music Player.app"
         if [ -d "$RED_APP_DIR" ]; then
           (cd "$RED_APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked) > "$OUT/red_build.out" 2> "$OUT/red_build.err"
           say "red build exit=$? err_tail=$(tail -20 "$OUT/red_build.err" 2>/dev/null | tr '\n' ';')"
           if [ -x "$RED_APP_DIR/target/release/music-player" ]; then
+            mkdir -p "$OUT/red"
             assemble_app "$RED_APP_DIR" "$RED_APP"
           fi
         else
@@ -483,12 +491,16 @@ jobs:
           fi
           quit_app "$app"
           dismiss_prompts
+          if [ "$prompt" -gt 0 ]; then
+            pkill -x SecurityAgent 2>/dev/null || true
+            sleep 1
+          fi
         }
         make_app_item() {
           local label="$1"
           local out="$OUT/${label}_make_item.out" err="$OUT/${label}_make_item.err"
           dismiss_prompts
-          open -n -W -a "$OUT/probe_a.app" --stdout "$out" --stderr "$err" --args make "dev.monochromatic.music-player" "peak-cache-secret-v1" &
+          open -n -W -a "$PROBE_A_APP" --stdout "$out" --stderr "$err" --args make "dev.monochromatic.music-player" "peak-cache-secret-v1" &
           local openpid=$!
           local prompt=0 start now elapsed front
           start=$(date +%s)
@@ -548,7 +560,7 @@ jobs:
 
         section "W: old 0.1.21 first, then red branch, then green branch on the writable folder"
         reset_config "w0"
-        run_launch_watch "w_old" "$OUT/Old Music Player.app" 10 yes "$W"
+        run_launch_watch "w_old" "$OUT/old/Music Player.app" 10 yes "$W"
         make_app_item "w"
         run_launch_watch "w_red" "$RED_APP" 10 yes "$W"
         say "W cache files after red: $(find "$W/.monochromatic-music-player" -maxdepth 2 -type f 2>/dev/null | tr '\n' ' ')"
@@ -558,13 +570,14 @@ jobs:
 
         section "U: old 0.1.21 first, then red branch, then green branch on the unwritable folder"
         reset_config "u0"
-        run_launch_watch "u_old_red" "$OUT/Old Music Player.app" 10 yes "$U"
+        run_launch_watch "u_old_red" "$OUT/old/Music Player.app" 10 yes "$U"
         make_app_item "u_red"
         run_launch_watch "u_red" "$RED_APP" 10 yes "$U"
         reset_config "u1"
-        run_launch_watch "u_old_green" "$OUT/Old Music Player.app" 10 yes "$U"
+        run_launch_watch "u_old_green" "$OUT/old/Music Player.app" 10 yes "$U"
         make_app_item "u_green"
         run_launch_watch "u_green" "$NEW_APP" 10 yes "$U"
+        run_launch_watch "u_green_second" "$NEW_APP" 10 yes "$U"
         say "U cache files: $(find "$U/.monochromatic-music-player" -maxdepth 2 2>/dev/null | tr '\n' ' ')"
 
         section "Mac tests"
