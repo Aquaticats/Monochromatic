@@ -81,11 +81,7 @@ fn whole_index_with_extra(
     extra: &[String],
 ) -> SearchIndex {
     let mut index: SearchIndex = SearchIndex::new(1);
-    let path_bytes: usize = names
-        .iter()
-        .chain(extra.iter())
-        .map(String::len)
-        .sum();
+    let path_bytes: usize = names.iter().chain(extra.iter()).map(String::len).sum();
     index.reserve(names.len() + extra.len(), path_bytes, path_bytes / 2);
     for chunk in names.chunks(WHOLE_INDEX_BATCH) {
         index.append(prepare_batch(chunk));
@@ -104,7 +100,11 @@ fn build_parts(
     with_answers: bool,
 ) -> SearchIndexParts {
     assert!(parts_count > 0, "part count is positive");
-    assert_eq!(names.len() % parts_count, 0, "the names split into equal parts");
+    assert_eq!(
+        names.len() % parts_count,
+        0,
+        "the names split into equal parts"
+    );
     let chunk_size: usize = names.len() / parts_count;
     let index: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     let mut position: usize = 0;
@@ -119,7 +119,11 @@ fn build_parts(
         position += chunk.len();
     }
     assert_eq!(position, names.len(), "every name is in a part");
-    assert_eq!(index.track_count(), names.len(), "the parts snapshot holds every name");
+    assert_eq!(
+        index.track_count(),
+        names.len(),
+        "the parts snapshot holds every name"
+    );
     return index;
 }
 
@@ -373,19 +377,25 @@ fn timed_load(
         position += chunk.len();
     }
     let elapsed: f64 = elapsed_ms(started);
-    assert_eq!(index.track_count(), names.len(), "the loaded index holds every name");
+    assert_eq!(
+        index.track_count(),
+        names.len(),
+        "the loaded index holds every name"
+    );
     drop(black_box(index));
     return elapsed;
 }
 
 // What: Measures paired whole loads with and without answers.
 // Why:  The load question asks the cost over a million names in 10,000-name batches.
-fn measure_load(
-    names: &[String],
-) {
+fn measure_load(names: &[String]) {
     for repeat in 0..REPEATS_LOAD {
         let control_first: bool = (repeat % 2) == 0;
-        let order: &str = if control_first { "control-first" } else { "arm-first" };
+        let order: &str = if control_first {
+            "control-first"
+        } else {
+            "arm-first"
+        };
         let (ctrl_ms, arm_ms) = if control_first {
             let ctrl_ms: f64 = timed_load(names, false);
             let arm_ms: f64 = timed_load(names, true);
@@ -455,7 +465,11 @@ fn measure_layout(
             .enumerate()
         {
             let control_first: bool = (sample + arm_index + run + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, true);
                 let (arm_ms, arm_state) = timed_search_arm(
@@ -481,8 +495,14 @@ fn measure_layout(
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, true);
                 (ctrl_ms, ctrl_state, arm_ms, arm_state)
             };
-            assert_eq!(ctrl_state, expected_k, "the cold whole control answer for {arm} matches");
-            assert_eq!(arm_state, expected_k, "the cold {arm} answer matches the whole index");
+            assert_eq!(
+                ctrl_state, expected_k,
+                "the cold whole control answer for {arm} matches"
+            );
+            assert_eq!(
+                arm_state, expected_k,
+                "the cold {arm} answer matches the whole index"
+            );
             emit(
                 "PAIR",
                 &[
@@ -502,14 +522,21 @@ fn measure_layout(
 
     // Repeated one-character search, paired with the warm whole-index control.
     let (_warm_ms, warm_state) = timed_whole(whole, TIMED_CHARACTER, false);
-    assert_eq!(warm_state, expected_k, "the warm whole index answers {TIMED_CHARACTER:?} as expected");
+    assert_eq!(
+        warm_state, expected_k,
+        "the warm whole index answers {TIMED_CHARACTER:?} as expected"
+    );
     for (arm_index, arm) in ["parts_without_answers", "parts_with_answers", "whole_warm"]
         .iter()
         .enumerate()
     {
         for repeat in 0..REPEATS_SEARCH {
             let control_first: bool = (repeat + arm_index + run + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, false);
                 let (arm_ms, arm_state) = timed_search_arm(
@@ -535,8 +562,14 @@ fn measure_layout(
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, false);
                 (ctrl_ms, ctrl_state, arm_ms, arm_state)
             };
-            assert_eq!(ctrl_state, expected_k, "the repeated whole control answer for {arm} matches");
-            assert_eq!(arm_state, expected_k, "the repeated {arm} answer matches the whole index");
+            assert_eq!(
+                ctrl_state, expected_k,
+                "the repeated whole control answer for {arm} matches"
+            );
+            assert_eq!(
+                arm_state, expected_k,
+                "the repeated {arm} answer matches the whole index"
+            );
             emit(
                 "PAIR",
                 &[
@@ -583,7 +616,8 @@ fn measure_layout(
     }
 
     // Snapshots after one more 10,000-name batch appended to each baseline arm.
-    let post_with: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
+    let post_with: SearchIndexParts =
+        SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
     assert!(
         post_with.append(1, names.len(), prepare_batch(extra)),
         "the with-answers append after the baseline publishes"
@@ -628,7 +662,10 @@ fn measure_layout(
             ("parts", format!("{parts_count}_appended")),
             ("with_answers", post_with_heap.to_string()),
             ("without_answers", post_without_heap.to_string()),
-            ("answers_added", (post_with_heap - post_without_heap).to_string()),
+            (
+                "answers_added",
+                (post_with_heap - post_without_heap).to_string(),
+            ),
             ("whole_index", whole_with_extra.heap_bytes().to_string()),
         ],
     );
@@ -636,7 +673,11 @@ fn measure_layout(
     // What one appended batch costs with and without answers.
     for repeat in 0..REPEATS_WRITE {
         let control_first: bool = (repeat + run + layout_index) % 2 == 0;
-        let order: &str = if control_first { "control-first" } else { "arm-first" };
+        let order: &str = if control_first {
+            "control-first"
+        } else {
+            "arm-first"
+        };
         let (ctrl_ms, arm_ms) = if control_first {
             let ctrl_ms: f64 =
                 timed_append_from_snapshot(&without_snapshot, names.len(), extra, false);
@@ -665,16 +706,17 @@ fn measure_layout(
     }
 
     // The first one-character search after that append, for both parts arms.
-    for (arm_index, arm) in [
-        "post_append_without_answers",
-        "post_append_with_answers",
-    ]
-    .iter()
-    .enumerate()
+    for (arm_index, arm) in ["post_append_without_answers", "post_append_with_answers"]
+        .iter()
+        .enumerate()
     {
         for repeat in 0..REPEATS_WRITE {
             let control_first: bool = (repeat + arm_index + run + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
                 let (ctrl_ms, ctrl_state) = timed_whole_warm(whole_with_extra, TIMED_CHARACTER);
                 let (arm_ms, arm_state) =
@@ -690,7 +732,10 @@ fn measure_layout(
                 ctrl_state, expected_extra_k,
                 "the warm whole control answer for {arm} matches"
             );
-            assert_eq!(arm_state, expected_extra_k, "the {arm} answer after append matches the whole index");
+            assert_eq!(
+                arm_state, expected_extra_k,
+                "the {arm} answer after append matches the whole index"
+            );
             emit(
                 "PAIR",
                 &[
@@ -709,10 +754,17 @@ fn measure_layout(
     }
 
     // The three other writers, each paired with the no-answers arm as control.
-    for (kind_index, kind) in ["replace_library", "replace_paths", "clear"].iter().enumerate() {
+    for (kind_index, kind) in ["replace_library", "replace_paths", "clear"]
+        .iter()
+        .enumerate()
+    {
         for repeat in 0..REPEATS_WRITE {
             let control_first: bool = (repeat + kind_index + run + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, arm_ms) = match *kind {
                 "replace_library" => {
                     if control_first {
@@ -748,18 +800,12 @@ fn measure_layout(
                             swapped_names,
                             false,
                         );
-                        let arm_ms: f64 = timed_replace_paths_from_snapshot(
-                            &with_snapshot,
-                            swapped_names,
-                            true,
-                        );
+                        let arm_ms: f64 =
+                            timed_replace_paths_from_snapshot(&with_snapshot, swapped_names, true);
                         (ctrl_ms, arm_ms)
                     } else {
-                        let arm_ms: f64 = timed_replace_paths_from_snapshot(
-                            &with_snapshot,
-                            swapped_names,
-                            true,
-                        );
+                        let arm_ms: f64 =
+                            timed_replace_paths_from_snapshot(&with_snapshot, swapped_names, true);
                         let ctrl_ms: f64 = timed_replace_paths_from_snapshot(
                             &without_snapshot,
                             swapped_names,
@@ -800,8 +846,12 @@ fn measure_layout(
 
     // One check that each writer's published snapshot searches as a fresh whole index and a cleared one is empty.
     let swapped_queries: Vec<String> = first_character_queries(swapped_whole);
-    let swap_check: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
-    assert!(swap_check.replace_paths(1, swapped_names), "the equality path swap publishes");
+    let swap_check: SearchIndexParts =
+        SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
+    assert!(
+        swap_check.replace_paths(1, swapped_names),
+        "the equality path swap publishes"
+    );
     for query in &swapped_queries {
         assert_eq!(
             swap_check.search(query),
@@ -821,7 +871,10 @@ fn measure_layout(
     );
     let replace_check: SearchIndexParts =
         SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
-    assert!(replace_check.replace_library(2, swapped_names), "the equality library replacement publishes");
+    assert!(
+        replace_check.replace_library(2, swapped_names),
+        "the equality library replacement publishes"
+    );
     for query in &swapped_queries {
         assert_eq!(
             replace_check.search(query),
@@ -839,7 +892,8 @@ fn measure_layout(
             ("ok", "true".to_string()),
         ],
     );
-    let clear_check: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
+    let clear_check: SearchIndexParts =
+        SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
     assert!(clear_check.clear(2), "the equality clear publishes");
     assert_eq!(
         clear_check.search(TIMED_CHARACTER),
@@ -865,11 +919,19 @@ fn measure_layout(
 #[ignore = "builds million generated names; run alone in release under a 400% CPU scope for the one-character answers measurement"]
 fn one_character_answers_measurement_against_no_answers_and_whole_index() {
     let million_names: Vec<String> = scale_library_tests::build_library(1000, 1000).names;
-    assert_eq!(million_names.len(), RUN_TRACKS, "one million generated names");
+    assert_eq!(
+        million_names.len(),
+        RUN_TRACKS,
+        "one million generated names"
+    );
     let owner_names: Vec<String> = scale_library_tests::build_library(41, 100).names;
     assert_eq!(owner_names.len(), OWNER_TRACKS, "4,100 generated names");
     let extra_names: Vec<String> = scale_library_tests::build_library(100, 100).names;
-    assert_eq!(extra_names.len(), EXTRA_TRACKS, "10,000 extra generated names");
+    assert_eq!(
+        extra_names.len(),
+        EXTRA_TRACKS,
+        "10,000 extra generated names"
+    );
 
     // A whole load of a million names in 10,000-name batches, with and without answers.
     measure_load(&million_names);
@@ -878,7 +940,8 @@ fn one_character_answers_measurement_against_no_answers_and_whole_index() {
     let swapped_million: Vec<String> = equal_length_swapped_names(&million_names);
     let swapped_owner: Vec<String> = equal_length_swapped_names(&owner_names);
     let mut whole_million: SearchIndex = whole_index_with_extra(&million_names, &[]);
-    let whole_million_with_extra: SearchIndex = whole_index_with_extra(&million_names, &extra_names);
+    let whole_million_with_extra: SearchIndex =
+        whole_index_with_extra(&million_names, &extra_names);
     let whole_million_swapped: SearchIndex = whole_index_with_extra(&swapped_million, &[]);
     let mut whole_owner: SearchIndex = whole_index_with_extra(&owner_names, &[]);
     let whole_owner_with_extra: SearchIndex = whole_index_with_extra(&owner_names, &extra_names);
@@ -895,8 +958,10 @@ fn one_character_answers_measurement_against_no_answers_and_whole_index() {
             owner_queries.push(query);
         }
     }
-    let million_expected: HashMap<String, SearchState> = expected_states(&whole_million, &million_queries);
-    let owner_expected: HashMap<String, SearchState> = expected_states(&whole_owner, &owner_queries);
+    let million_expected: HashMap<String, SearchState> =
+        expected_states(&whole_million, &million_queries);
+    let owner_expected: HashMap<String, SearchState> =
+        expected_states(&whole_owner, &owner_queries);
     // Warm the extra-batch whole indexes so their after-append searches are warm controls.
     let _warm_million_extra: SearchState = whole_million_with_extra.search(TIMED_CHARACTER);
     let _warm_owner_extra: SearchState = whole_owner_with_extra.search(TIMED_CHARACTER);
@@ -937,7 +1002,8 @@ fn one_character_answers_measurement_against_no_answers_and_whole_index() {
 
 // What: The three generated library sizes the app batch-size measurement uses.
 // Why:  The note names 4,100, 100,000 and 1,000,000 names.
-const APP_BATCH_SCALES: [(&str, usize); 3] = [("4100", 4_100), ("100000", 100_000), ("1000000", 1_000_000)];
+const APP_BATCH_SCALES: [(&str, usize); 3] =
+    [("4100", 4_100), ("100000", 100_000), ("1000000", 1_000_000)];
 // What: The three app append batch sizes the measurement uses.
 // Why:  Android appends 128 tracks, the desktop scan stream appends 5,000, and the earlier load used 10,000.
 const APP_BATCH_SIZES: [usize; 3] = [128, 5_000, 10_000];
@@ -957,7 +1023,11 @@ fn app_batch_names(scale: usize) -> Vec<String> {
 // Why:  One append cost and the next search need a generated batch of the app's own batch size.
 fn app_batch_extra(batch: usize) -> Vec<String> {
     let base: Vec<String> = scale_library_tests::build_library(1, batch).names;
-    assert_eq!(base.len(), batch, "the generated extra batch has {batch} names");
+    assert_eq!(
+        base.len(),
+        batch,
+        "the generated extra batch has {batch} names"
+    );
     let mut extra: Vec<String> = Vec::with_capacity(batch);
     for (index, name) in base.iter().enumerate() {
         extra.push(format!("ExtraBatch{batch}/{index:05}/{name}"));
@@ -982,11 +1052,18 @@ fn timed_load_batched(
         } else {
             index.append_without_answers(1, position, prepared)
         };
-        assert!(accepted, "the batched load append at {position} is accepted");
+        assert!(
+            accepted,
+            "the batched load append at {position} is accepted"
+        );
         position += chunk.len();
     }
     let elapsed: f64 = elapsed_ms(started);
-    assert_eq!(index.track_count(), names.len(), "the batched load holds every name");
+    assert_eq!(
+        index.track_count(),
+        names.len(),
+        "the batched load holds every name"
+    );
     return (elapsed, index);
 }
 
@@ -1008,7 +1085,11 @@ fn measure_app_batch_layout(
     let mut without_baseline: Option<SearchIndexParts> = None;
     for repeat in 0..REPEATS_LOAD {
         let control_first: bool = (repeat + run + layout_index) % 2 == 0;
-        let order: &str = if control_first { "control-first" } else { "arm-first" };
+        let order: &str = if control_first {
+            "control-first"
+        } else {
+            "arm-first"
+        };
         let (ctrl_ms, ctrl_index, arm_ms, arm_index) = if control_first {
             let (ctrl_ms, ctrl_index) = timed_load_batched(names, batch, false);
             let (arm_ms, arm_index) = timed_load_batched(names, batch, true);
@@ -1036,7 +1117,8 @@ fn measure_app_batch_layout(
         without_baseline = Some(ctrl_index);
     }
     let with_parts: SearchIndexParts = with_baseline.expect("the with-answers baseline load ran");
-    let without_parts: SearchIndexParts = without_baseline.expect("the without-answers baseline load ran");
+    let without_parts: SearchIndexParts =
+        without_baseline.expect("the without-answers baseline load ran");
     let with_snapshot: Arc<IndexSnapshot> = Arc::clone(&*with_parts.snapshot.load());
     let without_snapshot: Arc<IndexSnapshot> = Arc::clone(&*without_parts.snapshot.load());
     let with_heap: usize = with_parts.heap_bytes();
@@ -1062,7 +1144,11 @@ fn measure_app_batch_layout(
             .enumerate()
         {
             let control_first: bool = (sample + arm_index + run + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, true);
                 let (arm_ms, arm_state) = timed_search_arm(
@@ -1088,8 +1174,14 @@ fn measure_app_batch_layout(
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, true);
                 (ctrl_ms, ctrl_state, arm_ms, arm_state)
             };
-            assert_eq!(ctrl_state, expected_k, "the batched cold whole control matches");
-            assert_eq!(arm_state, expected_k, "the batched cold {arm} answer matches the whole index");
+            assert_eq!(
+                ctrl_state, expected_k,
+                "the batched cold whole control matches"
+            );
+            assert_eq!(
+                arm_state, expected_k,
+                "the batched cold {arm} answer matches the whole index"
+            );
             emit(
                 "PAIR",
                 &[
@@ -1109,14 +1201,21 @@ fn measure_app_batch_layout(
 
     // A repeated one-character search after the batched load, paired with the warm whole index.
     let (_warm_ms, warm_state) = timed_whole(whole, TIMED_CHARACTER, false);
-    assert_eq!(warm_state, expected_k, "the batched warm whole index matches");
+    assert_eq!(
+        warm_state, expected_k,
+        "the batched warm whole index matches"
+    );
     for (arm_index, arm) in ["parts_without_answers", "parts_with_answers", "whole_warm"]
         .iter()
         .enumerate()
     {
         for repeat in 0..REPEATS_SEARCH {
             let control_first: bool = (repeat + arm_index + run + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, false);
                 let (arm_ms, arm_state) = timed_search_arm(
@@ -1142,8 +1241,14 @@ fn measure_app_batch_layout(
                 let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, false);
                 (ctrl_ms, ctrl_state, arm_ms, arm_state)
             };
-            assert_eq!(ctrl_state, expected_k, "the batched repeated whole control matches");
-            assert_eq!(arm_state, expected_k, "the batched repeated {arm} answer matches");
+            assert_eq!(
+                ctrl_state, expected_k,
+                "the batched repeated whole control matches"
+            );
+            assert_eq!(
+                arm_state, expected_k,
+                "the batched repeated {arm} answer matches"
+            );
             emit(
                 "PAIR",
                 &[
@@ -1162,7 +1267,10 @@ fn measure_app_batch_layout(
     }
 
     // Every equality query matches the whole index with and without held answers.
-    for (arm, without_answers) in [("parts_with_answers", false), ("parts_without_answers", true)] {
+    for (arm, without_answers) in [
+        ("parts_with_answers", false),
+        ("parts_without_answers", true),
+    ] {
         for query in queries {
             let state: SearchState = if without_answers {
                 without_parts.search_without_answers(query)
@@ -1189,14 +1297,20 @@ fn measure_app_batch_layout(
     // Appending one more batch of the app's own size, paired against the no-answers append control.
     for repeat in 0..REPEATS_WRITE {
         let control_first: bool = (repeat + run + layout_index) % 2 == 0;
-        let order: &str = if control_first { "control-first" } else { "arm-first" };
+        let order: &str = if control_first {
+            "control-first"
+        } else {
+            "arm-first"
+        };
         let (ctrl_ms, arm_ms) = if control_first {
-            let ctrl_ms: f64 = timed_append_from_snapshot(&without_snapshot, names.len(), extra, false);
+            let ctrl_ms: f64 =
+                timed_append_from_snapshot(&without_snapshot, names.len(), extra, false);
             let arm_ms: f64 = timed_append_from_snapshot(&with_snapshot, names.len(), extra, true);
             (ctrl_ms, arm_ms)
         } else {
             let arm_ms: f64 = timed_append_from_snapshot(&with_snapshot, names.len(), extra, true);
-            let ctrl_ms: f64 = timed_append_from_snapshot(&without_snapshot, names.len(), extra, false);
+            let ctrl_ms: f64 =
+                timed_append_from_snapshot(&without_snapshot, names.len(), extra, false);
             (ctrl_ms, arm_ms)
         };
         emit(
@@ -1218,7 +1332,8 @@ fn measure_app_batch_layout(
     // Snapshots after that one extra batch, then the first one-character search afterwards.
     let whole_with_extra: SearchIndex = whole_index_with_extra(names, extra);
     let expected_extra_k: SearchState = whole_with_extra.search(TIMED_CHARACTER);
-    let post_with: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
+    let post_with: SearchIndexParts =
+        SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
     assert!(
         post_with.append(1, names.len(), prepare_batch(extra)),
         "the batched with-answers extra append publishes"
@@ -1263,7 +1378,10 @@ fn measure_app_batch_layout(
             ("label", "appended".to_string()),
             ("with_answers", post_with_heap.to_string()),
             ("without_answers", post_without_heap.to_string()),
-            ("answers_added", (post_with_heap - post_without_heap).to_string()),
+            (
+                "answers_added",
+                (post_with_heap - post_without_heap).to_string(),
+            ),
             ("whole_index", whole_with_extra.heap_bytes().to_string()),
         ],
     );
@@ -1273,7 +1391,11 @@ fn measure_app_batch_layout(
     {
         for repeat in 0..REPEATS_WRITE {
             let control_first: bool = (repeat + arm_index + run + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
                 let (ctrl_ms, ctrl_state) = timed_whole_warm(&whole_with_extra, TIMED_CHARACTER);
                 let (arm_ms, arm_state) =
@@ -1285,8 +1407,14 @@ fn measure_app_batch_layout(
                 let (ctrl_ms, ctrl_state) = timed_whole_warm(&whole_with_extra, TIMED_CHARACTER);
                 (ctrl_ms, ctrl_state, arm_ms, arm_state)
             };
-            assert_eq!(ctrl_state, expected_extra_k, "the batched after-append whole control matches");
-            assert_eq!(arm_state, expected_extra_k, "the batched after-append {arm} answer matches");
+            assert_eq!(
+                ctrl_state, expected_extra_k,
+                "the batched after-append whole control matches"
+            );
+            assert_eq!(
+                arm_state, expected_extra_k,
+                "the batched after-append {arm} answer matches"
+            );
             emit(
                 "PAIR",
                 &[
@@ -1315,7 +1443,8 @@ fn timed_install_from_live_snapshot(
     with_answers: bool,
 ) -> f64 {
     // Wrap the same live baseline snapshot in a fresh index for this timing sample.
-    let live: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(live_snapshot));
+    let live: SearchIndexParts =
+        SearchIndexParts::from_snapshot_for_test(Arc::clone(live_snapshot));
     let started: Instant = Instant::now();
     let accepted: bool = if with_answers {
         live.replace_library_from_parts(generation, built)
@@ -1338,15 +1467,22 @@ fn library_install_measurement_with_and_without_answers() {
     let live_baseline: SearchIndexParts = SearchIndexParts::new(0);
     let live_snapshot: Arc<IndexSnapshot> = Arc::clone(&*live_baseline.snapshot.load());
     let mut layout_index: usize = 0;
-    for (scale_label, scale, parts_count) in [("4100", 4_100_usize, 1_usize), ("1000000", 1_000_000, 100)] {
+    for (scale_label, scale, parts_count) in
+        [("4100", 4_100_usize, 1_usize), ("1000000", 1_000_000, 100)]
+    {
         let names: Vec<String> = app_batch_names(scale);
-        assert_eq!(names.len(), scale, "the generated library has {scale} names");
+        assert_eq!(
+            names.len(),
+            scale,
+            "the generated library has {scale} names"
+        );
         let built_with: SearchIndexParts = build_parts(&names, parts_count, true);
         let built_without: SearchIndexParts = build_parts(&names, parts_count, false);
         let whole: SearchIndex = whole_index_with_extra(&names, &[]);
         let install_queries: Vec<String> = first_character_queries(&whole);
         // One installed snapshot must match the whole index for every generated first character.
-        let check_live: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&live_snapshot));
+        let check_live: SearchIndexParts =
+            SearchIndexParts::from_snapshot_for_test(Arc::clone(&live_snapshot));
         assert!(
             check_live.replace_library_from_parts(2, &built_with),
             "the equality install publishes"
@@ -1370,34 +1506,22 @@ fn library_install_measurement_with_and_without_answers() {
         );
         for repeat in 0..REPEATS_WRITE {
             let control_first: bool = (repeat + layout_index) % 2 == 0;
-            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let order: &str = if control_first {
+                "control-first"
+            } else {
+                "arm-first"
+            };
             let (ctrl_ms, arm_ms) = if control_first {
-                let ctrl_ms: f64 = timed_install_from_live_snapshot(
-                    &live_snapshot,
-                    2,
-                    &built_without,
-                    false,
-                );
-                let arm_ms: f64 = timed_install_from_live_snapshot(
-                    &live_snapshot,
-                    2,
-                    &built_with,
-                    true,
-                );
+                let ctrl_ms: f64 =
+                    timed_install_from_live_snapshot(&live_snapshot, 2, &built_without, false);
+                let arm_ms: f64 =
+                    timed_install_from_live_snapshot(&live_snapshot, 2, &built_with, true);
                 (ctrl_ms, arm_ms)
             } else {
-                let arm_ms: f64 = timed_install_from_live_snapshot(
-                    &live_snapshot,
-                    2,
-                    &built_with,
-                    true,
-                );
-                let ctrl_ms: f64 = timed_install_from_live_snapshot(
-                    &live_snapshot,
-                    2,
-                    &built_without,
-                    false,
-                );
+                let arm_ms: f64 =
+                    timed_install_from_live_snapshot(&live_snapshot, 2, &built_with, true);
+                let ctrl_ms: f64 =
+                    timed_install_from_live_snapshot(&live_snapshot, 2, &built_without, false);
                 (ctrl_ms, arm_ms)
             };
             emit(
@@ -1429,7 +1553,11 @@ fn app_batch_sizes_measurement_with_and_without_answers() {
     let mut layout_index: usize = 0;
     for (scale_label, scale) in APP_BATCH_SCALES {
         let names: Vec<String> = app_batch_names(scale);
-        assert_eq!(names.len(), scale, "the generated library has {scale} names");
+        assert_eq!(
+            names.len(),
+            scale,
+            "the generated library has {scale} names"
+        );
         let mut whole: SearchIndex = whole_index_with_extra(&names, &[]);
         let mut queries: Vec<String> = equality_queries(&names);
         for query in first_character_queries(&whole) {

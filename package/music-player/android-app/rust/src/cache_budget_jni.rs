@@ -154,7 +154,9 @@ impl<'local> JniBody<'local, JLongArray<'local>> for SizesReplyBody<'_> {
 
 /// Answer the automatic and largest chosen memory limit sizes in whole megabytes.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMemoryLimitSizes<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMemoryLimitSizes<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> jlongArray {

@@ -101,14 +101,17 @@ function failedOf({
   job,
   checksRun,
   steps,
+  checksElsewhere = '',
 }: {
   readonly job: string;
   readonly checksRun: string;
   readonly steps: Readonly<Record<string, unknown>>;
+  readonly checksElsewhere?: string;
 },): readonly FailedCheck[] {
   return failedChecksOf({
     job,
     checksRun,
+    checksElsewhere,
     steps: stepResultsOf({ text: JSON.stringify(steps, undefined, 2,), },),
   },);
 }
@@ -312,6 +315,28 @@ await describe({
               steps: { 'oxlint-packages': stepOf({ outcome: 'failure', },), },
             },);
             expect(idsOf(failed,),).toStrictEqual(['oxlint-packages',],);
+          },
+        },),
+        it({
+          name: 'excuses a skipped check another machine of the job runs, and neither one that failed nor one that is not named',
+          fn: async () => {
+            /**
+             The ids named on one machine of the Android job, by what the linter's step ended as and what runs elsewhere.
+             */
+            const named = ({ outcome, checksElsewhere, }: { readonly outcome: string; readonly checksElsewhere: string; },): readonly string[] =>
+              idsOf(failedOf({
+                job: 'music-player-android-app',
+                checksRun: 'linter-kotlin music-player-android-app',
+                checksElsewhere,
+                steps: {
+                  'linter-kotlin': stepOf({ outcome, },),
+                  'music-player-android-app': stepOf({ outcome: 'success', },),
+                },
+              },),);
+            expect(named({ outcome: 'skipped', checksElsewhere: 'linter-kotlin', },),).toStrictEqual([],);
+            expect(named({ outcome: 'failure', checksElsewhere: 'linter-kotlin', },),).toStrictEqual(['linter-kotlin',],);
+            expect(named({ outcome: 'skipped', checksElsewhere: '', },),).toStrictEqual(['linter-kotlin',],);
+            expect(named({ outcome: 'skipped', checksElsewhere: 'music-player-android-app', },),).toStrictEqual(['linter-kotlin',],);
           },
         },),
         it({

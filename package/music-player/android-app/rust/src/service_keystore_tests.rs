@@ -21,15 +21,20 @@ use crate::service_keystore::{
     KeystoreWorkerAnswer,
     noop_answer_sink,
 };
-/// Import the Android view payload type used to register one test view.
-use crate::service_views::ViewPayload;
 /// Import the Android cache identity used to seed and reopen test stores.
 use crate::service_run::android_identity;
+/// Import the Android view payload type used to register one test view.
+use crate::service_views::ViewPayload;
 /// Import filesystem and path types for the throwaway cache folder.
 use std::fs;
 use std::path::{
     Path,
     PathBuf,
+};
+/// Import atomic counting for how many quiet calls the source ran.
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
 };
 /// Import channels and barriers for deterministic worker answers.
 use std::sync::{
@@ -37,11 +42,6 @@ use std::sync::{
     Barrier,
     Mutex,
     mpsc,
-};
-/// Import atomic counting for how many quiet calls the source ran.
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
 };
 /// Import thread identity and duration for worker-thread and clock assertions.
 use std::thread;
@@ -163,14 +163,7 @@ fn seed_generation(
     assert_eq!(unlocked.opened, PrivacyCacheOpened::Keystore);
     if seed_measurement && !rows.is_empty() {
         let clusters = library.clusters(rows);
-        library.put_measurement(
-            rows,
-            &clusters,
-            0,
-            0x4242_u128,
-            TEST_DECISION,
-            0,
-        );
+        library.put_measurement(rows, &clusters, 0, 0x4242_u128, TEST_DECISION, 0);
     }
     if write_locks {
         let fresh = vec![true; rows.len()];
@@ -227,7 +220,12 @@ fn start_initial_ask(
         KeystoreWorkerAnswer::Retry {
             ..
         } => panic!("the first answer must be the initial ask"),
-        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("the first answer must be the initial ask"),
+        KeystoreWorkerAnswer::Late {
+            ..
+        }
+        | KeystoreWorkerAnswer::Seal {
+            ..
+        } => panic!("the first answer must be the initial ask"),
     }
 }
 
@@ -236,20 +234,31 @@ fn poll_and_answer(
     actor: &mut ActorState,
     answers: &mpsc::Receiver<KeystoreWorkerAnswer>,
 ) -> bool {
-    let before = actor.keystore_retry.as_ref().map(|retry| return retry.wake_at());
+    let before = actor
+        .keystore_retry
+        .as_ref()
+        .map(|retry| return retry.wake_at());
     actor.poll_keystore_retry();
-    let after = actor.keystore_retry.as_ref().map(|retry| return retry.wake_at());
+    let after = actor
+        .keystore_retry
+        .as_ref()
+        .map(|retry| return retry.wake_at());
     if before.is_some() && matches!(after, Some(None)) {
         let worker = next_worker_answer(answers);
         match worker {
             KeystoreWorkerAnswer::Retry {
-            attempt,
-            outcome,
-        } => actor.receive_keystore_retry_answer(attempt, outcome.answer),
+                attempt,
+                outcome,
+            } => actor.receive_keystore_retry_answer(attempt, outcome.answer),
             KeystoreWorkerAnswer::Initial {
                 ..
             } => panic!("a retry poll must produce a retry answer"),
-        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
+            KeystoreWorkerAnswer::Late {
+                ..
+            }
+            | KeystoreWorkerAnswer::Seal {
+                ..
+            } => panic!("expected an ask answer"),
         }
         return true;
     }
@@ -282,10 +291,20 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_old_store() {
     let test_thread = thread::current().id();
 
     start_initial_ask(&mut actor, &answers);
-    assert_eq!(generation_count(&cache_root), 1, "no new generation starts at once");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation starts at once"
+    );
     assert!(!actor.register_view(payload_of(&rows)), "no lock opened");
-    assert_eq!(calls.load(Ordering::SeqCst), 1, "the first quiet call ran once");
-    let first_call = call_rx.recv_timeout(Duration::from_secs(2)).expect("first call event");
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        1,
+        "the first quiet call ran once"
+    );
+    let first_call = call_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("first call event");
     assert_eq!(first_call, 0);
 
     clock.set_manual(KEYSTORE_RETRY_SPACING);
@@ -299,7 +318,12 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_old_store() {
         KeystoreWorkerAnswer::Initial {
             ..
         } => panic!("expected a retry answer"),
-        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
+        KeystoreWorkerAnswer::Late {
+            ..
+        }
+        | KeystoreWorkerAnswer::Seal {
+            ..
+        } => panic!("expected an ask answer"),
     }
     assert_eq!(
         generation_count(&cache_root),
@@ -315,7 +339,10 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_old_store() {
         worker_ids.push(thread_id);
     }
     assert!(
-        !worker_ids.is_empty() && worker_ids.iter().all(|thread_id| return *thread_id != test_thread),
+        !worker_ids.is_empty()
+            && worker_ids
+                .iter()
+                .all(|thread_id| return *thread_id != test_thread),
         "every quiet keystore call ran off the actor thread"
     );
 }
@@ -339,14 +366,25 @@ fn an_unreachable_keystore_for_the_whole_window_starts_a_new_generation_after_it
 
     start_initial_ask(&mut actor, &answers);
     assert!(!actor.register_view(payload_of(&rows)), "no lock opened");
-    assert_eq!(generation_count(&cache_root), 1, "no new generation while retrying");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation while retrying"
+    );
 
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     assert!(poll_and_answer(&mut actor, &answers), "the first retry ran");
-    assert_eq!(generation_count(&cache_root), 1, "no new generation during the window");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation during the window"
+    );
 
     clock.set_manual(KEYSTORE_RETRY_WINDOW - Duration::from_millis(1));
-    assert!(poll_and_answer(&mut actor, &answers), "a late retry call ran");
+    assert!(
+        poll_and_answer(&mut actor, &answers),
+        "a late retry call ran"
+    );
     assert_eq!(
         generation_count(&cache_root),
         1,
@@ -361,7 +399,10 @@ fn an_unreachable_keystore_for_the_whole_window_starts_a_new_generation_after_it
         "the new generation starts once the retry window ends unreachable"
     );
     assert!(actor.unlocked, "the new generation is the working store");
-    assert!(calls.load(Ordering::SeqCst) >= 2, "retries ran during the window");
+    assert!(
+        calls.load(Ordering::SeqCst) >= 2,
+        "retries ran during the window"
+    );
 }
 
 /// A lost retry answer goes on as lost at once rather than waiting for the window to end.
@@ -387,8 +428,14 @@ fn a_lost_retry_answer_goes_on_as_lost_without_waiting_for_the_window() {
     start_initial_ask(&mut actor, &answers);
     assert!(!actor.register_view(payload_of(&rows)), "no lock opened");
     clock.set_manual(KEYSTORE_RETRY_SPACING);
-    assert!(poll_and_answer(&mut actor, &answers), "the retry answered Lost");
-    assert!(actor.keystore_retry.is_none(), "a Lost answer ends the retry window");
+    assert!(
+        poll_and_answer(&mut actor, &answers),
+        "the retry answered Lost"
+    );
+    assert!(
+        actor.keystore_retry.is_none(),
+        "a Lost answer ends the retry window"
+    );
     assert_eq!(
         generation_count(&cache_root),
         2,
@@ -426,7 +473,10 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
     started_rx
         .recv_timeout(Duration::from_secs(2))
         .expect("the retry call started");
-    assert!(actor.register_view(payload_of(&rows)), "the album time lock opened the store");
+    assert!(
+        actor.register_view(payload_of(&rows)),
+        "the album time lock opened the store"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
     barrier.wait();
     let worker = next_worker_answer(&answers);
@@ -438,13 +488,26 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
         KeystoreWorkerAnswer::Initial {
             ..
         } => panic!("expected a retry answer"),
-        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
+        KeystoreWorkerAnswer::Late {
+            ..
+        }
+        | KeystoreWorkerAnswer::Seal {
+            ..
+        } => panic!("expected an ask answer"),
     }
     let calls_after_lock = calls.load(Ordering::SeqCst);
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
-    assert_eq!(calls.load(Ordering::SeqCst), calls_after_lock, "the lock ended the retries");
-    assert_eq!(generation_count(&cache_root), 1, "the lock opened the old store");
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        calls_after_lock,
+        "the lock ended the retries"
+    );
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "the lock opened the old store"
+    );
 }
 
 /// A page lookup during the retries answers without measures and without waiting.
@@ -486,7 +549,11 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
         "lookups during retries answer no measure"
     );
     assert!(!page.whole_page, "the locked store claims no whole page");
-    assert_eq!(generation_count(&cache_root), 1, "no new generation while retrying");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation while retrying"
+    );
 
     barrier.wait();
     let worker = next_worker_answer(&answers);
@@ -498,11 +565,20 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
         KeystoreWorkerAnswer::Initial {
             ..
         } => panic!("expected a retry answer"),
-        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
+        KeystoreWorkerAnswer::Late {
+            ..
+        }
+        | KeystoreWorkerAnswer::Seal {
+            ..
+        } => panic!("expected an ask answer"),
     }
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
-    assert_eq!(generation_count(&cache_root), 2, "the window ended unreachable");
+    assert_eq!(
+        generation_count(&cache_root),
+        2,
+        "the window ended unreachable"
+    );
 }
 
 /// Keep the unused no-op sink helper exercised in the test build.
@@ -536,7 +612,10 @@ fn a_lock_open_seals_its_recovered_secret_without_another_caller_event() {
     let clock = KeystoreRetryClock::manual();
     let (mut actor, answers) = actor_with_source(&cache_root, source, clock);
     start_initial_ask(&mut actor, &answers);
-    assert!(actor.register_view(payload_of(&rows)), "the time lock opened the old store");
+    assert!(
+        actor.register_view(payload_of(&rows)),
+        "the time lock opened the old store"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
 
     let worker = next_worker_answer(&answers);
@@ -547,19 +626,33 @@ fn a_lock_open_seals_its_recovered_secret_without_another_caller_event() {
             sealed,
         } => {
             assert!(sealed, "the seal worker wrote the recovered secret");
-            assert_eq!(secret, SEED_SECRET, "the seal worker carried the store secret");
+            assert_eq!(
+                secret, SEED_SECRET,
+                "the seal worker carried the store secret"
+            );
             actor.receive_keystore_seal_finished(attempt, secret, sealed);
         }
         _ => panic!("a lock open must spawn a seal worker without another caller event"),
     }
-    assert!(actor.pending_reseal.is_none(), "a written seal clears the pending secret");
-    let sealed_secret = written.lock().expect("seal slot").expect("a seal was written");
+    assert!(
+        actor.pending_reseal.is_none(),
+        "a written seal clears the pending secret"
+    );
+    let sealed_secret = written
+        .lock()
+        .expect("seal slot")
+        .expect("a seal was written");
     assert_eq!(sealed_secret, SEED_SECRET);
 
-    let next_source = KeystoreSource::callback(move || return KeystoreAnswer::Opened(sealed_secret));
-    let (mut next_actor, next_answers) = actor_with_source(&cache_root, next_source, KeystoreRetryClock::manual());
+    let next_source =
+        KeystoreSource::callback(move || return KeystoreAnswer::Opened(sealed_secret));
+    let (mut next_actor, next_answers) =
+        actor_with_source(&cache_root, next_source, KeystoreRetryClock::manual());
     start_initial_ask(&mut next_actor, &next_answers);
-    assert!(next_actor.unlocked, "the next launch opened the store from the sealed secret");
+    assert!(
+        next_actor.unlocked,
+        "the next launch opened the store from the sealed secret"
+    );
     assert_eq!(next_actor.opened, Some(PrivacyCacheOpened::Keystore));
 }
 
@@ -585,7 +678,10 @@ fn a_lock_open_during_retries_seals_without_waiting_for_another_event() {
     start_initial_ask(&mut actor, &answers);
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     actor.poll_keystore_retry();
-    assert!(actor.register_view(payload_of(&rows)), "the time lock opened during retries");
+    assert!(
+        actor.register_view(payload_of(&rows)),
+        "the time lock opened during retries"
+    );
     // Whether the seal worker's answer arrived among the retry worker's answer.
     let mut saw_seal: bool = false;
     for _ in 0..2 {
@@ -626,7 +722,10 @@ fn a_late_lost_answer_after_keystore_open_requests_a_reseal() {
     let (mut actor, answers) = actor_with_source(&cache_root, source, clock);
     start_initial_ask(&mut actor, &answers);
     assert!(actor.unlocked, "the opened answer unlocked the store");
-    assert!(actor.pending_reseal.is_none(), "opening with the stored secret needs no reseal yet");
+    assert!(
+        actor.pending_reseal.is_none(),
+        "opening with the stored secret needs no reseal yet"
+    );
     actor.apply_keystore_answer(KeystoreAnswer::Lost);
     let worker = next_worker_answer(&answers);
     match worker {
@@ -676,8 +775,14 @@ fn a_failed_seal_is_retried_until_it_is_written() {
         }
         _ => panic!("the lock open spawned the first seal attempt"),
     }
-    assert!(actor.pending_reseal.is_some(), "a failed seal keeps the recovered secret");
-    assert!(actor.reseal_retry_at.is_some(), "a failed seal schedules its retry");
+    assert!(
+        actor.pending_reseal.is_some(),
+        "a failed seal keeps the recovered secret"
+    );
+    assert!(
+        actor.reseal_retry_at.is_some(),
+        "a failed seal schedules its retry"
+    );
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     actor.poll_keystore_retry();
     let second = next_worker_answer(&answers);
@@ -692,7 +797,10 @@ fn a_failed_seal_is_retried_until_it_is_written() {
         }
         _ => panic!("the failed seal was retried after the spacing"),
     }
-    assert!(actor.pending_reseal.is_none(), "a written retry clears the pending secret");
+    assert!(
+        actor.pending_reseal.is_none(),
+        "a written retry clears the pending secret"
+    );
     assert_eq!(attempts.load(Ordering::SeqCst), 2);
 }
 
@@ -718,13 +826,23 @@ fn the_wait_doubles_while_seals_keep_failing() {
         waits.push(actor.reseal_retry_at.expect("a failed seal is tried again"));
         actor.reseal_in_flight = Some(attempt + 1);
     }
-    assert_eq!(waits[0], KEYSTORE_RETRY_SPACING, "the first retry comes soon");
+    assert_eq!(
+        waits[0], KEYSTORE_RETRY_SPACING,
+        "the first retry comes soon"
+    );
     for (earlier, later) in waits.iter().zip(waits.iter().skip(1)).take(10) {
         assert_eq!(*later, *earlier * 2, "each wait is twice the one before");
     }
     assert_eq!(waits[13], waits[10], "and then stays at the longest");
-    actor.receive_keystore_seal_finished(actor.reseal_in_flight.expect("a seal is under way"), SEED_SECRET, true);
-    assert_eq!(actor.reseal_failures, 0, "a written seal starts the count anew");
+    actor.receive_keystore_seal_finished(
+        actor.reseal_in_flight.expect("a seal is under way"),
+        SEED_SECRET,
+        true,
+    );
+    assert_eq!(
+        actor.reseal_failures, 0,
+        "a written seal starts the count anew"
+    );
 }
 
 /// A brand-new store seals its new secret at once without another caller event.
@@ -744,7 +862,10 @@ fn a_new_store_seals_its_new_secret_at_once() {
     );
     let (mut actor, answers) = actor_with_source(&cache_root, source, KeystoreRetryClock::manual());
     start_initial_ask(&mut actor, &answers);
-    assert!(actor.register_view(payload_of(&rows)), "the new store opened");
+    assert!(
+        actor.register_view(payload_of(&rows)),
+        "the new store opened"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::New));
     let worker = next_worker_answer(&answers);
     match worker {
@@ -791,7 +912,10 @@ fn a_call_still_running_past_the_window_is_joined_until_it_answers() {
         } => actor.receive_keystore_initial_outcome(id, outcome),
         _ => panic!("first ask answers"),
     }
-    assert!(actor.keystore_call_running, "the slow call is still running after its bound");
+    assert!(
+        actor.keystore_call_running,
+        "the slow call is still running after its bound"
+    );
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     actor.poll_keystore_retry();
     let retry = next_worker_answer(&answers);
@@ -802,10 +926,17 @@ fn a_call_still_running_past_the_window_is_joined_until_it_answers() {
         } => actor.receive_keystore_retry_outcome(attempt, outcome),
         _ => panic!("the retry joined the slow call"),
     }
-    assert!(actor.keystore_call_running, "the retry still reports the call running");
+    assert!(
+        actor.keystore_call_running,
+        "the retry still reports the call running"
+    );
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
-    assert_eq!(generation_count(&cache_root), 1, "no new generation while the slow call runs");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation while the slow call runs"
+    );
     assert!(!actor.unlocked, "the store waits for the slow call");
     actor.poll_keystore_retry();
     let late = next_worker_answer(&answers);
@@ -819,7 +950,10 @@ fn a_call_still_running_past_the_window_is_joined_until_it_answers() {
         }
         _ => panic!("a late ask after the window joined the slow call"),
     }
-    assert!(actor.unlocked, "the slow call opened the store through the keystore");
+    assert!(
+        actor.unlocked,
+        "the slow call opened the store through the keystore"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::Keystore));
     assert_eq!(generation_count(&cache_root), 1);
 }

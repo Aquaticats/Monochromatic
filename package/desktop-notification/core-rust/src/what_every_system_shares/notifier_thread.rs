@@ -1,6 +1,19 @@
 //! A thread of its own with a bounded end,
 //! for an app that must never wait for the notification server.
 
+/// Import the lock that guards the thread's handle.
+/// What:
+///     `Mutex` is the standard library's lock:
+/// one holder at a time reaches the value inside.
+/// Why:
+///     A notifier is shared by copies,
+/// and whichever copy shuts it down takes the handle out once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one thread, so there is nothing to lock.
+/// ```
+use std::sync::Mutex;
 /// Import the channel into the notifier's thread.
 /// What:
 ///     `mpsc` is the standard library's queue with many senders and one receiver,
@@ -18,19 +31,6 @@ use std::sync::mpsc::{
     Receiver,
     Sender,
 };
-/// Import the lock that guards the thread's handle.
-/// What:
-///     `Mutex` is the standard library's lock:
-/// one holder at a time reaches the value inside.
-/// Why:
-///     A notifier is shared by copies,
-/// and whichever copy shuts it down takes the handle out once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: one thread, so there is nothing to lock.
-/// ```
-use std::sync::Mutex;
 /// Import the handle of a running thread.
 /// What:
 ///     `JoinHandle` is the standard library's ticket for waiting until a thread has ended.
@@ -131,7 +131,10 @@ impl<Input: Send + 'static> NotifierThread<Input> {
         input: Input,
     ) {
         if self.sender.send(input).is_err() {
-            tracing::debug!(thread = self.name, "report dropped: the notifier thread has stopped");
+            tracing::debug!(
+                thread = self.name,
+                "report dropped: the notifier thread has stopped"
+            );
         }
     }
 

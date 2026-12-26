@@ -36,9 +36,21 @@ import {
 const MAX_GROWTH_PER_DOUBLING = 3;
 
 /**
- Default catalog entries the smaller timed parse reads.
+ Entries of the smaller catalog. This repository's holds 184 on 2026-12-25, so
+ the two sizes stand around what is really read.
+
+ From about 2,000 entries on, the YAML library itself takes four times as long
+ for twice the entries: its composer took 21, 86 and 359 ms for 4,000, 8,000 and
+ 16,000. That is the library's and no catalog reaches it.
  */
-const CATALOG_ENTRY_COUNT = 2_000;
+const CATALOG_ENTRY_COUNT = 200;
+
+/**
+ Times one turn parses its catalog, so that a turn is long enough for the clock.
+ Without it the measurement doubles the entries until it is, and leaves the
+ sizes that are really read.
+ */
+const PARSES_PER_TURN = 40;
 
 //endregion Bound
 
@@ -152,23 +164,25 @@ await describe({
             content,
             entryCount,
           },) => {
-            /**
-             Parsed catalog document.
-             */
-            const document = parseCatalogFromYaml(content,);
-            /**
-             Flat catalog entries in map order.
-             */
-            const entries = flattenCatalogEntries({ document, },);
-            expect(entries.length,).toBe(entryCount,);
-            /**
-             Position of the last entry in the document.
-             */
-            const last = entryCount - 1;
-            expect(entries.at(-1,),).toEqual({
-              catalogKey: packageNameOf(last,),
-              catalogValue: rangeOf(last,),
-            },);
+            for (let turn = 0; turn < PARSES_PER_TURN; turn += 1) {
+              /**
+               Parsed catalog document.
+               */
+              const document = parseCatalogFromYaml(content,);
+              /**
+               Flat catalog entries in map order.
+               */
+              const entries = flattenCatalogEntries({ document, },);
+              expect(entries.length,).toBe(entryCount,);
+              /**
+               Position of the last entry in the document.
+               */
+              const last = entryCount - 1;
+              expect(entries.at(-1,),).toEqual({
+                catalogKey: packageNameOf(last,),
+                catalogValue: rangeOf(last,),
+              },);
+            }
           },
           size: CATALOG_ENTRY_COUNT,
           maxRatio: MAX_GROWTH_PER_DOUBLING,

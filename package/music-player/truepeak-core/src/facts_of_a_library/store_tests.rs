@@ -3,19 +3,24 @@
 //! replacements,
 //! and removals across several chunks.
 
+/// The store under test.
+use super::FactStore;
 /// The record the store takes and gives back.
 use crate::appended_records::TrackFact;
 /// The gain decision kinds.
 use crate::decision::DecisionKind;
 /// The identity of the measurements.
 use crate::policy::CacheIdentity;
-/// The store under test.
-use super::FactStore;
 /// The model the store is compared with.
 use std::collections::HashMap;
 
 /// A made identity.
-const IDENTITY: CacheIdentity = CacheIdentity { policy_id: 1, meter_id: 2, decoder_stack_id: 3, schema_version: 4 };
+const IDENTITY: CacheIdentity = CacheIdentity {
+    policy_id: 1,
+    meter_id: 2,
+    decoder_stack_id: 3,
+    schema_version: 4,
+};
 
 /// A record whose path,
 /// numbers,
@@ -25,7 +30,10 @@ const IDENTITY: CacheIdentity = CacheIdentity { policy_id: 1, meter_id: 2, decod
 /// two,
 /// or a slash at the end,
 /// and one byte that is not text.
-fn record(number: u64, version: u64) -> TrackFact {
+fn record(
+    number: u64,
+    version: u64,
+) -> TrackFact {
     let mut path: Vec<u8> = match number % 4 {
         0 => format!("{number}.flac").into_bytes(),
         1 => format!("Album {}/{number}.flac", number % 97).into_bytes(),
@@ -53,7 +61,10 @@ fn record(number: u64, version: u64) -> TrackFact {
 
 /// Every fact of the model is found by its path with its values,
 /// and the places hold exactly the model's paths.
-fn assert_same(store: &FactStore, model: &HashMap<Vec<u8>, TrackFact>) {
+fn assert_same(
+    store: &FactStore,
+    model: &HashMap<Vec<u8>, TrackFact>,
+) {
     assert_eq!(store.len(), model.len());
     for (path, fact) in model {
         let place: usize = store.find(path).expect("a held path is found");

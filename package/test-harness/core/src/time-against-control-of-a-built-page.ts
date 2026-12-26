@@ -2,9 +2,10 @@
  Times a built or served web page from navigation until a person's first use is answered, against an empty page in the
  same browser, and fails when the page takes too much of it.
 
- The page is loaded from its built files or from its own loopback server, so nothing goes over the network: every
- request outside its allowed folder or loopback origin (and the inline `data:` and `blob:` URLs a self-contained page may
- carry) is blocked and fails the test.
+ The page is loaded from its built files or from its own loopback server, so nothing goes over the network: a folder
+ named in `servedFolders` answers requests under its URL prefix from disk, and every other request outside the allowed
+ folder or loopback origin (and the inline `data:` and `blob:` URLs a self-contained page may carry) is blocked and
+ fails the test.
 
  The count is Chromium's own `TaskDuration` from `Performance.getMetrics`: processor time of the page's main thread,
  including parsing, script, style and layout, reported by the browser rather than the clock. It ignores the page's
@@ -39,11 +40,13 @@ import {
   startEmptyPageServer,
 } from './empty-page-on-a-loopback-server.ts';
 import { usingTempDirectory, } from './scratch-root.ts';
+import type { RequestPrefixServedFromFolder, } from './serve-page-requests-from-folders.ts';
 import { expectWithinTimesOfControl, } from './time-against-control-with-report.ts';
 import { pageTurnMs, } from './time-a-built-page-turn.ts';
 
 export { MissingPageProcessorTimeError, } from './time-a-built-page-turn.ts';
 export { PageRequestedOutsideBuiltFilesError, } from './block-requests-outside-a-built-page.ts';
+export type { RequestPrefixServedFromFolder, } from './serve-page-requests-from-folders.ts';
 
 //region Constants
 
@@ -204,6 +207,12 @@ export type BuiltPageAgainstEmptyPageRequest = {
    Counted turns of each side before the first verdict.
    */
   readonly rounds?: number;
+
+  /**
+   Remote request prefixes a local folder answers from disk instead of the network, so a page that reads a fixed
+   address is timed with its fixtures on disk.
+   */
+  readonly servedFolders?: readonly RequestPrefixServedFromFolder[];
 };
 
 /**
@@ -221,6 +230,8 @@ export type BuiltPageAgainstEmptyPageRequest = {
  @param mostTimes - most the page may take as a multiple of the empty page
 
  @param rounds - counted turns of each side before the first verdict
+
+ @param servedFolders - remote request prefixes a local folder answers from disk
 
  @returns what was measured, when the bound holds
 
@@ -248,7 +259,12 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
   answerFirstUse,
   mostTimes,
   rounds,
+  servedFolders,
 }: BuiltPageAgainstEmptyPageRequest,): Promise<TimeAgainstControl> {
+  /**
+   Served folders the page may request from, empty when every request stays in its built folder or on its own server.
+   */
+  const pageServedFolders = servedFolders ?? [];
   /**
    Parsed address of the page under test.
    */
@@ -300,6 +316,7 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
         allowedOrigins: places.subjectAllowedOrigins,
         answerFirstUse,
         what,
+        servedFolders: pageServedFolders,
       },);
     },
     control: async function emptyPageTurn(): Promise<number> {
@@ -309,6 +326,7 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
         allowedFolders: places.controlAllowedFolders,
         allowedOrigins: places.controlAllowedOrigins,
         what,
+        servedFolders: [],
       },);
     },
   },);

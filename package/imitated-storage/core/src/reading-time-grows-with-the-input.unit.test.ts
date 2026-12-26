@@ -53,9 +53,11 @@ const LDD_LINE_COUNT = 5_000;
 const STREAM_CHUNK_COUNT = 400;
 
 /**
- Bytes in one socket chunk.
+ Bytes of one chunk. Small, so that the time is that of handling the chunks: with
+ 2,048 the measurement copied up to 26 MB, more than a runner's cache holds, and
+ GitHub measured up to 2.80 of the 3 allowed.
  */
-const STREAM_CHUNK_BYTES = 2_048;
+const STREAM_CHUNK_BYTES = 64;
 
 /**
  Byte every socket chunk carries, so no chunk is the empty buffer.

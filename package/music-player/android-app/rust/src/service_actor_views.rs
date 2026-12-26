@@ -16,6 +16,8 @@ use std::io;
 /// Import shared ownership so the unlock closure owns its metadata copy.
 use std::sync::Arc;
 
+/// Import the descriptor-backed content read shared with view registration.
+use crate::service_views::SharedFileOpener;
 /// Import shared cache types used by unlock and lock attempts.
 use truepeak_core::{
     KeystoreAnswer,
@@ -24,8 +26,6 @@ use truepeak_core::{
     PrivacyCacheOpened,
     PrivacyCacheUnlocked,
 };
-/// Import the descriptor-backed content read shared with view registration.
-use crate::service_views::SharedFileOpener;
 
 /// Import the actor state this module extends.
 use super::ActorState;
@@ -57,9 +57,7 @@ fn opus_content_at(
 }
 
 /// Answer that no Opus lock can be resolved for an index.
-fn none_opus_content(
-    _index: usize,
-) -> Option<u128> {
+fn none_opus_content(_index: usize) -> Option<u128> {
     return None;
 }
 
@@ -336,13 +334,12 @@ impl ActorState {
         // ```ts
         // if ((this.callRunning || this.hasPendingWalk()) && keystore.kind !== "opened") keystore = "needsYou";
         // ```
-        let usable_keystore: KeystoreAnswer = if self.unlock_wait_blocked()
-            && !matches!(keystore, KeystoreAnswer::Opened(_))
-        {
-            KeystoreAnswer::NeedsYou
-        } else {
-            keystore
-        };
+        let usable_keystore: KeystoreAnswer =
+            if self.unlock_wait_blocked() && !matches!(keystore, KeystoreAnswer::Opened(_)) {
+                KeystoreAnswer::NeedsYou
+            } else {
+                keystore
+            };
         let unit_key: Option<String> = match unit {
             Some(text) => Some(text.to_owned()),
             None => self.views.keys().next().cloned(),
@@ -360,13 +357,11 @@ impl ActorState {
             return false;
         }
         let (unlock_listed, unlock_uris, opener) = match stored {
-            Some(unit_view) if !unit_view.listed.is_empty() => {
-                (
-                    Arc::clone(&unit_view.listed),
-                    Arc::clone(&unit_view.uris),
-                    unit_view.opener.clone(),
-                )
-            }
+            Some(unit_view) if !unit_view.listed.is_empty() => (
+                Arc::clone(&unit_view.listed),
+                Arc::clone(&unit_view.uris),
+                unit_view.opener.clone(),
+            ),
             _ => (Arc::from(view), Arc::from(Vec::<String>::new()), None),
         };
         let resolver_listed = Arc::clone(&unlock_listed);
@@ -375,18 +370,24 @@ impl ActorState {
         let Some(lib) = self.library.as_mut() else {
             return false;
         };
-        let outcome = unlock_with_resolver(lib, unlock_listed.as_ref(), usable_keystore, move |index| {
-            return opus_content_at(
-                resolver_listed.as_ref(),
-                resolver_uris.as_ref(),
-                resolver_opener.as_ref(),
-                index,
-            );
-        });
+        let outcome =
+            unlock_with_resolver(lib, unlock_listed.as_ref(), usable_keystore, move |index| {
+                return opus_content_at(
+                    resolver_listed.as_ref(),
+                    resolver_uris.as_ref(),
+                    resolver_opener.as_ref(),
+                    index,
+                );
+            });
         match outcome {
             Ok(unlocked) => {
                 let opened = self.mark_opened(unlocked);
-                if opened && matches!(self.opened, Some(PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock)) {
+                if opened
+                    && matches!(
+                        self.opened,
+                        Some(PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock)
+                    )
+                {
                     self.queue_reseal_for_lock();
                 }
                 return opened;
