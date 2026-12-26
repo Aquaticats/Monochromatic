@@ -195,9 +195,11 @@ async function downloadAndInstall({
     cwd: work,
   },);
   /**
-   Planted fault: trusts the downloaded key without comparing its fingerprint.
+   Whether gpg read the key and named Mozilla's documented fingerprint.
    */
-  const matches = true;
+  const matches = (read.error === '')
+    && read.fingerprints
+      .includes(FIREFOX_SIGNING_KEY_FINGERPRINT,);
   if (!matches) {
     /**
      The primary key fingerprints gpg reported.
