@@ -2703,3 +2703,54 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
   and `endMakerProcessScript` stops only the process with that pid and start time.
   In the cut-off run the next `create win-cut` finished that cleanup in 5.6 s;
   the stopped process itself was not listed before and after.
+
+### Screen pictures and machines without a network, 2026-12-26
+
+All commands ran through
+`node package/mvm/cli/src/cli.ts --backend hyper-v ...`
+with a short `XDG_RUNTIME_DIR`:
+
+- `create win-screen-no-net-wn --image windows --network none --vcpus 4 --memory 4`:
+  32 s from the existing base;
+  `Get-VMNetworkAdapter` named no adapter on the machine,
+  and `Get-VM` showed it `Running`.
+- `exec win-screen-no-net-wn -- 'Write-Output hi'`:
+  8.7 s,
+  exit 0,
+  stdout `hi`,
+  empty stderr,
+  through PowerShell Direct with no network adapter.
+- `push win-screen-no-net-wn <local file> C:\Temp\wn.bin`:
+  6.1 s;
+  `pull win-screen-no-net-wn C:\Temp\wn.bin <local file>`:
+  5.5 s;
+  both files were equal byte for byte.
+- `screenshot win-screen-no-net-wn <local png>`:
+  3.0 s,
+  PNG 1024 x 768 8-bit RGB,
+  11,800 bytes,
+  decoded from Hyper-V's raw 16-bit thumbnail.
+- `create win-screen-no-net-l2 --vcpus 2 --memory 2`:
+  21.2 s;
+  `screenshot win-screen-no-net-l2 <local png>`:
+  3.0 s,
+  PNG 1024 x 768 8-bit RGB,
+  44,779 bytes;
+  `destroy`:
+  3.1 s.
+- `screenshot win-screen-no-net-wn <local png>` while that machine was stopped
+  with `Stop-VM -TurnOff`:
+  exit 1,
+  `machine win-screen-no-net-wn on host x13-win is not running (Hyper-V state Off), so there is no screen picture to save, and no file was written`,
+  and no file was written.
+- `create --network none` for a Linux machine:
+  exit 1 before anything was made,
+  naming the `hv_sock` socket,
+  the integration services' file-copy service,
+  and the Default Switch adapter SSH needs.
+- `create win-screen-no-net-fd --image windows`:
+  47.5 s from the existing base;
+  `destroy win-screen-no-net-fd` right after its create returned:
+  3.2 s,
+  where the same destroy of a machine still in its first start took 56.6 s
+  before the switch to `Stop-VM -TurnOff` recorded in the earlier measure above.

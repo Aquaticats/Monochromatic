@@ -198,9 +198,11 @@ never a copy of the base.
 `exec`,
 `push`,
 `pull`,
+`screenshot`,
 `list`,
 `destroy`,
 `destroy --all` of this checkout only,
+`--network none`,
 `--delete-after` and the clean-up of a cut-off create work for that machine.
 Commands and files go over PowerShell Direct from the Windows computer itself
 (`New-PSSession -VMId`),
@@ -214,6 +216,16 @@ never on a command line,
 never printed,
 never on this computer.
 A command of cmd and one of PowerShell both work.
+`--network none` leaves the machine with no network adapter:
+its create omits the Default Switch and removes the adapter Hyper-V adds by default,
+and commands,
+file copies and pictures still travel through PowerShell Direct and Hyper-V's thumbnail.
+`screenshot` asks Hyper-V's management service for its raw 16-bit thumbnail,
+refuses a machine that is off,
+a thumbnail that is absent or a frame that is all black,
+and encodes the picture as PNG.
+A Linux machine still refuses `--network none`,
+naming the hv_sock socket and integration-services file-copy path the kept Ubuntu base lacks.
 The machine's attempt folder is named `windows-<name>` below mvm's folder,
 and its `windows-machine.json` marker tells a Windows machine from a Linux one.
 Each machine gets its own Windows computer name,
@@ -243,8 +255,9 @@ makes a child machine in about 34 s,
 `push` and `pull` compare content by SHA-256,
 and `destroy` leaves no machine,
 disk or note behind.
-The first destroy of a freshly made machine can wait about a minute while Windows shuts down after its first start;
-a destroy of a later machine took 4 s.
+A destroy switches the machine off with `Stop-VM -TurnOff` rather than waiting for Windows to shut down;
+a freshly made machine still in its first start was destroyed in 3.2 s on 2026-12-26,
+where the earlier shutdown took 56.6 s.
 If a create is cut off,
 the next create of the same name ends what the unfinished note names
 before making the machine.
