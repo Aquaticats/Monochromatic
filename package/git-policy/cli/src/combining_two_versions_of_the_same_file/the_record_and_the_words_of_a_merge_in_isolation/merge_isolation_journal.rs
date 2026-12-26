@@ -585,7 +585,8 @@ pub fn list_merge_intents(git_dir: &Path) -> Result<Vec<PathBuf>, RecoveryError>
     };
     let mut records: Vec<PathBuf> = Vec::new();
     for item in listing {
-        let entry = item.map_err(|error| io_failure("listing", directory.as_path(), &error))?;
+        let entry =
+            item.map_err(|error| return io_failure("listing", directory.as_path(), &error))?;
         if crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_names::is_merge_record_name(&entry.file_name().to_string_lossy()) {
             records.push(entry.path());
         }

@@ -230,7 +230,7 @@ pub(crate) fn a_merge_behind_an_install_that_could_not_be_saved(
 /// ```ts
 /// const aLockInBackticks = (lock) => `\`${lock}\``;
 /// ```
-pub(crate) fn a_lock_in_backticks(lock: &std::path::PathBuf) -> String {
+pub(crate) fn a_lock_in_backticks(lock: &std::path::Path) -> String {
     return format!("`{}`", lock.display());
 }
 

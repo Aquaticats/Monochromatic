@@ -136,9 +136,9 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
         //  A checkout another command switched meanwhile keeps the record, as it does for a merge found landed.
         let now_names: Option<String> = match resolve_commit_awaiting(place, root, target).await {
             Ok(found) => found,
-            Err(error) => {
+            Err(question) => {
                 return Err(MergeRefusal {
-                    error,
+                    error: question,
                     began: true,
                 });
             }

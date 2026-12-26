@@ -257,3 +257,7 @@ mod fetch_and_measure;
 /// The pull behind a held commit and the dead index lock.
 #[path = "binary_pull_behind_held_tests.rs"]
 mod behind_held;
+
+/// The finisher stopped between its look and its landing.
+#[path = "binary_pull_finisher_marker_tests.rs"]
+mod finisher_marker;

@@ -182,7 +182,7 @@ async fn landed_over_carried_work_owes_a_push_but_its_record_does_not_go() {
     let work = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
         world.git_dir.as_path(),
     );
-    let pending = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::state_directory(
+    let pending = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
         work.as_path(),
         "pending",
     );

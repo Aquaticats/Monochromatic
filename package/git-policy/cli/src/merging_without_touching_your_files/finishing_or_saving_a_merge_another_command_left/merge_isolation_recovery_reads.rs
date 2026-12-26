@@ -380,10 +380,7 @@ pub(crate) async fn the_merge_commit_or_its_second_parent_is_in_the_branch_await
     let second: String = format!("{}^2", intent.new_oid);
     let Some(second_parent) = resolve_commit_awaiting(place, root, second.as_str())
         .await
-        .map_err(|error| MergeRefusal {
-            error,
-            began: false,
-        })?
+        .map_err(question_refused)?
     else {
         return Ok(false);
     };
@@ -409,23 +406,23 @@ pub(crate) async fn the_merge_is_in_the_branch_awaiting(
     if intent.conflict_paths.is_some() {
         return Ok(false);
     }
-    let second: String = format!("{}^2", intent.new_oid);
-    let Some(second_parent) = resolve_commit_awaiting(place, root, second.as_str())
-        .await
-        .map_err(|error| MergeRefusal {
-            error,
-            began: false,
-        })?
-    else {
-        return Ok(false);
-    };
-    if !is_ancestor_awaiting(place, root, second_parent.as_str(), head).await? {
+    if !the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting(place, root, intent, head)
+        .await?
+    {
         return Ok(false);
     }
     let Some(capture) = intent.carried.as_ref() else {
         return Ok(true);
     };
     return capture_is_in_commit_awaiting(place, root, capture, head).await;
+}
+
+/// A Git read refusal is a refusal of a merge that wrote nothing.
+fn question_refused(error: RecoveryError) -> MergeRefusal {
+    return MergeRefusal {
+        error,
+        began: false,
+    };
 }
 
 /// What:
@@ -477,11 +474,11 @@ async fn capture_is_in_commit_awaiting(
         let worktree = captured
             .worktree
             .as_ref()
-            .map(|file| (file.mode.as_bytes(), file.blob.as_bytes()));
+            .map(|file| return (file.mode.as_bytes(), file.blob.as_bytes()));
         let index = captured
             .index
             .as_ref()
-            .map(|entry| (entry.mode.as_bytes(), entry.oid.as_bytes()));
+            .map(|entry| return (entry.mode.as_bytes(), entry.oid.as_bytes()));
         for layer in [worktree, index].into_iter().flatten() {
             let Some((mode, oid)) = entries[at].as_ref() else {
                 return Ok(false);
