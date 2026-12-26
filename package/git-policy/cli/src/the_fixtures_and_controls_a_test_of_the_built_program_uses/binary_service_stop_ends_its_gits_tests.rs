@@ -35,6 +35,7 @@ use super::commit::{
 use crate::support_fixture_directories::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::LogInMemory;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -588,7 +589,8 @@ fn a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside
     let repo: PathBuf = edited_repository(&fixture);
     let name: String = format!("stop-says-what-it-left-{}", std::process::id());
     let park: PathBuf = fixture.root.join("making-park");
-    let log: PathBuf = fixture.root.join("service.log");
+    let log_in_memory: LogInMemory = LogInMemory::new();
+    let log: PathBuf = log_in_memory.path();
     let (program, entered, release): (PathBuf, PathBuf, PathBuf) =
         stalling_git(&fixture, Reaction::EndsAtTerm, StallAt::TheBranchWrite);
     let service: Held = super::client_service::service_with_git_and_variables_in_log(

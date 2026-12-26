@@ -172,6 +172,43 @@ fn outside_any_scope_a_write_is_not_kept() {
     });
 }
 
+/// The first sentence of a failed step stays when the cleanup after it fails too,
+/// and a sentence taken out leaves room for the next one.
+#[test]
+fn the_first_sentence_of_a_failed_step_stays() {
+    /// Takes the kept sentence out of the state.
+    fn taken(
+        state: &LandingState,
+        (): (),
+    ) -> Option<String> {
+        return state.ceiling_step.take();
+    }
+    in_a_landing(|| {
+        on_the_landing_state(
+            String::from("the step ended at its ceiling"),
+            keep_the_words_of_a_failed_step,
+        );
+        on_the_landing_state(
+            String::from("Input/output error (os error 5)"),
+            keep_the_words_of_a_failed_step,
+        );
+        assert_eq!(
+            on_the_landing_state((), taken).as_deref(),
+            Some("the step ended at its ceiling"),
+            "the person reads why the commit was not made"
+        );
+        on_the_landing_state(
+            String::from("Too many open files (os error 24)"),
+            keep_the_words_of_a_failed_step,
+        );
+        assert_eq!(
+            on_the_landing_state((), taken).as_deref(),
+            Some("Too many open files (os error 24)"),
+            "a sentence taken out leaves room for the next"
+        );
+    });
+}
+
 /// The state ends with its scope.
 #[test]
 fn the_state_ends_with_its_scope() {
