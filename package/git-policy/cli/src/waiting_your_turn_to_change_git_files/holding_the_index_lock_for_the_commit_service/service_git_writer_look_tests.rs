@@ -58,9 +58,9 @@ fn a_git_in_this_repository_keeps_the_lock_and_one_elsewhere_does_not() {
         .expect("clock")
         .as_millis() as i64;
     std::thread::sleep(Duration::from_millis(50));
-    let lock_time: i64 = stop_time + 50;
+    let earlier_lock_time: i64 = stop_time + 50;
     assert!(
-        no_live_git_writer_in_repository(here_index.as_path(), lock_time),
+        no_live_git_writer_in_repository(here_index.as_path(), earlier_lock_time),
         "a Git working in another repository does not keep this repository's lock"
     );
     let here_process = start_git_named_sleeper(here.as_path());

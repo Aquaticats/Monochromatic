@@ -77,9 +77,7 @@ fn what_the_service_did(
             {
                 log.push_str(
                     String::from_utf8_lossy(
-                        std::fs::read(entry.path())
-                            .unwrap_or_default()
-                            .as_slice(),
+                        std::fs::read(entry.path()).unwrap_or_default().as_slice(),
                     )
                     .as_ref(),
                 );
@@ -87,8 +85,8 @@ fn what_the_service_did(
         }
     }
     let attempt: String = fixture.the_try_of(name);
-    let record: String = std::fs::read_to_string(fixture.home().join(format!("{name}.binding")))
-        .unwrap_or_default();
+    let record: String =
+        std::fs::read_to_string(fixture.home().join(format!("{name}.binding"))).unwrap_or_default();
     let timing: String = std::fs::read_to_string(
         fixture
             .common()
