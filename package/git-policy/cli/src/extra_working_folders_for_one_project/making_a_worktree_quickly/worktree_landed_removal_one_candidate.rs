@@ -253,6 +253,11 @@ pub(crate) fn examine_and_remove(
     operations: &dyn RemoveOperations,
     landing: Option<&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept>,
 ) -> Examined {
+    // What: the worktree's turn, the same turn the filling lane holds while it writes this worktree's build folder.
+    // Why: the sweep's item names the main checkout, so the lane's own key does not order the sweep with a filling;
+    //      holding the candidate's turn here keeps a removal from making a folder anew, an ignored marker from keeping
+    //      the worktree, and a filling from failing on a folder the removal took.
+    let _turn = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::worktree_turn::hold_the_worktrees_turn_blocking(one.worktree.as_path());
     let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
         return Examined::Unproven;
     };

@@ -37,6 +37,11 @@ export { diskWeightArguments } from '../../../container-limit/core/src/index.ts'
 export const hostShare = 0.9;
 
 /**
+ Share of the host a container may use when the machine runs nothing else, such as a CI runner.
+ */
+export const dedicatedHostShare = 1;
+
+/**
  Smallest memory in GiB that the toolchain image and a cargo build work in.
  */
 export const minimumMemoryGiB = 2;
@@ -153,6 +158,52 @@ export function currentHost(): Host {
   };
 }
 
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined. */
+/**
+ Whether the environment is a machine that runs nothing else, where a shared desktop's share is wrong.
+ 
+ @param environment - The caller's variables.
+ 
+ @returns Whether the whole host may be used.
+ 
+ @internal
+ */
+export function dedicatedHost(environment: Readonly<Record<string, string | undefined>>): boolean {
+  return (environment.GITHUB_ACTIONS === 'true') || (environment.CI === 'true');
+}
+/* oxlint-enable no-restricted-syntax/no-nullish-union */
+
+/**
+ CPU count and memory size that are a share of a host, rounded down.
+ 
+ @returns At least one CPU and {@link minimumMemoryGiB} GiB, so a small host still gets a working container.
+ 
+ @param host - Maximum CPU count and memory of the machine.
+ 
+ @param share - Share of the host the machine may use.
+ 
+ @internal
+ */
+function boundOf({
+  host,
+  share,
+}: {
+  readonly host: Host;
+  readonly share: number;
+}): HostBound {
+  return {
+    cpus: Math.max(
+      1,
+      Math.floor(share * host.cpus)
+    ),
+    memoryGiB: Math.max(
+      minimumMemoryGiB,
+      Math.floor((share * host.memoryBytes) / (2
+        ** VALUE_30))
+    ),
+  };
+}
+
 /**
  CPU count and memory size that are {@link hostShare} of a host, rounded down.
  
@@ -164,17 +215,10 @@ export function currentHost(): Host {
  @internal
  */
 export function hostBound(host: Host): HostBound {
-  return {
-    cpus: Math.max(
-      1,
-      Math.floor(hostShare * host.cpus)
-    ),
-    memoryGiB: Math.max(
-      minimumMemoryGiB,
-      Math.floor((hostShare * host.memoryBytes) / (2
-        ** VALUE_30))
-    ),
-  };
+  return boundOf({
+    host,
+    share: hostShare,
+  });
 }
 
 /**
@@ -280,7 +324,10 @@ export function containerBounds(
   /**
    The share value.
    */
-  const share = hostBound(host);
+  const share = boundOf({
+    host,
+    share: dedicatedHost(environment) ? dedicatedHostShare : hostShare,
+  });
   /**
    The cpus value.
    */

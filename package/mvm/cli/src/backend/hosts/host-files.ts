@@ -57,11 +57,43 @@ export function hostRootFolder(os: HostOs,): string {
 }
 
 /**
- Path of the notes file inside the host's root folder.
+ Joins a child path onto a host folder with the separator that folder already
+ uses, so a throwaway host root with forward slashes and a Windows root with
+ backslashes both name a path the host's shell and its tests read the same.
+
+ @param child - child name
+
+ @param folder - parent folder
+
+ @returns joined path
+
+ @example
+ ```ts
+ hostFolderChildPath({ child: 'notes', folder: String.raw`C:\ProgramData\mvm` });
+ ```
+ */
+export function hostFolderChildPath({
+  child,
+  folder,
+}: {
+  readonly child: string;
+  readonly folder: string;
+},): string {
+  /**
+   Whether the folder is spelled with forward slashes only, as tests spell a
+   throwaway host root.
+   */
+  const usesForwardSlashes = folder.includes('/',) && (!folder.includes('\\',));
+  return usesForwardSlashes ? `${folder}/${child}` : `${folder}\\${child}`;
+}
+
+/**
+ Path of the old single notes file inside the host's root folder, read once
+ when it stands and moved into the notes folder.
 
  @param os - host operating system
 
- @returns the notes file path
+ @returns the old notes file path
 
  @example
  ```ts
@@ -73,7 +105,10 @@ export function hostNotesPath(os: HostOs,): string {
    Root folder of the host.
    */
   const root = hostRootFolder(os,);
-  return (os === 'macos') ? `${root}/notes.json` : `${root}\\notes.json`;
+  return hostFolderChildPath({
+    child: 'notes.json',
+    folder: root,
+  },);
 }
 
 /**
@@ -134,7 +169,7 @@ export function hostTempFilePath(os: HostOs,): string {
  posixQuote('a b'); // "'a b'"
  ```
  */
-function posixQuote(text: string,): string {
+export function posixQuote(text: string,): string {
   return `'${text.replaceAll(
     "'",
     String.raw`'\''`,
@@ -153,7 +188,7 @@ function posixQuote(text: string,): string {
  powerShellQuote('a b'); // "'a b'"
  ```
  */
-function powerShellQuote(text: string,): string {
+export function powerShellQuote(text: string,): string {
   return `'${text.replaceAll(
     "'",
     "''",
@@ -172,7 +207,7 @@ function powerShellQuote(text: string,): string {
  folderOf('/a/b/c'); // '/a/b'
  ```
  */
-function folderOf(path: string,): string {
+export function folderOf(path: string,): string {
   return path.slice(
     0,
     Math.max(
@@ -198,7 +233,7 @@ function folderOf(path: string,): string {
  const words = scriptWords({ os: 'macos', macScript: 'true', windowsScript: 'exit 0' });
  ```
  */
-function scriptWords({
+export function scriptWords({
   macScript,
   os,
   windowsScript,

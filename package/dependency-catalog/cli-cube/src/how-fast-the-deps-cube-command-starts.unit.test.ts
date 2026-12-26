@@ -87,9 +87,12 @@ const REFUSE_NETWORK = `data:text/javascript,${
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each: 17.07 to 23.50.
+ Measured 2026-12-26 on a rented Google Cloud n2-standard-4 (4 vCPUs, 16 GiB, Node 26.15.1), five runs of fifteen turns
+ each with deck.gl 10.0.0-rc.3: 49.05 to 51.10.
+ Bundling the page is most of the command, and deck.gl 10 brings nearly twice the modules of deck.gl 9, which took
+ 22.52 to 24.19 in turns with it on the same machine.
  */
-const MOST_TIMES_EMPTY_NODE = 35.5;
+const MOST_TIMES_EMPTY_NODE = 77;
 
 /**
  Puts the files the package publishes into a folder, with its dependencies reachable, as an install does.

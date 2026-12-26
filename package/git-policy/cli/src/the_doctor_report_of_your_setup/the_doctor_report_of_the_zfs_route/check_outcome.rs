@@ -132,6 +132,10 @@ pub enum Check {
     BackupCoverage,
     /// Step 20's Sanoid coverage and exclusions.
     Sanoid,
+    /// The root handler's origin snapshot mounts of adds.
+    OriginSnapshotMount,
+    /// The optional diff permission a kept-list add asks the pool for.
+    DiffPermission,
 }
 
 impl Check {
@@ -190,6 +194,8 @@ impl Check {
             Check::CheckoutRecord => "checkout-record",
             Check::BackupCoverage => "backup-coverage",
             Check::Sanoid => "sanoid",
+            Check::OriginSnapshotMount => "origin-snapshot-mount",
+            Check::DiffPermission => "diff-permission",
         };
     }
 }
@@ -225,6 +231,12 @@ pub enum CheckOutcome {
         /// Why the fact could not be read or proved.
         reason: String,
     },
+    /// The check read an optional fact that is absent,
+    /// with the command that would give it.
+    Hint {
+        /// What the hint says and the command that grants the permission.
+        detail: String,
+    },
 }
 
 /// A pass with what the check read.
@@ -249,6 +261,12 @@ pub fn finding(
 pub fn unknown(reason: impl Into<String>) -> CheckOutcome {
     return CheckOutcome::Unknown {
         reason: reason.into(),
+    };
+}
+/// A hint with what it advises and the command that grants the optional permission.
+pub fn hint(detail: impl Into<String>) -> CheckOutcome {
+    return CheckOutcome::Hint {
+        detail: detail.into(),
     };
 }
 
@@ -326,6 +344,9 @@ impl CheckReport {
             CheckOutcome::Unknown {
                 reason,
             } => format!("zfs: {name}: unknown: {reason}"),
+            CheckOutcome::Hint {
+                detail,
+            } => format!("zfs: {name}: hint: {detail}"),
         };
     }
 }

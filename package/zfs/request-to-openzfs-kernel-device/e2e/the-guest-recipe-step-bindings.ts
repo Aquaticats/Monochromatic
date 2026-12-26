@@ -20,6 +20,7 @@ import { buildZfsAddTestsOutsideTheGuest, } from './building-the-add-tests-outsi
 import {
   step10Account,
   step10Arms,
+  step10OriginSnapshot,
   step10Pool,
 } from './the-step-10-add-suite-a-guest-runs.ts';
 import {
@@ -453,6 +454,24 @@ export async function step10RecordStep(options: Options,): Promise<void> {
   await step10Record({
     options,
     guest,
+  },);
+}
+
+/**
+ Run only the origin snapshot mount arm against the step 10 pool.
+
+ @param options - guest and logs shared by the run
+
+ @example
+ ```ts
+ await step10OriginSnapshotStep(options);
+ ```
+ */
+export async function step10OriginSnapshotStep(options: Options,): Promise<void> {
+  await step10OriginSnapshot({
+    options,
+    guest,
+    guestCapture,
   },);
 }
 

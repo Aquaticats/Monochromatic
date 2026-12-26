@@ -1143,6 +1143,22 @@ The `zfs-add`,
     teardown and version logs.
     The separate account invocation writes `step10-account.log`.
 
+`zfs-add-origin-snapshot-arm` runs only the origin snapshot mount arm,
+`zfs_add_guest::origin_snapshot_mount::the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_request`,
+on the pool `zfs-add-pool` made,
+building the wrapper in the guest as `zfs-add-arm` does.
+The arm makes its own accounts (`frozenlooker` and `otherlooker`),
+its own parent folder `/home/frozenlooker`,
+and its own dataset `<pool>/origin-snapshot`,
+so a run can prove that control alone;
+`zfs-add-arm` runs it in the add suite too.
+Both read the suite log for lines starting `SKIP` or `UNRUN` and fail naming the test,
+except the tests another recipe step of the same run runs:
+the delegated account (`zfs-add-arm-account`),
+the two power cuts (`zfs-add-power-before` and `zfs-add-log-draft-before`),
+and the boot arm (`zfs-add-boot-before`).
+The recipe refuses an allow-list naming a step it does not dispatch.
+
 The [guest run](../../../git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
 records which checks reached a real device.
 The combined `zfs-add` step also requires a guest that can be power-cycled.

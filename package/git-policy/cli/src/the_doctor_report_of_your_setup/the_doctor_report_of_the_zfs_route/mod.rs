@@ -259,6 +259,9 @@
 //!   one group of lines per managed clone,
 //!   in the order a person reads one clone's removal state.
 //!
+//! - `route_checks_facts.rs`:
+//!   the facts one clone's checks and the whole report's checks read.
+//!
 //! - `route_checks.rs`:
 //!   one list of every check's answer for the report `doctor` prints.
 //!
@@ -370,6 +373,9 @@ pub mod delegation_checks_forbidden_grants;
 /// The effective delegation and the lineage-changing grants' absence.
 pub mod delegation_checks;
 
+/// The hint about the optional diff permission a kept-list add asks for.
+pub mod diff_permission_hint;
+
 /// What one look at a path answered,
 /// and the paths,
 /// owners and modes every handler check compares against.
@@ -466,6 +472,9 @@ pub mod settling_clone_checks;
 /// The report lines of the checks plan steps 17,
 /// 19 and 20 add.
 pub mod later_checks_report_lines;
+
+/// The facts one clone's checks and the whole report's checks read.
+pub mod route_checks_facts;
 
 /// Every check's answer in one list.
 pub mod route_checks;

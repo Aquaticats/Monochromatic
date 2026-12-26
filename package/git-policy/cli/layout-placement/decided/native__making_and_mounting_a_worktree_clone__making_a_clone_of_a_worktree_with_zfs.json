@@ -22,5 +22,11 @@
     "folder": "making_a_clone_of_a_worktree_with_zfs",
     "file": "set_aside_clone_report",
     "why": "It words what a person is told about a copy a clone add set aside, from the records of that add."
+  },
+  "native/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_route_stop_after_variable.rs": {
+    "crate": "cli",
+    "folder": "making_a_clone_of_a_worktree_with_zfs",
+    "file": "add_route_stop_after_variable",
+    "why": "It holds the variable that makes a control add die after one named step, which the plan's reader and the capture store both read."
   }
 }

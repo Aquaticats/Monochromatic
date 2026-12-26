@@ -50,7 +50,7 @@ use super::removal_plan_checks::{
 };
 /// The healthy clone every control starts from,
 /// and the facts one gather answers.
-use super::route_checks::CloneFacts;
+use super::route_checks_facts::CloneFacts;
 /// What stands at one path,
 /// and the registration line.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;

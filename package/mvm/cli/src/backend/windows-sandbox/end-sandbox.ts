@@ -19,7 +19,7 @@ import type {
 import type {
   HostNote,
   HostNoteReady
-} from '../hosts/host-note.ts';
+} from '../hosts/host-note-json.ts';
 import { runHostPowerShell, } from './host-binary.ts';
 import {
   sandboxIdPath,

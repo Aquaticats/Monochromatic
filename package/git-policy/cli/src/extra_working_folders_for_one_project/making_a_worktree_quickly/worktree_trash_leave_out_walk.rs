@@ -185,12 +185,12 @@ const WALK_MAX_WORKERS: usize = 8;
 /// `Vec<u8>` is an owned list of bytes (not `String`,
 /// a repository path need not be UTF-8).
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(super) struct LeftOut {
+pub(crate) struct LeftOut {
     /// Its repository path.
-    pub(super) relative: Vec<u8>,
+    pub(crate) relative: Vec<u8>,
     /// Whether it is another checkout,
     /// whose `.git` pointer is unlinked before it moves.
-    pub(super) checkout: bool,
+    pub(crate) checkout: bool,
 }
 
 /// What one walk found and what it cost.

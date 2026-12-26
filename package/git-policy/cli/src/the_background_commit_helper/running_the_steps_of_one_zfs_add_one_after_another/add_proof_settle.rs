@@ -321,6 +321,7 @@ fn start_over_beside_the_set_aside_clone(
     remove_a_record(steps.home_path, origin_inventory_name(slot).as_str())?;
     remove_capture(steps.home_path, slot);
     remove_kept_path(steps.home_path, slot);
+    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(steps.home_path, slot);
     // `map_err` turns a refusal's text into the step's refusal.
     give_the_add_new_names(slot, record).map_err(StepRefusal::refused)?;
     write_the_record(steps, record)?;

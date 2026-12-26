@@ -15,6 +15,10 @@
 
 use super::event_filter_scope::before_its_snapshot;
 use super::event_identity::EventIdentity;
+use super::origin_snapshot_mount_request::{
+    RequestReading,
+    read_request,
+};
 use super::sweep_dataset_reader::DatasetReader;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
@@ -57,6 +61,7 @@ pub(crate) fn event_names_unanswered_request(
     parent: &str,
     reader: &dyn DatasetReader,
     receipts: &ReceiptsFolder,
+    origin_snapshot_receipts: &ReceiptsFolder,
     boot: &str,
 ) -> Result<bool, String> {
     let Some(name) = named_clone(event, parent) else {
@@ -72,6 +77,55 @@ pub(crate) fn event_names_unanswered_request(
             ));
         }
     };
+    let guid = identity.stats.dds_guid;
+    let dataset: DatasetGuid = match DatasetGuid::parse(&guid.to_string()) {
+        Ok(dataset) => dataset,
+        Err(_reason) => {
+            return Err(format!(
+                "the dataset identifier {guid} of `{name}` cannot name its receipt"
+            ));
+        }
+    };
+    // What: the origin snapshot request property is an unanswered request too, against the origin snapshot receipts folder.
+    // Why:  an add writes that request before its clone mount intent, so without this read a clock window spent before the
+    //  request holds the sweep for thirty seconds and sends the add to today's order.
+    match read_request(Some(&identity.properties), name) {
+        RequestReading::Absent
+        | RequestReading::Inherited {
+            ..
+        } => {}
+        RequestReading::Refused(refusal) => {
+            return Err(format!(
+                "the origin snapshot request on `{name}` could not be read ({})",
+                refusal.message()
+            ));
+        }
+        RequestReading::Request(snapshot) => {
+            let snapshot_request = MountRequest {
+                dataset,
+                nonce: snapshot.nonce,
+                operation: snapshot.operation,
+                boot: String::from(boot),
+            };
+            let receipt = match origin_snapshot_receipts.read(dataset) {
+                Ok(receipt) => receipt,
+                Err(reason) => {
+                    return Err(format!(
+                        "the origin snapshot receipt for `{name}` could not be read ({})",
+                        reason.message()
+                    ));
+                }
+            };
+            if !matches!(
+                receipt
+                    .as_ref()
+                    .map(|answer| return standing_of(&snapshot_request, answer)),
+                Some(ReceiptStanding::Answer(_))
+            ) {
+                return Ok(true);
+            }
+        }
+    }
     let intent = match read_intent(Some(&identity.properties), name) {
         IntentReading::Request(local) => local,
         IntentReading::Absent
@@ -82,15 +136,6 @@ pub(crate) fn event_names_unanswered_request(
             return Err(format!(
                 "the request on `{name}` could not be read ({})",
                 refusal.message()
-            ));
-        }
-    };
-    let guid = identity.stats.dds_guid;
-    let dataset: DatasetGuid = match DatasetGuid::parse(&guid.to_string()) {
-        Ok(dataset) => dataset,
-        Err(_reason) => {
-            return Err(format!(
-                "the dataset identifier {guid} of `{name}` cannot name its receipt"
             ));
         }
     };

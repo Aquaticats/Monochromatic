@@ -18,6 +18,10 @@ use super::{
     AddMoment,
     unchanged_since,
 };
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::{
+    copy_file_exclusive_with,
+    try_clone,
+};
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::{
     BirthTimes,
     with_birth_times,
@@ -542,6 +546,295 @@ fn a_file_of_an_older_folder_moved_into_an_ordinary_add_is_named() {
             add
         ),
         "a file born before the registration folder keeps the worktree"
+    );
+}
+
+/// What:
+///  A root with an ignored source file older than the registration folder,
+///  a worktree folder made after that folder,
+///  and the registration folder itself.
+/// Why:
+///  Every copy control below puts a new inode into the worktree after the registration folder
+///  and must still be judged as the add's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { root, worktree, admin, source } = copyScene('label');
+/// ```
+struct CopyScene {
+    root: PathBuf,
+    worktree: PathBuf,
+    admin: PathBuf,
+    source: PathBuf,
+}
+
+/// What:
+///  The root,
+///  worktree,
+///  registration folder and source file of one copy control.
+/// Why:
+///  Every copy control starts with a source older than the registration folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = copyScene('label');
+/// ```
+fn copy_scene(label: &str) -> CopyScene {
+    let root: PathBuf = fixture(label);
+    let source: PathBuf = root.join("source.secret");
+    write(source.as_path(), "the text the add brought\n");
+    // A copied file keeps the source's older modification time.
+    std::fs::File::options()
+        .write(true)
+        .open(source.as_path())
+        .expect("the source file opens")
+        .set_modified(SystemTime::now() - Duration::from_secs(60))
+        .expect("the old modification time stays");
+    std::thread::sleep(Duration::from_millis(20));
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
+    std::thread::sleep(Duration::from_millis(20));
+    return CopyScene {
+        root,
+        worktree,
+        admin,
+        source,
+    };
+}
+
+/// What:
+///  The moment an ordinary add wrote its record in `scene`.
+/// Why:
+///  A control's add moment is the time of a record written there,
+///  never the exact clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const add = addMomentAfterRecord(scene);
+/// ```
+fn add_moment_after_record(scene: &CopyScene) -> AddMoment {
+    // The record is written past the clock tick the copy's own change time may share,
+    // so the copy stays strictly before the moment.
+    std::thread::sleep(Duration::from_millis(20));
+    let moment: (i64, u32) = record_written_now(scene.root.as_path());
+    return AddMoment::ordinary(moment.0, moment.1, scene.admin.as_path());
+}
+
+/// What:
+///  A clone request that refuses every clone.
+/// Why:
+///  The byte-copy control runs it to take the plain copy path on every filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noClone = (_source, _destination) => false;
+/// ```
+fn no_clone(
+    _source: &std::fs::File,
+    _destination: &std::fs::File,
+) -> bool {
+    return false;
+}
+
+/// What:
+///  A file born before an ordinary add's registration folder,
+///  moved in with its older folder before the record and untouched after,
+///  keeps the worktree.
+/// Why:
+///  Its folder's change time and its own change time both lie before the record,
+///  so only its birth time before the registration folder shows it did not come from the add.
+#[test]
+fn a_file_of_an_older_folder_moved_in_before_the_record_and_untouched_is_named() {
+    let root: PathBuf = fixture("unchanged-ordinary-older-folder-before-record");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree folder");
+    let incoming: PathBuf = root.join("incoming");
+    write(
+        incoming.join("draft.secret").as_path(),
+        "older moved file\n",
+    );
+    std::thread::sleep(PAST_THE_NEXT_SECOND);
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
+    let moved: PathBuf = worktree.join("local/nested");
+    std::fs::rename(incoming.as_path(), moved.as_path()).expect("the older folder moves in");
+    std::thread::sleep(Duration::from_millis(20));
+    let moment: (i64, u32) = record_written_now(root.as_path());
+    let add: AddMoment = AddMoment::ordinary(moment.0, moment.1, admin.as_path());
+    assert!(
+        !unchanged_since(
+            worktree.as_path(),
+            moved.join("draft.secret").as_path(),
+            add
+        ),
+        "a file born before the registration folder keeps the worktree"
+    );
+}
+
+/// What:
+///  The same older folder moved in before the record stays unchanged where the file system reports no birth time.
+/// Why:
+///  Without birth times today's rule stays:
+///  the path's own and its folders' change times all lie before the record,
+///  so the file answers unchanged.
+#[test]
+fn a_file_of_an_older_folder_moved_in_before_the_record_stays_unchanged_without_birth_times() {
+    let root: PathBuf = fixture("unchanged-ordinary-older-folder-hidden-birth");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree folder");
+    let incoming: PathBuf = root.join("incoming");
+    write(
+        incoming.join("draft.secret").as_path(),
+        "older moved file\n",
+    );
+    std::thread::sleep(PAST_THE_NEXT_SECOND);
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
+    let moved: PathBuf = worktree.join("local/nested");
+    std::fs::rename(incoming.as_path(), moved.as_path()).expect("the older folder moves in");
+    std::thread::sleep(Duration::from_millis(20));
+    let moment: (i64, u32) = record_written_now(root.as_path());
+    let unchanged: bool = with_birth_times(BirthTimes::Hidden, || {
+        return unchanged_since(
+            worktree.as_path(),
+            moved.join("draft.secret").as_path(),
+            AddMoment::ordinary(moment.0, moment.1, admin.as_path()),
+        );
+    });
+    assert!(unchanged, "without birth times the folder rule stays");
+}
+
+/// What:
+///  A file copied into a worktree with the clone request after the registration folder is unchanged,
+///  even when its folder gains a name after the record.
+/// Why:
+///  A reflink or the byte fallback creates a new inode after the registration folder,
+///  keeps the source's older modification time,
+///  and so satisfies the ordinary add's proof.
+#[test]
+fn a_file_copied_with_the_clone_request_after_the_registration_folder_is_unchanged() {
+    let scene: CopyScene = copy_scene("unchanged-ordinary-clone-request");
+    let copied: PathBuf = scene.worktree.join("local/draft.secret");
+    copy_file_exclusive_with(scene.source.as_path(), copied.as_path(), try_clone)
+        .expect("the clone request or byte copy fills the file");
+    let add: AddMoment = add_moment_after_record(&scene);
+    std::thread::sleep(Duration::from_millis(20));
+    write(
+        scene.worktree.join("local/sibling.txt").as_path(),
+        "a later sibling\n",
+    );
+    assert!(
+        unchanged_since(scene.worktree.as_path(), copied.as_path(), add),
+        "the copied file was born after the registration folder and changed before the record"
+    );
+}
+
+/// What:
+///  A file copied by the plain byte path after the registration folder is unchanged,
+///  even when its folder gains a name after the record.
+/// Why:
+///  The byte copy creates a new inode after the registration folder and keeps the source's older time.
+#[test]
+fn a_file_copied_on_the_plain_byte_path_after_the_registration_folder_is_unchanged() {
+    let scene: CopyScene = copy_scene("unchanged-ordinary-byte-copy");
+    let copied: PathBuf = scene.worktree.join("local/draft.secret");
+    copy_file_exclusive_with(scene.source.as_path(), copied.as_path(), no_clone)
+        .expect("the byte copy fills the file");
+    let add: AddMoment = add_moment_after_record(&scene);
+    std::thread::sleep(Duration::from_millis(20));
+    write(
+        scene.worktree.join("local/sibling.txt").as_path(),
+        "a later sibling\n",
+    );
+    assert!(
+        unchanged_since(scene.worktree.as_path(), copied.as_path(), add),
+        "the byte-copied file was born after the registration folder and changed before the record"
+    );
+}
+
+/// What:
+///  A file hard-linked from a stage made after the registration folder is unchanged,
+///  even when its folder gains a name after the record.
+/// Why:
+///  The link shares the staged inode,
+///  born after the registration folder,
+///  and carries the source's older modification time into the worktree.
+#[test]
+fn a_file_hard_linked_from_a_stage_after_the_registration_folder_is_unchanged() {
+    let scene: CopyScene = copy_scene("unchanged-ordinary-hard-link");
+    let stage: PathBuf = scene.root.join("staged.secret");
+    copy_file_exclusive_with(scene.source.as_path(), stage.as_path(), no_clone)
+        .expect("the stage copy fills the file");
+    let copied: PathBuf = scene.worktree.join("local/draft.secret");
+    std::fs::hard_link(stage.as_path(), copied.as_path())
+        .expect("the staged file is linked into place");
+    let add: AddMoment = add_moment_after_record(&scene);
+    std::thread::sleep(Duration::from_millis(20));
+    write(
+        scene.worktree.join("local/sibling.txt").as_path(),
+        "a later sibling\n",
+    );
+    assert!(
+        unchanged_since(scene.worktree.as_path(), copied.as_path(), add),
+        "the linked file shares an inode born after the registration folder"
+    );
+}
+
+/// What:
+///  A build folder filled after the registration folder and moved into the worktree whole leaves its file unchanged.
+/// Why:
+///  The service's prewarm copies the source build file into a staging folder,
+///  giving it a new inode after the registration folder and the source's older time,
+///  and the rename moves the whole folder into place before the add's record.
+#[test]
+fn a_build_folder_moved_in_whole_after_the_registration_folder_is_unchanged() {
+    let scene: CopyScene = copy_scene("unchanged-ordinary-prewarm-folder");
+    let staging: PathBuf = scene.root.join("target-staging");
+    let staged_file: PathBuf = staging.join("debug/artifact.rlib");
+    std::fs::create_dir_all(staged_file.parent().expect("a parent folder"))
+        .expect("the staging folder");
+    copy_file_exclusive_with(scene.source.as_path(), staged_file.as_path(), no_clone)
+        .expect("the build file is copied into the staging folder");
+    let target: PathBuf = scene.worktree.join("target");
+    std::fs::rename(staging.as_path(), target.as_path())
+        .expect("the folder moves into place whole");
+    let add: AddMoment = add_moment_after_record(&scene);
+    assert!(
+        unchanged_since(
+            scene.worktree.as_path(),
+            target.join("debug/artifact.rlib").as_path(),
+            add
+        ),
+        "the moved folder's file was born after the registration folder and changed before the record"
+    );
+}
+
+/// What:
+///  A btrfs snapshot add's file born before the registration folder is unchanged.
+/// Why:
+///  A snapshot swaps its source's tree into the worktree whole,
+///  so its files keep the source's birth times before the registration folder;
+///  the snapshot route's moment judges them by their change times against its record instead.
+#[test]
+fn a_btrfs_snapshot_file_born_before_the_registration_folder_is_unchanged() {
+    let root: PathBuf = fixture("unchanged-btrfs-snapshot-file");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
+    let snapshot_file: PathBuf = worktree.join("local/draft.secret");
+    write(snapshot_file.as_path(), "the text the snapshot carried\n");
+    std::thread::sleep(PAST_THE_NEXT_SECOND);
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    std::thread::sleep(Duration::from_millis(20));
+    let moment: (i64, u32) = record_written_now(root.as_path());
+    let add: AddMoment = AddMoment::btrfs_snapshot(moment.0, moment.1);
+    assert!(
+        unchanged_since(worktree.as_path(), snapshot_file.as_path(), add),
+        "a btrfs snapshot's old-born file is judged by its folders against the snapshot route's record"
     );
 }
 

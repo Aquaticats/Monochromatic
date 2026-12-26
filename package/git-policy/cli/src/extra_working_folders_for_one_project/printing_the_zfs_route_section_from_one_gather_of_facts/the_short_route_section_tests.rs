@@ -31,7 +31,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     RecordsLeft,
     SlotIdentityFacts,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::CloneFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::{
     CLONE_SLOT,
@@ -205,7 +205,7 @@ fn the_short_report_prints_what_needs_a_person_and_counts_the_rest() {
     assert!(said.contains("deleted the folder by hand"), "{said}");
     assert!(said.contains(super::WHAT_TO_DO_ABOUT_HOLDERS), "{said}");
     let counts: [&str; 6] = [
-        "zfs: passed: device 1, abi 1, pool 1, checkout-dataset 1, checkout-snapdir 1, container-dataset 1, container-snapdir 1, key 1, clone-properties 1, checkout-mount 1, checkout-propagation 1, nested-reachability 1, parent-identity 1, store-entries 1, staging-forms 1, unknown-dot-entry 1, delegation 1, handler-installation 1, root-modes 1, handler-configuration 1, handler-folders 1, zed-wiring 1, readiness 1, unresolved-requests 1, staging-folder 1, staging-bind-propagation 1, staging-claims 1, clone-state 3, registration 3, managed-lock 3, binding-record 3, removal-plan 3, clone-snapshots 3, clone-origin 3, clone-retention 3, blocked-removal 3, settling-clones 1, cancel-command 1, boot-protection 1, service-unit 1, checkout-record 1, sanoid 1",
+        "zfs: passed: device 1, abi 1, pool 1, checkout-dataset 1, checkout-snapdir 1, container-dataset 1, container-snapdir 1, key 1, clone-properties 1, checkout-mount 1, checkout-propagation 1, nested-reachability 1, parent-identity 1, store-entries 1, staging-forms 1, unknown-dot-entry 1, delegation 1, handler-installation 1, root-modes 1, handler-configuration 1, handler-folders 1, zed-wiring 1, readiness 1, unresolved-requests 1, origin-snapshot-mount 1, staging-folder 1, staging-bind-propagation 1, staging-claims 1, clone-state 3, registration 3, managed-lock 3, binding-record 3, removal-plan 3, clone-snapshots 3, clone-origin 3, clone-retention 3, blocked-removal 3, settling-clones 1, cancel-command 1, boot-protection 1, service-unit 1, checkout-record 1, sanoid 1",
         "zfs: slot-identity: not judged for 1, each hidden by its own mounted clone",
         "zfs: holders: not judged for 2, because no unmount was asked for them and only that scans for holders",
         "zfs: slot-identity: folders missing after a removal that finished: 2",
@@ -222,7 +222,7 @@ fn every_line_names_each_answer_of_the_same_facts() {
     let facts: MachineRouteFacts = made_up_facts();
     let said: String = the_route_section(&facts);
     let named: Vec<String> = said.lines().map(name_of).collect();
-    let expected: [&str; 77] = [
+    let expected: [&str; 78] = [
         "git monochromatic-git-policy-cli doctor: zfs route: the checks below were answered from one gather of this machine's facts",
         "zfs: device: pass",
         "zfs: abi: pass",
@@ -255,6 +255,7 @@ fn every_line_names_each_answer_of_the_same_facts() {
         "zfs: readiness: pass",
         "    a sweep record",
         "zfs: unresolved-requests: pass",
+        "zfs: origin-snapshot-mount: pass",
         "zfs: staging-folder: pass",
         "zfs: staging-bind-propagation: pass",
         "zfs: staging-claims: pass",

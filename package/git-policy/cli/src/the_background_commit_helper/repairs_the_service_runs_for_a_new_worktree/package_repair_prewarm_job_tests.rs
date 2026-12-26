@@ -40,7 +40,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::time::Duration;
 
 /// What:
@@ -2617,3 +2620,73 @@ fn a_copied_cmake_cache_naming_another_folder_is_removed_and_the_copy_builds_aga
 #[cfg(test)]
 #[path = "a_filling_leaves_out_what_a_new_worktree_cannot_use_tests.rs"]
 mod a_filling_leaves_out_what_a_new_worktree_cannot_use_tests;
+
+/// What:
+///  The filling's one record line names every field and the stale check reads one look at the source build folder.
+/// Why:
+///   A person reads one line to learn how a filling ended,
+///   and each count,
+///  duration and stale answer must keep its own name and place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(line).toContain("published=2"); ... expect(sourceBuildStale(entry)).toBe(true)
+/// ```
+#[test]
+fn the_filling_record_names_every_field_and_the_stale_source() {
+    let line: String =
+        super::filling_record_line(Path::new("/a/worktree"), 2, 3, 4, 5, 6, 7, 8, true);
+    for field in [
+        "/a/worktree",
+        "published=2",
+        "kept=3",
+        "failed=4",
+        "entries=5",
+        "bytes=6",
+        "waited_ms=7",
+        "worked_ms=8",
+        "source_stale=true",
+    ] {
+        assert!(
+            line.contains(field),
+            "the filling record line names {field}: {line}"
+        );
+    }
+    let root: PathBuf = fixture("prewarm-stale-source");
+    let workspace: PathBuf = root.join("workspace");
+    let build: PathBuf = root.join("build");
+    let profile: PathBuf = build.join("debug");
+    std::fs::create_dir_all(workspace.as_path()).expect("the workspace");
+    std::fs::create_dir_all(profile.as_path()).expect("the profile");
+    let manifest: PathBuf = workspace.join("Cargo.toml");
+    std::fs::write(manifest.as_path(), b"[workspace]\n").expect("the manifest");
+    let lock: PathBuf = profile.join(".cargo-build-lock");
+    std::fs::write(lock.as_path(), b"").expect("the build record");
+    let entry: PrewarmEntry = PrewarmEntry {
+        root: workspace.clone(),
+        from: Some(build.clone()),
+        to: root.join("destination"),
+        members: vec![String::from("own")],
+        staged_in: None,
+    };
+    let set_time = |path: &Path, time: std::time::SystemTime| {
+        let file: std::fs::File = std::fs::File::open(path).expect("open for its time");
+        let times: std::fs::FileTimes = std::fs::FileTimes::new().set_modified(time);
+        file.set_times(times).expect("set the time");
+    };
+    let now: std::time::SystemTime = std::time::SystemTime::now();
+    let old: std::time::SystemTime = now - std::time::Duration::from_secs(120);
+    set_time(lock.as_path(), old);
+    set_time(profile.as_path(), old);
+    set_time(manifest.as_path(), now);
+    assert!(
+        super::source_build_stale(&entry),
+        "a manifest newer than the last build record makes the source stale"
+    );
+    set_time(manifest.as_path(), old);
+    assert!(
+        !super::source_build_stale(&entry),
+        "a manifest older than the last build record is not stale"
+    );
+    remove(root.as_path());
+}

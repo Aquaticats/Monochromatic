@@ -4609,7 +4609,7 @@ and where that is not the checkout of the branch the work landed on,
 why that folder was taken.
 
 One kind of difference keeps nothing:
-a file of a ZFS clone that stands as the add put it there
+a file of a ZFS clone or an ordinary add's worktree that stands as the add put it there
 (`src/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/an_ignored_file_unchanged_since_a_second.rs`).
 The usual way to such a difference is a change of the compared checkout's own file after the add copied it.
 A file or link that differs is left out of the files that keep the worktree only when every one of these holds,
@@ -4620,6 +4620,9 @@ and keeps it as before when any one is not proved.
   Without one the worktree's copy can be the last.
 - The worktree is a ZFS clone a ZFS add made,
   or an ordinary add whose record beside the registration reads.
+  A btrfs snapshot add's worktree root is a btrfs subvolume that is a snapshot of its source,
+  told from a fresh subvolume the wrapper made for Git to fill by its nonzero parent UUID,
+  and it is judged with the ordinary add's record but without the ordinary add's younger-birth rule.
 - For a ZFS clone the pool answers for the clone under the recorded GUID,
   the clone names the add's snapshot as its origin,
   and that snapshot answers under its recorded GUID with a creation time.
@@ -4630,6 +4633,14 @@ and keeps it as before when any one is not proved.
 - For an ordinary add the moment is the modification time of the record the add writes after its ignored-file copy,
   to the nanosecond;
   a record that cannot be read dates nothing and keeps the worktree.
+- For an ordinary add other than a btrfs snapshot add,
+  a file born before the registration folder is never unchanged,
+  whatever the folders above it say.
+  This holds where the file system reports both birth times.
+  Where the file system reports no birth time for the file or for the registration folder,
+  today's rule stays:
+  the file and every folder above it must have change times before that moment,
+  unless a changed folder is settled by the birth proof below.
 - The change time (`ctime`) of the file is before that moment.
   A write,
   also through `mmap`,
@@ -4643,16 +4654,25 @@ and keeps it as before when any one is not proved.
   The file's birth time (`statx` `btime`) settles it:
   for an ordinary add,
   including the btrfs add whose empty subvolume Git fills before the ignored-file copy,
-  the registration folder is made before Git fills the worktree and before the copy,
-  so a copied file was born not before that folder and keeps the source's older modification time,
-  copied on the clone and on the plain byte path and carried by the hard link into the worktree;
-  a note written elsewhere during a long add was born after that folder but has a modification time newer than it,
-  so it keeps the worktree;
-  for a ZFS clone,
+  the registration folder is made before Git fills the worktree and before the copy.
+  A file copied into a stage with a reflink or a plain byte copy is a new inode born after that folder,
+  and keeps the source's older modification time;
+  the install's hard link into the worktree shares that staged inode,
+  and its copy fallback makes another new inode born after that folder;
+  the service's build-folder filling copies the source build files into a staging folder after the record
+  and renames that whole folder into the worktree,
+  so those files too were born after the registration folder.
+  A note written elsewhere during a long add was born after that folder but has a modification time newer than it,
+  so it keeps the worktree.
+  A file of an older folder a person moved in was born before the registration folder in an ordinary add
+  and keeps the worktree whatever the folders' change times say.
+  For a btrfs snapshot add the root is a snapshot subvolume,
+  so the source's files keep their birth times before the registration folder;
+  the snapshot route keeps the folder rule for them without the ordinary add's younger-birth rule.
+  For a ZFS clone,
   what came with the clone was born before the origin snapshot,
   and a file moved in from outside the dataset is a copy whose change time is new.
-  A file of an older folder a person moved in was born before the registration folder in an ordinary add and keeps the worktree;
-  a file system with no birth time for the file or for the registration folder keeps the worktree on a changed folder.
+  A file system with no birth time for the file or for the registration folder keeps the worktree on a changed folder.
   A folder that changed without that proof keeps the worktree,
   since it may hold a file older than the add moved into place;
   a folder that did not change keeps the age proof for every file below it;
@@ -5678,6 +5698,9 @@ makes any directory there and again before every workspace it fills
 (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`),
 and it settles as skipped when that directory is no worktree of this repository any more,
 so a worktree a removal took between the queue and the drain does not get its folder put back.
+The filling also holds its worktree's turn while it runs,
+and the service's removal items and landed sweeps take the same turn,
+so the filling and a service removal of one worktree do not overlap.
 
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
@@ -6613,6 +6636,64 @@ and every step reads the state a kill at the step before it leaves:
   A dataset that already answers at the clone's name is adopted only when its origin is the recorded snapshot;
   any other dataset there refuses.
   The phase becomes `cloned`.
+- The root half also mounts the add's origin snapshot read-only at a private place for a moment
+  (owner's words,
+  2026-12-25).
+  The account writes the clone's local property
+  `org.monochromatic:git-worktree-origin-snapshot-mount-request`
+  with the request grammar `v1|<nonce>|<mount|unmount>|<clone GUID>|<snapshot GUID>|<snapshot creation txg>|<account>|<add pid>|<add birth>`.
+  The handler proves the request against the pool and the checkout's account,
+  mounts the snapshot read-only with `nosuid`,
+  `nodev` and `noexec`
+  at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
+  below a root-owned private folder with mode `0710` whose only other access is a named-user ACL entry giving the checkout's account search alone,
+  so other accounts cannot reach the nonce even when they share the account's primary group and the account cannot exchange the mount point under a standing mount;
+  the exchange works at any time for a holder of a private mount namespace made before the mount landed,
+  not only in a race window:
+  the kernel's `is_local_mountpoint` check in `vfs_rename` looks only at the caller's mount namespace,
+  so the rename there succeeds and the mount in the arm's namespace follows the dentry to the new name;
+  the root-owned folder's refusal of the account's rename and the unmount's recorded mount id with `UMOUNT_NOFOLLOW` are what keep an exchange from taking away another filesystem;
+  a record is a `0640` file in a `0750` folder below it,
+  with a named-user ACL entry giving that account read alone,
+  since a record names the nonce,
+  so the person's own `doctor` reads them while no other account does,
+  and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
+  It refuses a request naming another dataset,
+  snapshot,
+  creation transaction or account,
+  a mount on or below the live checkout,
+  and a request whose add process no longer runs.
+  The account takes the mount away with an `unmount` request under the same nonce,
+  and the add awaits the receipt of its own request;
+  a receipt of another operation or unchanged since the request was written is no answer yet,
+  and the pass budget counts the origin snapshot request property as a request.
+  The handler takes only the mount whose mount id the record names,
+  opening the entry without following a link and passing `UMOUNT_NOFOLLOW`,
+  and removes a record whose mount is not there without trying to unmount;
+  an ended add's property with no record left is answered with nothing.
+  The handler's next sweep takes away a mount whose add process ended,
+  and finishes a mount whose handler was killed between mounting and filing the receipt;
+  the answer and the reconcile of one slot run under its slot claim,
+  which is the same root claim a boot pass and an event pass share,
+  and a record is written through a sibling and renamed whole.
+  `doctor` reports each standing record as `zfs: origin-snapshot-mount:`.
+  A new-order add asks the root half's help before taking its snapshot or making a clone,
+  adopts a standing snapshot left by a kill after the snapshot was taken,
+  since the capture is read from that snapshot itself,
+  and refuses at phase `mounted` when its captured proof is gone instead of falling back and destroying an exchanged clone;
+  a capture refused from the immutable snapshot sends the add back to today's order,
+  which reads the mended live checkout.
+  On the way back the add awaits its unmount before destroying the snapshot,
+  removes the stale inventories,
+  writes the record as soon as the clone is gone,
+  and writes it again after clearing the snapshot.
+  A root half that never answers its mount request and whose unmount is not proved gone leaves the attempted clone and its origin snapshot standing:
+  the clone is set aside with its records for the commit service,
+  the worktree is made by Git's own checkout at the same slot,
+  and one line says why the add took longer and what is left for the service;
+  a late mount goes by the ordinary sweep because its record names an ended add.
+  The commit service removes an untouched set-aside clone together with its origin snapshot,
+  and keeps both with a clone that holds anything of a person's.
 - The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,
   bounded by the protocol's provisional mount-request deadline,
@@ -12509,7 +12590,11 @@ The pass does five things in the design's order
   the slot as its mount point and the slot's folder's mount as its parent.
   A slot another handler already holds is therefore never proved here:
   it is left to that handler and its line says so.
-- It unmounts from the held descriptor with no force and no lazy detach.
+- It unmounts from the held descriptor with no force and no lazy detach,
+  and with `UMOUNT_NOFOLLOW` so a symbolic link the account puts at the slot's name is not followed:
+  the link stays,
+  the kernel answers `EINVAL` because the link is not a mount root,
+  and no other filesystem is unmounted.
   A mount the kernel answers `EBUSY` for stays exactly as it was,
   and the all-namespace holder scan names the namespaces that hold it,
   with the reads that could not be completed.
@@ -13015,8 +13100,22 @@ The turn then holds the `.claude/worktrees` folder by the no-crossing walk,
 drops the slot descriptor so the clone is not held busy,
 reads the mount table,
 requires the topmost mount at the canonical slot to be the clone's own mount by mount ID and source,
-and unmounts the clone at its slot with `umount2("/proc/self/fd/<parent descriptor>/<slot>", 0)`.
+and unmounts the clone at its slot with `umount2("/proc/self/fd/<parent descriptor>/<slot>", UMOUNT_NOFOLLOW)`.
 No force and no lazy detach are passed.
+`UMOUNT_NOFOLLOW` keeps the kernel from following a symbolic link at the last component:
+with the flag a link at the slot is not followed,
+the call answers `EINVAL` because the link is not a mount root (`fs/namespace.c` `ksys_umount`,
+`path_mounted`),
+and nothing is unmounted.
+A refused unmount names the errno,
+says nothing was unmounted,
+says what stands at the slot (a symbolic link and its target,
+a folder or another entry),
+and says where the clone's mount now stands in the table.
+A folder that is no link but put at the slot by the account,
+with the clone moved away or another mount on it,
+ends in that refusal or in the check after the call,
+never in `done` for another mount:
 It reads the table again and reports `done` only when the clone's mount ID is absent and no mount stands at the slot.
 A holder with an open file or a working directory in the clone or in a copy that follows the
 host's shared mounts makes the call answer `EBUSY`;
@@ -24438,6 +24537,30 @@ and each names its own branch and its own reference.
 A push runs beside every slow kind,
 which is what the two claim lists are for;
 the round that answers a wake claims `PUSH_KINDS` alone (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
+The slow lane runs two tasks:
+the prewarm lane claims `PREWARM_KINDS` (`[prewarm]`),
+and the other slow lane claims `OTHER_SLOW_KINDS` (`maintenance`,
+`relink`,
+`subvolume delete`,
+`trash`,
+`snapshot ahead`,
+`review`,
+`landed sweep`).
+Together the two lists are exactly `SLOW_KINDS`,
+which a control checks
+(`the_two_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
+The two tasks share one turn per worktree
+(`hold_the_worktrees_turn` and `hold_the_worktrees_turn_blocking` in `a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/worktree_turn.rs`):
+a prewarm,
+relink,
+trash,
+snapshot ahead,
+landed sweep and subvolume delete of the same worktree never run beside each other,
+while different worktrees run beside each other.
+The map of turns keeps a weak entry for each active worktree and removes it when its last holder or waiter drops its guard,
+so a long-running service does not keep one entry for every worktree it ever saw.
+A subvolume delete's worktree-removal record names the common Git directory in its repository field and the removed worktree in its parent,
+so its turn is keyed by that parent path.
 The push's own steps never queue behind slow work either:
 one place of the process's bound on blocking jobs stays free of every slow kind
 (`SLOW_WORK_RESERVE`,
@@ -24465,6 +24588,21 @@ nor beside that worktree's trash emptying,
 its snapshot ahead,
 or the delete of its subvolume.
 The prewarm of another worktree runs beside it.
+The filling holds its worktree's turn for its whole run,
+and the relink,
+trash,
+snapshot ahead,
+landed sweep and subvolume delete of that worktree take the same turn.
+A landed sweep's item names the main checkout,
+so the sweep takes each candidate worktree's turn inside `examine_and_remove` before it reads the worktree's creation record or removes it.
+A review reads only the commit's objects and writes the repository's one log in the common Git directory,
+so it touches no worktree and takes no worktree turn.
+With the turn held,
+a filling that has started finishes before a landed sweep looks at that worktree,
+and a sweep removes the worktree before a filling proves its registration,
+so no folder of a removed worktree is made anew,
+no filling marker or open file keeps a landed worktree,
+and no filling fails on a folder a removal took.
 The clone of its build directories asks through the gate that keeps a place free of slow work
 (`run_a_slow_job_or_in_turn` in `blocking_jobs_within_the_budget.rs`),
 as the trash's removals and the snapshot ahead do,
@@ -29901,6 +30039,35 @@ a failure is a `warning` and carries Git's words),
 the same fields on the line of each try the retry plan makes,
 which says which try it was and what comes next,
 whether it landed or not,
+a `the Cargo build directory of <worktree> ended:` line for a decoded filling record with at least one workspace,
+carrying `published=<n>`,
+`kept=<n>`,
+`failed=<n>`,
+`entries=<n>`,
+`bytes=<n>`,
+`waited_ms=<n>`,
+`worked_ms=<n>` and `source_stale=<true|false>`,
+where `published` counts workspaces whose cloned copy was renamed to their build directory,
+`kept` counts workspaces whose build directory already existed so the build kept what it made,
+`failed` counts workspaces whose filling failed,
+`entries` and `bytes` count what the clone placed in its staging copy (directories,
+files and links for entries;
+regular-file bytes for bytes),
+`waited_ms` is the wall clock from the record's creation to the start of the filling loop,
+`worked_ms` is the monotonic time the filling loop spent over all its workspaces,
+and `source_stale` is true when any workspace's source build directory's top-level profile lock (`.cargo-build-lock` or `.cargo-lock`) is older than that workspace's `Cargo.lock`,
+`Cargo.toml` or profile directory.
+The stale answer is a sign from those few timestamps:
+it misses member manifests,
+changes inside build scripts,
+`.cargo/config.toml`,
+toolchain or environment settings,
+profiles below a target triple,
+a source build directory with no top-level profile lock,
+and a content change that kept a file's time.
+A record whose payload does not decode,
+whose cargo program cannot be found,
+or that names no workspace settles as a failed or skipped item without this line.
 a line when automatic maintenance ran or a review finished,
 a `warning` for each batch a restart settled that an earlier service left open,
 a line for a retire request,
@@ -29919,6 +30086,8 @@ Both lines are written without waiting for room,
 as the handler's line is.
 Text a client chose appears only in Rust's quoted form,
 so it cannot end the line or hide a field.
+The finished filling's line is read with `journalctl --identifier=monochromatic-git-policy-cli-service` or in the service's own log file (`<instance>.log` in the folder of the instance's socket,
+beside the address `git monochromatic-git-policy-cli service status` prints).
 `README.md` ("Splitting a slow commit") gives the commands that read both logs.
 
 ### Paths of changed files that are not text

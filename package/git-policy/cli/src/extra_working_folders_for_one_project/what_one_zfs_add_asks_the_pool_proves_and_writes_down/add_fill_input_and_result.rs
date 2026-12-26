@@ -21,6 +21,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -74,6 +76,18 @@ pub struct FillInput<'a> {
     pub quiet: bool,
     /// The test-only switch that ends a control run at one step.
     pub stops: &'a crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops,
+    /// This add's origin snapshot name.
+    pub(crate) origin_snapshot: &'a str,
+    /// This add's origin snapshot GUID,
+    /// when the record names one.
+    pub(crate) origin_snapshot_guid: Option<DatasetGuid>,
+    /// This add's origin snapshot creation transaction group,
+    /// when the record names one.
+    pub(crate) origin_snapshot_createtxg: Option<u64>,
+    /// The checkout dataset the earlier snapshot must belong to.
+    pub(crate) checkout_dataset: &'a str,
+    /// The pool device the add already opened behind its gate.
+    pub(crate) device: &'a OpenedDevice,
 }
 
 /// What:

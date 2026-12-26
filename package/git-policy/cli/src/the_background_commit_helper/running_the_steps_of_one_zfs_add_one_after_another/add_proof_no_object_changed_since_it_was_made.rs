@@ -59,9 +59,25 @@ use super::add_proof_watching_every_folder::ChangeTime;
 /// import { testOnlySwitches } from './test_only_switches';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 
 /// The switch a guest control sets so that the pool is not asked and the walk answers.
 const NO_OBJECT_LIST_SWITCH: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_ASKS_NO_OBJECT_LIST";
+
+/// What:
+///  How many objects the pool is asked about between two looks at whether a removal wants the claim.
+/// Why:
+///  A try holds a snapshot of the clone while it asks,
+///  and one whole proof of 66,007 folders took 131 s on 2026-12-26.
+///  The pool answered 3,489 questions in two seconds there,
+///  so a try lets go within about 40 ms,
+///  which is less than the pause of the removal between two of its own looks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OBJECTS_BETWEEN_TWO_LOOKS = 64;
+/// ```
+const OBJECTS_BETWEEN_TWO_LOOKS: u64 = 64;
 
 /// What the rewritten objects said.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -88,6 +104,11 @@ pub(super) fn what_the_objects_say(
     let mut asked: u64 = 0;
     for (first, last) in objects.ranges_rewritten()? {
         for object in first..=last {
+            // `is_multiple_of` answers whether the count divides without a rest,
+            // so the first object and every one after a full group looks.
+            if asked.is_multiple_of(OBJECTS_BETWEEN_TWO_LOOKS) {
+                give_way_if_asked()?;
+            }
             asked += 1;
             let Some(facts) = objects.facts_of(object)? else {
                 continue;

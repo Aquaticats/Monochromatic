@@ -120,7 +120,7 @@ fn start_a_held_add(
     fixture: &Fixture,
     name: &str,
     holds: &str,
-) -> (Child, PathBuf) {
+) -> (Child, PathBuf, RootHalfWithoutTheRequest) {
     return start_a_held_add_asking(fixture, name, holds, Asking::ThePool);
 }
 
@@ -129,7 +129,7 @@ fn start_a_held_add_asking(
     name: &str,
     holds: &str,
     asking: Asking,
-) -> (Child, PathBuf) {
+) -> (Child, PathBuf, RootHalfWithoutTheRequest) {
     return start_a_held_add_with(fixture, name, holds, asking, &[]);
 }
 
@@ -162,7 +162,10 @@ fn start_a_held_add_with(
     holds: &str,
     asking: Asking,
     variables: &[(&str, &str)],
-) -> (Child, PathBuf) {
+) -> (Child, PathBuf, RootHalfWithoutTheRequest) {
+    // What: the installed root half is one that does not know the request, so the add falls back at once.
+    // Why:  these controls commit during the capture hold, which refuses the proof only in the older order.
+    let old_root_half: RootHalfWithoutTheRequest = fixture.root_half_without_the_request();
     let release: PathBuf = PathBuf::from(RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
@@ -190,7 +193,7 @@ fn start_a_held_add_with(
         command.env(variable, value);
     }
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    return (child, release);
+    return (child, release, old_root_half);
 }
 
 /// The switch that makes every look at every entry of a test build take at least this many milliseconds.
@@ -481,7 +484,7 @@ fn commit_at_the_capture_hold(
     child: &Child,
     release: &Path,
 ) -> String {
-    let held: String = wait_for_waiting_change(child, release, "");
+    let held: String = wait_for_waiting_change(fixture, child, release, "");
     fixture.save_and_commit_the_proof_retry_file(
         b"committed while the add copied the checkout\n",
         "commit during the add",
@@ -503,7 +506,8 @@ fn a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it() {
     let _restore = fixture.shared_restore(Some("untouched-retry"));
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
-    let (child, release) = start_a_held_add(&fixture, "untouched-retry", "capture,proof");
+    let (child, release, _old_root_half) =
+        start_a_held_add(&fixture, "untouched-retry", "capture,proof");
     let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let written: u64 = recorded_written_space(&fixture, "untouched-retry");
     println!("MEASUREMENT zfs-add untouched clone written={written}");
@@ -585,7 +589,7 @@ fn a_write_into_the_first_clone_keeps_it(
         "proof" => "capture,proof",
         _later => "capture,proof,untouched-before-unmount",
     };
-    let (child, release) = start_a_held_add(&fixture, name, holds);
+    let (child, release, _old_root_half) = start_a_held_add(&fixture, name, holds);
     let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let written: u64 = recorded_written_space(&fixture, name);
     assert_ne!(
@@ -748,7 +752,7 @@ fn a_snapshot_of_the_first_clone_does_not_end_the_add() {
     let name: &str = "untouched-snapshot";
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
-    let (child, release) = start_a_held_add(&fixture, name, "capture,proof");
+    let (child, release, _old_root_half) = start_a_held_add(&fixture, name, "capture,proof");
     let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let snapshot: String = format!(
         "{}@autosnap_2026-12-24_00:15:01_hourly",
@@ -884,8 +888,9 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
     fixture.clear_the_slot(name);
     open_the_checkouts_write_log(&fixture);
     let mut command: Command = fixture.add_command(name, Some("mount-intent"));
-    let killed: Output =
-        output_of_the_started_child(spawn_owned(&mut command).expect("the add starts"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
     assert!(
         !fixture.mounted_at(fixture.slot(name).as_path()),
@@ -942,7 +947,8 @@ fn a_settle_killed_after_its_unmount_is_finished_by_the_next_add() {
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
-    let (mut child, release) = start_a_held_add(&fixture, name, "capture,untouched-unmounted");
+    let (mut child, release, _old_root_half) =
+        start_a_held_add(&fixture, name, "capture,untouched-unmounted");
     let _at_unmounted: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     child.kill().expect("the held add is killed");
     let killed: Output = output_of_the_started_child(child);
@@ -1424,7 +1430,7 @@ fn a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing() {
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
     let _held: Vec<std::fs::File> = hold_removed_files_in_the_checkout(&fixture);
-    let (child, release) = start_a_held_add(&fixture, name, "capture,proof");
+    let (child, release, _old_root_half) = start_a_held_add(&fixture, name, "capture,proof");
     let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let made_with: u64 = recorded_written_space(&fixture, name);
     let mounted: u64 = written_now(&fixture, name);
@@ -1546,7 +1552,7 @@ fn one_change_keeps_the_clone(
         "proof" => "capture,proof",
         _later => "capture,proof,untouched-before-unmount",
     };
-    let (child, release) = start_a_held_add_asking(&fixture, name, holds, asking);
+    let (child, release, _old_root_half) = start_a_held_add_asking(&fixture, name, holds, asking);
     let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     assert!(
         written_now(&fixture, name) > recorded_written_space(&fixture, name),
@@ -1911,7 +1917,7 @@ fn add_that_compares(
     at_proof: fn(&Fixture, &str),
     while_comparing: fn(&Fixture, &str),
 ) -> (Output, String) {
-    let (child, release) =
+    let (child, release, _old_root_half) =
         start_a_held_add(fixture, name, "capture,proof,recovery-compare-mounted");
     let at_the_proof: String = commit_at_the_capture_hold(fixture, &child, release.as_path());
     std::fs::remove_file(fixture.home().join(format!("{name}.clone-written")))
@@ -2119,7 +2125,7 @@ fn a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read() {
     fixture.prepare_the_real_handler();
     let _held: Vec<std::fs::File> = hold_removed_files_in_the_checkout(&fixture);
     let look: String = LOOK_TAKES.as_millis().to_string();
-    let (child, release) = start_a_held_add_with(
+    let (child, release, _old_root_half) = start_a_held_add_with(
         &fixture,
         name,
         "capture,proof",

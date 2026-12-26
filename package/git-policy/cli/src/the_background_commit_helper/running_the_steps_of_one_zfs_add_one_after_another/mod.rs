@@ -104,11 +104,6 @@
 //!   setting up the private recovery slot.
 //! - `add_proof_fresh_clone_cleanup_outcome.rs`:
 //!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
-//! - `add_proof_when_a_clone_was_made.rs`:
-//!   the time a clone was made,
-//!   and whether change times can still be compared with it.
-//! - `add_proof_clone_written_record.rs`:
-//!   the record of what a new clone counted as written and when it was made.
 //! - `add_proof_shared_by_the_settle_and_the_comparison.rs`:
 //!   writing a clone's pages out and the name of the timing note about a comparison.
 //! - `add_proof_fresh_clone.rs`:
@@ -287,15 +282,8 @@ pub(crate) mod add_proof_writes_after_the_comparison;
 /// mounted again with its kept-tree sentence.
 pub(crate) mod add_proof_keep_tree_after_a_late_write;
 
-/// The time a clone was made,
-/// and whether change times can still be compared with it.
-pub(crate) mod add_proof_when_a_clone_was_made;
-
 /// The walk that watches every folder of a clone and reads every entry's change time.
 mod add_proof_watching_every_folder;
-
-/// The record of what a new clone counted as written and when it was made.
-pub(crate) mod add_proof_clone_written_record;
 
 /// What the settle of an untouched clone and the comparison of the trees both use.
 pub(crate) mod add_proof_shared_by_the_settle_and_the_comparison;

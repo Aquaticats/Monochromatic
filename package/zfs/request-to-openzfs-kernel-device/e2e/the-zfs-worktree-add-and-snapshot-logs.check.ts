@@ -3,29 +3,31 @@
 
 import {
   deepStrictEqual,
-  doesNotThrow,
   strictEqual,
-  throws,
 } from 'node:assert/strict';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   mkdtemp,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { refuseAnotherRepositoryForTheWrapperTests, } from './build-the-wrapper-tests-in-the-guest.ts';
 import { checkBatchLog, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 import { checkSweepLog, } from './fixture.run-the-zfs-sweep-guest-tests.ts';
 import {
+  ORIGIN_SNAPSHOT_ARM,
   asAccount,
   asRoot,
   checkAddLog,
   splitArms,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+import {
+  checkSkippedTestsAreRefusedByName,
+  checkTheBuildReadsOneCheckout,
+  checkTheListNamesEveryTest,
+} from './the-add-suite-log-checks.ts';
 
 //region The log shape emitted by the guest's nextest with output capture off
 
@@ -60,7 +62,10 @@ function returnedAtOnce({
  A passing checkout run also explains which arms have to run separately.
  */
 const checkout: readonly string[] = [
-  ...asRoot.map((name,) => `${prefix}${name}`),
+  ...asRoot.map(function rowOf(name: string,): string {
+    return `${prefix}${name}`;
+  },),
+  `${prefix}${ORIGIN_SNAPSHOT_ARM}`,
   ...splitArms.flatMap(returnedAtOnce,),
   ...returnedAtOnce({
     name: asAccount,
@@ -71,9 +76,15 @@ const checkout: readonly string[] = [
 /**
  The rows whose absence has to refuse the run. An arm that returns at once proves nothing by its own PASS row.
  */
-const required = checkout.filter((row,) =>
-  asRoot.some((name,) => row === `${prefix}${name}`) || row.startsWith('UNRUN ',)
-);
+const required = checkout.filter(function requiredRow(row: string,): boolean {
+  if (row === `${prefix}${ORIGIN_SNAPSHOT_ARM}`)
+    return true;
+  if (row.startsWith('UNRUN ',))
+    return true;
+  return asRoot.some(function sameName(name: string,): boolean {
+    return row === `${prefix}${name}`;
+  },);
+},);
 
 /**
  Runs that exit zero and still prove less than the list asks.
@@ -105,6 +116,10 @@ const added = `${prefix}${asAccount}`;
  The message from a test outside the named guest.
  */
 const skipped = 'SKIP binary_zfs_add_guest: CLI_GIT_ZFS_ADD_GUEST is unset';
+/**
+ The message the origin snapshot arm prints when its guest variable is unset.
+ */
+const originSkipped = 'SKIP zfs_origin_snapshot_mount_guest: CLI_GIT_ZFS_ADD_GUEST is unset, so this arm runs only in the throwaway mvm guest';
 
 //endregion The log shape emitted by the guest's nextest with output capture off
 
@@ -139,7 +154,7 @@ async function check({
   readonly role: 'checkout' | 'account' | 'batch' | 'sweep';
   readonly lines: readonly string[];
   readonly expected: number;
-},): Promise<void> {
+},): Promise<string> {
   /**
    A distinct path lets the checks run together without overwriting a sibling's evidence.
    */
@@ -179,18 +194,33 @@ async function check({
         ...process.env,
         log,
       },
-      stdio: 'ignore',
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
     },
   );
+  /**
+   What the command printed, so a refusal can be checked to name the test it refuses.
+   */
+  let said = '';
+  child.stdout?.on('data', function collectOut(chunk: unknown,): void {
+    said += String(chunk);
+  },);
+  child.stderr?.on('data', function collectErr(chunk: unknown,): void {
+    said += String(chunk);
+  },);
   await once(
     child,
-    'exit',
+    'close',
   );
   strictEqual(
     child.exitCode,
     expected,
-    lines.join('\n',),
+    `${lines.join('\n',)}\n${said}`,
   );
+  return said;
 }
 
 /**
@@ -239,6 +269,9 @@ const batch = [
  slot-contents case.
  */
 const sweepPrefix = '        PASS [   0.20s] (1/3) monochromatic-git-policy-cli::native_binary zfs_sweep_guest::';
+/**
+ The rows the sweep step requires in its log.
+ */
 const sweep = [
   `${sweepPrefix}a_clones_line_is_found_by_its_whole_name_and_never_by_a_longer_name_that_holds_it`,
   `${sweepPrefix}a_slot_folder_holding_files_is_refused_and_left_uncovered`,
@@ -339,133 +372,14 @@ await Promise.all([
     },);
   },),
 ],);
-console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);
-
-//endregion Run the same checks the guest does, with a disposable log
-
-//region The list names every test the sources hold
-
-/**
- The checkout this recipe lives in, which is the one its build pushes.
- */
-const thisCheckout = join(
-  import.meta.dirname,
-  '../../../..',
-);
-
-/**
- The folder of the wrapper's binary tests.
- */
-const testFolder = join(
-  thisCheckout,
-  'package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses',
-);
-
-/**
- The names one source file's tests are run under, with those of the modules it declares by path.
- Comment lines are left out first, because a doc comment may mention the attribute.
-
- @param file - source file in the binary tests' folder
-
- @param module - module prefix of the names, empty at the top
-
- @returns the names as nextest prints them after `zfs_add_guest::`
-
- @example
- ```ts
- await testsOf({ file: 'binary_zfs_add_guest_tests.rs', module: '' });
- ```
- */
-async function testsOf({
-  file,
-  module,
-}: {
-  readonly file: string;
-  readonly module: string;
-},): Promise<readonly string[]> {
-  /**
-   The file without its comment lines.
-   */
-  const source = (await readFile(
-    join(
-      testFolder,
-      file,
-    ),
-    'utf8',
-  ))
-    .split('\n',)
-    .filter((line,) => !line.trimStart().startsWith('//',))
-    .join('\n',);
-  /**
-   Every test function the file itself holds.
-   */
-  const own = [...source.matchAll(/#\[test\]\s*(?:#\[[^\]]*\]\s*)*fn (\w+)/gu,),]
-    .map((found,) => `${module}${found[1] ?? ''}`);
-  strictEqual(
-    own.length,
-    source.split('#[test]',).length - 1,
-    `a test of ${file} is written in a form this check cannot read`,
-  );
-  /**
-   The tests of the modules the file declares in files of their own.
-   */
-  const nested = await Promise.all(
-    [...source.matchAll(/#\[path = "([^"]+)"\]\s*mod (\w+);/gu,),]
-      .map((found,) => testsOf({
-        file: found[1] ?? '',
-        module: `${module}${found[2] ?? ''}::`,
-      },)),
-  );
-  return [
-    ...own,
-    ...nested.flat(),
-  ];
-}
-
-deepStrictEqual(
-  [...await testsOf({
-    file: 'binary_zfs_add_guest_tests.rs',
-    module: '',
-  },),].toSorted(),
-  [
-    ...asRoot,
-    ...splitArms.map(({ name, },) => name),
-    asAccount,
-  ].toSorted(),
-  'the add suite\'s expected lists and the tests its sources hold differ',
-);
-console.log('The ZFS add lists name every test the sources hold.',);
-
-//endregion The list names every test the sources hold
-
-//region The build reads one checkout only
-
-for (const step of ['zfs-add', 'zfs-add-arm', 'zfs-batch-arm', 'zfs-sweep-arm',]) {
-  throws(
-    function anotherCheckout() {
-      refuseAnotherRepositoryForTheWrapperTests({
-        step,
-        wrapperRepository: folder,
-      },);
-    },
-    /cannot build/u,
-    step,
-  );
-  doesNotThrow(
-    function thisOne() {
-      refuseAnotherRepositoryForTheWrapperTests({
-        step,
-        wrapperRepository: thisCheckout,
-      },);
-    },
-    step,
-  );
-}
-doesNotThrow(function aStepThatPushesTheNamedRepository() {
-  refuseAnotherRepositoryForTheWrapperTests({
-    step: 'wrapper',
-    wrapperRepository: folder,
-  },);
+await checkSkippedTestsAreRefusedByName({
+  check,
+  checkout,
+  starting,
+  prefix,
+  refused,
+  originSkipped,
 },);
-
-//endregion The build reads one checkout only
+await checkTheListNamesEveryTest();
+await checkTheBuildReadsOneCheckout({ folder, });
+console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);
