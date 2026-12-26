@@ -43,6 +43,22 @@ pub const BINDING_SUFFIX: &str = ".binding";
 /// A completed mount receipt survives the live binding and is never a live slot.
 pub(crate) const RETIRED_MOUNT_SUFFIX: &str = ".retired";
 
+/// What:
+///  The mark the cut-off add sweep leaves in place of the records it removes.
+/// Why:
+///  Doctor reads it to say the recorded folder is missing because a cut-off add
+///  left no clone,
+///  snapshot,
+///  registration,
+///  mount or folder,
+///  rather than reporting a folder a person may have deleted by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SWEPT_CUT_OFF_ADD_SUFFIX = '.swept';
+/// ```
+pub(crate) const SWEPT_CUT_OFF_ADD_SUFFIX: &str = ".swept";
+
 /// The suffix of the origin-side inventory.
 pub const ORIGIN_INVENTORY_SUFFIX: &str = ".origin-inventory";
 

@@ -23,6 +23,9 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     CheckOutcome,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::{
+    GONE_AFTER_A_FINISHED_REMOVAL,
+    RecordsLeft,
+    SWEPT_CUT_OFF_ADD_SAYS,
     SlotIdentityFacts,
     check_slot_identity,
 };
@@ -96,6 +99,33 @@ fn covered_slot() -> RouteFacts {
 /// so the mount and binding must reach the identity check.
 fn slot_outcome(facts: &RouteFacts) -> CheckOutcome {
     return route_checks(facts)
+        .into_iter()
+        .find(|report| return report.check == Check::SlotIdentity)
+        .expect("the slot has its identity line")
+        .outcome;
+}
+
+/// The route with the recorded folder gone and no clone left.
+fn missing_recorded_slot() -> RouteFacts {
+    let mut facts = covered_slot();
+    facts.mounts.rows.pop().expect("the clone was unmounted");
+    facts
+        .datasets
+        .retain(|dataset| return dataset.name != CLONE_DATASET);
+    let slot = facts.slots.last_mut().expect("the recorded slot");
+    let Some(CloneSlotRefusal::Walk(walk)) = &mut slot.refusal else {
+        panic!("the slot fixture reports a walk refusal");
+    };
+    walk.reason = WalkRefusalReason::Missing;
+    return facts;
+}
+
+/// The same report with the clone record folder's receipts.
+fn slot_outcome_with_records(
+    facts: &RouteFacts,
+    records_left: &RecordsLeft,
+) -> CheckOutcome {
+    return super::route_checks_with_inventory(facts, false, records_left)
         .into_iter()
         .find(|report| return report.check == Check::SlotIdentity)
         .expect("the slot has its identity line")
@@ -224,6 +254,74 @@ fn a_missing_recorded_slot_names_the_new_clone_and_ordinary_checkout_choices() {
 /// A different,
 /// stacked,
 /// unrecorded or partial mount never earns the managed-mount explanation.
+/// A cut-off add the sweep proved left nothing is no finding,
+/// and the answer says what the sweep proved.
+#[test]
+fn a_swept_cut_off_add_is_no_finding_and_says_nothing_was_left() {
+    let facts: RouteFacts = missing_recorded_slot();
+    let mut records_left: RecordsLeft = RecordsLeft::default();
+    records_left
+        .swept_cut_off_adds
+        .insert(String::from(CLONE_SLOT));
+    let outcome: CheckOutcome = slot_outcome_with_records(&facts, &records_left);
+    let CheckOutcome::Pass {
+        detail,
+    } = outcome
+    else {
+        panic!("a swept cut-off add is not a finding: {outcome:?}");
+    };
+    assert!(detail.contains(SWEPT_CUT_OFF_ADD_SAYS), "{detail}");
+    assert!(
+        detail.contains(format!("`{CLONE_SLOT}.swept`").as_str()),
+        "{detail}"
+    );
+    assert!(detail.contains("Nothing needs doing"), "{detail}");
+    assert!(!detail.contains("deleted the folder by hand"), "{detail}");
+    assert!(!detail.contains("work that was not committed"), "{detail}");
+}
+
+/// A folder a person deleted by hand stays a finding about lost work.
+#[test]
+fn a_folder_deleted_by_hand_stays_a_finding() {
+    let facts: RouteFacts = missing_recorded_slot();
+    let records_left: RecordsLeft = RecordsLeft::default();
+    let outcome: CheckOutcome = slot_outcome_with_records(&facts, &records_left);
+    let CheckOutcome::Finding {
+        detail,
+        ..
+    } = outcome
+    else {
+        panic!("a hand-deleted folder stays a finding: {outcome:?}");
+    };
+    assert!(
+        detail.contains("If you or a program deleted the folder by hand, work that was not committed there is gone"),
+        "{detail}"
+    );
+}
+
+/// A finished removal keeps the explanation it already had.
+#[test]
+fn a_finished_removal_stays_a_finding() {
+    let facts: RouteFacts = missing_recorded_slot();
+    let mut records_left: RecordsLeft = RecordsLeft::default();
+    records_left
+        .finished_removals
+        .insert(String::from(CLONE_SLOT));
+    let outcome: CheckOutcome = slot_outcome_with_records(&facts, &records_left);
+    let CheckOutcome::Finding {
+        detail,
+        ..
+    } = outcome
+    else {
+        panic!("a finished removal stays a finding: {outcome:?}");
+    };
+    assert!(detail.starts_with(GONE_AFTER_A_FINISHED_REMOVAL), "{detail}");
+    assert!(
+        detail.contains(format!("`{CLONE_SLOT}.retired` stands").as_str()),
+        "{detail}"
+    );
+}
+
 #[test]
 fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
     let finding = |facts: &RouteFacts| {

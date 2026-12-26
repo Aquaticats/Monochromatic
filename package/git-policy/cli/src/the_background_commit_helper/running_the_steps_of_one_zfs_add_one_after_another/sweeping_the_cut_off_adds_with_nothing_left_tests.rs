@@ -24,6 +24,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     record_naming,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    SWEPT_CUT_OFF_ADD_SUFFIX,
     claim_prefix,
     home_folder,
 };
@@ -113,6 +114,10 @@ fn each_real_record_form_whose_five_proofs_hold_goes_with_one_line() {
                 "{suffix} went"
             );
         }
+        assert!(
+            home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}")).exists(),
+            "the sweep left its mark in place of the records"
+        );
         remove(root.as_path());
     }
 }

@@ -28,6 +28,9 @@ fn only_a_record_of_a_slot_nothing_holds_accounts_for_its_gone_folder() {
     }
     slots.captured.insert(String::from("added-again"));
     slots.captured.insert(String::from("cut-off"));
+    slots.swept_cut_off_adds.insert(String::from("swept"));
+    slots.swept_cut_off_adds.insert(String::from("swept-added-again"));
+    slots.captured.insert(String::from("swept-added-again"));
     slots.bindings.insert(String::from("bound"));
     slots.claimed.insert(String::from("claimed"));
     let left = the_records_left(&slots, common.as_path());
@@ -42,7 +45,14 @@ fn only_a_record_of_a_slot_nothing_holds_accounts_for_its_gone_folder() {
         left.cut_off_adds
             .iter()
             .map(String::as_str)
-            .eq(["added-again", "cut-off"]),
+            .eq(["added-again", "cut-off", "swept-added-again"]),
+        "{left:?}"
+    );
+    assert!(
+        left.swept_cut_off_adds
+            .iter()
+            .map(String::as_str)
+            .eq(["swept"]),
         "{left:?}"
     );
 }
