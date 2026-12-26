@@ -280,12 +280,18 @@ monochromatic-desktop-notification = { path = "../../desktop-notification/core-r
 # The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
 # `testing` feature exposes it without compiling it into the production library.
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
+# Reads the compositor's picture in the speed test (`tests/how_fast_the_desktop_player_is.rs`); only PNG decoding is needed.
+image = { workspace = true, default-features = false, features = ["png"] }
+# Takes the turns of the speed test and judges its ratios.
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 # Which processes hold a file under a folder, for the test that nothing is held after an eject. That test reads /proc,
 # and the crate builds on Linux only.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # A connection of the test's own, both ends in one process, for the motion setting's test.
 zbus = { workspace = true, features = ["p2p"] }
+# Starts the speed test's players in the headless nested compositor.
+monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
@@ -343,6 +349,7 @@ i-slint-backend-winit = ">=1.19.1"
 i-slint-core = "=1.19.1"
 icu_provider = ">=2.4.0"
 icu_segmenter = ">=2.4.0"
+image = { version = ">=0.25.10", default-features = false }
 libc = ">=0.2.192"
 objc2-app-kit = { version = ">=0.3.2", default-features = false }
 objc2-foundation = { version = ">=0.3.2", default-features = false }

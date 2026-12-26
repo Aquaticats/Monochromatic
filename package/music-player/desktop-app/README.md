@@ -2597,6 +2597,47 @@ and holds an ignored measurement of the times.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
 Run them with `--release` and `--no-capture` to read the numbers.
 
+## Speed
+
+`tests/how_fast_the_desktop_player_is.rs` times what a person waits for with the build under test and with the last
+release taking turns on one machine,
+and fails when the new build is more than a quarter slower.
+It is ignored in an ordinary run because consistent times need a machine that does nothing else;
+`music-player-release.yml` runs it in its `turns` job on GitHub's runners.
+The test makes a few thousand short WAV songs in its own throwaway folder,
+starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
+and reads only what both versions have:
+the compositor's control protocol and window list,
+its picture to see the first songs drawn,
+and the `ui_state` log line when the player says it plays (D184).
+The songs folder is a folder the player knows,
+so the newer build may use its kept list beside the songs after the
+warm-up turns while the older release walks it each time.
+No sound device is needed:
+a player without one still shows its songs,
+says it plays,
+and ends when its window closes.
+
+The three times are:
+
+- from starting the player on the folder until the first songs are on the screen;
+- from a click on the first song until the player's `ui_state` line says it plays;
+- from closing the window until the process is gone.
+
+Run it by hand in a release build with the other player's path in `MUSIC_PLAYER_SPEED_BASELINE`:
+
+```sh
+# package/music-player/desktop-app
+MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player \
+  cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture \
+  --test how_fast_the_desktop_player_is
+```
+
+The test needs the nested compositor built at `package/nested-wayland-session/cli/target/release/`,
+Mesa's software
+renderer,
+and `dbus-daemon`.
+
 ## Keyboard
 
 The keyboard map and the focus model are decision D106 (extending D102) in `package/music-player/design/decisions.md`.
