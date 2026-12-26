@@ -6321,3 +6321,35 @@ The answer reached this file through that session's message;
 the owner is told once more,
 in this session,
 before the release is started.
+
+### D179. Nothing is promised about the place in a song after the phone itself restarts (2026-12-25T19:45:08-05:00)
+
+The owner,
+asked whether a restart of the Pixel 6 should be tried:
+"Skip it,
+say this is something we won't bother to make right or wrong."
+
+It is untested,
+and no behavior is promised either way.
+An update,
+an ended process and swiping the app away were tried on that phone and keep the place.
+
+### D180. What needs a person's hands is tried in virtual machines (2026-12-25T19:45:08-05:00)
+
+The owner,
+asked which short trials to do by hand
+(headphones pulled out of the Pixel and of the computer,
+a USB stick on the Windows laptop):
+"I don't exactly have wired headphones...but you already did the scenarios in vms,
+right?
+If so,
+good enough,
+if not,
+do it."
+
+So a sound output that disappears and comes back while a song plays,
+and a drive that is removed and comes back,
+are tried in an emulator,
+a guest or on a runner,
+and nothing waits for the owner.
+Both answers came through the session that collected the open questions.
