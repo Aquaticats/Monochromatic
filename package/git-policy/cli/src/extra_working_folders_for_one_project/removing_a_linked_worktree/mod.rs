@@ -262,6 +262,22 @@
 //! - `worktree_removal_an_untold_registration_a_pointer_below_names.rs`:
 //!   the same question for a worktree whose registration names no folder,
 //!   asked of the `.git` files below the one that is to go.
+//! - `worktree_remove_request_and_last_look.rs`:
+//!   what one removal is asked to do,
+//!   and one question its caller answers while it runs.
+//! - `worktree_remove_clears_the_registration.rs`:
+//!   what a removal does after the subvolume is gone:
+//!   the snapshots ahead of an add cleared out of the registration,
+//!   the registration emptied through the descriptors the removal holds,
+//!   and the words for what still stands when it cannot go.
+//! - `worktree_removal_of_a_plain_worktree.rs`:
+//!   the clean plain worktree removal record written before the first deletion,
+//!   the removal that deletes its entries and finishes its registration,
+//!   and the read and write of that record.
+//! - `worktree_removal_of_a_plain_worktree_resume.rs`:
+//!   the resume of a recorded plain removal and the finish of its registration when the folder is gone.
+//! - `worktree_removal_of_a_plain_worktree_old.rs`:
+//!   the words for an older half-removed plain worktree and the question that finds it.
 //! - `worktree_removal_git_work_it_would_destroy.rs`:
 //!   the one question a removal asks about the Git work its destroy would destroy,
 //!   in the words a person reads,
@@ -273,18 +289,10 @@
 //!   the look every command makes at those records:
 //!   the delete of a leaving no queue record owes is queued again,
 //!   and a place this program may not act on is named for the person.
-//! - `worktree_remove_request_and_last_look.rs`:
-//!   what one removal is asked to do,
-//!   and one question its caller answers while it runs.
 //! - `worktree_removal_the_folder_a_removal_left.rs`:
 //!   the last look a removal takes at the name it removed,
 //!   the folder a writer of this program puts back there,
 //!   and the words for a folder that stays.
-//! - `worktree_remove_clears_the_registration.rs`:
-//!   what a removal does after the subvolume is gone:
-//!   the snapshots ahead of an add cleared out of the registration,
-//!   the registration emptied through the descriptors the removal holds,
-//!   and the words for what still stands when it cannot go.
 //! - `worktree_removal_cut_off_add_folder.rs`:
 //!   the removal of the folder of a worktree whose add was cut off before its index,
 //!   file by file through the descriptors the removal holds.
@@ -697,6 +705,9 @@ pub mod worktree_removal_goes_around_a_foreign_volume;
 /// so a command killed in that pass leaves a state the same command finishes.
 pub mod worktree_removal_around_begun;
 
+pub mod worktree_removal_of_a_plain_worktree;
+pub mod worktree_removal_of_a_plain_worktree_old;
+pub mod worktree_removal_of_a_plain_worktree_resume;
 /// Whether everything Git reports about a worktree is an entry missing from it,
 /// which is the state a removal that was killed in the middle leaves.
 pub mod worktree_removal_only_deletions;

@@ -200,6 +200,7 @@ pub(crate) fn check_queued_landing(
         record.tip.as_str(),
         record.destination.as_str(),
         &finished,
+        record.landed_commit.as_deref(),
     )? {
         return Err(format!(
             "the branch {builder} contains the tip of {}, so {} is still built on and the worktree stays",

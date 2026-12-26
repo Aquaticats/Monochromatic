@@ -527,7 +527,7 @@ fn scan_with_cache(
 /// const finishVisibleLookup = (controller: Controller) => { while (!controller.pollVisibleTrackLookup()) sleep(10); };
 /// ```
 fn finish_visible_lookup(controller: &mut Controller) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         if controller.poll_visible_track_lookup() {
             return;

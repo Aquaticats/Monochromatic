@@ -9,6 +9,7 @@
  @module
  */
 
+import { commandSpansOf, } from './command-spans.ts';
 import { busyTickSecondsOf, } from './guest-processor-ticks.ts';
 import {
   memoryKillCountsFromMetrics,
@@ -71,6 +72,16 @@ export type GuestMetricsReading = {
    */
   readonly markUptimeSeconds?: number;
   /**
+   Guest uptime right after the caller's command ended, before any sync or
+   wrapping the guest does after it, when the guest wrote that mark.
+   */
+  readonly commandEndUptimeSeconds?: number;
+  /**
+   Guest uptime right after the flush before a template save ended, when the
+   guest wrote that mark.
+   */
+  readonly syncEndUptimeSeconds?: number;
+  /**
    Guest uptime when checkout finished, when the guest wrote that mark.
    */
   readonly checkoutUptimeSeconds?: number;
@@ -124,6 +135,16 @@ export type RunUsage = {
    Seconds the caller's command ran.
    */
   readonly commandSeconds: number;
+  /**
+   Seconds the guest spent after the command ended and before its wrapper
+   finished, such as syncing files, when the guest marked the command's end.
+   */
+  readonly afterCommandSeconds?: number;
+  /**
+   Seconds the guest spent flushing written pages before saving the kept
+   template, when the guest marked that flush's end.
+   */
+  readonly syncSeconds?: number;
   /**
    Processor seconds the guest's work used.
    */
@@ -321,6 +342,22 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
   },)
     .value;
   /**
+   Guest uptime right after the command ended, when the guest recorded that mark.
+   */
+  const commandEndUptimeSeconds = decimalField({
+    map,
+    name: 'command_end_uptime',
+  },)
+    .value;
+  /**
+   Guest uptime right after the flush before a template save ended, when recorded.
+   */
+  const syncEndUptimeSeconds = decimalField({
+    map,
+    name: 'sync_end_uptime',
+  },)
+    .value;
+  /**
    Guest uptime when checkout finished, when the guest recorded that mark.
    */
   const checkoutUptimeSeconds = decimalField({
@@ -412,6 +449,8 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
     ...(busyStart === undefined ? {} : { busyStart, }),
     ...(busyEnd === undefined ? {} : { busyEnd, }),
     ...(checkoutUptimeSeconds === undefined ? {} : { checkoutUptimeSeconds, }),
+    ...(commandEndUptimeSeconds === undefined ? {} : { commandEndUptimeSeconds, }),
+    ...(syncEndUptimeSeconds === undefined ? {} : { syncEndUptimeSeconds, }),
     ...(cpuSeconds === undefined ? {} : { cpuSeconds, }),
     endUptimeSeconds,
     ...(guestCpuCount === undefined ? {} : { guestCpuCount, }),
@@ -503,12 +542,18 @@ export function runUsageFromGuestMetrics({
     ),
   );
   /**
-   Command seconds after the mark.
+   Command, after-command and flush spans the reading marks.
    */
-  const commandSeconds = Math.max(
-    0,
-    reading.endUptimeSeconds - mark,
-  );
+  const {
+    afterCommandSeconds,
+    commandSeconds,
+    syncSeconds,
+  } = commandSpansOf({
+    ...(reading.commandEndUptimeSeconds === undefined ? {} : { commandEndUptimeSeconds: reading.commandEndUptimeSeconds, }),
+    endUptimeSeconds: reading.endUptimeSeconds,
+    markUptimeSeconds: mark,
+    ...(reading.syncEndUptimeSeconds === undefined ? {} : { syncEndUptimeSeconds: reading.syncEndUptimeSeconds, }),
+  },);
   /**
    Total setup: host create plus guest preparation.
    */
@@ -555,6 +600,8 @@ export function runUsageFromGuestMetrics({
    */
   const sampledHighest = (reading.highestProcessorsCenti ?? 0) / CENTISECONDS_PER_SECOND;
   return {
+    ...(afterCommandSeconds === undefined ? {} : { afterCommandSeconds, }),
+    ...(syncSeconds === undefined ? {} : { syncSeconds, }),
     averageProcessors,
     ...(checkoutSeconds === undefined ? {} : { checkoutSeconds, }),
     commandSeconds,
@@ -575,25 +622,6 @@ export function runUsageFromGuestMetrics({
     setupSeconds,
     ...(toolsSeconds === undefined ? {} : { toolsSeconds, }),
   };
-}
-
-/**
- Converts a host millisecond duration to seconds, never below zero.
-
- @param milliseconds - host duration in milliseconds
-
- @returns duration in seconds
-
- @example
- ```ts
- secondsFromMilliseconds(1500); // 1.5
- ```
- */
-export function secondsFromMilliseconds(milliseconds: number,): number {
-  return Math.max(
-    0,
-    milliseconds,
-  ) / MILLISECONDS_PER_SECOND;
 }
 
 //endregion Combining with the host's setup

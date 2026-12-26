@@ -4472,8 +4472,8 @@ nor does a branch whose work already landed on main or on R,
 nor any branch once main holds M's tip,
 since every branch made from main then contains it,
 nor a branch R was itself made from,
-nor a branch that contains R's merge commit of the landing as well,
-since M's work went on into both with R's,
+nor a branch that contains the commit R held when the landing finished as well,
+since M's work went on into both with R's and a later merge into R does not make every branch made from R before it a builder,
 nor a branch merely made at the tip that no branch moved onto,
 nor a branch created at the tip that moved on from it
 (`a_branch_builds_on_tip` in
@@ -4637,15 +4637,25 @@ and keeps it as before when any one is not proved.
   a change of mode,
   a new hard link and a change of the modification time each move a file's change time,
   and no program can set it back.
-- No folder between the worktree and the file was moved into place after that moment.
+- The file itself says it came from the add when a folder between the worktree and the file changed after that moment.
   Renaming a folder moves the folder's change time and no change time below it,
-  so every folder between the worktree and the file is asked.
-  A folder whose change time is at or after the moment and whose modification time is before it was renamed
-  or had a mode change and no name added or removed,
-  so it keeps the worktree.
-  A folder that gained or lost a name after the moment,
-  as a package relink or a sibling file does,
-  moves both its change and modification times and leaves an untouched file as the add gave it;
+  and adding or removing a name moves both its change and modification times.
+  The file's birth time (`statx` `btime`) settles it:
+  for an ordinary add,
+  including the btrfs add whose empty subvolume Git fills before the ignored-file copy,
+  the registration folder is made before Git fills the worktree and before the copy,
+  so a copied file was born not before that folder and keeps the source's older modification time,
+  copied on the clone and on the plain byte path and carried by the hard link into the worktree;
+  a note written elsewhere during a long add was born after that folder but has a modification time newer than it,
+  so it keeps the worktree;
+  for a ZFS clone,
+  what came with the clone was born before the origin snapshot,
+  and a file moved in from outside the dataset is a copy whose change time is new.
+  A file of an older folder a person moved in was born before the registration folder in an ordinary add and keeps the worktree;
+  a file system with no birth time for the file or for the registration folder keeps the worktree on a changed folder.
+  A folder that changed without that proof keeps the worktree,
+  since it may hold a file older than the add moved into place;
+  a folder that did not change keeps the age proof for every file below it;
   the worktree's own top folder is not asked.
 
 One limit stays:
@@ -4750,6 +4760,7 @@ The record holds the worktree path and its registration path,
 the identity of both directories,
 the destination branch,
 the source branch and the tip the merge landed,
+the commit the destination branch held when the landing finished,
 and the checkout of the destination branch as it stood then,
 which this release finds again at every look and an earlier release compares with.
 Only a later landed-worktree sweep reads these records:
@@ -4927,7 +4938,8 @@ whose target path is proven gone,
 at once,
 and otherwise removes it once it is older than `A_FINISHED_RECORD_IS_READ`,
 the same time a finished record is kept;
-a service also removes a finished record from `done` once it is older than the age its kind names
+a service also removes a finished record from `done` once it is older than the age its kind names,
+in the common Git directory's work directory and in each linked worktree's own Git directory under `worktrees`
 (`age_of_finished_record` in `src/the_background_commit_helper/after_commit_work_of_the_service/finished_work_records_that_go_in_time.rs`),
 one bounded slice at a time with a lowered disk priority,
 judged on the monotonic clock reading the record was settled with so a wall clock that jumps removes nothing it should not;
@@ -5179,6 +5191,11 @@ the record names its common Git directory,
 the registration is read from that directory's `worktrees` folder and must be the canonicalized parent of the worktree's `.git` pointer,
 the worktree's identity beside the registration must match the folder standing at the recorded path,
 and a path that reads as gone is settled done without removing anything.
+
+A clean plain worktree (one that is no subvolume) is removed entry by entry only after a record of the clean judgment at HEAD and index is written under `monochromatic-git-policy-cli/plain-worktree-removals`,
+so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
+while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
 
 #### A folder without the write bit, and what Git leaves behind
 
@@ -14445,7 +14462,8 @@ the merge tree comes from `git merge-tree --write-tree`,
 the commit from `git commit-tree`,
 the checkout moves with `git merge --ff-only`,
 and the whole is preceded by one look at `index.lock` that never waits for another program's command:
-a lock a process that no longer runs left is cleared on the commit service's proof of disuse,
+a lock no living record or live Git using this index stands behind is cleared by the same removal a commit
+and a forwarded command ask (`remove_if_unowned` in `service_index_unheld_removal.rs`),
 and a lock another program's command holds ends the apply there,
 so the merge commit is kept on `refs/cli-git/kept/<n>` beside a record and the next command in the worktree finishes the checkout
 (the owner's answer for a live foreign `index.lock`;
@@ -14459,6 +14477,8 @@ and writes no PID file unless `core.lockfilePid` is on,
 so a person's own `git commit` at its editor leaves the evidence a killed Git leaves,
 and a merge that waited for it would wait a minute for the person sitting at the machine
 (`look_at_the_index_before_a_merge` in `src/waiting_your_turn_to_change_git_files/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go/index_holder_wait.rs`).
+When that removal finds the lock already gone,
+a merge goes on whoever removed it.
 
 A merge whose paths hold the person's own work carries it forward
 (owner's answer "Carry edits forward (Recommended)",
@@ -17140,28 +17160,30 @@ on the commit path:
   nothing in the wrapper ends it.
 - A merge waits for a foreign `index.lock` until `MERGE_LOCK_CEILING`,
   naming the holder while it waits.
-  A lock whose Git lock PID file holds a number this process table does not have
-  (an empty lock beside it,
-  which is what a killed Git leaves and also what a live Git of another PID namespace leaves,
-  cross-vendor review of 2026-11-09,
-  finding 2) is removed on the commit service's proof of disuse (`service_index_unheld_removal.rs`,
-  `remove_if_the_owner_is_gone`:
-  the file is opened and judged through that descriptor,
-  no readable process holds it open,
-  the name still refers to it,
-  and only then is it unlinked),
-  and the merge goes on.
+  A lock whose Git lock PID file holds a number this process table does not have,
+  and which passes the commit service's proof of disuse
+  (the file is opened and judged through that descriptor,
+  no readable process holds it open for writing,
+  no live Git using this index started at or before it,
+  the name still refers to the judged file,
+  and only then is it set aside),
+  is removed by that same proof (`service_index_unheld_removal.rs`,
+  `remove_if_unowned`),
+  and the merge goes on;
+  when another step removed the lock first,
+  the merge finds the name gone and goes on too.
   An empty lock with no marker,
   no PID file naming a living process,
-  no holder a complete scan finds,
+  no writer descriptor a complete scan finds,
   and no live Git using this very index is not waited for at all:
   a merge,
   and every other forwarded command that writes the index,
-  asks the commit service's proof of disuse once before it begins (`remove_a_dead_lock_in_the_way`,
+  asks that proof once before it begins (`remove_a_dead_lock_in_the_way`,
   in `removing_a_dead_lock_before_a_command_begins.rs`,
   calling `remove_if_unowned`;
   a `git pull` also asks before the wait that precedes its own `read-tree`),
-  tells the person on standard error when it removed the lock,
+  tells the person on standard error when the lock was removed,
+  or that another step removed it and the command goes on,
   and goes on.
   The removed lock and any PID file that named nobody are set aside in the common Git directory's
   `monochromatic-git-policy-cli/discarded/<stamp>` folder.
@@ -17176,6 +17198,22 @@ on the commit path:
   and a descriptor record that cannot be read keeps nothing.
   A process which cannot be read keeps nothing:
   the scan counts it as unreadable in the proof and it does not keep the lock.
+  The live Git look is bounded like the holder scan and compares paths outside this worktree by the text
+  `/proc` reports,
+  without walking them;
+  a descriptor's link text and record are read through the bounded descriptor reader.
+  A lock placed between the last look and the move is compared with the judged file after it is moved:
+  another file is linked back whole when its name is free,
+  and when a third Git's lock took the name meanwhile the moved lock stays at its set-aside path,
+  so the third lock and nobody's index are written over.
+  On a filesystem that refuses a rename that never replaces
+  (`EINVAL`,
+  `ENOSYS` or `EOPNOTSUPP`) the file is hard-linked to its set-aside name,
+  checked again,
+  and the old name is unlinked;
+  a path that sets no file aside removes its empty set-aside folder.
+  Identity comparisons include the birth time where the filesystem reports one,
+  so a new file that reused a freed inode number is never moved or removed.
   It removes only from the computer's first process and user namespaces
   (the bullet on an empty `index.lock` with no service marker says why).
   The wait that follows never asks again,
@@ -17520,10 +17558,12 @@ now inside these bounds:
   so no commit ends early on it
   (cross-vendor review of 2026-11-09,
   finding 2).
-  A merge is the command that acts on that evidence:
-  it removes such a lock on its own proof of disuse (`remove_if_the_owner_is_gone`) and lands,
+  A merge acts on that evidence by asking the same removal as a commit and a forwarded command:
+  it removes such a lock on that proof (`remove_if_unowned`) and lands,
   and a lock that proof does not cover is saved for a later finish instead,
   with the line saying which number was read and what a person can do.
+  When the lock is already gone by the time the merge removes it,
+  the merge goes on whoever removed it.
 - An empty `index.lock` with no service marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
@@ -17575,13 +17615,25 @@ now inside these bounds:
   (`doc/troubleshooting/git-policy-cli-descriptor-record-memory.md`,
   issue 6287).
   The file is opened first and judged through that descriptor,
-  it is judged empty again after the scan and immediately before the unlink
+  it is judged empty again after the scan and immediately before the rename
   (a Git that writes its index into the lock and closes its descriptor during the scan is the editor-phase
   holder the module measured,
   cross-vendor review of 2026-11-09,
   finding 1),
-  the name is looked at again before the unlink,
-  and a lock replaced meanwhile is never removed.
+  the name is looked at again before the rename,
+  the moved file is compared with the judged file by device,
+  inode,
+  size,
+  birth time where available and
+  modification time,
+  another file is linked back whole when its name is free,
+  and a lock replaced meanwhile is never removed;
+  a third lock that took the name while the wrong file was aside stays,
+  and the moved file stays set aside.
+  On a filesystem that refuses a rename that never replaces the file is hard-linked to the set-aside name,
+  checked after the link,
+  and the old name is unlinked;
+  no empty set-aside folder is left.
   The journal keeps the lock's device,
   inode and size and the number of unreadable processes,
   and the waiting notices tell the person.
@@ -20584,15 +20636,31 @@ and again until nothing is held,
 with the same settlement and `Clearing::Proved`,
 so no second way to land exists
 (`src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_settling.rs`).
-Several held commits stay in batch order.
+Several held commits stay in batch order:
+while an earlier one of a branch waits for a lock,
+the later ones of that branch wait with it,
+also when the lock goes between the two looks.
+The branch and the index move together:
+when another program takes the index lock after the look,
+the commit waits for that lock too.
 The service watches the locks that can refuse the write and the branch with inotify
 (`held_commit_lock_watch.rs`);
-where no watch can be set it looks again after a growing pause from `HELD_LOCK_POLL_FIRST` to `HELD_LOCK_POLL_LARGEST`.
+where no watch can be set it looks again after a growing pause from `HELD_LOCK_POLL_FIRST` to `HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH`,
+while a working watch lets the pause grow to `HELD_LOCK_POLL_LARGEST_WITH_WATCH` because the watch sees every removal at once and only a holder's death needs the pause.
 It makes no watch and looks at no lock while no held record stands.
+A look reads the branch,
+the lock files and their PID files first;
+while a lock stands with the same living holder it takes no lock,
+writes nothing and starts nothing.
+A lock no living Git is known to hold is judged again at each pause:
+its holder can have ended before the first look,
+and nothing else would ever change the lock again.
+A holder known by its process number is waited for through that process rather than asked again on every pause.
 A conflict or a state the settlement cannot move stays held,
 is said once in the journal,
 and is tried again only when the branch or a lock changed.
-A service that has a held record counts itself busy and does not end at its idle exit;
+A service that has a record waiting for a lock counts itself busy and does not end at its idle exit;
+a record that conflicts or cannot be moved does not keep it busy;
 its successor picks the record up at its start if the service is stopped or retired.
 Two services,
 a command settling at the same moment,
@@ -20625,8 +20693,13 @@ so the record is recognized as landed,
 said and removed instead of being reported as never landed for ever.
 The index entries are installed under Git's index lock,
 which the settlement takes before the move and records the witness of under it,
-so nothing another program staged is overwritten and the entries are not left to the
-owed record when the locked commands of a worktree have touched the index since the landing.
+an entry is installed only where the index still holds what the commit was made from,
+so nothing another program staged is overwritten and one line names the paths it leaves as the person staged them.
+A commit made on a detached HEAD lands only while HEAD is still detached at the commit it was made from,
+its write uses no-deref,
+and when HEAD is attached or elsewhere the commit stays kept under its side reference with one line saying where it is and how to take it.
+A settlement that loses the branch write to another leaves the winner's owed index record and held push alone and answers that the commit is there already,
+and a carried commit whose merged tree equals the tip's tree counts as there already instead of landing as an empty commit.
 A branch that moved while the lock stood takes the change merged onto the tip from the base the batch was prepared on
 (`git merge-tree --write-tree --merge-base`,
 the primitive "Retry after a moved branch" uses),
@@ -22652,7 +22725,10 @@ and a relative destination is resolved against the directory after any `-C`.
 A destination that is a symbolic link,
 has a `..` in a part that does not exist yet,
 or is named through a global option or add form this wrapper cannot read is refused as `destination-unreadable` rather than let through.
-A destination outside the place is refused as `outside-the-place`.
+A destination outside the place is refused as `outside-the-place`,
+and an add typed inside a linked worktree whose destination lies inside that linked worktree is refused as `inside-a-linked-worktree`,
+naming where worktrees belong and the command as it would be accepted,
+with `--no-enforce-worktree-place` to skip it.
 
 The refusal is a JSONL finding at `pre-forward` with exit status 1,
 and its message names the refused destination,

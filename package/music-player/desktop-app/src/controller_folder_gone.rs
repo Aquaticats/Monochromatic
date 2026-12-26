@@ -257,6 +257,9 @@ impl Controller {
         self.waiting_failures.walk_waits = true;
         let loaded: bool = self.load_current();
         self.waiting_failures.walk_waits = false;
+        if self.open_given_up {
+            return;
+        }
         if !loaded && self.waiting_failures.walked.is_none() {
             self.set_playing(false);
         }
@@ -320,6 +323,9 @@ impl Controller {
             self.waiting_failures.walk_follows_a_look = true;
             let loaded: bool = self.load_current();
             self.waiting_failures.walk_follows_a_look = false;
+            if self.open_given_up {
+                return;
+            }
             if !loaded {
                 self.set_playing(false);
             }
@@ -352,7 +358,7 @@ impl Controller {
         }
         // The end of a track: playback stops on the finished one, which is in memory.
         self.set_playing(false);
-        if !self.load_current() {
+        if !self.load_current() && !self.open_given_up {
             self.emit_no_track();
         }
     }

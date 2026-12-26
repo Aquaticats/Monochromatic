@@ -395,6 +395,28 @@ await describe({
           },
         },),
         it({
+          name: 'an exported declaration parses whatever the file ending says of its module kind',
+          fn: async () => {
+            for (const file of [
+              'src/snippet.ts',
+              'src/snippet.mts',
+              'src/snippet.cts',
+            ]) {
+              /**
+               Enumeration of one exported sum under this file ending.
+               */
+              const result = enumerateMutants({
+                file,
+                source: 'export const x: number = 1 + 2;\n',
+              },);
+              expect(result.mutants
+                .map(function toText(mutant,): string {
+                  return mutant.replacement;
+                },),).toContain('-',);
+            }
+          },
+        },),
+        it({
           name: 'ids are unique across a real enumeration',
           fn: async () => {
             /**

@@ -8,6 +8,18 @@ use std::path::{
     PathBuf,
 };
 
+/// The build directory a test executable lies in,
+/// three levels above it.
+fn build_directory_of(executable: &Path) -> Option<PathBuf> {
+    return executable.ancestors().nth(3).map(Path::to_path_buf);
+}
+
+/// The package's own build directory,
+/// for a test executable that does not say where it lies.
+fn build_directory_of_the_package() -> PathBuf {
+    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+}
+
 /// The directory fixtures are created in:
 /// `test-scratch` in the build directory of the running test executable
 ///  (three levels above it,
@@ -25,13 +37,12 @@ use std::path::{
 /// The container mounts only the package at `/work`,
 /// so its build directory stays the scratch location.
 pub(crate) fn scratch_root() -> PathBuf {
-    let target: Option<PathBuf> = std::env::current_exe().ok().and_then(|executable| {
-        return executable.ancestors().nth(3).map(Path::to_path_buf);
-    });
+    let target: Option<PathBuf> = std::env::current_exe()
+        .ok()
+        .as_deref()
+        .and_then(build_directory_of);
     let in_build: PathBuf = target
-        .unwrap_or_else(|| {
-            return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
-        })
+        .unwrap_or_else(build_directory_of_the_package)
         .join("test-scratch");
     let root: PathBuf = match std::env::var_os("HOME") {
         Some(home) if assumed_absent_above(&in_build).is_some() => PathBuf::from(home)
@@ -48,6 +59,7 @@ pub(crate) fn scratch_root() -> PathBuf {
 /// however the test ends.
 /// Returns the `io::Result` of the call it replaces,
 /// so call sites keep their `expect` or `?`.
+#[cfg(test)]
 pub(crate) fn scratch() -> std::io::Result<tempfile::TempDir> {
     return tempfile::tempdir_in(scratch_root());
 }

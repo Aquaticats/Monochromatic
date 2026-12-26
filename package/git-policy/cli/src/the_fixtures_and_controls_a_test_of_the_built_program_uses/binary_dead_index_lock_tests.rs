@@ -164,6 +164,47 @@ fn a_merge_removes_a_dead_empty_lock_and_lands() {
     }
 }
 
+/// What:
+///  A merge that stands in another process namespace meets the lock of a gone Git at its own look,
+///  lands,
+///  and says that the lock is gone.
+/// Why:
+///  There the look before the command removes nothing,
+///  so the merge first says that it does not apply until the lock is gone;
+///  the release gate runs in such a namespace,
+///  where the merge then removed the lock and landed without another word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const merged = runStandingIn({ processes: 'pid:[4026532000]' }, ['merge', '--no-edit', 'feature']); expect(merged.stderr).toContain(REMOVED);
+/// ```
+#[test]
+fn a_merge_in_another_process_namespace_says_that_the_dead_lock_is_gone() {
+    let fixture: Fixture = fixture("dead-lock-merge-other-namespace");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("the lock a killed Git left");
+    std::fs::write(repo.join(".git/index~pid.lock"), b"pid 4294967\n")
+        .expect("the PID file of a process that is gone");
+    let merged = run_standing_in(
+        &fixture,
+        repo.as_path(),
+        Some("pid:[4026532000]"),
+        Some(THE_FIRST_USER_NAMESPACE),
+        &["merge", "--no-edit", "feature"],
+    );
+    let said: String = String::from_utf8_lossy(&merged.stderr).into_owned();
+    assert_eq!(merged.code, Some(0), "{said}");
+    assert!(!lock.exists(), "the lock is gone: {said}");
+    assert_eq!(
+        parents_of_head(&fixture, repo.as_path()),
+        2,
+        "the merge landed: {said}"
+    );
+    assert!(said.contains(REMOVED), "the removal is told: {said}");
+    remove_settled(&fixture);
+}
+
 /// `git add` stages its path through an empty lock that nothing holds.
 #[test]
 fn an_add_removes_a_dead_empty_lock_and_stages() {

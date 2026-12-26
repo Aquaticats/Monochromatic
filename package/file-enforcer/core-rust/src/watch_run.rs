@@ -78,7 +78,7 @@ pub(crate) fn run_watch_detailed(
     cache.config_path = Some(request.config_path.clone());
     cache.config_digest = digest;
     let is_write = request.mode == RunMode::Write;
-    let outputs = if matches!(request.mode, RunMode::Explain { .. }) {
+    let outputs = if matches!(request.mode, RunMode::Explain { .. } | RunMode::Outputs) {
         OutputScope::All
     } else {
         request.outputs

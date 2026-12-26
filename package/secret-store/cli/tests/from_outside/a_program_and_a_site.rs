@@ -137,6 +137,7 @@ use secret_store::{
     },
     keeping_secrets_in_files::{
         app_passwords::FolderOfAppPasswords,
+        master_keys::MasterKeys,
         names_of_secrets::SecretName,
         one_file_for_each_secret::FolderOfSecrets,
         the_key::TheKey,
@@ -148,6 +149,7 @@ use secret_store::{
     passing_requests_on::{
         how_busy_it_is::Work,
         http3_connections,
+        terminals_that_are_open::OpenTerminals,
         the_go_between::answer_connection,
         the_outside::Outside,
         what_the_service_holds::Held,
@@ -279,11 +281,12 @@ impl Trial {
             stand_ins,
             secrets,
             app_passwords: FolderOfAppPasswords::at(folder.clone()),
-            key,
+            keys: MasterKeys::only(key),
             certificates: SiteCertificates::from_text(&ours.certificate, &ours.key)
                 .expect("can be read"),
             outside: Outside::trusting(trusting(&theirs)).expect("can be used"),
             work: Arc::new(Work::default()),
+            terminals: Arc::new(OpenTerminals::default()),
         });
         let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.expect("can listen");
         let go_between: SocketAddr = listener.local_addr().expect("has an address");

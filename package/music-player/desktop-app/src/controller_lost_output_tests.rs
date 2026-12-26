@@ -71,6 +71,10 @@ struct Room {
     /// Whether the plug was just pulled,
     /// until the player asks.
     pulled: bool,
+    /// Whether the old output's device is gone when asked right before the next open.
+    old_output_gone: bool,
+    /// Whether the output now open was told to play.
+    playing: bool,
 }
 
 /// The output the test plays.
@@ -121,8 +125,9 @@ impl SoundOutput for Speaker {
 
     fn set_playing(
         &self,
-        _on: bool,
+        on: bool,
     ) {
+        self.room.lock().expect("the room is not poisoned").playing = on;
     }
 
     fn set_draining(
@@ -137,6 +142,16 @@ impl SoundOutput for Speaker {
 
     fn take_pulled_out(&mut self) -> bool {
         return std::mem::take(&mut self.room.lock().expect("the room is not poisoned").pulled);
+    }
+
+    fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
+        let room = Arc::clone(&self.room);
+        return Some(Box::new(move || {
+            return room
+                .lock()
+                .expect("the room is not poisoned")
+                .old_output_gone;
+        }));
     }
 
     fn is_lost(&self) -> bool {
@@ -170,6 +185,7 @@ impl Drop for Speaker {
             .is_some_and(|(_, stream)| return *stream == self.stream)
         {
             room.playing_on = None;
+            room.playing = false;
         }
     }
 }
@@ -282,7 +298,7 @@ impl Rig {
     ) {
         self.wait_for_the_close();
         self.controller.tend_sound_output(now);
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while self.controller.keeper.is_opening() {
             assert!(Instant::now() < deadline, "the attempt answers");
             std::thread::sleep(Duration::from_millis(1));
@@ -297,7 +313,7 @@ impl Rig {
         if self.controller.keeper.output().is_some() {
             return;
         }
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         loop {
             let room = self.room.lock().expect("the room is not poisoned");
             let closing = room
@@ -319,7 +335,7 @@ impl Rig {
         if !self.controller.audio.is_playing() {
             self.controller.handle_command(Command::Play);
         }
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while self.controller.pump_audio()
             || self.controller.unheard_frames_for_current_track() == 0
         {
@@ -652,7 +668,7 @@ fn a_lost_output_that_is_slow_to_close_lengthens_no_wait() {
     }
     assert_eq!(rig.told(), ["lost"]);
     release.send(()).expect("the output is closing");
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while rig
         .room
         .lock()
@@ -724,3 +740,7 @@ fn a_paused_player_stays_paused_when_the_plug_is_pulled() {
     assert!(!rig.controller.audio.is_playing());
     assert_eq!(rig.told(), Vec::<&str>::new());
 }
+
+/// Tests of the order Windows reports a moved default and a pulled headset.
+#[path = "controller_lost_output_pull_order_tests.rs"]
+mod pull_order;

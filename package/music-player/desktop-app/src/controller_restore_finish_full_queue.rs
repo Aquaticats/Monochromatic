@@ -31,7 +31,14 @@ impl Controller {
         self.emit_source_root();
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));
         self.audio.set_playing(false);
+        // Without the saved track another one may be loaded, and the place is not its own.
+        if saved_position.is_some() {
+            self.note_the_place_to_reach(position);
+        }
         let loaded: bool = self.load_current();
+        if self.open_given_up {
+            return;
+        }
         if !loaded {
             self.emit_no_track();
         }

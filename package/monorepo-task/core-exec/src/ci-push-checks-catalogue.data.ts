@@ -87,7 +87,6 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'file-enforcer.config.jsonc',
   'pants.toml',
   'monochromatic-git-policy-cli.config.jsonc',
-  'monochromatic-lint.config.jsonc',
   'node.config.json',
   'oxlint.config.ts',
   'package.json',
@@ -96,7 +95,6 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'playwright.e2e.config.ts',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
-  'rust-catalog.toml',
   'rustfmt.toml',
   'sandbox-deps.json',
   'socket.json',
@@ -325,6 +323,8 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
       'package/linter/monochromatic-lint/',
       // Its growth test compiles the timing of this crate into itself.
       'package/time-growth-with-input-size/core-rust/',
+      // Its configuration tests read the repository's linter configuration.
+      'monochromatic-lint.config.jsonc',
     ],
   },
   {
@@ -1063,6 +1063,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  'package/monorepo-task/core-exec/src/root-unit-test-discovery-workers.ts',
   // The unit test runner ends a file with everything it started and passes its output on in whole lines through these.
   'package/monorepo-task/core-exec/src/end-a-process-and-everything-below-it.ts',
   'package/monorepo-task/core-exec/src/pass-a-stream-on-in-whole-lines.ts',

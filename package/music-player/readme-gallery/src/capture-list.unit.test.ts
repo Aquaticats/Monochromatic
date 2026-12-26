@@ -81,7 +81,7 @@ const CARD_CROP_SENTENCE = 'the rectangle the platform draws the app\'s media ca
 /**
  What the list says every other Android view's crop removes.
  */
-const INSET_CROP_SENTENCE = 'which removes the status bar, the display cutout and the navigation bar';
+const INSET_CROP_SENTENCE = 'which removes the status bar and the navigation bar';
 
 /**
  The summary a test renders with.

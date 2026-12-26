@@ -69,6 +69,38 @@ pub const GROUP: &str = "secret-store";
 pub const UNITS: &str = "/etc/systemd/system";
 
 /// What:
+/// Where `sudo` can be,
+/// the usual place first.
+/// NixOS has it in the other one.
+/// Why:
+/// A search along PATH could find a program that only has the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLACES_OF_SUDO = ['/usr/bin/sudo', '/run/wrappers/bin/sudo'];
+/// ```
+const PLACES_OF_SUDO: [&str; 2] = ["/usr/bin/sudo", "/run/wrappers/bin/sudo"];
+
+/// What:
+/// The place where `sudo` is on this computer.
+/// Why:
+/// Without any `sudo` it is the usual place,
+/// so that the message about the failed start names one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeOfSudo = () => PLACES_OF_SUDO.find(place => existsSync(place)) ?? PLACES_OF_SUDO[0];
+/// ```
+pub fn place_of_sudo() -> &'static str {
+    for place in PLACES_OF_SUDO {
+        if Path::new(place).exists() {
+            return place;
+        }
+    }
+    return PLACES_OF_SUDO[0];
+}
+
+/// What:
 /// The settings for `sudo`.
 /// Why:
 /// With them it asks for the password every time.
@@ -271,8 +303,14 @@ pub mod state_files {
 /// const FOLDER_FILES = { key: 'key', secrets: 'secrets' /* ... */ };
 /// ```
 pub mod folder_files {
-    /// The key that opens the secrets.
-    pub const KEY: &str = "key";
+    /// The single key that older versions had.
+    pub const OLD_KEY: &str = "key";
+    /// The folder with the master keys.
+    pub const MASTER_KEYS: &str = "master-keys";
+    /// Says how the master keys that stay here are locked.
+    pub const HOW_LOCKED: &str = "master-keys/how-they-are-locked";
+    /// Says since which start of the computer the security chip is left out of the lock.
+    pub const CHIP_LEFT_OUT: &str = "master-keys/the-chip-is-left-out-since";
     /// The folder with one file for each secret.
     pub const SECRETS: &str = "secrets";
     /// The folder with a hash of each app password.

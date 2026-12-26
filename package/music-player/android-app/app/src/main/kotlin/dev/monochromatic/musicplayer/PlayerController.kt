@@ -282,6 +282,19 @@ class PlayerController(private val engine: AudioEngine) {
     /** Saved session whose selected track waits for the unseen folder walk to list it, or null. */
     private var pendingSavedSelection: Session? = null
 
+    // What:     `private var earlySavedRestore: Session? = null` holds the session whose song loaded by address
+    //           before the list held its row, or null.
+    // Why:      a failed early load must say nothing and put the saved selection back to waiting for the list, without
+    //           starting a walk past unplayable files.
+    // Gotcha:   Cleared once the track opens or any other load starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private earlySavedRestore: Session | null = null;
+    // ```
+    /** Saved session loaded by address before the list stands, whose failure waits for the list again; or null. */
+    private var earlySavedRestore: Session? = null
+
     // What:     `private var detachedDisplayPath: String? = null` is a reassignable field of nullable text: the
     //           display path the saved session held for a loaded track the library does not list yet, or null.
     // Why:      A Play request can be answered before any scan, and the media session has to name the track the engine
@@ -917,6 +930,42 @@ class PlayerController(private val engine: AudioEngine) {
                 refresh()
                 return@setOnLoadFailed
             }
+            // What:     `val early: Session? = if (uri == loadedUri) earlySavedRestore else null` reads the early
+            //           restore of the loaded track when this failure names it.
+            // Why:      a saved song gone or slow before the list stands waits for the list again with no report and no
+            //           other load, as it does when the finished list lacks it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const early = uri === this.loadedUri ? this.earlySavedRestore : null;
+            // ```
+            /** Saved session whose early load this failure ends, or null. */
+            val early: Session? = if (uri == loadedUri) earlySavedRestore else null
+            if (early != null) {
+                // What:     `earlySavedRestore = null`, `pendingSavedSelection = early` and `forgetLoadedTrack()`
+                //           forget the early load and restore that same saved session to waiting;
+                //           `restorePendingSavedSelection()` asks for it at once once the list stands.
+                // Why:      the list or the ended walk decides whether that song comes back, and nothing is reported;
+                //           a list already standing must not leave the adopted row waiting.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.earlySavedRestore = null;
+                // this.pendingSavedSelection = early;
+                // this.forgetLoadedTrack();
+                // if (!this.isLoading) this.restorePendingSavedSelection();
+                // this.refresh(followCurrent = true);
+                // return;
+                // ```
+                earlySavedRestore = null
+                pendingSavedSelection = early
+                forgetLoadedTrack()
+                if (!isLoading) {
+                    restorePendingSavedSelection()
+                }
+                refresh(followCurrent = true)
+                return@setOnLoadFailed
+            }
             /** The held track whose reload this failure is, when it is one. */
             val returning: TrackHeldForVolume? = reloading?.takeIf { it.uri == uri && uri == loadedUri }
             if (returning != null) {
@@ -964,6 +1013,14 @@ class PlayerController(private val engine: AudioEngine) {
             }
             loadedUri = uri
             detachedDisplayPath = null
+            // What:     `earlySavedRestore = null` forgets the early restore whose track has now opened.
+            // Why:      its failure path must not act on a song that did open.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.earlySavedRestore = null;
+            // ```
+            earlySavedRestore = null
             // With nothing else opening, whatever the engine took is what sounds: a newer choice that failed left the
             // queue on the track before it.
             if (openingUri == uri || openingUri == null) {
@@ -2004,7 +2061,7 @@ class PlayerController(private val engine: AudioEngine) {
         }
         // What:     `val index: Int = session.selected?.let { uris.indexOf(it) } ?: -1` finds the saved track in the
         //           loaded library, or -1 when it is absent.
-        // Why:      only a track the finished library lists is restored as a normal load would restore it.
+        // Why:      a track already in the list selects its row; one the list is still reading loads by its address.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -2012,7 +2069,7 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         /** Load-order index of the saved track in the library, or -1 when absent. */
         val index: Int = session.selected?.let { uri -> uris.indexOf(uri) } ?: -1
-        if (index < 0) {
+        if (index < 0 && (!isLoading || session.selected == null)) {
             // What:     `pendingSavedSelection = if (session.selected != null) session else null` remembers an opened
             //           saved track the current library lacks, waiting for the unseen folder walk to find it.
             // Why:      the media index can lack a track the folder still holds, so unlocking before the walk ends must
@@ -2034,23 +2091,37 @@ class PlayerController(private val engine: AudioEngine) {
         // this.pendingSavedSelection = null;
         // ```
         pendingSavedSelection = null
-        // What:     Select, load paused and seek the saved track, then repaint as a normal load restore does.
-        // Why:      the deferred restore matches the paused restore a library load gives when the selection is open.
+        /** Address of the saved track, which the branch above leaves non-null. */
+        val uri: String = session.selected ?: return false
+        // What:     `if (index >= 0) { queue.playIndex(index) }` selects the row only when the list already holds it.
+        // Why:      the list still arriving cannot name the row yet; the loaded address is adopted once it stands.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.queue.playIndex(index);
-        // this.loadTrack(index, false, "forward");
+        // if (index >= 0) this.queue.playIndex(index);
+        // ```
+        if (index >= 0) {
+            queue.playIndex(index)
+        }
+        // What:     `loadTrackUri` loads the saved track paused by its address, shown under its saved path while the
+        //           list does not hold it, then seeks and repaints as the restore does.
+        // Why:      the last song stands with the first songs instead of waiting for every row of the list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.loadTrackUri(uri, false, "forward", false, index >= 0 ? null : session.selectedDisplay,
+        //   session.selectedGain);
         // if (session.positionSecs > 0) this.engine.seekTo(session.positionSecs);
         // this.refresh(true);
         // return true;
         // ```
-        queue.playIndex(index)
-        loadTrack(
-            index = index,
+        loadTrackUri(
+            uri = uri,
             play = false,
             origin = LoadOrigin.FORWARD,
+            displayPath = if (index >= 0) null else session.selectedDisplay,
             savedGain = session.selectedGain,
+            savedBeforeList = if (index < 0) session else null,
         )
         if (session.positionSecs > 0.0) {
             engine.seekTo(session.positionSecs)
@@ -3309,10 +3380,20 @@ class PlayerController(private val engine: AudioEngine) {
         displayPath: String? = null,
         savedGain: Float? = null,
         keeps: Boolean = true,
+        savedBeforeList: Session? = null,
     ) {
         if (!continuesWalk) {
             unplayableWalk.reset()
         }
+        // What:     `earlySavedRestore = savedBeforeList` remembers this load as the saved song loaded before the list,
+        //           and forgets any earlier such load when another load starts.
+        // Why:      its failure waits for the list again; any other load clears that memory.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.earlySavedRestore = savedBeforeList;
+        // ```
+        earlySavedRestore = savedBeforeList
         latestLoadOrigin = origin
         latestLoadPlays = play
         /** The newest failure, when the person now asks for the track it named. */

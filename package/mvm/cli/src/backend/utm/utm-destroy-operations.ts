@@ -1,0 +1,158 @@
+/**
+ The `destroy` and `destroyAll` operations of the UTM backend: resolve the note
+ a word names by identifier or name, end what the note's identity names, and
+ remove the note only on proof nothing remains. `destroy --all` ends only notes
+ this checkout wrote.
+
+ @module
+ */
+
+import { repositoryRootFrom, } from '../../repository-root.ts';
+import type { DestroyTarget, } from '../types.ts';
+import {
+  readHostNotes,
+  removeHostNote,
+} from '../hosts/index.ts';
+import { endUtmMachine, } from './utm-end.ts';
+import { utmAliasOf, } from './utm-host-lookup.ts';
+import { endMacosMachine, } from './utm-macos-end.ts';
+import { isMacosNote, } from './utm-macos-machine.ts';
+import { findNotedMachine, } from './utm-target.ts';
+
+/**
+ Ends one machine the caller names by identifier or by machine name.
+
+ @param args - reading the caller asked for and the word to match
+
+ @throws Error when no note matches or ending leaves something behind; the note stays
+
+ @example
+ ```ts
+ await destroy({ by: 'name', word: 'mac-1' });
+ ```
+ */
+export async function destroy(args: DestroyTarget,): Promise<void> {
+  /**
+   Alias of the Mac.
+   */
+  const alias = await utmAliasOf({},);
+  /**
+   Notes on the Mac.
+   */
+  const notes = await readHostNotes({
+    alias,
+    os: 'macos',
+  },);
+  if (args.by === 'id') {
+    /**
+     Note whose identifier matches.
+     */
+    const byId = findNotedMachine({
+      by: 'id',
+      notes,
+      word: args.word,
+    },);
+    /**
+     Outcome of ending it.
+     */
+    const outcome = await (isMacosNote(byId,)
+      ? endMacosMachine
+      : endUtmMachine)({
+        alias,
+        note: byId,
+        os: 'macos',
+      },);
+    if (!outcome.gone) {
+      throw new Error(`could not end machine ${byId.name} (UTM ${byId.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
+    }
+    await removeHostNote({
+      alias,
+      attempt: byId.attempt,
+      name: byId.name,
+      os: 'macos',
+    },);
+    return;
+  }
+  /**
+   Note the name names.
+   */
+  const note = findNotedMachine({
+    by: 'name',
+    notes,
+    word: args.word,
+  },);
+  /**
+   Outcome of ending it.
+   */
+  const outcome = await (isMacosNote(note,)
+    ? endMacosMachine
+    : endUtmMachine)({
+      alias,
+      note,
+      os: 'macos',
+    },);
+  if (!outcome.gone) {
+    throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
+  }
+  await removeHostNote({
+    alias,
+    attempt: note.attempt,
+    name: note.name,
+    os: 'macos',
+  },);
+}
+
+/**
+ Ends every machine the notes of this checkout name on the Mac.
+
+ @throws Error when ending a machine leaves something behind; its note stays
+
+ @example
+ ```ts
+ await destroyAll();
+ ```
+ */
+export async function destroyAll(): Promise<void> {
+  /**
+   Alias of the Mac.
+   */
+  const alias = await utmAliasOf({},);
+  /**
+   Checkout mark of this checkout.
+   */
+  const checkout = await repositoryRootFrom(process.cwd(),);
+  /**
+   Notes on the Mac.
+   */
+  const notes = await readHostNotes({
+    alias,
+    os: 'macos',
+  },);
+  for (const note of notes) {
+    if (note.checkout !== checkout) {
+      // Another checkout's machine stays untouched.
+      continue;
+    }
+    /**
+     Outcome of ending this machine.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one machine ended at a time
+    const outcome = await (isMacosNote(note,)
+      ? endMacosMachine
+      : endUtmMachine)({
+        alias,
+        note,
+        os: 'macos',
+      },);
+    if (!outcome.gone) {
+      throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
+    }
+    // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
+    await removeHostNote({
+      alias,
+      attempt: note.attempt,
+      name: note.name,
+      os: 'macos',
+    },);
+  }
+}

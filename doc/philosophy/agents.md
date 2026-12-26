@@ -1785,6 +1785,44 @@ A separate list of cheap choices was added as `BG4` and removed the same evening
 after the owner wrote "BG4 is redundant and obviously so.":
 `BG1` and `BG3` already say to take the cheapest step and the cheapest hand.
 
+On 2026-12-26 a session asked the owner whether a change of the programs that run the tests has to test every package.
+The words that answer it,
+"rerun only affected checks",
+stood in `RQB` under "When to release",
+so the session read them as being about releases.
+The owner wrote:
+"The "only affected" decision should have been automatic because of the rule."
+So `RQB` stands beside the other rules about waste,
+names CI and says that this is no question for the owner,
+and `WNR` holds the sentence about when to release.
+The owner chose that split in the question tool the same night.
+
+#### Measure-vs-ask: why what belongs together is done in one go (1GO)
+
+On 2026-12-26 the release of the system monitor had a job that looked for a test run somewhere else,
+started one on a branch of its own when it found none,
+and waited.
+In trial run 51924114304 it waited 13 minutes and tested nothing,
+while the whole Intel/AMD build took under 8.
+The owner wrote:
+"On publish - the publish workflow should include the tests directly
+and we shouldn't waste time and compute to run tests separately."
+Then,
+about the rule:
+"make it embarrassingly generic,
+because sometimes it doesn't just apply to publish."
+So `1GO` names neither tests nor releases.
+**Written by Claude**:
+the sentence about splitting,
+which keeps apart what cannot be done together or would cost more that way.
+
+A few minutes later the owner added:
+"And it should also prohibit running one part before running the whole anyway."
+That sentence stands last,
+after the exception,
+because the exception is not meant for it:
+"the part fails sooner" would otherwise excuse every such run.
+
 #### Pre-response checklist: why a work item's premise is checked before the work (IPM)
 
 On 2026-12-19 the coordinating session briefed an agent on issue 1658,
@@ -2101,3 +2139,22 @@ so the reader has to see at once which one it is.
 Older entries of agents were tagged on the same day.
 No record says which model wrote those,
 so their tag says only that an agent did.
+
+#### Before declaring work complete: why an alpha on GitHub needs no question (ALR)
+
+On 2026-12-26 a release of the music player had failed twice on tests that are red now and then,
+and the owner wrote to the session that ran it:
+"I'm granting you standing authorization to release alphas."
+The session read that as the player and the packages taken out of it.
+The owner then asked for a rule:
+
+> Make this an AGENTS.md rule alpha \* gh releases of anything is pre-authorized.
+
+So it holds for every package and every session.
+It speaks of GitHub releases only:
+a store,
+a package registry and a version without `-alpha.N` are as before.
+What such a release leaves out is a rule of its own,
+older than this one,
+in `package/crate-release/cli/README.md`,
+"What an alpha release leaves out".

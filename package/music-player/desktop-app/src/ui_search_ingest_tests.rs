@@ -45,7 +45,7 @@ use crate::ui_search_model::SEARCH_SCANNING_TITLE;
 use crate::ui_test_support::logged_by;
 
 /// How long a test waits for the window to show what it expects.
-const PATIENCE: Duration = Duration::from_secs(20);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 
 /// What:
 /// `Scan` is the window under test with the answers its Search service produced and not yet applied.

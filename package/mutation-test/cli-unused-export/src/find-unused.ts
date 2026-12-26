@@ -1,5 +1,5 @@
 /**
- Workspace-wide unused-export detection on yuku-analyzer's cross-file
+ Workspace-wide unused-export detection on yuku's cross-file
  semantic model.
  
  @example
@@ -10,7 +10,7 @@
 
 import { readFile, } from 'node:fs/promises';
 import { posix, } from 'node:path';
-import { Analyzer, } from 'yuku-analyzer';
+import { Project, } from 'yuku';
 import {
   lineStarts,
   positionAt,
@@ -64,7 +64,7 @@ export type UnusedExport = {
 /**
  Finds workspace exports no other resolved reference uses.
  
- yuku-analyzer follows import, named re-export, and `export *` chains
+ yuku follows import, named re-export, and `export *` chains
  back to defining symbols, so a consumer anywhere in the workspace
  counts as usage of the original declaration. Exports backed by no
  local symbol (star records, default expression exports, re-export
@@ -120,9 +120,9 @@ export async function findUnusedExports({
   fl.info(`analyzing ${String(fileSet.size,)} sources across ${String(packages.length,)} packages`,);
 
   /**
-   Cross-file analyzer over workspace sources.
+   Cross-file project over workspace sources.
    */
-  const analyzer = new Analyzer({
+  const project = new Project({
     resolve: workspaceResolver({
       packageDirsByName,
       fileSet,
@@ -151,14 +151,12 @@ export async function findUnusedExports({
     file,
     content,
   ] of sources)
-    analyzer.setFile(
+    project.set(
       file,
       content,
     );
 
-  analyzer.link();
-
-  for (const diagnostic of analyzer.diagnostics)
+  for (const diagnostic of project.diagnostics)
     fl.debug(`link diagnostic: ${diagnostic.path}: ${diagnostic.message}`,);
 
   /**
@@ -166,14 +164,16 @@ export async function findUnusedExports({
    */
   const findings: UnusedExport[] = [];
 
-  for (const analyzedModule of analyzer.modules
-    .values()) {
+  for (const [
+    path,
+    analyzedFile,
+  ] of project.files) {
     /**
      Line-start offsets for declaration position math.
      */
-    const table = lineStarts(analyzedModule.source,);
+    const table = lineStarts(analyzedFile.source,);
 
-    for (const moduleExport of analyzedModule.exports) {
+    for (const moduleExport of analyzedFile.exports) {
       /**
        Backing local symbol, null for record kinds without one.
        */
@@ -203,7 +203,7 @@ export async function findUnusedExports({
       },);
 
       findings.push({
-        file: analyzedModule.path,
+        file: path,
         name: moduleExport.name,
         line: position.line,
         column: position.column,

@@ -89,7 +89,7 @@ pub(crate) fn finished_branches(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const builder = aBranchBuildsOnTip(context, cwd, lineage, reference, tip, 'integration', finished);
+/// const builder = aBranchBuildsOnTip(context, cwd, lineage, reference, tip, 'integration', finished, landed);
 /// ```
 pub(crate) fn a_branch_builds_on_tip(
     context: &GitContext,
@@ -99,6 +99,7 @@ pub(crate) fn a_branch_builds_on_tip(
     tip: &str,
     receiving_branch: &str,
     finished: &HashSet<String>,
+    landed_commit: Option<&str>,
 ) -> Result<Option<String>, String> {
     let receiving: String = format!("refs/heads/{receiving_branch}");
     let holders: Vec<Landing> = branches_that_contain(context, cwd, tip)?;
@@ -107,13 +108,19 @@ pub(crate) fn a_branch_builds_on_tip(
     {
         return Ok(None);
     }
-    // Take the receiving branch's own tip when the landing left it past `tip`.
-    // Why: a landing that only moved the receiving branch forward has no commit of its own that could tell a branch the
-    //      work went on into from one that was built on this branch, so there only the branches' origins can tell.
-    let landed_at: Option<String> = holders
-        .iter()
-        .find(|one| return one.reference == receiving && one.tip != tip)
-        .map(|one| return one.tip.clone());
+    // Take the commit the destination held when the work landed, when the record names one past `tip`.
+    // Why: a later merge moves the receiving branch past that commit, and a branch made from it before that merge still
+    //      contains the landing commit and is not built on this branch. Without a recorded commit, an earlier release's
+    //      record or a fast-forward landing falls back to the receiving branch's own tip, which only a merge past `tip`
+    //      can supply.
+    let landed_at: Option<String> = match landed_commit {
+        Some(landed) if landed != tip => Some(landed.to_owned()),
+        Some(_) => None,
+        None => holders
+            .iter()
+            .find(|one| return one.reference == receiving && one.tip != tip)
+            .map(|one| return one.tip.clone()),
+    };
     // The branches that contain the landing, read once and only when a branch would keep the worktree.
     let mut went_on_into: Option<HashSet<String>> = None;
     for other in holders {

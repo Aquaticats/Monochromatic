@@ -262,11 +262,12 @@ mod ui_state_log;
 mod test_modules;
 
 /// What:
-///      `pub(crate) use test_modules::{...};` re-exports five test helpers under the crate root's own names:
+///      `pub(crate) use test_modules::{...};` re-exports the test helpers under the crate root's own names:
 ///           the shared window-test helpers,
 ///           the pixel-rendering helpers,
 ///           the focus-ring helper,
-///           the synthetic library and the scratch root.
+///           the synthetic library,
+///           the scratch root and the one deadline of every wait.
 /// Why:
 ///       the other test files reach them as `crate::ui_test_support` and the like,
 ///           and those paths must keep answering now that the declarations live in `test_modules.rs`.
@@ -279,6 +280,7 @@ mod test_modules;
 pub(crate) use test_modules::{
     scale_library_tests,
     test_scratch,
+    time_limits_for_tests,
     ui_focus_ring_tests,
     ui_render_support,
     ui_test_shortcuts,
@@ -1262,6 +1264,23 @@ fn main() -> Result<()> {
     folder_write_notifier.shutdown();
     // Takes the lasting notifications back.
     state_notifier.shutdown();
+    #[cfg(windows)]
+    {
+        let started = std::time::Instant::now();
+        match monochromatic_desktop_notification::windows::clear_history(
+            music_player::identity::WINDOWS_APP_USER_MODEL_ID,
+        ) {
+            Ok(()) => tracing::info!(
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "standing notifications were taken back at quit"
+            ),
+            Err(error) => tracing::warn!(
+                error = %error,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "standing notifications could not be taken back at quit"
+            ),
+        }
+    }
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());

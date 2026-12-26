@@ -276,13 +276,25 @@ impl Controller {
             return;
         }
         let was_playing: bool = self.audio.is_playing();
-        let seconds: f64 = self.audible_secs();
+        let seconds: f64 = self.place_to_save();
         if was_playing {
             // Pausing also writes the place.
             self.set_playing(false);
         } else {
             self.flush_listening_state_now();
         }
+        // What:
+        //     `self.note_the_place_to_reach(seconds)` gives the place the song still has to reach to the
+        //     controller's saved place, for the selected song.
+        // Why:
+        //     `unload_track` below drops the clock to its start, and a restore or a save after that must
+        //     still know where the song stood.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.noteThePlaceToReach(seconds);
+        // ```
+        self.note_the_place_to_reach(seconds);
         self.unload_track();
         self.drive.left = Some(LeftTrack {
             path,

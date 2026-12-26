@@ -80,6 +80,24 @@
       },
     },
   },
+  // The system monitor's two crates are new and follow both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF).
+  // The name does not begin with `layout-`, for the reason beside the crate that lets programs take turns.
+  {
+    "name": "folder-and-file-order-of-system-monitor",
+    "files": [
+      "package/system-monitor/core-rust/**/*.rs",
+      "package/system-monitor/app/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The notification C library's one source folder follows both layout rules from the start
   // (AGENTS.md rules LYD, LYL and LYF).
   {
@@ -206,6 +224,22 @@
     "name": "folder-and-file-order-of-speed-comparison-in-turns",
     "files": [
       "package/speed-comparison-in-turns/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // The nearest-vectors crate was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block above.
+  {
+    "name": "folder-and-file-order-of-nearest-vectors",
+    "files": [
+      "package/nearest-vectors/core-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {
@@ -720,7 +754,7 @@
     },
   },
   // A license text is verbatim legal text: reflowing it ships bytes the license was not granted in.
-  // package/music-player/desktop-app/bin/third-party-notices.mjs verifies the vendored Slint license against the
+  // package/third-party-notices/core/src/slint-license.ts verifies the vendored Slint license against the
   // SHA-256 of the file every Slint crate ships, and the rewrap fixer broke that check twice: 5513294572 reflowed
   // the file, 5b9e9be057 restored it, 2f369455ca reflowed it again and failed the release's notices job.
   // Every other Markdown rule still judges these files; only the rewrap is off, and the file stays checkable by its

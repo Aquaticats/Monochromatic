@@ -14,6 +14,7 @@ import {
   type ManifestFile,
 } from './ci-push-checks-manifests.ts';
 import { folderOfPath, } from './ci-push-checks-paths.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 
 //region Constants
 
@@ -110,6 +111,7 @@ export function buildsAffectedByChangedPaths({
    */
   const rootInputs = new Set(BUILD_ROOT_INPUTS,);
   return changedPaths.some(function isRead(path: string,): boolean {
+    if (isChangelogPath(path,)) return false;
     if (rootInputs.has(path,)) return true;
     /**
      The workspace package folder this changed path belongs to, when it belongs to one.

@@ -342,14 +342,15 @@ run the real Git unchanged.
   an empty `index.lock` with no marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
-  no process that a complete scan of every readable process finds with it open,
+  no process that a complete scan of every readable process finds holding it open for writing,
   and no live Git that uses this very index
   is removed,
   and what met it goes on:
   the service that waits for it lands the commit,
-  and a forwarded command that writes the index (`git merge`,
-  `git add` and the rest) asks the same proof once,
-  before it waits or starts Git.
+  and a merge and a forwarded command that writes the index (`git merge`,
+  `git add` and the rest) ask the same removal once,
+  before they wait or start Git;
+  a merge that finds the lock already gone goes on whoever removed it.
   Only a live Git that uses this very index keeps the lock:
   one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
   or that holds the lock or a file directly in this Git directory open;
@@ -359,6 +360,22 @@ run the real Git unchanged.
   whoever makes a lock has it open for writing,
   a reader of the lock is no holder,
   and a descriptor record that cannot be read keeps nothing.
+  The look for a live Git is bounded like the holder scan and compares paths outside this worktree by the text
+  `/proc` reports,
+  without walking them;
+  a descriptor's link text and record are read through the bounded descriptor reader.
+  A lock placed between the last look and the move is compared with the judged file after it is moved:
+  another file is linked back whole when its name is free,
+  and when a third Git's lock took the name meanwhile the moved lock stays at its set-aside path,
+  so the third lock and nobody's index are written over.
+  On a filesystem that refuses a rename that never replaces
+  (`EINVAL`,
+  `ENOSYS` or `EOPNOTSUPP`) the file is hard-linked to its set-aside name,
+  checked again,
+  and the old name is unlinked;
+  a path that sets no file aside removes its empty set-aside folder.
+  Identity comparisons include the birth time where the filesystem reports one,
+  so a new file that reused a freed inode number is never moved or removed.
   A command that is already waiting does not ask again,
   because the proof reads every process's open files.
   The scan runs on Linux only,
@@ -2747,6 +2764,9 @@ an edit or a file written into that folder in that window would otherwise go wit
 A forced removal asks neither question:
 `--force` is Git's own instruction to delete what Git would keep,
 and a person who types it gets exactly what real Git does.
+A clean plain worktree (no subvolume) is removed entry by entry after a record of its cleanliness at HEAD and index is written,
+so the next removal goes on when a kill leaves only its own deletions,
+while anything newer or an older half-removed worktree without that record is kept and told what finished it.
 A `git worktree remove` you type without `--force` prints real Git's own
 `git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
@@ -7722,9 +7742,10 @@ A lock whose Git lock PID file names a process that no longer runs is released b
 so the merge clears it on the commit service's proof of disuse
 (an empty lock with no marker,
 no Git lock PID file naming a living process,
-no process a complete scan finds holding it,
+no process a complete scan finds holding it open for writing,
 no live Git using this very index,
-and an unreadable process keeps nothing) and goes on;
+and an unreadable process keeps nothing) and goes on,
+and when another step removed the lock first the merge finds the name gone and goes on too;
 a lock that proof does not cover stays where it is,
 and so does one whose content is not empty.
 The removed lock and any PID file that named nobody are set aside in the common Git directory's
@@ -8577,12 +8598,16 @@ The next pass prunes nothing, so the objects only kept references reach stay at 
 On this repository on 2026-11-12 the five kept references it held cost 7,573 bytes of objects on disk,
 and the reading is in `doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md`.
 
-The first command that finds the lock gone moves the branch,
+The worktree's service moves the branch when the lock goes,
+and a command in that worktree settles it otherwise,
 by one compare-and-swap from the value the batch was prepared on.
 The batch's index entries are installed under Git's index lock,
 taken before the move,
-so nothing another program staged is overwritten,
-and the record of the hold is removed once the branch and the index show the commit.
+and only where the index still holds what the commit was made from,
+so nothing another program staged is overwritten and one line names the paths left as the person staged them;
+a detached HEAD's commit lands only at its own detached HEAD,
+a loser of a race leaves the winner's records alone,
+and a change already in the tip's tree makes no empty commit.
 If the index lock is another program's at that instant,
 the entries are left to the record of what the batch owes,
 which the next commit in the worktree settles first (`SPEC.md`,
@@ -9132,6 +9157,9 @@ and a configuration that does not name a policy behaves exactly as it did before
   Refuses at `pre-forward` a `git worktree add` or `git worktree move` through the wrapper whose destination is outside `place`,
    whatever the add's form and whether or not `--no-worktree-copy` is given,
    and refuses a destination the wrapper cannot read with the reason.
+  It also refuses an add typed inside a linked worktree whose destination lies inside that linked worktree,
+   naming where worktrees belong and the accepted command,
+   with `--no-enforce-worktree-place` as the escape.
   A repository that does not list the policy refuses nothing.
   The refusal names the refused destination,
    the place and its setting,

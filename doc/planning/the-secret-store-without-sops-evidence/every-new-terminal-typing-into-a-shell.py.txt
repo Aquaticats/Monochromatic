@@ -1,0 +1,57 @@
+import os, pty, re, select, sys, time
+# Types lines into an interactive fish, as a person does, and prints what the terminal shows.
+def run(argv, steps, env=None, cwd=None):
+    pid, fd = pty.fork()
+    if pid == 0:
+        if cwd: os.chdir(cwd)
+        e = dict(os.environ); e.update(env or {})
+        os.execvpe(argv[0], argv, e)
+    seen = b''
+    def read_for(seconds, until=None):
+        nonlocal seen
+        end = time.time() + seconds; got = b''
+        while time.time() < end:
+            ready, _, _ = select.select([fd], [], [], 0.05)
+            if ready:
+                try: part = os.read(fd, 65536)
+                except OSError: return got
+                if not part: return got
+                got += part; seen += part
+                if b'\x1b[c' in part or b'\x1b[0c' in part: os.write(fd, b'\x1b[?62;22c')
+                if until and until.encode() in got: return got
+        return got
+    out = []
+    began = time.time()
+    first = read_for(6, until='READY>')
+    out.append(('the prompt came after %d ms' % ((time.time() - began) * 1000), clean(first)))
+    for line in steps:
+        began = time.time()
+        os.write(fd, line.encode() + b'\r')
+        got = read_for(8, until='READY>')
+        got += read_for(0.15)
+        out.append((line, clean(got)))
+    os.write(fd, b'exit\r'); read_for(1)
+    try: os.close(fd)
+    except OSError: pass
+    try: os.waitpid(pid, 0)
+    except ChildProcessError: pass
+    return out
+def clean(b):
+    t = b.decode('utf8', 'replace')
+    t = re.sub(r'\x1b\][^\x07\x1b]*(\x07|\x1b\\)', '', t)
+    t = re.sub(r'\x1b[P_^][^\x1b]*\x1b\\', '', t)
+    t = re.sub(r'\x1b\[[0-9;?<>=]*[ -/]*[@-~]', '', t)
+    t = re.sub(r'\x1b[()][A-Z0-9]|\x1b[=>78M]', '', t)
+    t = t.replace('READY>', '').replace('\u23ce', '')
+    lines = []
+    for l in t.replace('\r', '\n').split('\n'):
+        l = l.strip()
+        if l and (not lines or lines[-1] != l): lines.append(l)
+    return lines
+def show(title, out):
+    print('### ' + title)
+    for line, got in out:
+        print('$ ' + line)
+        for l in got:
+            if l not in line: print('    ' + l)
+    sys.stdout.flush()

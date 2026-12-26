@@ -22,6 +22,7 @@ import {
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from '../dist/final/node/index.mjs';
+import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import { gitFixture, } from './fixture.pushed-commit.ts';
 import { it, } from './fixture.test-limits.ts';
 
@@ -51,6 +52,7 @@ async function printedAfterSetup({
   readonly preparation: readonly string[];
 },): Promise<string> {
   const fixture = await gitFixture();
+  await installGuestSyncStandIn({ home: fixture.root, });
   /**
    Folder that stands for the machine's checkout.
    */

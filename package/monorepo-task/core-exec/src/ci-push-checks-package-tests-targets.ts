@@ -14,6 +14,7 @@
  @module
  */
 
+import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import {
@@ -78,6 +79,10 @@ export type PackageTestTarget = {
    */
   readonly typeCheckTask: string;
   /**
+   The task reference of its window test, or an empty string when it declares none or it is left out.
+   */
+  readonly windowTestTask?: string;
+  /**
    The task references of its test, check and verify tasks beside the unit tests, ordered.
    */
   readonly testTasks: readonly string[];
@@ -93,6 +98,11 @@ export type PackageTestTarget = {
    The path patterns outside the package's own folder that those targets, or tasks they run after, declare they read.
    */
   readonly outsideReads: readonly string[];
+  /**
+   The path patterns outside the package's own folder that its test reads by name, leaving out the workspace-sources
+   block every test is given from its dependencies.
+   */
+  readonly namedFileReads?: readonly string[];
 };
 
 /**
@@ -184,6 +194,7 @@ export function packageTestTargetOf({
     folder,
     unitTestTask: tasks.unitTestTask,
     typeCheckTask: tasks.typeCheckTask,
+    windowTestTask: tasks.windowTestTask,
     testTasks: tasks.testTasks,
     taskDependencyFolders: dependencyFoldersOfAddresses({
       addresses: tasks.targetNames
@@ -211,6 +222,21 @@ export function packageTestTargetOf({
         targetsOf,
       },),
       declared,
+    },),
+    namedFileReads: inputsBeyondSharedBlockOf({
+      folder,
+      invalidationSources: closureInputsOf({
+        starts: tasks.targetNames
+          .map(function startOf(name: string,) {
+            return {
+              folder,
+              name,
+            };
+          },),
+        targetsOf,
+      },),
+      declared,
+      skipWorkspaceSources: true,
     },),
   },);
 }
@@ -297,10 +323,21 @@ export type TestablePackages = {
    */
   readonly sharedInputs: readonly string[];
   /**
-   The files the job itself runs, and the source folders of the workspace packages they import, a change to which selects
+   The files the job itself runs and the files they import, directly or through other files, a change to which selects
    every package. Empty until the plan reads them from the commit.
    */
   readonly jobFiles: readonly string[];
+  /**
+   Reads the file import graph of one commit, when the plan supplies it.
+   */
+  readonly importGraphAt?: (commit: string,) => Promise<ImportGraph>;
+  /**
+   The programs the packages' `BUILD` files start by path in another package, and the packages that start them.
+   */
+  readonly programStarts?: readonly {
+    readonly program: string;
+    readonly package: string
+  }[];
 };
 
 /**

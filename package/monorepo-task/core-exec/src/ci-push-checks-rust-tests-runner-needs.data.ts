@@ -144,13 +144,18 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/ide/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
+      'apt:fonts-noto-cjk',
+      'apt:fonts-noto-core',
+      'apt:fonts-noto-extra',
       'apt:libgbm1',
       'apt:libinput10',
       'apt:libvulkan1',
       'apt:mesa-vulkan-drivers',
+      'tool:cargo-about',
+      'tool:ripgrep',
       'tool:slint-viewer',
     ],
-    reason: 'its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter',
+    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter',
   },
   {
     folder: 'package/linter/monochromatic-lint-closure',
@@ -220,6 +225,15 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: WINDOW_TEST_REASON,
   },
   {
+    folder: 'package/system-monitor/app',
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:libvulkan1',
+      'apt:mesa-vulkan-drivers',
+    ],
+    reason: 'its window test starts the built program in the nested compositor, and the program draws with Vulkan alone, for which Mesa has a software driver',
+  },
+  {
     folder: 'package/terminal/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
@@ -238,13 +252,5 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'user-namespaces',
     ],
     reason: 'its tests start the built program under bubblewrap',
-  },
-  {
-    folder: 'package/zfs/request-to-openzfs-kernel-device',
-    needs: [
-      'crates:package/git-policy/cli.container-tests',
-      'tool:cargo-shadow',
-    ],
-    reason: 'its test task builds the gate image through a task of package/git-policy/cli that runs cargo-shadow and builds package/git-policy/cli.container-tests offline',
   },
 ];

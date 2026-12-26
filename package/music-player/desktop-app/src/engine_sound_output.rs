@@ -163,4 +163,17 @@ impl SoundOutput for crate::output::Output {
     fn take_pulled_out(&mut self) -> bool {
         return crate::output::Output::take_pulled_out(self);
     }
+
+    /// Whether the old output's device is gone,
+    /// asked right before the next output opens.
+    fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
+        #[cfg(target_os = "windows")]
+        {
+            return crate::output::Output::old_output_gone_check(self);
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            return None;
+        }
+    }
 }

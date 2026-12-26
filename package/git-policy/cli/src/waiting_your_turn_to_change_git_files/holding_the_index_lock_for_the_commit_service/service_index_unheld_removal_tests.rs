@@ -116,6 +116,22 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
     return (root, index);
 }
 
+/// A rename that the filesystem refuses because it has no rename that never replaces.
+fn rename_refused_here(
+    _: &Path,
+    _: &Path,
+) -> std::io::Result<()> {
+    return Err(std::io::Error::from_raw_os_error(libc::EINVAL));
+}
+
+/// A hard link that the filesystem refuses.
+fn link_refused_here(
+    _: &Path,
+    _: &Path,
+) -> std::io::Result<()> {
+    return Err(std::io::Error::from_raw_os_error(libc::EPERM));
+}
+
 /// A scan that looked at every process and found no holder.
 fn complete_and_empty(
     _lock: &Path,
@@ -964,7 +980,7 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
-    let outcome: Unheld = remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
     assert!(
         matches!(outcome, Unheld::Removed(_)),
         "a lock a process this table does not have left is removed: {outcome:?}"
@@ -975,7 +991,7 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
     std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
         .expect("the PID file of this process, which runs");
     assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(lock.exists(), "a live owner's lock is left where it is");
@@ -997,7 +1013,7 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
     std::fs::write(&lock, "a written index").expect("a lock with content");
     assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(lock.exists(), "a lock with content is never removed");
@@ -1008,7 +1024,7 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     )
     .expect("the service's marker");
     assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(
@@ -1029,10 +1045,7 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
             unresolvable: Vec::new(),
         };
     };
-    assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &scanned),
-        Unheld::Kept
-    );
+    assert_eq!(remove_if_unowned(&SYSTEM, &index, &scanned), Unheld::Kept);
     assert!(lock.exists(), "a held lock is never removed");
     release(child);
     remove(root.as_path());
@@ -1059,11 +1072,10 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(lock_pid_path(&index), format!("pid {pid}\n"))
         .expect("the PID file of a process that is gone");
-    let Unheld::Removed(proof) = remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty)
-    else {
+    let Unheld::Removed(proof) = remove_if_unowned(&SYSTEM, &index, &complete_and_empty) else {
         panic!("a lock a process this table does not have left is removed");
     };
-    assert_eq!(proof.disuse, Disuse::PidFileOfAGoneProcess);
+    assert_eq!(proof.disuse, Disuse::Unowned);
     assert_eq!(proof.gone_pid, Some(pid));
     let journal: String = journal_words(&proof);
     let told: String = told_words(&proof);
@@ -1230,11 +1242,10 @@ fn two_removals_of_one_dead_lock_at_once_set_aside_one_file_once() {
 /// remove it once and answer one removed,
 /// the other changed.
 /// Why:
-///  A judge opens the lock read-only and a scan of every process that counts a read-only descriptor as a holder
-///  makes two judges keep the lock for each other's sake;
+///  Both judges pass the last look while the other has not moved the file yet;
 /// holding both after the scan makes that certain.
 ///  The one rename stays the deciding step,
-/// and a new lock that took the name between them stays.
+/// and a new lock that took the name between them is put back and stays.
 #[test]
 fn two_processes_that_judge_one_dead_lock_at_once_remove_it_once() {
     if std::env::var_os("UNHELD_WHO").is_some() {
@@ -1367,6 +1378,142 @@ fn a_lock_replaced_between_judging_and_renaming_is_never_moved() {
     );
     remove(root.as_path());
 }
+
+/// A lock a living Git makes between the last look and the rename is moved aside,
+/// compared with the one judged,
+/// and put back whole at its name.
+#[test]
+fn a_lock_replaced_between_the_last_look_and_the_rename_is_put_back() {
+    let (root, index) = index_in("unowned-rename-replaced");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let hook_lock: PathBuf = lock.clone();
+    let hook_root: PathBuf = root.clone();
+    hooks::set(
+        "unheld-renaming",
+        std::rc::Rc::new(move || {
+            std::fs::remove_file(&hook_lock).expect("the judged lock goes");
+            std::fs::write(hook_root.join("replacement"), "a live holder's index")
+                .expect("replacement");
+            std::fs::rename(hook_root.join("replacement"), &hook_lock).expect("placed");
+        }),
+    );
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    hooks::clear();
+    assert_eq!(outcome, Unheld::Kept, "the new lock is not removed");
+    assert_eq!(
+        std::fs::read_to_string(&lock).expect("the new lock is put back"),
+        "a live holder's index"
+    );
+    remove(root.as_path());
+}
+
+/// When a third Git's lock takes the name while a wrong lock is aside,
+/// the moved lock is left at the set-aside path,
+/// the third lock stays,
+/// and the index stays as it was.
+#[test]
+fn a_third_gits_lock_is_not_written_over_when_the_moved_lock_cannot_be_put_back() {
+    let (root, index) = index_in("unowned-rename-third");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let hook_lock: PathBuf = lock.clone();
+    let hook_root: PathBuf = root.clone();
+    hooks::set(
+        "unheld-renaming",
+        std::rc::Rc::new(move || {
+            std::fs::remove_file(&hook_lock).expect("the judged lock goes");
+            std::fs::write(hook_root.join("second"), "a live holder's index").expect("second lock");
+            std::fs::rename(hook_root.join("second"), &hook_lock).expect("placed");
+        }),
+    );
+    let third_lock: PathBuf = lock.clone();
+    let puts_third = move |from: &Path, to: &Path| -> std::io::Result<()> {
+        std::fs::write(&third_lock, "a third Git's lock").expect("third lock");
+        return std::fs::hard_link(from, to);
+    };
+    let platform: Platform = Platform {
+        link: &puts_third,
+        ..SYSTEM
+    };
+    let outcome: Unheld = remove_if_unowned(&platform, &index, &complete_and_empty);
+    hooks::clear();
+    assert_eq!(
+        outcome,
+        Unheld::Kept,
+        "no index lock is removed by this step"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&lock).expect("the third lock stays"),
+        "a third Git's lock"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&index).expect("the index is untouched"),
+        "old index"
+    );
+    let mut moved: Vec<String> = Vec::new();
+    for entry in std::fs::read_dir(root.join("monochromatic-git-policy-cli/discarded"))
+        .expect("discarded store")
+        .flatten()
+    {
+        if let Ok(files) = std::fs::read_dir(entry.path()) {
+            for file in files.flatten() {
+                moved.push(file.file_name().to_string_lossy().into_owned());
+            }
+        }
+    }
+    assert!(
+        moved
+            .iter()
+            .any(|name| return name.contains("index.lock-inode-")),
+        "the moved lock waits in the discarded store: {moved:?}"
+    );
+    remove(root.as_path());
+}
+/// A filesystem without a rename that never replaces sets the judged lock aside by a hard link and an unlink.
+#[test]
+fn a_filesystem_without_rename_noreplace_sets_the_lock_aside_by_hard_link() {
+    let (root, index) = index_in("unowned-link-fallback");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let platform: Platform = Platform {
+        rename: &rename_refused_here,
+        ..SYSTEM
+    };
+    let outcome: Unheld = remove_if_unowned(&platform, &index, &complete_and_empty);
+    let Unheld::Removed(proof) = outcome else {
+        panic!("the lock is set aside by a hard link: {outcome:?}")
+    };
+    assert!(!lock.exists(), "the judged lock name is gone");
+    assert_eq!(proof.set_aside.len(), 1, "one file is set aside");
+    assert!(proof.set_aside[0].exists(), "the set-aside file stays");
+    remove(root.as_path());
+}
+
+/// A filesystem that refuses both ways leaves the lock where it is and no empty set-aside folder.
+#[test]
+fn a_filesystem_that_refuses_both_leaves_no_empty_set_aside_folder() {
+    let (root, index) = index_in("unowned-link-refused");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let platform: Platform = Platform {
+        rename: &rename_refused_here,
+        link: &link_refused_here,
+        ..SYSTEM
+    };
+    let outcome: Unheld = remove_if_unowned(&platform, &index, &complete_and_empty);
+    assert_eq!(outcome, Unheld::Kept, "the lock is not removed");
+    assert!(lock.exists(), "the lock stays where it is");
+    let discarded: PathBuf = root.join("monochromatic-git-policy-cli/discarded");
+    let left: Vec<PathBuf> = match std::fs::read_dir(discarded.as_path()) {
+        Ok(entries) => entries.flatten().map(|entry| return entry.path()).collect(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(error) => panic!("the discarded store is readable: {error}"),
+    };
+    assert!(left.is_empty(), "no empty set-aside folder stays: {left:?}");
+    remove(root.as_path());
+}
+
 /// A PID file that names nobody (empty or damaged) says nothing about this lock,
 /// so the other proofs decide and it is set aside together with the lock.
 #[test]

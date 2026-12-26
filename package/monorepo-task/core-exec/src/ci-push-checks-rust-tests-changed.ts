@@ -20,11 +20,6 @@
  */
 
 import {
-  mkdir,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-
-import {
   summaryLinesOf,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
@@ -54,40 +49,7 @@ import {
   StepExitError,
 } from './github-actions-step-support.ts';
 import { pantsCommandLineOf, } from './pants-task-invocation.ts';
-
-/**
- Gives the window tests a folder for their sockets on a runner, which has no login session to make one. Some of the
- window tests take `XDG_RUNTIME_DIR` as they find it, and the compositor cannot open its socket without it.
-
- @example
- ```ts
- await giveRuntimeFolder();
- ```
- */
-async function giveRuntimeFolder(): Promise<void> {
-  if (process.env
-    .GITHUB_ACTIONS
-    !== 'true') return;
-  if ((process.env
-    .XDG_RUNTIME_DIR
-    ?? '') !== '') return;
-  /**
-   The folder, which only this account can open, as the specification of the variable asks.
-   */
-  const folder = join(
-    requiredEnvironment('RUNNER_TEMP',),
-    'window-test-runtime',
-  );
-  await mkdir(
-    folder,
-    {
-      mode: 0o700,
-      recursive: true,
-    },
-  );
-  process.env
-    .XDG_RUNTIME_DIR = folder;
-}
+import { giveRuntimeFolder, } from './window-test-runtime-folder.ts';
 
 /**
  Writes the commands that run the red crates' tests again, which the job's last step prints beside the check's name.
@@ -116,6 +78,27 @@ async function publishRepeatCommands(outcomes: readonly PackageTestOutcome[],): 
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
     text: `repeat=${JSON.stringify(commands,)}\n`,
+  },);
+}
+
+/**
+ Writes whether this leg built a fresh nested compositor, which the save step of the workflow checks before it stores the
+ binary.
+
+ @param built - whether a fresh build of the compositor succeeded in this leg
+
+ @example
+ ```ts
+ await publishCompositorBuilt(false);
+ ```
+ */
+async function publishCompositorBuilt(built: boolean,): Promise<void> {
+  if ((process.env
+    .GITHUB_OUTPUT
+    ?? '') === '') return;
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `compositor-built=${String(built,)}\n`,
   },);
 }
 
@@ -188,6 +171,10 @@ async function runRustTestsStep(): Promise<void> {
   ),);
   await giveRuntimeFolder();
   /**
+   Whether this leg built a fresh nested compositor for its window tests.
+   */
+  const compositorState = { built: false, };
+  /**
    The window tests of the crates that have one, after every crate's tests.
    */
   const windows = await testCrateWindows({
@@ -195,6 +182,9 @@ async function runRustTestsStep(): Promise<void> {
     outcomes: tried,
     cwd,
     deadline: startDeadlineOf(startedAt,),
+    noteCompositor: function recordCompositor(prepared,): void {
+      compositorState.built = prepared.built;
+    },
   },);
   /**
    Each crate with its window test in it.
@@ -213,6 +203,7 @@ async function runRustTestsStep(): Promise<void> {
     .map(function folderOfOutcome(outcome: PackageTestOutcome,): string {
       return outcome.folder;
     },);
+  await publishCompositorBuilt(compositorState.built,);
   await publishRedState({
     redPackages: red,
     shard,

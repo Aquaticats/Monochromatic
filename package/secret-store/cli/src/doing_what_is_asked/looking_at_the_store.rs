@@ -88,6 +88,7 @@ use crate::keeping_secrets_in_files::{
         FolderOfSecrets,
         WhatIsThere,
     },
+    the_folder_of_master_keys::FolderOfMasterKeys,
 };
 
 /// What:
@@ -155,6 +156,15 @@ pub fn whose_secrets() -> Result<Person, String> {
         return Person::who_asked_the_administrator();
     }
     return Person::with_number(getuid().as_raw());
+}
+
+/// The folder with the master keys of that person.
+/// Only the names of the files can be read by everyone who may see the secrets.
+pub fn master_keys_of_the_person() -> Result<FolderOfMasterKeys, String> {
+    let folder: PathBuf = folder_of(&whose_secrets()?);
+    return Ok(FolderOfMasterKeys::at(
+        folder.join(folder_files::MASTER_KEYS),
+    ));
 }
 
 /// What:
@@ -273,9 +283,13 @@ pub fn list() -> Result<i32, String> {
         let about: String = if store.mistakes.is_empty() {
             who_gets_it(&store.rules, name)
         } else {
-            String::from("the rules have a mistake, see: secret check")
+            String::from("the rules have a mistake, see: secret doctor")
         };
-        say(&format!("{:widest$}  {about}", name.as_text()));
+        let master: String = match store.found.locked_with.get(name) {
+            Some(master) => format!("; master key: {master}"),
+            None => String::new(),
+        };
+        say(&format!("{:widest$}  {about}{master}", name.as_text()));
     }
     if store.found.names.is_empty() {
         say("There are no secrets yet. To add one, type: secret set NAME");
@@ -372,6 +386,9 @@ fn in_words(rule: &SecretRule) -> Vec<String> {
     for other_name in &rule.also_called {
         parts.push(format!("also called {other_name}"));
     }
+    if !rule.in_folders.is_empty() {
+        parts.push(format!("only in {}", as_written(&rule.in_folders)));
+    }
     return parts;
 }
 
@@ -407,6 +424,7 @@ pub fn status() -> Result<i32, String> {
     let Answer::Status {
         version,
         stand_ins,
+        ..
     } = answer
     else {
         return Err(unexpected(&answer));

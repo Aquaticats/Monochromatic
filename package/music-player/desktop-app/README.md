@@ -313,6 +313,68 @@ track and position stay in the session,
 and the folder opens paused when it is back.
 A folder that has not answered for two seconds gets "The folder “Music” is not answering yet.
 It opens by itself when its drive answers."
+A song whose file does not answer is waited for on the player's thread,
+and a newer command that changes what is to be heard or a quit ends that wait at once (`src/drive_wait.rs`).
+The one table is `what_a_command_ends` in `src/drive_wait_watching.rs`:
+an opening is ended by `OpenRoot`,
+`OpenNamed`,
+`OpenNamedWithSavedSettings`,
+`Restore`,
+`RestoreWhenThere`,
+`RestoreDefault`,
+`Next`,
+`Prev`,
+`SelectIndex`,
+`PressRow`,
+`TogglePlay`,
+`Pause` and `Quit`;
+a seek is ended by all of these and `Seek`;
+`Play` ends nothing,
+and `Seek` does not end an opening.
+The wait is ended and the wish counted before the command is queued,
+so an awake engine cannot take the new command first and have it cancelled afterwards.
+The count of such sent wishes lets the two-second watchdog end a wait the engine has not yet begun when a newer wish is already queued silently,
+without telling the window;
+an opening that hangs with no newer wish still gets the notice.
+A song given up that way is dropped without a message and is never marked unplayable;
+after `Pause` or `TogglePlay` ended the opening,
+the song stays selected and paused,
+and `Play` opens it again.
+Playback mode,
+page,
+page scope,
+visible tracks,
+rescans,
+source changes,
+a lost front window,
+sweep reports and keystore retries wait their turn and do not end a wait;
+when the opening is quick they apply after it.
+A slow drive has no time limit:
+when nothing newer is asked,
+the song plays when its pieces answer.
+After two seconds without an answer the window shows the folder's existing notice
+"The folder “name” is not answering yet.
+It opens by itself when its drive answers.",
+naming the folder of the waiting song,
+with a long name cut in the middle.
+A hang while the next song is fetched or staged does not hold the playing song:
+when the next song's first two pieces are not held yet,
+the decoder stays before the drain and the next turns ask again,
+waking when the held file has news,
+while the sound ring still holds frames to play;
+the ring drains only when it holds no frames,
+or when the next song is known to fail.
+A file shorter than two pieces counts as ready once it is whole.
+A ready held next song is checked for a replacement through `drive_call`,
+so a replaced next song is read anew and a hanging drive does not hold the thread.
+Opening a song on a thread of its own would move the whole open,
+install,
+queue cursor and playback state
+off the engine thread,
+with asynchronous answers for every failure and cancellation,
+ordering against later commands,
+and tests for every path that opens a track;
+that was not built.
 A folder that is there but empty,
 while a position or a track is saved in it,
 counts as not there,
@@ -659,16 +721,36 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`
-and started with `flatpak run dev.monochromatic.musicplayer`.
-The runtime comes from Flathub.
-A single file brings no updates:
-install the file of a newer release over it.
+Installed from the player's own repository or from the released single file,
+it is updated by `flatpak update`:
+
+```sh
+flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
+flatpak install --user dev.monochromatic.musicplayer.flatpak
+```
+
+The single file carries the repository's address,
+the runtime repository and the public signing key:
+installing it does not need the repository to answer,
+and `flatpak update` later brings newer releases from it.
+Both start with `flatpak run dev.monochromatic.musicplayer`,
+and the runtime comes from Flathub.
 The installation gives the player the Music folder permission from the start,
 and the manifest lets it ask the system about drives so an eject lets go of them.
 
+Each release adds its build to the repository
+([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
+The two description files
+[`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
+[`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
+hold a placeholder where the release step puts the public signing key before the upload.
+The public key the single file trusts,
+and the release step checks the secret against,
+is
+[`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
+
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
-into the unsigned repository folder `dist/flatpak/repo`
+into the repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
 with the license notices inside.
 Uncommitted changes are not built.
@@ -680,6 +762,10 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
+whose public halves must be the committed key file,
+so the commit in the single file is signed by the repository key;
+without it a local build makes a single file without updates and without an embedded key.
 The task writes the license notices first,
 with `cargo-about` of the repository's tools
 (`pants --no-pantsd run //:chromapm.install`),
@@ -1011,8 +1097,17 @@ What still waits for the drive:
 
 - Opening a track waits for the pieces its start needs,
   on the player's thread,
-  as before.
-- A seek to a place that is not in memory yet waits for that place.
+  as before;
+  a newer command that changes what is to be heard or a quit ends that wait at once,
+  silently,
+  and the held file lets go after its one unanswered read returns.
+- A seek to a place that is not in memory yet waits for that place,
+  and the same newer commands end that wait with a `WouldBlock` read and leave the file usable;
+  `Interrupted` would make symphonia's `read_exact` retry in a loop at once.
+- A freshness question about an already held file runs on a helper thread,
+  so the same newer commands end its wait too.
+- Staging the next song waits on nothing:
+  it opens the next file only when the pieces its start needs are already held.
 - An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens
@@ -2513,6 +2608,23 @@ and holds an ignored measurement of the times.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
 Run them with `--release` and `--no-capture` to read the numbers.
 
+The release workflow's `speed` job calls `.github/workflows/music-player-speed.yml` (D184).
+Its `limits` job builds this package's tests in a release build without fat LTO on `ubuntu-24.04`
+and runs only the tests that call `hold_to_the_limit`,
+one at a time with `--no-capture`;
+a passed limit fails the job.
+The nextest profile `limits` in `.config/nextest.toml` selects those tests,
+and `hold_to_the_limit` checks every test's `NEXTEST_TEST_NAME` against that filter in every build,
+so a caller missing from it fails the ordinary suite.
+Run the limits by hand from this folder:
+
+```bash
+# package/music-player/desktop-app
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+  cargo nextest run --profile limits --release --locked --no-capture
+```
+
 ## Keyboard
 
 The keyboard map and the focus model are decision D106 (extending D102) in `package/music-player/design/decisions.md`.
@@ -3000,7 +3112,24 @@ A paused player stays paused.
   stays paused,
   goes on when the default moves or `coreaudiod` restarts,
   and Play goes on at the same place.
-  Not yet tried on Windows ("Still to try on Windows and macOS").
+  On Windows the audio service Audiosrv is identified by its process id when the output opens
+  and once more when a loss is judged:
+  a missing device while that process changed or the service is not running was not pulled out,
+  so the music goes on when the output is back.
+  An unreadable device list is unknown and pauses nothing on every system.
+  Windows opens the concrete default endpoint by its own id and follows a later default change
+  through Windows' own notification;
+  when that notification cannot be registered,
+  the player logs one warning and goes on without it.
+  After an output is lost,
+  the player waits a second before it opens another,
+  and just before opening asks once more whether the old device is still listed;
+  a headset pulled in that second pauses instead of playing on another output.
+  Tried on Windows in a guest
+  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)):
+  a service restart while playing and while paused and a default change while playing and while paused
+  kept the music going with no message;
+  quitting while the audio service is stopped ends the program within a fraction of a second.
 
 A program that plays into a filter of its own,
 such as EasyEffects,
@@ -3154,12 +3283,15 @@ Once the drive or folder is gone:
    because that record is the newer one;
    the music folder's record stays as it was until the player next writes a place.
 
-The folder is waited for as at a start with a missing folder,
-under the same path only.
+The folder is waited for as at a start with a missing folder.
+When its drive is mounted under another path,
+the folder is found there
+([how the drive is found](#the-saved-folder-is-found-by-its-drive-not-by-its-path-alone)),
+with its list,
+its selected track and the place in the song.
 Once it answers,
 the list is compared with it,
 and a file whose size and modified time are unchanged is not measured again.
-A folder found under another path is not looked for.
 
 The folder's own entry is looked at (`folder_presence.rs`,
 on a thread of its own) when something hints at a loss:
@@ -3354,6 +3486,8 @@ when it begins,
 and taken back when it ends and when the player quits.
 A quit waits half a second at most for the server,
 so one that is slower then keeps the notification.
+On Windows the player clears every standing toast of its own id while it quits.
+On Windows a click on a notification body while another window covers the player asks the taskbar button for attention instead of bringing the player forward.
 A dismissed one does not come back until the state has ended and begun anew.
 It is posted without expiry,
 as `resident` when the server offers buttons,

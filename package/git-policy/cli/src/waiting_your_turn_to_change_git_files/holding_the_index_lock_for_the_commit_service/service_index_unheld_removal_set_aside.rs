@@ -28,6 +28,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// Why:
 ///  The proof names one file by those fields,
 ///  and the check after the fault point compares them all again.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::MetadataExt;
 /// What:
 ///  A borrowed filesystem path and its owned sibling.
@@ -58,6 +59,7 @@ pub(crate) fn still_the_judged_file(
 }
 
 /// What:
+/// What:
 ///  Whether metadata `now` names the same file as metadata `opened`.
 /// Why:
 ///  The removal reads the name's metadata once and compares it with the descriptor's own metadata,
@@ -65,7 +67,7 @@ pub(crate) fn still_the_judged_file(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// sameFileMetadata(now, opened) // same device, inode, size, ctime and mtime
+/// sameFileMetadata(now, opened) // same device, inode, size, birth time, ctime and mtime
 /// ```
 pub(crate) fn still_the_judged_file_on(
     now: &std::fs::Metadata,
@@ -74,8 +76,35 @@ pub(crate) fn still_the_judged_file_on(
     return now.dev() == opened.dev()
         && now.ino() == opened.ino()
         && now.len() == opened.len()
+        && birth_ns_of(now) == birth_ns_of(opened)
         && now.ctime() == opened.ctime()
         && now.ctime_nsec() == opened.ctime_nsec()
+        && now.mtime() == opened.mtime()
+        && now.mtime_nsec() == opened.mtime_nsec();
+}
+
+/// What:
+///  Whether the file moved aside under a new name is still the one that was judged.
+/// Why:
+///  A rename changes the moved file's change time,
+///  so the comparison after the rename checks the fields a rename keeps:
+///  device,
+///  inode,
+///  size,
+///  birth time and modification time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sameMovedFile(now, opened) // same device, inode, size, birth time and mtime
+/// ```
+pub(crate) fn still_the_judged_file_after_a_rename_on(
+    now: &std::fs::Metadata,
+    opened: &std::fs::Metadata,
+) -> bool {
+    return now.dev() == opened.dev()
+        && now.ino() == opened.ino()
+        && now.len() == opened.len()
+        && birth_ns_of(now) == birth_ns_of(opened)
         && now.mtime() == opened.mtime()
         && now.mtime_nsec() == opened.mtime_nsec();
 }

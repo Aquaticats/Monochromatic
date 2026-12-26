@@ -443,10 +443,7 @@ fn the_moment_of(
         Creation::Clone(binding) => {
             match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_second_a_clones_origin_snapshot_was_taken::second_the_add_took_its_snapshot(binding, admin) {
                 // `Some(..)` is "present".
-                Ok(second) => Some(AddMoment {
-                    second,
-                    nanosecond: 0,
-                }),
+                Ok(second) => Some(AddMoment::snapshot(second)),
                 Err(reason) => {
                     log(format!(
                         "no ignored file of the worktree whose registration is {} can be shown unchanged since the add: {reason}",
@@ -461,25 +458,34 @@ fn the_moment_of(
 }
 
 /// What:
-///  The modification time of the record the ordinary add writes after its ignored-file copy.
+///  The modification time of the record the ordinary add writes after its ignored-file copy,
+///  with the registration folder's birth time carried for the copy proof.
 /// Why:
 ///  The record is written only once the copy has finished,
 ///  so a file whose change time is before it was put there by the add and not by a later person;
-///  a record that cannot be read dates nothing and keeps a differing file.
+///  the registration folder was made before Git filled the worktree and before the wrapper copied the ignored files,
+///  so a copied file was born not before it.
+///  This is also the btrfs add route:
+///  the wrapper makes an empty subvolume,
+///  Git fills the worktree into it,
+///  the wrapper copies the ignored files,
+///  and only then is the record written.
+///  A record that cannot be read dates nothing and keeps a differing file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const record = lstat(join(admin, ADDED_RECORD_NAME)); return { second: record.mtime, nanosecond: record.mtime_nsec };
+/// const record = lstat(join(admin, ADDED_RECORD_NAME)); return AddMoment.ordinary(record.mtime, record.mtime_nsec, admin);
 /// ```
 fn the_moment_of_an_ordinary_add(admin: &Path) -> Option<AddMoment> {
     use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME;
     use std::os::unix::fs::MetadataExt as _;
     let record: PathBuf = admin.join(ADDED_RECORD_NAME);
     return match std::fs::symlink_metadata(record.as_path()) {
-        Ok(metadata) => Some(AddMoment {
-            second: metadata.mtime(),
-            nanosecond: u32::try_from(metadata.mtime_nsec()).unwrap_or(0),
-        }),
+        Ok(metadata) => Some(AddMoment::ordinary(
+            metadata.mtime(),
+            u32::try_from(metadata.mtime_nsec()).unwrap_or(0),
+            admin,
+        )),
         Err(error) => {
             log(format!(
                 "no ignored file of the worktree whose registration is {} can be shown unchanged since the add: the record of the add in {} cannot be read ({error})",

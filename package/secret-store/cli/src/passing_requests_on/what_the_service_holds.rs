@@ -61,7 +61,7 @@ use crate::keeping_secrets_in_files::one_file_for_each_secret::FolderOfSecrets;
 /// ```ts
 /// import type { TheKey } from '../keeping_secrets_in_files/the_key.ts';
 /// ```
-use crate::keeping_secrets_in_files::the_key::TheKey;
+use crate::keeping_secrets_in_files::master_keys::MasterKeys;
 
 /// What:
 /// Making and recognising stand-ins.
@@ -84,6 +84,17 @@ use crate::making_stand_ins::stand_ins::StandIns;
 /// import type { Work } from './how_busy_it_is.ts';
 /// ```
 use crate::passing_requests_on::how_busy_it_is::Work;
+
+/// What:
+/// The terminals that got stand-ins.
+/// Why:
+/// The service stays while one of them is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OpenTerminals } from './terminals_that_are_open.ts';
+/// ```
+use crate::passing_requests_on::terminals_that_are_open::OpenTerminals;
 
 /// What:
 /// The way to the real sites.
@@ -115,7 +126,7 @@ use crate::reading_the_rules::rules_on_disk::RulesOnDisk;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Held = { rules: RulesOnDisk; standIns: StandIns; secrets: FolderOfSecrets; key: TheKey; certificates: SiteCertificates; outside: Outside };
+/// type Held = { rules: RulesOnDisk; standIns: StandIns; secrets: FolderOfSecrets; keys: MasterKeys; certificates: SiteCertificates; outside: Outside };
 /// ```
 pub struct Held {
     /// Where each secret may go.
@@ -127,11 +138,13 @@ pub struct Held {
     /// The hashes of the app passwords.
     pub app_passwords: FolderOfAppPasswords,
     /// What opens the secrets.
-    pub key: TheKey,
+    pub keys: MasterKeys,
     /// Makes certificates for the sites in the rules.
     pub certificates: SiteCertificates,
     /// The way to the real sites.
     pub outside: Outside,
     /// What the service is doing at the moment.
     pub work: Arc<Work>,
+    /// The terminals that it stays for.
+    pub terminals: Arc<OpenTerminals>,
 }

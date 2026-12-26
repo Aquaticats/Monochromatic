@@ -1,5 +1,5 @@
 /**
- Library surface of the yuku-analyzer-based unused-export detector.
+ Library surface of the yuku-based unused-export detector.
  
  @example
  ```ts

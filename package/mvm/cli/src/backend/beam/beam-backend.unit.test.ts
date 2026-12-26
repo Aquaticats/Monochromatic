@@ -51,6 +51,7 @@ import {
   prepareBeamWorld,
   readBeamWorld,
   standInMachine,
+  updateBeamWorld,
 } from './fixture.beam-world.ts';
 import {
   it,
@@ -766,29 +767,28 @@ await describe({
       },
     },),
     it({
-      name: 'explains how much of the Beam name limit remains after the prefix',
+      name: 'refuses a name over Beam\'s limit before asking Beam, saying how many characters remain after the prefix',
       fn: async () => {
         // Beam's answer to the ZFS guest create on December 21. A different limit tests a provider change.
         const observed = 24;
         const prefix = 'mvm-';
-        await Promise.all([observed, observed + prefix.length,].map(async function refused(limit,) {
+        await Promise.all([observed, observed + prefix.length,].map(async function refused(length,) {
           await using sandbox = await createSandbox({},);
-          const refusal = `Error: name must begin with a letter and contain at most ${String(limit,)} lowercase letters, digits or hyphens.`;
           const state = await prepareBeamWorld({
             machines: {},
-            scenario: { tierFailures: { spot: refusal, }, },
             sandbox,
           },);
           const result = await runBeamCli({
-            args: ['create', 'a'.repeat(limit,),],
+            args: ['create', 'a'.repeat(length,),],
             env: beamEnv({ state, }),
             sandbox,
           },);
           expect(result.exitCode,).not.toBe(0,);
-          expect(result.stderr,).toContain(refusal,);
+          expect(result.stderr,).toContain('exceeds Beam\'s name limit',);
+          expect(result.stderr,).toContain(`Beam allows at most ${String(observed,)} characters`,);
           expect(result.stderr,).toContain(`mvm adds the ${prefix} prefix`,);
-          expect(result.stderr,).toContain(`at most ${String(limit - prefix.length,)} characters`,);
-          expect(newCalls({ calls: await beamCalls({ state, },), },),).toHaveLength(1,);
+          expect(result.stderr,).toContain(`at most ${String(observed - prefix.length,)} characters`,);
+          expect(newCalls({ calls: await beamCalls({ state, },), },),).toHaveLength(0,);
         },),);
       },
     },),
@@ -1872,22 +1872,25 @@ await describe({
         const machine = world.machines['mvm-dev'];
         if (machine === undefined)
           throw new Error('the create wrote no machine for mvm-dev',);
-        await writeFile(
-          join(
-            state,
-            'world.json',
-          ),
-          JSON.stringify({
-            ...world,
-            machines: {
-              ...world.machines,
-              'mvm-dev': {
-                ...machine,
-                status: 'paused',
+        await updateBeamWorld({
+          change: function pauseMachine(current,) {
+            /**
+             Machine record as it stands under the lock.
+             */
+            const held = current.machines['mvm-dev'] ?? machine;
+            return {
+              ...current,
+              machines: {
+                ...current.machines,
+                'mvm-dev': {
+                  ...held,
+                  status: 'paused',
+                },
               },
-            },
-          },),
-        );
+            };
+          },
+          state,
+        },);
         /**
          What this exec printed and its status.
          */
