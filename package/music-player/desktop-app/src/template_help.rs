@@ -160,7 +160,7 @@ fn help_for_call(
     let description = if definition.name == FunctionName::Mi {
         format!("Field: one of {}.", field_modes(fields))
     } else {
-        parameter.description.clone()
+        parameter.description.to_string()
     };
     return Some(TemplateHelp {
         name: call.name.clone(),

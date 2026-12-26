@@ -50,10 +50,10 @@ class PlayerContentLayoutTest {
     // ```ts
     // test("width just under the threshold draws the cover layout", () => { /* ... */ });
     // ```
-    /** A width of 599.9dp still draws the cover layout. */
+    /** A width just under the owner's threshold still draws the cover layout. */
     @Test
     fun widthJustUnderThresholdDrawsCoverLayout() {
-        assertTrue(isCoverLayout(599.9f))
+        assertTrue(isCoverLayout(COVER_LAYOUT_MAX_WIDTH_DP - 0.1f))
     }
 
     // What:     `@Test fun thresholdWidthDrawsUnfoldedLayout()` checks the threshold itself.
@@ -63,10 +63,10 @@ class PlayerContentLayoutTest {
     // ```ts
     // test("threshold width draws the unfolded layout", () => { /* ... */ });
     // ```
-    /** A width of exactly 600dp draws the unfolded layout. */
+    /** A width of exactly the owner's threshold draws the unfolded layout. */
     @Test
     fun thresholdWidthDrawsUnfoldedLayout() {
-        assertFalse(isCoverLayout(600f))
+        assertFalse(isCoverLayout(COVER_LAYOUT_MAX_WIDTH_DP))
     }
 
     // What:     `@Test fun wideWidthsDrawUnfoldedLayout()` checks widths well above the threshold.
@@ -76,10 +76,10 @@ class PlayerContentLayoutTest {
     // ```ts
     // test("wide widths draw the unfolded layout", () => { /* ... */ });
     // ```
-    /** Widths of 600dp and above, including a tablet-width screen, draw the unfolded layout. */
+    /** Widths from the threshold up, including a tablet-width screen, draw the unfolded layout. */
     @Test
     fun wideWidthsDrawUnfoldedLayout() {
-        assertFalse(isCoverLayout(601f))
-        assertFalse(isCoverLayout(1200f))
+        assertFalse(isCoverLayout(COVER_LAYOUT_MAX_WIDTH_DP + 1f))
+        assertFalse(isCoverLayout(COVER_LAYOUT_MAX_WIDTH_DP * 2f))
     }
 }

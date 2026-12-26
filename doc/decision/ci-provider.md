@@ -43,12 +43,20 @@ What runs there:
   The Rust lint and Rust tests checks run up to six crates beside each other there,
   as many as its processors and memory hold,
   where a GitHub machine runs one after another.
-  The Rust tests over all 78 crates took 661 seconds there with six at once
-  (run 51974561335),
-  under half of the 2,179 seconds one crate after another took
-  (run 51965926356).
+  With an empty cache the Rust tests over all crates took 1,537 seconds there with six at once
+  (run 51985617526)
+  and 2,179 one crate after another
+  (run 51965926356);
+  with the last run's build in the cache they took 849
+  (run 51989568214).
   A smaller selection stays on GitHub,
   because twelve minutes is what the owner named and the month's minutes are limited.
+- The tests and the x64 build of every release of the source navigator:
+  the release takes 22 minutes where it took 38
+  (dry runs 52009287708 and 51938422124).
+  Its arm64 build stays on GitHub,
+  which is as fast
+  ([its releases](ide-releases.md)).
 - The Mac file of every release of the music player
   ([the player's decision](music-player-releases.md)).
 
@@ -82,6 +90,24 @@ The push checks used 4,339 minutes on GitHub's machines of four processors in 16
 which would use up the month within two weeks,
 so a job moves when it has become cheap enough,
 and not all at once.
+Counted from the jobs that ran on 2026-12-26 between 05:05 and 20:25 UTC,
+the plan's first day in use,
+27,922 units were used:
+1,102 by 15 runs of the push checks on `main`,
+11,476 by push checks that sessions started for their branches,
+and 14,804 by trials and by the music player's runs of a branch.
+A minute of a Mac counts ten times.
+So a trial nobody waits for runs on GitHub's machines,
+and trials on Namespace are few and planned together
+(decided here,
+open to the owner's veto).
+A machine of 32 processors ran the Rust tests in 640 seconds with a full cache
+(run 52001634392),
+where one of 16 took 1,002
+(run 51989568214),
+for a quarter more units.
+Six minutes are less than the twelve the owner named,
+so the Rust checks stay on 16.
 
 ## The first decision: GitHub's standard hosted runners
 

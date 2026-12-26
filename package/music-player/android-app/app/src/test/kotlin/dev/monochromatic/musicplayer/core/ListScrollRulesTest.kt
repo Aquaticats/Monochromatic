@@ -24,7 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // What:     `class ListScrollRulesTest` groups the identity, position, and scroll target cases.
-// Why:      One class keeps the row and header builders next to the cases that use them.
+// Why:      The cases share the row and header fixtures with the other core track-list tests.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -32,39 +32,6 @@ import org.junit.Test
 // ```
 /** Verifies that page identity ignores play and measure changes, and that scroll targets pick the playing row. */
 class ListScrollRulesTest {
-    // What:     `private fun row(...)` builds one track row entry.
-    // Why:      Each case states only the library index, the playing flag, the supporting line, and the title it needs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const row = (index: number, current = false, supportingLine: string | null = null, title = `Track ${index}`) =>
-    //   ({ kind: "row", row: { indexInLibrary: index, current, supportingLine, title } });
-    // ```
-    /** Builds one track row entry with the given library index, playing flag, supporting line, and title. */
-    private fun row(
-        index: Int,
-        current: Boolean = false,
-        supportingLine: String? = null,
-        title: String = "Track $index",
-    ): TrackListEntry = TrackListEntry.RowEntry(
-        TrackRowModel(
-            indexInLibrary = index,
-            title = title,
-            supportingLine = supportingLine,
-            isCurrent = current,
-        ),
-    )
-
-    // What:     `private fun header(...)` builds one subfolder header entry.
-    // Why:      Each case names the subfolder that its following rows belong to.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const header = (name: string): TrackListEntry => ({ kind: "header", name, trackCount: 1 });
-    // ```
-    /** Builds one subfolder header entry with the given name. */
-    private fun header(name: String): TrackListEntry = TrackListEntry.HeaderEntry(name = name, trackCount = 1)
-
     // What:     `@Test fun identityIgnoresWhichRowIsPlaying()` checks that a play change keeps the page identity.
     // Why:      Next, previous, and taps move the playing flag, and that alone must never count as a page change.
     //

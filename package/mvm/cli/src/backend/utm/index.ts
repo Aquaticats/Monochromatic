@@ -49,9 +49,15 @@ export {
 } from './utm-base.ts';
 export {
   makeUtmMachine,
+  UTM_COPY_RESIZE_COMMAND,
   utmCopyMakerScript,
 } from './utm-copy.ts';
 export { endUtmMachine, } from './utm-end.ts';
+export {
+  createUtmRunCommitPort,
+  UTM_RUN_COMMIT_DELETE_AFTER,
+} from './run-commit-port.ts';
+export { utmRunCommit, } from './run-commit.ts';
 export {
   MACOS_BASE_BUNDLE_ENV,
   macosBaseBundle,
@@ -125,6 +131,7 @@ export {
 } from './mac-guest-ssh-transport.ts';
 export { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
 export { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
+export { screenshot as utmScreenshot, } from './utm-screenshot.ts';
 export {
   macStarterProcessPath,
   macosHelperProcessPath,

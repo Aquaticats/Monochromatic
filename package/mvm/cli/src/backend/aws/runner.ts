@@ -2,8 +2,8 @@
  The one place that runs the `aws` command.
 
  Every call asks for JSON with no pager, names the profile and the region, and
- stands in line: the command is slow to start and large once started, so no more
- run at once than this computer has processors.
+ stands in line: the command is slow to start and large once started, so only
+ {@link AWS_PROGRAMS_AT_ONCE} run at once.
 
  @module
  */
@@ -33,9 +33,22 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
+ Programs of `aws` that run at once.
+
+ Each took 99 to 110 MiB and 0.5 to 0.9 s of processor time on 2026-12-26, for
+ four kinds of reads, and spends most of its seconds waiting for Amazon. One per
+ processor, 23 at once, filled the 3 GB of an agent's unit, and the kernel ended
+ four of them that day. Six take about 650 MiB.
+ */
+const AWS_PROGRAMS_AT_ONCE = 6;
+
+/**
  The line every call of the command stands in.
  */
-const inLine = createCallLine(availableParallelism(),);
+const inLine = createCallLine(Math.min(
+  AWS_PROGRAMS_AT_ONCE,
+  availableParallelism(),
+),);
 
 /**
  Runs one `aws` call and answers what it printed.

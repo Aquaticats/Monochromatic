@@ -48,31 +48,6 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `private const val PAGE_SEPARATOR: String = "/"`. `val` declares
-//           an immutable binding (cannot be reassigned, like TS `const`).
-//           `const` additionally means COMPILE-TIME constant (the value is
-//           inlined; only primitives and `String` may be `const`). `private`
-//           scopes it to THIS FILE only. `: String` is the explicit type
-//           annotation. Sibling type the reader might expect: `Char` (a single
-//           UTF-16 code unit, written with single quotes `'/'`); we use the
-//           multi-char-capable `String` here.
-// Why:      The display strings join path segments with `/`; we split on the
-//           same character to find a track's parent folder. One named constant
-//           keeps the join char and the split char from drifting apart.
-// Gotcha:   Kotlin `String` is a GC'd reference type exactly like TS `string`.
-//           There is NO owned-vs-borrowed distinction (that is a Rust concept);
-//           do not read anything into "is it a copy".
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const PAGE_SEPARATOR = "/";
-// ```
-/**
- * Defines page separator value for this music-player component; the TypeScript-oriented notes above explain its
- * source and use.
- */
-private const val PAGE_SEPARATOR: String = "/"
-
 // What:     `private const val FOLDER_GROUP: Int = 0`. `Int` is Kotlin's
 //           SIGNED 32-bit integer (range about ±2.1 billion). Siblings the
 //           reader might expect: `Long` (signed 64-bit), `Short` (16-bit),
@@ -279,7 +254,7 @@ fun looseFolderLabel(fileName: String): String = letterKey(fileName).second
  * call shape and effects.
  */
 private fun pageKey(name: String): Pair<Int, String> {
-    // What:     `val slash: Int = name.indexOf(PAGE_SEPARATOR)`. Immutable
+    // What:     `val slash: Int = name.indexOf(PATH_SEPARATOR)`. Immutable
     //           binding of type `Int` (signed 32-bit; siblings `Long`/`Short`).
     //           `name.indexOf("/")` returns the position of the FIRST `/`, or
     //           the SENTINEL `-1` when the string contains no `/`.
@@ -297,7 +272,7 @@ private fun pageKey(name: String): Pair<Int, String> {
      * Defines slash value for this music-player component; the TypeScript-oriented notes above explain its
      * source and use.
      */
-    val slash: Int = name.indexOf(PAGE_SEPARATOR)
+    val slash: Int = name.indexOf(PATH_SEPARATOR)
     // What:     `return if (slash >= 0) { ... } else { ... }`. An `if/else`
     //           EXPRESSION (its value is returned). `slash >= 0` tests the
     //           `-1` sentinel: a real index means "found a `/`".
@@ -914,9 +889,9 @@ fun pageIdentity(page: Page): String {
  * call shape and effects.
  */
 fun rowDisplay(label: String, name: String): String {
-    // What:     `val prefix: String = label + PAGE_SEPARATOR` declares a read-only (`val`)
+    // What:     `val prefix: String = label + PATH_SEPARATOR` declares a read-only (`val`)
     //           `String` `prefix`. `+` here is String CONCATENATION (not a numeric add);
-    //           `PAGE_SEPARATOR` is the file-private `"/"` constant reused so the join char
+    //           `PATH_SEPARATOR` is the core `"/"` constant reused so the join char
     //           matches the split char elsewhere in this file.
     // Why:      A folder-page name is exactly `<label>/...`, so we test for that whole prefix
     //           (the trailing `/` is what stops a letter label `A` from matching `Apple.flac`).
@@ -929,7 +904,7 @@ fun rowDisplay(label: String, name: String): String {
      * Defines prefix value for this music-player component; the TypeScript-oriented notes above explain its
      * source and use.
      */
-    val prefix: String = label + PAGE_SEPARATOR
+    val prefix: String = label + PATH_SEPARATOR
     // What:     `return if (name.startsWith(prefix)) name.substring(prefix.length) else name`.
     //           An `if/else` EXPRESSION whose value is returned. `name.startsWith(prefix)` is a
     //           plain forward compare (not a regex); `name.substring(prefix.length)` returns

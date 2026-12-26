@@ -48,6 +48,32 @@ use std::sync::{
     Mutex,
     OnceLock,
 };
+/// Import the clock and the span type of the standard library.
+/// The wait for a starting step needs both.
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How long a signal waits for a step that is just starting.
+/// A start is one `fork` and one `exec`,
+/// milliseconds even on a machine that tests six crates at once,
+/// where the signal met one on 2026-12-26 (GitHub run 51989568214);
+/// the bound only keeps a start stuck on a dead disk from making Ctrl-C useless.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const longestWaitForAStart = 5_000;
+/// ```
+pub const LONGEST_WAIT_FOR_A_START: Duration = Duration::from_secs(5);
+
+/// The pause between two looks at a starting step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lookAgainForAStart = 5;
+/// ```
+const LOOK_AGAIN_FOR_A_START: Duration = Duration::from_millis(5);
 
 unsafe extern "C" {
     /// Install or restore one signal action and answer the previous action.
@@ -200,9 +226,28 @@ fn handle_interrupt(signal: InterruptSignal) {
     // liveStepsRegistry.stopAndEnd(signal);
     // ```
     let table: &Mutex<LiveSteps<ProcessSignalBackend>> = production_live_steps();
-    match table.lock() {
-        Ok(mut steps) => steps.stop_every_live_step_and_end_as_the_signal_ends(signal),
-        Err(_poisoned) => end_as_signal(signal),
+    let began: Instant = Instant::now();
+    loop {
+        // Let a step that is just starting be recorded first, without holding the lock its record needs.
+        // Why: Its process may run already, and only the record names it; ending now would leave it behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (steps.aStepIsStarting() && elapsed() < LONGEST_WAIT_FOR_A_START) await sleep(LOOK_AGAIN_FOR_A_START);
+        // ```
+        match table.lock() {
+            Ok(mut steps) => {
+                if !steps.a_step_is_starting() || began.elapsed() >= LONGEST_WAIT_FOR_A_START {
+                    steps.stop_every_live_step_and_end_as_the_signal_ends(signal);
+                    return;
+                }
+            }
+            Err(_poisoned) => {
+                end_as_signal(signal);
+                return;
+            }
+        }
+        std::thread::sleep(LOOK_AGAIN_FOR_A_START);
     }
 }
 

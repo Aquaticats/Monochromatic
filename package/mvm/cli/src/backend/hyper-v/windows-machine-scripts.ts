@@ -142,6 +142,8 @@ export function sessionCloseStatement(): string {
 
  @param memoryGiB - memory in gibibytes
 
+ @param network - network mode the call named, when any; `none` leaves the machine without an adapter
+
  @param vcpus - processor count
 
  @returns PowerShell statements
@@ -166,6 +168,7 @@ export function windowsMachineCreateScript({
   folder,
   machineName,
   memoryGiB,
+  network,
   vcpus,
 }: {
   readonly baseDiskPath: string;
@@ -174,12 +177,18 @@ export function windowsMachineCreateScript({
   readonly folder: string;
   readonly machineName: string;
   readonly memoryGiB: number;
+  readonly network?: 'none' | 'user';
   readonly vcpus: number;
 },): string {
   /**
    Memory size word PowerShell's Hyper-V cmdlets take.
    */
   const memory = `${String(memoryGiB,)}GB`;
+  /**
+   Switch argument when the machine keeps the Default Switch adapter, empty
+   when the call asked for no network adapter.
+   */
+  const switchArgument = (network === 'none') ? '' : " -SwitchName 'Default Switch'";
   return [
     '# mvm-windows-machine-create',
     makerIdentityFirstActScript({ folder, },),
@@ -187,7 +196,8 @@ export function windowsMachineCreateScript({
     `$mvmFolder = ${powerShellSingleQuoted(folder,)}`,
     `$mvmComputer = ${powerShellSingleQuoted(computerName,)}`,
     `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)} | Out-Null`,
-    `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path $mvmFolder -VHDPath ${powerShellSingleQuoted(diskPath,)} -SwitchName 'Default Switch'`,
+    `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path $mvmFolder -VHDPath ${powerShellSingleQuoted(diskPath,)}${switchArgument}`,
+    ...((network === 'none') ? ['Remove-VMNetworkAdapter -VMName $mvmVm.Name'] : []),
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${String(vcpus,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -EnableSecureBoot Off',
     'Set-VMFirmware -VMName $mvmVm.Name -BootOrder (Get-VMHardDiskDrive -VMName $mvmVm.Name)',

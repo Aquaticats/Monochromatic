@@ -194,6 +194,36 @@ jobs:
       check-lint-carry: ${{ steps.plan.outputs.check-lint-carry }}
       check-lint-fail: ${{ steps.plan.outputs.check-lint-fail }}
       check-lint-reason: ${{ steps.plan.outputs.check-lint-reason }}
+      check-lint-agents-rules-runs: ${{ steps.plan.outputs.check-lint-agents-rules-runs }}
+      check-lint-agents-rules-since: ${{ steps.plan.outputs.check-lint-agents-rules-since }}
+      check-lint-agents-rules-record: ${{ steps.plan.outputs.check-lint-agents-rules-record }}
+      check-lint-agents-rules-carry: ${{ steps.plan.outputs.check-lint-agents-rules-carry }}
+      check-lint-agents-rules-fail: ${{ steps.plan.outputs.check-lint-agents-rules-fail }}
+      check-lint-agents-rules-reason: ${{ steps.plan.outputs.check-lint-agents-rules-reason }}
+      check-lint-chromapm-cache-folder-names-runs: ${{ steps.plan.outputs.check-lint-chromapm-cache-folder-names-runs }}
+      check-lint-chromapm-cache-folder-names-since: ${{ steps.plan.outputs.check-lint-chromapm-cache-folder-names-since }}
+      check-lint-chromapm-cache-folder-names-record: ${{ steps.plan.outputs.check-lint-chromapm-cache-folder-names-record }}
+      check-lint-chromapm-cache-folder-names-carry: ${{ steps.plan.outputs.check-lint-chromapm-cache-folder-names-carry }}
+      check-lint-chromapm-cache-folder-names-fail: ${{ steps.plan.outputs.check-lint-chromapm-cache-folder-names-fail }}
+      check-lint-chromapm-cache-folder-names-reason: ${{ steps.plan.outputs.check-lint-chromapm-cache-folder-names-reason }}
+      check-lint-forced-removal-record-amendments-runs: ${{ steps.plan.outputs.check-lint-forced-removal-record-amendments-runs }}
+      check-lint-forced-removal-record-amendments-since: ${{ steps.plan.outputs.check-lint-forced-removal-record-amendments-since }}
+      check-lint-forced-removal-record-amendments-record: ${{ steps.plan.outputs.check-lint-forced-removal-record-amendments-record }}
+      check-lint-forced-removal-record-amendments-carry: ${{ steps.plan.outputs.check-lint-forced-removal-record-amendments-carry }}
+      check-lint-forced-removal-record-amendments-fail: ${{ steps.plan.outputs.check-lint-forced-removal-record-amendments-fail }}
+      check-lint-forced-removal-record-amendments-reason: ${{ steps.plan.outputs.check-lint-forced-removal-record-amendments-reason }}
+      check-lint-pnpm-overrides-runs: ${{ steps.plan.outputs.check-lint-pnpm-overrides-runs }}
+      check-lint-pnpm-overrides-since: ${{ steps.plan.outputs.check-lint-pnpm-overrides-since }}
+      check-lint-pnpm-overrides-record: ${{ steps.plan.outputs.check-lint-pnpm-overrides-record }}
+      check-lint-pnpm-overrides-carry: ${{ steps.plan.outputs.check-lint-pnpm-overrides-carry }}
+      check-lint-pnpm-overrides-fail: ${{ steps.plan.outputs.check-lint-pnpm-overrides-fail }}
+      check-lint-pnpm-overrides-reason: ${{ steps.plan.outputs.check-lint-pnpm-overrides-reason }}
+      check-lint-skills-runs: ${{ steps.plan.outputs.check-lint-skills-runs }}
+      check-lint-skills-since: ${{ steps.plan.outputs.check-lint-skills-since }}
+      check-lint-skills-record: ${{ steps.plan.outputs.check-lint-skills-record }}
+      check-lint-skills-carry: ${{ steps.plan.outputs.check-lint-skills-carry }}
+      check-lint-skills-fail: ${{ steps.plan.outputs.check-lint-skills-fail }}
+      check-lint-skills-reason: ${{ steps.plan.outputs.check-lint-skills-reason }}
       check-linter-kotlin-runs: ${{ steps.plan.outputs.check-linter-kotlin-runs }}
       check-linter-kotlin-since: ${{ steps.plan.outputs.check-linter-kotlin-since }}
       check-linter-kotlin-record: ${{ steps.plan.outputs.check-linter-kotlin-record }}
@@ -474,6 +504,21 @@ jobs:
       - name: record lint ci-push-checks-static-changed-v5 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
+      - name: record lint-agents-rules ci-push-checks-lint-agents-rules-v1 ${{ steps.plan.outputs.check-lint-agents-rules-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-agents-rules-carry != '' }}
+        run: echo lint-agents-rules carried forward its last pass at this commit
+      - name: record lint-chromapm-cache-folder-names ci-push-checks-lint-chromapm-cache-folder-names-v1 ${{ steps.plan.outputs.check-lint-chromapm-cache-folder-names-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-chromapm-cache-folder-names-carry != '' }}
+        run: echo lint-chromapm-cache-folder-names carried forward its last pass at this commit
+      - name: record lint-forced-removal-record-amendments ci-push-checks-lint-forced-removal-record-amendments-v1 ${{ steps.plan.outputs.check-lint-forced-removal-record-amendments-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-forced-removal-record-amendments-carry != '' }}
+        run: echo lint-forced-removal-record-amendments carried forward its last pass at this commit
+      - name: record lint-pnpm-overrides ci-push-checks-lint-pnpm-overrides-v1 ${{ steps.plan.outputs.check-lint-pnpm-overrides-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-pnpm-overrides-carry != '' }}
+        run: echo lint-pnpm-overrides carried forward its last pass at this commit
+      - name: record lint-skills ci-push-checks-lint-skills-v1 ${{ steps.plan.outputs.check-lint-skills-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-skills-carry != '' }}
+        run: echo lint-skills carried forward its last pass at this commit
       - name: record linter-kotlin ci-push-checks-linter-kotlin-v1 ${{ steps.plan.outputs.check-linter-kotlin-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-linter-kotlin-carry != '' }}
         run: echo linter-kotlin carried forward its last pass at this commit
@@ -571,6 +616,11 @@ jobs:
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
       forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
       lint-outcome: ${{ steps.lint.outcome }}
+      lint-agents-rules-outcome: ${{ steps.lint-agents-rules.outcome }}
+      lint-chromapm-cache-folder-names-outcome: ${{ steps.lint-chromapm-cache-folder-names.outcome }}
+      lint-forced-removal-record-amendments-outcome: ${{ steps.lint-forced-removal-record-amendments.outcome }}
+      lint-pnpm-overrides-outcome: ${{ steps.lint-pnpm-overrides.outcome }}
+      lint-skills-outcome: ${{ steps.lint-skills.outcome }}
       local-file-drift-outcome: ${{ steps.local-file-drift.outcome }}
       pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
       toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
@@ -697,6 +747,46 @@ jobs:
         run: echo Every package has the tests its kind needs at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
+      - name: Check the tagged rules of AGENTS.md, the skills and the package docs
+        id: lint-agents-rules
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-agents-rules-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //:lint.agents-rules
+      - name: record lint-agents-rules ci-push-checks-lint-agents-rules-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-agents-rules-record == 'on-success' && steps.lint-agents-rules.outcome == 'success' }}
+        run: echo The AGENTS.md rules passed at this commit
+      - name: Check that no tracked file names an old chromapm cache folder
+        id: lint-chromapm-cache-folder-names
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-chromapm-cache-folder-names-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //:lint.chromapm-cache-folder-names
+      - name: record lint-chromapm-cache-folder-names ci-push-checks-lint-chromapm-cache-folder-names-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-chromapm-cache-folder-names-record == 'on-success' && steps.lint-chromapm-cache-folder-names.outcome == 'success' }}
+        run: echo Every tracked file names a current chromapm cache folder at this commit
+      - name: Check the amended forced-removal rules against the record and the build lines
+        id: lint-forced-removal-record-amendments
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-forced-removal-record-amendments-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //:lint.forced-removal-record-amendments
+      - name: record lint-forced-removal-record-amendments ci-push-checks-lint-forced-removal-record-amendments-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-forced-removal-record-amendments-record == 'on-success' && steps.lint-forced-removal-record-amendments.outcome == 'success' }}
+        run: echo The amended forced-removal rules match their record at this commit
+      - name: Check each parent-scoped pnpm override against the installed dependency graph
+        id: lint-pnpm-overrides
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-pnpm-overrides-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //:lint.pnpm-overrides
+      - name: record lint-pnpm-overrides ci-push-checks-lint-pnpm-overrides-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-pnpm-overrides-record == 'on-success' && steps.lint-pnpm-overrides.outcome == 'success' }}
+        run: echo Every parent-scoped pnpm override matches its installed dependency at this commit
+      - name: Check every SKILL.md frontmatter block against strict YAML and the Agent Skills fields
+        id: lint-skills
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-skills-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd run //:lint.skills
+      - name: record lint-skills ci-push-checks-lint-skills-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-lint-skills-record == 'on-success' && steps.lint-skills.outcome == 'success' }}
+        run: echo Every SKILL.md frontmatter block passed at this commit
       - name: Local file drift
         id: local-file-drift
         if: ${{ !cancelled() && needs.plan.outputs.check-local-file-drift-runs == 'true' }}
@@ -963,7 +1053,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.check-rust-lint-runs == 'true' }}
 # The plan sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
 # (ci-push-checks-where-the-rust-jobs-run.ts).
-    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-lint", "namespace-features:container.privileged=true"]') }}
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-lint-with-file-times", "namespace-features:container.privileged=true"]') }}
 # The plan sizes the shards from each crate's measured time (ci-push-checks-rust-lint-times.data.ts). A leg stops
 # starting crates after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs.
     timeout-minutes: 90
@@ -1040,7 +1130,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.check-closure-rust-runs == 'true' }}
 # The plan sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
 # (ci-push-checks-where-the-rust-jobs-run.ts).
-    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-closure-rust"]') }}
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-closure-rust-with-file-times"]') }}
     timeout-minutes: 90
 # Each family of packages below one folder of package/ builds into a target folder of its own
 # (ci-push-checks-closure-build-folder.ts) and its packages run one after another there, while families run beside each
@@ -1126,7 +1216,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
 # The plan sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
 # (ci-push-checks-where-the-rust-jobs-run.ts).
-    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests", "namespace-features:container.privileged=true"]') }}
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
 # The plan sizes the shards from each crate's measured time (ci-push-checks-rust-tests-times.data.ts). A leg stops starting
 # crates after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs inside this limit
 # even when the last crate hangs to its task's own timeout. The longest leg of run 51689012866 on 2026-12-24, one of seven

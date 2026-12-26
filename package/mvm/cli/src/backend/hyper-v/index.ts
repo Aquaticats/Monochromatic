@@ -87,6 +87,11 @@ export {
   startMachineScript,
 } from './create.ts';
 export {
+  createHyperVRunCommitPort,
+  HYPER_V_RUN_COMMIT_DELETE_AFTER,
+} from './run-commit-port.ts';
+export { hyperVRunCommit, } from './run-commit.ts';
+export {
   HYPER_V_SSH_READY_MILLISECONDS,
   HyperVRelayEndedError,
   NO_RELAY_LISTENING,
@@ -252,3 +257,9 @@ export {
   windowsMachinePullFile,
   windowsMachinePushFile,
 } from './windows-machine-host.ts';
+export { hyperVScreenshot, } from './screenshot.ts';
+export {
+  hyperVScreenScript,
+  parseHyperVScreenAnswer,
+  type HyperVScreenAnswer,
+} from './screen-thumbnail.ts';

@@ -2049,6 +2049,7 @@ class RustEngine(context: Context) : AudioEngine {
         // Stop an in-flight descriptor open and its watchdog, so neither outlives the engine.
         descriptorOpener.close()
         nextDescriptorOpener.close()
+        normalizationGainResolver.close()
         transport.personSpoke()
         // What:     `audioManager.abandonAudioFocusRequest(focusRequest)` gives up the audio focus the
         //           engine held.

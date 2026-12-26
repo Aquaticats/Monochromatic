@@ -51,6 +51,31 @@ const SILENT_HOLD_MS = 86_400_000;
 const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
 
 /**
+ Signature a stand-in PNG begins with, the PNG format's own eight bytes.
+ */
+const STAND_IN_PNG_SIGNATURE = Buffer.from(
+  '89504e470d0a1a0a',
+  'hex',
+);
+
+/**
+ Middle bytes of a stand-in whole PNG, made-up body that stands for the chunks
+ between the signature and the end chunk.
+ */
+const STAND_IN_PNG_BODY = Buffer.from(
+  'stand-in screen png body',
+  'ascii',
+);
+
+/**
+ End chunk a whole stand-in PNG ends with: zero-length IEND and its CRC.
+ */
+const STAND_IN_PNG_IEND = Buffer.from(
+  '0000000049454e44ae426082',
+  'hex',
+);
+
+/**
  Progress text a guest PowerShell writes to standard error when
  `$ProgressPreference` is not set before the first statement.
  */
@@ -60,6 +85,12 @@ const WINDOWS_GUEST_PROGRESS_TEXT = '#< CLIXML\n<Objs Version="1.1.0.1"><Obj S="
  Longest a paused call waits for its release file, in milliseconds.
  */
 const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
+
+/**
+ Made-up address the stand-in host gives every Linux Hyper-V machine it makes,
+ so a readiness wait has an address to answer with. Stands for no real guest.
+ */
+const STANDIN_HYPER_V_GUEST_ADDRESS = '172.25.208.61';
 
 /**
  Environment variable a test sets to put its own program folder first on the
@@ -251,6 +282,7 @@ type AliasWorld = {
   readonly execStdout?: string;
   readonly execStdoutBase64?: string;
   readonly mode?: string;
+  readonly screenMode?: string;
   readonly pauseContains?: string;
   readonly pauseReached?: string;
   readonly pauseRelease?: string;
@@ -427,6 +459,7 @@ async function readWorld({
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...((typeof parsed.execStdoutBase64) === 'string' ? { execStdoutBase64: parsed.execStdoutBase64, } : {}),
       ...(mode === undefined ? {} : { mode, }),
+      ...((typeof parsed.screenMode) === 'string' ? { screenMode: parsed.screenMode, } : {}),
       ...(pauseContains === undefined ? {} : { pauseContains, }),
       ...(pauseReached === undefined ? {} : { pauseReached, }),
       ...(pauseRelease === undefined ? {} : { pauseRelease, }),
@@ -1328,6 +1361,9 @@ type StandInHyperVVM = {
   readonly state: string;
   readonly computerName: string;
   readonly mac: string;
+  readonly networkAdapter: boolean;
+  readonly memoryGiB?: number;
+  readonly vcpus?: number;
 };
 
 /**
@@ -1376,9 +1412,12 @@ async function readHyperVVms(alias: string,): Promise<StandInHyperVVM[]> {
         folder: textOf(value.folder,),
         id: textOf(value.id,),
         mac: textOf(value.mac,),
+        ...((typeof value.memoryGiB) === 'number' ? { memoryGiB: value.memoryGiB, } : {}),
         name: textOf(value.name,),
+        networkAdapter: value.networkAdapter !== false,
         parentPath: textOf(value.parentPath,),
         state: textOf(value.state,),
+        ...((typeof value.vcpus) === 'number' ? { vcpus: value.vcpus, } : {}),
       },);
     }
     return vms;
@@ -2083,6 +2122,205 @@ async function runPowerShellScript({
         + guestAnswer.stderr,
     };
   }
+  if (script.includes('# mvm-hyper-v-create')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Attempt folder the script makes.
+     */
+    const folder = quotedAfter({
+      marker: 'New-Item -ItemType Directory -Force -Path ',
+      script,
+    },);
+    /**
+     Child disk path.
+     */
+    const diskPath = quotedAfter({
+      marker: 'New-VHD -Path ',
+      script,
+    },);
+    /**
+     Parent disk path.
+     */
+    const parentPath = quotedAfter({
+      marker: '-ParentPath ',
+      script,
+    },);
+    /**
+     Machine name Hyper-V shows.
+     */
+    const name = quotedAfter({
+      marker: 'New-VM -Name ',
+      script,
+    },);
+    /**
+     Memory the script names in gibibytes.
+     */
+    const memoryGiB = numberAfter({
+      marker: '-MemoryStartupBytes ',
+      text: script,
+    },);
+    /**
+     Processor count the script names.
+     */
+    const vcpus = numberAfter({
+      marker: '-Count ',
+      text: script,
+    },);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    if (!await pathStands(parentPath,))
+      return {
+        status: 1,
+        stderr: `New-VHD: the parent disk ${parentPath} does not stand\n`,
+        stdout: '',
+      };
+    await writeFile(
+      diskPath,
+      'stand-in differencing Linux child disk\n',
+    );
+    await writeFile(
+      `${diskPath}.parent`,
+      parentPath,
+    );
+    await writeFile(
+      join(
+        folder,
+        'maker.json',
+      ),
+      JSON.stringify({
+        pid: process.pid,
+        startTime: '2026-12-26T00:00:00.0000000Z',
+      },),
+    );
+    /**
+     Hyper-V identifier chosen for the new machine.
+     */
+    const id = randomUUID();
+    /**
+     Hardware address the stand-in gives the machine.
+     */
+    const mac = `00155D${id.replaceAll(
+      '-',
+      '',
+    )
+      .slice(
+        0,
+        6,
+      )}`.toUpperCase();
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    vms.push({
+      computerName: name,
+      diskPath,
+      folder,
+      id,
+      mac,
+      memoryGiB,
+      name,
+      networkAdapter: true,
+      parentPath,
+      state: 'Off',
+      vcpus,
+    },);
+    await writeHyperVVms({
+      alias,
+      vms,
+    },);
+    await appendFile(
+      join(
+        state,
+        alias,
+        'hyper-v-create-log.jsonl',
+      ),
+      `${JSON.stringify({
+        id,
+        memoryGiB,
+        name,
+        vcpus,
+      },)}\n`,
+    );
+    /**
+     Alias world this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    await writeFile(
+      join(
+        state,
+        `${alias}.json`,
+      ),
+      JSON.stringify({
+        ...world,
+        vms: {
+          ...world.vms,
+          [id]: { address: STANDIN_HYPER_V_GUEST_ADDRESS, },
+        },
+      },),
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MACHINE_ID ${id}\n`,
+    };
+  }
+  if (script.includes('# mvm-hyper-v-start')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the start script names.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    /**
+     Started machine record, when found.
+     */
+    const vm = vms.find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined)
+      return {
+        status: 1,
+        stderr: `Get-VM: machine ${machineId} not found\n`,
+        stdout: '',
+      };
+    await writeHyperVVms({
+      alias,
+      vms: vms.map(function started(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Running',
+          }
+          : entry;
+      },),
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `STARTED ${vm.mac}\n`,
+    };
+  }
   if (script.includes('# mvm-windows-machine-create')) {
     /**
      Alias this call reaches.
@@ -2151,6 +2389,14 @@ async function runPowerShellScript({
      */
     const id = randomUUID();
     /**
+     Whether the script attached the Default Switch adapter.
+     */
+    const switchesToDefault = script.includes("-SwitchName 'Default Switch'",);
+    /**
+     Whether the script removed the default adapter.
+     */
+    const removesAdapter = script.includes('Remove-VMNetworkAdapter',);
+    /**
      Machine records of this alias.
      */
     const vms = await readHyperVVms(alias,);
@@ -2164,6 +2410,7 @@ async function runPowerShellScript({
         6,
       )}`.toUpperCase(),
       name,
+      networkAdapter: switchesToDefault && (!removesAdapter),
       parentPath,
       state: 'Off',
     },);
@@ -2606,6 +2853,92 @@ async function runPowerShellScript({
       status: 0,
       stderr: '',
       stdout: '',
+    };
+  }
+  if (script.includes('# mvm-hyper-v-screenshot')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the script looks up.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script,
+    },);
+    /**
+     PNG file path the script writes.
+     */
+    const pngPath = quotedAfter({
+      marker: '$mvmPng = ',
+      script,
+    },);
+    /**
+     Machine record the stand-in host knows.
+     */
+    const vm = (await readHyperVVms(alias,)).find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SCREEN_GONE\n',
+      };
+    }
+    if (vm.state !== 'Running') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `SCREEN_STATE ${vm.state}\n`,
+      };
+    }
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (world.screenMode === 'no-picture') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SCREEN_ERROR the thumbnail call returned no picture\n',
+      };
+    }
+    /**
+     Whole stand-in PNG bytes, or only its signature when the world asks for a
+     truncated file; a black screen is a whole PNG with a zero body.
+     */
+    const png = (world.screenMode === 'truncated')
+      ? STAND_IN_PNG_SIGNATURE
+      : Buffer.concat([
+        STAND_IN_PNG_SIGNATURE,
+        (world.screenMode === 'black') ? Buffer.alloc(STAND_IN_PNG_BODY.length,) : STAND_IN_PNG_BODY,
+        STAND_IN_PNG_IEND,
+      ],);
+    await mkdir(
+      pngPath.slice(
+        0,
+        Math.max(
+          pngPath.lastIndexOf('/',),
+          pngPath.lastIndexOf('\\',),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      pngPath,
+      png,
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'SCREEN_PNG\n',
     };
   }
   if (script.includes('# mvm-windows-iso',)) {
@@ -3508,10 +3841,7 @@ async function runPowerShellScript({
         { recursive: true, },
       );
       await writeFile(
-        join(
-          folder,
-          'guest-ip.txt',
-        ),
+        `${folder}\\guest-ip.txt`,
         address,
       );
     }

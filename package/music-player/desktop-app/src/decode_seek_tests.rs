@@ -26,7 +26,7 @@ const PLACES: &[f64] = &[0.0, 0.0003, 0.05, 0.3, 0.7312, 1.19, 5.0];
 
 // Opens a committed track.
 fn track(name: &str) -> Box<dyn Source> {
-    let path = std::path::Path::new("fixture").join(name);
+    let path = crate::test_fixture::fixture(name);
     return open(&path).expect("the committed track opens");
 }
 
@@ -183,7 +183,7 @@ fn a_file_that_gives_no_sound_is_an_error() {
 // An Opus file of which every frame lies within the pre-skip gives no sound either.
 #[test]
 fn an_opus_file_without_sound_is_an_error() {
-    let path = std::path::Path::new("fixture").join("nosound.opus");
+    let path = crate::test_fixture::fixture("nosound.opus");
     assert!(open(&path).is_err(), "an Opus file without sound opened");
 }
 
@@ -230,7 +230,7 @@ fn a_seek_does_not_hand_out_sound_of_another_place() {
 fn silence_and_a_partly_damaged_file_play() {
     let mut silent = opened("silence.wav", &wav(&[0; 800])).expect("silence is a track");
     assert_eq!(rest(silent.as_mut()).len(), 800);
-    let fixture = std::path::Path::new("fixture").join("seek.mp3");
+    let fixture = crate::test_fixture::fixture("seek.mp3");
     let mut bytes = std::fs::read(fixture).expect("the committed track");
     let middle = bytes.len() / 2;
     bytes[middle..middle + 600].fill(0xFF);

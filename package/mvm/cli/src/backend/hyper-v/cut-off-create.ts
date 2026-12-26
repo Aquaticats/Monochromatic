@@ -134,7 +134,7 @@ export function cutOffCreateCleanUpScript({
     '    $mvmQuiet = $false',
     '    foreach ($mvmMachine in $mvmRound) {',
     '      $mvmFoundId = $mvmMachine.Id.ToString()',
-    '      Stop-VM -VM $mvmMachine -Force -ErrorAction SilentlyContinue',
+    '      Stop-VM -VM $mvmMachine -Force -TurnOff -ErrorAction SilentlyContinue',
     '      Remove-VM -VM $mvmMachine -Force -ErrorAction SilentlyContinue',
     '      if ($null -ne (Get-VM -Id $mvmFoundId -ErrorAction SilentlyContinue)) { Write-Output ("MACHINE " + $mvmFoundId) }',
     ...(machineId === undefined

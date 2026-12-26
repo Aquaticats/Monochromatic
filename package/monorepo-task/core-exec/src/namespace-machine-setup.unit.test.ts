@@ -936,7 +936,7 @@ await describe({
         },);
         expect(run.status,).toBe(0,);
         expect(run.stderr,).toBe('',);
-        expect(run.stdout,).toContain('installed Ubuntu packages ninja-build strace podman crun fuse-overlayfs uidmap passt',);
+        expect(run.stdout,).toContain('installed Ubuntu packages ninja-build strace podman crun fuse-overlayfs uidmap passt slirp4netns',);
         expect(run.stdout,).toContain('/dev/net/tun is ready for containers',);
         expect(run.stdout,).not.toContain('container.privileged=true',);
         const calls = await commandCalls(fixture,);

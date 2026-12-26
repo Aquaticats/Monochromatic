@@ -20,6 +20,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { CheckFailureError, } from './errors.ts';
+
 /**
  The recorded result of one check.
  */
@@ -171,6 +173,33 @@ export function summaryLine(
   },
 ): string {
   return `${totals.passed} passed, ${totals.failed} failed, ${totals.skipped} not injectable; ${seconds.toFixed(1,)} s`;
+}
+
+/**
+ Refuses a run that recorded no check, because a filter that matches none would otherwise look green.
+ 
+ @param outcomes - recorded results
+ 
+ @param only - the check filter; empty for none
+ 
+ @throws CheckFailureError when nothing was recorded
+ 
+ @example
+ ```ts
+ requireOneOutcome({ outcomes, only: 'seek', },);
+ ```
+ */
+export function requireOneOutcome(
+  {
+    outcomes,
+    only,
+  }: {
+    readonly only: string;
+    readonly outcomes: readonly Outcome[];
+  },
+): void {
+  if (outcomes.length === 0)
+    throw new CheckFailureError(`no check ran: the filter "${only}" matches no check id`,);
 }
 
 /**

@@ -333,6 +333,7 @@ function suiteTargetOf({
     unitTestTask: '',
     typeCheckTask: '',
     testTasks: [],
+    lintTasks: [],
     taskDependencyFolders: orderedFoldersOf([
       ...buildDependencyFoldersOf({
         folder,

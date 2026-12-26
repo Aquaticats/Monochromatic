@@ -18,8 +18,7 @@ including the account processor limit try of 2026-12-17,
 and the package's built tests and lints named in the run's report.
 What is open:
 whether Beam adds a command that prints tier ceilings,
-VM tier prices or the
-account's vCPU limit.
+VM tier prices or the account's vCPU limit.
 
 ## What Beam's command prints about a tier's size
 
@@ -28,13 +27,11 @@ Checked on 2026-12-16 against `beam-client` 0.2.245
 
 - `beam vm new --help` lists `--cpu-tier [spot|shared|performance]` and states no ceiling for any tier;
 - `beam machine --help`,
-  `beam machine list --help` and `beam machine create --help`
-  cover GPU inventory,
+  `beam machine list --help` and `beam machine create --help` cover GPU inventory,
   reserved hardware and cluster-managed pool machines,
   and state no ceiling for a VM tier;
 - `beam --json vm --help`,
-  `beam --json machine --help` and `beam --json vm new --help`
-  print the same help text,
+  `beam --json machine --help` and `beam --json vm new --help` print the same help text,
   not JSON;
 - `beam machine list --format json` printed an `inventory` of GPU offers
   (`gpu`,
@@ -70,13 +67,10 @@ Checked on 2026-12-17 against `beam-client` 0.2.245 and with one real try.
 
 Beam's command and installed client state no per-tier concurrency limit.
 The gateway client's `GetCpuTierCatalog` schema
-(`beta9/clients/gateway/__init__.py` in the installed `beam-client`) describes
-the workspace's tier policy,
+(`beta9/clients/gateway/__init__.py` in the installed `beam-client`) describes the workspace's tier policy,
 hosted CPU pools and tier features,
-and carries no
-concurrency limit;
-`concurrency_limit_reached` appears nowhere in the installed
-package,
+and carries no concurrency limit;
+`concurrency_limit_reached` appears nowhere in the installed package,
 so the gateway answers it.
 Beam's pricing page,
 read on 2026-12-16
@@ -88,8 +82,7 @@ and serverless apps,
 not a count of containers.
 ... Paused and stopped VMs don't count."
 
-One real try filled the account to 30 running vCPUs on spot and asked for one on
-shared:
+One real try filled the account to 30 running vCPUs on spot and asked for one on shared:
 
 - at 2026-12-17T01:04:09-05:00 the listing held two machines of other rounds,
   eight vCPUs each,
@@ -97,8 +90,7 @@ shared:
 - under the try's `bz-` prefix,
   four spot machines of 4,
   4,
-  4 and 2 vCPUs were
-  made,
+  4 and 2 vCPUs were made,
   bringing the account to 30 running spot vCPUs;
 - at 30 running vCPUs a one-vCPU,
   1 GiB shared create exited 1 and answered:
@@ -109,25 +101,20 @@ Error: concurrency_limit_reached: cpu quota exceeded
 ```
 
 - the four `bz-` machines were removed at once,
-  and the listing at
-  2026-12-17T01:05:08-05:00 held none under `bz-`.
+  and the listing at 2026-12-17T01:05:08-05:00 held none under `bz-`.
 
 So the limit counts the account's running vCPUs across tiers,
 not one tier's:
 asking for shared cannot help once spot has used up the account's processors.
 The real `mvm --backend beam create` waits on that account quota refusal and
-retries the same request on the same tier until Beam accepts it or the caller's
-`--quota-wait-seconds` deadline passes.
+retries the same request on the same tier until Beam accepts it or the caller's `--quota-wait-seconds` deadline passes.
 It prints one line when it starts waiting,
-naming the account's 30 vCPUs and
-the vCPUs the request needs,
+naming the account's 30 vCPUs and the vCPUs the request needs,
 and one line when Beam accepts the request;
 a signal ends the wait as it ends a create.
-A create that writes no deadline waits until Beam accepts the request or a
-signal arrives.
+A create that writes no deadline waits until Beam accepts the request or a signal arrives.
 When the deadline passes it reports the refusal in plain words,
-with the number of running machines under the caller's prefix and
-under mvm's own prefix,
+with the number of running machines under the caller's prefix and under mvm's own prefix,
 and says the call works again when one of them ends;
 it does not ask another tier.
 
@@ -159,8 +146,7 @@ A capacity refusal on spot or shared moves to the next tier;
 Beam's shared-size refusal moves from shared to performance;
 an account processor quota refusal
 (`concurrency_limit_reached`) waits for room and retries the same request on the
-same tier until Beam accepts it or the caller's `--quota-wait-seconds` deadline
-passes,
+same tier until Beam accepts it or the caller's `--quota-wait-seconds` deadline passes,
 printing one line when the wait starts and one when Beam accepts it,
 and at its deadline names the account's full processors,
 the running machine counts under the caller's prefix and mvm's prefix,
@@ -215,8 +201,7 @@ has no hardware help.
 
 ## A command whose output is larger than Beam passes on
 
-Checked on 2026-12-25 against `beam-client` 0.2.245 (`beta9` 0.1.303)
-with one real invocation on a small Beam machine:
+Checked on 2026-12-25 against `beam-client` 0.2.245 (`beta9` 0.1.303) with one real invocation on a small Beam machine:
 
 ```sh
 # package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- the probe
@@ -233,28 +218,43 @@ mvm: the beam command for vm exec printed no JSON (exited 1): Error: rpc error: 
 
 The 16,777,216 bytes are the client's own gRPC message ceiling:
 
-- `beta9/channel.py:47` of the installed client sets
-  `GRPC_MAX_MESSAGE_SIZE = 16 * 1024 * 1024`.
+- `beta9/channel.py:47` of the installed client sets `GRPC_MAX_MESSAGE_SIZE = 16 * 1024 * 1024`.
 - `beta9/channel.py:187-191` passes it as `grpc.max_receive_message_length`
   and `grpc.max_send_message_length` on the channel.
 - `beta9/cli/vm.py:969-993` in `--json` mode reads each stream whole with
   `process.stdout.read()` and `process.stderr.read()` and prints one JSON answer.
 - `beta9/abstractions/sandbox.py:1587-1611` fetches each stream as one unary
   `PodSandboxStdout` or `PodSandboxStderr` response,
-  so a stream of that size
-  arrives as one message larger than the ceiling.
+  so a stream of that size arrives as one message larger than the ceiling.
 
 The sentence mvm now prints instead names the guest command,
 says its output was larger than Beam passes on,
 says to write it to a file in the guest and bring that back with `mvm pull`
 or `--pull` of `mvm run-commit`,
 and quotes what arrived by its beginning and end with the count left out.
-The streaming `beam vm exec` path `run-commit` uses is not subject to that
-ceiling:
-`beta9/cli/container.py:112-118` and `:161-165` read each stream as a
-series of chunks and write them out.
+The streaming `beam vm exec` path `run-commit` uses reads each stream as a
+series of chunks (`beta9/cli/container.py:112-118` and `:161-165`),
+but a single response over 16,777,216 bytes still hits the same ceiling.
+Checked on 2026-12-26 with one real streaming invocation on a small Beam
+machine running a command that printed 20 MiB of small lines to standard error and ended with status 7:
+
+```text
+# package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- stderr of the real streaming probe
+✗ rpc error: code = ResourceExhausted desc = grpc: received message larger than 
+max (20971527 vs. 16777216)
+```
+
+None of that 20 MiB response's lines arrived,
+while 1 MiB printed a second earlier arrived whole before the error.
+The client stopped a command still sleeping after its output;
+a command that exited right after writing left its status file.
+Ten MiB on standard output and ten MiB on standard error together succeeded,
+so the ceiling applies to each stream's response separately.
+The shared `run-commit` guest command script now leaves the command's status in `/root/.mvm/command-status`,
+and a streamed refusal is followed by one short exec that reads it,
+so a finished command's status and `--pull` files survive;
+without that file the refusal says what was lost and how to avoid it.
 mvm keeps the JSON path for `mvm exec`
 because it needs the guest exit code and both captured streams as one answer,
 and a sentence about the limit is simpler than a second streaming capture path.
-The record is
-`doc/troubleshooting/beam-vm-exec-json-refuses-output-larger-than-16-mib.md`.
+The record is `doc/troubleshooting/beam-vm-exec-json-refuses-output-larger-than-16-mib.md`.

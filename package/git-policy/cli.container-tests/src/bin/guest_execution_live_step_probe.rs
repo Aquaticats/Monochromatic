@@ -354,6 +354,53 @@ fn run_one_step(command: &ProbeCommand) {
     let _outcome = run_step_command(&mut runner, &request);
 }
 
+/// Start one step and record it only after a pause.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const watching = keepTheWatchWhileAStepStarts(); const child = spawn(program); writeRecord(child.pid);
+/// await sleep(pause); const held = holdTheLiveStep(child); release(watching); await ended(child);
+/// ```
+fn record_a_started_step_late(command: &ProbeCommand) {
+    // Hold open the moment between a step's start and its record.
+    // Why: A signal that arrives there must still stop the step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pause = timeoutMs ?? 0;
+    // ```
+    let pause: Duration =
+        Duration::from_millis(u64::try_from(command.timeout_ms.unwrap_or(0)).unwrap_or(0));
+    let mut child_command: Command = Command::new(command.program.clone().unwrap_or_default());
+    child_command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // SAFETY: `setpgid` and error conversion are async-signal-safe; the child touches no parent memory.
+    unsafe {
+        child_command.pre_exec(|| {
+            rustix::process::setpgid(None, None).map_err(std::io::Error::from)?;
+            return Ok(());
+        });
+    }
+    let watching = keep_the_watch_while_a_step_starts();
+    let mut child = match child_command.spawn() {
+        Ok(started) => started,
+        Err(refused) => {
+            eprintln!("guest execution live-step probe: could not start the step: {refused}");
+            std::process::exit(3);
+        }
+    };
+    if let Some(record_path) = command.record.as_ref() {
+        let _written = write(record_path.as_str(), child.id().to_string());
+    }
+    std::thread::sleep(pause);
+    let held = hold_the_live_step(child.id(), String::from("late step"));
+    drop(watching);
+    let _waited = child.wait();
+    drop(held);
+}
+
 /// Start two inert child groups,
 /// hold them and write their process numbers.
 ///
@@ -475,6 +522,7 @@ fn main() {
         "two-steps" => hold_two_steps(&command),
         "after-step-ended" => end_then_wait(&command),
         "watch-kept" => watch_kept(&command),
+        "slow-start" => record_a_started_step_late(&command),
         other => {
             eprintln!("guest execution live-step probe: unknown mode '{other}'");
             std::process::exit(2);

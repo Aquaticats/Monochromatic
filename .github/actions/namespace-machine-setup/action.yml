@@ -9,7 +9,7 @@ description: >
   with `[build] fingerprint = "content"` and checksum freshness, keeps only the build cache of the Rust toolchain
   `chromapm.lock.json` records, gives the job an `XDG_RUNTIME_DIR`, installs the Ubuntu packages a GitHub machine has
   that the Namespace image lacks (`ninja-build` and `strace`, and with `containers` `podman`, `crun`, `fuse-overlayfs`,
-  `uidmap` and `passt`), and with `containers` makes `/dev/net/tun` ready and names the
+  `uidmap`, `passt` and `slirp4netns`), and with `containers` makes `/dev/net/tun` ready and names the
   `namespace-features:container.privileged=true` label a machine without it lacks. A missing or almost full `/cache`
   volume is one line and never a failure. The cache keeps a list in `~/.cargo/file-times.json` mapping each
   tracked file's path and Git content id to the time that content was first seen, and gives unchanged files their

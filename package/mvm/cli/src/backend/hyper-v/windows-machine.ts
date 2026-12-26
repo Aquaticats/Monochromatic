@@ -11,7 +11,6 @@ import {
   type HostMadeMachine,
   type HostMachinePlace,
 } from '../hosts/host-machine.ts';
-import { refuseNetworkNoneOnRentedMachine, } from '../../network-mode.ts';
 import { durationSeconds, } from '../aws/machine-end.ts';
 import {
   DEFAULT_FLOOR_MEMORY_GIB,
@@ -98,10 +97,6 @@ export async function createWindowsHyperVMachine({
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateName(name,);
-  refuseNetworkNoneOnRentedMachine({
-    backend: 'hyper-v',
-    ...(network === undefined ? {} : { network, }),
-  },);
   /**
    Moment the create began.
    */
@@ -199,6 +194,7 @@ export async function createWindowsHyperVMachine({
           folder,
           machineName,
           memoryGiB,
+          ...(network === undefined ? {} : { network, }),
           vcpus,
         },),
       },);

@@ -1,9 +1,10 @@
 /**
- Which targets of a `BUILD` file are test tasks, and what each one's work is run with.
+ Which targets of a `BUILD` file are test tasks, lint tasks or inspections, and what each one's work is run with.
 
- A test task is a task whose name says it tests or checks. Lint, format, build and watch tasks are other families, and
- inspections, benchmarks and audits are measurements. A wrapper with an empty body is none either: what it runs after is
- counted by its own name.
+ A test task is a task whose name says it tests or checks. A lint task is one whose first word is `lint`, and an
+ inspection is one whose first word is `inspect`; a fixer is neither. Format, build, watch, bench and audit tasks are
+ other families. A wrapper with an empty body is none either: what it runs after is counted by its own name, and a
+ composite `lint` with an empty body counts by its members.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -49,6 +50,24 @@ const OTHER_FAMILIES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The first words of the lint and inspection families the check accounts for.
+ */
+const LINT_AND_INSPECT_FAMILIES: ReadonlySet<string> = new Set([
+  'lint',
+  'inspect',
+]);
+
+/**
+ The word of a task that fixes what a lint task reports, which is no check itself.
+ */
+const FIXER_WORD = 'fix';
+
+/**
+ The start of the names of the fixture targets, which are no checks.
+ */
+const LINT_FIXTURE_PREFIX = 'lint-fixture';
+
+/**
  The kinds of target that run something. A `files` target only names files.
  */
 const TASK_KINDS: ReadonlySet<string> = new Set([
@@ -82,15 +101,6 @@ const NOT_A_PACKAGE_JOB_WORDS: ReadonlySet<string> = new Set([
  */
 const STEP_MARK = '_';
 
-/**
- What the Rust targets of a `BUILD` file are run with.
- */
-const RUST_RUNNABLES: ReadonlySet<string> = new Set([
-  '//:cargo',
-  '//:cargo-nextest',
-  '//:cargo-shadow',
-]);
-
 //endregion Constants
 
 //region What a task is
@@ -117,6 +127,30 @@ export function isTestTaskName(name: string,): boolean {
   return (!OTHER_FAMILIES.has(words[0] ?? '',)) && words.some(function saysSo(word: string,): boolean {
     return TEST_WORDS.has(word,);
   },);
+}
+
+/**
+ Whether a target's name is a lint task or an inspection, rather than a fixer or a fixture.
+
+ @param name - the target's name
+
+ @returns whether it is a lint task or an inspection
+
+ @example
+ ```ts
+ isLintOrInspectTaskName('lint.types'); // true
+ isLintOrInspectTaskName('lint.oxlint.fix'); // false
+ isLintOrInspectTaskName('lint-fixture'); // false
+ ```
+ */
+export function isLintOrInspectTaskName(name: string,): boolean {
+  if (name.startsWith(STEP_MARK,) || name.startsWith(LINT_FIXTURE_PREFIX,)) return false;
+  /**
+   The name's words.
+   */
+  const words = name.split('.',);
+  return LINT_AND_INSPECT_FAMILIES.has(words[0] ?? '',)
+    && (!words.includes(FIXER_WORD,));
 }
 
 /**
@@ -158,7 +192,7 @@ export function isPackageJobTaskName(name: string,): boolean {
  isEmptyBody(targetsIn(buildText).get('test'));
  ```
  */
-function isEmptyBody(target: BuildTarget,): boolean {
+export function isEmptyBody(target: BuildTarget,): boolean {
   /**
    The words the runnable is given.
    */
@@ -262,79 +296,46 @@ export function testTaskNamesOf({ targets, }: { readonly targets: ReadonlyMap<st
 }
 
 /**
- Whether a task does any of its work with Cargo, which makes it Rust's.
+ The names of the lint tasks and inspections one `BUILD` file declares, ordered. A composite `lint` whose own body is
+ empty counts by its members, so it is none itself; a task with no body at all is none either.
 
- @param targets - the targets of the task's `BUILD` file
+ @param targets - the targets of the file
 
- @param name - the task's target name
-
- @returns whether it does
+ @returns each name
 
  @example
  ```ts
- runsRust({ targets: targetsIn(buildText), name: 'test' });
+ lintAndInspectTaskNamesOf({ targets: targetsIn(buildText) }); // ['lint.types', 'inspect.bundle']
  ```
  */
-export function runsRust({
+export function lintAndInspectTaskNamesOf({
   targets,
-  name,
 }: {
   readonly targets: ReadonlyMap<string, BuildTarget>;
-  readonly name: string;
-},): boolean {
-  return bodiesOf({
-    targets,
-    name,
-  },)
-    .some(function isRust(body: BuildTarget,): boolean {
-      return RUST_RUNNABLES.has(body.runnable,);
+},): readonly string[] {
+  return [...targets.keys(),]
+    .filter(function isLintOrInspectTask(name: string,): boolean {
+      if (!isLintOrInspectTaskName(name,)) return false;
+      /**
+       The target's own body.
+       */
+      const target = targets.get(name,);
+      if ((target === undefined) || ((name === 'lint') && isEmptyBody(target,))) return false;
+      /**
+       What does its own work.
+       */
+      const bodies = bodiesOf({
+        targets,
+        name,
+      },);
+      return bodies.length > 0;
+    },)
+    .toSorted(function byName(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
     },);
-}
-
-/**
- The targets of its own file one task runs after, directly or through others, itself included.
-
- @param targets - the targets of the task's `BUILD` file
-
- @param name - the task's target name
-
- @returns their names
-
- @example
- ```ts
- ownTargetsRunBy({ targets: targetsIn(buildText), name: 'test' });
- ```
- */
-export function ownTargetsRunBy({
-  targets,
-  name,
-}: {
-  readonly targets: ReadonlyMap<string, BuildTarget>;
-  readonly name: string;
-},): ReadonlySet<string> {
-  /**
-   The names reached so far.
-   */
-  const reached = new Set<string>();
-  /**
-   The names still to follow.
-   */
-  const pending = [name,];
-  while (pending.length > 0) {
-    /**
-     The next name.
-     */
-    const next = pending.pop() ?? '';
-    if (reached.has(next,)) continue;
-    reached.add(next,);
-    for (const address of targets.get(next,)
-      ?.dependencies
-      ?? []) {
-      // A target of the same folder is written `:name`.
-      if (address.startsWith(':',)) pending.push(address.slice(1,),);
-    }
-  }
-  return reached;
 }
 
 //endregion What a task is

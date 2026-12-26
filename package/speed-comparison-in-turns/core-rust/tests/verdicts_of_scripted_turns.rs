@@ -193,11 +193,16 @@ fn a_subject_over_its_bound_takes_every_round_before_it_fails() {
     assert_eq!(programs.taken.len(), 21);
 }
 
-/// A control that differs from itself says nothing,
-/// whatever the subject took.
+/// A control that differs from itself leaves open only a subject whose bound lies between what its arms say.
 #[test]
-fn a_control_that_differs_from_itself_says_nothing() {
-    for subject in [10, 100] {
+fn a_control_that_differs_from_itself_says_nothing_near_the_bound() {
+    // One arm of the control takes 10 and the other 15, so a subject of 10 is within 1.5 times each of them,
+    // one of 100 over it, and one of 18 over it against the first and within it against the second.
+    for (subject, expected) in [
+        (10, Verdict::Within),
+        (18, Verdict::SaysNothing),
+        (100, Verdict::Over),
+    ] {
         // The control's turns come in the order of its two arms, which alternate in pairs of rounds:
         // one arm gets 10 and the other 15.
         let mut programs: Scripted = Scripted {
@@ -214,12 +219,7 @@ fn a_control_that_differs_from_itself_says_nothing() {
             },
             bounds(Figure::Middle),
         );
-        assert_eq!(
-            judged.verdict,
-            Verdict::SaysNothing,
-            "{}",
-            judged.line("scripted")
-        );
+        assert_eq!(judged.verdict, expected, "{}", judged.line("scripted"));
         assert!(judged.control_spread > MOST_CONTROL_SPREAD);
     }
 }
@@ -312,7 +312,7 @@ fn the_report_holds_every_number_the_verdict_was_made_from() {
     assert_eq!(
         judged.line("scripted"),
         "scripted | Within | ratio 1.100, at most 1.5 allowed | control against itself 1.000, at most 1.2 allowed \
-         | Fastest turn 11.00 ms against 10.00 ms | ms of the subject, arm 0: 11.00 11.00 11.00 \
+         | NearFastest turn 11.00 ms against 10.00 ms | ms of the subject, arm 0: 11.00 11.00 11.00 \
          | ms of the control, arm 1: 10.00 10.00 10.00; arm 2: 10.00 10.00 10.00"
     );
 }
@@ -401,7 +401,8 @@ fn expecting_within_stops_on_a_subject_over_its_bound() {
 #[test]
 #[should_panic(expected = "this run says nothing about it")]
 fn expecting_within_stops_on_a_run_that_says_nothing() {
-    judged_scripted(10, vec![10, 20, 20, 10]).expect_within("scripted");
+    // Twice the one arm of the control and as long as the other, with the bound between the two.
+    judged_scripted(20, vec![10, 20, 20, 10]).expect_within("scripted");
 }
 
 /// Without a counted round there is no verdict to give.

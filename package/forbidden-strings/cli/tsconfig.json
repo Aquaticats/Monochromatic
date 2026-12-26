@@ -1,8 +1,19 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
+  "compilerOptions": {
+    // The snapshot scripts import the shared path-dependency reader, so the project root has to contain that package.
+    "rootDir": "../..",
+  },
   "include": [
     "src/**/*.ts",
     "bin/**/*.ts",
     "asset/readme/*.ts",
+    "../../container-limit/core/src/crate-path-dependency-folders.ts",
+    "../../container-limit/core/src/crate-path-dependency-mounts.ts",
+    "../../container-limit/core/src/crate-path-dependency-repository.ts",
+    "../../container-limit/core/src/positions-in-source-text.ts",
+    "../../container-limit/core/src/rust-comments-in-source-text.ts",
+    "../../container-limit/core/src/rust-path-specifiers-in-source-text.ts",
+    "../../container-limit/core/src/source-text-without-comments.ts",
   ],
 }

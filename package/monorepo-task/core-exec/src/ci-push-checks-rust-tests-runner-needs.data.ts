@@ -233,6 +233,16 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its disk work test counts one plain pnpm start under strace',
   },
   {
+    folder: 'package/nearest-vectors/core-rust',
+    needs: ['runs-alone',],
+    reason: 'its search speed test compares wall-clock times, and beside other crates one of its two controls took 10.2 ms in each of its turns where the other took 1.7, so the comparison said nothing (run 51992088245)',
+  },
+  {
+    folder: 'package/podman/lean',
+    needs: ['runs-alone',],
+    reason: 'its cleanup speed test compares the processor time of one pass with that of a program that does nothing, and a pass took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
+  },
+  {
     folder: 'package/search-shadow/cli',
     needs: ['tool:ripgrep',],
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',

@@ -14,6 +14,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   stat,
   utimes,
   writeFile,
@@ -40,6 +41,7 @@ import {
   readHostNotes,
   recordedProcessAlive,
   utmBackend,
+  utmScreenshot,
   WINDOWS_BASE_BUNDLE_ENV,
   WINDOWS_GUEST_QEMU_STARTER_C_SOURCE,
   WINDOWS_GUEST_QEMU_STARTER_ENTITLEMENTS,
@@ -613,6 +615,159 @@ await describe({
           expect(text,).toContain('Connection reset by 127.0.0.1 port 2222',);
           expect(text,).toContain('exit 255',);
           expect(text,).not.toContain('timeout-screen.ppm',);
+        },);
+      },
+    },),
+    it({
+      name: 'saves a Windows machine screen as PNG',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-shot', world, },);
+          const out = join(world.state, 'win-shot.png',);
+          expect(await utmScreenshot({ file: out, name: 'win-shot', },),).toBe(out,);
+          const bytes = await readFile(out,);
+          expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+          expect([...bytes.subarray(- 8,),],).toEqual([73, 69, 78, 68, 174, 66, 96, 130,],);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
+          expect(
+            await pathStands(join(folder, 'screen.ppm',),),
+          ).toBe(false,);
+          expect(
+            await pathStands(join(folder, 'screen.png',),),
+          ).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-shot', },);
+        },);
+      },
+    },),
+    it({
+      name: 'saves an all-black Windows screen like any other picture',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-black', world, },);
+          await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'black', },),);
+          const out = join(world.state, 'black.png',);
+          expect(await utmScreenshot({ file: out, name: 'win-black', },),).toBe(out,);
+          const bytes = await readFile(out,);
+          expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+          await utmBackend.destroy({ by: 'name', word: 'win-black', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a Windows screen where QEMU has no display output yet',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-inactive', world, },);
+          await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'inactive', },),);
+          const refused = join(world.state, 'inactive.png',);
+          let inactive: unknown;
+          try {
+            await utmScreenshot({ file: refused, name: 'win-inactive', },);
+          }
+          catch (error: unknown) {
+            inactive = error;
+          }
+          expect(String(inactive,),).toContain('no display output yet',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-inactive', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a Windows screen when the attempt folder holds no monitor socket',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-nosock', world, },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
+          await rm(join(folder, 'monitor.sock',), { force: true, },);
+          const refused = join(world.state, 'nosock.png',);
+          let noSocket: unknown;
+          try {
+            await utmScreenshot({ file: refused, name: 'win-nosock', },);
+          }
+          catch (error: unknown) {
+            noSocket = error;
+          }
+          expect(String(noSocket,),).toContain('holds no QEMU monitor socket',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-nosock', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses when sips fails and quotes what sips said',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-sipsfail', world, },);
+          await writeFile(join(world.state, 'sips-mode',), 'fail\n',);
+          const refused = join(world.state, 'sipsfail.png',);
+          let sipsFailed: unknown;
+          try {
+            await utmScreenshot({ file: refused, name: 'win-sipsfail', },);
+          }
+          catch (error: unknown) {
+            sipsFailed = error;
+          }
+          expect(String(sipsFailed,),).toContain('sips could not turn',);
+          expect(String(sipsFailed,),).toContain('sips refused the picture',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-sipsfail', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a cut-off PNG from sips without writing a file',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-cut', world, },);
+          await writeFile(join(world.state, 'sips-mode',), 'cut\n',);
+          const refused = join(world.state, 'cut.png',);
+          let cut: unknown;
+          try {
+            await utmScreenshot({ file: refused, name: 'win-cut', },);
+          }
+          catch (error: unknown) {
+            cut = error;
+          }
+          expect(String(cut,),).toContain('not a whole PNG',);
+          expect(String(cut,),).toContain('so no file was written',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-cut', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses --network none on a Windows machine with the measured Automatic Repair reason',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          let net: unknown;
+          try {
+            await utmBackend.create({
+              host: world.alias,
+              image: 'windows',
+              memoryGiB: 2,
+              name: 'win-none',
+              network: 'none',
+              vcpus: 2,
+            },);
+          }
+          catch (error: unknown) {
+            net = error;
+          }
+          expect(String(net,),).toContain('does not make a windows machine with --network none yet',);
+          expect(String(net,),).toContain('virtserialport name org.qemu.guest_agent.0',);
+          expect(String(net,),).toContain('Automatic Repair',);
+          expect(String(net,),).toContain('no machine was made',);
+          expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toHaveLength(0,);
         },);
       },
     },),

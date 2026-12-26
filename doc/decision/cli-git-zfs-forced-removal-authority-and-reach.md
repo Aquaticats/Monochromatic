@@ -130,7 +130,8 @@ which records the processes of such a namespace as ended:
 "the processes of a locked mount namespace that is not the person's own service are ended,
 which frees the copy;".
 The build does that,
-in `package/git-policy/cli/src/native/worktree_clone_forced_removal/holder_endings.rs:343-344`,
+in `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_endings.rs:336`
+(moved on 2026-12-08T01:59:26-05:00 from `package/git-policy/cli/src/native/worktree_clone_forced_removal/holder_endings.rs:343-344`),
 where a locked holder's ending is `Ending::EndBlockersThenUnmount`,
 and in `the_units_tasks_ended_where_the_stop_did_not.rs` beside it,
 which ends a locked unit's tasks where its own stop did not.
@@ -178,7 +179,8 @@ and is accepted under the service manager.
 The command can then end the shell it runs in before it has finished,
 leaving a destruction plan for the next run."
 The build's set is the requester's own unit rather than this sentence's session and ancestors,
-in `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_never_end_set.rs:14`:
+in `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs:14`
+(moved on 2026-12-08T01:59:26-05:00 from `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_never_end_set.rs:14`):
 "The set is the requester's own unit and not the command's session or its ancestors:",
 and the act that ends them is handed to the child of `the_childs_act.rs` beside it,
 which leaves the session of the command that asked.
