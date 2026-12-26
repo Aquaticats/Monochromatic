@@ -110,7 +110,7 @@ use std::thread;
 ///     `Duration` is a length of time;
 ///     `Instant` measures the bound a later start respects.
 /// Why:
-///     The hung-owner test asserts the later start returns within its bound plus reasonable overhead.
+///     The hung-owner test checks the later start waited out its bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

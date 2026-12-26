@@ -347,7 +347,7 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
 
     let new_reads = Arc::new(AtomicUsize::new(0));
     let new_file = wav_holding(4 * PIECE_BYTES);
-    let mut source = player.play(
+    let mut held_next_source = player.play(
         2,
         Box::new(Counting {
             file: new_file,
@@ -363,11 +363,11 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
     let (first_tx, first_rx) = std::sync::mpsc::channel();
     let reading_first = std::thread::spawn(move || {
         let mut first = vec![0_u8; PIECE_BYTES];
-        source
+        held_next_source
             .read_exact(&mut first)
             .expect("the first piece is already in memory");
         let _ignored = first_tx.send(first);
-        return source;
+        return held_next_source;
     });
     let _first = first_rx
         .recv_timeout(A_HANG)
@@ -564,19 +564,19 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
     until("the next track reading", || {
         return big_reads.load(Ordering::SeqCst) > 0;
     });
-    let playing_bytes = player.held()[0]
-        .as_ref()
+    let [playing_kept, _next] = player.held();
+    let playing_bytes = playing_kept
         .expect("the playing track is held")
         .1
         .held_bytes();
+    // One piece is kept back behind what lies ahead, and the leading place is not moved.
+    let next_room = 8 * PIECE_BYTES - playing_bytes;
+    let next_held = (next_room / PIECE_BYTES).saturating_sub(1) * PIECE_BYTES;
     until("the next track fills its room", || {
         let [_, next] = player.held();
-        return next.is_some_and(|kept| {
-            return kept.1.held_bytes() >= 8 * PIECE_BYTES - playing_bytes;
-        });
+        return next.is_some_and(|kept| return kept.1.held_bytes() >= next_held);
     });
-    let [playing_kept, next_kept] = player.held();
-    let held_next = next_kept.expect("the next track is held");
+    let held_next = player.held()[1].clone().expect("the next track is held");
     assert!(
         !held_next.1.is_whole(),
         "ten pieces do not fit beside the playing track"

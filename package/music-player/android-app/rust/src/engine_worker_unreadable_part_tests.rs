@@ -60,15 +60,15 @@ use std::sync::atomic::{
     AtomicU64,
     AtomicUsize,
 };
-/// Import a span of time and a moment.
+/// Import a span of time.
 /// What:
-///     `Duration` is a length of time and `Instant` a moment.
+///     `Duration` is a length of time.
 /// Why:
-///     The seek is timed.
+///     A failed read in the test track takes a moment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: performance.now()
+/// // Built in: setTimeout
 /// ```
 use std::time::Duration;
 

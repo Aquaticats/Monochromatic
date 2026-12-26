@@ -679,7 +679,6 @@ fn an_interruptible_reader_ends_its_wait_for_size_and_the_file_goes_on() {
         let outcome = waiting.leading_reader_that_can_be_interrupted().size();
         let _ = answered_out.send(outcome);
     });
-    std::thread::sleep(Duration::from_millis(20));
     held.interrupt_waiting_readers();
     let failure = answered
         .recv_timeout(A_HANG)
@@ -718,7 +717,15 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
             .map(|given| return into[..given].to_vec());
         let _ = ordinary_out.send(outcome);
     });
-    std::thread::sleep(Duration::from_millis(20));
+    until(&mut || {
+        return held
+            .handle
+            .shared
+            .lock()
+            .wanted
+            .iter()
+            .any(|(index, _)| return *index == 7);
+    });
     let (ended_out, ended) = std::sync::mpsc::channel();
     let interrupted_held = held.clone();
     std::thread::spawn(move || {
@@ -730,7 +737,15 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
         let outcome = reader.read(&mut into);
         let _ = ended_out.send(outcome);
     });
-    std::thread::sleep(Duration::from_millis(20));
+    until(&mut || {
+        return held
+            .handle
+            .shared
+            .lock()
+            .wanted
+            .iter()
+            .any(|(index, leading)| return *index == 5 && *leading);
+    });
     held.interrupt_waiting_readers();
     let failure = ended
         .recv_timeout(A_HANG)

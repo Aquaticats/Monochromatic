@@ -23,16 +23,15 @@ use std::sync::mpsc;
 /// import { spawn } from 'node:worker_threads';
 /// ```
 use std::thread;
-/// Imports the clock and durations.
+/// Imports durations.
 /// What:
-///     `Duration` is a length of time;
-///     `Instant` is a monotonic time point.
+///     `Duration` is a length of time.
 /// Why:
-///     The test measures that the timeout returns promptly.
+///     The test shares the crate's hang limit for waits that have to come.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Duration = number; type Instant = number;
+/// type Duration = number;
 /// ```
 use std::time::Duration;
 
@@ -46,8 +45,8 @@ use std::time::Duration;
 /// ```ts
 /// import { waitForRegistration } from './drop_target_server';
 /// ```
-/// How long a test waits for something that has to come
-/// before it says that it never came.
+/// How long a test waits for something that has to come.
+/// It only ends a test that would wait for ever.
 use super::super::hand_over_tests::A_HANG;
 use super::wait_for_registration;
 
