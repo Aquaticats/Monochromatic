@@ -9,16 +9,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * Pins what the player does when a track it moved to by itself cannot be opened (D122, D123, D128): the natural end,
  * Next, Previous, a Play with nothing selected, the readied first track and the restore walk past the file and report
- * it for a system notification, never as the in-app message; a tapped track keeps the in-app message. The controller
- * logs a failure through `android.util.Log`, which a plain JVM test cannot call, so these cases run under Robolectric.
+ * it for a system notification, never as the in-app message; a tapped track keeps the in-app message. These are plain
+ * JVM cases with no Android logger.
  */
-@RunWith(RobolectricTestRunner::class)
 class PlayerControllerUnplayableWalkTest {
     /** Engine double that fails the load of every URI in its unreadable set, inside the load call. */
     private val engine = ReportingAudioEngine()
