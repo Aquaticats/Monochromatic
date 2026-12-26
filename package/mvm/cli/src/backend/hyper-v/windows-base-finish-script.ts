@@ -7,6 +7,7 @@
 
 import { powerShellSingleQuoted, } from './maker-identity.ts';
 
+/**
  PowerShell that removes the temporary installation machine, its folder and
  the answer ISO, moves the installed disk to its final base path and prints
  `BASE_READY <bytes>`.
