@@ -478,13 +478,13 @@ await describe({
                 expect(anyPathMatches({
                   path,
                   patterns,
-                },), `${entry.id} reads ${path}`,).toBe(true,);
+                },),).toBe(true,);
               }
               for (const path of entry.unread) {
                 expect(anyPathMatches({
                   path,
                   patterns,
-                },), `${entry.id} leaves ${path} unread`,).toBe(false,);
+                },),).toBe(false,);
               }
             }
             /**
