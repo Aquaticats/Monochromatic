@@ -40,13 +40,11 @@ export type PlaceNameLimits = {
 //region The places
 
 /**
- Beam's full machine name limit, `mvm-` included: Beam's configuration page
- says "A name must begin with a lowercase letter and contain at most 24
- lowercase letters, digits, or hyphens"
- (`https://docs.beam.cloud/v2/vm/configuration`, section "Names and IDs", read
- on 2026-12-25); a real create refused a 25-character name, and its template
- names use the same 24-character rule, while `validateBeamName` checks the
- name with `mvm-` in front.
+ Beam's full name limit, 24 characters of lowercase letters, digits and
+ hyphens (`https://docs.beam.cloud/v2/vm/sdk`:
+ "VM and artifact names are at most 24 lowercase letters, digits and
+ hyphens", read on 2026-12-26). A machine name carries `mvm-` in front; a
+ template name does not, so a template may use all 24.
  */
 export const BEAM_FULL_NAME_MAX_CHARS = 24;
 
@@ -60,13 +58,15 @@ export const BEAM_FULL_NAME_MAX_CHARS = 24;
 export const BEAM_MACHINE_RANDOM_HEX_DIGITS = 4;
 
 /**
- Beam's name limits with `mvm-` counted, as mvm's Beam validation counts it.
+ Beam's name limits: a machine name carries mvm's `mvm-` prefix and so has
+ 20 characters left, while a template name is passed to Beam as it stands and
+ has the full 24.
  */
 export const BEAM_PLACE_NAME_LIMITS: PlaceNameLimits = {
   machineNameMaxChars: BEAM_FULL_NAME_MAX_CHARS - 'mvm-'.length,
   machineRandomHexDigits: BEAM_MACHINE_RANDOM_HEX_DIGITS,
   templateHashHexDigits: 8,
-  templateNameMaxChars: BEAM_FULL_NAME_MAX_CHARS - 'mvm-'.length,
+  templateNameMaxChars: BEAM_FULL_NAME_MAX_CHARS,
 };
 
 /**

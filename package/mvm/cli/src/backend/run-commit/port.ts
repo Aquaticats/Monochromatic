@@ -107,6 +107,10 @@ export type RunCommitPort = {
    */
   readonly validateName: (name: string,) => void;
   /**
+   Validates one template name for this provider, defaulting to {@link validateName}.
+   */
+  readonly validateTemplateName?: (name: string,) => void;
+  /**
    Lists the worktree templates this provider holds.
    */
   readonly listTemplates: () => Promise<readonly string[]>;
@@ -239,6 +243,10 @@ export type RunCommitAttempt = {
    Template name the chain built for this place, or absent for the core to build.
    */
   readonly templateName?: string;
+  /**
+   Caller's `--name` this place shortened, named in one log line when the template is kept.
+   */
+  readonly templateNameShortenedFrom?: string;
   /**
    Template name an older mvm gave this worktree, when one may stand there.
    */

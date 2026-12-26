@@ -11,6 +11,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   machineNameFor,
+  namedTemplateNameFor,
   templateNameFor,
 } from './run-commit-name-words.ts';
 import { nameLimitsOfProvider, } from './place-name-limits.ts';
@@ -92,11 +93,23 @@ export async function chooseAttempt({
     /**
      Template name this place derives, or the caller's explicit name.
      */
-    const derivedTemplateName = explicitTemplateName ?? templateNameFor({
-      digest,
-      limits,
-      words,
-    },);
+    let derivedTemplateName: string;
+    if (attempt.named !== undefined) {
+      derivedTemplateName = attempt.named.templateName;
+    }
+    else if (explicitTemplateName !== undefined) {
+      derivedTemplateName = namedTemplateNameFor({
+        limits,
+        name: explicitTemplateName,
+      },);
+    }
+    else {
+      derivedTemplateName = templateNameFor({
+        digest,
+        limits,
+        words,
+      },);
+    }
     /**
      Template name this attempt tries, changed if an older name stands.
      */
@@ -120,14 +133,30 @@ export async function chooseAttempt({
     /**
      Machine name this attempt uses: the chain's own when it made the machine, else fresh from this place's limit.
      */
-    let chosenMachineName = (attempt.named === undefined) ? machineNameFor({
-      limits,
-      words,
-    },) : attempt.named
-      .machineName;
+    let chosenMachineName: string;
+    if (attempt.named !== undefined) {
+      chosenMachineName = attempt.named.machineName;
+    }
+    else if (attempt.machineName !== undefined) {
+      chosenMachineName = attempt.machineName;
+    }
+    else {
+      chosenMachineName = machineNameFor({
+        limits,
+        words,
+      },);
+    }
+    if ((attempt.named === undefined) && (explicitTemplateName !== undefined)
+      && (derivedTemplateName !== explicitTemplateName) && (nameState.templateName === derivedTemplateName)) {
+      rl.info(
+        `the template name ${explicitTemplateName} is too long for ${attempt.provider}, so it is kept as ${derivedTemplateName}`,
+      );
+    }
     if (attempt.named === undefined) {
-      attempt.port
-        .validateName(nameState.templateName,);
+      if (attempt.port.validateTemplateName === undefined)
+        attempt.port.validateName(nameState.templateName,);
+      else
+        attempt.port.validateTemplateName(nameState.templateName,);
       attempt.port
         .validateName(chosenMachineName,);
     }

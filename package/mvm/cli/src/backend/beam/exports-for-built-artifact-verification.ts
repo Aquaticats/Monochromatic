@@ -25,6 +25,7 @@ export {
   SETTLED_GONE_READS,
   TTL_ENV,
   validateBeamName,
+  validateBeamTemplateName,
   type BeamTier,
 } from './config.ts';
 /**
@@ -163,6 +164,7 @@ export {
 } from '../run-commit/run-commit-machine-name.ts';
 export {
   machineNameFor,
+  namedTemplateNameFor,
   normaliseRunCommitPrefix,
   templateNameFor,
   worktreeDigestOf,

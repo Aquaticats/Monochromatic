@@ -142,6 +142,8 @@ export async function attemptWithRoom({
       const notAboutRoom = WORKSTATION_PROVIDERS.has(attempt.provider,) ? refusalsNotAboutRoom(pass,) : [];
       if (notAboutRoom.length > 0)
         rl.info(`a cloud refused for a reason that is not room: ${notAboutRoom.join('; ',)}`,);
+      if (attempt.templateNameShortenedFrom !== undefined)
+        rl.info(`the template name ${attempt.templateNameShortenedFrom} is too long for ${attempt.provider}, so it is kept as ${templateName}`,);
       return {
         ...attempt,
         named: {

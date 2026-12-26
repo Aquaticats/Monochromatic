@@ -147,7 +147,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'NAME', },),
           {
             description:
-              message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's folder or branch words and canonical path`,
+              message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) and the machine's words (unless --prefix also names them): the machine takes the words of --name cut to each place's limit with random digits, and a name too long for a place is shortened there from whole words and a digest of the full name, with one line saying the name it is kept under; omitted derives a stable name from the worktree's folder or branch words and canonical path`,
           },
         ),
       ),
@@ -167,7 +167,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'WORDS', },),
           {
             description:
-              message`Words naming the work of the template and ephemeral machine, such as fix-lint; a round's two letters such as qd still work, and omitted uses the worktree's folder or branch words; words with no letter or digit are refused`,
+              message`Words naming the ephemeral machine, and the derived template when --name is absent, such as fix-lint; it wins the machine's words over --name, a round's two letters such as qd still work, and omitted uses --name's words or the worktree's folder or branch words; words with no letter or digit are refused`,
           },
         ),
       ),

@@ -26,8 +26,10 @@ import { legacyWorktreeMachineNameOf, } from './run-commit-machine-name.ts';
 import { runCommitWordsOf, } from './run-commit-name-thinning.ts';
 import {
   machineNameFor,
+  namedTemplateNameFor,
   templateNameFor,
   worktreeDigestOf,
+  wordsOf,
 } from './run-commit-name-words.ts';
 import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import {
@@ -178,10 +180,16 @@ export async function prepareRunCommitPlan({
   /**
    Folded words the worktree or caller's prefix gives, shared by every place.
    */
-  const words = await runCommitWordsOf({
+  const worktreeWords = await runCommitWordsOf({
     root,
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
   },);
+  /**
+   Words the machine carries: caller's `--prefix` wins, then `--name` words, then the worktree's.
+   */
+  const words = ((args.prefix === undefined) && (args.name !== undefined))
+    ? wordsOf(args.name,)
+    : worktreeWords;
   /**
    Digest keeping two worktrees apart at every place.
    */
@@ -189,11 +197,16 @@ export async function prepareRunCommitPlan({
   /**
    Template name at Google Cloud's limit, used as the lock key and run record.
    */
-  const templateName = args.name ?? templateNameFor({
-    digest,
-    limits: nameLimitsOfProvider('gcloud',),
-    words,
-  },);
+  const templateName = (args.name === undefined)
+    ? templateNameFor({
+      digest,
+      limits: nameLimitsOfProvider('gcloud',),
+      words,
+    },)
+    : namedTemplateNameFor({
+      limits: nameLimitsOfProvider('gcloud',),
+      name: args.name,
+    },);
   /**
    Template name of yesterday's mvm for this same worktree, found so a warm template still serves it.
    */

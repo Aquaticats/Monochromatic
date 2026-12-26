@@ -336,4 +336,49 @@ export function templateNameFor({
   },)}${suffix}`;
 }
 
+/**
+ One caller's `--name` shortened to fit one place: unchanged when it fits, else
+ whole words from the front, a hyphen and the digest of the full name so two
+ long names with one beginning stay apart and the same name finds its template.
+
+ @param limits - the place's name limits
+
+ @param name - caller's template name
+
+ @returns the name to use at this place
+
+ @example
+ ```ts
+ namedTemplateNameFor({ limits: BEAM_PLACE_NAME_LIMITS, name: 'my-box' }); // 'my-box'
+ ```
+ */
+export function namedTemplateNameFor({
+  limits,
+  name,
+}: {
+  readonly limits: PlaceNameLimits;
+  readonly name: string;
+},): string {
+  if (name.length <= limits.templateNameMaxChars)
+    return name;
+  /**
+   Digest of the full name, keeping two long names with one beginning apart.
+   */
+  const digest = createHash('sha256',)
+    .update(name,)
+    .digest('hex',)
+    .slice(
+    0,
+    limits.templateHashHexDigits,
+    );
+  /**
+   Hyphen and digest taking the end of the shortened name.
+   */
+  const suffix = `-${digest}`;
+  return `${headWithin({
+    budget: limits.templateNameMaxChars - suffix.length,
+    words: name,
+  },)}${suffix}`;
+}
+
 //endregion Per-place names

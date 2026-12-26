@@ -32,6 +32,7 @@ import {
   BEAM_REMEDY,
   beamCommand,
   validateBeamName,
+  validateBeamTemplateName,
 } from './config.ts';
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
@@ -301,6 +302,9 @@ export const beamRunCommitPort: RunCommitPort = {
   templateIsSnapshotOfRunningMachine: true,
   validateName(name: string,) {
     validateBeamName(name,);
+  },
+  validateTemplateName(name: string,) {
+    validateBeamTemplateName(name,);
   },
 };
 

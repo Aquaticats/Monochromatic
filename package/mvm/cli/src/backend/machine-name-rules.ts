@@ -16,6 +16,14 @@ import { VM_PREFIX, } from '../config.ts';
 const MAX_BEAM_NAME_LENGTH = 24;
 
 /**
+ Maximum length of a Beam template name as passed to Beam, without mvm's
+ machine prefix: Beam's SDK says "VM and artifact names are at most 24
+ lowercase letters, digits and hyphens, starting with a letter"
+ (`https://docs.beam.cloud/v2/vm/sdk`, read on 2026-12-26).
+ */
+const MAX_BEAM_TEMPLATE_NAME_LENGTH = 24;
+
+/**
  Checks whether `c` is allowed in a hostname label body: ASCII alphanumeric or
  hyphen.
 
@@ -79,6 +87,36 @@ export function validateBeamName(name: string,): void {
         `invalid VM name "${name}": only letters, digits, and hyphens are allowed (no underscores or periods) for Beam machine names`,
       );
     }
+  }
+}
+
+
+/**
+ Validates a Beam template name: non-empty, only `[A-Za-z0-9-]`, no leading or
+ trailing hyphen, and at most 24 characters as Beam's artifact rule says.
+
+ @param name - candidate template name
+
+ @throws Error when the name is invalid
+
+ @example
+ ```ts
+ validateBeamTemplateName('memory-0e03e855'); // OK
+ ```
+ */
+export function validateBeamTemplateName(name: string,): void {
+  if (name.length === 0)
+    throw new Error('invalid template name: must not be empty',);
+  if (name.length > MAX_BEAM_TEMPLATE_NAME_LENGTH) {
+    throw new Error(
+      `invalid template name "${name}": template name exceeds ${String(MAX_BEAM_TEMPLATE_NAME_LENGTH,)} characters`,
+    );
+  }
+  if (name.startsWith('-',) || name.endsWith('-',))
+    throw new Error(`invalid template name "${name}": must not start or end with a hyphen`,);
+  for (const c of name) {
+    if (!isHostnameChar(c,))
+      throw new Error(`invalid template name "${name}": only letters, digits, and hyphens are allowed for Beam template names`,);
   }
 }
 

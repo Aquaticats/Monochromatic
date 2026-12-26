@@ -19,6 +19,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   machineNameFor,
+  namedTemplateNameFor,
   nameLimitsOfProvider,
   runCommitWordsOf,
   templateNameFor,
@@ -202,7 +203,25 @@ await describe({
             },);
             expect(googleTemplate,).not.toBe(beamTemplate,);
             expect(`mvm-${googleTemplate}`.length,).toBeLessThanOrEqual(63,);
-            expect(`mvm-${beamTemplate}`.length,).toBeLessThanOrEqual(24,);
+            expect(beamTemplate.length,).toBeLessThanOrEqual(24,);
+          },
+        },),
+        it({
+          name: 'shortens a long --name from whole words and keeps its digest for the same name',
+          fn: async () => {
+            const beam = nameLimitsOfProvider('beam',);
+            const google = nameLimitsOfProvider('gcloud',);
+            const shortName = 'qk-dev';
+            expect(namedTemplateNameFor({ limits: beam, name: shortName, },),).toBe(shortName,);
+            const longOne = 'git-wrapper-container-cleanup-suite';
+            const longTwo = 'git-wrapper-container-cleanup-other';
+            const shortenedOne = namedTemplateNameFor({ limits: beam, name: longOne, },);
+            const shortenedTwo = namedTemplateNameFor({ limits: beam, name: longTwo, },);
+            expect(shortenedOne.length,).toBeLessThanOrEqual(24,);
+            expect(shortenedOne.startsWith('git-wrapper-',),).toBe(true,);
+            expect(shortenedOne,).toBe(namedTemplateNameFor({ limits: beam, name: longOne, },),);
+            expect(shortenedOne,).not.toBe(shortenedTwo,);
+            expect(namedTemplateNameFor({ limits: google, name: longOne, },),).toBe(longOne,);
           },
         },),
         it({

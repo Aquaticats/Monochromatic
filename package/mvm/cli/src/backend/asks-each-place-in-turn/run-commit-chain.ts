@@ -12,6 +12,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   machineNameFor,
+  namedTemplateNameFor,
   templateNameFor,
 } from '../run-commit/run-commit-name-words.ts';
 import { nameLimitsOfProvider, } from '../run-commit/place-name-limits.ts';
@@ -209,6 +210,16 @@ async function buildRunCommitAttempts({
      Limits of the place this attempt goes to.
      */
     const limits = nameLimitsOfProvider(provider,);
+    const templateName = (explicitTemplateName === undefined)
+      ? templateNameFor({
+        digest,
+        limits,
+        words,
+      },)
+      : namedTemplateNameFor({
+        limits,
+        name: explicitTemplateName,
+      },);
     attempts.push({
       ...(answerLine === undefined ? {} : { answerLine, }),
       create,
@@ -222,11 +233,10 @@ async function buildRunCommitAttempts({
         provider,
       },),
       provider,
-      templateName: explicitTemplateName ?? templateNameFor({
-        digest,
-        limits,
-        words,
-      },),
+      templateName,
+      ...((explicitTemplateName !== undefined) && (templateName !== explicitTemplateName)
+        ? { templateNameShortenedFrom: explicitTemplateName, }
+        : {}),
       ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
     },);
   }

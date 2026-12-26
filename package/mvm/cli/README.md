@@ -973,7 +973,7 @@ folder path,
 address or e-mail address.
 The name is built separately for each place from that place's own limit:
 Beam allows at most 24 lowercase letters,
-digits and hyphens with `mvm-` included,
+digits and hyphens for a machine name with `mvm-` included and the same 24 for a template name passed as it stands,
 and its console shows the words in the machine's metadata and the template's description;
 Google Compute Engine allows at most 63,
 Amazon 51 after `mvm-`,
@@ -983,9 +983,17 @@ A machine name puts the words first and then `-e` and the place's own random hex
 8 for Google Cloud and the rest,
 so two runs started at once collide with chance 1 in 65,536 on Beam and 1 in 4,294,967,296 elsewhere,
 and mvm asks again with fresh digits when a name is taken.
+`--name` names both the kept template and the fresh machine:
+the machine carries the words of `--name` cut to the place's limit with its random digits,
+and the template keeps the exact name when it fits that place;
+a name too long for a place is shortened there before anything is made from whole words at the front and a digest of the full name,
+so two long names with one beginning stay apart and the same name finds its template again,
+and one line says the name it is kept under.
 `--prefix` takes words of your own,
 or a round's two lowercase letters as before,
-to name the template and the ephemeral machine;
+to name the ephemeral machine;
+it wins the machine's words when both `--name` and `--prefix` are given,
+while `--name` still names the template;
 caller words come first and are not thinned,
 and a prefix with no letter or digit is refused with what is allowed.
 A newer mvm still finds a warm template an older mvm named with `wt-` or two letters and a hash,
