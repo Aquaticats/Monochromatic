@@ -2855,14 +2855,39 @@ A crate's window test runs in the Rust tests check instead.
 #### What a push selects
 
 - The packages whose files changed,
-  and every package that depends on one of them,
-  directly or through others,
-  through the manifests,
-  through a task one of its targets runs first,
-  or through a relative path its `tsconfig.json` names in another package.
-  The last is how a package with relative imports of another package's source is reached:
-  the compiler refuses such a file unless an `include` or `files` entry names it.
-- Every package whose test or type check declares that it reads a changed file:
+  and every package that imports a changed file,
+  directly or through other files,
+  in the file import graph of the commit.
+  That graph follows relative paths,
+  workspace package names through each manifest's `exports` with the `/ts` subpath and its subpaths,
+  each manifest's `imports` map,
+  and imports with `type: 'text'` (`src/ci-push-checks-package-tests-import-graph.ts`).
+  A changed package itself is always selected,
+  also when only a test file or a text file changed in it,
+  except a `package.json` whose only change is its top-level `version`,
+  which selects no package.
+  A file that names another package's path in text,
+  including a built path or a folder,
+  selects the package that holds that text alone and is not followed to that package's users;
+  such a text says nothing about who imports the naming file.
+  What the graph cannot see is kept by declared edges:
+  a task a target runs first in a `BUILD` file,
+  a relative path a `tsconfig.json` names in another package,
+  an unmapped built output read through a package name,
+  a program started by its path in another package's `BUILD` file,
+  and a file a target or the root `BUILD`'s `external_inputs_package_<path with / as _>` target declares it reads.
+  A program-start edge is left out when the program is one of the files the job itself runs,
+  so one rule decides about it.
+  Those edges select the packages whose tasks,
+  tests or type checks read the reached package or file.
+  One package's selection falls back to the present rule,
+  its users through the manifests and task and tsconfig edges,
+  when its files hold an import the graph cannot resolve,
+  a file it cannot parse,
+  a manifest it cannot read,
+  or a changed `package.json` whose `exports`,
+  dependencies or `scripts` changed (`src/ci-push-checks-package-tests-import-selection.ts`).
+- Every package whose test or type check declares that it reads a changed file,
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
   and the `sources` and `workspace_invalidation_sources` of those targets and of every target they run after,
   beyond what the root `BUILD`'s `sandbox_root_inputs` and `sandbox_tools` give every test.
@@ -2890,10 +2915,14 @@ A crate's window test runs in the Rust tests check instead.
 The files the job itself runs are read from the commit under test by
 `ci-push-checks-package-tests-job-files.ts`,
 so no list of them is kept:
-the programs the job's steps and composite actions start,
+the programs the job's judging and preparing steps and their composite actions start,
 the programs the preparation and every package's type check and test targets start,
-and everything those import,
-with the source folder of each workspace package they import by name.
+and the exact files those import,
+directly or through other files,
+resolved through each workspace package's `exports`;
+no whole source folder of another package is taken.
+The steps that only read out the job's result,
+record its state or upload an artifact count for nothing.
 The rest of the package that holds most of them,
 `package/monorepo-task/core-exec`,
 is tested like any other package.
@@ -2949,6 +2978,10 @@ and the root files the root `BUILD` gives every test.
 The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
 A test that reads a file no entry names is started for that file only by the daily run.
+The check also cannot see a file read by a path composed at run time,
+a file loaded through a registry package's own entry,
+or a file a program opens without an import or a declared input;
+any of those is tested only when a change to a file the check does see selects that package.
 
 #### What counts as a pass
 
@@ -5549,6 +5582,27 @@ A wrong answer passes a change to a job without trying the job,
 until the daily run,
 which checks everything.
 `src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts` holds each job's programs to be among its files.
+
+Only the steps whose programs can change what a package's check says count:
+a step that prepares the machine or runs the check counts,
+while a step that only reads out a job's results,
+records a state token or uploads an artifact does not.
+The judgement of each step of the four jobs stands in
+`src/ci-push-checks-job-step-judgements.data.ts`,
+and a step the table does not name counts until someone judges it.
+`src/ci-push-checks-job-steps.unit.test.ts` fails for a step of those jobs that the table lacks.
+
+A list the jobs load with one entry for each package or task is read by its entries
+(`src/ci-push-checks-package-list-changes.ts`,
+which names those lists):
+both versions are loaded as modules and their entries compared,
+a changed entry chooses the packages it names,
+and a changed `reason` or another order chooses nobody.
+A list that does not load,
+one that holds more than data,
+and a changed entry that names no package choose every package.
+A list of measured times (`*-times.data.json`) chooses nobody,
+because it only divides the packages over machines.
 
 The check catalogue,
 `src/ci-push-checks-catalogue.data.ts`,
