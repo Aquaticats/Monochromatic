@@ -40,5 +40,15 @@ jobs:
         LIBRARIES: flatpak weston dbus dbus-user-session gnupg ca-certificates curl
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
-    - name: Check the published release
-      run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts
+    - name: Check the published release, with a bound and a look at the processes
+      timeout-minutes: 12
+      run: |
+        (for i in $(seq 1 60); do sleep 10; echo "SAMPLE $i $(date +%T)"; ps -eo pid,ppid,etimes,stat,wchan:24,args --sort=start_time | tail -n 25 | cut -c 1-200; free -m | sed -n 2p; df -h / | tail -n 1; done > "$RUNNER_TEMP/samples.txt" 2>&1) &
+        sampler=$!
+        status=0
+        timeout --signal=KILL 420 node package/monorepo-task/core-exec/src/music-player-release-public-check.ts > "$RUNNER_TEMP/check.txt" 2>&1 || status=$?
+        kill "$sampler" || true
+        echo "THE CHECK ENDED WITH $status"
+        cat "$RUNNER_TEMP/check.txt"
+        [ "$status" = 0 ] || tail -n 90 "$RUNNER_TEMP/samples.txt"
+        exit "$status"
