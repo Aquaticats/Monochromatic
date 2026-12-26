@@ -20,6 +20,7 @@ import {
   type AwsCredentials,
 } from './aws-credentials.ts';
 import { refusalWords, } from './aws-refusal-parser.ts';
+import { createAwsRequestTiming, } from './aws-request-timing.ts';
 import { createCallLine, } from './calls-in-line.ts';
 import { maskAwsText, } from './masking.ts';
 import {
@@ -222,6 +223,14 @@ export async function sendAwsRequest(
    */
   const pauseFor = pause ?? realPause;
   /**
+   Timings of this request, written to the debug log at its end.
+   */
+  const timer = createAwsRequestTiming({
+    region,
+    service,
+    what,
+  },);
+  /**
    Whether the caller's signal has aborted; read through a call so a check
    before an await does not narrow the check after one.
 
@@ -255,13 +264,19 @@ export async function sendAwsRequest(
      */
     const pauseMs = awsRetryPauseMs(attempt,);
     if ((Date.now() + pauseMs) >= deadlineAt) {
+      timer.log('deadline',);
       throw deadlineError({
         deadlineMs,
         what,
       },);
     }
     l.debug(`aws ${what} ${why}; asking again after ${String(pauseMs,)}ms`,);
+    /**
+     Moment the pause starts.
+     */
+    const pauseStarted = performance.now();
     await pauseFor(pauseMs,);
+    timer.pause(performance.now() - pauseStarted,);
   }
   /**
    URL this request goes to.
@@ -272,11 +287,13 @@ export async function sendAwsRequest(
   },);
   for (let attempt = 1; ; attempt += 1) {
     if (callerAborted() || (Date.now() >= deadlineAt)) {
+      timer.log('deadline',);
       throw deadlineError({
         deadlineMs,
         what,
       },);
     }
+    timer.attempt(attempt,);
     // One export-credentials call is shared by every request that starts together.
     /**
      Credentials this attempt signs with.
@@ -288,6 +305,7 @@ export async function sendAwsRequest(
      */
     const remainingMs = deadlineAt - Date.now();
     if (callerAborted() || (remainingMs <= 0)) {
+      timer.log('deadline',);
       throw deadlineError({
         deadlineMs,
         what,
@@ -310,25 +328,40 @@ export async function sendAwsRequest(
         signal,
       ],);
     /**
+     Moment this attempt starts waiting for a place in the line.
+     */
+    const beforeLine = performance.now();
+    /**
      Outcome of signing and sending this attempt.
      */
     // oxlint-disable-next-line no-await-in-loop -- one signed request per attempt
     const [fetchOutcome] = await Promise.allSettled([
-      inDirectLine(async function send() {
-        return await signedFetch({
-          body,
-          credentials: credentialsNow,
-          protocol,
-          region,
-          service,
-          signal: attemptSignal,
-          ...((target === undefined) ? {} : { target, }),
-          url,
-        },);
+      inDirectLine(async function sendAttempt() {
+        timer.acquired(performance.now() - beforeLine,);
+        /**
+         Outcome of this signed send.
+         */
+        const [sent] = await Promise.allSettled([
+          signedFetch({
+            body,
+            credentials: credentialsNow,
+            protocol,
+            region,
+            service,
+            signal: attemptSignal,
+            ...((target === undefined) ? {} : { target, }),
+            url,
+          },),
+        ],);
+        timer.fetched();
+        if (sent.status === 'rejected')
+          throw sent.reason;
+        return sent.value;
       },),
     ],);
     if (fetchOutcome.status === 'rejected') {
       if (timeoutSignal.aborted || callerAborted()) {
+        timer.log('deadline',);
         throw deadlineError({
           deadlineMs,
           what,
@@ -348,6 +381,7 @@ export async function sendAwsRequest(
         },);
         continue;
       }
+      timer.log('no-answer',);
       throw noAnswerError({
         profile,
         reason,
@@ -359,14 +393,20 @@ export async function sendAwsRequest(
      */
     const response = fetchOutcome.value;
     /**
+     Moment the body reading starts.
+     */
+    const bodyStarted = performance.now();
+    /**
      Outcome of reading this answer's body.
      */
     // oxlint-disable-next-line no-await-in-loop -- the body of this attempt
     const [bodyOutcome] = await Promise.allSettled([
       response.text(),
     ],);
+    timer.body(performance.now() - bodyStarted,);
     if (bodyOutcome.status === 'rejected') {
       if (timeoutSignal.aborted || callerAborted()) {
+        timer.log('deadline',);
         throw deadlineError({
           deadlineMs,
           what,
@@ -386,6 +426,7 @@ export async function sendAwsRequest(
         },);
         continue;
       }
+      timer.log('no-answer',);
       throw noAnswerError({
         profile,
         reason,
@@ -396,7 +437,9 @@ export async function sendAwsRequest(
      Body of this answer.
      */
     const text = bodyOutcome.value;
+    timer.bytes(text.length,);
     if (response.ok) {
+      timer.log('ok',);
       return {
         status: response.status,
         text,
@@ -421,6 +464,7 @@ export async function sendAwsRequest(
       },);
       continue;
     }
+    timer.log(`http-${String(response.status,)}`,);
     throw refusalError({
       body: text,
       operation,

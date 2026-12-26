@@ -843,8 +843,27 @@ unapproved and non-final.
   94 programs and 660 MiB
   to 35.8 s,
   one program and 332 MiB.
-  The direct `sizes` still took longer than the 2026-12-26 trial's 6.4 s;
-  a throttling retry pause or host load was not separated.
+  The direct `sizes` took longer than the 2026-12-26 trial's 6.4 s because of
+  the price list:
+  a cold listing asks 207 price list pages (nine per region,
+  100 products each,
+  152.8 MB of answers,
+  19,199 products in the kept file),
+  whose 668 s of summed waiting across the 24 places make about 30 s of wall
+  time.
+  The trial's script asked one page per region and did not follow
+  `NextToken`,
+  so its 2,300 products were 100 per region,
+  not the complete
+  list;
+  the old `aws` path also fetched all 207 pages (the before kept file held
+  the same 19,199 products).
+  Our side added two 1 s throttling pauses in that
+  run;
+  the 24-place line waited 24.5 s summed,
+  not on the critical path.
+  A test with the local server counts the pages and the pause of one cold
+  `sizes`.
 - **Not done here**:
   no machine was made at Amazon,
   and the writes of steps 4 and 5 were not moved.

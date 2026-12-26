@@ -2088,6 +2088,10 @@ one program and 105 MiB;
 94 programs and 660 MiB
 to 35.8 s,
 one program and 332 MiB.
+Most of the direct `sizes` time is the on-demand price list:
+207 pages of 100 products (nine per region,
+152.8 MB of answers),
+asked one page after another per region.
 
 Amazon answers `ThrottlingException` when the price lists of all regions are asked at once
 and the CLI gives up after its three attempts,
