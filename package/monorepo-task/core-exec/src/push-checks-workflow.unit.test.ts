@@ -1886,12 +1886,16 @@ await describe({
             const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
               return line.trim();
             },);
+            /**
+             The fixed runner prefix the restore step takes the newest entry under.
+             */
+            const restorePrefix = `music-player-gradle-build-v1-\${{ runner.os }}-\${{ runner.arch }}-`;
             expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
             expect(restoreLines,).toContain('path: ~/.gradle/caches/build-cache-1',);
-            expect(restoreLines,).toContain('key: music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-',);
+            expect(restoreLines,).toContain(`key: ${restorePrefix}`,);
             expect(restoreLines,).toContain('restore-keys: |',);
             expect(restoreLines.filter(function isPrefix(line: string,): boolean {
-              return line === 'music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-';
+              return line === restorePrefix;
             },),).toHaveLength(1,);
             /**
              The prepare step and its condition.
@@ -1925,7 +1929,7 @@ await describe({
             },);
             expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
             expect(saveLines,).toContain('path: ~/.gradle/caches/build-cache-1',);
-            expect(saveLines,).toContain('key: \${{ steps.gradle-build-cache-key.outputs.key }}',);
+            expect(saveLines,).toContain(`key: \${{ steps.gradle-build-cache-key.outputs.key }}`,);
           },
         },),
       ],

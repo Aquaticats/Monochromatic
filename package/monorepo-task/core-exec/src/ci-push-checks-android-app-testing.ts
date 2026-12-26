@@ -91,11 +91,13 @@ export {
   gradleBuildCacheKeyOf,
   gradleUserHomeOf,
   readGradleBuildCacheEntryNames,
-  trimGradleBuildCacheToUses,
   writeGradleBuildCacheEntryNames,
   writeGradleBuildCacheLogging,
-  type GradleBuildCacheTrim,
 } from './ci-push-checks-android-app-gradle-build-cache-logic.ts';
+export {
+  trimGradleBuildCacheToUses,
+  type GradleBuildCacheTrim,
+} from './ci-push-checks-android-app-gradle-build-cache-trim.ts';
 export {
   installAndroidAppToolchain,
   planOfTools,

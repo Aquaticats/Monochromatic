@@ -210,7 +210,9 @@ await describe({
             expect(cacheLegs.map(function shardOf(leg: MatrixLeg,): number {
               return leg.shard;
             },),).toStrictEqual([1,],);
-            expect(addressesOf(androidAppShardTasksOf({ shard: { index: 1, total, }, },),),).toStrictEqual([UNIT_APP_TASK,],);
+            const unitAppTasks = androidAppShardTasksOf({ shard: { index: 1, total, }, },);
+            const unitAppAddresses = addressesOf(unitAppTasks,);
+            expect(unitAppAddresses,).toStrictEqual([UNIT_APP_TASK,],);
             /**
              What each leg's tasks take together.
              */

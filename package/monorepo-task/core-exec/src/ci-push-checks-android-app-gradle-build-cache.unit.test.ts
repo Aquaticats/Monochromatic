@@ -30,9 +30,12 @@ import {
   gradleBuildCacheDirectoryOf,
   gradleBuildCacheEntryNamesFileOf,
   gradleBuildCacheEntryNamesOf,
+  gradleBuildCacheFileNamesOf,
   gradleBuildCacheKeyOf,
   gradleUserHomeOf,
+  readGradleBuildCacheEntryNames,
   trimGradleBuildCacheToUses,
+  writeGradleBuildCacheEntryNames,
   writeGradleBuildCacheLogging,
 } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 import { createStepFixture, } from './github-actions-step-fixture.ts';
@@ -163,6 +166,7 @@ await describe({
               .toBe('/home/runner/.gradle/caches/build-cache-1',);
             expect(gradleBuildCacheEntryNamesFileOf({ environment: { RUNNER_TEMP: '/tmp/runner', }, },),)
               .toBe(`/tmp/runner/${GRADLE_BUILD_CACHE_ENTRY_NAMES_FILE_NAME}`,);
+            expect(() => gradleBuildCacheEntryNamesFileOf({ environment: {}, },),).toThrow('RUNNER_TEMP is not set',);
             expect(() => gradleUserHomeOf({ environment: {}, },),).toThrow('GRADLE_USER_HOME nor HOME',);
           },
         },),
@@ -212,6 +216,47 @@ await describe({
               'gc.properties',
               USED_ENTRY,
             ].toSorted(),);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the cache entry names file and folder listing',
+      children: [
+        it({
+          name: 'writes the valid entry names once each in sorted order, reads them back, and refuses a line that names no entry',
+          fn: async () => {
+            await using directory = await usingTempDirectory({ prefix: 'gradle-build-cache-names-', },);
+            /**
+             The stand-in names file.
+             */
+            const path = join(directory.path, GRADLE_BUILD_CACHE_ENTRY_NAMES_FILE_NAME,);
+            await writeGradleBuildCacheEntryNames({
+              path,
+              entryNames: [
+                STORED_ENTRY,
+                USED_ENTRY,
+                STORED_ENTRY,
+                'not-a-cache-entry-name',
+              ],
+            },);
+            expect(await readFile(path, 'utf8',),).toBe(`${[STORED_ENTRY, USED_ENTRY,].toSorted().join('\n',)}\n`,);
+            expect(await readGradleBuildCacheEntryNames({ path, },),).toStrictEqual([STORED_ENTRY, USED_ENTRY,].toSorted(),);
+            await writeFile(path, 'not-a-cache-entry-name\n', 'utf8',);
+            await expect(readGradleBuildCacheEntryNames({ path, },),).rejects.toThrow('no Gradle cache entry name',);
+          },
+        },),
+        it({
+          name: 'lists only the files of the build cache folder, sorted',
+          fn: async () => {
+            await using directory = await usingTempDirectory({ prefix: 'gradle-build-cache-files-', },);
+            await mkdir(join(directory.path, 'nested',), { recursive: true, },);
+            await Promise.all([
+              writeFile(join(directory.path, STORED_ENTRY,), '',),
+              writeFile(join(directory.path, USED_ENTRY,), '',),
+            ],);
+            expect(await gradleBuildCacheFileNamesOf({ directory: directory.path, },),)
+              .toStrictEqual([STORED_ENTRY, USED_ENTRY,].toSorted(),);
           },
         },),
       ],

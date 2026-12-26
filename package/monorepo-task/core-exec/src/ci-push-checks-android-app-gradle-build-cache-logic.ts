@@ -17,8 +17,6 @@ import {
   mkdir,
   readdir,
   readFile,
-  rm,
-  stat,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -72,16 +70,6 @@ const GRADLE_LOGGING_PROPERTY = 'org.gradle.logging.level';
  The log level those two lines need.
  */
 const GRADLE_LOGGING_LEVEL = 'info';
-
-/**
- The metadata file Gradle keeps in the local build cache folder, which is not a cache entry.
- */
-const GRADLE_METADATA_FILE = 'gc.properties';
-
-/**
- What Gradle's lock files in the cache folder end with.
- */
-const GRADLE_LOCK_FILE_ENDING = '.lock';
 
 //endregion Names and paths
 
@@ -196,8 +184,11 @@ export function gradleBuildCacheDigestOf({ fileNames, }: {
   readonly fileNames: readonly string[];
 },): string {
   return createHash('sha256',)
-    .update([...fileNames,].toSorted()
-      .join('\n',), 'utf8',)
+    .update(
+      [...fileNames,].toSorted()
+        .join('\n',),
+      'utf8',
+    )
     .digest('hex',);
 }
 
@@ -432,148 +423,7 @@ export async function gradleBuildCacheFileNamesOf({ directory, }: {
 
 //endregion The folder
 
-//region Trimming and logging
-
-/**
- What trimming the local build cache folder kept and removed.
- */
-export type GradleBuildCacheTrim = {
-  /**
-   The names of the files left in the folder.
-   */
-  readonly kept: readonly string[];
-  /**
-   The names of the files removed from the folder.
-   */
-  readonly removed: readonly string[];
-  /**
-   The total size of the files left, in bytes.
-   */
-  readonly keptBytes: number;
-  /**
-   The total size of the files removed, in bytes.
-   */
-  readonly removedBytes: number;
-};
-
-/**
- Whether a file in the local build cache folder stays: a cache entry this build used or wrote, or Gradle's metadata.
-
- @param name - the file's name
-
- @param used - the cache entry names this build loaded or stored
-
- @returns whether the file stays
-
- @example
- ```ts
- keepsGradleBuildCacheFile({ name: 'gc.properties', used: new Set() }); // true
- ```
- */
-function keepsGradleBuildCacheFile({ name, used, }: {
-  readonly name: string;
-  readonly used: ReadonlySet<string>;
-},): boolean {
-  return used.has(name,) || (name === GRADLE_METADATA_FILE) || name.endsWith(GRADLE_LOCK_FILE_ENDING,);
-}
-
-/**
- Removes every file from the local build cache folder except the entries this build used or wrote and Gradle's metadata.
-
- @param directory - the local build cache folder
-
- @param entryNames - the cache entry names Gradle logged as loaded or stored during the build
-
- @returns the kept and removed file names and their byte sizes
-
- @example
- ```ts
- await trimGradleBuildCacheToUses({ directory: '/home/runner/.gradle/caches/build-cache-1', entryNames: ['a'] });
- ```
- */
-export async function trimGradleBuildCacheToUses({
-  directory,
-  entryNames,
-}: {
-  readonly directory: string;
-  readonly entryNames: readonly string[];
-},): Promise<GradleBuildCacheTrim> {
-  /**
-   The entry names this build used or wrote.
-   */
-  const used = new Set(entryNames,);
-  /**
-   The folder's entries.
-   */
-  const entries = await readdir(
-    directory,
-    { withFileTypes: true, },
-  );
-  /**
-   What became of each entry.
-   */
-  const outcomes = await Promise.all(entries.map(async function outcomeOf(entry,) {
-    /**
-     Where the entry sits.
-     */
-    const path = join(
-      directory,
-      entry.name,
-    );
-    /**
-     How big the entry is, in bytes.
-     */
-    const bytes = entry.isFile() ? (await stat(path,)).size : 0;
-    if (keepsGradleBuildCacheFile({
-      name: entry.name,
-      used,
-    },)) return {
-      name: entry.name,
-      kept: true,
-      bytes,
-    };
-    await rm(
-      path,
-      {
-        recursive: true,
-        force: true,
-      },
-    );
-    return {
-      name: entry.name,
-      kept: false,
-      bytes,
-    };
-  },),);
-  return {
-    kept: outcomes.filter(function wasKept(outcome,) {
-      return outcome.kept;
-    },)
-      .map(function nameOf(outcome,) {
-        return outcome.name;
-      },)
-      .toSorted(),
-    removed: outcomes.filter(function wasRemoved(outcome,) {
-      return !outcome.kept;
-    },)
-      .map(function nameOf(outcome,) {
-        return outcome.name;
-      },)
-      .toSorted(),
-    keptBytes: outcomes.filter(function wasKept(outcome,) {
-      return outcome.kept;
-    },)
-      .reduce(function addBytes(sum: number, outcome,) {
-        return sum + outcome.bytes;
-      }, 0,),
-    removedBytes: outcomes.filter(function wasRemoved(outcome,) {
-      return !outcome.kept;
-    },)
-      .reduce(function addBytes(sum: number, outcome,) {
-        return sum + outcome.bytes;
-      }, 0,),
-  };
-}
+//region Logging
 
 /**
  The property name a line of a Gradle properties file sets, or the empty string for a line that sets none.
@@ -619,7 +469,11 @@ async function gradlePropertiesTextOf(path: string,): Promise<string> {
     );
   }
   catch (error) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) return '';
+    if (
+      Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT')
+    ) return '';
     throw error;
   }
 }
@@ -648,13 +502,23 @@ export async function writeGradleBuildCacheLogging({ gradleUserHome, }: {
     'gradle.properties',
   );
   /**
+   The file's existing text.
+   */
+  const existing = await gradlePropertiesTextOf(path,);
+  /**
    The file's existing lines.
    */
-  const lines = (await gradlePropertiesTextOf(path,)).split('\n',);
+  const lines = existing.split('\n',);
   /**
-   The lines with the logging property set to info, appended when absent.
+   The line break before an appended logging property.
    */
-  const nextLines = lines.some(function setsLoggingLevel(line: string,): boolean {
+  const before = existing === ''
+    ? ''
+    : (existing.endsWith('\n',) ? '' : '\n');
+  /**
+   The file's text with the logging property set to info, appended when absent.
+   */
+  const nextText = lines.some(function setsLoggingLevel(line: string,): boolean {
     return gradlePropertyNameOf(line,) === GRADLE_LOGGING_PROPERTY;
   },)
     ? lines.map(function setLoggingLevel(line: string,): string {
@@ -662,21 +526,18 @@ export async function writeGradleBuildCacheLogging({ gradleUserHome, }: {
         ? `${GRADLE_LOGGING_PROPERTY}=${GRADLE_LOGGING_LEVEL}`
         : line;
     },)
-    : [
-      ...(lines.at(-1,) === '' ? lines.slice(0, -1,) : lines),
-      `${GRADLE_LOGGING_PROPERTY}=${GRADLE_LOGGING_LEVEL}`,
-      '',
-    ];
+      .join('\n',)
+    : `${existing}${before}${GRADLE_LOGGING_PROPERTY}=${GRADLE_LOGGING_LEVEL}\n`;
   await mkdir(
     dirname(path,),
     { recursive: true, },
   );
   await writeFile(
     path,
-    nextLines.join('\n',),
+    nextText,
     'utf8',
   );
   return path;
 }
 
-//endregion Trimming and logging
+//endregion Logging

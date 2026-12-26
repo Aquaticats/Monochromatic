@@ -26,9 +26,9 @@ import {
   gradleBuildCacheKeyOf,
   gradleUserHomeOf,
   readGradleBuildCacheEntryNames,
-  trimGradleBuildCacheToUses,
   writeGradleBuildCacheLogging,
 } from './ci-push-checks-android-app-gradle-build-cache-logic.ts';
+import { trimGradleBuildCacheToUses, } from './ci-push-checks-android-app-gradle-build-cache-trim.ts';
 import {
   appendToRunnerFile,
   requiredEnvironment,
@@ -105,7 +105,20 @@ async function nameTheGradleBuildCache(): Promise<void> {
    Whether this build's folder differs from the one it restored.
    */
   const changed = key !== restoredKey;
-  say(`Gradle build cache kept ${String(trimmed.kept.length,)} of ${String(trimmed.kept.length + trimmed.removed.length,)} files (${String(trimmed.keptBytes,)} bytes) and removed ${String(trimmed.removed.length,)} files (${String(trimmed.removedBytes,)} bytes)`,);
+  /**
+   What trimming kept and removed.
+   */
+  const {
+    kept,
+    removed,
+    keptBytes,
+    removedBytes,
+  } = trimmed;
+  /**
+   The files the folder held before trimming.
+   */
+  const totalFiles = kept.length + removed.length;
+  say(`Gradle build cache kept ${String(kept.length,)} of ${String(totalFiles,)} files (${String(keptBytes,)} bytes) and removed ${String(removed.length,)} files (${String(removedBytes,)} bytes)`,);
   say(`Gradle build cache key: ${key}`,);
   if (restoredKey !== '') say(`Restored Gradle build cache key: ${restoredKey}`,);
   await appendToRunnerFile({
