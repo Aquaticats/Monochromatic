@@ -41,6 +41,7 @@ on a branch of its own:
 - macOS asks for the keychain password at the first start after an update,
   because every release has another signature,
   `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
+
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
 ([proposal for the push checks](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
