@@ -1051,7 +1051,7 @@ await describe({
         const script = `const fs=require('node:fs');fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setTimeout(()=>{},60000)`;
         const prior = new Map<string, string>();
         for (const [key, value,] of Object.entries({
-          [HOST_SSH_COMMAND_ENV]: JSON.stringify([process.execPath, '-e', script,],),
+          [HOST_SSH_COMMAND_ENV]: JSON.stringify([process.execPath, '-e', script, '--',],),
           [HOSTS_FILE_ENV]: join(dir, 'hosts.jsonc',),
           XDG_RUNTIME_DIR: dir,
         },)) {
