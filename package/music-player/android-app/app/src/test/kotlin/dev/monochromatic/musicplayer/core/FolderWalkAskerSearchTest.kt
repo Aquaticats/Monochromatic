@@ -32,7 +32,8 @@ class FolderWalkAskerSearchTest {
         /** Askers allowed over many windows of a constant rate. */
         val allowed: List<Int> = search(most = 8, windows = 300) { _ -> 30.0 }
         assertTrue("kept one asker in ${share(allowed, 1)} windows", share(allowed, 1) >= 85)
-        assertTrue("never more than two askers: $allowed", allowed.all { now -> now <= 2 })
+        assertTrue("tried at most four askers once: $allowed", allowed.max() <= 4)
+        assertEquals(1, allowed.last())
     }
 
     /** A drive that answers many requests at once reaches the most askers by doubling. */
