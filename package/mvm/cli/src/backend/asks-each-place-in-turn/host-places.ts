@@ -38,10 +38,10 @@ import {
   boundedQuestion,
   machineNameOfHost,
 } from './host-places-facts.ts';
-import {
-  type HostPlace,
-  type HostPlaceReason,
-  type HostPlacesAnswer,
+import type {
+  HostPlace,
+  HostPlaceReason,
+  HostPlacesAnswer,
 } from './host-places-types.ts';
 import { questionForHost, } from './host-places-question.ts';
 
@@ -162,12 +162,12 @@ async function clearFailedHostRecord({
       name,
     },)) {
       /**
-       Host notes naming the machine the listing shows.
-       */
-      /**
        Host places seam of this context.
        */
-      const hostPlaces = ctx.hostPlaces;
+      const { hostPlaces, } = ctx;
+      /**
+       Host notes naming the machine the listing shows.
+       */
       const notes = await hostPlaces.notesNamed(
         place,
         name,

@@ -38,10 +38,10 @@ export type HostQuestionAnswer =
   | {
     readonly kind: 'room';
   }
-  | {
-    readonly kind: 'passed';
-    readonly line: string;
-  };
+    | {
+      readonly kind: 'passed';
+      readonly line: string;
+    };
 
 /**
  Asks one host, within the bound and with its abort signal, whether it lacks

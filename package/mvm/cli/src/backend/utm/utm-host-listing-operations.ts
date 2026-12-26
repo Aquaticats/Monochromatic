@@ -153,7 +153,9 @@ type OneMacListing = {
  Lists the noted machines of one Mac, clearing ready notes whose machine UTM no
  longer lists, or whose macOS helper is gone, before it asks the states.
 
- @param args - host entry of this Mac and optional abort signal
+ @param entry - host entry of this Mac
+
+ @param signal - abort signal ending the read when its bound passes
 
  @returns one row per machine, matched by note identifier, and the identifiers
  its notes name
