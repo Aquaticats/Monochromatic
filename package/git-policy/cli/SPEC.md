@@ -14392,7 +14392,8 @@ the merge tree comes from `git merge-tree --write-tree`,
 the commit from `git commit-tree`,
 the checkout moves with `git merge --ff-only`,
 and the whole is preceded by one look at `index.lock` that never waits for another program's command:
-a lock a process that no longer runs left is cleared on the commit service's proof of disuse,
+a lock no living record or live Git using this index stands behind is cleared by the same removal a commit
+and a forwarded command ask (`remove_if_unowned` in `service_index_unheld_removal.rs`),
 and a lock another program's command holds ends the apply there,
 so the merge commit is kept on `refs/cli-git/kept/<n>` beside a record and the next command in the worktree finishes the checkout
 (the owner's answer for a live foreign `index.lock`;
@@ -14406,6 +14407,8 @@ and writes no PID file unless `core.lockfilePid` is on,
 so a person's own `git commit` at its editor leaves the evidence a killed Git leaves,
 and a merge that waited for it would wait a minute for the person sitting at the machine
 (`look_at_the_index_before_a_merge` in `src/waiting_your_turn_to_change_git_files/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go/index_holder_wait.rs`).
+When that removal finds the lock already gone,
+a merge goes on whoever removed it.
 
 A merge whose paths hold the person's own work carries it forward
 (owner's answer "Carry edits forward (Recommended)",
@@ -17087,28 +17090,30 @@ on the commit path:
   nothing in the wrapper ends it.
 - A merge waits for a foreign `index.lock` until `MERGE_LOCK_CEILING`,
   naming the holder while it waits.
-  A lock whose Git lock PID file holds a number this process table does not have
-  (an empty lock beside it,
-  which is what a killed Git leaves and also what a live Git of another PID namespace leaves,
-  cross-vendor review of 2026-11-09,
-  finding 2) is removed on the commit service's proof of disuse (`service_index_unheld_removal.rs`,
-  `remove_if_the_owner_is_gone`:
-  the file is opened and judged through that descriptor,
-  no readable process holds it open,
-  the name still refers to it,
-  and only then is it unlinked),
-  and the merge goes on.
+  A lock whose Git lock PID file holds a number this process table does not have,
+  and which passes the commit service's proof of disuse
+  (the file is opened and judged through that descriptor,
+  no readable process holds it open for writing,
+  no live Git using this index started at or before it,
+  the name still refers to the judged file,
+  and only then is it set aside),
+  is removed by that same proof (`service_index_unheld_removal.rs`,
+  `remove_if_unowned`),
+  and the merge goes on;
+  when another step removed the lock first,
+  the merge finds the name gone and goes on too.
   An empty lock with no marker,
   no PID file naming a living process,
-  no holder a complete scan finds,
+  no writer descriptor a complete scan finds,
   and no live Git using this very index is not waited for at all:
   a merge,
   and every other forwarded command that writes the index,
-  asks the commit service's proof of disuse once before it begins (`remove_a_dead_lock_in_the_way`,
+  asks that proof once before it begins (`remove_a_dead_lock_in_the_way`,
   in `removing_a_dead_lock_before_a_command_begins.rs`,
   calling `remove_if_unowned`;
   a `git pull` also asks before the wait that precedes its own `read-tree`),
-  tells the person on standard error when it removed the lock,
+  tells the person on standard error when the lock was removed,
+  or that another step removed it and the command goes on,
   and goes on.
   The removed lock and any PID file that named nobody are set aside in the common Git directory's
   `monochromatic-git-policy-cli/discarded/<stamp>` folder.
@@ -17123,6 +17128,22 @@ on the commit path:
   and a descriptor record that cannot be read keeps nothing.
   A process which cannot be read keeps nothing:
   the scan counts it as unreadable in the proof and it does not keep the lock.
+  The live Git look is bounded like the holder scan and compares paths outside this worktree by the text
+  `/proc` reports,
+  without walking them;
+  a descriptor's link text and record are read through the bounded descriptor reader.
+  A lock placed between the last look and the move is compared with the judged file after it is moved:
+  another file is linked back whole when its name is free,
+  and when a third Git's lock took the name meanwhile the moved lock stays at its set-aside path,
+  so the third lock and nobody's index are written over.
+  On a filesystem that refuses a rename that never replaces
+  (`EINVAL`,
+  `ENOSYS` or `EOPNOTSUPP`) the file is hard-linked to its set-aside name,
+  checked again,
+  and the old name is unlinked;
+  a path that sets no file aside removes its empty set-aside folder.
+  Identity comparisons include the birth time where the filesystem reports one,
+  so a new file that reused a freed inode number is never moved or removed.
   It removes only from the computer's first process and user namespaces
   (the bullet on an empty `index.lock` with no service marker says why).
   The wait that follows never asks again,
@@ -17467,10 +17488,12 @@ now inside these bounds:
   so no commit ends early on it
   (cross-vendor review of 2026-11-09,
   finding 2).
-  A merge is the command that acts on that evidence:
-  it removes such a lock on its own proof of disuse (`remove_if_the_owner_is_gone`) and lands,
+  A merge acts on that evidence by asking the same removal as a commit and a forwarded command:
+  it removes such a lock on that proof (`remove_if_unowned`) and lands,
   and a lock that proof does not cover is saved for a later finish instead,
   with the line saying which number was read and what a person can do.
+  When the lock is already gone by the time the merge removes it,
+  the merge goes on whoever removed it.
 - An empty `index.lock` with no service marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
@@ -17522,13 +17545,25 @@ now inside these bounds:
   (`doc/troubleshooting/git-policy-cli-descriptor-record-memory.md`,
   issue 6287).
   The file is opened first and judged through that descriptor,
-  it is judged empty again after the scan and immediately before the unlink
+  it is judged empty again after the scan and immediately before the rename
   (a Git that writes its index into the lock and closes its descriptor during the scan is the editor-phase
   holder the module measured,
   cross-vendor review of 2026-11-09,
   finding 1),
-  the name is looked at again before the unlink,
-  and a lock replaced meanwhile is never removed.
+  the name is looked at again before the rename,
+  the moved file is compared with the judged file by device,
+  inode,
+  size,
+  birth time where available and
+  modification time,
+  another file is linked back whole when its name is free,
+  and a lock replaced meanwhile is never removed;
+  a third lock that took the name while the wrong file was aside stays,
+  and the moved file stays set aside.
+  On a filesystem that refuses a rename that never replaces the file is hard-linked to the set-aside name,
+  checked after the link,
+  and the old name is unlinked;
+  no empty set-aside folder is left.
   The journal keeps the lock's device,
   inode and size and the number of unreadable processes,
   and the waiting notices tell the person.

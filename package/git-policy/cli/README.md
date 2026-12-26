@@ -331,14 +331,15 @@ run the real Git unchanged.
   an empty `index.lock` with no marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
-  no process that a complete scan of every readable process finds with it open,
+  no process that a complete scan of every readable process finds holding it open for writing,
   and no live Git that uses this very index
   is removed,
   and what met it goes on:
   the service that waits for it lands the commit,
-  and a forwarded command that writes the index (`git merge`,
-  `git add` and the rest) asks the same proof once,
-  before it waits or starts Git.
+  and a merge and a forwarded command that writes the index (`git merge`,
+  `git add` and the rest) ask the same removal once,
+  before they wait or start Git;
+  a merge that finds the lock already gone goes on whoever removed it.
   Only a live Git that uses this very index keeps the lock:
   one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
   or that holds the lock or a file directly in this Git directory open;
@@ -348,6 +349,22 @@ run the real Git unchanged.
   whoever makes a lock has it open for writing,
   a reader of the lock is no holder,
   and a descriptor record that cannot be read keeps nothing.
+  The look for a live Git is bounded like the holder scan and compares paths outside this worktree by the text
+  `/proc` reports,
+  without walking them;
+  a descriptor's link text and record are read through the bounded descriptor reader.
+  A lock placed between the last look and the move is compared with the judged file after it is moved:
+  another file is linked back whole when its name is free,
+  and when a third Git's lock took the name meanwhile the moved lock stays at its set-aside path,
+  so the third lock and nobody's index are written over.
+  On a filesystem that refuses a rename that never replaces
+  (`EINVAL`,
+  `ENOSYS` or `EOPNOTSUPP`) the file is hard-linked to its set-aside name,
+  checked again,
+  and the old name is unlinked;
+  a path that sets no file aside removes its empty set-aside folder.
+  Identity comparisons include the birth time where the filesystem reports one,
+  so a new file that reused a freed inode number is never moved or removed.
   A command that is already waiting does not ask again,
   because the proof reads every process's open files.
   The scan runs on Linux only,
@@ -7711,9 +7728,10 @@ A lock whose Git lock PID file names a process that no longer runs is released b
 so the merge clears it on the commit service's proof of disuse
 (an empty lock with no marker,
 no Git lock PID file naming a living process,
-no process a complete scan finds holding it,
+no process a complete scan finds holding it open for writing,
 no live Git using this very index,
-and an unreadable process keeps nothing) and goes on;
+and an unreadable process keeps nothing) and goes on,
+and when another step removed the lock first the merge finds the name gone and goes on too;
 a lock that proof does not cover stays where it is,
 and so does one whose content is not empty.
 The removed lock and any PID file that named nobody are set aside in the common Git directory's
