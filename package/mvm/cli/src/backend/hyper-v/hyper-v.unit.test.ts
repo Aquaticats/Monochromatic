@@ -15,6 +15,7 @@ import {
 import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
+  deadlineDestroyScript,
   DEADLINE_TASK_SETTINGS_SWITCHES,
   deadlineTaskName,
   endMakerProcessScript,
@@ -151,6 +152,20 @@ await describe({
       },
     },),
     it({
+      name: 'makes the deadline destroy script without touching notes.json',
+      fn: async () => {
+        const script = deadlineDestroyScript({
+          folder: ATTEMPT_FOLDER,
+          machineId: MACHINE_ID,
+        },);
+        expect(script,).not.toContain('notes.json',);
+        expect(script,).not.toContain('mvmNotes',);
+        expect(script,).toContain('Remove-VM',);
+        expect(script,).toContain('Remove-Item',);
+        expect(script,).toContain('Remove-Item -LiteralPath $mvmFolder',);
+      },
+    },),
+    it({
       name: 'reads battery start and stop from the negative-sense properties the settings object has',
       fn: async () => {
         const settings = parseDeadlineTaskSettings([
@@ -188,8 +203,8 @@ await describe({
         const firstLookAt = script.indexOf('Get-VM | Where-Object',);
         expect(endMakerAt,).toBeGreaterThanOrEqual(0,);
         expect(firstLookAt,).toBeGreaterThan(endMakerAt,);
-        expect(script,).toContain('Stop-VM -Id',);
-        expect(script,).toContain('Remove-VM -Id',);
+        expect(script,).toContain('Stop-VM -VM',);
+        expect(script,).toContain('Remove-VM -VM',);
         expect(script,).toContain('Unregister-ScheduledTask',);
         expect(script,).not.toContain('Get-VM -Name',);
         const outcome = parseCutOffCreateOutcome([

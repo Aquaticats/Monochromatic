@@ -14,6 +14,16 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Index after the date part of an ISO timestamp.
+ */
+const ISO_DATE_END = 11;
+
+/**
+ Index after the clock part of an ISO timestamp.
+ */
+const ISO_CLOCK_END = 19;
+
 //region Constants
 
 /**
@@ -114,26 +124,6 @@ export const NOT_BASE_MAKING_RECORD: unique symbol = Symbol('the making record t
 
 //endregion Types
 
-//region Constants
-
-/**
- Length of the ISO 8601 date at the start of a timestamp, ending before the
- `T` separating it from the time.
- */
-const ISO_DATE_CHARACTERS = 10;
-
-/**
- Position where the ISO 8601 time starts after the `T`.
- */
-const ISO_TIME_START = 11;
-
-/**
- Position where the ISO 8601 time ends before its fractional seconds.
- */
-const ISO_TIME_END = 19;
-
-//endregion Constants
-
 //region Paths
 
 /**
@@ -148,7 +138,8 @@ const ISO_TIME_END = 19;
 
  @example
  ```ts
- hostPath();
+ hostPath({ parts: ['base', 'ubuntu-24.04-amd64.vhdx'], root: 'C:\\ProgramData\\mvm' });
+ // 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx'
  ```
  */
 export function hostPath({
@@ -198,7 +189,7 @@ export function hostPath({
 
  @example
  ```ts
- baseFolderOf();
+ baseFolderOf('C:\\ProgramData\\mvm'); // 'C:\\ProgramData\\mvm\\base'
  ```
  */
 export function baseFolderOf(root: string,): string {
@@ -217,7 +208,8 @@ export function baseFolderOf(root: string,): string {
 
  @example
  ```ts
- recordPathOf();
+ recordPathOf('C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx');
+ // 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx.json'
  ```
  */
 export function recordPathOf(file: string,): string {
@@ -233,7 +225,8 @@ export function recordPathOf(file: string,): string {
 
  @example
  ```ts
- makingPathOf();
+ makingPathOf('C:\\ProgramData\\mvm\\base');
+ // 'C:\\ProgramData\\mvm\\base\\making.json'
  ```
  */
 export function makingPathOf(folder: string,): string {
@@ -252,7 +245,8 @@ export function makingPathOf(folder: string,): string {
 
  @example
  ```ts
- baseFileNameAt();
+ baseFileNameAt(new Date('2026-01-02T03:04:05.000Z'));
+ // 'ubuntu-24.04-amd64-20260102T030405Z.vhdx'
  ```
  */
 export function baseFileNameAt(madeAt: Date,): string {
@@ -265,7 +259,7 @@ export function baseFileNameAt(madeAt: Date,): string {
    */
   const day = iso.slice(
     0,
-    ISO_DATE_CHARACTERS,
+    10,
   )
     .replaceAll(
     '-',
@@ -275,8 +269,8 @@ export function baseFileNameAt(madeAt: Date,): string {
    Time part without colons.
    */
   const clock = iso.slice(
-    ISO_TIME_START,
-    ISO_TIME_END,
+    ISO_DATE_END,
+    ISO_CLOCK_END,
   )
     .replaceAll(
     ':',
@@ -328,19 +322,15 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
     return NOT_HYPERV_BASE_RECORD;
   if ((!('sha256' in parsed)) || ((typeof parsed.sha256) !== 'string'))
     return NOT_HYPERV_BASE_RECORD;
-  if ((!('size' in parsed)) || ((typeof parsed.size) !== 'number'))
-    return NOT_HYPERV_BASE_RECORD;
-  /**
-   Size in bytes the record names.
-   */
-  const { size: diskBytes, } = parsed;
-  if ((!Number.isInteger(diskBytes,)) || (!(diskBytes > 0)))
+  if ((!('size' in parsed)) || ((typeof parsed.size) !== 'number')
+    || (!Number.isInteger(parsed.size,))
+    || (parsed.size === 0))
     return NOT_HYPERV_BASE_RECORD;
   return {
     fileName: parsed.fileName,
     madeAt: parsed.madeAt,
     sha256: parsed.sha256,
-    size: diskBytes,
+    size: parsed.size,
   };
 }
 
@@ -395,7 +385,8 @@ export function parseMakingRecord(text: string,): HyperVBaseMaking | typeof NOT_
 
  @example
  ```ts
- inspectPartsOf();
+ inspectPartsOf('BASE 4096\n{"fileName":"ubuntu-24.04-amd64.vhdx"}');
+ // { header: 'BASE 4096', rest: '{"fileName":"ubuntu-24.04-amd64.vhdx"}' }
  ```
  */
 export function inspectPartsOf(stdout: string,): {

@@ -30,6 +30,7 @@ import {
 } from './host-list.ts';
 import type {
   HostAskMachineStates,
+  HostEndMachine,
 } from './host-machine.ts';
 
 //region Refusals
@@ -90,6 +91,11 @@ export type HostBackendOperations = {
    One question per host for the state of every machine its notes name.
    */
   readonly machineStates?: HostAskMachineStates;
+  /**
+   Ends a machine one ready note names whose identifier the host no longer
+   lists, so the listing can remove its note once nothing remains.
+   */
+  readonly endMachine?: HostEndMachine;
   /**
    Copies a file out of a named machine, when this backend implements pull.
    */
@@ -183,6 +189,7 @@ export function hostBackend({
       return await listOnHosts({
         backend,
         ...(operations.machineStates === undefined ? {} : { askStates: operations.machineStates, }),
+        ...(operations.endMachine === undefined ? {} : { endMachine: operations.endMachine, }),
         ...(args?.host === undefined ? {} : { host: args.host, }),
       },);
     },

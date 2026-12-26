@@ -1,8 +1,5 @@
 /**
- Copies the converted Hyper-V base VHDX to the Windows host over `scp` through
- the host's kept connection.
-
- @module
+ Copying a converted VHDX to a Hyper-V host over scp.
  */
 
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
@@ -10,29 +7,23 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { parseToolCommand, } from '../../libvirt-tools.ts';
-import {
-  hostKeptOptions,
-} from '../hosts/ssh-command.ts';
+import { HOST_SCP_COMMAND_ENV, } from './base-image-facts.ts';
+import { hostKeptOptions, } from '../hosts/ssh-command.ts';
 import {
   hostSocketFolder,
   hostSocketPath,
   NO_HOST_SOCKET_FOLDER,
 } from '../hosts/socket.ts';
-import { HOST_SCP_COMMAND_ENV, } from './base-image-facts.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Constants
-
 /**
  Longest an upload of the base to a host may take before it is ended.
  */
 const UPLOAD_TIMEOUT_MS = 1_800_000;
-
-//endregion Constants
 
 //region Copying the converted image to the host
 
@@ -73,7 +64,11 @@ function hostScpCommand(): readonly [
 
  @example
  ```ts
- uploadBaseFile();
+ await uploadBaseFile({
+   alias: 'x13-win',
+   localPath: '/home/me/.cache/mvm/ubuntu-24.04-amd64.vhdx',
+   remotePath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+ });
  ```
  */
 export async function uploadBaseFile({

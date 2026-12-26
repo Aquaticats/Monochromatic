@@ -6,9 +6,6 @@
  @module
  */
 
-import type { Backend, } from '../types.ts';
-import { hostBackend, } from './host-backend.ts';
-
 export {
   HOSTS_FILE_ENV,
   HOST_BACKEND_KINDS,
@@ -141,7 +138,7 @@ export {
 /**
  The Hyper-V host backend.
  */
-export const hyperVBackend: Backend = hostBackend({ backend: 'hyper-v', },);
+export { hyperVBackend, } from '../hyper-v/operations.ts';
 export { parser, } from '../../index-parsers.ts';
 export * from '../hyper-v/index.ts';
 export {

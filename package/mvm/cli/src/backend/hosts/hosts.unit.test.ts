@@ -528,6 +528,18 @@ await describe({
         expect(listed.exitCode,).toBe(0,);
         expect(listed.stdout,).toContain('awake-machine',);
         /**
+         Calls the stand-in ssh recorded while listing one named host.
+         */
+        const namedCalls = (await readFile(join(state, 'calls.jsonl',), 'utf8',))
+          .split('\n',)
+          .filter(Boolean,)
+          .map(function call(line,) {
+            return JSON.parse(line,) as { readonly alias: string; };
+          },);
+        expect(namedCalls.some(function silent(call) {
+          return call.alias === 'silent-host';
+        },),).toBe(false,);
+        /**
          Listing the whole backend asks every host offering it: the silent host is
          named and the awake host's row still stands.
          */
