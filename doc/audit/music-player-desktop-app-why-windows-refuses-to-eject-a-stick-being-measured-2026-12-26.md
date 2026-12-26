@@ -108,3 +108,127 @@ or what the player leaves on the volume while it measures.
 The summaries are in `keep/case1/results`;
 the player logs and the event 225 outputs are in `keep/case1/logs`,
 and the Explorer pictures are in `keep/case1/shots`.
+
+## Case 2: asking again, partly measured
+
+**Written by Claude.**
+The run hit its wall-clock limit before this case had three runs of each delay.
+What was measured:
+
+- The first ejection with the player measuring is not always refused.
+  In the later runs of the same case,
+  first attempts succeeded in 5 of 15 runs
+  (`case2-retry1-1`,
+  `case2-retry5-1`,
+  `case2-retry15-1`,
+  `case2b-retry1-1` and `case2b-retry15-1`:
+  the drive was gone in 229 to 443 ms).
+  Every refused run logged `RemovalCancelled`
+  and event 225 naming `System`,
+  process 4,
+  45 to 170 ms after the player answered `clear=true still_open=0`.
+- A second ask 1 s after a refusal worked once (`case2b-retry1-2`):
+  `UnmountRequested` at 10:32:29.650519Z,
+  two measured levels were appended and synced from 10:32:29.655937Z to
+  10:32:29.660017Z (the player waited for that write),
+  `let go ... clear=true still_open=0` at 10:32:29.678482Z,
+  `Removed` at 10:32:29.867127Z,
+  and the drive was gone in 406 ms.
+  So neither a write nor a pending append in itself proves the refusal:
+  the same player wrote through the second ejection and it worked.
+- A second ask 5 s after a refusal was refused twice
+  (`case2b-retry5-1`:
+  `RemovalCancelled` at 10:31:40.924554Z;
+  `case2b-retry5-2`:
+  `RemovalCancelled` at 10:32:58.311845Z).
+- No 15 s retry completed:
+  the time ended while
+  `case2b-retry15-2` was waiting for its second ask.
+  No second-try condition was run three times.
+- In Explorer a refused ejection left `MusicStick (E:)` listed in `This PC`
+  and showed no error dialog.
+  A successful one removed the icon and Windows showed
+  `Safe To Remove Hardware`.
+
+## Case 3: the stick whose folder cannot be written, unfinished
+
+**Written by Claude.**
+One attempt was made with `icacls` denying write and delete to
+`E:\Music` and its children before the player started.
+The player never logged `warming sweep started` in the 30 s the eject script
+waited (`case3-deny-1`:
+`trigger seen=False matches=0`,
+`error=trigger not seen`),
+so that run does not test whether a measuring player without writes ejects.
+The cause of the missing sweep in that state was not examined,
+and no control or repetition was run.
+The summary is in `keep/case3-deny-1.log`.
+
+## Case 4: which write, and how long after it, not measured
+
+**Written by Claude.**
+Not measured.
+The measurements above already show that a facts append and its sync
+can land 12 ms before an answer that is followed by a successful removal
+(`case2b-retry1-2`),
+so the proposed reading that pending data alone is the cause did not hold
+for that run.
+
+## Cause as far as it is proven, and a candidate in the code
+
+**Written by Claude.**
+Proven:
+
+- Reading all 24 files four at a time,
+  whole and with every handle closed,
+  does not stop Windows ejecting the stick:
+  three of three controls ejected.
+- With the player measuring,
+  the player answers the system with
+  `clear=true still_open=0` in microseconds to milliseconds,
+  and Windows can still cancel 45 to 170 ms later,
+  naming `System`,
+  process 4,
+  in event 225.
+  This is not an open file the player's own count knows about.
+- The same player in the same nominal measuring state is sometimes accepted
+  on the first ask and sometimes refused,
+  and a second ask 1 s later can be accepted while measuring and writing continue.
+  The blocker is therefore transient and in what the system holds at the
+  moment the removal is checked,
+  not in the player's steady state.
+
+Leading explanation from the code,
+not yet proven by a direct handle probe:
+`measure_one` in `package/music-player/desktop-app/src/measure/one_track.rs`
+calls `shared.sweeps.drive.stamp(path)` at line 59.
+`stamp` reaches `peakcache::fingerprint_with_stamp`,
+which calls `std::fs::metadata(path)` at `peakcache.rs:167`,
+an open and close of a file handle that is not wrapped by
+`OpenOnTheDrive` and so is not counted by `wait_until_none_is_open`.
+Before that call,
+`Turn::wait_to_read` returns `true`
+while the drive is leaving (`reading_turns.rs:280`),
+intending the read itself to be refused;
+but the fingerprint metadata call happens before any refused read.
+A sweep worker that had already claimed a track can therefore call
+`metadata` on a song after `let_go_of_the_drive` set the gate and
+even after the answer thread saw `open_now() == 0`.
+The window is small and race-dependent,
+which matches the mix of accepted
+and refused first asks.
+The second candidate,
+also not probed,
+is the asynchronous `watcher.unwatch()`
+in `controller_drive_leaving.rs:247`,
+which sends a request to the watcher's registration thread without waiting
+for the handle to close (`package/debounced-folder-watch/core-rust/src/watch.rs:251`).
+
+The smallest change that would close the first candidate is one guard before
+the fingerprint in `measure_one`:
+return early (give the track back) when
+`SweepGate::shared().is_drive_leaving()` is true,
+so no metadata open starts once the drive is leaving.
+Whether that alone lets the first ejection work was not built or tried in
+this run,
+because the task asked for no mend.
