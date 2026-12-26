@@ -220,6 +220,15 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     if state.borrow().file_path.is_none() {
         window.invoke_focus_tree();
     }
+    // PLANTED COST for one measurement run: half a second of processor time before the first picture.
+    {
+        let started = std::time::Instant::now();
+        let mut spins: u64 = 0;
+        while started.elapsed() < std::time::Duration::from_millis(500) {
+            spins = spins.wrapping_add(1);
+            std::hint::black_box(spins);
+        }
+    }
     window.run()?;
     // The window is gone; stopping servers may take up to about a second without freezing it.
     language_binding.close();
