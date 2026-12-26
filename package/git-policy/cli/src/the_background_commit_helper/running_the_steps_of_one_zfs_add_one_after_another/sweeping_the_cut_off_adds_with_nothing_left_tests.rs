@@ -79,6 +79,7 @@ fn plant_record(
     slot: &str,
     suffix: &str,
 ) {
+    std::fs::create_dir_all(home).expect("the record folder");
     std::fs::write(home.join(format!("{slot}{suffix}")), b"record\n").expect("the record writes");
 }
 
@@ -103,7 +104,8 @@ fn each_real_record_form_whose_five_proofs_hold_goes_with_one_line() {
         for suffix in *form {
             plant_record(home.as_path(), slot, suffix);
         }
-        let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+        let lines: Vec<String> =
+            sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
         assert_eq!(lines.len(), 1, "{form:?}: {lines:?}");
         assert!(lines[0].contains(slot), "{lines:?}");
         for suffix in *form {
@@ -139,8 +141,12 @@ fn each_of_the_five_proofs_missing_keeps_the_record_and_says_why() {
         held: BTreeSet::from([record.clone_dataset.clone()]),
         readable: true,
     };
-    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &with_clone);
-    assert!(lines.is_empty(), "clone left: {lines:?}");
+    let with_clone_lines: Vec<String> =
+        sweep_cut_off_adds_with_nothing_left(common.as_path(), &with_clone);
+    assert!(
+        with_clone_lines.is_empty(),
+        "clone left: {with_clone_lines:?}"
+    );
     assert!(home.join(format!("{slot}.binding")).exists());
     let doctor: String = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::doctor_unfinished_adds_report(common.as_path());
     assert!(doctor.contains("still stands in the pool"), "{doctor}");
@@ -150,8 +156,12 @@ fn each_of_the_five_proofs_missing_keeps_the_record_and_says_why() {
         held: BTreeSet::from([record.origin_snapshot.clone()]),
         readable: true,
     };
-    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &with_snapshot);
-    assert!(lines.is_empty(), "snapshot left: {lines:?}");
+    let with_snapshot_lines: Vec<String> =
+        sweep_cut_off_adds_with_nothing_left(common.as_path(), &with_snapshot);
+    assert!(
+        with_snapshot_lines.is_empty(),
+        "snapshot left: {with_snapshot_lines:?}"
+    );
     assert!(home.join(format!("{slot}.binding")).exists());
 
     // A pool that cannot be asked is no proof.
@@ -159,28 +169,41 @@ fn each_of_the_five_proofs_missing_keeps_the_record_and_says_why() {
         held: BTreeSet::new(),
         readable: false,
     };
-    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &unreadable);
-    assert!(lines.is_empty(), "pool unreadable: {lines:?}");
+    let unreadable_lines: Vec<String> =
+        sweep_cut_off_adds_with_nothing_left(common.as_path(), &unreadable);
+    assert!(
+        unreadable_lines.is_empty(),
+        "pool unreadable: {unreadable_lines:?}"
+    );
     assert!(home.join(format!("{slot}.binding")).exists());
 
     // A folder standing at the slot.
     std::fs::create_dir_all(slot_path.as_path()).expect("the slot folder");
-    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
-    assert!(lines.is_empty(), "folder stands: {lines:?}");
+    let folder_lines: Vec<String> =
+        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert!(folder_lines.is_empty(), "folder stands: {folder_lines:?}");
     assert!(home.join(format!("{slot}.binding")).exists());
     std::fs::remove_dir(slot_path.as_path()).expect("the slot folder goes");
 
     // A Git registration standing.
     std::fs::create_dir_all(registration.as_path()).expect("the registration");
-    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
-    assert!(lines.is_empty(), "registration stands: {lines:?}");
+    let registration_lines: Vec<String> =
+        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert!(
+        registration_lines.is_empty(),
+        "registration stands: {registration_lines:?}"
+    );
     assert!(home.join(format!("{slot}.binding")).exists());
     std::fs::remove_dir(registration.as_path()).expect("the registration goes");
 
     // With all five proofs the record goes and one line says so.
-    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
-    assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(lines[0].contains("no clone, no snapshot, no registration, no mount and no folder"), "{lines:?}");
+    let gone_lines: Vec<String> =
+        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(gone_lines.len(), 1, "{gone_lines:?}");
+    assert!(
+        gone_lines[0].contains("no clone, no snapshot, no registration, no mount and no folder"),
+        "{gone_lines:?}"
+    );
     assert!(!home.join(format!("{slot}.binding")).exists());
     remove(root.as_path());
 }
@@ -195,14 +218,16 @@ fn a_living_claim_keeps_the_record_untouched() {
     let slot: &str = "living-add";
     plant_record(home.as_path(), slot, ".capture");
     let prefix = claim_prefix(slot);
-    let _claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the claim")
-    {
+    let _claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the claim") {
         ClaimOutcome::Held(claim) => claim,
         ClaimOutcome::Busy(_) => panic!("the slot started free"),
     };
     let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert!(lines.is_empty(), "{lines:?}");
-    assert!(home.join(format!("{slot}.capture")).exists(), "the record stays");
+    assert!(
+        home.join(format!("{slot}.capture")).exists(),
+        "the record stays"
+    );
     remove(root.as_path());
 }
 

@@ -610,8 +610,12 @@ fn two_services_at_once_both_finish_the_unfinished_add_sweep() {
     let common: PathBuf = common_directory_in(root.as_path());
     let home: PathBuf = home_folder(common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
-    std::fs::write(home.join("topic.capture"), b"record
-").expect("a cut-off record");
+    std::fs::write(
+        home.join("topic.capture"),
+        b"record
+",
+    )
+    .expect("a cut-off record");
     let first_common: PathBuf = common.clone();
     let second_common: PathBuf = common.clone();
     let first = std::thread::spawn(move || {
@@ -630,7 +634,9 @@ fn two_services_at_once_both_finish_the_unfinished_add_sweep() {
     let second_lines: Vec<String> = second.join().expect("the second service ended");
     for lines in [&first_lines, &second_lines] {
         assert!(
-            !lines.iter().any(|line| return line.contains("is trying the unfinished adds")),
+            !lines
+                .iter()
+                .any(|line| return line.contains("is trying the unfinished adds")),
             "{lines:?}"
         );
     }
