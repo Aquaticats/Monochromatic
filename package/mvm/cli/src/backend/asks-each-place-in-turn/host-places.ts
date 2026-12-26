@@ -15,9 +15,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import {
-  describeGiB,
-} from '../hosts/host-memory.ts';
 import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
   listProvider,
@@ -41,12 +38,12 @@ import {
   boundedQuestion,
   machineNameOfHost,
 } from './host-places-facts.ts';
-import type {
-  HostPlace,
-  HostPlaceReason,
-  HostPlaces,
-  HostPlacesAnswer,
+import {
+  type HostPlace,
+  type HostPlaceReason,
+  type HostPlacesAnswer,
 } from './host-places-types.ts';
+import { questionForHost, } from './host-places-question.ts';
 
 export { AUTO_HOST_BOUND_MS, } from './host-places-facts.ts';
 export type {
@@ -60,15 +57,6 @@ export type {
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
-
-//region Constants
-
-/**
- Bytes in one gibibyte.
- */
-const BYTES_PER_GIB = 1_073_741_824;
-
-//endregion Constants
 
 //region Why a host may take the job
 
@@ -176,7 +164,11 @@ async function clearFailedHostRecord({
       /**
        Host notes naming the machine the listing shows.
        */
-      const notes = await ctx.hostPlaces.notesNamed(
+      /**
+       Host places seam of this context.
+       */
+      const hostPlaces = ctx.hostPlaces;
+      const notes = await hostPlaces.notesNamed(
         place,
         name,
       );
@@ -221,101 +213,6 @@ async function clearFailedHostRecord({
   }
   catch (error: unknown) {
     return `the record stays because ${providerLabel(place.backend,)} could not be asked: ${caughtValueText(error,)}`;
-  }
-}
-
-/**
- Answer of one host's bounded question whether it has room and lacks the name.
-
- Either the host takes the job, or it is passed over with the line saying why.
- */
-type HostQuestionAnswer =
-  | { readonly kind: 'room'; }
-  | { readonly kind: 'passed'; readonly line: string; };
-
-/**
- Asks one host, within the bound and with its abort signal, whether it has
- memory and lacks the name; a timeout or a failed question passes the host over
- with its line.
-
- @param args - create request
-
- @param place - host place to ask
-
- @param questionBoundMs - milliseconds the question may take
-
- @returns whether the host has room, or the line saying why it was passed over
- */
-async function questionForHost({
-  args,
-  place,
-  questionBoundMs,
-  seam,
-}: {
-  readonly args: VirtualCreateRequest;
-  readonly place: HostPlace;
-  readonly questionBoundMs: number;
-  readonly seam: HostPlaces;
-},): Promise<HostQuestionAnswer> {
-  /**
-   Size requested in gibibytes.
-   */
-  const memoryGiB = args.memoryGiB ?? 2;
-  try {
-    /**
-     Answer of the bounded question, or its timeout marker.
-     */
-    const question = await boundedQuestion({
-      marker: 'timed-out' as const,
-      ms: questionBoundMs,
-      work: async function askRoom(signal,): Promise<HostQuestionAnswer> {
-        /**
-         Notes standing on the host under this machine name.
-         */
-        const notes = await seam.notesNamed(
-          place,
-          args.name,
-          signal,
-        );
-        if (notes.length > 0) {
-          return {
-            kind: 'passed',
-            line: `host ${place.alias} was passed over for ${args.name}: it already lists ${VM_PREFIX}${args.name}`,
-          };
-        }
-        /**
-         Memory programs could have on the host.
-         */
-        const availableBytes = await seam.availableMemory(
-          place,
-          signal,
-        );
-        /**
-         Bytes this machine would take.
-         */
-        const requestedBytes = memoryGiB * BYTES_PER_GIB;
-        if (requestedBytes > (availableBytes / 2)) {
-          return {
-            kind: 'passed',
-            line: `host ${place.alias} was passed over for ${args.name}: it has ${describeGiB(availableBytes,)} of memory programs could have, and a machine asking for ${describeGiB(requestedBytes,)} would take more than half of it`,
-          };
-        }
-        return { kind: 'room', };
-      },
-    },);
-    if (question === 'timed-out') {
-      return {
-        kind: 'passed',
-        line: `host ${place.alias} did not answer within ${String(questionBoundMs,)} ms, so it was passed over for ${args.name}`,
-      };
-    }
-    return question;
-  }
-  catch (error: unknown) {
-    return {
-      kind: 'passed',
-      line: `host ${place.alias} was passed over for ${args.name}: it could not be asked: ${caughtValueText(error,)}`,
-    };
   }
 }
 

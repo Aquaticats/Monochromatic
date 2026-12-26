@@ -827,7 +827,7 @@ await describe({
               folder: '/Volumes/MacData/mvm/taken-1-old',
               machineId: 'old-machine',
               name: 'taken-1',
-              pid: 4242,
+              pid: 4_242,
               processStart: 'old-start',
               state: 'ready',
             },];

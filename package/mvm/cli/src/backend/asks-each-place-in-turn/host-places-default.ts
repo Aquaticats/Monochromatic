@@ -68,14 +68,21 @@ async function defaultPlaces(): Promise<readonly HostPlace[]> {
 export const defaultHostPlaces: HostPlaces = {
   places: defaultPlaces,
   questionBoundMs: AUTO_HOST_BOUND_MS,
-  availableMemory: async function availableMemory(place, signal,) {
+  availableMemory: async function availableMemory(
+    place,
+    signal,
+  ) {
     return await hostAvailableMemoryBytes({
       alias: place.alias,
       os: hostOsFor(place.backend,),
       ...(signal === undefined ? {} : { signal, }),
     },);
   },
-  notesNamed: async function notesNamed(place, name, signal,) {
+  notesNamed: async function notesNamed(
+    place,
+    name,
+    signal,
+  ) {
     /**
      Notes standing on the host.
      */

@@ -56,7 +56,10 @@ export type HostPlaces = {
   /**
    Memory programs could have on one host.
    */
-  readonly availableMemory: (place: HostPlace, signal?: AbortSignal,) => Promise<number>;
+  readonly availableMemory: (
+    place: HostPlace,
+    signal?: AbortSignal,
+  ) => Promise<number>;
   /**
    Notes standing on one host whose machine has this name.
 

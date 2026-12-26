@@ -153,12 +153,18 @@ type OneMacListing = {
  Lists the noted machines of one Mac, clearing ready notes whose machine UTM no
  longer lists, or whose macOS helper is gone, before it asks the states.
 
- @param entry - host entry of this Mac
+ @param args - host entry of this Mac and optional abort signal
 
  @returns one row per machine, matched by note identifier, and the identifiers
  its notes name
  */
-async function listOneMac(entry: HostEntry, signal?: AbortSignal,): Promise<OneMacListing> {
+async function listOneMac({
+  entry,
+  signal,
+}: {
+  readonly entry: HostEntry;
+  readonly signal?: AbortSignal;
+},): Promise<OneMacListing> {
   /**
    Alias of this Mac.
    */
@@ -244,7 +250,10 @@ async function listOneMac(entry: HostEntry, signal?: AbortSignal,): Promise<OneM
  const rows = await list({ host: 'm1' });
  ```
  */
-export async function list(args?: { readonly host?: string; readonly signal?: AbortSignal; },): Promise<readonly VmInfo[]> {
+export async function list(args?: {
+  readonly host?: string;
+  readonly signal?: AbortSignal;
+},): Promise<readonly VmInfo[]> {
   /**
    Answers of the Macs that answered, in the hosts file's order, and the names
    of any Mac that did not.
@@ -254,7 +263,10 @@ export async function list(args?: { readonly host?: string; readonly signal?: Ab
     values,
   } = await askEveryHost({
     ask: function listOneMacWithSignal(entry,) {
-      return listOneMac(entry, args?.signal,);
+      return listOneMac({
+        entry,
+        ...(args?.signal === undefined ? {} : { signal: args.signal, }),
+      },);
     },
     backend: 'utm',
     ...(args?.host === undefined ? {} : { host: args.host, }),

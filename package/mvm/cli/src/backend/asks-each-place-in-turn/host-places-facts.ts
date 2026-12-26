@@ -99,10 +99,14 @@ export async function boundedQuestion<T, TMarker>({
   /**
    The work, recording that its answer arrived first.
    */
-  const answer = work(workController.signal,)
-    .finally(function answered() {
-      settled.work = true;
-    },);
+  const answer = (async function answeredWork(): Promise<T> {
+    /**
+     What the work answered.
+     */
+    const result = await work(workController.signal,);
+    settled.work = true;
+    return result;
+  })();
   /**
    The marker when the bound runs out, aborting the work first.
    */
