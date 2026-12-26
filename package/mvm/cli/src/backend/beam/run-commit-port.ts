@@ -109,10 +109,23 @@ async function streamedCommandStatusOnBeam({ name, }: { readonly name: string; }
    Numeric status read from the file.
    */
   const status = Number(text,);
+  /**
+   Whether the parsed number is a whole status.
+   */
   const isInteger = Number.isInteger(status,);
+  /**
+   Whether the parsed number fits one exit status.
+   */
   const inRange = (status >= 0) && (status <= 255);
+  /**
+   Whether the text held only that status's digits, with no sign or decimal.
+   */
   const sameDigits = String(status,) === text;
-  if ((!isInteger) || (!inRange) || (!sameDigits))
+  if (
+    (!isInteger)
+      || (!inRange)
+      || (!sameDigits)
+  )
     return NO_COMMAND_STATUS;
   return status;
 }

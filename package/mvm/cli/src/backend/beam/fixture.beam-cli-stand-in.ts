@@ -1253,10 +1253,14 @@ async function vmExec({
    */
   const world = await readWorld();
   /**
-   Whether this exec is the scenario's refused long-output command.
+   Whether the scripted refusal names no command or names this one.
    */
   const refusalMatches = (world.execRefusalContains === undefined)
-    || command.join(' ',).includes(world.execRefusalContains,);
+    ? true
+    : command.join(' ',).includes(world.execRefusalContains,);
+  /**
+   Whether this exec is the scenario's refused long-output command.
+   */
   const refusalApplies = (world.execRefusal !== undefined)
     && refusalMatches;
   if (refusalApplies) {
@@ -1358,22 +1362,23 @@ async function vmExec({
       },);
     return;
   }
-  if (
-    (command[0] === 'sh')
-      && (command[1] === '-c')
+  if ((command[0] === 'sh')
+    && ((command[1] === '-c')
       && ((typeof command[2]) === 'string')
-      && command[2].startsWith("cat -- '",)
-      && command[2].endsWith("'",)
-  ) {
+      && (command[2].startsWith("cat -- '",)
+        && command[2].endsWith("'",)))) {
     /**
-     Guest path the status-read `cat` names, when this command is one.
+     Prefix a status-read `cat` command starts with.
      */
     const catPrefix = "cat -- '";
-    const guestPath = command[2]
-      .slice(
-        catPrefix.length,
-        -1,
-      );
+    /**
+     Guest path the status-read `cat` names.
+     */
+    const catCommand = command[2];
+    /**
+     Trimmed path the command reads.
+     */
+    const guestPath = catCommand.slice(catPrefix.length, catCommand.length - 1);
     if (guestPath.length > 0) {
       /**
        Content saved by a push or a scenario.
