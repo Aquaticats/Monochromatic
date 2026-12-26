@@ -418,17 +418,40 @@ fn write_silent_wav(
     std::fs::write(path, bytes).expect("write wav");
 }
 
-/// A frame waits for a seek's target piece;
-/// a newer command answers at once.
-#[test]
-fn a_hung_seek_is_ended_by_pause_and_the_engine_answers() {
-    crate::session::disposable_session_path();
-    let folder = crate::test_scratch::scratch_root()
-        .join(format!("mp-never-answers-{}-seek", std::process::id()));
-    std::fs::create_dir_all(&folder).expect("scratch folder");
-    let song = folder.join("long.wav");
-    write_silent_wav(&song, 6);
-    let hung = HungFileRead::hang_from(&song, 3 * PIECE_BYTES as u64);
+/// Writes an MP3 of at least `least` bytes,
+/// the fixture's frames again and again.
+/// A move in an MP3 reads every frame on its way,
+/// so one over a missing piece waits for the drive.
+fn write_long_mp3(
+    path: &Path,
+    least: usize,
+) {
+    let fixture = std::fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixture")
+            .join("seek.mp3"),
+    )
+    .expect("read the fixture");
+    // An ID3v2 tag is ten bytes and as many more as its last byte says, as long as those are fewer than 128.
+    let tag = 10 + usize::from(fixture[9]);
+    let sync: [u8; 2] = [fixture[tag], fixture[tag + 1]];
+    // The first frame holds no sound but the number of frames of the short fixture, so it is left out.
+    let second = fixture[tag + sync.len()..]
+        .windows(sync.len())
+        .position(|pair| return pair == sync)
+        .expect("a second frame")
+        + tag
+        + sync.len();
+    let mut bytes: Vec<u8> = Vec::new();
+    while bytes.len() < least {
+        bytes.extend_from_slice(&fixture[second..]);
+    }
+    std::fs::write(path, bytes).expect("write mp3");
+}
+
+/// An engine without sound that plays `song`,
+/// and its updates after that was said.
+fn engine_playing(song: &Path) -> (Engine, mpsc::Receiver<Update>) {
     let (updates_out, updates) = mpsc::channel();
     let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
@@ -442,38 +465,29 @@ fn a_hung_seek_is_ended_by_pause_and_the_engine_answers() {
         },
     );
     engine.send(Command::OpenRoot {
-        root: folder.clone(),
-        select: Some(song.clone()),
+        root: song.parent().expect("a folder").to_path_buf(),
+        select: Some(song.to_path_buf()),
         play: true,
     });
-    until_yielding("the song plays", Duration::from_secs(5), || {
+    until("the song plays", Duration::from_secs(5), || {
         return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
-            return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("long.wav"));
+            return matches!(update, Update::NowPlaying { .. });
         });
     });
-    until(
-        "the read ahead reaches the hung piece",
-        Duration::from_secs(5),
-        || {
-            return hung.arrivals() >= 1;
-        },
-    );
-    engine.send(Command::Seek(4.0));
-    until_yielding(
-        "the seek waits for the drive",
-        Duration::from_secs(5),
-        || {
-            return engine.wait_kind_in_a_test() == Some(true);
-        },
-    );
+    return (engine, updates);
+}
+
+/// Presses Pause and holds the engine to answering at once.
+fn pause_is_answered_at_once(
+    engine: &Engine,
+    updates: &mpsc::Receiver<Update>,
+) {
     let began = Instant::now();
     engine.send(Command::Pause);
     let end = began + Duration::from_secs(2);
     loop {
         let left = end.saturating_duration_since(Instant::now());
-        let answered = updates
-            .recv_timeout(left)
-            .expect("Pause is answered while the seek hangs");
+        let answered = updates.recv_timeout(left).expect("Pause is answered");
         if matches!(answered, Update::Playing(false)) {
             break;
         }
@@ -483,6 +497,68 @@ fn a_hung_seek_is_ended_by_pause_and_the_engine_answers() {
         "Pause took {:?}",
         began.elapsed()
     );
+}
+
+/// A move that has to read a piece the drive does not give waits for it,
+/// and Pause ends that wait.
+#[test]
+fn a_hung_seek_is_ended_by_pause_and_the_engine_answers() {
+    crate::session::disposable_session_path();
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-never-answers-{}-seek", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("scratch folder");
+    let song = folder.join("long.mp3");
+    write_long_mp3(&song, 2 * PIECE_BYTES);
+    let hung = HungFileRead::hang_from(&song, PIECE_BYTES as u64);
+    let (engine, updates) = engine_playing(&song);
+    // The first piece holds sixteen seconds of this song.
+    engine.send(Command::Seek(25.0));
+    until(
+        "the seek waits for the drive",
+        Duration::from_secs(5),
+        || return engine.wait_kind_in_a_test() == Some(true),
+    );
+    let looks_end = Instant::now() + Duration::from_millis(100);
+    while Instant::now() < looks_end {
+        assert_eq!(
+            engine.wait_kind_in_a_test(),
+            Some(true),
+            "the seek goes on waiting"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    pause_is_answered_at_once(&engine, &updates);
+    hung.release();
+    drop(engine);
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+/// A move in a WAV reads nothing,
+/// so it is done at once also when the drive does not give the piece it goes to,
+/// and the buttons answer while the sound waits for that piece.
+#[test]
+fn a_move_to_a_missing_piece_of_a_wav_is_done_at_once() {
+    /// Where the move goes:
+    /// into the sixth piece of the song.
+    const TARGET_SECS: f64 = 4.0;
+    crate::session::disposable_session_path();
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-never-answers-{}-seek-wav", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("scratch folder");
+    let song = folder.join("long.wav");
+    write_silent_wav(&song, 6);
+    let hung = HungFileRead::hang_from(&song, 3 * PIECE_BYTES as u64);
+    let (engine, updates) = engine_playing(&song);
+    engine.send(Command::Seek(TARGET_SECS));
+    let moved_end = Instant::now() + Duration::from_secs(5);
+    loop {
+        let left = moved_end.saturating_duration_since(Instant::now());
+        let update = updates.recv_timeout(left).expect("the song moved");
+        if matches!(update, Update::Position(secs) if secs == TARGET_SECS) {
+            break;
+        }
+    }
+    pause_is_answered_at_once(&engine, &updates);
     hung.release();
     drop(engine);
     std::fs::remove_dir_all(&folder).ok();
