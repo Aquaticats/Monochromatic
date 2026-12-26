@@ -367,6 +367,15 @@ Groups are ordered by their highest score plus a small bonus per folder step
 (`FOLDER_DISTANCE_BONUS` in `src/report_settings.rs`),
 so between groups with nearly the same score the one whose files lie further apart comes first.
 
+A group ends in one of three ways:
+
+- One text stays and the other files link to it.
+- One source file holds the text,
+  and a `concat` rule in `file-enforcer.config.jsonc` writes it into every file that needs it.
+  Those files then count as generated and are skipped,
+  while the source is still compared.
+- The repeat is deliberate and a person dismisses it.
+
 A person dismisses a group in `duplicate-prose.ignore.txt` at the repository root,
 one identifier per line,
 with `#` before the reason:
@@ -574,8 +583,6 @@ The report tests cover:
 
 No release of this crate is out.
 
-Status:
-unapproved and non-final;
-this README was updated in the run that built the check step,
-its tests passed against fixture repositories and a loopback stand-in server,
-and real Voyage and `secret run` were not invoked in this run.
+The tests use fixture repositories and a loopback stand-in server.
+Real runs against Voyage are recorded in
+[the plan](../../../doc/planning/finding-prose-that-says-the-same-thing-twice.md).

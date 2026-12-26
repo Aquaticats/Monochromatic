@@ -3,8 +3,8 @@
 **Written by Claude**,
 2026-12-26.
 Status:
-open.
-Nothing is adopted or built.
+built and in use from `main`,
+not released.
 
 ## What the owner decided
 
@@ -22,6 +22,12 @@ Nothing is adopted or built.
   The owner makes the first run.
 - Costs are tracked,
   although the owner's Voyage limits are almost unlimited.
+- Everything is compared,
+  decisions and troubleshooting notes included.
+  Claude had recommended living documents only,
+  and the owner asked:
+  "Why not C when we have file-enforcer?"
+  "Why everything is compared" has the answer.
 
 ## What was measured
 
@@ -345,11 +351,6 @@ sorted by the folders their files stand in:
 The two files that repeat each other most are the `README.md` and the `SPEC.md` of `package/git-policy/cli`,
 in 297 groups.
 
-## Open
-
-- The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
-- `rerank-2.5` is listed by Voyage as an older model.
-
 ### The first check of real changes
 
 On 2026-12-26 `check` looked at what 233 commits of one morning changed:
@@ -359,10 +360,32 @@ took 10.6 seconds and cost 0.017 US dollars.
 A second run took 3.7 seconds and cost nothing.
 The most memory seen was 190 MB.
 
-### Open
+### Why everything is compared
 
-The owner has not answered which documents `report` and `check` compare by default:
-only living documents,
-those and the records that repeat them,
-or everything.
-Until then they compare everything the settings do not leave out.
+Claude had proposed to hide groups that hold only records,
+because such a repeat "needs no action".
+That was wrong:
+the `concat` rule of `file-enforcer` writes one source text into several documents,
+as it does for `CLAUDE.md`,
+and generated files are skipped,
+so a repeated record can be fixed like any other text.
+
+The report of 2026-12-26T17:55:44-05:00 had 8828 groups,
+4143 of them only in `doc/decision` and `doc/troubleshooting`:
+
+- In 750 of these 4143,
+  more than half of the passages open with a question of the filing checklist in the `troubleshooting-doc` skill,
+  such as "Would the repo welcome our contribution?",
+  often answered with "not applicable".
+- In a sample of twenty,
+  others were one fact copied between neighbouring notes.
+- Hiding them would not change what a person sees first:
+  none of the twenty groups printed by default holds only records.
+
+A shared source changes every document made from it.
+A record that must keep the words of its day gets a link or a dismissal with its reason instead.
+
+## Open
+
+- The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
+- `rerank-2.5` is listed by Voyage as an older model.
