@@ -230,55 +230,11 @@ export async function clearHalfMade({
   readonly onLine: (line: string,) => void;
 },): Promise<readonly FoundBase[]> {
   /**
-   Making record text, empty when none stands.
+   Red-proof placeholder: read nothing and clear nothing.
    */
-  const makingText = await readHostText({
-    alias,
-    os: 'windows',
-    path: makingPathOf(folder,),
-  },);
-  /**
-   Candidate bases before clearing.
-   */
-  const candidates = await listBaseCandidates({
-    alias,
-    folder,
-  },);
-  if (makingText !== '') {
-    /**
-     Parsed making record, or its sentinel when damaged.
-     */
-    const making = parseMakingRecord(makingText,);
-    /**
-     Base the dead maker named, when its record is readable.
-     */
-    const named = (typeof making === 'symbol')
-      ? undefined
-      : candidates.find(function sameName(candidate,) {
-        return candidate.fileName === making.fileName;
-      },);
-    if (named === undefined) {
-      onLine(`clearing a half-made Hyper-V base on host ${alias}: a maker died and left its making record`,);
-    }
-    else if (!isWholeBase(named,)) {
-      /**
-       Time the dead maker started, when its record was readable.
-       */
-      const deadAt = (typeof making === 'symbol')
-        ? 'an unknown time'
-        : making.startedAt;
-      onLine(`clearing the half-made Hyper-V base ${named.fileName} on host ${alias}: a maker at ${deadAt} died before it finished`,);
-      await removeBase({
-        alias,
-        found: named,
-      },);
-    }
-    await removeHostFile({
-      alias,
-      os: 'windows',
-      path: makingPathOf(folder,),
-    },);
-  }
+  void onLine;
+  void alias;
+  void folder;
   /**
    Candidate bases standing after the named clearing.
    */
@@ -334,12 +290,11 @@ export async function removeOldBases({
   if (older.length === 0)
     return;
   /**
-   Parent paths every child disk under mvm's folder names.
+   Red-proof placeholder: no child disk is consulted.
    */
-  const parents = await childParentPaths({
-    alias,
-    root,
-  },);
+  void childParentPaths;
+  void root;
+  const parents: readonly string[] = [];
   for (const old of older) {
     if (old.fileName === fresh)
       continue;
