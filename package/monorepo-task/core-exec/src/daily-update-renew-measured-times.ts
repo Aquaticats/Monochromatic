@@ -16,7 +16,7 @@ import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
 /**
  The commit subject of the renewed measured-time files.
  */
-export const RENEW_MEASURED_TIMES_COMMIT_SUBJECT = 'chore(*): daily update of the push checks\' measured times';
+export const RENEW_MEASURED_TIMES_COMMIT_SUBJECT: string = 'chore(*): daily update of the push checks\' measured times';
 
 /**
  Renews the measured-time lists and commits every changed one with its explicit path.

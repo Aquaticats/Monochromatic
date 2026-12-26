@@ -13,7 +13,7 @@ import measured from './ci-push-checks-rust-tests-times.data.json' with { type: 
 /**
  The time of a crate no run has measured: near the median of the measured ones.
  */
-export const DEFAULT_CRATE_TEST_MILLISECONDS = 30_000;
+export const DEFAULT_CRATE_TEST_MILLISECONDS: number = 30_000;
 
 /**
  The measured times, by crate folder.
