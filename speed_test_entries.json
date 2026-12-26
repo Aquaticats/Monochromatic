@@ -230,9 +230,6 @@
   "package/git-policy/cli": {
     "test-still-to-be-written": "a Git wrapper in front of every command a person runs; only ignored measurements exist, so its automatic speed test is still to be written."
   },
-  "package/gradle/switch-library-sites": {
-    "test-still-to-be-written": "it is a Gradle settings and init script, not a command: it runs only inside Gradle builds, and its own test downloads a Gradle distribution and builds against local stand-in sites, so no command of it starts to time in a job."
-  },
   "package/hidden-kwin-session/starting-a-program-in-a-test-rust": {
     "nothing-takes-time": "test support: what takes time is KWin and the program it starts, and the test that uses it times those."
   },
