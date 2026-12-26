@@ -6,11 +6,14 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 import {
   XMLParser,
   XMLValidator,
 } from 'fast-xml-parser';
+import type { ReadonlyDeep, } from 'type-fest';
 
 import { AwsCallError, } from './failure.ts';
 
@@ -28,6 +31,11 @@ const l = tagged({ tag: 'mvm', },);
 const DEEPEST_ELEMENT_LEVEL = 64;
 
 /**
+ Highest Unicode code point a numeric character reference may name.
+ */
+const MAX_UNICODE_CODE_POINT = 1_114_111;
+
+/**
  The five entities XML defines, by name.
  */
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
@@ -42,7 +50,7 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
  Nesting inside one parsed element.
  */
 export type ParsedXmlElement = {
-  readonly children: ParsedXmlElement[];
+  readonly children: readonly ParsedXmlElement[];
   readonly tag: string;
   readonly text: string;
 };
@@ -68,6 +76,8 @@ const XML_OPTIONS = {
  The text is not the XML answer expected.
 
  @param what - the call, as messages name it
+
+ @returns the error to throw
  */
 function notXml(what: string,): AwsCallError {
   return new AwsCallError(`aws ${what} printed something that is not XML`,);
@@ -77,6 +87,8 @@ function notXml(what: string,): AwsCallError {
  The XML holds an entity reference outside the five XML defines.
 
  @param what - the call, as messages name it
+
+ @returns the error to throw
  */
 function unknownEntity(what: string,): AwsCallError {
   return new AwsCallError(`aws ${what} printed something that is not XML`,);
@@ -97,30 +109,41 @@ function unknownEntity(what: string,): AwsCallError {
  @returns the decoded text
 
  @throws {@link AwsCallError} on a reference outside the five entities and numbers
+
+ @example
+ ```ts
+ decodeXmlEntities({ text: 'a &amp; b', what: 'ec2 describe-regions' });
+ ```
  */
-export function decodeXmlEntities(
-  text: string,
-  what: string,
-): string {
+export function decodeXmlEntities({
+  text,
+  what,
+}: {
+  readonly text: string;
+  readonly what: string;
+},): string {
   /**
    Decoded pieces in order.
    */
   const out: string[] = [];
-  let index = 0;
-  while (index < text.length) {
+  /**
+   Position in the text being read.
+   */
+  const state = { at: 0, };
+  while (state.at < text.length) {
     /**
      Where the next reference opens.
      */
     const start = text.indexOf(
       '&',
-      index,
+      state.at,
     );
-    if (start === -1) {
-      out.push(text.slice(index,),);
+    if (start === (-1)) {
+      out.push(text.slice(state.at,),);
       break;
     }
     out.push(text.slice(
-      index,
+      state.at,
       start,
     ),);
     /**
@@ -130,8 +153,9 @@ export function decodeXmlEntities(
       ';',
       start + 1,
     );
-    if (end === -1)
+    if (end === (-1)) {
       throw unknownEntity(what,);
+    }
     /**
      The reference's name or number.
      */
@@ -143,17 +167,21 @@ export function decodeXmlEntities(
       /**
        Character code the reference names.
        */
-      const code = ((body[1] === 'x') || (body[1] === 'X'))
-        ? Number.parseInt(
-          body.slice(2,),
-          16,
-        )
-        : Number.parseInt(
-          body.slice(1,),
-          10,
+      const code = ((body.startsWith(
+        'x',
+        1
+      )) || (body.startsWith(
+        'X',
+        1
+      )))
+        ? Math.trunc(Number(`0x${body.slice(2,)}`,),)
+        : Math.trunc(
+          Number(body.slice(1,),),
         );
-      if ((!Number.isInteger(code,)) || (code < 0) || (code > 0x10FFFF))
+      if ((!Number.isInteger(code,)) || (code < 0)
+        || (code > MAX_UNICODE_CODE_POINT)) {
         throw unknownEntity(what,);
+      }
       out.push(String.fromCodePoint(code,),);
     }
     else {
@@ -164,11 +192,12 @@ export function decodeXmlEntities(
         NAMED_ENTITIES,
         body,
       ) ? NAMED_ENTITIES[body] : undefined;
-      if (replacement === undefined)
+      if (replacement === undefined) {
         throw unknownEntity(what,);
+      }
       out.push(replacement,);
     }
-    index = end + 1;
+    state.at = end + 1;
   }
   return out.join('',);
 }
@@ -184,8 +213,19 @@ export function decodeXmlEntities(
 
  @returns whether it holds `#text`
  */
-function isTextNode(node: Record<string, unknown>,): boolean {
+function isTextNode(node: ReadonlyDeep<Record<string, unknown>>,): boolean {
   return (typeof node['#text']) === 'string';
+}
+
+/**
+ Whether a value is an array of unknown entries.
+
+ @param value - value to check
+
+ @returns whether it is an array
+ */
+function isUnknownArray(value: unknown,): value is readonly unknown[] {
+  return Array.isArray(value,);
 }
 
 /**
@@ -201,13 +241,18 @@ function isTextNode(node: Record<string, unknown>,): boolean {
 
  @throws {@link AwsCallError} when the node is not an element or is nested too deep
  */
-function elementOfNode(
-  node: Record<string, unknown>,
-  what: string,
-  level: number,
-): ParsedXmlElement {
-  if (level > DEEPEST_ELEMENT_LEVEL)
+function elementOfNode({
+  level,
+  node,
+  what,
+}: {
+  readonly level: number;
+  readonly node: ReadonlyDeep<Record<string, unknown>>;
+  readonly what: string;
+},): ParsedXmlElement {
+  if (level > DEEPEST_ELEMENT_LEVEL) {
     throw notXml(what,);
+  }
   /**
    Element tag of this node.
    */
@@ -215,46 +260,53 @@ function elementOfNode(
     .find(function notText(key,) {
       return key !== '#text';
     },);
-  if (tag === undefined)
+  if (tag === undefined) {
     throw notXml(what,);
+  }
   /**
    Children of the ordered node.
    */
   const orderedChildren = node[tag];
-  if (!Array.isArray(orderedChildren,))
+  if (!isUnknownArray(orderedChildren,)) {
     throw notXml(what,);
+  }
   /**
-   Child elements parsed so far.
+   Child elements and direct text parsed so far.
    */
-  const children: ParsedXmlElement[] = [];
-  /**
-   Text directly inside this element.
-   */
-  let text = '';
+  const state = {
+    children: [] as ParsedXmlElement[],
+    text: '',
+  };
   for (const child of orderedChildren) {
-    if ((typeof child) !== 'object') continue;
-    if (child === null) continue;
-    /**
-     Child node as a record.
-     */
-    const record = child as Record<string, unknown>;
-    if (isTextNode(record,)) {
-      text += decodeXmlEntities(
-        record['#text'] as string,
-        what,
-      );
+    if (!isRecord(child,)) {
       continue;
     }
-    children.push(elementOfNode(
-      record,
-      what,
-      level + 1,
-    ),);
+    /**
+     Child node as a deeply read-only record.
+     */
+    const record: ReadonlyDeep<Record<string, unknown>> = child;
+    /**
+     Direct text of this child node, when it is a text node.
+     */
+    const textValue = record['#text'];
+    if ((typeof textValue) === 'string') {
+      state.text += decodeXmlEntities({
+        text: textValue,
+        what,
+      },);
+      continue;
+    }
+    state.children
+      .push(elementOfNode({
+        level: level + 1,
+        node: record,
+        what,
+      },),);
   }
   return {
-    children,
+    children: state.children,
     tag,
-    text,
+    text: state.text,
   };
 }
 
@@ -269,29 +321,43 @@ function elementOfNode(
  @returns its root element
 
  @throws {@link AwsCallError} when the text is not one well-formed element
+
+ @example
+ ```ts
+ parseXmlRoot({ what: 'ec2 describe-regions', xml: '<DescribeRegionsResponse/>' });
+ ```
  */
-export function parseXmlRoot(
-  xml: string,
-  what: string,
-): ParsedXmlElement {
+export function parseXmlRoot({
+  what,
+  xml,
+}: {
+  readonly what: string;
+  readonly xml: string;
+},): ParsedXmlElement {
   try {
-    if (XMLValidator.validate(xml,) !== true)
+    // oxlint-disable-next-line typescript/no-deprecated -- fast-xml-parser deprecates XMLValidator in favor of a separate package this task does not add; the validator still checks what its parser accepts
+    if (XMLValidator.validate(xml,) !== true) {
       throw notXml(what,);
+    }
     /**
      Ordered tree the library built.
      */
     const parsed: unknown = new XMLParser(XML_OPTIONS,)
       .parse(xml,);
-    if (!Array.isArray(parsed,))
+    if (!isUnknownArray(parsed,)) {
       throw notXml(what,);
+    }
     for (const node of parsed) {
-      if ((typeof node) !== 'object') continue;
-      if (node === null) continue;
+      if (!isRecord(node,)) {
+        continue;
+      }
       /**
-       Node as a record.
+       Node as a deeply read-only record.
        */
-      const record = node as Record<string, unknown>;
-      if (isTextNode(record,)) continue;
+      const record: ReadonlyDeep<Record<string, unknown>> = node;
+      if (isTextNode(record,)) {
+        continue;
+      }
       /**
        Tag of this node, which is a processing instruction or declaration when
        it opens with `?` or `!`.
@@ -301,20 +367,22 @@ export function parseXmlRoot(
           return key !== '#text';
         },);
       if ((tag === undefined) || tag.startsWith('?',)
-        || tag.startsWith('!',))
+        || tag.startsWith('!',)) {
         continue;
-      return elementOfNode(
-        record,
+      }
+      return elementOfNode({
+        level: 0,
+        node: record,
         what,
-        0,
-      );
+      },);
     }
   }
   catch (error: unknown) {
-    if (error instanceof AwsCallError)
+    if (error instanceof AwsCallError) {
       throw error;
+    }
     // The library's message names only the tag and position; the body is never repeated.
-    l.debug(`aws ${what}: the XML reader refused the body: ${Error.isError(error,) ? error.message : 'parse failure'}`,);
+    l.debug(`aws ${what}: the XML reader refused the body: ${caughtValueText(error,)}`,);
     throw notXml(what,);
   }
   throw notXml(what,);

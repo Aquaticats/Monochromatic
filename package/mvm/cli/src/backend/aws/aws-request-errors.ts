@@ -11,8 +11,12 @@ import {
   type AwsRefusalWords,
 } from './aws-refusal-parser.ts';
 import { maskAwsText, } from './masking.ts';
-import type { AwsSignInError} from './failure.ts';
-import { AwsCallError, awsFailureOf, profileWords, } from './failure.ts';
+import {
+  AwsCallError,
+  awsFailureOf,
+  profileWords,
+  type AwsSignInError,
+} from './failure.ts';
 
 //region Constants
 
@@ -101,11 +105,19 @@ export function awsRetryPauseMs(attempt: number,): number {
  @param deadlineMs - milliseconds the call had
 
  @returns the error to throw
+
+ @example
+ ```ts
+ deadlineError({ deadlineMs: 30_000, what: 'ec2 describe-regions' });
+ ```
  */
-export function deadlineError(
-  what: string,
-  deadlineMs: number,
-): AwsCallError {
+export function deadlineError({
+  deadlineMs,
+  what,
+}: {
+  readonly deadlineMs: number;
+  readonly what: string;
+},): AwsCallError {
   return new AwsCallError(
     `aws ${what} did not finish before its ${String(deadlineMs,)}ms deadline; set ${AWS_CALL_DEADLINE_ENV} to give it longer`,
   );
@@ -121,6 +133,11 @@ export function deadlineError(
  @param reason - what the failure said, before masking
 
  @returns the error to throw
+
+ @example
+ ```ts
+ noAnswerError({ profile: 'mvm', reason: 'offline', what: 'ec2 describe-regions' });
+ ```
  */
 export function noAnswerError({
   profile,
@@ -153,6 +170,11 @@ export function noAnswerError({
  @param what - the call, as messages name it
 
  @returns the sign-in error or the call error today gives
+
+ @example
+ ```ts
+ refusalError({ body: '<ErrorResponse/>', operation: 'DescribeRegions', profile: 'mvm', protocol: 'query', status: 400, what: 'ec2 describe-regions' });
+ ```
  */
 export function refusalError({
   body,
@@ -197,11 +219,19 @@ export function refusalError({
  @param code - Amazon's error code, empty when none was read
 
  @returns whether a read may be asked again
+
+ @example
+ ```ts
+ isRetryableAnswer({ code: 'ThrottlingException', status: 400 });
+ ```
  */
-export function isRetryableAnswer(
-  status: number,
-  code: string,
-): boolean {
+export function isRetryableAnswer({
+  code,
+  status,
+}: {
+  readonly code: string;
+  readonly status: number;
+},): boolean {
   return (status === TOO_MANY_REQUESTS_STATUS)
     || ((status >= FIRST_SERVER_ERROR_STATUS) && (status <= LAST_SERVER_ERROR_STATUS))
     || THROTTLING_CODES.has(code,);

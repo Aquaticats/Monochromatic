@@ -16,10 +16,18 @@
 export const MADE_UP_ACCOUNT: string = '000000000000';
 
 /**
- Made-up access key id and token for tests that sign local requests.
+ Made-up access key id for tests that sign local requests.
  */
 export const MADE_UP_ACCESS_KEY: string = 'made-up-access-key-id';
+
+/**
+ Made-up secret key for tests that sign local requests.
+ */
 export const MADE_UP_SECRET_KEY: string = 'made-up-secret-key';
+
+/**
+ Made-up session token for tests that sign local requests.
+ */
 export const MADE_UP_SESSION_TOKEN: string = 'made-up-session-token';
 
 //endregion Values

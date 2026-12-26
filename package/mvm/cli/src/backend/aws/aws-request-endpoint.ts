@@ -12,7 +12,6 @@ import { AwsCallError, } from './failure.ts';
 
 //region Constants
 
-
 /**
  Environment variable naming a local test server that stands in for Amazon's
  API roots: `http://127.0.0.1:<port>` or `http://localhost:<port>`.
@@ -20,54 +19,88 @@ import { AwsCallError, } from './failure.ts';
 export const AWS_API_URL_ENV: string = 'MVM_AWS_API_URL';
 
 /**
- One local API root, without a trailing slash.
+ API host prefix of each direct service.
  */
-const LOCAL_API_ROOT = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/;
+const SERVICE_HOSTS: Readonly<Record<AwsDirectService, string>> = {
+  ec2: 'ec2',
+  pricing: 'api.pricing',
+  servicequotas: 'servicequotas',
+};
 
 //endregion Constants
 
 //region Endpoint
 
+/**
+ Whether a parsed URL names a loopback root with a port and nothing else.
+
+ @param parsed - URL read from {@link AWS_API_URL_ENV}
+
+ @returns whether it may stand in for Amazon's API root
+ */
+function isLoopbackRoot(parsed: URL,): boolean {
+  return (parsed.protocol === 'http:')
+    && ((parsed.hostname === '127.0.0.1') || (parsed.hostname === 'localhost'))
+    && (parsed.port !== '')
+    && (parsed.pathname === '/')
+    && (parsed.search === '')
+    && (parsed.hash === '')
+    && (parsed.username === '')
+    && (parsed.password === '');
+}
 
 /**
  The URL one service and region answers at.
 
- @param service - Amazon service
-
  @param region - region asked
+
+ @param service - Amazon service
 
  @returns its URL
 
  @throws {@link AwsCallError} when {@link AWS_API_URL_ENV} names no local address
+
+ @example
+ ```ts
+ urlOf({ region: 'us-east-1', service: 'ec2' });
+ ```
  */
-export function urlOf(
-  service: AwsDirectService,
-  region: string,
-): string {
+export function urlOf({
+  region,
+  service,
+}: {
+  readonly region: string;
+  readonly service: AwsDirectService;
+},): string {
   /**
    Local test root from the environment, empty when unset.
    */
   const localRoot = (process.env[AWS_API_URL_ENV] ?? '')
     .trim();
   if (localRoot !== '') {
-    if (!LOCAL_API_ROOT.test(localRoot,)) {
+    /**
+     Root without a trailing slash.
+     */
+    const trimmed = localRoot.endsWith('/',) ? localRoot.slice(
+      0,
+      -1
+    ) : localRoot;
+    if (!URL.canParse(trimmed,))
+      throw new AwsCallError(
+        `${AWS_API_URL_ENV} may name only http://127.0.0.1:<port> or http://localhost:<port>`,
+      );
+    /**
+     Parsed local test root.
+     */
+    const parsed = new URL(trimmed,);
+    if (!isLoopbackRoot(parsed,)) {
       throw new AwsCallError(
         `${AWS_API_URL_ENV} may name only http://127.0.0.1:<port> or http://localhost:<port>`,
       );
     }
-    return `${localRoot.replace(
-      /\/$/,
-      '',
-    )}/${service}/${region}`;
+    return `${trimmed}/${service}/${region}`;
   }
-  switch (service) {
-    case 'ec2':
-      return `https://ec2.${region}.amazonaws.com/`;
-    case 'servicequotas':
-      return `https://servicequotas.${region}.amazonaws.com/`;
-    case 'pricing':
-      return `https://api.pricing.${region}.amazonaws.com/`;
-  }
+  return `https://${SERVICE_HOSTS[service]}.${region}.amazonaws.com/`;
 }
 
 /**
@@ -76,12 +109,16 @@ export function urlOf(
  @param protocol - answer protocol
 
  @returns its content type
+
+ @example
+ ```ts
+ contentTypeOf('query');
+ ```
  */
 export function contentTypeOf(protocol: AwsAnswerProtocol,): string {
   return (protocol === 'query')
     ? 'application/x-www-form-urlencoded; charset=utf-8'
     : 'application/x-amz-json-1.1';
 }
-
 
 //endregion Endpoint

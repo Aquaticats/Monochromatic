@@ -6,6 +6,8 @@
  @module
  */
 
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+
 import ec2AnswerShapes from './ec2-answer-shapes.json' with { type: 'json' };
 
 import {
@@ -77,9 +79,27 @@ export type Ec2AnswerOperation =
 //region Constants
 
 /**
+ Whether an imported value has the two top-level maps the model table needs.
+
+ @param value - imported JSON value
+
+ @returns whether it has the shape of the model table
+ */
+function isEc2Model(value: unknown,): value is Ec2Model {
+  return isRecord(value,)
+    && isRecord(value.operations,)
+    && isRecord(value.shapes,);
+}
+
+/**
  The model table, taken from `aws-cli/2.37.9` botocore `ec2/2016-11-15`.
  */
-const model = ec2AnswerShapes as unknown as Ec2Model;
+const model: Ec2Model = isEc2Model(ec2AnswerShapes,)
+  ? ec2AnswerShapes
+  : {
+    operations: {},
+    shapes: {},
+  };
 
 /**
  Scalar kind names the model table uses in place of a shape reference.
@@ -96,9 +116,19 @@ const SCALAR_KINDS: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Shape of a whole decimal integer.
+ Fractional digits the CLI prints for a timestamp.
  */
-const INTEGER_TEXT = /^[+-]?\d+$/;
+const MICROSECOND_DIGITS = 6;
+
+/**
+ Fractional digits meaning a whole second.
+ */
+const ZERO_MICROSECONDS = '000000';
+
+/**
+ Position where the date and time end in an ISO timestamp.
+ */
+const ISO_UTC_END_INDEX = 19;
 
 //endregion Constants
 
@@ -110,11 +140,6 @@ const INTEGER_TEXT = /^[+-]?\d+$/;
  @param name - shape reference from the table
 
  @returns whether it is a scalar kind
-
- @example
- ```ts
- isScalarKind('string'); // true
- ```
  */
 function isScalarKind(name: string,): name is Ec2ScalarKind {
   return SCALAR_KINDS.has(name,);
@@ -123,17 +148,82 @@ function isScalarKind(name: string,): name is Ec2ScalarKind {
 /**
  The refusal for a scalar value that does not fit its kind.
 
- @param what - the call, as messages name it
-
  @param kind - scalar kind expected
+
+ @param what - the call, as messages name it
 
  @returns the error to throw
  */
-function unreadableValue(
-  what: string,
-  kind: Ec2ScalarKind,
-): AwsCallError {
+function unreadableValue({
+  kind,
+  what,
+}: {
+  readonly kind: Ec2ScalarKind;
+  readonly what: string;
+},): AwsCallError {
   return new AwsCallError(`aws ${what} answered a ${kind} value mvm cannot read`,);
+}
+
+/**
+ Whether trimmed text is a decimal integer.
+
+ @param text - trimmed scalar text
+
+ @returns whether it holds an optional sign and digits only
+ */
+function isIntegerText(text: string,): boolean {
+  if (text === '') {
+    return false;
+  }
+  /**
+   First digit position after an optional sign.
+   */
+  const start = ((text.startsWith('+')) || (text.startsWith('-'))) ? 1 : 0;
+  if (start === text.length) {
+    return false;
+  }
+  for (let index = start; index < text.length; index += 1) {
+    /**
+     Character at this digit position.
+     */
+    const digit = text.charAt(index,);
+    if ((digit < '0') || (digit > '9')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ Leading digits of timestamp text after the decimal point.
+
+ @param text - timestamp text
+
+ @returns fractional digits the instant wrote, empty when none
+ */
+function fractionalDigitsOf(text: string,): string {
+  /**
+   Where the fractional part starts.
+   */
+  const dot = text.indexOf('.',);
+  if (dot === (-1)) {
+    return '';
+  }
+  /**
+   Fractional digits collected so far.
+   */
+  const digits: string[] = [];
+  for (let index = dot + 1; index < text.length; index += 1) {
+    /**
+     Character at this digit position.
+     */
+    const digit = text.charAt(index,);
+    if ((digit < '0') || (digit > '9')) {
+      break;
+    }
+    digits.push(digit,);
+  }
+  return digits.join('',);
 }
 
 /**
@@ -148,10 +238,13 @@ function unreadableValue(
 
  @throws {@link AwsCallError} when the text is not a timestamp
  */
-function cliTimestamp(
-  text: string,
-  what: string,
-): string {
+function cliTimestamp({
+  text,
+  what,
+}: {
+  readonly text: string;
+  readonly what: string;
+},): string {
   /**
    Trimmed timestamp text.
    */
@@ -160,43 +253,36 @@ function cliTimestamp(
    Milliseconds since the epoch, or NaN.
    */
   const milliseconds = Date.parse(trimmed,);
-  if (!Number.isFinite(milliseconds,))
-    throw unreadableValue(
+  if (!Number.isFinite(milliseconds,)) {
+    throw unreadableValue({
+      kind: 'timestamp',
       what,
-      'timestamp',
-    );
+    },);
+  }
   /**
    UTC instant with millisecond digits.
    */
   const iso = new Date(milliseconds,)
     .toISOString();
   /**
-   Fractional digits the XML wrote, when any.
+   Fractional digits the XML wrote, padded to the CLI's six digits.
    */
-  const fractionMatch = /\.(\d+)/.exec(trimmed,);
+  const six = fractionalDigitsOf(trimmed,)
+    .slice(
+    0,
+    MICROSECOND_DIGITS,
+    )
+    .padEnd(
+    MICROSECOND_DIGITS,
+    '0',
+    );
   /**
-   Fraction of a second in the CLI's six-digit microsecond form, empty when zero.
+   Fraction of a second in the CLI's form, empty when zero.
    */
-  const fraction = (fractionMatch === null)
-    ? ''
-    : (() => {
-      /**
-       Up to six fractional digits padded to six.
-       */
-      const six = fractionMatch[1]!
-        .slice(
-        0,
-        6,
-      )
-        .padEnd(
-          6,
-          '0',
-        );
-      return (six === '000000') ? '' : `.${six}`;
-    })();
+  const fraction = (six === ZERO_MICROSECONDS) ? '' : `.${six}`;
   return `${iso.slice(
     0,
-    19,
+    ISO_UTC_END_INDEX,
   )}${fraction}+00:00`;
 }
 
@@ -213,60 +299,61 @@ function cliTimestamp(
 
  @throws {@link AwsCallError} when the text does not fit the kind
  */
-function scalarValue(
-  kind: Ec2ScalarKind,
-  text: string,
-  what: string,
-): unknown {
-  switch (kind) {
-    case 'blob':
-    case 'string':
-      return text;
-    case 'boolean':
-      return text === 'true';
-    case 'integer':
-    case 'long': {
-      /**
-       Trimmed integer text.
-       */
-      const trimmed = text.trim();
-      if (!INTEGER_TEXT.test(trimmed,))
-        throw unreadableValue(
-          what,
-          kind,
-        );
-      return Number.parseInt(
-        trimmed,
-        10,
-      );
-    }
-    case 'double':
-    case 'float': {
-      /**
-       Trimmed decimal text.
-       */
-      const trimmed = text.trim();
-      /**
-       Parsed number.
-       */
-      const value = ((trimmed === '') ? Number.NaN : Number(trimmed,));
-      if (!Number.isFinite(value,))
-        throw unreadableValue(
-          what,
-          kind,
-        );
-      return value;
-    }
-    case 'timestamp':
-      return cliTimestamp(
-        text,
-        what,
-      );
+function scalarValue({
+  kind,
+  text,
+  what,
+}: {
+  readonly kind: Ec2ScalarKind;
+  readonly text: string;
+  readonly what: string;
+},): unknown {
+  if ((kind === 'blob') || (kind === 'string')) {
+    return text;
   }
-  throw unreadableValue(
-    what,
+  if (kind === 'boolean') {
+    return text === 'true';
+  }
+  if ((kind === 'integer') || (kind === 'long')) {
+    /**
+     Trimmed integer text.
+     */
+    const trimmed = text.trim();
+    if (!isIntegerText(trimmed,)) {
+      throw unreadableValue({
+        kind,
+        what,
+      },);
+    }
+    return Math.trunc(Number(trimmed,),);
+  }
+  if ((kind === 'double') || (kind === 'float')) {
+    /**
+     Trimmed decimal text.
+     */
+    const trimmed = text.trim();
+    /**
+     Parsed number.
+     */
+    const value = ((trimmed === '') ? Number.NaN : Number(trimmed,));
+    if (!Number.isFinite(value,)) {
+      throw unreadableValue({
+        kind,
+        what,
+      },);
+    }
+    return value;
+  }
+  if (kind === 'timestamp') {
+    return cliTimestamp({
+      text,
+      what,
+    },);
+  }
+  throw unreadableValue({
     kind,
-  );
+    what,
+  },);
 }
 
 //endregion Helpers
@@ -286,16 +373,20 @@ function scalarValue(
 
  @throws {@link AwsCallError} when the text does not fit the kind
  */
-function parseScalar(
-  kind: Ec2ScalarKind,
-  element: ParsedXmlElement,
-  what: string,
-): unknown {
-  return scalarValue(
+function parseScalar({
+  element,
+  kind,
+  what,
+}: {
+  readonly element: ParsedXmlElement;
+  readonly kind: Ec2ScalarKind;
+  readonly what: string;
+},): unknown {
+  return scalarValue({
     kind,
-    element.text,
+    text: element.text,
     what,
-  );
+  },);
 }
 
 /**
@@ -311,34 +402,40 @@ function parseScalar(
 
  @throws {@link AwsCallError} when the shape or value cannot be read
  */
-function parseShape(
-  shapeName: string,
-  element: ParsedXmlElement,
-  what: string,
-): unknown {
-  if (isScalarKind(shapeName,))
-    return parseScalar(
-      shapeName,
+function parseShape({
+  element,
+  shapeName,
+  what,
+}: {
+  readonly element: ParsedXmlElement;
+  readonly shapeName: string;
+  readonly what: string;
+},): unknown {
+  if (isScalarKind(shapeName,)) {
+    return parseScalar({
       element,
+      kind: shapeName,
       what,
-    );
+    },);
+  }
   /**
    Shape definition the name refers to.
    */
   const shape = model.shapes[shapeName];
-  if (shape === undefined)
+  if (shape === undefined) {
     throw new AwsCallError(`aws ${what} printed something that is not XML`,);
+  }
   if (shape.kind === 'list') {
     // The CLI's XML parser takes every child element of a list wrapper as an
     // item, whatever its tag: most wrappers hold `item`, some hold `member`.
     return element.children
       .map(function parseItem(item,) {
-      return parseShape(
-        shape.member,
-        item,
-        what,
-      );
-    },);
+        return parseShape({
+          element: item,
+          shapeName: shape.member,
+          what,
+        },);
+      },);
   }
   if (shape.kind === 'structure') {
     /**
@@ -354,23 +451,24 @@ function parseShape(
        */
       const child = element.children
         .find(function sameTag(candidate,) {
-        return candidate.tag === member.tag;
-      },);
-      if (child === undefined)
+          return candidate.tag === member.tag;
+        },);
+      if (child === undefined) {
         continue;
-      out[memberName] = parseShape(
-        member.shape,
-        child,
+      }
+      out[memberName] = parseShape({
+        element: child,
+        shapeName: member.shape,
         what,
-      );
+      },);
     }
     return out;
   }
-  return parseScalar(
-    shape.kind,
+  return parseScalar({
     element,
+    kind: shape.kind,
     what,
-  );
+  },);
 }
 
 /**
@@ -404,22 +502,24 @@ export function parseEc2Answer({
    Operation's root element and output shape in the model table.
    */
   const definition = model.operations[operation];
-  if (definition === undefined)
+  if (definition === undefined) {
     throw new AwsCallError(`aws ${what} printed something that is not XML`,);
+  }
   /**
    Root element of the parsed body.
    */
-  const root = parseXmlRoot(
-    text,
+  const root = parseXmlRoot({
     what,
-  );
-  if (root.tag !== definition.root)
+    xml: text,
+  },);
+  if (root.tag !== definition.root) {
     throw new AwsCallError(`aws ${what} printed something that is not XML`,);
-  return parseShape(
-    definition.shape,
-    root,
+  }
+  return parseShape({
+    element: root,
+    shapeName: definition.shape,
     what,
-  );
+  },);
 }
 
 //endregion Parsing

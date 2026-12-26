@@ -5,6 +5,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
@@ -17,6 +18,11 @@ import {
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Sentinel returned when no error element exists.
+ */
+const NO_ELEMENT: unique symbol = Symbol('missing error element in refusal body');
 
 //region Shape
 
@@ -39,12 +45,15 @@ export type AwsRefusalWords = {
 
  @param tag - tag looked for
 
- @returns the element, or undefined
+ @returns the element, or {@link NO_ELEMENT}
  */
-function firstElementNamed(
-  root: ParsedXmlElement,
-  tag: string,
-): ParsedXmlElement | undefined {
+function firstElementNamed({
+  root,
+  tag,
+}: {
+  readonly root: ParsedXmlElement;
+  readonly tag: string;
+},): ParsedXmlElement | typeof NO_ELEMENT {
   /**
    Elements still to look at.
    */
@@ -54,13 +63,17 @@ function firstElementNamed(
      Element at the front of the walk.
      */
     const current = stack.pop();
-    if (current === undefined) break;
-    if (current.tag === tag)
+    if (current === undefined) {
+      break;
+    }
+    if (current.tag === tag) {
       return current;
-    for (const child of current.children)
+    }
+    for (const child of current.children) {
       stack.push(child,);
+    }
   }
-  return undefined;
+  return NO_ELEMENT;
 }
 
 /**
@@ -72,20 +85,24 @@ function firstElementNamed(
 
  @returns the text, or empty text
  */
-function childText(
-  parent: ParsedXmlElement,
-  tags: readonly string[],
-): string {
+function childText({
+  parent,
+  tags,
+}: {
+  readonly parent: ParsedXmlElement;
+  readonly tags: readonly string[];
+},): string {
   for (const tag of tags) {
     /**
      Child element of that tag.
      */
     const child = parent.children
       .find(function sameTag(candidate,) {
-      return candidate.tag === tag;
-    },);
-    if (child !== undefined)
+        return candidate.tag === tag;
+      },);
+    if (child !== undefined) {
       return child.text;
+    }
   }
   return '';
 }
@@ -102,44 +119,46 @@ function xmlRefusalWords(body: string,): AwsRefusalWords {
     /**
      Root element of the error document.
      */
-    const root = parseXmlRoot(
-      body,
-      'refusal body',
-    );
+    const root = parseXmlRoot({
+      what: 'refusal body',
+      xml: body,
+    },);
     /**
      Error element, or the root itself when it is one.
      */
     const error = (root.tag === 'Error')
       ? root
-      : firstElementNamed(
+      : firstElementNamed({
         root,
-        'Error',
-      );
-    if (error === undefined)
+        tag: 'Error',
+      },);
+    if (error === NO_ELEMENT) {
       return {
         code: '',
         message: '',
       };
+    }
     return {
-      code: childText(
-        error,
-        [
+      code: childText({
+        parent: error,
+        tags: [
           'Code',
           'code',
         ],
-      ),
-      message: childText(
-        error,
-        [
+      },),
+      message: childText({
+        parent: error,
+        tags: [
           'Message',
           'message',
         ],
-      ),
+      },),
     };
   }
   catch (error: unknown) {
     // The message names only the tag and position, not the body.
-    l.debug(`an XML refusal body could not be parsed: ${Error.isError(error,) ? error.message : 'parse failure'}`,);
+    // Fast XML parser failures name only the tag and position, not the body.
+    l.debug(`an XML refusal body could not be parsed: ${caughtValueText(error,)}`,);
     return {
       code: '',
       message: '',
@@ -152,6 +171,44 @@ function xmlRefusalWords(body: string,): AwsRefusalWords {
 //region JSON
 
 /**
+ Code after the CLI's colon and `#` rewriting.
+
+ @param rawCode - code the body carries
+
+ @param status - HTTP status fallback
+
+ @returns the rewritten code
+ */
+function shortCode({
+  rawCode,
+  status,
+}: {
+  readonly rawCode?: string;
+  readonly status: number;
+},): string {
+  /**
+   Code before any colon or hash suffix is removed.
+   */
+  const base = rawCode ?? String(status,);
+  /**
+   Code before the first colon, or the whole code.
+   */
+  const colon = base.indexOf(':',);
+  /**
+   Code after removing a colon suffix.
+   */
+  const beforeColon = (colon === (-1)) ? base : base.slice(
+    0,
+    colon
+  );
+  /**
+   Where the CLI keeps the part after a hash.
+   */
+  const hash = beforeColon.lastIndexOf('#',);
+  return (hash === (-1)) ? beforeColon : beforeColon.slice(hash + 1,);
+}
+
+/**
  Reads code and message from a JSON refusal body, taking the part after `#`
  and before `:` as the CLI's parser does.
 
@@ -161,20 +218,24 @@ function xmlRefusalWords(body: string,): AwsRefusalWords {
 
  @returns the words
  */
-function jsonRefusalWords(
-  body: string,
-  status: number,
-): AwsRefusalWords {
+function jsonRefusalWords({
+  body,
+  status,
+}: {
+  readonly body: string;
+  readonly status: number;
+},): AwsRefusalWords {
   try {
     /**
      Parsed JSON value.
      */
     const parsed: unknown = JSON.parse(body,);
-    if (!isRecord(parsed,))
+    if (!isRecord(parsed,)) {
       return {
         code: String(status,),
         message: '',
       };
+    }
     /**
      Raw code the body carries, when any.
      */
@@ -189,25 +250,21 @@ function jsonRefusalWords(
     const message = ((typeof parsed.message) === 'string')
       ? parsed.message
       : (((typeof parsed.Message) === 'string') ? parsed.Message : '');
-    /**
-     Code after the CLI's rewriting.
-     */
-    let code = (rawCode === undefined) ? String(status,) : rawCode;
-    if (code.includes(':',))
-      code = code.split(
-        ':',
-        1,
-      )[0] ?? code;
-    if (code.includes('#',))
-      code = code.slice(code.lastIndexOf('#',) + 1,);
     return {
-      code,
+      code: shortCode({
+        ...((rawCode === undefined) ? {} : { rawCode, }),
+        status,
+      },),
       message,
     };
   }
   catch (error: unknown) {
     // The message may quote the body, which can hold identifiers, so only its class is logged.
-    l.debug(`a JSON refusal body could not be parsed: ${Error.isError(error,) ? error.name : 'parse failure'}`,);
+    /**
+     Class name of the parse failure.
+     */
+    const kind = Error.isError(error,) ? error.name : 'parse failure';
+    l.debug(`a JSON refusal body could not be parsed: ${kind}`,);
     return {
       code: String(status,),
       message: '',
@@ -231,7 +288,6 @@ function jsonRefusalWords(
  @example
  ```ts
  refusalWords({ body: '{"__type":"ThrottlingException","message":"Rate exceeded"}', protocol: 'json', status: 400 });
- // { code: 'ThrottlingException', message: 'Rate exceeded' }
  ```
  */
 export function refusalWords({
@@ -245,8 +301,8 @@ export function refusalWords({
 },): AwsRefusalWords {
   return (protocol === 'query')
     ? xmlRefusalWords(body,)
-    : jsonRefusalWords(
+    : jsonRefusalWords({
       body,
       status,
-    );
+    },);
 }

@@ -26,13 +26,10 @@ const DEFAULT_SPOT_PRODUCT = 'Linux/UNIX';
 
 //region EC2 reads
 
-
 /**
  What `aws ec2 describe-regions --output json` prints: the enabled regions.
 
- @param options - bounds and dependencies
-
- @param region - region whose endpoint is asked, `us-east-1` when omitted
+ @param options - bounds, region and dependencies
 
  @returns the CLI-shaped answer
 
@@ -41,19 +38,22 @@ const DEFAULT_SPOT_PRODUCT = 'Linux/UNIX';
  const answer = await describeAwsRegions({ region: 'us-east-1' });
  ```
  */
-export async function describeAwsRegions({
-  region = AWS_ACCOUNT_REGION,
-  ...options
-}: AwsDirectReadOptions & { readonly region?: string; },): Promise<unknown> {
+export async function describeAwsRegions(
+  options: AwsDirectReadOptions & { readonly region?: string; } = {},
+): Promise<unknown> {
+  /**
+   Region whose endpoint is asked.
+   */
+  const region = options.region ?? AWS_ACCOUNT_REGION;
   /**
    The call as messages name it.
    */
   const what = `ec2 describe-regions in ${region}`;
   return await askEc2({
-    body: queryBody(
-      'DescribeRegions',
-      [],
-    ),
+    body: queryBody({
+      action: 'DescribeRegions',
+      params: [],
+    },),
     operation: 'DescribeRegions',
     options,
     region,
@@ -66,7 +66,7 @@ export async function describeAwsRegions({
  What `aws ec2 describe-instance-types --include-unsupported-in-region --output json`
  prints, every page followed.
 
- @param options - bounds, region, dependencies
+ @param options - bounds, region and dependencies
 
  @returns the CLI-shaped answer
 
@@ -75,41 +75,56 @@ export async function describeAwsRegions({
  const answer = await describeAwsInstanceTypes({ includeUnsupportedInRegion: true, region: 'us-east-1' });
  ```
  */
-export async function describeAwsInstanceTypes({
-  includeUnsupportedInRegion = false,
-  ...options
-}: AwsDirectReadOptions & {
-  readonly includeUnsupportedInRegion?: boolean;
-  readonly region: string;
-},): Promise<unknown> {
+export async function describeAwsInstanceTypes(
+  options: AwsDirectReadOptions & {
+    readonly includeUnsupportedInRegion?: boolean;
+    readonly region: string;
+  },
+): Promise<unknown> {
+  /**
+   Whether unsupported types are included.
+   */
+  const includeUnsupportedInRegion = options.includeUnsupportedInRegion ?? false;
   /**
    The call as messages name it.
    */
   const what = `ec2 describe-instance-types in ${options.region}`;
   return await followPages({
-    ask: async function askPage(token,) {
+    ask: async function askPage(request,) {
       /**
-       Parameters of this page.
+       Parameters of this page before the paging token.
        */
-      const params: (readonly [
+      const params: readonly (readonly [
+        string,
+        string,
+      ])[] = includeUnsupportedInRegion
+        ? [
+          [
+            'IncludeUnsupportedInRegion',
+            'true',
+          ],
+        ]
+        : [];
+      /**
+       Parameters including the next page token when there is one.
+       */
+      const pageParams: readonly (readonly [
         string,
         string
-      ])[] = [];
-      if (includeUnsupportedInRegion)
-        params.push([
-          'IncludeUnsupportedInRegion',
-          'true',
-        ],);
-      if (token !== undefined)
-        params.push([
-          'NextToken',
-          token,
-        ],);
+      ])[] = (request.token === undefined)
+        ? params
+        : [
+          ...params,
+          [
+            'NextToken',
+            request.token,
+          ],
+        ];
       return await askEc2({
-        body: queryBody(
-          'DescribeInstanceTypes',
-          params,
-        ),
+        body: queryBody({
+          action: 'DescribeInstanceTypes',
+          params: pageParams,
+        },),
         operation: 'DescribeInstanceTypes',
         options,
         region: options.region,
@@ -127,7 +142,7 @@ export async function describeAwsInstanceTypes({
  What `aws ec2 describe-spot-price-history --product-descriptions Linux/UNIX --output json`
  prints, every page followed.
 
- @param options - bounds, region, instance types, start time, dependencies
+ @param options - bounds, region, instance types, start time and dependencies
 
  @returns the CLI-shaped answer
 
@@ -136,58 +151,70 @@ export async function describeAwsInstanceTypes({
  const answer = await describeAwsSpotPriceHistory({ instanceTypes: ['m7i.xlarge'], region: 'us-east-1', startTime: new Date().toISOString() });
  ```
  */
-export async function describeAwsSpotPriceHistory({
-  instanceTypes,
-  productDescription = DEFAULT_SPOT_PRODUCT,
-  startTime,
-  ...options
-}: AwsDirectReadOptions & {
-  readonly instanceTypes: readonly string[];
-  readonly productDescription?: string;
-  readonly region: string;
-  readonly startTime: string;
-},): Promise<unknown> {
+export async function describeAwsSpotPriceHistory(
+  options: AwsDirectReadOptions & {
+    readonly instanceTypes: readonly string[];
+    readonly productDescription?: string;
+    readonly region: string;
+    readonly startTime: string;
+  },
+): Promise<unknown> {
+  /**
+   Product description asked.
+   */
+  const productDescription = options.productDescription ?? DEFAULT_SPOT_PRODUCT;
   /**
    The call as messages name it.
    */
   const what = `ec2 describe-spot-price-history in ${options.region}`;
   return await followPages({
-    ask: async function askPage(token,) {
+    ask: async function askPage(request,) {
       /**
-       Parameters of this page.
+       Parameters of this page before the paging token.
        */
-      const params: (readonly [
+      const params: readonly (readonly [
         string,
-        string
+        string,
       ])[] = [
         [
           'StartTime',
-          startTime
+          options.startTime,
         ],
         [
           'ProductDescription.1',
-          productDescription
+          productDescription,
         ],
+        ...options.instanceTypes
+          .map(function instanceTypeParam(
+            instanceType,
+            index,
+          ) {
+            return [
+              `InstanceType.${String(index + 1,)}`,
+              instanceType,
+            ] as const;
+          },),
       ];
-      for (const [
-        index,
-        instanceType,
-      ] of instanceTypes.entries()) {
-        params.push([
-          `InstanceType.${String(index + 1,)}`,
-          instanceType,
-        ],);
-      }
-      if (token !== undefined)
-        params.push([
-          'NextToken',
-          token,
-        ],);
+      /**
+       Parameters including the next page token when there is one.
+       */
+      const pageParams: readonly (readonly [
+        string,
+        string
+      ])[] = (request.token === undefined)
+        ? params
+        : [
+          ...params,
+          [
+            'NextToken',
+            request.token,
+          ],
+        ];
       return await askEc2({
-        body: queryBody(
-          'DescribeSpotPriceHistory',
-          params,
-        ),
+        body: queryBody({
+          action: 'DescribeSpotPriceHistory',
+          params: pageParams,
+        },),
         operation: 'DescribeSpotPriceHistory',
         options,
         region: options.region,
@@ -205,7 +232,7 @@ export async function describeAwsSpotPriceHistory({
  What `aws ec2 describe-instances --output json` prints for the given filters,
  every page followed.
 
- @param options - bounds, region, filters, dependencies
+ @param options - bounds, region, filters and dependencies
 
  @returns the CLI-shaped answer
 
@@ -214,59 +241,73 @@ export async function describeAwsSpotPriceHistory({
  const answer = await describeAwsInstances({ filters: [{ name: 'instance-state-name', values: ['running'] }], region: 'us-east-1' });
  ```
  */
-export async function describeAwsInstances({
-  filters = [],
-  ...options
-}: AwsDirectReadOptions & {
-  readonly filters?: readonly AwsInstanceFilter[];
-  readonly region: string;
-},): Promise<unknown> {
+export async function describeAwsInstances(
+  options: AwsDirectReadOptions & {
+    readonly filters?: readonly AwsInstanceFilter[];
+    readonly region: string;
+  },
+): Promise<unknown> {
+  /**
+   Filters asked.
+   */
+  const filters = options.filters ?? [];
   /**
    The call as messages name it.
    */
   const what = `ec2 describe-instances in ${options.region}`;
   return await followPages({
-    ask: async function askPage(token,) {
+    ask: async function askPage(request,) {
       /**
-       Parameters of this page.
+       Parameters of this page before the paging token.
        */
-      const params: (readonly [
+      const params: readonly (readonly [
         string,
-        string
-      ])[] = [];
-      for (const [
-        index,
+        string,
+      ])[] = filters.flatMap(function filterParams(
         filter,
-      ] of filters.entries()) {
+        index,
+      ) {
         /**
          One-based number of this filter.
          */
-        const filterNumber = index + 1;
-        params.push([
-          `Filter.${String(filterNumber,)}.Name`,
-          filter.name,
-        ],);
-        for (const [
-          valueIndex,
-          value,
-        ] of filter.values
-          .entries()) {
-          params.push([
-            `Filter.${String(filterNumber,)}.Value.${String(valueIndex + 1,)}`,
-            value,
-          ],);
-        }
-      }
-      if (token !== undefined)
-        params.push([
-          'NextToken',
-          token,
-        ],);
+        const filterNumber = String(index + 1,);
+        return [
+          [
+            `Filter.${filterNumber}.Name`,
+            filter.name,
+          ] as const,
+          ...filter.values
+            .map(function filterValue(
+              value,
+              valueIndex,
+            ) {
+              return [
+                `Filter.${filterNumber}.Value.${String(valueIndex + 1,)}`,
+                value,
+              ] as const;
+            },),
+        ];
+      },);
+      /**
+       Parameters including the next page token when there is one.
+       */
+      const pageParams: readonly (readonly [
+        string,
+        string
+      ])[] = (request.token === undefined)
+        ? params
+        : [
+          ...params,
+          [
+            'NextToken',
+            request.token,
+          ],
+        ];
       return await askEc2({
-        body: queryBody(
-          'DescribeInstances',
-          params,
-        ),
+        body: queryBody({
+          action: 'DescribeInstances',
+          params: pageParams,
+        },),
         operation: 'DescribeInstances',
         options,
         region: options.region,
@@ -279,6 +320,5 @@ export async function describeAwsInstances({
     what,
   },);
 }
-
 
 //endregion EC2 reads

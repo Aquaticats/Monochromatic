@@ -10,6 +10,7 @@ import {
   appendFile,
   readFile,
 } from 'node:fs/promises';
+import { setTimeout as wait, } from 'node:timers/promises';
 
 /**
  File that receives one line per call, when named.
@@ -45,12 +46,7 @@ if (countFile !== '')
     '1\n',
   );
 if (delayMs > 0)
-  await new Promise(function pause(resolve,) {
-    setTimeout(
-      resolve,
-      delayMs,
-    );
-  },);
+  await wait(delayMs,);
 if (failFile !== '') {
   /**
    Exact standard error the CLI printed.
@@ -61,11 +57,11 @@ if (failFile !== '') {
   );
   process.stderr
     .write(said.endsWith('\n',) ? said : `${said}\n`,);
-  process.exit(Number(process.env
+  process.exitCode = Number(process.env
     .MVM_FAKE_CRED_FAIL_STATUS
-    ?? '255',),);
+    ?? '255',);
 }
-if (outputFile !== '') {
+else if (outputFile !== '') {
   /**
    Exact standard output the CLI printed.
    */

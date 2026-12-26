@@ -19,10 +19,12 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import {
   amazonCodeOf,
@@ -131,15 +133,26 @@ async function startLocalServer(answer: (request: ServerRequest, index: number,)
    */
   const requests: ServerRequest[] = [];
   /**
-   HTTP server.
+   Serves one recorded request and writes its answer.
+
+   @param request - incoming request
+
+   @param response - outgoing response
+
+   @returns nothing once the answer is written
    */
-  const server = createServer(async function serve(request: IncomingMessage, response: ServerResponse,) {
+  async function serve(
+    request: IncomingMessage,
+    response: ServerResponse,
+  ): Promise<void> {
     /**
      Chunks of the body.
      */
     const chunks: Buffer[] = [];
     for await (const chunk of request) {
-      chunks.push(Buffer.isBuffer(chunk,) ? chunk : Buffer.from(chunk as string,),);
+      chunks.push(Buffer.isBuffer(chunk,)
+        ? chunk
+        : Buffer.from(String(chunk,),),);
     }
     /**
      Recorded request.
@@ -168,6 +181,26 @@ async function startLocalServer(answer: (request: ServerRequest, index: number,)
       reply.headers ?? { 'content-type': 'text/plain', },
     );
     response.end(reply.body,);
+  }
+  /**
+   HTTP server.
+   */
+  const server = createServer(function serveRequest(
+    request: IncomingMessage,
+    response: ServerResponse,
+  ) {
+    void (async function answerRequest(): Promise<void> {
+      try {
+        await serve(
+          request,
+          response,
+        );
+      }
+      catch (error: unknown) {
+        response.destroy();
+        throw error;
+      }
+    })();
   },);
   await new Promise<void>(function listen(resolve,) {
     server.listen(
@@ -196,47 +229,79 @@ async function startLocalServer(answer: (request: ServerRequest, index: number,)
 }
 
 /**
- Sets environment variables for one case and restores them afterwards.
+ Sentinel recording that a variable was absent before the case.
+ */
+const ABSENT_ENV: unique symbol = Symbol('environment variable absent before the case');
 
- @param values - variables to set, undefined to remove
+/**
+ Sentinel asking one case to remove a variable.
+ */
+const REMOVE_ENV: unique symbol = Symbol('remove environment variable for the case');
+
+/**
+ Sets or removes environment variables for one case and restores them.
+
+ @param values - variables to set, or {@link REMOVE_ENV} to remove
 
  @param work - the case
 
  @returns what the case returned
  */
 async function withEnv<const Result,>(
-  values: Readonly<Record<string, string | undefined>>,
+  values: Readonly<Record<string, string | typeof REMOVE_ENV>>,
   work: () => Promise<Result>,
 ): Promise<Result> {
   /**
    Values before the case.
    */
-  const saved = new Map<string, string | undefined>();
+  const saved = new Map<string, string | typeof ABSENT_ENV>();
   for (const [
     key,
     value,
   ] of Object.entries(values,)) {
     saved.set(
       key,
-      process.env[key],
+      process.env[key] ?? ABSENT_ENV,
     );
-    if (value === undefined)
-      delete process.env[key];
-    else
+    if (value === REMOVE_ENV) {
+      Reflect.deleteProperty(
+        process.env,
+        key,
+      );
+    }
+    else {
       process.env[key] = value;
+    }
   }
-  try {
-    return await work();
-  }
-  finally {
+  /**
+   Restores every variable the case changed.
+
+   @returns nothing
+   */
+  function restore(): void {
     for (const [
       key,
       value,
-    ] of saved)
-      if (value === undefined)
-        delete process.env[key];
-      else
+    ] of saved) {
+      if (value === ABSENT_ENV) {
+        Reflect.deleteProperty(
+          process.env,
+          key,
+        );
+      }
+      else {
         process.env[key] = value;
+      }
+    }
+  }
+  try {
+    const result = await work();
+    restore();
+    return result;
+  }
+  catch (error: unknown) {
+    restore();
+    throw error;
   }
 }
 
@@ -350,6 +415,55 @@ function credsJson(expiresAtMs: number,): string {
 }
 
 /**
+ Whether a value is an array of unknown entries.
+
+ @param value - value to check
+
+ @returns whether it is an array
+ */
+function isUnknownArray(value: unknown,): value is readonly unknown[] {
+  return Array.isArray(value,);
+}
+
+/**
+ Parses one JSON fixture object.
+
+ @param text - JSON text
+
+ @returns its parsed object
+ */
+function parseJsonObject(text: string,): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(text,);
+  if (!isRecord(parsed,)) {
+    throw new Error('fixture is not a JSON object',);
+  }
+  return parsed;
+}
+
+/**
+ Reads one array property of a JSON fixture object.
+
+ @param text - JSON text
+
+ @param key - property name holding the array
+
+ @returns the array
+ */
+function jsonListProperty({
+  key,
+  text,
+}: {
+  readonly key: string;
+  readonly text: string;
+},): readonly unknown[] {
+  const value = parseJsonObject(text,)[key];
+  if (!isUnknownArray(value,)) {
+    throw new Error('fixture property is not an array',);
+  }
+  return value;
+}
+
+/**
  Count of lines the stand-in wrote.
 
  @param sandbox - temporary folder
@@ -432,8 +546,8 @@ await describe({
         },);
         await withEnv({
           ...env,
-          MVM_AWS_CALL_DEADLINE_MS: undefined,
-          MVM_AWS_PROFILE: undefined,
+          MVM_AWS_CALL_DEADLINE_MS: REMOVE_ENV,
+          MVM_AWS_PROFILE: REMOVE_ENV,
           MVM_FAKE_CRED_DELAY_MS: '100',
         }, async () => {
           /**
@@ -648,13 +762,14 @@ await describe({
         /**
          Recorded request.
          */
-        const request = server.requests[0]!;
+        const request = nonNullishOrThrow(server.requests[0],);
         expect(request.method,).toBe('POST',);
         expect(request.url,).toBe('/servicequotas/us-east-1',);
         expect(request.body,).toBe('{"ServiceCode":"ec2"}',);
         expect(request.headers['content-type'],).toBe('application/x-amz-json-1.1',);
         expect(request.headers['x-amz-target'],).toBe('ServiceQuotasV20190624.GetAWSDefaultServiceQuota',);
-        expect(String(request.headers.authorization,)).toMatch(/^AWS4-HMAC-SHA256 Credential=made-up-access-key-id\/\d{8}\/us-east-1\/servicequotas\/aws4_request, SignedHeaders=[^,]+, Signature=[0-9a-f]{64}$/,);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- one anchored AWS signature header with fixed fields and no nested quantifier
+        expect(String(request.headers.authorization,)).toMatch(/^AWS4-HMAC-SHA256 Credential=made-up-access-key-id\/\d{8}\/us-east-1\/servicequotas\/aws4_request, SignedHeaders=[^,]+, Signature=[0-9a-f]{64}$/u,);
         expect(request.headers['x-amz-security-token'],).toBe(MADE_UP_SESSION_TOKEN,);
       },
     },),
@@ -1093,7 +1208,7 @@ await describe({
             ],
           },);
         },);
-        expect(server.requests[0]!.body,).toBe('Action=DescribeRegions&Version=2016-11-15',);
+        expect(nonNullishOrThrow(server.requests[0],).body,).toBe('Action=DescribeRegions&Version=2016-11-15',);
       },
     },),
 
@@ -1157,8 +1272,8 @@ await describe({
           expect(record.NextToken,).toBeUndefined();
         },);
         expect(server.requests,).toHaveLength(2,);
-        expect(server.requests[0]!.body,).toContain('IncludeUnsupportedInRegion=true',);
-        expect(server.requests[1]!.body,).toContain('NextToken=page-2',);
+        expect(nonNullishOrThrow(server.requests[0],).body,).toContain('IncludeUnsupportedInRegion=true',);
+        expect(nonNullishOrThrow(server.requests[1],).body,).toContain('NextToken=page-2',);
       },
     },),
 
@@ -1200,7 +1315,7 @@ await describe({
             ],
           },);
         },);
-        expect(server.requests[0]!.body,).toBe('Action=DescribeSpotPriceHistory&Version=2016-11-15&StartTime=2026-12-26T12%3A00%3A00.000Z&ProductDescription.1=Linux%2FUNIX&InstanceType.1=m7i.large',);
+        expect(nonNullishOrThrow(server.requests[0],).body,).toBe('Action=DescribeSpotPriceHistory&Version=2016-11-15&StartTime=2026-12-26T12%3A00%3A00.000Z&ProductDescription.1=Linux%2FUNIX&InstanceType.1=m7i.large',);
       },
     },),
 
@@ -1247,21 +1362,21 @@ await describe({
           /**
            The one machine.
            */
-          const machine = record.Reservations[0]!.Instances[0]!;
+          const machine = nonNullishOrThrow(nonNullishOrThrow(record.Reservations[0],).Instances[0],);
           expect(machine.CpuOptions,).toEqual({
             CoreCount: 1,
             ThreadsPerCore: 2,
           },);
           expect(machine.LaunchTime,).toBe('2026-12-26T10:00:00+00:00',);
-          expect(machine.Tags.find(function named(tag,) {
+          expect(nonNullishOrThrow(machine.Tags.find(function named(tag,) {
             return tag.Key === 'mvm:narrow';
-          },)!.Value,).toBe('true',);
-          expect(record.Reservations[0]!.Instances[0]!.Tags,).toHaveLength(2,);
+          },),).Value,).toBe('true',);
+          expect(nonNullishOrThrow(nonNullishOrThrow(record.Reservations[0],).Instances[0],).Tags,).toHaveLength(2,);
         },);
         /**
          First recorded request.
          */
-        const request = server.requests[0]!;
+        const request = nonNullishOrThrow(server.requests[0],);
         expect(request.body,).toContain('Filter.1.Name=tag%3Amvm',);
         expect(request.body,).toContain('Filter.1.Value.1=true',);
         expect(request.body,).toContain('Filter.2.Value.2=running',);
@@ -1342,8 +1457,8 @@ await describe({
             region: 'us-east-1',
           },);
           expect(quotas,).toEqual({ Quotas: [
-            ...JSON.parse(QUOTAS_PAGE_ONE_JSON,).Quotas,
-            ...JSON.parse(QUOTAS_PAGE_TWO_JSON,).Quotas,
+            ...jsonListProperty({ key: 'Quotas', text: QUOTAS_PAGE_ONE_JSON, }),
+            ...jsonListProperty({ key: 'Quotas', text: QUOTAS_PAGE_TWO_JSON, }),
           ], },);
           /**
            Default quota answer.
@@ -1353,7 +1468,7 @@ await describe({
             quotaCode: 'L-1216C47A',
             region: 'us-east-1',
           },);
-          expect(defaultQuota,).toEqual(JSON.parse(DEFAULT_QUOTA_JSON,),);
+          expect(defaultQuota,).toEqual(parseJsonObject(DEFAULT_QUOTA_JSON,),);
           /**
            Products answer.
            */
@@ -1365,18 +1480,18 @@ await describe({
           expect(products,).toEqual({
             FormatVersion: 'aws_v1',
             PriceList: [
-              ...JSON.parse(PRODUCTS_PAGE_ONE_JSON,).PriceList,
-              ...JSON.parse(PRODUCTS_PAGE_TWO_JSON,).PriceList,
+              ...jsonListProperty({ key: 'PriceList', text: PRODUCTS_PAGE_ONE_JSON, }),
+              ...jsonListProperty({ key: 'PriceList', text: PRODUCTS_PAGE_TWO_JSON, }),
             ],
           },);
         },);
         expect(server.requests,).toHaveLength(5,);
-        expect(String(server.requests[0]!.headers['x-amz-target'],),).toBe('ServiceQuotasV20190624.ListServiceQuotas',);
-        expect(server.requests[1]!.body,).toContain('"NextToken":"quota-page-2"',);
+        expect(String(nonNullishOrThrow(server.requests[0],).headers['x-amz-target'],),).toBe('ServiceQuotasV20190624.ListServiceQuotas',);
+        expect(nonNullishOrThrow(server.requests[1],).body,).toContain('"NextToken":"quota-page-2"',);
         /**
          Pricing request.
          */
-        const pricing = server.requests[3]!;
+        const pricing = nonNullishOrThrow(server.requests[3],);
         expect(String(pricing.headers['x-amz-target'],),).toBe('AWSPriceListService.GetProducts',);
         expect(pricing.body,).toBe('{"Filters":[{"Field":"regionCode","Type":"TERM_MATCH","Value":"us-east-1"}],"ServiceCode":"AmazonEC2"}',);
         await using cutServer = await startLocalServer(function answer() {
