@@ -9,10 +9,10 @@ name: music-player-tests-on-windows-and-mac
 #   gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 # Another workflow can call it with workflow_call. It reads contents only and uses no secret.
 #
-# - Windows x64 (MSVC): nscloud-windows-2022-amd64-16x32. Measured once each on 2026-12-26, job minutes from job
+# - Windows x64 (MSVC): nscloud-windows-2022-amd64-8x16. Measured once each on 2026-12-26, job minutes from job
 #   start to finish: 16x32 took 7.23 minutes, 232 units at 32 units a minute (run 51953435451); 8x16 took 7.87 minutes,
-#   126 units at 16 units a minute, 0.63 minutes slower (run 51954487630). **Written by Claude**: 8x16 was slower, so
-#   the job uses 16x32, the smallest of the two measured that did not get slower.
+#   126 units at 16 units a minute, 0.63 minutes slower (run 51954487630). **Written by Claude**: the job uses 8x16,
+#   which takes 38 seconds longer for half the units.
 # - macOS arm64: nscloud-macos-sequoia-arm64-6x14, the machine of the release's Mac (D186). Job 3.60 minutes, 216 units
 #   at 60 units a minute cold (run 51953435451), and 3.05 minutes warm (run 51956509192).
 # - Caches name the machine kind (runner label) in the key: Windows mp-win-v1 and macOS mp-mac-v1 under the desktop
@@ -42,8 +42,8 @@ concurrency:
 
 jobs:
   windows-x64:
-    name: Desktop Windows tests (nscloud-windows-2022-amd64-16x32)
-    runs-on: nscloud-windows-2022-amd64-16x32
+    name: Desktop Windows tests (nscloud-windows-2022-amd64-8x16)
+    runs-on: nscloud-windows-2022-amd64-8x16
     timeout-minutes: 45
     steps:
       - name: Let Git write long paths (Windows)
@@ -56,7 +56,7 @@ jobs:
       - name: Run the Windows tests
         uses: ./.github/actions/music-player-desktop
         with:
-          platform: '{"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"nscloud-windows-2022-amd64-16x32","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}'
+          platform: '{"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"nscloud-windows-2022-amd64-8x16","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}'
           dry_run: 'true'
           save_cache: ${{ github.ref == 'refs/heads/main' }}
           alpha: 'false'

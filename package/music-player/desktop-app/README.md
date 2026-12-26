@@ -1863,8 +1863,9 @@ gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 Both jobs call the same `music-player-desktop` action with `tests_only`,
 so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
 A new run for the same branch cancels the older one.
-The Windows job uses `nscloud-windows-2022-amd64-16x32`:
-the 16 processor machine took 7.23 job minutes where 8x16 took 7.87 in one measurement each
+The Windows job uses `nscloud-windows-2022-amd64-8x16`:
+it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
+in one measurement each
 (**Written by Claude**,
 workflow comment and `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`),
 and the macOS job uses the release's Namespace Mac.

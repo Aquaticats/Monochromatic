@@ -36,8 +36,9 @@ checkout included.
   the desktop action 6.60 minutes (396.2 s),
   of which build tests 81.6 s,
   build binary 19.1 s and tests 174.4 s.
-  8x16 was 0.63 minutes slower,
-  so the workflow uses 16x32.
+  8x16 was 0.63 minutes slower for half the units,
+  so the workflow uses 8x16
+  (**Written by Claude**).
 - macOS 6x14,
   cold cache,
   run 51953435451:

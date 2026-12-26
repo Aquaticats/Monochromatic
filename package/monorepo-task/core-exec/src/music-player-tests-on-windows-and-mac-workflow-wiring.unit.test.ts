@@ -15,6 +15,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { createReleaseStepFixture, } from './music-player-release-step-fixture.ts';
 
 /**
  The workflow under test.
@@ -177,6 +180,66 @@ function copiedTestStepsOf(job: {
     },);
 }
 
+/**
+ A platform's facts without the machine, which differs between a release and this workflow on Windows.
+
+ @param platform - What an action is told of a platform
+
+ @returns The same facts, the runner left out
+
+ @example
+ ```ts
+ withoutRunner({ os: 'macos', runner: 'a-machine', }); // { os: 'macos' }
+ ```
+ */
+function withoutRunner(platform: Readonly<Record<string, string>>,): Readonly<Record<string, string>> {
+  return Object.fromEntries(Object.entries(platform,)
+    .filter(function isNoRunner([key,],): boolean {
+      return key !== 'runner';
+    },),);
+}
+
+/**
+ What the release's plan hands to the desktop action, one entry for each target built outside a container.
+
+ @returns The platforms, as the plan program writes them
+
+ @example
+ ```ts
+ const released = await releasePlatforms();
+ ```
+ */
+async function releasePlatforms(): Promise<readonly Readonly<Record<string, string>>[]> {
+  await using fixture = await createReleaseStepFixture();
+  await fixture.answerGit({ changed: [], },);
+  const run = await fixture.run({
+    program: join(import.meta.dirname, 'music-player-release-plan.ts',),
+    env: {
+      PLATFORMS: 'all',
+      DRY_RUN: 'true',
+      SHOULD_BUILD: 'true',
+      REF: 'refs/heads/ci/proof-run',
+      BASE_SHA: '',
+      REPO_URL: 'https://example.invalid/owner/repository',
+      VERSION: '0.1.15',
+    },
+  },);
+  if (run.status !== 0)
+    throw new Error(`The plan program failed: ${run.stderr}`,);
+  /**
+   The jobs of the matrix, each with the platforms it builds as JSON text.
+   */
+  const legs = JSON.parse(run.outputs.desktop_matrix ?? '[]',) as readonly Readonly<Record<string, string>>[];
+  return legs.flatMap(function platformsOf(leg,): readonly Readonly<Record<string, string>>[] {
+    return [leg.primary, leg.gnu,].filter(function isThere(text,): text is string {
+      return text !== undefined;
+    },)
+      .map(function parsed(text,): Readonly<Record<string, string>> {
+        return JSON.parse(text,) as Readonly<Record<string, string>>;
+      },);
+  },);
+}
+
 await describe({
   name: 'music-player tests on Windows and Mac workflow wiring',
   children: [
@@ -230,7 +293,7 @@ await describe({
             const macos = JOBS.find(function isMacOs(job,) {
               return job.id === 'macos-arm64';
             },);
-            expect(windows?.lines.join('\n',),).toContain('runs-on: nscloud-windows-2022-amd64-16x32',);
+            expect(windows?.lines.join('\n',),).toContain('runs-on: nscloud-windows-2022-amd64-8x16',);
             expect(macos?.lines.join('\n',),).toContain('runs-on: nscloud-macos-sequoia-arm64-6x14',);
             for (const job of JOBS) expect(job.lines.join('\n',),).toContain('timeout-minutes: 45',);
           },
@@ -246,6 +309,21 @@ await describe({
             }
             expect(DESKTOP_ACTION,).toContain('uses: ./.github/actions/music-player-windows-tests',);
             expect(DESKTOP_ACTION,).toContain('  tests_only:',);
+          },
+        },),
+        it({
+          name: 'hand on what the release hands on for each platform, and only the machine differs',
+          fn: async function platformsAreTheReleases() {
+            const released = await releasePlatforms();
+            for (const job of JOBS) {
+              const line = job.lines.find(function isPlatform(text: string,): boolean {
+                return text.trim()
+                  .startsWith("platform: '",);
+              },) ?? '';
+              const handed = JSON.parse(line.slice(line.indexOf('{',), line.lastIndexOf('}',) + 1,),) as Readonly<Record<string, string>>;
+              expect(job.lines.join('\n',),).toContain(`runs-on: ${handed.runner ?? 'no runner'}`,);
+              expect(released.map(withoutRunner,),).toContainEqual(withoutRunner(handed,),);
+            }
           },
         },),
         it({
