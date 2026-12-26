@@ -125,7 +125,8 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
     assert_eq!(
         subjects.matches("held change").count(),
         1,
-        "the held commit is in the history once: {subjects} (status said: {status_said})"
+        "the held commit is in the history once: {subjects} (status said: {status_said})\n{}",
+        evidence(&fixture, repo.as_path())
     );
     assert_eq!(
         git_text(
@@ -175,18 +176,9 @@ fn evidence(
         let mut names: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
         names.sort();
         for path in names {
-            let name: String = path
-                .file_name()
-                .and_then(|name| return name.to_str())
-                .unwrap_or("")
-                .to_owned();
-            if name.ends_with(".open") || name.ends_with(".indexed") {
-                out.push_str(&format!(
-                    "{}: {}\n",
-                    path.display(),
-                    std::fs::read_to_string(path.as_path()).unwrap_or_default()
-                ));
-            }
+            let text: String = std::fs::read_to_string(path.as_path()).unwrap_or_default();
+            let kept: String = text.chars().take(4096).collect();
+            out.push_str(&format!("{}: {kept}\n", path.display()));
         }
     }
     out.push_str("\n-- services --\n");
@@ -205,8 +197,21 @@ fn evidence(
         repo,
         &["log", "--all", "--oneline", "--decorate", "-12"],
     ));
+    out.push_str("\n-- reflog of main --\n");
+    out.push_str(&git_text(
+        fixture,
+        repo,
+        &[
+            "reflog",
+            "show",
+            "--date=iso",
+            "--format=%H %gd %gs",
+            "-30",
+            "main",
+        ],
+    ));
     out.push_str("\n-- reflog --\n");
-    out.push_str(&git_text(fixture, repo, &["reflog", "-12"]));
+    out.push_str(&git_text(fixture, repo, &["reflog", "-20"]));
     return out;
 }
 

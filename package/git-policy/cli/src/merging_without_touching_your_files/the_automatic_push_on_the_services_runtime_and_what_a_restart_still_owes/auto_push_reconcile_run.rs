@@ -62,7 +62,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     with_closing_keyword_warnings,
     wording_of,
 };
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
+    PushGit,
+    run_query_awaiting,
+};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv;
 /// The coordinator's Git,
 /// the attempt a push ended in,
 /// and its error type.
@@ -224,6 +228,48 @@ impl Reconciling {
             );
             return Ok(ReconcileStep::Done(Ok(Integrated::Finished(refusal))));
         }
+        // What: whether the local tip is a merge whose two parents are both in the remote tip the merge would replace.
+        // Why:  two commands can make the same merge under two commit ids; the remote then already holds the work,
+        //       and merging those two ids would add a second merge that does nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let localMergeInRemote = false;
+        // if (!explicit) { const second = revParse(`${local}^2`); const first = revParse(`${local}^1`); localMergeInRemote = bothAncestorsOf(first, second, remoteTip); }
+        // ```
+        let mut local_merge_in_remote: bool = false;
+        if !self.plan.explicit {
+            let second = run_query_awaiting(
+                &self.git,
+                &argv(&[
+                    "rev-parse",
+                    "--verify",
+                    "--quiet",
+                    &format!("{local}^2"),
+                ]),
+            )
+            .await?;
+            let first = run_query_awaiting(
+                &self.git,
+                &argv(&[
+                    "rev-parse",
+                    "--verify",
+                    "--quiet",
+                    &format!("{local}^1"),
+                ]),
+            )
+            .await?;
+            if second.code == Some(0) && first.code == Some(0) {
+                let second_tip: String =
+                    String::from_utf8_lossy(second.stdout.as_slice()).trim().to_owned();
+                let first_tip: String =
+                    String::from_utf8_lossy(first.stdout.as_slice()).trim().to_owned();
+                local_merge_in_remote =
+                    is_ancestor_awaiting(&self.git, &first_tip, &remote_tip).await? == Some(true)
+                        && is_ancestor_awaiting(&self.git, &second_tip, &remote_tip).await?
+                            == Some(true);
+            }
+        }
         match (
             (is_ancestor_awaiting(&self.git, &remote_tip, &local)).await?,
             (is_ancestor_awaiting(&self.git, &local, &remote_tip)).await?,
@@ -252,6 +298,16 @@ impl Reconciling {
                     signal: None,
                     output: format!(
                         "{}{}/{short} already contains {local}; nothing to push.",
+                        wording.line_prefix, destination.remote
+                    ),
+                }))));
+            }
+            (Some(false), Some(false)) if local_merge_in_remote => {
+                return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
+                    exit_code: 0,
+                    signal: None,
+                    output: format!(
+                        "{}{}/{short} already contains the work of {local}; nothing to push.",
                         wording.line_prefix, destination.remote
                     ),
                 }))));

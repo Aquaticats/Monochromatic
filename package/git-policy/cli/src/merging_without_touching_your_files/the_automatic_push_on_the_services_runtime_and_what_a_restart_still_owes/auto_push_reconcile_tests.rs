@@ -2216,6 +2216,93 @@ fn a_conflict_is_reported_against_the_branch_the_merge_was_into() {
     remove(&s.root);
 }
 
+/// What:
+///  A local merge and a remote merge of the same two parents under two commit ids
+///  leave one merge and no second reconcile merge.
+/// Why:
+///  The tip the reconcile would replace already holds the work of the local merge's parents,
+///  so asking whether the merge or its work is already in that tip ends the push without a second merge.
+#[test]
+fn two_ids_for_one_merge_leave_one_merge_on_a_reconcile() {
+    let s = scenario("ar-two-ids-one-merge");
+    advance_remote(&s, "a.txt", "remote\n");
+    let local_tip = commit_local(&s, "b.txt", "local\n");
+    git(&s.local, &["fetch", "--quiet", "origin"]);
+    let remote_tip = text_of(&s.local, &["rev-parse", "origin/main"]);
+    let tree = text_of(
+        &s.local,
+        &["merge-tree", "--write-tree", &local_tip, &remote_tip],
+    );
+    let remote_merge = text_of(
+        &s.local,
+        &[
+            "commit-tree",
+            &tree,
+            "-p",
+            &local_tip,
+            "-p",
+            &remote_tip,
+            "-m",
+            "Merge origin/main into main",
+        ],
+    );
+    let local_merge = text_of(
+        &s.local,
+        &[
+            "commit-tree",
+            &tree,
+            "-p",
+            &local_tip,
+            "-p",
+            &remote_tip,
+            "-m",
+            "Merge branch 'main' of remote",
+        ],
+    );
+    git(
+        &s.local,
+        &[
+            "push",
+            "--quiet",
+            "origin",
+            &format!("{remote_merge}:refs/heads/main"),
+        ],
+    );
+    git(&s.local, &["update-ref", "refs/heads/main", &local_merge]);
+    git(&s.local, &["reset", "--hard", "--quiet"]);
+    let mut pushes: u32 = 0;
+    let mut push_merge =
+        |_destination: &Destination, merge_oid: &str| -> Result<PushAttempt, SingleFlightError> {
+            pushes += 1;
+            git(
+                &s.local,
+                &[
+                    "push",
+                    "--quiet",
+                    "origin",
+                    &format!("{merge_oid}:refs/heads/main"),
+                ],
+            );
+            return Ok(PushAttempt {
+                exit_code: 0,
+                signal: None,
+                output: String::new(),
+            });
+        };
+    let attempt = finished(integrate(&s, &local_merge, false, &mut push_merge));
+    assert_eq!(
+        pushes, 0,
+        "the reconcile made no second merge: {}",
+        attempt.output
+    );
+    assert_eq!(
+        text_of(&s.remote, &["rev-parse", "main"]),
+        remote_merge,
+        "the remote keeps its one merge"
+    );
+    remove(&s.root);
+}
+
 /// Run the shared reconcile loop for the repository under test with a caller-supplied merge push.
 fn integrate(
     scenario: &Scenario,
