@@ -367,6 +367,7 @@ export function commandScriptForPortOf({
   templatePresent,
 }: {
   readonly plan: Pick<RunCommitPlan, 'commandWords'> & {
+    readonly gitConfigPath?: string;
     readonly home?: string;
     readonly repositoryDir?: string;
   };
@@ -378,6 +379,7 @@ export function commandScriptForPortOf({
       port,
       templatePresent,
     },),
+    ...(plan.gitConfigPath === undefined ? {} : { gitConfigPath: plan.gitConfigPath, }),
     ...(plan.home === undefined ? {} : { home: plan.home, }),
     ...(plan.repositoryDir === undefined ? {} : { repositoryDir: plan.repositoryDir, }),
     words: plan.commandWords,

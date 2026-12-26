@@ -175,6 +175,7 @@ await describe({
         runCommand(commandScriptForPortOf({
           plan: {
             ...PLAN,
+            gitConfigPath: join(home.path, 'gitconfig',),
             home: home.path,
             repositoryDir,
           },
@@ -196,6 +197,7 @@ await describe({
         runCommand(commandScriptForPortOf({
           plan: {
             ...PLAN,
+            gitConfigPath: join(home.path, 'gitconfig',),
             home: home.path,
             repositoryDir,
           },
