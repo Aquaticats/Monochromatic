@@ -16,10 +16,12 @@ import {
 
 import { summaryLinesOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
+  CRATE_TEST_MILLISECONDS,
   crateFailingLinesOf,
   crateLegNeedsOf,
   crateRedReasonOf,
   prerequisiteTasksOf,
+  startOrderOf,
   testCrates,
   testsRunOf,
   withoutColorCodes,
@@ -784,7 +786,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs a crate whose needs name runs-alone while no other crate runs, and starts its neighbours after it ends',
+          name: 'runs a crate whose needs name runs-alone after every other crate ended, and answers in the order it was given',
           fn: async () => {
             /**
              The shard's crate folders.
@@ -855,15 +857,18 @@ await describe({
               print: function quiet() {},
               printError: function quiet() {},
             },);
-            expect(mostActive,).toBe(1,);
+            expect(mostActive,).toBe(2,);
             expect(events,).toEqual([
               `start ${folders[0]}`,
+              `start ${folders[2]}`,
+              `end ${folders[2]}`,
               `end ${folders[0]}`,
               `start ${aloneFolder}`,
               `end ${aloneFolder}`,
-              `start ${folders[2]}`,
-              `end ${folders[2]}`,
             ],);
+            expect(outcomes.map(function folderOf(outcome,) {
+              return outcome.folder;
+            },),).toEqual(folders,);
             expect(outcomes.map(function verdictOf(outcome,) {
               return outcome.verdict;
             },),).toEqual([
@@ -871,6 +876,61 @@ await describe({
               'passed',
               'passed',
             ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: startOrderOf.name,
+      children: [
+        it({
+          name: 'starts the crate with the longest listed time first and the crates that run alone last',
+          fn: async () => {
+            /**
+             Every crate with a listed time, the shortest first.
+             */
+            const byTime = Object.entries(CRATE_TEST_MILLISECONDS,)
+              .toSorted(function shorterFirst(
+                [, left,],
+                [, right,],
+              ) {
+                return left - right;
+              },)
+              .map(function folderOf([folder,],) {
+                return folder;
+              },);
+            /**
+             The crate with the longest listed time, which runs alone here.
+             */
+            const longest = byTime.at(-1,) ?? '';
+            /**
+             The needs data that makes it run alone.
+             */
+            const needs = [
+              {
+                folder: longest,
+                needs: ['runs-alone',],
+                reason: 'fixture',
+              },
+            ];
+            expect(startOrderOf({
+              folders: byTime,
+              needs: [],
+            },)
+              .map(function timeOf(folder,) {
+                return CRATE_TEST_MILLISECONDS[folder];
+              },),).toEqual(Object.values(CRATE_TEST_MILLISECONDS,)
+              .toSorted(function longerFirst(
+                left,
+                right,
+              ) {
+                return right - left;
+              },),);
+            expect(startOrderOf({
+              folders: byTime,
+              needs,
+            },)
+              .at(-1,),).toBe(longest,);
           },
         },),
       ],

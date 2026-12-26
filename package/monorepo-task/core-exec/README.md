@@ -3439,12 +3439,16 @@ the Rust lint check and the Rust tests check take one Namespace machine of 16 pr
 when that saves at least twelve minutes of a GitHub machine,
 and GitHub's machines otherwise.
 The Rust tests check runs several crates at once there:
-one machine took 661 seconds for its whole step over all 78 crates
-(run 51974561335),
-under half of the 2,179 seconds the same crates took one after another on that machine
+with an empty cache one machine took 1,537 seconds for its whole step over 83 crates
+(run 51985617526),
+where 78 crates took 2,179 seconds one after another
 (run 51965926356),
-and `RUST_TESTS_TIMES_FASTER_ON_NAMESPACE` is 17
+and with the last run's build in the cache several at once took 661 seconds
+(run 51974561335).
+`RUST_TESTS_TIMES_FASTER_ON_NAMESPACE` holds the figure for an empty cache
 (`ci-push-checks-rust-tests-shards.ts`).
+There the crate with the longest listed time starts first,
+and the crates whose needs name `runs-alone` run after all others.
 `ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
 from the measured times of the selected packages.
 The plan writes the choice into the check's matrix leg as `namespace`,

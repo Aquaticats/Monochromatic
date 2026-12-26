@@ -33,13 +33,13 @@ export const RUST_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
 export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
 
 /**
- How many times faster one Namespace machine finishes the tests than GitHub's machines beside each other do. All 78
- crates of the Rust tests check took 430 seconds with six at once on one machine of 16 processors and 32 GB on
- 2026-12-26 (run 51974561335), where the list sums to 7,619 with the 30-second default for the 14 crates no run measured,
- 17.7 times faster, and the whole step with its window tests took 661 seconds, under half of the 2,179 seconds the
- same crates took one after another on that machine (run 51965926356).
+ How many times faster one Namespace machine finishes the tests than GitHub's machines one after another do, when nothing
+ is built yet. The step took 1,537 seconds for 83 crates on one machine of 16 processors and 32 GB on 2026-12-26 with an
+ empty cache (run 51985617526), where the list sums to 9,281 with the 30-second default for the crates no run measured.
+ With the last run's build in the cache it took 661 seconds for 78 crates (run 51974561335). The figure is the one for an
+ empty cache, because a machine can start without the cache at any time.
  */
-export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 17;
+export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 6;
 
 //endregion The measured shard sizing
 

@@ -38,7 +38,10 @@ import {
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
-import { runCratesInBoundedPool, } from './ci-push-checks-rust-crates-at-once.ts';
+import {
+  cratesAtOnceOf,
+  runCratesInBoundedPool,
+} from './ci-push-checks-rust-crates-at-once.ts';
 import {
   fetchCrate,
   outcomeOfCrate,
@@ -130,6 +133,55 @@ function listedTestTimeOf(folder: string,): number {
   return rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS;
 }
 
+/**
+ The order the crates start in on a machine that tests several at once: the longest first, so that none of them runs on
+ alone at the end, and after them those that run while no other crate runs, so that no crate waits behind one.
+
+ @param folders - the shard's crate folders
+
+ @param needs - the needs data
+
+ @returns the same folders in that order; two crates of one listed time keep theirs
+
+ @example
+ ```ts
+ startOrderOf({ folders: ['package/podman/lean', 'package/ide/app'], needs: CRATE_TEST_RUNNER_NEEDS });
+ // ['package/ide/app', 'package/podman/lean']
+ ```
+ */
+export function startOrderOf({
+  folders,
+  needs,
+}: {
+  readonly folders: readonly string[];
+  readonly needs: readonly PackageRunnerNeed[];
+},): readonly string[] {
+  /**
+   The folders that share the machine, and those that run alone.
+   */
+  const {
+    alone = [],
+    shared = [],
+  } = Object.groupBy(
+    folders,
+    function kindOf(folder: string,): 'alone' | 'shared' {
+      return runsAloneOf({
+        folder,
+        needs,
+      },) ? 'alone' : 'shared';
+    },
+  );
+  return [
+    ...shared.toSorted(function byListedTime(
+      left: string,
+      right: string,
+    ): number {
+      return listedTestTimeOf(right,) - listedTestTimeOf(left,);
+    },),
+    ...alone,
+  ];
+}
+
 //endregion The pool's seams
 
 //region Testing the crates of one shard
@@ -137,7 +189,7 @@ function listedTestTimeOf(folder: string,): number {
 /**
  Tests each crate of one shard, up to the machine's share beside each other.
 
- @param folders - the shard's crate folders, in the order they start
+ @param folders - the shard's crate folders, in the order they start on a machine that tests one after another
 
  @param cwd - the checkout root
 
@@ -203,8 +255,23 @@ export async function testCrates({
    Meets a step two crates need once.
    */
   const runOnce = neededStepsMetOnce(runNeeded,);
-  return await runCratesInBoundedPool<Omit<CrateTestOutcome, 'milliseconds'>>({
-    folders,
+  /**
+   The order they start in.
+   */
+  const startOrder = cratesAtOnceOf({
+    processors,
+    totalMemoryBytes,
+  },) === 1
+    ? folders
+    : startOrderOf({
+      folders,
+      needs,
+    },);
+  /**
+   What became of each crate, in that order.
+   */
+  const outcomes = await runCratesInBoundedPool<Omit<CrateTestOutcome, 'milliseconds'>>({
+    folders: startOrder,
     deadline,
     now,
     processors,
@@ -250,6 +317,12 @@ export async function testCrates({
     },
     print,
     printError,
+  },);
+  return outcomes.toSorted(function asGiven(
+    left: CrateTestOutcome,
+    right: CrateTestOutcome,
+  ): number {
+    return folders.indexOf(left.folder,) - folders.indexOf(right.folder,);
   },);
 }
 
