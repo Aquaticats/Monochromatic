@@ -283,7 +283,7 @@ fn a_clone_whose_file_only_main_changed_after_the_add_is_removed() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-only-main-changed";
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, _slot| {
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, _slot| {
         change_mains(secret);
     });
     assert!(!slot.exists(), "the worktree goes: {said}");
@@ -300,8 +300,8 @@ fn a_clone_whose_file_was_changed_in_it_with_its_time_set_back_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-changed-in-the-worktree";
-    let file: String = format!("{name}.secret");
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, slot| {
+    let file: String = format!("{name}-dir/{name}.secret");
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, slot| {
         change_mains(secret);
         let own: PathBuf = slot.join(&file);
         std::fs::write(&own, "the person's own\n").expect("the worktree's file changes");
@@ -322,8 +322,8 @@ fn a_clone_holding_the_last_copy_of_a_file_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-last-copy";
-    let file: String = format!("{name}.secret");
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, _slot| {
+    let file: String = format!("{name}-dir/{name}.secret");
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, _slot| {
         std::fs::remove_file(secret).expect("the main checkout drops its file");
     });
     assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
@@ -336,10 +336,27 @@ fn a_clone_with_a_file_the_add_did_not_bring_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-file-added-later";
-    let file: String = format!("{name}-later.secret");
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, slot| {
-        std::fs::write(secret.with_file_name(&file), "main's\n").expect("main's file");
+    let new_name: String = format!("{name}-later.secret");
+    let folder: String = format!("{name}-dir");
+    let file: String = format!("{folder}/{new_name}");
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, slot| {
+        std::fs::write(secret.with_file_name(&new_name), "main's\n").expect("main's file");
         std::fs::write(slot.join(&file), "the worktree's\n").expect("the worktree's file");
+    });
+    assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
+}
+
+#[test]
+fn a_clone_whose_proof_cannot_be_read_stays() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = prepared();
+    let name: &str = "landed-proof-unreadable";
+    let file: String = format!("{name}-dir/{name}.secret");
+    let (slot, said) = land_a_worktree(&fixture, name, |fixture, secret, _slot| {
+        fixture.zfs_ok(&["promote", fixture.clone(name).as_str()]);
+        change_mains(secret);
     });
     assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
 }

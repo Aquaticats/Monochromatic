@@ -59,7 +59,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 /// ```ts
 /// import { unchangedSince } from './an_ignored_file_unchanged_since_a_second';
 /// ```
-use super::an_ignored_file_unchanged_since_a_second::unchanged_since;
+use super::an_ignored_file_unchanged_since_a_second::{AddMoment, unchanged_since};
 /// Import the service's log line.
 /// What:
 ///  `log` writes one line to the commit service's log.
@@ -111,12 +111,34 @@ const SHOWN_NAMES: usize = 3;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface TheAddsSnapshot { second(): number | undefined }
+/// interface TheAddsSnapshot { moment(): AddMoment | undefined }
 /// ```
 pub(crate) trait TheAddsSnapshot {
     /// The second,
     /// in whole seconds since 1970.
     fn second(&self) -> Option<i64>;
+
+    /// What:
+    ///  The moment the add finished giving the worktree its bytes,
+    ///  or nothing when that cannot be read.
+    /// Why:
+    ///  A clone's snapshot is given in whole seconds,
+    ///  while an ordinary add's record carries nanoseconds;
+    ///  a test that states only a second gets that second exactly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const moment = (second: number | undefined) => second === undefined ? undefined : { second, nanosecond: 0 };
+    /// ```
+    fn moment(&self) -> Option<AddMoment> {
+        let Some(second) = self.second() else {
+            return None;
+        };
+        return Some(AddMoment {
+            second,
+            nanosecond: 0,
+        });
+    }
 }
 
 /// The ignored entries of one worktree that the source does not hold,
@@ -338,12 +360,12 @@ fn alone_in_the_worktree(
     if !holds_the_same_kind_of_entry(folder, entry_name, kind) {
         return Ok(true);
     }
-    // What: `let Some(second) = .. else` takes the second out, or answers at once when there is none.
-    // Why:  with no snapshot to date the file against, a difference keeps the worktree.
-    let Some(second) = snapshot.second() else {
+    // What: `let Some(moment) = .. else` takes the moment out, or answers at once when there is none.
+    // Why:  with no moment to date the file against, a difference keeps the worktree.
+    let Some(moment) = snapshot.moment() else {
         return Ok(true);
     };
-    if !unchanged_since(worktree, inside.as_path(), second) {
+    if !unchanged_since(worktree, inside.as_path(), moment) {
         return Ok(true);
     }
     // `format!` builds the line; `display()` turns a path into printable text.

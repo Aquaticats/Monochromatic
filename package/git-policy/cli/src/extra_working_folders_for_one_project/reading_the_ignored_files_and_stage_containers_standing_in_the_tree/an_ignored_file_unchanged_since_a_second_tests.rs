@@ -261,3 +261,22 @@ fn a_file_of_a_folder_put_in_place_of_its_folder_is_named() {
             .expect("another folder takes its name");
     });
 }
+
+#[test]
+fn a_file_kept_while_a_later_name_joins_its_folder_keeps_nothing() {
+    let scene: Scene = scene("unchanged-sibling-added", keep_the_folder_listed);
+    write(
+        worktree_join(&scene, "local/sibling.txt").as_path(),
+        "a later sibling\n",
+    );
+    let found: AloneHere = alone(&scene);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+/// One path below the scene's worktree.
+fn worktree_join(
+    scene: &Scene,
+    relative: &str,
+) -> PathBuf {
+    return scene.worktree.join(relative);
+}
