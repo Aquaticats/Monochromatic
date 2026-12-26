@@ -20579,8 +20579,13 @@ so the record is recognized as landed,
 said and removed instead of being reported as never landed for ever.
 The index entries are installed under Git's index lock,
 which the settlement takes before the move and records the witness of under it,
-so nothing another program staged is overwritten and the entries are not left to the
-owed record when the locked commands of a worktree have touched the index since the landing.
+an entry is installed only where the index still holds what the commit was made from,
+so nothing another program staged is overwritten and one line names the paths it leaves as the person staged them.
+A commit made on a detached HEAD lands only while HEAD is still detached at the commit it was made from,
+its write uses no-deref,
+and when HEAD is attached or elsewhere the commit stays kept under its side reference with one line saying where it is and how to take it.
+A settlement that loses the branch write to another leaves the winner's owed index record and held push alone and answers that the commit is there already,
+and a carried commit whose merged tree equals the tip's tree counts as there already instead of landing as an empty commit.
 A branch that moved while the lock stood takes the change merged onto the tip from the base the batch was prepared on
 (`git merge-tree --write-tree --merge-base`,
 the primitive "Retry after a moved branch" uses),

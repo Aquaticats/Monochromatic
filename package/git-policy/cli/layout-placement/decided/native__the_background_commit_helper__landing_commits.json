@@ -22,5 +22,11 @@
     "folder": "landing_commits",
     "file": "owed_index_exclude_or_stop",
     "why": "It is the wiring between a commit's owed-index repair and its transaction stop, which the commit preparation asks."
+  },
+  "native/the_background_commit_helper/landing_commits/held_commit_settle_the_entries_still_ours.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_settle_the_entries_still_ours",
+    "why": "It narrows the index entries a held commit settlement installs to the paths whose index entry still holds what the commit was made from, so staging another program did meanwhile is kept."
   }
 }

@@ -8571,8 +8571,11 @@ and a command in that worktree settles it otherwise,
 by one compare-and-swap from the value the batch was prepared on.
 The batch's index entries are installed under Git's index lock,
 taken before the move,
-so nothing another program staged is overwritten,
-and the record of the hold is removed once the branch and the index show the commit.
+and only where the index still holds what the commit was made from,
+so nothing another program staged is overwritten and one line names the paths left as the person staged them;
+a detached HEAD's commit lands only at its own detached HEAD,
+a loser of a race leaves the winner's records alone,
+and a change already in the tip's tree makes no empty commit.
 If the index lock is another program's at that instant,
 the entries are left to the record of what the batch owes,
 which the next commit in the worktree settles first (`SPEC.md`,

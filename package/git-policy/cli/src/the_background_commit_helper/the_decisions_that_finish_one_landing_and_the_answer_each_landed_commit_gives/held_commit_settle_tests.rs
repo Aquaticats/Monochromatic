@@ -900,7 +900,7 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
     let inside: PathBuf = repo.clone();
     let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
-        "held-before-branch-write",
+        "held-before-the-branch-write",
         std::rc::Rc::new(move || {
             if ran.replace(true) {
                 return;
@@ -938,4 +938,187 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
         "the held change landed"
     );
     remove(root.as_path());
+}
+
+/// The pushed records a batch still holds,
+/// counted by their files.
+fn held_pushes(git_dir: &Path) -> usize {
+    let work_dir: PathBuf =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir);
+    let held: PathBuf =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+            work_dir.as_path(),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::HELD,
+        );
+    let Ok(entries) = std::fs::read_dir(held.as_path()) else {
+        return 0;
+    };
+    return entries.count();
+}
+
+/// What:
+///  Two settlements of one record meet between the read of the branch and the write,
+///  once with one holding the index lock and once with the other holding it:
+///  the loser leaves the owed index record and the held push alone and answers already there.
+/// Why:
+///  The loser used to take back everything the batch owed while the winner still needed it,
+///  and the person's index and push were lost.
+#[test]
+fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs() {
+    use std::sync::mpsc;
+    use std::time::Duration as Wait;
+    let (root, repo, context) = repository("held-settle-loser-keeps-records");
+    let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+    let inside: GitContext = context.clone();
+    let record: Held = held.clone();
+    let (ready_sender, ready) = mpsc::channel::<()>();
+    let (let_go, let_go_wait) = mpsc::channel::<()>();
+    let (done_sender, done) = mpsc::channel::<()>();
+    let second_settled: std::sync::Arc<std::sync::Mutex<Option<Settled>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(None));
+    let second_result = std::sync::Arc::clone(&second_settled);
+    std::thread::scope(|scope| {
+        let second = scope.spawn(move || {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+                "held-after-readiness",
+                std::rc::Rc::new(move || {
+                    let _ = ready_sender.send(());
+                    let _ = let_go_wait.recv_timeout(Wait::from_secs(20));
+                }),
+            );
+            let settled: Settled = one(&inside, &record, Clearing::Never);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+            *second_result.lock().expect("the second result") = Some(settled);
+            let _ = done_sender.send(());
+        });
+        ready
+            .recv_timeout(Wait::from_secs(20))
+            .expect("the second settlement passed readiness");
+        let (go_sender, go_wait) = mpsc::channel::<()>();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+            "held-before-the-branch-write",
+            std::rc::Rc::new(move || {
+                let _ = go_sender.send(());
+                let _ = let_go.send(());
+                let _ = done.recv_timeout(Wait::from_secs(20));
+            }),
+        );
+        // The first settlement takes the index lock, passes the branch read and stops before the write;
+        //  the second settlement already passed readiness without the lock and moves the branch meanwhile.
+        let settled: Settled = one(&context, &held, Clearing::Never);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+        let _ = go_wait.recv_timeout(Wait::from_secs(20));
+        second.join().expect("the second settlement ends");
+        let owed: PathBuf =
+            crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+                held.git_dir.as_path(),
+                held.seq,
+            );
+        assert_eq!(
+            head_of(repo.as_path()),
+            held.new,
+            "the branch names the commit once: {settled:?}"
+        );
+        assert!(
+            held_pushes(held.git_dir.as_path()) > 0,
+            "the held push the winner needs stays: {settled:?}"
+        );
+        assert!(
+            owed.exists(),
+            "the owed index record the winner still needs stays: {settled:?}"
+        );
+        assert_eq!(
+            settled,
+            Settled::AlreadyThere {
+                commit: held.new.clone()
+            },
+            "the loser holding the lock answers that the commit is there already"
+        );
+        assert_eq!(
+            git_text(repo.as_path(), &["ls-files", "--", EDITED]),
+            "",
+            "the index was not installed by the loser holding the lock"
+        );
+        remove(root.as_path());
+    });
+}
+
+/// What:
+///  With the first settlement holding the index lock and finishing before the second starts its write,
+///  the second leaves the winner's records alone and answers already there.
+/// Why:
+///  The other order of who holds the index lock:
+///  the second settlement passed readiness before the lock
+///  and moves after the winner finished.
+#[test]
+fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
+    use std::sync::mpsc;
+    use std::time::Duration as Wait;
+    let (root, repo, context) = repository("held-settle-loser-after-lock");
+    let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+    let inside: GitContext = context.clone();
+    let record: Held = held.clone();
+    let (ready_sender, ready) = mpsc::channel::<()>();
+    let (let_go, let_go_wait) = mpsc::channel::<()>();
+    let second_settled: std::sync::Arc<std::sync::Mutex<Option<Settled>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(None));
+    let second_result = std::sync::Arc::clone(&second_settled);
+    std::thread::scope(|scope| {
+        let second = scope.spawn(move || {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+                "held-after-readiness",
+                std::rc::Rc::new(move || {
+                    let _ = ready_sender.send(());
+                    let _ = let_go_wait.recv_timeout(Wait::from_secs(20));
+                }),
+            );
+            let settled: Settled = one(&inside, &record, Clearing::Never);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+            *second_result.lock().expect("the second result") = Some(settled);
+        });
+        ready
+            .recv_timeout(Wait::from_secs(20))
+            .expect("the second settlement passed readiness");
+        let settled: Settled = one(&context, &held, Clearing::Never);
+        let _ = let_go.send(());
+        second.join().expect("the second settlement ends");
+        let owed: PathBuf =
+            crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+                held.git_dir.as_path(),
+                held.seq,
+            );
+        assert_eq!(
+            settled,
+            Settled::Landed {
+                commit: held.new.clone()
+            },
+            "the lock holder lands the commit"
+        );
+        let other = second_settled
+            .lock()
+            .expect("the second result")
+            .take()
+            .expect("second ran");
+        assert_eq!(
+            other,
+            Settled::AlreadyThere {
+                commit: held.new.clone()
+            },
+            "the later settlement answers that the commit is there already"
+        );
+        assert!(
+            !owed.exists(),
+            "the owed index record was settled by the winner"
+        );
+        assert_eq!(
+            git_text(repo.as_path(), &["status", "--porcelain=v1"]),
+            "",
+            "the index shows the landed commit"
+        );
+        assert!(
+            held_pushes(held.git_dir.as_path()) > 0,
+            "the held push the winner needs stays"
+        );
+        remove(root.as_path());
+    });
 }
