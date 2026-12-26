@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T18:52-05:00.
+as of 2026-12-25T19:03-05:00.
 
 Being worked on:
 
@@ -74,15 +74,12 @@ Being worked on:
   so fewer machine-minutes help every session's runs.
 - speed tests,
   one writer for each group:
-  - `ssg/aquati.cat`,
-    whose cost is building the site;
   - the pages that are one built file:
     `doodle-widget/app`,
     `syllable-break-demo/app` and `terminal-recording/player-page`;
   - the pages a server hands out:
     `rss/app` and `done/app`,
     for which the shared helper learns to load from a server;
-  - `linter/kotlin`;
   - `zfs/request-to-openzfs-kernel-device`;
   - `electron-infra/app-counter`,
     the model for the Electron windows;
@@ -340,9 +337,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **24 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T18:01-05:00.
-  Ten have a writer.
+- **22 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T19:02-05:00.
+  Eight have a writer.
   Six belong to work of other sessions:
   both of `browser-selector`,
   `chromapm/cli`,
