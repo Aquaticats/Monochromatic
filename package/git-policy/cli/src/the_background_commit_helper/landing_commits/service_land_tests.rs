@@ -4524,7 +4524,7 @@ fn an_amend_of_a_held_commit_replaces_it_once() {
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["log", "--format=%s"]),
-        "message of amended\nbase\ninitial\n",
+        "message of amended\nbase\ninitial",
         "the amended commit is in the history once and the old held one is not beside it"
     );
     assert_eq!(
