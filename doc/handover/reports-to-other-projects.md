@@ -29,37 +29,31 @@ Run it in a container.
 
 ## Still open
 
-Each text stands in its page under "Text to post" or "Texts to post",
-with what was checked.
-Each reproduction repository is private until the owner says yes to its report,
-and is deleted when the owner says no.
-
-- Posted,
-  waiting for the projects:
-  [jsonc-parser](https://github.com/dprint/jsonc-parser/issues/95) (fixed on its main branch,
-  not released yet),
-  hcl-rs ([numbers](https://github.com/martinohmann/hcl-rs/issues/602) and [order of the keys](https://github.com/martinohmann/hcl-rs/issues/603)) and
-  [Helix](https://github.com/helix-editor/helix/issues/16591).
-  A question from a maintainer goes to the owner before anything is answered.
-  Also posted:
-  pnpm ([the report](https://github.com/pnpm/pnpm/issues/19361) and [the fix](https://github.com/pnpm/pnpm/pull/19362)),
-  [Slint](https://github.com/slint-ui/slint/issues/15766) and
-  [json-five](https://github.com/spyoungtech/json-five-rs/issues/28).
-  pnpm's automatic reviewers read the fix first,
-  and a maintainer only after they approve and its checks are green.
-  The branch of the fix is `fix/no-save-refusal-names-young-packages` in `Aquaticat/pnpm`.
-  And
+- Watching for answers.
+  Every report the owner said yes to is posted;
+  a question from a maintainer goes to the owner before anything is answered:
+  hcl-rs ([numbers](https://github.com/martinohmann/hcl-rs/issues/602) and [order of the keys](https://github.com/martinohmann/hcl-rs/issues/603)),
+  [Helix](https://github.com/helix-editor/helix/issues/16591),
+  [Slint](https://github.com/slint-ui/slint/issues/15766),
+  [json-five](https://github.com/spyoungtech/json-five-rs/issues/28),
   [xot](https://github.com/faassen/xot/issues/47),
   [toml-eslint-parser](https://github.com/ota-meshi/toml-eslint-parser/issues/306) and
   [the declaration plugin of Rolldown](https://github.com/sxzz/rolldown-plugin-dts/issues/428).
+- pnpm ([the report](https://github.com/pnpm/pnpm/issues/19361) and [the fix](https://github.com/pnpm/pnpm/pull/19362)):
+  all checks of the fix pass and both automatic reviewers approved it on 2026-12-26;
+  a maintainer has to look at it now.
+  The branch is `fix/no-save-refusal-names-young-packages` in `Aquaticat/pnpm`.
+- [jsonc-parser](https://github.com/dprint/jsonc-parser/issues/95):
+  fixed on its main branch,
+  not in a release yet.
 - Open Code Review ([1132](https://github.com/Aquaticats/Monochromatic/issues/1132)):
   ready,
   and its reproduction is public;
   the owner posts it.
-- A question in the question tool holds at most about 2,000 characters,
-  the text of the report included;
-  a longer one is not shown at all.
+- `hcl-edit` 0.10.2,
+  not released yet,
+  makes [the heredoc patch](../troubleshooting/hcl-edit-heredoc-dedent.md) needless.
 
-The texts and the outputs of the runs are in `~/temp/agent/upstream-reports-brought-up-to-date-2026-12-25/keep`,
-which expires a day after its last change;
-each text moves into its page when it is ready.
+A question in the question tool holds at most 2,000 characters,
+the text of the report included;
+a longer one is not shown at all.
