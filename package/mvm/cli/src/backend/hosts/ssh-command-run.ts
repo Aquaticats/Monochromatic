@@ -291,6 +291,12 @@ export async function runOnHost({
     };
   }
   if ((answer.status === undefined) || hostConnectionBroke(answer.messages,)) {
+    rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
+    await dropKeptConnection({
+      alias,
+      folder,
+      socket,
+    },);
     throw new HostConnectionBrokeError({ alias, },);
   }
   return {
