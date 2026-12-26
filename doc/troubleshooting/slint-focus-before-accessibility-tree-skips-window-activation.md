@@ -190,8 +190,23 @@ Working catalog:
   delays the fake dialog accessible object past the fallback,
   then checks
   that `late_activation_is_due` becomes true only after the object appears.
-- The late-recovery change and its 2-CPU Slint test results are recorded in the
-  final report of the branch.
+  All 5 readiness tests passed in 0.488 s with
+  `UNIT_STATUS=0 SLINT_STATUS=0`.
+- After the late-recovery change,
+  10 consecutive runs in a 2-CPU container
+  passed in 7.093 s,
+  5.019 s,
+  5.043 s,
+  5.033 s,
+  5.031 s,
+  5.047 s,
+  5.025 s,
+  5.051 s,
+  5.039 s and 5.052 s,
+  with `RUN_STATUS=1=0` through `RUN_STATUS=10=0`.
+- `cargo clippy --release -- -D warnings` in the release container ended with
+  `CLIPPY_STATUS=0` and
+  `Finished release profile [optimized] target(s) in 41.66s`.
 
 ## Verified workarounds
 
