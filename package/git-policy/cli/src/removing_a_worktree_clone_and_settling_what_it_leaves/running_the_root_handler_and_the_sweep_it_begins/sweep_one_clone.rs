@@ -184,7 +184,7 @@ fn sweep_one_clone_once(
         context.checkout,
         context.checkout_dataset,
         context.boot,
-        (context.time)(),
+        &(context.time)(),
     ) {
         Ok(Some(line)) => debug(TAG, line.as_str()),
         Ok(None) => {}

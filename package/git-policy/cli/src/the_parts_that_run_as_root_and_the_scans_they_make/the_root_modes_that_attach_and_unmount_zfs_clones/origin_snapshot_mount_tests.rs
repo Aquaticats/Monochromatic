@@ -14,7 +14,7 @@
 //! expect(answerOriginSnapshotRequest(places, calls, facts, verified, reader, checkout, ...)).toBeDefined();
 //! ```
 
-use super::origin_snapshot_mount_handler::{
+use super::super::origin_snapshot_mount_handler::{
     ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES,
     OriginSnapshotMountCalls,
     OriginSnapshotMountPlaces,
@@ -24,7 +24,7 @@ use super::origin_snapshot_mount_handler::{
     owner_still_runs,
     reconcile_origin_snapshot_mounts,
 };
-use super::origin_snapshot_mount_request::{
+use super::super::origin_snapshot_mount_request::{
     ORIGIN_SNAPSHOT_MOUNT_PROPERTY,
     OriginSnapshotMountRequest,
     RequestReading,
@@ -36,16 +36,16 @@ use super::origin_snapshot_mount_request::{
     root_half_does_not_know_request,
     root_half_help_names_the_request,
 };
-use super::sweep_clone_check::{
+use super::super::sweep_clone_check::{
     VerifiedClone,
     verify,
 };
-use super::sweep_dataset_facts::{
+use super::super::sweep_dataset_facts::{
     CloneObjectFacts,
     DMU_OBJECT_SET_FILESYSTEM,
     facts_of,
 };
-use super::sweep_dataset_reader::{
+use super::super::sweep_dataset_reader::{
     DatasetReader,
     ReadFailure,
 };
@@ -140,7 +140,7 @@ impl DatasetReader for FakePool {
         &self,
         _parent: &str,
         _cursor: u64,
-    ) -> Result<Option<super::sweep_dataset_reader::ListedChild>, String> {
+    ) -> Result<Option<super::super::sweep_dataset_reader::ListedChild>, String> {
         return Ok(None);
     }
 }

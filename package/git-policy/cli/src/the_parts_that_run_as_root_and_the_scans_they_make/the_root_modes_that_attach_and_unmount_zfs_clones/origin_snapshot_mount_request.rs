@@ -25,11 +25,7 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::{
-    FIELD_SEPARATOR,
-    NONCE_HEX_DIGITS,
-    VALUE_VERSION,
-};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::VALUE_VERSION;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::local_user_property::{
     PropertyReading,
@@ -204,15 +200,16 @@ fn canonical_count(text: &str) -> Option<u64> {
 /// The value text one request is written as.
 pub(crate) fn request_text(request: &OriginSnapshotMountRequest) -> String {
     return format!(
-        "{VALUE_VERSION}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}{REQUEST_SEPARATOR}{}",
-        request.nonce.as_str(),
-        request.operation.word(),
-        request.dataset_guid.file_name(),
-        request.snapshot_guid.file_name(),
-        request.snapshot_createtxg,
-        request.account,
-        request.owner_pid,
-        request.owner_birth
+        "{VALUE_VERSION}{sep}{nonce}{sep}{operation}{sep}{dataset}{sep}{snapshot}{sep}{createtxg}{sep}{account}{sep}{pid}{sep}{birth}",
+        sep = REQUEST_SEPARATOR,
+        nonce = request.nonce.as_str(),
+        operation = request.operation.word(),
+        dataset = request.dataset_guid.file_name(),
+        snapshot = request.snapshot_guid.file_name(),
+        createtxg = request.snapshot_createtxg,
+        account = request.account,
+        pid = request.owner_pid,
+        birth = request.owner_birth
     );
 }
 

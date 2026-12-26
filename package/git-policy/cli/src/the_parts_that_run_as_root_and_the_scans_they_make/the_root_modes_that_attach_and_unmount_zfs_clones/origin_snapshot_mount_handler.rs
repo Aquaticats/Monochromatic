@@ -28,7 +28,6 @@
 use super::origin_snapshot_mount_request::{
     OriginSnapshotMountRequest,
     RequestReading,
-    RequestRefusal,
     read_request,
 };
 use super::sweep_clone_check::VerifiedClone;
@@ -313,7 +312,7 @@ fn read_record(
 ) -> Result<Option<OriginSnapshotMountRecord>, String> {
     let path: PathBuf = record_path(places, dataset);
     let bytes: Vec<u8> =
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), MAXIMUM_RECORD_BYTES) {
+        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), MAXIMUM_RECORD_BYTES as u64) {
             Ok(found) => found,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => {
@@ -414,18 +413,15 @@ fn make_private_folder(
     name: &str,
     account: u32,
 ) -> Result<File, String> {
-    return match rustix::fs::mkdirat(
+    if let Err(error) = rustix::fs::mkdirat(
         base,
         OsStr::new(name),
         rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE),
     ) {
-        Ok(()) => {}
-        Err(error) => {
-            return Err(format!(
-                "the private snapshot folder `{name}` could not be created ({error})"
-            ));
-        }
-    };
+        return Err(format!(
+            "the private snapshot folder `{name}` could not be created ({error})"
+        ));
+    }
     let folder: File = match rustix::fs::openat(
         base,
         OsStr::new(name),
