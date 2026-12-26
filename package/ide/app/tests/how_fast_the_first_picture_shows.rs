@@ -273,7 +273,7 @@ impl TimeASide for IdeAndEmptyWindow<'_> {
             Side::Subject => {
                 // How much of the shared log is already old output from earlier turns.
                 let start = fs::metadata(&*log_path)
-                    .map(|metadata| metadata.len())
+                    .map(|metadata| return metadata.len())
                     .unwrap_or(0);
                 // The log line that showed the fixture text, once a check sees it.
                 let mut seen = String::new();
