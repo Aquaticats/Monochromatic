@@ -232,7 +232,7 @@ export function endMakerProcessScript({
     `  $mvmStart = $mvmProcess.StartTime.ToUniversalTime().ToString('o')`,
     '  if ($mvmStart -ne $mvmMaker.startTime) { break }',
     '  Stop-Process -Id $mvmMaker.pid -Force -ErrorAction SilentlyContinue',
-    '  if ((Get-Date) -ge $mvmDeadline) { Write-Output 'MAKER_LEFT'; exit 0 }',
+    "  if ((Get-Date) -ge $mvmDeadline) { Write-Output 'MAKER_LEFT'; exit 0 }",
     '  Start-Sleep -Milliseconds 200',
     '}',
     `Write-Output 'MAKER_GONE'`,
