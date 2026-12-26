@@ -5282,7 +5282,7 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
         common: common.clone(),
         worktree: worktrees[0].clone(),
     };
-    let sweep_with_context = |context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext| {
+    let sweep_with_context = |with_context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext| {
         let record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
             landed_branch: String::from("main"),
             before: other_tip.clone(),
@@ -5294,7 +5294,7 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
             }],
             registered_before: registered_before.admins(),
         };
-        let place: LandedPlace<'_> = place_of(&landed, context, &registered_before, table.as_path(), common.as_path());
+        let place: LandedPlace<'_> = place_of(&landed, with_context, &registered_before, table.as_path(), common.as_path());
         return sweep_landed_worktrees_for_record(&place, &record, &LandedSweepControl::none(), None);
     };
     let _first: LandedSweep = sweep_with_context(&context);
@@ -5305,8 +5305,8 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
         .iter()
         .filter(|line| return line.contains("for-each-ref --merged"))
         .count();
-    for index in 1..count {
-        record_kept(worktrees[index].as_path(), index);
+    for (index, worktree) in worktrees.iter().enumerate().skip(1) {
+        record_kept(worktree.as_path(), index);
     }
     let _cleared = std::fs::remove_file(log.as_path());
     let _many: LandedSweep = sweep_with_context(&context);

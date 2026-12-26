@@ -336,7 +336,7 @@ pub(super) fn decode(
     let branch: String = text_field(&value, "branch")?;
     let tip: String = text_field(&value, "tip")?;
     let landed_commit: Option<String> = match value.get("landedCommit") {
-        Some(Value::String(text)) if !text.is_empty() => Some(text.clone()),
+        Some(Value::String(text_value)) if !text_value.is_empty() => Some(text_value.clone()),
         Some(Value::String(_)) => None,
         Some(_) => {
             return Err(String::from(

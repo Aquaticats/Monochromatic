@@ -448,6 +448,7 @@ async fn sweep_finished_once(
             tokio::time::sleep(times.between_slices).await;
         }
     }
+    return;
 }
 
 /// What:
