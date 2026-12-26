@@ -44,6 +44,10 @@ export {
   utmBaseBuildScript,
 } from './utm-base-build-script.ts';
 export {
+  ensureUtmBase,
+  type UtmBaseRecord,
+} from './utm-base.ts';
+export {
   makeUtmMachine,
   utmCopyMakerScript,
 } from './utm-copy.ts';

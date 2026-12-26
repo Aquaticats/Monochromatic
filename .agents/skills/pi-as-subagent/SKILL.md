@@ -526,6 +526,10 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     a new prompt file,
     and `--session=<session file>`;
     the launcher makes a new run folder.
+    The run works in the worktree of its new name,
+    which starts from `--base` and holds nothing the first run committed only on its branch:
+    to go on with that branch,
+    keep the old name.
 8.  Read what it committed with `git log` and `git show`,
     fix anything wrong with further commits,
     regenerate anything `file-enforcer` owns,

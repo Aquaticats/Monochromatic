@@ -34,6 +34,8 @@ use super::{
 /// import { Command } from './command';
 /// ```
 use crate::command::Command;
+/// Import the shared drive wait so a quit ends an opening that is still hanging.
+use crate::drive_wait::DriveWait;
 /// Import the cache handle.
 /// What:
 ///     `CacheHandle` is the sending side of the private cache's thread.
@@ -163,6 +165,9 @@ pub struct EngineQuit {
     /// which the quit gives up before anything else,
     /// or `None` when this program does not hold it.
     name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
+    /// The one wait for a drive on the engine thread,
+    /// ended by a quit.
+    drive_wait: Arc<DriveWait>,
 }
 
 /// What an `EngineQuit` does.
@@ -180,6 +185,7 @@ impl EngineQuit {
         stages: Receiver<QuitStage>,
         known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
         name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
+        drive_wait: Arc<DriveWait>,
     ) -> EngineQuit {
         // What:     `Arc::new(Mutex::new(x))` puts `x` behind a lock that several owners share.
         //           A field written by its name alone takes the variable of that name.
@@ -197,6 +203,7 @@ impl EngineQuit {
             known_place,
             done: Arc::new(Mutex::new(false)),
             name_holder,
+            drive_wait,
         };
     }
 
@@ -244,6 +251,9 @@ impl EngineQuit {
         if let Some(holder) = self.name_holder.as_ref() {
             holder.release_name();
         }
+        // End an opening that still waits for its drive before the quit is queued.
+        self.drive_wait
+            .note_a_command_sent(crate::drive_wait::CommandEnds::Opening);
         // `let _ =` drops the answer: a worker that has ended needs no quit.
         let _ = self.tx.send(Command::Quit);
         self.worker.unpark();

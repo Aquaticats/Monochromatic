@@ -1,0 +1,289 @@
+/usr/sbin/zsh
+/usr/sbin/bash
+/usr/sbin/fish
+
+### install: every shell is ticked, Enter
+$ /trial/secret install
+    Next, sudo asks whether it is you. With that you allow: secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret.
+    We trust you have received the usual lecture from the local System
+    Administrator. It usually boils down to these three things:
+    #1) Respect the privacy of others.
+    #2) Think before you type.
+    #3) With great power comes great responsibility.
+    For security reasons, the password you type will not be visible.
+    [sudo] password for you:
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret check      says what is not in order
+    Your backup copies the secrets, but it cannot copy the key that opens them.
+    Without the key they are lost. To see it and keep a copy elsewhere, type:
+    sudo cat ~/.config/secret/key
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] fish  ~/.config/fish/config.fish
+    [x] bash  ~/.bashrc
+    [x] zsh   ~/.zshrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    ~/.config/fish/config.fish: new terminals have stand-ins.
+    ~/.bashrc: new terminals have stand-ins.
+    ~/.zshrc: new terminals have stand-ins.
+    Terminals that are open now stay as they are.
+    (exit code 0)
+/home/you/.config/fish/config.fish:2
+/home/you/.bashrc:2
+/home/you/.zshrc:2
+fish
+bash
+zsh
+
+### secret init: bash goes
+$ secret init
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] fish  ~/.config/fish/config.fish
+    [x] bash  ~/.bashrc
+    [x] zsh   ~/.zshrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    (... after the keys:)
+    [x] fish  ~/.config/fish/config.fish
+    > [ ] bash  ~/.bashrc
+    [x] zsh   ~/.zshrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    ~/.bashrc: new terminals are ordinary ones.
+    Terminals that are open now stay as they are.
+    (exit code 0)
+### install again: bash stays unticked, Ctrl+C
+$ secret install
+    Next, sudo asks whether it is you. With that you allow: this version of secret takes the place of the installed one; your secrets, the rules and the key stay as they are.
+    [sudo] password for you:
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret check      says what is not in order
+    Your backup copies the secrets, but it cannot copy the key that opens them.
+    Without the key they are lost. To see it and keep a copy elsewhere, type:
+    sudo cat ~/.config/secret/key
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] fish  ~/.config/fish/config.fish
+    [ ] bash  ~/.bashrc
+    [x] zsh   ~/.zshrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    Nothing was changed.
+    (exit code 0)
+### secret init: bash again
+$ secret init
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] fish  ~/.config/fish/config.fish
+    [ ] bash  ~/.bashrc
+    [x] zsh   ~/.zshrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    (... after the keys:)
+    [x] fish  ~/.config/fish/config.fish
+    > [x] bash  ~/.bashrc
+    [x] zsh   ~/.zshrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    ~/.bashrc: new terminals have stand-ins.
+    Terminals that are open now stay as they are.
+    (exit code 0)
+/home/you/.config/fish/config.fish:2
+/home/you/.bashrc:2
+/home/you/.zshrc:2
+
+### secret init without a terminal
+$ secret init < /dev/null | cat
+    secret: this list needs a person at a terminal; for one shell the line is shown by: secret init fish
+    (exit code 0)
+### secret init fish, typed by hand
+$ secret init fish
+    This is for fish, which reads it from this line in ~/.config/fish/config.fish:
+    test -x /usr/local/bin/secret; and status is-interactive; and /usr/local/bin/secret init fish | source
+    To have it put there, type: secret init
+    (exit code 0)
+### a value on the line
+$ secret set TRIAL_KEY=hunter2; secret set TRIAL_KEY hunter2
+    secret: nothing was set, because a value does not belong on this line: your shell keeps the line in its history, where any program can read it. If that was a real key, take the line out of the history and better make a new key. Then type only: secret set TRIAL_KEY
+    (exit code 1)
+### secret shell without any rule
+$ secret shell
+    No rule gives a shell a stand-in, so there is nothing to start. To write one, type: secret rules
+    (exit code 0)
+### set: what is missing
+$ secret set TRIAL_KEY
+    New value for TRIAL_KEY, which is not shown: (13 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret TRIAL_KEY gets the value you just entered.
+    [sudo] password for you:
+    TRIAL_KEY was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### set from a pipe
+$ echo piped-value | secret set CUSTOMER_KEY
+    Next, sudo asks whether it is you. With that you allow: a new secret CUSTOMER_KEY gets the value you just entered.
+    [sudo] password for you:
+    CUSTOMER_KEY was added.
+    (exit code 0)
+### set again
+$ secret set TRIAL_KEY
+    New value for TRIAL_KEY, which is not shown: (13 characters)
+    Next, sudo asks whether it is you. With that you allow: TRIAL_KEY gets the value you just entered, in place of its old one.
+    [sudo] password for you:
+    TRIAL_KEY was changed. The old value was not opened.
+    (exit code 0)
+### show: a typing mistake
+$ secret show TRAIL_KEY; secret remove TRAIL_KEY
+    secret: there is no secret TRAIL_KEY; to see their names, type: secret list
+    (exit code 1)
+### show
+$ secret show TRIAL_KEY
+    Next, sudo asks whether it is you. With that you allow: TRIAL_KEY is shown in this terminal.
+    [sudo] password for you:
+    made-up-value
+    (exit code 0)
+### show into a file
+$ secret show TRIAL_KEY > /tmp/shown; cat /tmp/shown; echo
+    Next, sudo asks whether it is you. With that you allow: TRIAL_KEY is written to where the output of this command goes.
+    [sudo] password for you:
+    made-up-value
+    (exit code 0)
+### sudo remembers nothing
+$ sudo --non-interactive true; echo "sudo without asking: exit $?"
+    sudo: a password is required
+    sudo without asking: exit 1
+    (exit code 0)
+### app password
+$ secret app-password nightly
+    Next, sudo asks whether it is you. With that you allow: a new app password nightly is made and shown once, and an old one stops working.
+    [sudo] password for you:
+    The new app password nightly is shown only now. Give it to the app to keep.
+    The rules say which app may use it, under appPasswords.nightly.
+    app-(left out)
+    (exit code 0)
+### bash
+$ the prompt came after 28 ms
+$ echo "[$TRIAL_KEY]" | cut -c1-19
+    [standin-TRIAL_KEY-
+$ secret shell
+    This terminal already has stand-ins for TRIAL_KEY. Type your programs as usual, there is nothing to start.
+$ cd ~/work/customer
+$ echo "$KEY" | cut -c1-20
+    standin-CUSTOMER_KEY
+$ printenv KEY
+    piped-value
+$ cd ~
+$ echo "home: [$KEY]"
+    home: []
+$ type printenv | head -n 1
+    printenv is /usr/bin/printenv
+$ false
+$ echo "ended with $?"
+    ended with 1
+$ curl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers | grep --only-matching "Bearer [a-z-]*"
+    Bearer made-up-value
+### zsh
+$ the prompt came after 49 ms
+    %
+$ echo "[$TRIAL_KEY]" | cut -c1-19
+    eecho "[$TRIAL_KEY]" | cut -c1-19
+    [standin-TRIAL_KEY-
+    %
+$ secret shell
+    ssecret shell
+    This terminal already has stand-ins for TRIAL_KEY. Type your programs as usual, there is nothing to start.
+    %
+$ cd ~/work/customer
+    ccd ~/work/customer
+    %
+$ echo "$KEY" | cut -c1-20
+    eecho "$KEY" | cut -c1-20
+    standin-CUSTOMER_KEY
+    %
+$ printenv KEY
+    pprintenv KEY
+    piped-value
+    %
+$ cd ~
+    ccd ~
+    %
+$ echo "home: [$KEY]"
+    eecho "home: [$KEY]"
+    home: []
+    %
+$ type printenv | head -n 1
+    ttype printenv | head -n 1
+    printenv is /usr/bin/printenv
+    %
+$ false
+    ffalse
+    %
+$ echo "ended with $?"
+    eecho "ended with $?"
+    ended with 1
+    %
+$ curl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers | grep --only-matching "Bearer [a-z-]*"
+    ccurl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" ht
+    Bearer made-up-value
+    %
+### fish
+$ the prompt came after 102 ms
+$ echo "[$TRIAL_KEY]" | cut -c1-19
+    [standin-TRIAL_KEY-
+$ secret shell
+    This terminal already has stand-ins for TRIAL_KEY. Type your programs as usual, there is nothing to start.
+$ cd ~/work/customer
+$ echo "$KEY" | cut -c1-20
+    standin-CUSTOMER_KEY
+$ printenv KEY
+    piped-value
+$ cd ~
+$ echo "home: [$KEY]"
+    home: []
+$ type printenv | head -n 1
+    printenv is /usr/bin/printenv
+$ false
+$ echo "ended with $status"
+    ended with 1
+$ curl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers | grep --only-matching "Bearer [a-z-]*"
+    Bearer made-up-value
+### bash opened from fish
+$ the prompt came after 24 ms
+$ bash
+$ echo "[$TRIAL_KEY]" | cut -c1-19; echo $__secret_names
+    [standin-TRIAL_KEY-
+    NODE_EXTRA_CA_CERTS SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE GIT_SSL_CAINFO AWS_CA_BUNDLE CARGO_HTTP_CAINFO NODE_USE_ENV_PROXY HTTPS_PROXY https_proxy SECRET_SHELL TRIAL_KEY
+### rules: a name without a secret
+$ EDITOR='sed --in-place s/TRIAL_KEY/OTHER_KEY/' secret rules
+    Next, sudo asks whether it is you. With that you allow: your changes are shown to you once more, and saved only if you then answer y.
+    [sudo] password for you:
+    - { "secrets": { "TRIAL_KEY": { "goesTo": ["postman-echo[.]com"], "sentIn": ["authorization"] }, "CUSTOMER_KEY": { "goesTo": ["postman-echo[.]com"], "sentIn": ["authorization"], "alsoCalled": ["KEY"], "inFolders": ["~/work/customer"], "realValueWithoutLimitsFor": ["/usr/bin/printenv"] } } }
+    + { "secrets": { "OTHER_KEY": { "goesTo": ["postman-echo[.]com"], "sentIn": ["authorization"] }, "CUSTOMER_KEY": { "goesTo": ["postman-echo[.]com"], "sentIn": ["authorization"], "alsoCalled": ["KEY"], "inFolders": ["~/work/customer"], "realValueWithoutLimitsFor": ["/usr/bin/printenv"] } } }
+    Save these changes? (y or n) y
+    Saved. The new rules count from now on.
+    There is no secret OTHER_KEY yet. To add it, type: secret set OTHER_KEY
+    (exit code 0)
+### uninstall
+$ secret uninstall
+    Next, sudo asks whether it is you. With that you allow: secret is taken off this computer; your secrets, the rules and the key stay in ~/.config/secret.
+    [sudo] password for you:
+    secret: the group secret-store is left over: this failed: groupdel secret-store: groupdel: failure while writing changes to /etc/group
+    secret is uninstalled for you.
+    Your secrets, the rules and the key are still in /home/you/.config/secret.
+    The line in ~/.config/fish/config.fish is gone.
+    The line in ~/.bashrc is gone.
+    The line in ~/.zshrc is gone.
+    (exit code 0)
+/home/you/.config/fish/config.fish:0
+/home/you/.bashrc:0
+/home/you/.zshrc:0
+PS1=READY\>
+
+exit 0

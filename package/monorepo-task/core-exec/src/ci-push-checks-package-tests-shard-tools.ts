@@ -11,10 +11,10 @@ import {
   buildingOnce,
   ownBuildsOf,
   testsRunEveryBuild,
+  unitTestBuildFoldersOf,
   type OwnBuilds,
   type OwnBuildTarget,
   type PackageNeedsReader,
-  type PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { containerTestTaskNamesOf, } from './ci-push-checks-container-tests-targets.ts';
@@ -28,6 +28,7 @@ import {
   packageTasksOf,
   type PackageTasks,
 } from './ci-push-checks-package-tests-targets.ts';
+import { longestFirstFilesOf, } from './ci-push-checks-package-test-file-times.ts';
 import type { PackageTestFilesRunner, } from './ci-push-checks-package-test-files-run.ts';
 import type {
   NeededStepRunner,
@@ -38,6 +39,7 @@ import {
   environmentNeededBy,
   stepsNeededBy,
   type NeededStep,
+  type PackageOwnBuild,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import type {
@@ -208,12 +210,28 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     },): Promise<PackageTestRun> {
       return await runTestFiles({
         folder,
-        files,
+        files: longestFirstFilesOf({
+          folder,
+          files,
+        },),
         cwd,
         environment: environmentNeededBy({
           folder,
           needs,
         },),
+      },);
+    },
+    unitTestBuildFoldersOf: async function unitTestBuildsOf(folder: string,): Promise<readonly string[]> {
+      /**
+       The package's targets.
+       */
+      const targets = await targetsOf({
+        folder,
+        cwd,
+      },);
+      return unitTestBuildFoldersOf({
+        folder,
+        targets,
       },);
     },
     checksOf: async function checking(folder: string,): Promise<PackageTasks> {
@@ -276,8 +294,14 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
         cwd,
       },);
     },
-    build: async function buildImported(folder: string,): Promise<OxlintProgramAnswer> {
-      return await buildOnce({ folder, },);
+    build: async function buildImported(
+      folder: string,
+      useFullBuild?: boolean,
+    ): Promise<OxlintProgramAnswer> {
+      return await buildOnce({
+        folder,
+        ...(useFullBuild === undefined ? {} : { useFullBuild, }),
+      },);
     },
     ownBuildsOf: async function ownBuilding(folder: string,): Promise<OwnBuilds> {
       /**

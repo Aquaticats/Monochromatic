@@ -71,7 +71,7 @@ export const HOST_HOLD_WAIT_ENV = 'MVM_HOST_HOLD_WAIT_MS';
  const ms = holdWaitMs(); // 120000 when nothing named another bound
  ```
  */
-function holdWaitMs(): number {
+export function holdWaitMs(): number {
   /**
    Value the environment names, empty text when unset.
    */

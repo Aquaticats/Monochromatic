@@ -554,7 +554,7 @@ await describe({
           },
         },),
         it({
-          name: 'selects every package for a changed judging program and not for the read-out program',
+          name: 'selects every package for a changed judging program of the other checks, and core-exec and the sample for package-tests',
           fn: async () => {
             /**
              One judging program of each check.
@@ -641,8 +641,11 @@ await describe({
                   patterns: ['package/monorepo-task/',],
                   jobFiles,
                 },);
+              /**
+               What a change to the judging program selects.
+               */
               // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
-              expect((await selectTestedPackages({
+              const selected = await selectTestedPackages({
                 changed: rangeOf({ paths: [program,], },),
                 redPackages: [],
                 graph,
@@ -652,7 +655,15 @@ await describe({
                   return '';
                 },
                 ...(sharedInputPatterns === undefined ? {} : { sharedInputPatterns, }),
-              },)).all,).toBe(true,);
+              },);
+              if (id === 'package-tests') {
+                expect(selected.all,).toBe(false,);
+                expect(selected.packages,).toContain('package/monorepo-task/core-exec',);
+                expect(selected.packages.length,).toBeLessThan(INPUTS.testablePackages.tested.size,);
+                expect(selected.note,).toContain(program,);
+                continue;
+              }
+              expect(selected.all,).toBe(true,);
               // oxlint-disable-next-line eslint/no-await-in-loop -- the same check with a change the job does not run
               expect((await selectTestedPackages({
                 changed: rangeOf({ paths: [readOut,], },),
