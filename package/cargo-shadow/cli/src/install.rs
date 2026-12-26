@@ -491,14 +491,17 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
                 lock_paths.push(path);
             }
         }
-        let way_back: Option<String> = crate::policy_way_back::way_back_after_release_age_finding(
+        let mut problems: Vec<String> = problems;
+        if let Some(advice) = crate::policy_way_back::way_back_after_release_age_finding(
             release_age_refused,
             &lock_paths,
-        );
+        ) {
+            problems.push(advice);
+        }
         return Ok(InstallReport {
             crate_dirs: request.crate_dirs.to_vec(),
             problems,
-            way_back,
+            way_back: None,
             warnings: outcome.warnings,
             ..InstallReport::default()
         });
