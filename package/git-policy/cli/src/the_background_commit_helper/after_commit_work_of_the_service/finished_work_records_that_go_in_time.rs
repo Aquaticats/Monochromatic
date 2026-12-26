@@ -211,8 +211,22 @@ pub(crate) fn age_of_finished_record(kind: WorkKind) -> Duration {
 /// const kindOfName = (name) => WorkKind.fromName(name.split('-')[0]);
 /// ```
 fn kind_of_name(name: &str) -> Option<WorkKind> {
-    let (first, _rest) = name.split_once('-')?;
-    return WorkKind::from_name(first);
+    for kind in [
+        WorkKind::Review,
+        WorkKind::Push,
+        WorkKind::Maintenance,
+        WorkKind::Trash,
+        WorkKind::Prewarm,
+        WorkKind::Relink,
+        WorkKind::SubvolumeDelete,
+        WorkKind::SnapshotAhead,
+        WorkKind::LandedSweep,
+    ] {
+        if name.starts_with(format!("{}-", kind.name()).as_str()) {
+            return Some(kind);
+        }
+    }
+    return None;
 }
 
 /// What:
