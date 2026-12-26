@@ -356,8 +356,10 @@ class PeakSweepService : Service() {
                 },
                 onFlush = { MusicFolderProcessOwner.of(applicationContext).flush() },
                 onProgress = { done, total ->
-                    SweepProgress.report(done = done, total = total)
                     newPublisher.report(done = done, total = total)
+                },
+                onProgressItem = { done, total, track ->
+                    SweepProgress.report(done = done, total = total, song = track.uri)
                 },
                 pauseGate = AnalysisControl.pauseGate,
                 // The first worker is the one thread there always was; the rest work while D173 allows several.

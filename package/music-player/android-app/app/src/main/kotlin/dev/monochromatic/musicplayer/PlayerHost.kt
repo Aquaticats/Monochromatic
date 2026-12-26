@@ -869,11 +869,12 @@ fun playerHost(
         TruePeakGain.setStartableTracks(startableRequest)
     }
     // What:     `LaunchedEffect(staleMeasures, pageTracks)` hands the page and its reads to `pageMeasurePasses`, which
-    //           reads the unmeasured tracks, a pass per sweep step.
+    //           reads the unmeasured tracks, a pass per sweep step that names a song of the page or no song.
     // Why:      A new page or an invalidated measure restarts the reading. A sweep step (the sweep reports every few
     //           tracks) only asks for another pass after the running one, because restarting at every step cancelled
     //           the batch in flight and began again at the top, so the rows of a 10,000 track page got their
-    //           measures only after the sweep had ended.
+    //           measures only after the sweep had ended. A step naming a song of another page is skipped before any
+    //           read or list copy.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -904,7 +905,7 @@ fun playerHost(
     LaunchedEffect(staleMeasures, pageTracks) {
         MeasureInvalidation.forgetUnheld(controller.uiState.measures.keys)
         pageMeasurePasses(
-            steps = snapshotFlow { SweepProgress.snapshot.done },
+            steps = SweepProgress.measureSteps(),
             tracks = pageTracks,
             // A stale track counts as unread, so the pass reads it again.
             known = { controller.uiState.measures - MeasureInvalidation.pending.keys },
