@@ -163,17 +163,20 @@ export async function takePluginBundlesArtifact({
 
    @returns the restoration promise
    */
-  function restoreOne(choice: BundleChoice,): Promise<void> | void {
+  async function restoreOne(choice: BundleChoice,): Promise<void> {
     /**
      The file's text before this step wrote it.
      */
     const original = originals.get(choice.path,);
-    if (original === FILE_NOT_THERE) return effects.removeFile(join(
-      effects.repository,
-      choice.path,
-    ),);
+    if (original === FILE_NOT_THERE) {
+      await effects.removeFile(join(
+        effects.repository,
+        choice.path,
+      ),);
+      return;
+    }
     if (original === undefined) return;
-    return effects.writeText({
+    await effects.writeText({
       absolutePath: join(
         effects.repository,
         choice.path,

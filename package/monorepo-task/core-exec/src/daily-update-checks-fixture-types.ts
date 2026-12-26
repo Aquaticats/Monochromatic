@@ -129,11 +129,17 @@ export type FixtureOptions = {
   /**
    Answers of the stand-in `gh` to calls other than `gh api`; the default answers like a repository with no open issues.
    */
-  readonly gh?: (request: GhRequest, world?: FixtureWorld,) => GhResult | Promise<GhResult>;
+  readonly gh?: (
+    request: GhRequest,
+    world?: FixtureWorld,
+  ) => GhResult | Promise<GhResult>;
   /**
    Scripted answers to `gh api` calls, by request; the default answers the push-check store from `runs`.
    */
-  readonly api?: (request: GhRequest, world: FixtureWorld,) => GhResult | typeof NOT_SCRIPTED_ANSWER;
+  readonly api?: (
+    request: GhRequest,
+    world: FixtureWorld,
+  ) => GhResult | typeof NOT_SCRIPTED_ANSWER;
   /**
    Folder the temporary artifact download is extracted into.
    */
