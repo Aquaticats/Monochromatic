@@ -299,7 +299,7 @@ export type WaylandFixturePlace = {
  const appEnvironment: WaylandPlaced<Readonly<Record<string, string>>> = ({ homePath, }) => ({ APP_ROOT: homePath });
  ```
  */
-export type WaylandPlaced<T,> = T | ((place: WaylandFixturePlace,) => Promise<T> | T);
+export type WaylandPlaced<T> = T | ((place: WaylandFixturePlace,) => Promise<T> | T);
 
 /**
  Answers a placed value as it stands, or calls the function with the run's fixture place.
@@ -315,11 +315,11 @@ export type WaylandPlaced<T,> = T | ((place: WaylandFixturePlace,) => Promise<T>
  const env = await placedForFixture({ value: ({ homePath, }) => ({ APP_ROOT: homePath }), place });
  ```
  */
-export async function placedForFixture<T,>({
+export async function placedForFixture<T>({
   value,
   place,
 }: {
-  readonly value: WaylandPlaced<T,>;
+  readonly value: WaylandPlaced<T>;
   readonly place: WaylandFixturePlace;
 },): Promise<T> {
   if ((typeof value) === 'function')

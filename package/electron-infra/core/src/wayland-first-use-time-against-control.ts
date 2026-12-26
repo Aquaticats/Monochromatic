@@ -112,7 +112,7 @@ export type FirstUseWithinTimesOfAnEmptyWindowOptions = {
    How the first use is performed and what state proves it was answered, or a function of the run's throwaway fixture
    place that makes it after the app's folder there is ready.
    */
-  readonly firstUse: WaylandPlaced<WaylandFirstUse,>;
+  readonly firstUse: WaylandPlaced<WaylandFirstUse>;
   /**
    Counted turns of each side before the first verdict.
    */
@@ -120,7 +120,7 @@ export type FirstUseWithinTimesOfAnEmptyWindowOptions = {
   /**
    Variables the app under test reads, or a function of the run's throwaway fixture place that makes them.
    */
-  readonly appEnvironment?: WaylandPlaced<Readonly<Record<string, string>>,>;
+  readonly appEnvironment?: WaylandPlaced<Readonly<Record<string, string>>>;
   /**
    Repository root, defaulting from the package root.
    */

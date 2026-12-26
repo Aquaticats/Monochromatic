@@ -82,7 +82,7 @@ export type WaylandElectronBoundaryTestOptions = {
    Variables the app under test reads, or a function of the run's throwaway fixture place that makes them. The app gets
    none of the test process's own beyond `PATH`, so a variable a test sets for itself does not reach it.
    */
-  readonly appEnvironment?: WaylandPlaced<Readonly<Record<string, string>>,>;
+  readonly appEnvironment?: WaylandPlaced<Readonly<Record<string, string>>>;
   readonly nestedWaylandBinary?: string;
   readonly packageRoot: string;
   readonly repoRoot?: string;
@@ -92,7 +92,7 @@ export type WaylandElectronBoundaryTestOptions = {
    State checkpoints and optional control commands, or a function of the run's throwaway fixture place that makes
    them after the app's folder there is ready.
    */
-  readonly steps: WaylandPlaced<readonly WaylandBoundaryStep[],>;
+  readonly steps: WaylandPlaced<readonly WaylandBoundaryStep[]>;
 };
 
 //endregion Boundary-test vocabulary
