@@ -27,6 +27,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     clone_written_name,
     marker_name,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_git::RouteGit;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -50,7 +51,11 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_folder_contents::{
     SlotFolderRefusal,
     check_the_slot_folder,
-    listed_slot_entries_text,
+};
+use super::add_proof_fallback_safe_checkout::{
+    clear_the_dead_index_lock,
+    entries_beside_the_pointer,
+    finish_the_checkout_keeping_files,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
@@ -81,99 +86,56 @@ pub(super) enum TheClonesFate {
 }
 
 /// What:
-///  Whether Git's own checkout already wrote the registration's index.
+///  Whether Git's own checkout already ended in the slot:
+///  the registration has its index,
+///  the slot folder holds files beside its `.git` pointer,
+///  and the add's clone is not mounted there.
 /// Why:
 ///  Git writes the index at the end of a checkout,
-///  so a registration that already has it names a slot whose checkout ended,
-///  and a second add at that slot must keep whatever a person did there
-///  rather than run the checkout over it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ended = exists(join(registrationPath(record), 'index'));
-/// ```
-pub(super) fn registration_holds_git_index(record: &BindingRecord) -> bool {
-    // `let Some` leaves when the record names no registration.
-    let Some(registration) = record.registration_path() else {
-        return false;
-    };
-    return registration.join("index").is_file();
-}
-
-/// What:
-///  Refuse to run Git's own checkout over a slot folder that holds anything beside its `.git` pointer while it has no index.
-/// Why:
-///  A checkout that never ran has no index,
-///  so entries beside the pointer came from a person or program,
-///  and a hard reset would write over files at tracked paths.
-///  Nothing is changed and the refusal names the entries and the way on.
+///  and a second add at such a slot must keep whatever a person did there rather than run the checkout over it.
+///  The index alone does not say that:
+///  the add's fill publishes one while its clone is still mounted at the slot,
+///  and once that clone is gone the folder holds the pointer and no file,
+///  so taking the index for a finished checkout would leave a worktree whose every file reads as deleted.
 ///
 /// # Errors
-/// The slot folder cannot be opened or listed,
-/// its `.git` is not the registration's pointer,
-/// or it holds another entry.
+/// The slot's mount cannot be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// refuseForeignEntries(slotPath, record); // throws with the names and the way forward
+/// const ended = exists(join(registration, 'index')) && holdsMoreThanItsPointer(slot) && !isMounted(clone, slot);
 /// ```
-pub(super) fn refuse_a_slot_holding_work_before_checkout(
-    steps: &Steps<'_>,
+pub(super) fn gits_own_checkout_ended(
+    slot_path: &Path,
+    slot: &str,
     record: &BindingRecord,
-) -> Result<(), StepRefusal> {
-    // `let Some` leaves when the record names no registration, which the later read refuses on its own.
+) -> Result<bool, StepRefusal> {
+    // `let Some` leaves when the record names no registration.
     let Some(registration) = record.registration_path() else {
-        return Ok(());
+        return Ok(false);
     };
-    let slot: &Path = steps.route.destination.as_path();
-    // What: the slot folder held open without following a link, or the answer that nothing is there.
-    // Why:  the check reads names relative to the held folder and never through a link a person placed there.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const folder = openFolder(slotPath); // O_DIRECTORY | O_NOFOLLOW
-    // ```
-    let folder: std::fs::File = match open_folder(slot) {
-        Ok(opened) => opened,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => {
-            return Err(StepRefusal::refused(format!(
-                "the slot folder {} cannot be opened without following a link ({error}), so Git's own checkout did not run over it and nothing in it was changed. Ways forward: make the slot a plain folder holding only its `.git` pointer, or move its entries out, then run the same `git worktree add` again at that slot",
-                slot.display()
-            )));
-        }
+    if !registration.join("index").is_file() {
+        return Ok(false);
+    }
+    // A standing index.lock means the checkout did not end, as the interrupted-add proof also reads.
+    if registration.join("index.lock").exists() {
+        return Ok(false);
+    }
+    // A folder that cannot be opened proves no finished checkout, and the steps after this one refuse it in their own words.
+    let Ok(folder) = open_folder(slot_path) else {
+        return Ok(false);
     };
-    // `match` takes the three reasons a slot holds something the add did not leave.
-    return match check_the_slot_folder(
-        &folder,
-        slot,
-        registration.as_path(),
-        steps.route.slot.as_str(),
-    ) {
-        Ok(()) => Ok(()),
-        Err(SlotFolderRefusal::Unlistable {
-            reason,
-        }) => Err(StepRefusal::refused(format!(
-            "the slot folder {} cannot be listed ({reason}), so Git's own checkout did not run over it and nothing in it was changed. Ways forward: make the slot readable to this account, or move its entries out, then run the same `git worktree add` again at that slot",
-            slot.display()
-        ))),
-        Err(SlotFolderRefusal::ForeignEntries {
-            names,
-            more,
-        }) => {
-            let text: String = listed_slot_entries_text(names.as_slice(), more);
-            Err(StepRefusal::refused(format!(
-                "the slot folder {} holds {text} beside its `.git` pointer and has no index, so this add did not run Git's own checkout over them and nothing in the folder was overwritten or removed. The add's records stay as they are. Ways forward: move those entries out of the folder, then run the same `git worktree add` again at that slot",
-                slot.display()
-            )))
-        }
-        Err(SlotFolderRefusal::Pointer {
-            refusal,
-        }) => Err(StepRefusal::refused(format!(
-            "the slot folder {} holds a `.git` this add cannot accept: {}, so this add did not run Git's own checkout over it and nothing in the folder was changed. Ways forward: move that entry out of the folder or let Git write this slot's pointer again, then run the same `git worktree add` again at that slot",
-            slot.display(),
-            refusal.message()
-        ))),
+    // `matches!` answers whether the folder holds an entry other than the pointer.
+    let holds_files: bool = matches!(
+        check_the_slot_folder(&folder, slot_path, registration.as_path(), slot),
+        Err(SlotFolderRefusal::ForeignEntries { .. })
+    );
+    if !holds_files {
+        return Ok(false);
+    }
+    return match the_mount_at(slot_path, record.clone_dataset.as_str()) {
+        Ok(mounted) => Ok(mounted.is_none()),
+        Err(reason) => Err(StepRefusal::refused(reason)),
     };
 }
 
@@ -193,19 +155,24 @@ pub(super) fn release_and_checkout_with_git(
     record: &BindingRecord,
     fate: TheClonesFate,
 ) -> Result<Vec<String>, StepRefusal> {
-    // What: a registration with its index already names a slot whose checkout ended.
+    // What: nothing is left to check out where Git's own checkout already ended.
     // Why:  the managed lock was released before that checkout,
     //  and only the add's records still need removing; running the checkout again would reset a person's work.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (registrationHoldsGitIndex(record)) return [];
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) return [];
     // ```
-    if registration_holds_git_index(record) {
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
         return Ok(Vec::new());
     }
-    // `?` stops before the lock is released when the slot holds work a checkout would overwrite.
-    refuse_a_slot_holding_work_before_checkout(steps, record)?;
+    if let Some(registration) = record.registration_path() {
+        clear_the_dead_index_lock(steps, registration.as_path())?;
+    }
     let mut lines: Vec<String> = Vec::new();
     let home_path: PathBuf = home_folder(steps.route.common_dir.as_path());
     let facts = match read_the_recorded_facts(
@@ -308,6 +275,14 @@ pub(super) fn release_and_checkout_with_git(
         steps.route.destination.as_path(),
     )
     .map_err(StepRefusal::refused)?;
+    if !entries_beside_the_pointer(steps.route.destination.as_path())?.is_empty() {
+        finish_the_checkout_keeping_files(
+            steps,
+            steps.route.destination.as_path(),
+            bound.binding.admin.as_path(),
+        )?;
+        return Ok(lines);
+    }
     let mut runner: RouteGit<'_> = RouteGit {
         real_git: steps.real_git,
         overlay: steps.overlay,
