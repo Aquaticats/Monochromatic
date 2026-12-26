@@ -24,6 +24,9 @@ pub(crate) const MOUNT_POINT_NAME: &str = "snapshot";
 /// root owns it,
 /// the account may traverse a known nonce name only.
 pub(super) const BASE_MODE: u32 = 0o711;
+/// The mode the old private folder and its mount point had:
+/// the account owns both.
+pub(super) const PRIVATE_MODE: u32 = 0o700;
 /// The mode of the private mount folder and its mount point:
 /// root owns it with read,
 /// write and search,

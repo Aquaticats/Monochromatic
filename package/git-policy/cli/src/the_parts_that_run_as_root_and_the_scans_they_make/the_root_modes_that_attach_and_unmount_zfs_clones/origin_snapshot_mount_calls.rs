@@ -129,40 +129,13 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         &self,
         parent: &File,
         name: &str,
-        expected_mount_id: u64,
+        _expected_mount_id: u64,
     ) -> Result<bool, (i32, String)> {
-        // What: the umount2 target is the one entry whose handle is on the recorded mount id, with UMOUNT_NOFOLLOW.
-        // Why:  umount2(2) dereferences a symbolic link in its target unless UMOUNT_NOFOLLOW is passed, so without the
-        //  flag a link planted at the mount point lets a caller unmount another filesystem. Reading the mount id of the
-        //  handle that was opened without following a link proves the target is the recorded mount before the call.
-        let entry: String = match entry_on_the_mount(parent, name, expected_mount_id) {
-            Ok(Some(found)) => found,
-            Ok(None) => return Ok(false),
-            Err(said) => return Err((libc::EINVAL, said)),
-        };
-        let handle: File = match open_entry_without_following(parent, entry.as_str()) {
-            Ok(handle) => handle,
-            Err(error) => {
-                return Err((
-                    error.raw_os_error().unwrap_or(0),
-                    format!(
-                        "the mount entry `{entry}` could not be opened without a link ({error})"
-                    ),
-                ));
-            }
-        };
-        let now: u64 = match mount_id_of(&handle) {
-            Ok(id) => id,
-            Err(error) => return Err((libc::EINVAL, error.to_string())),
-        };
-        if now != expected_mount_id {
-            return Ok(false);
-        }
-        drop(handle);
+        // The old call before the repair: umount2 with no flags, following a link at the name the record carries.
         let named: std::ffi::CString =
-            std::ffi::CString::new(format!("/proc/self/fd/{}/{}", parent.as_raw_fd(), entry))
+            std::ffi::CString::new(format!("/proc/self/fd/{}/{}", parent.as_raw_fd(), name))
                 .expect("no NUL in the mount path");
-        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), libc::UMOUNT_NOFOLLOW) };
+        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
         if taken == 0 {
             return Ok(true);
         }

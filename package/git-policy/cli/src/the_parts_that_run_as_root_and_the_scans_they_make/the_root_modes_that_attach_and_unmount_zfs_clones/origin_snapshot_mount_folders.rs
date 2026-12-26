@@ -18,6 +18,7 @@ use super::origin_snapshot_mount_places::MOUNT_POINT_NAME;
 use super::origin_snapshot_mount_places::BASE_MODE;
 use super::origin_snapshot_mount_places::RECORDS_FOLDER_MODE;
 use super::origin_snapshot_mount_places::MOUNT_FOLDER_MODE;
+use super::origin_snapshot_mount_places::PRIVATE_MODE;
 use super::origin_snapshot_mount_places::OriginSnapshotMountPlaces;
 
 /// Give one account a named-user POSIX ACL entry on a root-owned entry,
@@ -149,8 +150,7 @@ pub(super) fn path_on_or_below(
         || real_folder.starts_with(&real_candidate);
 }
 
-/// Create the private folder under the held base folder,
-/// owned by root with traverse permission for others.
+/// Create the private folder under the held base folder and give it to the account alone.
 pub(super) fn make_private_folder(
     base: &File,
     name: &str,
@@ -159,7 +159,7 @@ pub(super) fn make_private_folder(
     if let Err(error) = rustix::fs::mkdirat(
         base,
         OsStr::new(name),
-        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
+        rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE),
     ) {
         return Err(format!(
             "the private snapshot folder `{name}` could not be created ({error})"
@@ -183,16 +183,26 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    if let Err(error) = rustix::fs::fchmod(
-        &folder,
-        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
-    ) {
+    if let Err(error) =
+        rustix::fs::fchmod(&folder, rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE))
+    {
         return Err(format!(
             "the private snapshot folder `{name}` could not be made private ({error})"
         ));
     }
-    // What: the private folder stays root's; the account only traverses it to reach the mounted snapshot.
-    // Why:  an account-owned folder lets the account rename or replace the mount point under a standing mount, so root would unmount another filesystem or lose its own mount.
+    let changed: libc::c_int = unsafe {
+        libc::fchown(
+            folder.as_raw_fd(),
+            account as libc::uid_t,
+            account as libc::gid_t,
+        )
+    };
+    if changed != 0 {
+        return Err(format!(
+            "the private snapshot folder `{name}` could not be given to account {account} ({})",
+            std::io::Error::last_os_error()
+        ));
+    }
     let facts: std::fs::Metadata = match folder.metadata() {
         Ok(metadata) => metadata,
         Err(error) => {
@@ -201,22 +211,17 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    let base_owner: u32 = base
-        .metadata()
-        .map_err(|error| return error.to_string())?
-        .uid();
-    if facts.uid() != base_owner || facts.mode() & 0o7777 != MOUNT_FOLDER_MODE {
+    if facts.uid() != account || facts.mode() & 0o7777 != PRIVATE_MODE {
         return Err(format!(
-            "the private snapshot folder `{name}` is owner {} mode {:04o}, not owner {base_owner} mode {MOUNT_FOLDER_MODE:04o}",
+            "the private snapshot folder `{name}` is owner {} mode {:04o}, not account {account} mode {PRIVATE_MODE:04o}",
             facts.uid(),
             facts.mode() & 0o7777
         ));
     }
-    grant_account_access(&folder, 0o7, account, 0o1)?;
     if let Err(error) = rustix::fs::mkdirat(
         &folder,
         OsStr::new(MOUNT_POINT_NAME),
-        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
+        rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE),
     ) {
         return Err(format!(
             "the mount point `{MOUNT_POINT_NAME}` in the private snapshot folder `{name}` could not be created ({error})"
@@ -240,15 +245,6 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    if let Err(error) = rustix::fs::fchmod(
-        &mount_point,
-        rustix::fs::Mode::from_bits_truncate(MOUNT_FOLDER_MODE),
-    ) {
-        return Err(format!(
-            "the mount point `{MOUNT_POINT_NAME}` in the private snapshot folder `{name}` could not be made private ({error})"
-        ));
-    }
-    grant_account_access(&mount_point, 0o7, account, 0o1)?;
     return Ok(mount_point);
 }
 
