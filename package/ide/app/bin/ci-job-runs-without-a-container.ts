@@ -26,7 +26,7 @@ export const CI_JOBS_RUNNING_WITHOUT_A_CONTAINER: readonly string[] = [
 export function ciJobRunsWithoutAContainer({
   environment,
 }: {
-  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
 },): boolean {
   /**
    The job's name, or empty outside GitHub Actions.
