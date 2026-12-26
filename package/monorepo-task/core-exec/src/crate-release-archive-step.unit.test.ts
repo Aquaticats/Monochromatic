@@ -118,6 +118,7 @@ function buildLeg(
     crate: 'a',
     version: VERSION,
     directory: DIRECTORY,
+    sourcePackage: false,
     bins: ['a',],
     target,
     runner: 'ubuntu-24.04',

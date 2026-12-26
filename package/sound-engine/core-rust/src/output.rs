@@ -176,7 +176,9 @@ impl OutputError {
     /// static new(message: string): OutputError { return new OutputError(message); }
     /// ```
     pub fn new(message: String) -> OutputError {
-        return OutputError { message };
+        return OutputError {
+            message,
+        };
     }
 }
 

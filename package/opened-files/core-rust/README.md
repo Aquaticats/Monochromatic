@@ -218,6 +218,13 @@ its `start_playing` is true when any request in the burst named `--start-playing
 Explorer starting one process for each selected song therefore yields one list,
 not one visit after another,
 up to twenty songs.
+
+A `DropTarget` verb instead hands every chosen file to one `IDropTarget::Drop` call
+through the COM drop target class.
+Microsoft's [How to Employ the Verb Selection Model](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-employ-the-verb-selection-model)
+gives a COM verb with `Document` a 15-item limit and with `Player` no limit,
+and recommends setting `MultiSelectModel` on every verb;
+the Windows setup writes `MultiSelectModel=Player` under the open verb.
 The burst splits when more than 100 ms lie between two of Explorer's starts
 (a slow machine can do that):
 the second part then replaces the first list.

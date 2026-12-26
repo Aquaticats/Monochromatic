@@ -7,6 +7,7 @@ use super::{
     SILENT_TARGETS,
     directives,
     install_with,
+    log_file_from_environment,
 };
 use crate::logging::log_capture::{
     Capture,
@@ -253,5 +254,39 @@ fn a_record_from_the_log_facade_reaches_the_installed_pipeline() {
     assert!(
         !records.contains("probe=icu-warn"),
         "the silenced target stays out even through the bridge; got {records:?}",
+    );
+}
+
+/// What:
+///     `a_log_file_environment_value_names_a_file_only_when_non_empty` checks the opt-in log path parser.
+/// Why:
+///     A blank value must leave stderr logging as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('log file env', () => { expect(logFileFromEnvironment('')).toBeUndefined(); });
+/// ```
+#[test]
+fn a_log_file_environment_value_names_a_file_only_when_non_empty() {
+    // What:     Absent and blank values select no file.
+    // Why:      Stderr stays the default.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(logFileFromEnvironment(undefined) === undefined);
+    // assert(logFileFromEnvironment('   ') === undefined);
+    // ```
+    assert!(log_file_from_environment(None).is_none());
+    assert!(log_file_from_environment(Some("   ")).is_none());
+    // What:     A trimmed path selects that file.
+    // Why:      The trial reads its log from the named file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(logFileFromEnvironment(' C:\\logs\\a.log ') === 'C:\\logs\\a.log');
+    // ```
+    assert_eq!(
+        log_file_from_environment(Some(" C:\\logs\\a.log ")),
+        Some(std::path::PathBuf::from("C:\\logs\\a.log"))
     );
 }
