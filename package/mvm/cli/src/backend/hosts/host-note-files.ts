@@ -286,9 +286,9 @@ export async function readHostNoteFiles({
   const answer = await runOnHost({
     alias,
     words: scriptWords({
-      macScript: `if [ -d ${folderQ} ]; then for f in ${folderQ}/*.json; do [ -f "$f" ] || continue; printf 'F\\t%s\\t' "\${f##*/}"; base64 < "$f" | tr -d '\\n\\r'; printf '\\n'; done; fi; if [ -f ${legacyQ} ]; then printf 'L\\t'; base64 < ${legacyQ} | tr -d '\\n\\r'; printf '\\n'; fi`,
+      macScript: `if [ -d ${folderQ} ]; then for f in ${folderQ}/*.json; do [ -f "$f" ] || continue; c=$(base64 < "$f" | tr -d '\\n\\r'); if [ -n "$c" ] || [ -f "$f" ]; then printf 'F\\t%s\\t%s\\n' "\${f##*/}" "$c"; fi; done; fi; if [ -f ${legacyQ} ]; then c=$(base64 < ${legacyQ} | tr -d '\\n\\r'); if [ -n "$c" ] || [ -f ${legacyQ} ]; then printf 'L\\t%s\\n' "$c"; fi; fi`,
       os,
-      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(folder,)} -PathType Container) { Get-ChildItem -LiteralPath ${powerShellQuote(folder,)} -File -Filter '*.json' | ForEach-Object { [Console]::Out.WriteLine('F' + [char]9 + $_.Name + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))) } }; if (Test-Path -LiteralPath ${powerShellQuote(legacyPath,)} -PathType Leaf) { [Console]::Out.WriteLine('L' + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes(${powerShellQuote(legacyPath,)}))) }`,
+      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(folder,)} -PathType Container) { Get-ChildItem -LiteralPath ${powerShellQuote(folder,)} -File -Filter '*.json' | ForEach-Object { $f = $_; try { [Console]::Out.WriteLine('F' + [char]9 + $f.Name + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName))) } catch { if (Test-Path -LiteralPath $f.FullName -PathType Leaf) { throw } } } }; if (Test-Path -LiteralPath ${powerShellQuote(legacyPath,)} -PathType Leaf) { try { [Console]::Out.WriteLine('L' + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes(${powerShellQuote(legacyPath,)}))) } catch { if (Test-Path -LiteralPath ${powerShellQuote(legacyPath,)} -PathType Leaf) { throw } } }`,
     },),
   },);
   if (answer.status !== 0) {
