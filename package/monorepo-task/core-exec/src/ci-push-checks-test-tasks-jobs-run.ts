@@ -338,17 +338,23 @@ export function tasksJobsRun({
        */
       const name = crateTestTargetNameOf({ targets, },);
       if (!name.present) return [];
-      return [
+      /**
+       The crate's test task and its window test when it declares one.
+       */
+      const started = [
         name.value,
         ...(targets.has(CRATE_WINDOW_TEST_TARGET_NAME,) ? [CRATE_WINDOW_TEST_TARGET_NAME,] : []),
-      ].map(function addressOfName(started: string,): string {
-        return `//${folder}:${started}`;
-      },)
-        .concat(inspectTaskAddressesOf({
+      ].map(function addressOfName(task: string,): string {
+        return `//${folder}:${task}`;
+      },);
+      return [
+        ...started,
+        ...inspectTaskAddressesOf({
           folder,
           buildText: buildTexts.get(folder,) ?? '',
           isListed,
-        },),);
+        },),
+      ];
     },);
   /**
    The targets reached so far.

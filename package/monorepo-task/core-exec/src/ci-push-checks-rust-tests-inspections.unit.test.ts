@@ -69,13 +69,15 @@ function buildFileOf(targets: readonly Planted[],): string {
  @returns the clock and how many times it was read
  */
 function clockOf(step: number,): { now: () => number } {
-  let value = 0;
-  return {
-    now: function read(): number {
-      value += step;
-      return value;
-    },
-  };
+  return (function start(): { now: () => number } {
+    let value = 0;
+    return {
+      now: function read(): number {
+        value += step;
+        return value;
+      },
+    };
+  })();
 }
 
 //endregion Stand-ins

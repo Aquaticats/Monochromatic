@@ -218,7 +218,10 @@ export function inspectionRedReasonOf({
    */
   const reason = redReasonOf({ run, },);
   if (reason === '') return '';
-  return `${task}: ${reason.replaceAll('test task', 'inspection task',)}`;
+  return `${task}: ${reason.replaceAll(
+    'test task',
+    'inspection task',
+  )}`;
 }
 
 //endregion What an inspection run answers
@@ -446,6 +449,14 @@ export function withInspectionOutcomes({
       milliseconds,
     };
     /**
+     The inspection tasks that failed.
+     */
+    const redTasks = inspection.redTasks;
+    /**
+     Whether the crate's tests and all its inspections passed.
+     */
+    const passed = (outcome.verdict === 'passed') && (redTasks.length === 0);
+    /**
      Both reasons, the crate's tests' first.
      */
     const reason = [
@@ -458,7 +469,7 @@ export function withInspectionOutcomes({
       .join('; ',);
     return {
       folder: outcome.folder,
-      verdict: (outcome.verdict === 'passed') && (inspection.redTasks.length === 0) ? 'passed' : 'failed',
+      verdict: passed ? 'passed' : 'failed',
       reason,
       failingLines: [
         ...outcome.failingLines,
@@ -466,7 +477,7 @@ export function withInspectionOutcomes({
       ],
       redTasks: [
         ...outcome.redTasks,
-        ...inspection.redTasks,
+        ...redTasks,
       ],
       milliseconds,
     };
