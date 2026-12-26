@@ -4146,7 +4146,8 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
     let moved: Result<bool, String> = await_it(async move {
         let dropper = tokio::spawn(async move {
             tokio::time::sleep(INSTALL_MARK_RELEASE_DELAY).await;
-            let branch_before_release = text_of(&local_for_check, &["rev-parse", "refs/heads/main"]);
+            let branch_before_release =
+                text_of(&local_for_check, &["rev-parse", "refs/heads/main"]);
             drop(guard);
             return branch_before_release == tip_for_check;
         });
@@ -4164,8 +4165,7 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
             "the fast-forward moved the branch while the install mark was held"
         );
         return moved;
-    })
-    .expect("git");
+    });
     assert_eq!(moved, Ok(false));
     assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), target);
     assert_eq!(text_of(&s.local, &["status", "--porcelain=v1"]), "");
@@ -4282,7 +4282,10 @@ fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move()
         crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges_awaiting(&place, s.local.join(".git").as_path(), &mut out),
     )
     .expect("git");
-    assert!(settled.is_ok(), "the saved merge lands afterwards: {out:?}");
+    assert!(
+        !settled.is_empty(),
+        "the saved merge lands afterwards: {out:?}"
+    );
     assert!(
         !saved_record.exists(),
         "the saved merge record goes after it lands"
