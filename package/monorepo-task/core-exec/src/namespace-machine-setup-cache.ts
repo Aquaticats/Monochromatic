@@ -10,9 +10,11 @@
  */
 
 import {
+  access,
   mkdir,
   readdir,
   rm,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -46,6 +48,15 @@ const CACHE_FOLDERS: readonly string[] = [
   '.cargo/git',
   '.cargo/build',
   '.local/share/pnpm',
+];
+
+/**
+ Checkout-relative folders the cache volume keeps between jobs: the package target folder of the IDE, whose runtime task
+ writes the language runtime beside its Cargo build folder and whose test and window commands therefore keep
+ `CARGO_BUILD_BUILD_DIR` there instead of in the cached Cargo build folder.
+ */
+const WORKSPACE_CACHE_FOLDERS: readonly string[] = [
+  'package/ide/app/target',
 ];
 
 /**
@@ -241,6 +252,55 @@ async function bindCacheFolders({
       cwd,
     },);
   },),);
+  await Promise.all(WORKSPACE_CACHE_FOLDERS.map(async function bindWorkspaceOne(folder: string,) {
+    /**
+     Folder below `/cache` kept between jobs.
+     */
+    const cacheFolder = join(
+      CACHE_ROOT,
+      'workspace',
+      folder,
+    );
+    /**
+     Folder inside the checkout that holds the task's target files.
+     */
+    const workspaceFolder = join(
+      cwd,
+      folder,
+    );
+    await mkdir(
+      workspaceFolder,
+      { recursive: true, },
+    );
+    await runProgramOrEnd({
+      file: 'sudo',
+      args: [
+        'mkdir',
+        '--parents',
+        cacheFolder,
+      ],
+      cwd,
+    },);
+    await runProgramOrEnd({
+      file: 'sudo',
+      args: [
+        'chown',
+        owner,
+        cacheFolder,
+      ],
+      cwd,
+    },);
+    await runProgramOrEnd({
+      file: 'sudo',
+      args: [
+        'mount',
+        '--bind',
+        cacheFolder,
+        workspaceFolder,
+      ],
+      cwd,
+    },);
+  },),);
 }
 
 /**
@@ -260,9 +320,11 @@ async function bindCacheFolders({
 async function keepOneToolchainGeneration({
   home,
   toolchain,
+  cwd,
 }: {
   readonly home: string;
   readonly toolchain: string;
+  readonly cwd: string;
 },): Promise<void> {
   /**
    The build folder root that the bind mount keeps between jobs.
@@ -305,6 +367,33 @@ async function keepOneToolchainGeneration({
         force: true,
       },
     );
+  },),);
+  await Promise.all(WORKSPACE_CACHE_FOLDERS.map(async function removeWorkspaceEntry(folder: string,) {
+    /**
+     Folder inside the checkout whose task target files belong to the old toolchain too.
+     */
+    const workspaceFolder = join(
+      cwd,
+      folder,
+    );
+    /**
+     Entries of that folder, or none when it does not exist yet.
+     */
+    const workspaceEntries = await readdir(workspaceFolder,).catch(function missing(): readonly string[] {
+      return [];
+    },);
+    await Promise.all(workspaceEntries.map(async function removeWorkspaceEntryOne(entry: string,) {
+      await rm(
+        join(
+          workspaceFolder,
+          entry,
+        ),
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },),);
   },),);
   await writeFile(
     markerPath,
@@ -372,6 +461,103 @@ export async function writeCargoConfig({
   )}`,);
 }
 
+/**
+ Gives every tracked file in the checkout the commit's own time, so Cargo's mtime checks on build-script `rerun-if-changed`
+ paths see the same time in every job of one commit. A fresh checkout gives every file the job's time, which is newer than
+ the cached build script's output and makes Cargo rerun every build script; a changed commit gets a newer commit time and
+ still rebuilds its build script.
+
+ @param cwd - The checkout the step runs in
+
+ @example
+ ```ts
+ await normalizeCheckoutFileTimes(process.cwd(),);
+ ```
+ */
+async function normalizeCheckoutFileTimes(cwd: string,): Promise<void> {
+  try {
+    await access(join(
+      cwd,
+      '.git',
+    ),);
+  }
+  catch {
+    return;
+  }
+  /**
+   Git's answer for the commit time, in seconds since the Unix epoch.
+   */
+  const timeAnswer = await runProgram({
+    file: 'git',
+    args: [
+      'log',
+      '-1',
+      '--format=%ct',
+    ],
+    cwd,
+    captureStdout: true,
+    captureStderr: true,
+  },);
+  if (timeAnswer.status !== 0) {
+    failWith({
+      message: `::error::namespace-machine-setup: git log -1 --format=%ct failed (${timeAnswer.stderr.trim()}); the checkout's file times cannot be set to its commit time.`,
+      status: timeAnswer.status,
+    },);
+  }
+  /**
+   The commit time as a number of seconds.
+   */
+  const timestamp = Number(timeAnswer.stdout.trim(),);
+  if (!Number.isSafeInteger(timestamp,) || timestamp <= 0) {
+    failWith({
+      message: `::error::namespace-machine-setup: git log -1 --format=%ct printed ${JSON.stringify(timeAnswer.stdout,)}, which is no commit time to set file times to.`,
+      status: 1,
+    },);
+  }
+  /**
+   Git's list of tracked files, separated by NUL bytes.
+   */
+  const filesAnswer = await runProgram({
+    file: 'git',
+    args: [
+      'ls-files',
+      '--null',
+    ],
+    cwd,
+    captureStdout: true,
+    captureStderr: true,
+  },);
+  if (filesAnswer.status !== 0) {
+    failWith({
+      message: `::error::namespace-machine-setup: git ls-files --null failed (${filesAnswer.stderr.trim()}); the checkout's file times cannot be set to its commit time.`,
+      status: filesAnswer.status,
+    },);
+  }
+  /**
+   The commit time as a Date.
+   */
+  const commitTime = new Date(timestamp * 1_000,);
+  /**
+   The tracked files, without the empty piece after the last NUL byte.
+   */
+  const files = filesAnswer.stdout
+    .split('\0',)
+    .filter(function nonEmpty(file: string,): boolean {
+      return file !== '';
+    },);
+  await Promise.all(files.map(async function setTime(file: string,) {
+    await utimes(
+      join(
+        cwd,
+        file,
+      ),
+      commitTime,
+      commitTime,
+    );
+  },),);
+  say(`namespace-machine-setup: set ${String(files.length,)} tracked file times to commit time ${String(timestamp,)}`,);
+}
+
 //endregion
 
 /**
@@ -433,6 +619,8 @@ export async function prepareCache({
   await keepOneToolchainGeneration({
     home,
     toolchain: recorded,
+    cwd,
   },);
+  await normalizeCheckoutFileTimes(cwd,);
   say(`namespace-machine-setup: ${CACHE_ROOT} has ${String(volume.freeBytes,)} bytes free and now keeps this job's caches`,);
 }

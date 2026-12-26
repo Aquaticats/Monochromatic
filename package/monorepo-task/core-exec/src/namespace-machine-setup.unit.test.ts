@@ -462,6 +462,48 @@ await describe({
             ],
           },),).toBe(true,);
         }
+        for (const folder of ['package/ide/app/target',]) {
+          expect(hasCall({
+            calls,
+            program: 'mkdir',
+            args: [
+              '--parents',
+              join(
+                '/cache',
+                'workspace',
+                folder,
+              ),
+            ],
+          },),).toBe(true,);
+          expect(hasCall({
+            calls,
+            program: 'chown',
+            args: [
+              owner,
+              join(
+                '/cache',
+                'workspace',
+                folder,
+              ),
+            ],
+          },),).toBe(true,);
+          expect(hasCall({
+            calls,
+            program: 'mount',
+            args: [
+              '--bind',
+              join(
+                '/cache',
+                'workspace',
+                folder,
+              ),
+              join(
+                fixture.checkout,
+                folder,
+              ),
+            ],
+          },),).toBe(true,);
+        }
         expect(hasCall({
           calls,
           program: 'apt-get',
@@ -549,10 +591,29 @@ await describe({
           ),
           `${OLD_TOOLCHAIN}\n`,
         );
+        /**
+         The IDE package target folder the cache volume also keeps, with an old toolchain artifact.
+         */
+        const workspaceTarget = join(
+          fixture.checkout,
+          'package',
+          'ide',
+          'app',
+          'target',
+        );
+        await mkdir(workspaceTarget, { recursive: true, },);
+        await writeFile(
+          join(
+            workspaceTarget,
+            'artifact',
+          ),
+          'old',
+        );
         const run = await runSetup({ fixture, },);
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toContain(`removed the Cargo build cache of toolchain ${OLD_TOOLCHAIN} and will keep only ${LOCKED_TOOLCHAIN}`,);
         expect((await readdir(buildRoot,)).toSorted(),).toEqual(['.namespace-toolchain',],);
+        expect(await readdir(workspaceTarget,),).toStrictEqual([],);
         expect(await readFile(
           join(
             buildRoot,
@@ -594,6 +655,24 @@ await describe({
           ),
           `${LOCKED_TOOLCHAIN}\n`,
         );
+        /**
+         The IDE package target folder the cache volume also keeps, with an artifact of the locked toolchain.
+         */
+        const workspaceTarget = join(
+          fixture.checkout,
+          'package',
+          'ide',
+          'app',
+          'target',
+        );
+        await mkdir(workspaceTarget, { recursive: true, },);
+        await writeFile(
+          join(
+            workspaceTarget,
+            'artifact',
+          ),
+          'kept',
+        );
         const run = await runSetup({ fixture, },);
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toContain(`kept the Cargo build cache of the locked toolchain ${LOCKED_TOOLCHAIN}`,);
@@ -601,6 +680,13 @@ await describe({
           '.namespace-toolchain',
           'kept-workspace-hash',
         ],);
+        expect(await readFile(
+          join(
+            workspaceTarget,
+            'artifact',
+          ),
+          'utf8',
+        ),).toBe('kept',);
       },
     }),
     it({
