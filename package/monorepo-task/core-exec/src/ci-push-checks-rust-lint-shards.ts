@@ -152,7 +152,9 @@ export function rustLintShardMatrixOf({
   readonly runnerName?: string;
 },): string {
   if (takesNamespaceMachine({
-    estimatedMilliseconds: estimatedMillisecondsOf(orderedCrateFoldersOf(listedFoldersOf({ packages, },),),),
+    estimatedMilliseconds: estimatedMillisecondsOf(
+      orderedCrateFoldersOf(listedFoldersOf({ packages, },),),
+    ),
     timesFaster: RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
     runnerName,
   },)) return namespaceMachineMatrix();

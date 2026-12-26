@@ -89,17 +89,25 @@ await describe({
   ],
 },);
 
-for (const matrixOf of [closureShardMatrixOf, rustLintShardMatrixOf, rustTestsShardMatrixOf,]) {
+await Promise.all([
+  closureShardMatrixOf,
+  rustLintShardMatrixOf,
+  rustTestsShardMatrixOf,
+].map(async function describeMatrix(matrixOf,): Promise<void> {
   await describe({
     name: matrixOf.name,
     children: [
       it({
         name: 'gives a long selection one leg on a Namespace machine, and several legs on GitHub without that mark',
         fn: async () => {
-          expect(JSON.parse(matrixOf({
+          /**
+           The legs when the plan runs on a Namespace machine.
+           */
+          const onNamespace: unknown = JSON.parse(matrixOf({
             packages: MANY_CRATES,
             runnerName: NAMESPACE_RUNNER,
-          },),),).toStrictEqual(ONE_NAMESPACE_LEG,);
+          },),);
+          expect(onNamespace,).toStrictEqual(ONE_NAMESPACE_LEG,);
           /**
            The legs of the same selection when the plan runs on a GitHub machine.
            */
@@ -124,4 +132,4 @@ for (const matrixOf of [closureShardMatrixOf, rustLintShardMatrixOf, rustTestsSh
       },),
     ],
   },);
-}
+},),);

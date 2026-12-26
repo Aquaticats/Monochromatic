@@ -99,6 +99,9 @@ export async function runInBoundedPool<Item, Result>({
       return worker();
     },
   ),);
+  /**
+   The first error an item threw, when one has.
+   */
   const { failure, } = state;
   if (failure !== undefined) throw failure.error;
   return results;
