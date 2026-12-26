@@ -1,6 +1,6 @@
 /**
- Which of one package's tasks the package tests check runs: its TypeScript unit tests, its TypeScript type check and every
- other test, check and verify task, read from the targets of its `BUILD` file.
+ Which of one package's tasks the package tests check runs: its TypeScript unit tests, its TypeScript type check, every
+ other test, check and verify task and every other Node-only lint task, read from the targets of its `BUILD` file.
 
  This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
@@ -14,10 +14,16 @@ import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import { lintTaskNamesRunningTools, } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
 import {
   isPackageJobTaskName,
-  ownTargetsRunBy,
-  runsRust,
+  lintAndInspectTaskNamesOf,
   testTaskNamesOf,
 } from './ci-push-checks-test-tasks.ts';
+import {
+  ownTargetsRunBy,
+  runsNode,
+  runsOxlint,
+  runsRepositoryLinter,
+  runsRust,
+} from './ci-push-checks-task-programs.ts';
 
 //region Constants
 
@@ -115,6 +121,10 @@ export type PackageTasks = {
    */
   readonly testTasks: readonly string[];
   /**
+   The task references of its other lint tasks, ordered.
+   */
+  readonly lintTasks: readonly string[];
+  /**
    The Pants targets all of them name.
    */
   readonly targetNames: readonly string[];
@@ -130,7 +140,8 @@ export type PackageTasks = {
 
 /**
  The tasks of one package that are this check's to run: its TypeScript unit tests, its TypeScript type check, beside
- TypeScript unit tests its window test, and every other test, check and verify task that does no work with Cargo.
+ TypeScript unit tests its window test, every other test, check and verify task that does no work with Cargo, and its
+ other lint tasks whose bodies all run Node and do no work with Cargo, Oxlint, the repository linter or Podman.
 
  A task is compared by the Pants address it names, so `test:unit` in one spelling and `test.unit` in the other are one
  task, and a package whose other task a check runs keeps the rest here.
@@ -191,6 +202,7 @@ export function packageTasksOf({
     ? ownTargetsRunBy({
       targets,
       name: WHOLE_SUITE_TARGET,
+      folder,
     },)
     : new Set<string>();
   /**
@@ -223,25 +235,73 @@ export function packageTasksOf({
     ...declaredTests,
   ];
   /**
-   The targets those tasks run after, so a lint task they already reach is not run again.
+   Every target of the package those tasks run after.
    */
   const runByOtherSelected = new Set(otherSelectedNames.flatMap(function targetsOf(name: string,): readonly string[] {
     return [...ownTargetsRunBy({
       targets,
       name,
+      folder,
     },),];
   },),);
   /**
    The package's lint tasks whose every body runs one of the repository tools its runner needs.
    */
-  const declaredLints = lintTaskNamesRunningTools({
+  const toolLints = lintTaskNamesRunningTools({
     targets,
     tools,
-  },)
+  },);
+  /**
+   The package's other lint targets whose work runs Node or one of those tools and neither Cargo nor Oxlint, which no
+   selected task runs.
+   */
+  const declaredLints = lintAndInspectTaskNamesOf({ targets, },)
     .filter(function isThisJobsLint(name: string,): boolean {
-      if (otherSelectedNames.includes(name,)) return false;
-      if (runByOtherSelected.has(name,)) return false;
-      return !runByCrateSuite.has(name,);
+      if ((name.split('.',)[0] ?? '') !== 'lint') return false;
+      /**
+       The targets this lint task runs after.
+       */
+      const reached = ownTargetsRunBy({
+        targets,
+        name,
+        folder,
+      },);
+      if (
+        (name === declaredTypeCheck)
+          || (name === UNIT_TEST_TARGET)
+          || (name === WINDOW_TEST_TARGET)
+          || (name === WHOLE_SUITE_TARGET)
+          || runByCrateSuite.has(name,)
+          || runByOtherSelected.has(name,)
+          || name.split('.',)
+            .includes('container',)
+          || [...reached,]
+            .some(function needsPodman(reachedName: string,): boolean {
+              return targets.get(reachedName,)
+                ?.programs
+                .includes('//:podman',)
+                ?? false;
+            },)
+          || runsRust({
+            targets,
+            name,
+          },)
+          || runsOxlint({
+            targets,
+            name,
+          },)
+          || runsRepositoryLinter({
+            targets,
+            name,
+          },)
+          || ((!toolLints.includes(name,)) && (!runsNode({
+            targets,
+            name,
+          },)))
+      ) return false;
+      return (!otherSelectedNames.some(function isAlsoSelected(selected: string,): boolean {
+        return reached.has(selected,);
+      },));
     },);
   /**
    The targets the package declares for this check, before any is left out.
@@ -282,7 +342,17 @@ export function packageTasksOf({
     testTasks: targetNames.filter(function isAnotherTest(name: string,): boolean {
       return (name !== UNIT_TEST_TARGET)
         && (name !== WINDOW_TEST_TARGET)
-        && (name !== typeCheckName);
+        && (name !== typeCheckName)
+        && (!declaredLints.includes(name,));
+    },)
+      .map(function referenceOf(target: string,): string {
+        return taskReferenceOf({
+          folder,
+          target,
+        },);
+      },),
+    lintTasks: targetNames.filter(function isAnotherLint(name: string,): boolean {
+      return declaredLints.includes(name,);
     },)
       .map(function referenceOf(target: string,): string {
         return taskReferenceOf({

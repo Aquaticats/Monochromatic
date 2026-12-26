@@ -317,6 +317,24 @@ process.stdout.write('Mach Virtual Memory Statistics: (page size of 16384 bytes)
 `,
     { mode: 0o755, },
   );
+  // stat answers the Mac's BSD `stat -f %z <file>` with the file's byte size.
+  await writeFile(
+    join(
+      bin,
+      'stat',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const args = process.argv.slice(2)
+const file = args[args.length - 1]
+if (args[0] === '-f' && args[1] === '%z' && file) {
+  process.stdout.write(String(fs.statSync(file).size) + '\\n')
+} else {
+  process.exit(2)
+}
+`,
+    { mode: 0o755, },
+  );
   // date answers the Mac clock and the Mac time zone from state/date.json.
   await writeFile(
     join(

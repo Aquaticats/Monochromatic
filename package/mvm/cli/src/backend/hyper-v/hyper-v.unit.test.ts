@@ -13,11 +13,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  createMachineScript,
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
   deadlineDestroyScript,
   DEADLINE_TASK_SETTINGS_SWITCHES,
   deadlineTaskName,
+  DEFAULT_LINUX_DISK_GIB,
   endMakerProcessScript,
   isSameMakerProcess,
   makerIdentityFirstActScript,
@@ -49,6 +51,22 @@ const MACHINE_ID = '00000000-0000-0000-0000-000000000001';
 await describe({
   name: 'hyper-v maker identity, deadline task and cut-off clean-up',
   children: [
+    it({
+      name: 'gives the Linux machine the shared default disk size, larger than its 3.5 GB base',
+      fn: async () => {
+        const script = createMachineScript({
+          baseDiskPath: String.raw`C:\ProgramData\mvm\base\ubuntu.vhdx`,
+          diskPath: String.raw`C:\ProgramData\mvm\web-1\disk.vhdx`,
+          folder: String.raw`C:\ProgramData\mvm\web-1`,
+          machineName: 'mvm-web-1',
+          memoryGiB: 2,
+          seedPath: String.raw`C:\ProgramData\mvm\web-1\seed.iso`,
+          vcpus: 2,
+        },);
+        expect(script,).toContain(`-SizeBytes ${String(DEFAULT_LINUX_DISK_GIB,)}GB`,);
+        expect(script,).toContain(String.raw`-Differencing -ParentPath 'C:\ProgramData\mvm\base\ubuntu.vhdx'`,);
+      },
+    },),
     it({
       name: 'writes pid and start time into the attempt folder as the maker first act',
       fn: async () => {

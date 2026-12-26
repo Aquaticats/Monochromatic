@@ -1,5 +1,9 @@
 # Handover: answering the quarter-measure letter
 
+> The analysis scripts named `.mjs` in this record are `.ts` files since 2026-12-26 (`c09eb8254ee`).
+> `baseline.mjs` and `bones-validate.mjs` are gone since that day (`ee890f39dfe`);
+> their results stand in this record and in `doc/audit/music-player-truepeak-quarter-measure-answer.md`.
+
 ## The task
 
 Answer `doc/audit/music-player-truepeak-quarter-measure.md`:

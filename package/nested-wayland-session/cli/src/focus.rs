@@ -29,10 +29,7 @@ use smithay::{
         user_data::UserDataMap,
     },
     wayland::{
-        compositor::{
-            SurfaceData,
-            with_states,
-        },
+        compositor::SurfaceData,
         shell::xdg::ToplevelState,
     },
 };

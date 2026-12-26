@@ -156,13 +156,18 @@ export async function runLogOf({
   readonly jobNamePrefixes: readonly string[];
 },): Promise<string> {
   /**
-   The jobs whose names start with one of the prefixes.
+   The jobs that ran and whose names start with one of the prefixes. A skipped job has no log, and asking for one would
+   lose the whole run.
    */
   const chosen = (await runJobsOf({
     gh,
     runId,
   },))
     .filter(function printsMeasuredTimes(job: unknown,): boolean {
+      if (fieldOf({
+        value: job,
+        key: 'conclusion',
+      },) === 'skipped') return false;
       /**
        The job's name.
        */
