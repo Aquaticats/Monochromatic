@@ -181,8 +181,12 @@ export type ScreenPicture = {
  isAllBlack({ height: 1, pixels: Buffer.from([0, 0, 0]), width: 1 }); // true
  ```
  */
-export function isAllBlack(_picture: ScreenPicture,): boolean {
-  return false;
+export function isAllBlack(picture: ScreenPicture,): boolean {
+  for (const byte of picture.pixels) {
+    if (byte !== 0)
+      return false;
+  }
+  return true;
 }
 
 /**
