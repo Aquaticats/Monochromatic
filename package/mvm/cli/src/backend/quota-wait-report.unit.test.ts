@@ -36,7 +36,7 @@ function descriptionOf(reason: string,) {
     quota: "Quota 'CPUS_ALL_REGIONS' is full for all regions",
     reason,
     requestVcpus: 8,
-    shortLead: 'Google Cloud for mvm-dev',
+    shortLead: 'on Google Cloud for mvm-dev',
   };
 }
 
@@ -81,10 +81,10 @@ await describe({
         expect(lines[0],).toContain('this create asks for 8 vCPUs',);
         expect(lines[0],).toContain('1 try in 0 s',);
         expect(lines[0],).toContain('Google Cloud holds 8 vCPUs (4 under caller\'s prefix "dev")',);
-        expect(lines[0],).toContain('use --backend auto',);
-        expect(lines[0],).toContain('--backend beam',);
+        expect(lines[0],).toContain('--backend auto asks every place',);
+        expect(lines[0],).toContain('--backend beam or --backend aws asks one other place',);
         expect(lines[0],).not.toContain('--backend gcloud',);
-        expect(lines[0],).toContain('this create asks for 8 vCPUs; a smaller --vcpus fits sooner',);
+        expect(lines[0],).toContain('a smaller --vcpus than 8 finds room sooner',);
         expect(lines[0],).toContain('--quota-wait-seconds',);
         state.tries = 2;
         expect(await reportQuotaWait({
@@ -106,7 +106,7 @@ await describe({
           state,
         },),).toBe(true,);
         expect(lines,).toHaveLength(2,);
-        expect(lines[1],).toContain('still waiting for room Google Cloud for mvm-dev',);
+        expect(lines[1],).toContain('still waiting for room on Google Cloud for mvm-dev',);
         expect(lines[1],).toContain('10 tries in 3 min 0 s',);
         expect(lines[1],).toContain('Google Cloud holds 8 vCPUs (4 under caller\'s prefix "dev")',);
         expect(lines[1],).toContain('ways out: see the first line',);

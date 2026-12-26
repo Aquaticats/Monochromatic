@@ -141,19 +141,25 @@ export function quotaWaitElapsedText(milliseconds: number,): string {
 }
 
 /**
- The shared way out of a wait, in words a person can type, naming no backend
- the caller already chose and fewer processors only when the request asks for
- more than one.
+ Backends a wait at one named place can try instead, in the order they are offered.
+ */
+const OTHER_PLACES = ['gcloud', 'beam', 'aws',] as const;
+
+/**
+ The shared ways out of a wait, in words a person can type. A caller who chose
+ `auto` is told no other backend, because `auto` asks every place already, and
+ fewer processors are offered only when the request asks for more than one.
 
  @param chosenBackend - backend the caller named, such as `gcloud`, `beam` or `auto`
 
  @param requestVcpus - virtual CPUs this create asks for
 
- @returns one clause naming the commands that end the wait another way
+ @returns one clause naming the options that end the wait another way
 
  @example
  ```ts
  quotaWaitWayOut({ chosenBackend: 'gcloud', requestVcpus: 8 });
+ // '--backend auto asks every place, --backend beam or --backend aws asks one other place, ...'
  ```
  */
 export function quotaWaitWayOut({
@@ -164,20 +170,31 @@ export function quotaWaitWayOut({
   readonly requestVcpus?: number;
 },): string {
   /**
-   Commands a person can type, in order.
+   Options that name one other place, joined as a choice.
    */
-  const ways: string[] = [];
-  if (chosenBackend !== 'auto')
-    ways.push('use --backend auto to ask every place',);
-  if (chosenBackend !== 'gcloud')
-    ways.push('another backend with --backend gcloud',);
-  if (chosenBackend !== 'beam')
-    ways.push('another backend with --backend beam',);
-  if (chosenBackend !== 'aws')
-    ways.push('another backend with --backend aws',);
-  if ((requestVcpus !== undefined) && (requestVcpus > 1))
-    ways.push(`this create asks for ${String(requestVcpus,)} vCPUs; a smaller --vcpus fits sooner`,);
-  ways.push('or a deadline with --quota-wait-seconds',);
+  const otherPlaces = OTHER_PLACES
+    .filter(function isNotChosen(place,) {
+      return place !== chosenBackend;
+    },)
+    .map(function optionOf(place,) {
+      return `--backend ${place}`;
+    },)
+    .join(' or ',);
+  /**
+   Ways out, each with what it does, in the order a person would try them.
+   */
+  const ways = [
+    ...((chosenBackend === 'auto')
+      ? []
+      : [
+        '--backend auto asks every place',
+        `${otherPlaces} asks one other place`,
+      ]),
+    ...(((requestVcpus !== undefined) && (requestVcpus > 1))
+      ? [`a smaller --vcpus than ${String(requestVcpus,)} finds room sooner`,]
+      : []),
+    '--quota-wait-seconds ends the wait after that time',
+  ];
   return ways.join(', ',);
 }
 
@@ -220,7 +237,7 @@ export type QuotaWaitDescription = {
 
  @example
  ```ts
- quotaWaitReportKey({ lead: 'on Beam', quota: 'the account quota', reason: 'full', shortLead: 'Beam' });
+ quotaWaitReportKey({ lead: 'on Beam', quota: 'the account quota', reason: 'full', shortLead: 'on Beam' });
  ```
  */
 export function quotaWaitReportKey(description: QuotaWaitDescription,): string {
@@ -311,7 +328,7 @@ export function quotaWaitHoldersText(holders: QuotaWaitHolders,): string {
 
  @example
  ```ts
- quotaWaitFirstLine({ description: { lead: 'on Beam for mvm-dev', shortLead: 'Beam for mvm-dev', quota: 'the account quota is full', reason: 'full', requestVcpus: 4 }, holders: { callerPrefix: 'dev', parts: [] }, now: 0, state: { told: true, tries: 1 } });
+ quotaWaitFirstLine({ description: { lead: 'on Beam for mvm-dev', shortLead: 'on Beam for mvm-dev', quota: 'the account quota is full', reason: 'full', requestVcpus: 4 }, holders: { callerPrefix: 'dev', parts: [] }, now: 0, state: { told: true, tries: 1 } });
  ```
  */
 export function quotaWaitFirstLine({
@@ -382,7 +399,7 @@ export function quotaWaitFirstLine({
 
  @example
  ```ts
- quotaWaitRepeatedLine({ description: { lead: 'on Beam for mvm-dev', shortLead: 'Beam for mvm-dev', quota: 'full', reason: 'full' }, holders: { callerPrefix: 'dev', parts: [] }, now: 180_000, state: { told: true, tries: 9, startedAt: 0 } });
+ quotaWaitRepeatedLine({ description: { lead: 'on Beam for mvm-dev', shortLead: 'on Beam for mvm-dev', quota: 'full', reason: 'full' }, holders: { callerPrefix: 'dev', parts: [] }, now: 180_000, state: { told: true, tries: 9, startedAt: 0 } });
  ```
  */
 export function quotaWaitRepeatedLine({

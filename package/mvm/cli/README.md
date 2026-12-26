@@ -801,7 +801,8 @@ how long the wait has lasted and how many tries it made,
 how many vCPUs each provider's running mvm machines hold and how many of them carry the caller's prefix
 (or which provider is not known when its listing cannot be read),
 and the ways out a person can type (`--backend auto`,
-another backend that is not the one already chosen,
+one other backend that is not the one already chosen,
+neither of them when `auto` was chosen because it asks every place already,
 fewer processors with `--vcpus` and the request's own number when it asks for more than one,
 or a deadline with `--quota-wait-seconds`).
 Lines after the first are short:

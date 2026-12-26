@@ -247,7 +247,7 @@ export function gcloudQuotaWaitDescription({
       project: project.id,
     },),
     requestVcpus,
-    shortLead: `Google Cloud for ${fullName}`,
+    shortLead: `on Google Cloud for ${fullName}`,
   };
 }
 

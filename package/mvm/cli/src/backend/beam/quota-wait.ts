@@ -370,7 +370,7 @@ export async function handleAccountQuotaRefusal({
     quota: `Beam's account processor quota is full: the account holds ${String(BEAM_ACCOUNT_VCPU_QUOTA,)} vCPUs`,
     reason: beamFailureText(answer,),
     requestVcpus,
-    shortLead: `Beam for ${fullName}`,
+    shortLead: `on Beam for ${fullName}`,
   };
   if (quotaWait.startedAt === undefined) {
     /**

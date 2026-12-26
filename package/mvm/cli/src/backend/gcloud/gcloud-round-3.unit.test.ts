@@ -761,12 +761,12 @@ await describe({
         expect(result.stdout,).toContain('waiting for room on Google Cloud',);
         expect(result.stdout,).toContain("Quota 'CPUS_ALL_REGIONS' is full for all regions",);
         expect(result.stdout,).toContain("Google Cloud holds 8 vCPUs (4 under caller's prefix \"dev\")",);
-        expect(result.stdout,).toContain('this create asks for 4 vCPUs; a smaller --vcpus fits sooner',);
+        expect(result.stdout,).toContain('a smaller --vcpus than 4 finds room sooner',);
         expect(result.stdout,).not.toContain('blue-example-project',);
         expect(result.stdout,).not.toContain('203.0.113.7',);
         expect(result.stdout,).not.toContain('someone@example.com',);
         expect(result.stdout,).toContain('1 try in',);
-        expect(result.stdout,).toContain('use --backend auto',);
+        expect(result.stdout,).toContain('--backend auto asks every place',);
         expect(result.stdout,).not.toContain('--backend gcloud',);
         expect(result.stdout,).toContain('--quota-wait-seconds',);
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
