@@ -11,21 +11,17 @@ import type {
   CheckEffects,
   GithubCheckId,
 } from './daily-update-package-check-types.ts';
-import {
-  type PushCheckRun,
-} from './daily-update-github-checks.ts';
+import type { PushCheckRun, } from './daily-update-github-checks.ts';
 import {
   type NewestRecord,
   newestRecordOf,
   type RecordsOfRun,
 } from './daily-update-github-judgment.ts';
-import type {
-  OpenReportsRead,
-  OpenReport,
-} from './daily-update-issue-publish.ts';
 import {
   askGh,
   failureReason,
+  type OpenReport,
+  type OpenReportsRead,
 } from './daily-update-issue-publish.ts';
 import {
   type ReportMarker,
@@ -120,6 +116,7 @@ async function passingReports({
    The issues whose record passes them.
    */
   const passing: PassingReport[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- one check at a time, and the reads are cached per check. */
   for (const report of open.reports) {
     /**
      The package and check the issue's own marker names.
@@ -128,15 +125,18 @@ async function passingReports({
     if (marker === undefined)
       continue;
     if (!newest.has(marker.check,)) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one check at a time, and the reads are cached per check.
+      /**
+       The newest record of the marker's check.
+       */
+      const found = await newestRecordOf({
+        check: marker.check,
+        runs,
+        recordsOf,
+        problems,
+      },);
       newest.set(
         marker.check,
-        await newestRecordOf({
-          check: marker.check,
-          runs,
-          recordsOf,
-          problems,
-        },),
+        found,
       );
     }
     /**
@@ -151,6 +151,7 @@ async function passingReports({
       },);
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   return passing;
 }
 
@@ -206,6 +207,7 @@ export async function closePassingReports({
    The issues closed.
    */
   const closed: number[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- one issue at a time. */
   for (const one of passing) {
     /**
      The comment call.
@@ -227,7 +229,6 @@ export async function closePassingReports({
     /**
      What `gh` answered to the comment.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one issue at a time.
     const commented = await askGh({
       gh: checkEffects.gh,
       request: comment,
@@ -253,7 +254,6 @@ export async function closePassingReports({
     /**
      What `gh` answered to the close.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one issue at a time.
     const didClose = await askGh({
       gh: checkEffects.gh,
       request: close,
@@ -268,6 +268,7 @@ export async function closePassingReports({
     closed.push(one.number,);
     effects.log(`closed report #${String(one.number,)} for ${one.marker.package} (${one.marker.check}): run ${String(one.run.id,)} passes it`,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   return closed;
 }
 

@@ -334,7 +334,7 @@ export async function reportGithubChecks({
   /**
    The open report issues closed because a newer record passes them.
    */
-  const closed = (listed && hasReportsToClose)
+  const closed: readonly number[] = (listed && hasReportsToClose)
     ? await closePassingReports({
       effects,
       checkEffects,

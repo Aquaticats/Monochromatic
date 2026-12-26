@@ -160,7 +160,7 @@ export async function newestRecordOf({
     /**
      What the run recorded.
      */
-    let records: ReadonlyMap<GithubCheckId, CheckRecord>;
+    let records: ReadonlyMap<GithubCheckId, CheckRecord> = new Map();
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- the runs are asked newest first and the first record answers.
       records = await recordsOf(run,);
