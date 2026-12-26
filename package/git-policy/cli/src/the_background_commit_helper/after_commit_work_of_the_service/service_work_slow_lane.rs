@@ -67,7 +67,6 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::{
     OTHER_SLOW_KINDS,
     PREWARM_KINDS,
-    SLOW_KINDS,
     Wake,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
@@ -409,7 +408,7 @@ pub(crate) async fn drain_the_slow_work_awaiting<H: WorkHandlers + Sync + ?Sized
         housekeeping,
         lease,
         host,
-        SLOW_KINDS,
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::SLOW_KINDS,
     )
     .await;
 }
