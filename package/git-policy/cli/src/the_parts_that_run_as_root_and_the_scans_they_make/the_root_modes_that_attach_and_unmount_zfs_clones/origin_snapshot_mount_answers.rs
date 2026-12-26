@@ -291,7 +291,9 @@ pub(super) fn take_record_away(
             },
         };
         match expected_id {
-            Ok(None) => {}
+            Ok(None) => {
+                let _ = calls.unmount(&held, MOUNT_POINT_NAME, 0);
+            }
             Ok(Some(recorded_id)) => {
                 if let Err((_errno, said)) = calls.unmount(&held, MOUNT_POINT_NAME, recorded_id) {
                     warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
