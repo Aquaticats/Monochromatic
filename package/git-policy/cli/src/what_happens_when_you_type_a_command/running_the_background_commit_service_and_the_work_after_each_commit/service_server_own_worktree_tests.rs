@@ -256,7 +256,16 @@ fn a_service_whose_worktree_is_deleted_leaving_its_folder_empty_ends() {
         None,
         "a worktree that is there is not stopped"
     );
-    std::fs::remove_dir_all(holder.as_path()).expect("the repository and its folder are gone");
+    // Only what stood in the folder goes: the folder itself stays and is empty, like the mount point of a drive.
+    std::fs::remove_dir_all(holder.join("throwaway"))
+        .expect("the repository and its folder are gone");
+    assert_eq!(
+        std::fs::read_dir(holder.as_path())
+            .expect("the folder that held it")
+            .count(),
+        0,
+        "the folder that held the repository is there and empty"
+    );
     assert!(
         ended_within(thread),
         "the service kept serving a repository deleted from an empty folder"
