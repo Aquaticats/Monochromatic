@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::disk_view::RealDisk;
+use crate::time_limits_for_tests::hold_to_the_limit;
 use crate::refresh_test_support::{
     MemoryDisk,
     Rng,
@@ -17,6 +18,7 @@ use std::collections::{
     BTreeSet,
     HashMap,
 };
+use std::time::Duration;
 
 /// The name parts:
 /// they collide on case,
@@ -496,6 +498,22 @@ fn a_replaced_file_in_a_million_track_queue_asks_the_disk_once_and_changes_no_li
     assert_eq!(asked.get("entries"), None, "no folder read");
 }
 
+/// What:
+/// the bar for planning a hundred thousand named paths at one million tracks.
+/// Why:
+/// measured in release on a rented machine:
+/// planning took about 2.08 s;
+/// the bar is about five times that,
+/// so host noise does not fail it and a return to walking the million-track list (seconds) does.
+const PLAN_BAR: Duration = Duration::from_secs(10);
+/// What:
+/// the bar for applying the plan of a hundred thousand named paths.
+/// Why:
+/// measured in release at 62 to 64 ms;
+/// a second is about fifteen times that,
+/// so host noise does not fail it and a return to a walk of the list does.
+const APPLY_BAR: Duration = Duration::from_secs(1);
+
 #[test]
 fn a_hundred_thousand_named_paths_are_planned_and_applied_in_bounded_time() {
     let library = crate::refresh_scale_support::million_library();
@@ -516,13 +534,16 @@ fn a_hundred_thousand_named_paths_are_planned_and_applied_in_bounded_time() {
     let plan = plan_changes(&library, &root, &dirty, &disk);
     let planned = started.elapsed();
     let next = apply_plan(library.clone(), &root, &plan);
+    let applied = started.elapsed() - planned;
     println!(
         "REFRESH plan of {} named paths at {} tracks: planned in {:.0} ms, applied in {:.0} ms",
         dirty.len(),
         library.len(),
         planned.as_secs_f64() * 1000.0,
-        (started.elapsed() - planned).as_secs_f64() * 1000.0
+        applied.as_secs_f64() * 1000.0
     );
+    hold_to_the_limit(planned, PLAN_BAR, "planning a hundred thousand named paths");
+    hold_to_the_limit(applied, APPLY_BAR, "applying the plan of a hundred thousand named paths");
     assert_eq!(next.len(), library.len() - expected_removed);
     assert_eq!(plan.touched.len(), dirty.len() - expected_removed);
 }
