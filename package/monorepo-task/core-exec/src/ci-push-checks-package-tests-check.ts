@@ -8,28 +8,29 @@
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { contentInputsImpactOfRange, } from './ci-push-checks-package-tests-content-inputs.ts';
 import {
+  manifestFallbackFoldersOf,
+  narrowedFoldersOf,
+} from './ci-push-checks-package-tests-import-selection.ts';
+import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
+import {
   lockImpactOfRange,
   movesAToolThatRunsTests,
 } from './ci-push-checks-package-tests-lock-changes.ts';
+import {
+  keptRedPackagesOf,
+  readersOf,
+} from './ci-push-checks-package-tests-readers.ts';
 import {
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   PNPM_LOCK_PATH,
   sharedPatternsOfPackageTests,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
-import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
-import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
-export { keptRedPackagesOf, readersOf, } from './ci-push-checks-package-tests-readers.ts';
-import {
-  manifestFallbackFoldersOf,
-  narrowedFoldersOf,
-} from './ci-push-checks-package-tests-import-selection.ts';
-import { keptRedPackagesOf, readersOf, } from './ci-push-checks-package-tests-readers.ts';
-import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import type {
   PackageTestTarget,
   TestablePackages,
 } from './ci-push-checks-package-tests-targets.ts';
+import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
@@ -46,12 +47,18 @@ import {
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
   type RootBuildImpact,
   type RootBuildImpactReader,
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+
+export {
+  keptRedPackagesOf,
+  readersOf,
+} from './ci-push-checks-package-tests-readers.ts';
 
 export { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 

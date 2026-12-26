@@ -12,6 +12,7 @@ import { posix, } from 'node:path';
 import {
   builtSourceOf,
   fileAtPath,
+  withoutQueryOrHash,
   workspaceFolderOf,
   type WorkspacePackage,
   type WorkspacePackageIndex,
@@ -93,7 +94,8 @@ export type ImportResolution =
  ```
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -203,7 +205,8 @@ function workspaceSpecifierOf({
   /**
    The workspace package that name declares, when one does.
    */
-  const workspacePackage = packages.byName.get(name,);
+  const workspacePackage = packages.byName
+    .get(name,);
   if (workspacePackage === undefined) return NOTHING_FOUND;
   /**
    The remainder after the package name.
@@ -250,7 +253,7 @@ export function relativeResolutionOf({
   /**
    The specifier without a query or hash suffix.
    */
-  const cleanSpecifier = specifier.split(/[?#]/,)[0] ?? specifier;
+  const cleanSpecifier = withoutQueryOrHash(specifier,);
   /**
    The repository-relative path it names before extension candidates.
    */
@@ -335,11 +338,13 @@ function privateResolutionOf({
   /**
    The importing package's manifest entry.
    */
-  const workspacePackage = packages.byFolder.get(folder.value,);
+  const workspacePackage = packages.byFolder
+    .get(folder.value,);
   /**
    The manifest's `imports` map.
    */
-  const importsField = workspacePackage?.manifest.imports;
+  const importsField = workspacePackage?.manifest
+    .imports;
   if (!isRecord(importsField,)) return { kind: 'unresolved', };
   /**
    The targets the private specifier names.
@@ -406,15 +411,21 @@ function workspaceResolutionOf({
    The target strings the package publishes for the subpath.
    */
   const targets = packageTargetsOf({
-    workspacePackage: named.value.workspacePackage,
-    subpath: named.value.subpath,
+    workspacePackage: named.value
+      .workspacePackage,
+    subpath: named.value
+      .subpath,
   },);
-  if ((targets.length === 0) && (named.value.subpath === '.')) {
+  if ((targets.length === 0) && (named.value
+    .subpath
+    === '.')) {
     /**
      The package's conventional source entry, when no export field names a target.
      */
     const entry = fileAtPath({
-      base: `${named.value.workspacePackage.folder}/src/index`,
+      base: `${named.value
+        .workspacePackage
+        .folder}/src/index`,
       paths,
     },);
     if (entry.present) return {
@@ -427,7 +438,9 @@ function workspaceResolutionOf({
      The resolution of one target string.
      */
     const resolution = targetResolutionOf({
-      folder: named.value.workspacePackage.folder,
+      folder: named.value
+        .workspacePackage
+        .folder,
       target,
       paths,
     },);

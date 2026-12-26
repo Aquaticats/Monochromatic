@@ -24,7 +24,8 @@ import type { WorkspacePackage, } from './ci-push-checks-package-tests-import-pa
  ```
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -110,7 +111,7 @@ export function exportTargetsForSubpath({
      The key's suffix after its wildcard.
      */
     const suffix = key.slice(starAt + 1,);
-    if (!subpath.startsWith(prefix,) || (!subpath.endsWith(suffix,))) continue;
+    if ((!subpath.startsWith(prefix,)) || (!subpath.endsWith(suffix,))) continue;
     /**
      The text the wildcard captures.
      */
@@ -150,9 +151,12 @@ export function packageTargetsOf({
   readonly workspacePackage: WorkspacePackage;
   readonly subpath: string;
 },): readonly string[] {
-  if (workspacePackage.manifest.exports !== undefined) {
+  if (workspacePackage.manifest
+    .exports
+    !== undefined) {
     return exportTargetsForSubpath({
-      exportsField: workspacePackage.manifest.exports,
+      exportsField: workspacePackage.manifest
+        .exports,
       subpath,
     },);
   }

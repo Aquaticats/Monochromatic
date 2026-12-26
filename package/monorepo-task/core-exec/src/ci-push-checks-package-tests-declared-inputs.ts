@@ -190,9 +190,17 @@ export function inputsBeyondSharedBlockOf({
     '/',
     '_',
   );
-  const own = declared.external.get(key,)
+  /**
+   The package's own declared inputs outside it.
+   */
+  const own = declared.external
+    .get(key,)
     ?? [];
-  const workspaceBlock = declared.workspaceSources.get(key,)
+  /**
+   The workspace-sources block every dependency gives this package.
+   */
+  const workspaceBlock = declared.workspaceSources
+    .get(key,)
     ?? [];
   return [
     ...new Set([

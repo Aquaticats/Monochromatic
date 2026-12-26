@@ -329,7 +329,10 @@ export type TestablePackages = {
   /**
    The programs the packages' `BUILD` files start by path in another package, and the packages that start them.
    */
-  readonly programStarts?: readonly { readonly program: string; readonly package: string }[];
+  readonly programStarts?: readonly {
+    readonly program: string;
+    readonly package: string
+  }[];
 };
 
 /**

@@ -7,7 +7,10 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
+import type {
+  PackageTestTarget,
+  TestablePackages,
+} from './ci-push-checks-package-tests-targets.ts';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 
 /**
@@ -34,7 +37,7 @@ export function keptRedPackagesOf({
   graph,
 }: {
   readonly redPackages: readonly string[];
-  readonly testable: Pick<import('./ci-push-checks-package-tests-targets.ts').TestablePackages, 'present' | 'leftOut'>;
+  readonly testable: Pick<TestablePackages, 'present' | 'leftOut'>;
   readonly graph: DependencyGraph;
 },): readonly string[] {
   /**

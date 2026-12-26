@@ -8,6 +8,7 @@
  */
 
 import type { ManifestFile, } from './ci-push-checks-manifests.ts';
+import { parsedJsonOf, } from './ci-push-checks-parsed-json.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import {
   NOTHING_FOUND,
@@ -20,17 +21,35 @@ import {
 /**
  The endings of a source file whose imports the graph reads.
  */
-const CODE_FILE_PATTERN = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const CODE_FILE_EXTENSIONS: readonly string[] = [
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+];
 
 /**
  The endings of a file TypeScript parses, whose syntax decides whether the graph can trust its imports.
  */
-const TYPESCRIPT_FILE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
+const TYPESCRIPT_FILE_EXTENSIONS: readonly string[] = [
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
+];
 
 /**
  The endings of a declaration file, which no build emits and whose syntax is TypeScript's alone.
  */
-const DECLARATION_FILE_PATTERN = /\.d\.(?:ts|mts|cts)$/;
+const DECLARATION_FILE_EXTENSIONS: readonly string[] = [
+  '.d.ts',
+  '.d.mts',
+  '.d.cts',
+];
 
 /**
  The file name of a workspace package's manifest.
@@ -50,12 +69,28 @@ export const SOURCE_FOLDER = 'src';
 /**
  The code extensions a built file's name can map back from, longest first.
  */
-const BUILT_CODE_PATTERN = /\.(?:d\.mts|d\.ts|mjs|cjs|js)$/;
+const BUILT_CODE_EXTENSIONS: readonly string[] = [
+  '.d.mts',
+  '.d.ts',
+  '.mjs',
+  '.cjs',
+  '.js',
+];
 
 /**
  The built output flavors a source file builds into.
  */
-const BUILT_FLAVOR_PATTERN = /^(?:final\/)?(?:node|neutral)\//;
+const BUILT_FLAVOR_PREFIXES: readonly string[] = [
+  'final/node/',
+  'final/neutral/',
+  'node/',
+  'neutral/',
+];
+
+/**
+ The number of path parts that name one package folder: `package`, its category and its name.
+ */
+const PACKAGE_FOLDER_PARTS = 3;
 
 /**
  The published suffix a built command name carries beside its ordinary entry.
@@ -103,6 +138,128 @@ export type WorkspacePackageIndex = {
 };
 
 /**
+ Whether a path ends with one of some extensions.
+
+ @param path - the path to test
+
+ @param extensions - the suffixes to look for
+
+ @returns whether one suffix ends the path
+
+ @example
+ ```ts
+ endsWithAnyExtension({ path: 'package/a/core/src/index.ts', extensions: ['.ts'] }); // true
+ ```
+ */
+function endsWithAnyExtension({
+  path,
+  extensions,
+}: {
+  readonly path: string;
+  readonly extensions: readonly string[];
+},): boolean {
+  return extensions.some(function ends(extension: string,): boolean {
+    return path.endsWith(extension,);
+  },);
+}
+
+/**
+ The text without a query or hash suffix.
+
+ @param text - the token text
+
+ @returns the text before its first query or hash mark
+
+ @example
+ ```ts
+ withoutQueryOrHash('./index.ts?raw'); // './index.ts'
+ ```
+ */
+export function withoutQueryOrHash(text: string,): string {
+  /**
+   The first query mark.
+   */
+  const query = text.indexOf('?',);
+  /**
+   The first hash mark.
+   */
+  const hash = text.indexOf('#',);
+  /**
+   The smallest suffix position, or minus one when neither is present.
+   */
+  const cut = query === (-1) ? hash : (hash === (-1) ? query : Math.min(
+    query,
+    hash
+  ));
+  return cut < 0 ? text : text.slice(
+    0,
+    cut,
+  );
+}
+
+/**
+ One built path without its code extension, when it ends with one.
+
+ @param path - the built path
+
+ @returns the path without its code extension
+
+ @example
+ ```ts
+ withoutBuiltCodeExtension('index.mjs'); // 'index'
+ ```
+ */
+function withoutBuiltCodeExtension(path: string,): string {
+  for (const extension of BUILT_CODE_EXTENSIONS) {
+    if (path.endsWith(extension,)) return path.slice(
+      0,
+      -extension.length,
+    );
+  }
+  return path;
+}
+
+/**
+ One built path without its published suffix, when it ends with one.
+
+ @param path - the built path
+
+ @returns the path without the published suffix
+
+ @example
+ ```ts
+ withoutPublishedSuffix('index.published'); // 'index'
+ ```
+ */
+function withoutPublishedSuffix(path: string,): string {
+  return path.endsWith(PUBLISHED_SUFFIX,)
+    ? path.slice(
+      0,
+      -PUBLISHED_SUFFIX.length,
+    )
+    : path;
+}
+
+/**
+ One built path without its flavor folder prefix, when it has one.
+
+ @param path - the built path below `dist` or `bundle`
+
+ @returns the path below its flavor folder
+
+ @example
+ ```ts
+ withoutBuiltFlavor('final/node/index.mjs'); // 'index.mjs'
+ ```
+ */
+function withoutBuiltFlavor(path: string,): string {
+  for (const prefix of BUILT_FLAVOR_PREFIXES) {
+    if (path.startsWith(prefix,)) return path.slice(prefix.length,);
+  }
+  return path;
+}
+
+/**
  Whether a path names a source file whose imports the graph reads.
 
  @param path - one repository-relative path
@@ -115,7 +272,10 @@ export type WorkspacePackageIndex = {
  ```
  */
 export function isCodeFilePath(path: string,): boolean {
-  return CODE_FILE_PATTERN.test(path,);
+  return endsWithAnyExtension({
+    path,
+    extensions: CODE_FILE_EXTENSIONS,
+  },);
 }
 
 /**
@@ -131,7 +291,13 @@ export function isCodeFilePath(path: string,): boolean {
  ```
  */
 export function isParsedTypeScriptPath(path: string,): boolean {
-  return TYPESCRIPT_FILE_PATTERN.test(path,) && (!DECLARATION_FILE_PATTERN.test(path,));
+  return endsWithAnyExtension({
+    path,
+    extensions: TYPESCRIPT_FILE_EXTENSIONS,
+  },) && (!endsWithAnyExtension({
+    path,
+    extensions: DECLARATION_FILE_EXTENSIONS,
+  },));
 }
 
 /**
@@ -152,13 +318,13 @@ export function workspaceFolderOf(path: string,): Absence<string> {
    The path's parts, of which the folder is the first three.
    */
   const parts = path.split('/',);
-  if (parts.length < 4) return NOTHING_FOUND;
+  if (parts.length <= PACKAGE_FOLDER_PARTS) return NOTHING_FOUND;
   /**
    The folder the first three parts name.
    */
   const folder = parts.slice(
     0,
-    3,
+    PACKAGE_FOLDER_PARTS,
   )
     .join('/',);
   return isPackageFolder(folder,) ? present(folder,) : NOTHING_FOUND;
@@ -177,7 +343,8 @@ export function workspaceFolderOf(path: string,): Absence<string> {
  ```
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -206,29 +373,27 @@ export function workspacePackagesOf(manifests: readonly ManifestFile[],): Worksp
    */
   const unreadableFolders = new Set<string>();
   for (const manifest of manifests) {
-    if (!manifest.path.startsWith(PACKAGE_PREFIX,) || (!manifest.path.endsWith(`/${PACKAGE_MANIFEST_NAME}`,))) continue;
+    if ((!manifest.path
+      .startsWith(PACKAGE_PREFIX,)) || (!manifest.path
+        .endsWith(`/${PACKAGE_MANIFEST_NAME}`,))) continue;
     /**
      The folder the manifest sits in.
      */
-    const folder = manifest.path.slice(
+    const folder = manifest.path
+      .slice(
       0,
       -(PACKAGE_MANIFEST_NAME.length + 1),
-    );
+      );
     if (!isPackageFolder(folder,)) continue;
     /**
      The parsed manifest, when it can be read as an object.
      */
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(manifest.text,);
-    }
-    catch (error) {
-      // A manifest that is not JSON leaves its folder's exports unknown, so the selection falls back to the present rule.
-      void String(error,);
+    const parsed = parsedJsonOf(manifest.text,);
+    if (parsed === undefined) {
       unreadableFolders.add(folder,);
       continue;
     }
-    if (!isRecord(parsed,) || ((typeof parsed.name) !== 'string')) {
+    if ((!isRecord(parsed,)) || ((typeof parsed.name) !== 'string')) {
       unreadableFolders.add(folder,);
       continue;
     }
@@ -392,21 +557,14 @@ function builtSourceCandidatesOf(builtPath: string,): {
   /**
    The output path without a flavor folder and without its code extension.
    */
-  const withoutExtension = outputPath.replace(
-    BUILT_CODE_PATTERN,
-    '',
-  )
-    .replace(
-      PUBLISHED_SUFFIX,
-      '',
-    );
+  /**
+   The built path without its code extension and published suffix.
+   */
+  const codeStem = withoutPublishedSuffix(withoutBuiltCodeExtension(outputPath,),);
   /**
    The stem below a flavor folder, when the build wrote one.
    */
-  const stem = withoutExtension.replace(
-    BUILT_FLAVOR_PATTERN,
-    '',
-  );
+  const stem = withoutBuiltFlavor(codeStem,);
   /**
    The stem's last segment, which an app build writes into a flavor folder of its own.
    */
@@ -471,7 +629,10 @@ export function builtSourceOf({
   /**
    The package folder and source candidates of this built path.
    */
-  const { folder, candidates, } = builtSourceCandidatesOf(builtPath,);
+  const {
+    folder,
+    candidates,
+  } = builtSourceCandidatesOf(builtPath,);
   for (const candidate of candidates) {
     if (paths.has(candidate,)) return {
       folder,

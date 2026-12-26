@@ -105,11 +105,8 @@ function isParsableTypeScript({
   }
   catch (error) {
     if (!Error.isError(error,)) return false;
-    /**
-     The error code Node's parser put on the failure.
-     */
-    const code = (error as { readonly code?: unknown; }).code;
-    return code === UNSUPPORTED_TYPESCRIPT_SYNTAX;
+    if (!('code' in error)) return false;
+    return error.code === UNSUPPORTED_TYPESCRIPT_SYNTAX;
   }
 }
 
@@ -141,7 +138,7 @@ export function importGraphOf({
   /**
    Every path the commit's tree holds.
    */
-  const pathSet = paths instanceof Set ? paths : new Set(paths,);
+  const pathSet = new Set<string>(paths,);
   /**
    The workspace packages the manifests declare.
    */
@@ -171,7 +168,9 @@ export function importGraphOf({
      The package folder this path sits in, when it sits in one.
      */
     const folder = workspaceFolderOf(path,);
-    if (!folder.present || (!isCodeFilePath(path,)) || (!packages.byFolder.has(folder.value,))) continue;
+    if ((!folder.present) || (!isCodeFilePath(path,))
+      || (!packages.byFolder
+        .has(folder.value,))) continue;
     /**
      The file's text, when the tree read it.
      */
@@ -217,11 +216,12 @@ export function importGraphOf({
         }
       }
       else if (resolution.kind === 'unmapped-built') {
-        if (packages.byFolder.has(resolution.folder,)) addReader({
-          readers,
-          target: resolution.folder,
-          importer: folder.value,
-        },);
+        if (packages.byFolder
+          .has(resolution.folder,)) addReader({
+            readers,
+            target: resolution.folder,
+            importer: folder.value,
+          },);
       }
       else if (resolution.kind === 'unresolved') unresolvedPackages.add(folder.value,);
     }
@@ -302,7 +302,9 @@ export async function importGraphOfCommit({
    Every package source file whose text the graph reads.
    */
   const codePaths = pathList.filter(function isPackageCode(path: string,): boolean {
-    return isCodeFilePath(path,) && workspaceFolderOf(path,).present;
+    return isCodeFilePath(path,)
+      && workspaceFolderOf(path,)
+        .present;
   },);
   /**
    The text of each package source file.
@@ -349,7 +351,9 @@ export function importersClosureOf({
      The file taken off the stack.
      */
     const current = pending.pop() ?? '';
-    for (const importer of graph.importersOf.get(current,) ?? []) {
+    for (const importer of graph.importersOf
+      .get(current,)
+      ?? []) {
       if (found.has(importer,)) continue;
       found.add(importer,);
       pending.push(importer,);

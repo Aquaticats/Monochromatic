@@ -256,8 +256,8 @@ function selectFolders({
     changedFolders: changedFolders ?? changedPaths.map(function folderOf(path: string,): string {
       return path.split('/',)
         .slice(
-          0,
-          3,
+        0,
+        3,
         )
         .join('/',);
     },),

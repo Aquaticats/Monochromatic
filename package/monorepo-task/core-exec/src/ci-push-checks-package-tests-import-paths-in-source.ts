@@ -11,15 +11,26 @@ import { posix, } from 'node:path';
 
 import {
   builtSourceOf,
+  withoutQueryOrHash,
   workspaceFolderOf,
   type WorkspacePackageIndex,
 } from './ci-push-checks-package-tests-import-paths.ts';
 import { tokenizeSource, } from './import-specifier-tokenizer.ts';
 
 /**
+ How many tokens sit before the first argument of a `new URL(..., import.meta.url)` expression.
+ */
+const URL_ARGUMENT_TOKENS_BEFORE = 3;
+
+/**
+ The number of path parts in one package folder: `package`, its category and its name.
+ */
+const PACKAGE_FOLDER_PARTS = 3;
+
+/**
  Adds one edge from an imported file to its importer.
 
- @param importers of the loaded graph, by imported file
+ @param importers - the loaded graph's importers, by imported file
 
  @param imported - the imported file
 
@@ -53,7 +64,7 @@ export function addImporter({
 /**
  Adds one package edge from a package whose built file another names to the package naming it.
 
- @param readers of the graph, by target package folder
+ @param readers - the graph's readers, by target package folder
 
  @param target - the package whose built file is named
 
@@ -85,11 +96,100 @@ export function addReader({
 }
 
 /**
- The pattern of a repository path a string names, starting at its package folder.
+ Whether one character can sit in a package path a string names.
+
+ @param character - the character to test
+
+ @returns whether it can sit inside a package path
+
+ @example
+ ```ts
+ isPackagePathCharacter('a'); // true
+ ```
  */
-export const PACKAGE_PATH_PATTERN = /package\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\/[A-Za-z0-9._/\-]+/g;
+function isPackagePathCharacter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '.')
+    || (character === '_')
+    || (character === '-')
+    || (character === '/');
+}
 
+/**
+ The repository paths a string names, each starting at its package folder.
 
+ @param token - the string token's text
+
+ @returns each path the string names
+
+ @example
+ ```ts
+ packagePathsInToken('../../../logger/core/dist/final/node/index.mjs'); // ['../../logger/core/dist/final/node/index.mjs']
+ ```
+ */
+function packagePathsInToken(token: string,): readonly string[] {
+  /**
+   The paths found so far.
+   */
+  const found: string[] = [];
+  for (let start = token.indexOf(
+    'package/',
+    0,
+  ); start !== (-1);) {
+    /**
+     The end of the path characters after that prefix.
+     */
+    let end = start + 'package/'.length;
+    for (; (end < token.length) && isPackagePathCharacter(token.charAt(end,),); end += 1);
+    /**
+     The candidate path the scan found.
+     */
+    const candidate = token.slice(
+      start,
+      end,
+    );
+    /**
+     The candidate's path parts.
+     */
+    const parts = candidate.split('/',);
+    if ((parts.length >= (PACKAGE_FOLDER_PARTS + 1))
+      && (parts.slice(PACKAGE_FOLDER_PARTS,)
+        .join('/')
+        .length
+        > 0)) found.push(candidate,);
+    start = token.indexOf(
+      'package/',
+      Math.max(
+        end,
+        start + 1,
+      ),
+    );
+  }
+  return found;
+}
+
+/**
+ The text without trailing slashes, followed by one slash.
+
+ @param text - the folder text
+
+ @returns the folder prefix with exactly one trailing slash
+
+ @example
+ ```ts
+ folderPrefixOf('package/logger/core//'); // 'package/logger/core/'
+ ```
+ */
+function folderPrefixOf(text: string,): string {
+  /**
+   The path parts without trailing empty parts.
+   */
+  const parts = text.split('/',);
+  while (parts.at(-1,) === '') parts.pop();
+  return `${parts.join('/')}/`;
+}
 
 /**
  The repository-relative path a relative string names from the file holding it.
@@ -115,7 +215,7 @@ function literalPathOf({
   /**
    The string without a query or hash suffix.
    */
-  const clean = token.split(/[?#]/,)[0] ?? token;
+  const clean = withoutQueryOrHash(token,);
   return posix.normalize(posix.join(
     posix.dirname(from,),
     clean,
@@ -123,10 +223,66 @@ function literalPathOf({
 }
 
 /**
+ Where one path's trailing sentence punctuation starts.
+
+ @param path - the path text
+
+ @returns the index before any trailing punctuation, or its length when it has none
+
+ @example
+ ```ts
+ trailingPunctuationStartOf('package/core/index.ts,'); // 23
+ ```
+ */
+function trailingPunctuationStartOf(path: string,): number {
+  for (let end = path.length; end > 0; end -= 1) {
+    /**
+     The character under the scan.
+     */
+    const character = path.charAt(end - 1,);
+    if ((character !== '.') && (character !== ',')
+      && (character !== ';')
+      && (character !== ':')) return end;
+  }
+  return 0;
+}
+
+/**
+ One path without trailing sentence punctuation.
+
+ @param path - the path text
+
+ @returns the path without trailing commas, periods, semicolons or colons
+
+ @example
+ ```ts
+ trimTrailingPunctuationOf('package/logger/core/index.ts,'); // 'package/logger/core/index.ts'
+ ```
+ */
+function trimTrailingPunctuationOf(path: string,): string {
+  return path.slice(
+    0,
+    trailingPunctuationStartOf(path,),
+  );
+}
+
+/**
  Adds the edges one repository path a file names carries: to the file itself, or to the source its built path maps to,
  or to the package whose built file it is.
 
- @param options - the named path, the importing file and its folder, and the graph being built
+ @param named - the path the string names
+
+ @param path - the importing file
+
+ @param importerFolder - the importing file's package folder
+
+ @param paths - every path the commit's tree holds
+
+ @param packages - the workspace packages by name and folder
+
+ @param importers - the importers map being built
+
+ @param readers - the built-path readers map being built
 
  @example
  ```ts
@@ -155,7 +311,7 @@ function noteNamedPath({
    */
   const candidates = [
     named,
-    named.replace(/[.,;:]+$/, ''),
+    trimTrailingPunctuationOf(named,),
   ];
   for (const candidate of candidates) {
     if (paths.has(candidate,)) {
@@ -178,7 +334,9 @@ function noteNamedPath({
     builtPath: trimmed,
     paths,
   },);
-  if ((built.folder !== '') && packages.byFolder.has(built.folder,)) {
+  if ((built.folder !== '')
+    && packages.byFolder
+      .has(built.folder,)) {
     if ((importerFolder !== '') && (built.folder !== importerFolder)) addReader({
       readers,
       target: built.folder,
@@ -194,14 +352,15 @@ function noteNamedPath({
   /**
    The workspace folder the named path sits in, when it sits in another one.
    */
-  const folder = workspaceFolderOf(trimmed + '/x',);
-  if (!folder.present || (folder.value === importerFolder) || (!packages.byFolder.has(folder.value,))) return;
+  const folder = workspaceFolderOf(`${trimmed}/x`,);
+  if ((!folder.present) || (folder.value === importerFolder)
+    || (!packages.byFolder
+      .has(folder.value,))) return;
   /**
    The folder prefix this string names, when it names a folder rather than a file.
    */
-  const prefix = trimmed.replace(/[\/]+$/, '') + '/';
+  const prefix = folderPrefixOf(trimmed,);
   if (trimmed.endsWith('/',) || (!paths.has(trimmed,))) {
-    let noted = false;
     for (const pathInTree of paths) {
       if (!pathInTree.startsWith(prefix,)) continue;
       addImporter({
@@ -209,9 +368,7 @@ function noteNamedPath({
         imported: pathInTree,
         importer: path,
       },);
-      noted = true;
     }
-    if (noted) return;
   }
 }
 
@@ -219,7 +376,17 @@ function noteNamedPath({
  Adds the edges from the repository paths one file names in its strings and in `new URL(..., import.meta.url)`
  expressions.
 
- @param options - the file, its text and the graph being built
+ @param path - the importing file
+
+ @param text - the importing file's text
+
+ @param paths - every path the commit's tree holds
+
+ @param packages - the workspace packages by name and folder
+
+ @param importers - the importers map being built
+
+ @param readers - the built-path readers map being built
 
  @example
  ```ts
@@ -259,9 +426,9 @@ export function noteLiteralPathEdges({
      */
     const token = tokens[index];
     if ((token === undefined) || ((token.kind !== 'string') && (token.kind !== 'template'))) continue;
-    for (const match of token.text.matchAll(PACKAGE_PATH_PATTERN,)) {
+    for (const named of packagePathsInToken(token.text,)) {
       noteNamedPath({
-        named: match[0],
+        named,
         path,
         importerFolder: folderName,
         paths,
@@ -273,13 +440,24 @@ export function noteLiteralPathEdges({
     /**
      Whether the token is the first argument of a `new URL(..., import.meta.url)` expression.
      */
-    const isUrlArgument = (index >= 3)
-      && (tokens[index - 3]?.text === 'new')
-      && (tokens[index - 2]?.text === 'URL')
-      && (tokens[index - 1]?.text === '(');
+    const isUrlArgument = (index >= URL_ARGUMENT_TOKENS_BEFORE)
+      && (tokens[index - URL_ARGUMENT_TOKENS_BEFORE]
+        ?.text
+        === 'new')
+      && (tokens[(index - URL_ARGUMENT_TOKENS_BEFORE) + 1]
+        ?.text
+        === 'URL')
+      && (tokens[(index - URL_ARGUMENT_TOKENS_BEFORE) + 2]
+        ?.text
+        === '(');
     if ((token.kind === 'string')
-      && token.text.startsWith('.',)
-      && (isUrlArgument || token.text.includes('/dist/',) || token.text.includes('/bundle/',))) {
+      && token.text
+        .startsWith('.',)
+      && (isUrlArgument
+        || token.text
+          .includes('/dist/',)
+        || token.text
+          .includes('/bundle/',))) {
       noteNamedPath({
         named: literalPathOf({
           token: token.text,

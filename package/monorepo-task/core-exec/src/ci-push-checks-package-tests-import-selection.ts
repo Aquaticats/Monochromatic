@@ -14,6 +14,7 @@ import {
   type ImportGraph,
 } from './ci-push-checks-package-tests-import-graph.ts';
 import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
+import { parsedJsonOf, } from './ci-push-checks-parsed-json.ts';
 import { programsStartedBy, } from './ci-push-checks-package-tests-job-files.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
@@ -58,7 +59,8 @@ const PACKAGE_MANIFEST_NAME = 'package.json';
  ```
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -117,20 +119,12 @@ export function manifestFallbackOf({
   /**
    The manifest at each end as a parsed value.
    */
-  let parsedBefore: unknown;
+  const parsedBefore = parsedJsonOf(before,);
   /**
    The manifest at the commit under test as a parsed value.
    */
-  let parsedAfter: unknown;
-  try {
-    parsedBefore = JSON.parse(before,);
-    parsedAfter = JSON.parse(after,);
-  }
-  catch (error) {
-    // A manifest that is not JSON cannot say what changed, so the present rule chooses its package's users.
-    void String(error,);
-    return true;
-  }
+  const parsedAfter = parsedJsonOf(after,);
+  if ((parsedBefore === undefined) || (parsedAfter === undefined)) return true;
   if ((!isRecord(parsedBefore,)) || (!isRecord(parsedAfter,))) return true;
   return WATCHED_MANIFEST_FIELDS.some(function differs(field: string,): boolean {
     return canonicalJsonOf(parsedBefore[field],) !== canonicalJsonOf(parsedAfter[field],);
@@ -162,16 +156,18 @@ export async function manifestFallbackFoldersOf({
   headCommit,
 }: {
   readonly paths: readonly string[];
-  readonly textAt: (request: { readonly commit: string; readonly path: string; },) => Promise<string>;
+  readonly textAt: (request: {
+    readonly commit: string;
+    readonly path: string
+  },) => Promise<string>;
   readonly startCommit: string;
   readonly headCommit: string;
 },): Promise<readonly string[]> {
   /**
    The package folders whose changed manifest falls back.
    */
-  const folders: string[] = [];
-  for (const path of paths) {
-    if (!path.endsWith(`/${PACKAGE_MANIFEST_NAME}`,)) continue;
+  const folders = await Promise.all(paths.map(async function folderOfPath(path: string,) {
+    if (!path.endsWith(`/${PACKAGE_MANIFEST_NAME}`,)) return undefined;
     /**
      The folder the manifest sits in.
      */
@@ -179,7 +175,7 @@ export async function manifestFallbackFoldersOf({
       0,
       -(PACKAGE_MANIFEST_NAME.length + 1),
     );
-    if (!isPackageFolder(folder,)) continue;
+    if (!isPackageFolder(folder,)) return undefined;
     /**
      The manifest at each end of the range.
      */
@@ -193,12 +189,21 @@ export async function manifestFallbackFoldersOf({
         path,
       },),
     ],);
-    if (manifestFallbackOf({
+    return manifestFallbackOf({
       before: before ?? '',
       after: after ?? '',
-    },)) folders.push(folder,);
+    },)
+      ? folder
+      : undefined;
+  },),);
+  /**
+   The folders that fell back, without the paths that stayed apart.
+   */
+  const kept: string[] = [];
+  for (const folder of folders) {
+    if (folder !== undefined) kept.push(folder,);
   }
-  return orderedFoldersOf(folders,);
+  return orderedFoldersOf(kept,);
 }
 
 //endregion Reading a changed manifest
@@ -455,7 +460,10 @@ export function narrowedFoldersOf({
   readonly readers: readonly string[];
   readonly nonFileReached: ReadonlySet<string>;
   readonly manifestFallback: readonly string[];
-  readonly programStarts?: readonly { readonly program: string; readonly package: string }[];
+  readonly programStarts?: readonly {
+    readonly program: string;
+    readonly package: string
+  }[];
 },): readonly string[] {
   /**
    The files that import a changed file directly or through other files.
@@ -478,10 +486,16 @@ export function narrowedFoldersOf({
   const seeds = new Set<string>([
     ...changedFolders,
     ...foldersOfFiles(reachedFiles),
-    ...programStarts.filter(function startsReachedProgram(start: { readonly program: string; readonly package: string },): boolean {
+    ...programStarts.filter(function startsReachedProgram(start: {
+      readonly program: string;
+      readonly package: string
+    },): boolean {
       return reachedFiles.has(start.program,);
     },)
-      .map(function startPackage(start: { readonly program: string; readonly package: string },): string {
+      .map(function startPackage(start: {
+        readonly program: string;
+        readonly package: string
+      },): string {
         return start.package;
       },),
   ],);
