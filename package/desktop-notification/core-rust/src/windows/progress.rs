@@ -611,7 +611,8 @@ impl ProgressNotification {
         };
         let (value, status) = bar(view);
         if open.paused != view.paused {
-            open.toast.change(xml_of(&self.look, view.paused), Some((value, status)));
+            open.toast
+                .change(xml_of(&self.look, view.paused), Some((value, status)));
             open.toast.show(true).map_err(explain)?;
             open.paused = view.paused;
             return Ok(());

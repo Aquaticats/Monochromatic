@@ -1,0 +1,5 @@
++ user=other
++ shift
++ sudo --non-interactive --user=other --set-home -- env HOME=/home/other XDG_RUNTIME_DIR=/home/other/runtime XDG_DATA_HOME=/home/other/.local/share XDG_CACHE_HOME=/home/other/.cache XDG_CONFIG_HOME=/home/other/.config flatpak install --user --noninteractive wrongrepo dev.monochromatic.musicplayer
+error: Unable to load summary from remote wrongrepo: Signature made Sat Dec 26 00:50:39 2026 using RSA key ID 24D814D9D33266B7
+Can't check signature: public key not found

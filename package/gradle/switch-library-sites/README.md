@@ -109,11 +109,19 @@ and ends the build as before.
 - The first site never answers:
   each of those waits Gradle's read timeout,
   30 s unless a build sets it.
+  With the stand-in build's 3 s read timeout,
+  the speed test measured the wait at 3006.2 to 3008.9 ms.
 - A Gradle user home without compiled scripts,
   a GitHub run among them:
   compiling the script took 4.0 to 5.7 s in three traced builds under Gradle 9.9.3.
   With the compiled script kept,
-  six interleaved pairs of builds showed no difference beyond their spread.
+  the speed test compares Gradle's own total build time from its profile report,
+  five turns each with and without the script in one Gradle daemon:
+  five runs on a rented Google Cloud `n2-standard-2` (2 vCPUs,
+  8 GiB) measured 0.97 to 1.03 times the build without
+  it,
+  with the fastest turn 1038 to 1098 ms against 1022 to 1080 ms.
+  The test's bound is 1.6.
 
 ## What it does not cover
 
@@ -143,6 +151,16 @@ It runs both builds' Gradle against two repositories on this machine that misbeh
 and takes about five minutes here and three on a GitHub runner.
 It needs a JDK that Gradle runs on (`JAVA_HOME`) and each build's Gradle,
 which its wrapper fetches when it is not there.
+
+`src/how-long-a-build-with-the-script-takes.unit.test.ts` times the Android app's Gradle 9.9.3.
+It compares Gradle's own total build time from its profile report with the script against the same small build without
+it,
+alternating turns in one Gradle daemon while both stand-in sites serve at once,
+and checks that a silent first site costs the read timeout the stand-in build declares.
+The bound is 1.6,
+one and a half times the highest of five runs measured on unchanged code,
+rounded up to a tenth.
+A planted 1.5 s processor cost made the build with the script take 2.55 times the control and fail that bound.
 
 The push checks' package tests job runs it when this package,
 what it depends on,

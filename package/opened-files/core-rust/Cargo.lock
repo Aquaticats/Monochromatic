@@ -173,6 +173,7 @@ dependencies = [
  "objc2-foundation",
  "tracing",
  "windows",
+ "windows-core",
  "zbus",
  "zruntime",
 ]

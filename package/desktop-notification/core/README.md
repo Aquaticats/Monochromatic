@@ -59,6 +59,27 @@ as any rejected promise does.
 Buttons,
 replacing and progress are left out.
 
+### From a shell script or a system unit
+
+```sh
+# /usr/bin/node, for a unit whose PATH holds no other
+node package/desktop-notification/core/src/bin/post-notification.ts \
+  --app-name='Disk watcher' --title='The disk reports errors' --body='Back it up now.'
+```
+
+`--help` lists the options,
+those of a channel among them.
+It posts as the account that runs it,
+so root names the person first (`runuser -u <name> --`)
+and gives the person's `HOME`,
+`XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS`.
+[`package/config/mount-860`](../../config/mount-860/README.md) does it.
+It ends with 0 once the desktop has the notification,
+with 1 when it could not be shown,
+and with 2 for words it cannot work with.
+Urgency,
+sound and staying up are left at their defaults.
+
 ### Taking a notification away again
 
 A notification about something that ends,

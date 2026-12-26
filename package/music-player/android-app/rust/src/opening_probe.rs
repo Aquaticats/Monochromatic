@@ -6,11 +6,11 @@
 //! This looks at the file's header on the caller's thread,
 //! which in the app is a thread that only opens files.
 
-/// The file the app opened.
-use std::fs::File;
 /// A file already whole in memory,
 /// read through a reader of its own.
 use monochromatic_file_read_ahead::HeldFile;
+/// The file the app opened.
+use std::fs::File;
 /// Reads and sets the position the load shares.
 use std::io::Seek;
 /// Names the place to go back to.

@@ -131,7 +131,10 @@ pub(super) fn note_lost<O: AudioOutput>(
     // ```ts
     // if (!state.lost?.value) return;
     // ```
-    let lost = state.lost.as_ref().is_some_and(|flag| return flag.load(Ordering::Acquire));
+    let lost = state
+        .lost
+        .as_ref()
+        .is_some_and(|flag| return flag.load(Ordering::Acquire));
     if !lost {
         return;
     }

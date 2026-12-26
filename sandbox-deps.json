@@ -1928,6 +1928,14 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      },
+      "@types/semver": {
+        "kind": "store",
+        "version": "7.8.0"
+      },
+      "semver": {
+        "kind": "store",
+        "version": "7.8.6"
       }
     },
     "package/css/cli": {

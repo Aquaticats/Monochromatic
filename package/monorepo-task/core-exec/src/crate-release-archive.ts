@@ -42,7 +42,31 @@ import {
 /**
  Folder the archives are made in, below the repository root.
  */
-const DIST = 'dist';
+export const DIST = 'dist';
+
+/**
+ Names an archive in the step's outputs `archive_path` and `archive_name`, and lists the folder it is in for the log.
+
+ @param archive - File name of the archive
+
+ @example
+ ```ts
+ await announceArchive('a-1.0.0-x86_64-unknown-linux-gnu.tar.gz',);
+ ```
+ */
+export async function announceArchive(archive: string,): Promise<void> {
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `archive_path=${DIST}/${archive}\narchive_name=${archive}\n`,
+  },);
+  for (const name of (await readdir(DIST,)).toSorted())
+    // A listing for the log, one line at a time in name order.
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the lines print in name order.
+    say(`${String((await stat(join(
+      DIST,
+      name,
+    ),)).size,)}\t${DIST}/${name}`,);
+}
 
 /**
  Copies the files one archive holds into its folder.
@@ -222,15 +246,5 @@ export async function packageArchive(leg: Leg,): Promise<void> {
         DIST,
       ),
     },);
-  await appendToRunnerFile({
-    variable: 'GITHUB_OUTPUT',
-    text: `archive_path=${DIST}/${archive}\narchive_name=${archive}\n`,
-  },);
-  for (const name of (await readdir(DIST,)).toSorted())
-    // A listing for the log, one line at a time in name order.
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the lines print in name order.
-    say(`${String((await stat(join(
-      DIST,
-      name,
-    ),)).size,)}\t${DIST}/${name}`,);
+  await announceArchive(archive,);
 }

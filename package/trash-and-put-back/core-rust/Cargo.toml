@@ -38,7 +38,7 @@ zbus = { workspace = true }
 
 # The private session bus on which the tests play the portal.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
 
 # macOS: `NSFileManager` says where the trashed file went, which the `trash` crate throws away;
 # `renamex_np` moves it back without replacing a file.

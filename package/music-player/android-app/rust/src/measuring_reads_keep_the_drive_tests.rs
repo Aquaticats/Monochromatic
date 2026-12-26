@@ -25,6 +25,22 @@ use super::{
     STALLED_AFTER,
     TakingTurns,
 };
+/// Import the real invented WAV files and the held-file reader.
+/// What:
+///     `wav_track` makes a WAV file of given samples and returns it open;
+///     `hold_drive` reads a `Drive` ahead into memory.
+/// Why:
+///     Songs are invented bytes on a real file and a playing song is held the way the player holds it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wav_track } from './engine_worker/test_output';
+/// import { hold_drive } from './read_ahead';
+/// ```
+use crate::{
+    engine_worker::test_output::wav_track,
+    read_ahead::hold_drive,
+};
 /// Import the drive the held file reads from and the piece size it asks in.
 /// What:
 ///     `Drive` is what a held file reads pieces through;
@@ -43,22 +59,6 @@ use monochromatic_file_read_ahead::{
     Drive,
     HeldFile,
     Stamp,
-};
-/// Import the real invented WAV files and the held-file reader.
-/// What:
-///     `wav_track` makes a WAV file of given samples and returns it open;
-///     `hold_drive` reads a `Drive` ahead into memory.
-/// Why:
-///     Songs are invented bytes on a real file and a playing song is held the way the player holds it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { wav_track } from './engine_worker/test_output';
-/// import { hold_drive } from './read_ahead';
-/// ```
-use crate::{
-    engine_worker::test_output::wav_track,
-    read_ahead::hold_drive,
 };
 /// Import the standard library's file type.
 /// What:
@@ -780,7 +780,14 @@ fn pieces_of_one_song_follow_each_other_with_four_readers() {
 
     let four_card = Card::counting();
     let four_turns = Arc::new(ReadingTurns::new(PATIENCE).with_moment(PATIENCE));
-    read_songs_with(&four_card, &song_file, &four_turns, &songs(), FOUR_READERS, false);
+    read_songs_with(
+        &four_card,
+        &song_file,
+        &four_turns,
+        &songs(),
+        FOUR_READERS,
+        false,
+    );
     let four_reader_changes = four_card.changes();
 
     assert!(
@@ -794,7 +801,14 @@ fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
     let song_file = invented_song();
     let baseline_card = Card::new(ONE_READ, Duration::ZERO);
     let baseline_turns = ReadingTurns::shared();
-    read_songs_with(&baseline_card, &song_file, &baseline_turns, &songs(), 1, false);
+    read_songs_with(
+        &baseline_card,
+        &song_file,
+        &baseline_turns,
+        &songs(),
+        1,
+        false,
+    );
     let one_reader_changes = baseline_card.changes();
 
     let music_card = Card::new(ONE_READ, Duration::ZERO);
@@ -810,9 +824,18 @@ fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
     // const readers = thread(() => readSongsWith(card, file, turns, songs, 4, false));
     // ```
     let reading = std::thread::spawn(move || {
-        read_songs_with(&playing, &playing_file, &playing_turns, &songs(), FOUR_READERS, false);
+        read_songs_with(
+            &playing,
+            &playing_file,
+            &playing_turns,
+            &songs(),
+            FOUR_READERS,
+            false,
+        );
     });
-    until("a measuring read is served", || return music_card.served() >= 1);
+    until("a measuring read is served", || {
+        return music_card.served() >= 1;
+    });
     let held = play_a_song(&music_card, &song_file);
     reading.join().expect("the readers end");
     drop(held);
@@ -864,7 +887,9 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
         let mut piece = [0_u8; PIECE_BYTES];
         drive.read_at(0, &mut piece).expect("the hanging read ends");
     });
-    started_receiver.recv_timeout(PATIENCE).expect("the hanging read started");
+    started_receiver
+        .recv_timeout(PATIENCE)
+        .expect("the hanging read started");
 
     let baseline_card = Card::counting();
     let baseline_turns = Arc::new(ReadingTurns::new(stalled_soon()));
@@ -890,7 +915,12 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
         let reader_card = Arc::clone(&card);
         let reader_file = Arc::clone(&file);
         let reader_turns = Arc::clone(&turns);
-        handles.push(one_reader(&reader_card, &reader_file, &reader_turns, vec![song]));
+        handles.push(one_reader(
+            &reader_card,
+            &reader_file,
+            &reader_turns,
+            vec![song],
+        ));
     }
     let mut most_cpu = Duration::ZERO;
     let mut most_wall = Duration::ZERO;
@@ -928,7 +958,14 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
 
     let baseline_card = Card::counting();
     let baseline_turns = Arc::new(ReadingTurns::new(stalled_soon()));
-    read_songs_with(&baseline_card, &file, &baseline_turns, &songs()[..FOUR_READERS], 1, false);
+    read_songs_with(
+        &baseline_card,
+        &file,
+        &baseline_turns,
+        &songs()[..FOUR_READERS],
+        1,
+        false,
+    );
     let one_reader_changes = baseline_card.changes();
 
     let early_card = Arc::clone(&card);
@@ -963,7 +1000,12 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
         let reader_card = Arc::clone(&card);
         let reader_file = Arc::clone(&file);
         let reader_turns = Arc::clone(&turns);
-        handles.push(one_reader(&reader_card, &reader_file, &reader_turns, vec![song]));
+        handles.push(one_reader(
+            &reader_card,
+            &reader_file,
+            &reader_turns,
+            vec![song],
+        ));
     }
     early.join().expect("the early reader ends");
     for handle in handles {
@@ -993,7 +1035,14 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
 
     let baseline_card = Card::counting();
     let baseline_turns = Arc::new(ReadingTurns::new(stalled_soon()));
-    read_songs_with(&baseline_card, &file, &baseline_turns, &songs()[..FOUR_READERS], 1, false);
+    read_songs_with(
+        &baseline_card,
+        &file,
+        &baseline_turns,
+        &songs()[..FOUR_READERS],
+        1,
+        false,
+    );
     let one_reader_changes = baseline_card.changes();
 
     let full_card = Arc::clone(&card);
@@ -1023,7 +1072,9 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
             drive.read_at(0, &mut piece).expect("the drive answers");
         }
     });
-    paused_receiver.recv_timeout(PATIENCE).expect("the full memory started");
+    paused_receiver
+        .recv_timeout(PATIENCE)
+        .expect("the full memory started");
 
     let start = Instant::now();
     let mut handles = Vec::new();
@@ -1038,7 +1089,12 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
         let reader_card = Arc::clone(&card);
         let reader_file = Arc::clone(&file);
         let reader_turns = Arc::clone(&turns);
-        handles.push(one_reader(&reader_card, &reader_file, &reader_turns, vec![song]));
+        handles.push(one_reader(
+            &reader_card,
+            &reader_file,
+            &reader_turns,
+            vec![song],
+        ));
     }
     for handle in handles {
         handle.join().expect("a reader ends");
@@ -1130,8 +1186,18 @@ fn the_card_costs_no_more_with_four_readers_than_with_one_after() {
         before_ratios.push(times[2][1].as_secs_f64() / times[0][1].as_secs_f64());
         eprintln!(
             "card round {round}: after one {:?}/{} two {:?}/{} four {:?}/{}; before one {:?}/{} two {:?}/{} four {:?}/{}",
-            times[0][0], changes[0][0], times[1][0], changes[1][0], times[2][0], changes[2][0],
-            times[0][1], changes[0][1], times[1][1], changes[1][1], times[2][1], changes[2][1],
+            times[0][0],
+            changes[0][0],
+            times[1][0],
+            changes[1][0],
+            times[2][0],
+            changes[2][0],
+            times[0][1],
+            changes[0][1],
+            times[1][1],
+            changes[1][1],
+            times[2][1],
+            changes[2][1],
         );
     }
     let median_after = median(after_ratios);
@@ -1271,7 +1337,14 @@ fn a_fast_drive_with_a_decoder_that_needs_time_keeps_four_readers_as_fast_as_bef
     );
     let grouping_card = Card::counting();
     let grouping_turns = Arc::new(ReadingTurns::new(PATIENCE).with_moment(PATIENCE));
-    read_songs_with(&grouping_card, &file, &grouping_turns, &songs(), FOUR_READERS, false);
+    read_songs_with(
+        &grouping_card,
+        &file,
+        &grouping_turns,
+        &songs(),
+        FOUR_READERS,
+        false,
+    );
     assert!(
         grouping_card.changes() <= SONGS,
         "a fast drive with pieces back to back changed file {} times for {SONGS} songs",

@@ -32,7 +32,10 @@ pub(crate) trait NormalizationGainTarget {
     /// ```ts
     /// storeNormalizationGain(gain: number): void;
     /// ```
-    fn store_normalization_gain(&self, gain: f32);
+    fn store_normalization_gain(
+        &self,
+        gain: f32,
+    );
 
     /// What:
     ///      `fn store_track_starting_gain(&self, gain: f32)`.
@@ -46,7 +49,10 @@ pub(crate) trait NormalizationGainTarget {
     /// ```ts
     /// storeTrackStartingGain(gain: number): void;
     /// ```
-    fn store_track_starting_gain(&self, gain: f32);
+    fn store_track_starting_gain(
+        &self,
+        gain: f32,
+    );
 }
 
 /// What:
@@ -127,7 +133,10 @@ pub(crate) trait LoadOutput {
     /// ```ts
     /// storeStartingGain(gain: number): void;
     /// ```
-    fn store_starting_gain(&mut self, gain: f32);
+    fn store_starting_gain(
+        &mut self,
+        gain: f32,
+    );
 
     /// What:
     ///      `fn prepare_new_source(&mut self) -> Result<Self::Prepared, Self::Failure>`.
@@ -275,7 +284,7 @@ pub(crate) fn perform_load<O: LoadOutput>(
         // ```ts
         // // success: nothing more to do
         // ```
-        Ok(()) => {},
+        Ok(()) => {}
         // What:     `Err(failure) => { output.abandon_load(failure); }`. The failure arm passes the failure to
         //           the load output.
         // Why:      Record the failed load and drop the decoder that could not start an output.
