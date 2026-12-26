@@ -277,8 +277,10 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     assert!(fixture.unmount(name), "the clone was mounted");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
-    let asked: Output =
-        fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
+    let asked: Output = fixture.a_command_that_wakes_the_service_while_nothing_mounts(
+        "cloned-recorded",
+        release.as_path(),
+    );
     assert!(asked.status.success());
     fixture.wait_without_serving_the_handler("the held try", &|| {
         return release.with_extension("waiting").exists();

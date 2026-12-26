@@ -23,7 +23,7 @@ const HELD_FILL_RELEASE: &str = "/root/zfs-claims-held-fill-release";
 
 /// Mount one clone with the kernel's mount at the slot,
 /// unless it already stands there.
-fn mount_the_clone(
+pub(super) fn mount_the_clone(
     fixture: &Fixture,
     slot: &std::path::Path,
     clone: &str,
@@ -119,8 +119,12 @@ fn kill_a_held_copies_fill(
     let mut child: Child = spawn_owned(&mut command).expect("the add starts");
     let first: String =
         fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    // Each held fill commits other bytes: a second one of the same test would find nothing to commit.
+    let changed: String = format!(
+        "written between the capture and the snapshot for the held fill of {name}, {holds}\n"
+    );
     fixture.save_and_commit_the_proof_retry_file(
-        b"written between the capture and the snapshot for the held fill\n",
+        changed.as_bytes(),
         "write between capture and snapshot for the held fill arm",
     );
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the capture hold");
@@ -346,7 +350,10 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
     assert!(fixture.unmount(name), "the clone was mounted");
     fixture.select_recovery_program();
     let release: PathBuf = a_release("/root/zfs-claims-cloned-edit-release");
-    let asked = fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
+    let asked = fixture.a_command_that_wakes_the_service_while_nothing_mounts(
+        "cloned-recorded",
+        release.as_path(),
+    );
     assert!(asked.status.success());
     fixture.wait_without_serving_the_handler("the held try", &|| {
         return release.with_extension("waiting").exists();
@@ -430,7 +437,10 @@ fn a_whole_worktree_recorded_cloned_is_recorded_filled() {
     assert!(fixture.unmount(name), "the clone was mounted");
     fixture.select_recovery_program();
     let release: PathBuf = a_release("/root/zfs-claims-cloned-filled-release");
-    let asked = fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
+    let asked = fixture.a_command_that_wakes_the_service_while_nothing_mounts(
+        "cloned-recorded",
+        release.as_path(),
+    );
     assert!(asked.status.success());
     fixture.wait_without_serving_the_handler("the held try", &|| {
         return release.with_extension("waiting").exists();

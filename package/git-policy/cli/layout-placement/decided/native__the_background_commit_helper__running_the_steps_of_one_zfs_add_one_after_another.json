@@ -119,6 +119,12 @@
     "file": "unfinished_add_recovery_slots",
     "why": "It finds the slots whose unfinished records a wrapper command meets and resolves a path inside a slot to its real repository."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fallback_safe_checkout.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fallback_safe_checkout",
+    "why": "It finishes a fallback worktree that holds a person's work without overwriting it: it clears a dead index lock on proof, keeps a standing index and brings back only files that are missing."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery_refusals.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
