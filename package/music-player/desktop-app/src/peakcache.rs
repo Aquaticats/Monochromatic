@@ -89,13 +89,56 @@ pub(crate) fn listed_calls() -> usize {
     return LISTED_CALLS.load(std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Read one path's metadata while the drive is counted open,
+/// or nothing when the drive is leaving.
+/// What:
+/// every metadata look through this module holds a file handle briefly,
+/// so an eject must wait for it and refuse it once the drive is leaving.
+/// Why:
+/// a metadata handle that outlives the player's answer is what made Windows cancel an eject.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function metadataWhileTheDriveStays(path: string): Metadata | undefined {
+///   const openWhileLooking = OpenOnTheDrive.unlessTheDriveLeavesForAStamp();
+///   return openWhileLooking ? statSync(path, { throwIfNoEntry: false }) : undefined;
+/// }
+/// ```
+pub(crate) fn metadata_while_the_drive_stays(path: &Path) -> Option<std::fs::Metadata> {
+    let metadata = {
+        // What:     `match ... { Ok(guard) => guard, Err(_) => return None }` unwraps the guard from its `Result`.
+        //           `Ok` holds the open-count guard; `Err` means the drive is leaving and there is no look.
+        // Why:      the look must not start after the drive is asked to leave.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let openWhileLooking: OpenOnTheDrive;
+        // try { openWhileLooking = OpenOnTheDrive.unlessTheDriveLeavesForAStamp(); }
+        // catch { return undefined; }
+        // ```
+        let _open_while_looking = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+            Ok(guard) => guard,
+            Err(_) => return None,
+        };
+        // What:     `std::fs::metadata(path).ok()` asks the system about the file and turns a failure into `None`.
+        // Why:      the block ends right after the call, dropping the guard that keeps the drive counted open.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return statSync(path, { throwIfNoEntry: false });
+        // ```
+        std::fs::metadata(path).ok()
+    };
+    return metadata;
+}
+
 /// Read size,
 /// mtime,
 /// and optional btime (`created()`) for one file in a single metadata call.
 pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
     #[cfg(all(test, target_os = "linux"))]
     LISTED_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let meta = std::fs::metadata(path).ok()?;
+    let meta = metadata_while_the_drive_stays(path)?;
     let modified = meta.modified().ok()?;
     let mtime_ns = system_time_ns(modified);
     let btime_ns = meta.created().ok().map(system_time_ns);
@@ -164,7 +207,7 @@ pub(crate) fn fingerprint_from_stamp(
 pub(crate) fn fingerprint_with_stamp(path: &Path) -> Option<(u64, crate::sweep_report::FileStamp)> {
     #[cfg(test)]
     FINGERPRINT_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let meta = std::fs::metadata(path).ok()?;
+    let meta = metadata_while_the_drive_stays(path)?;
     let modified = meta.modified().ok()?;
     let time_nanos: i128 = system_time_ns(modified);
     let mtime_nanos: u128 = modified
@@ -185,7 +228,7 @@ pub(crate) fn fingerprint_with_stamp(path: &Path) -> Option<(u64, crate::sweep_r
 /// Why:
 /// the current-track measurement thread hands them over from its own read.
 pub(crate) fn file_stamp(path: &Path) -> Option<crate::sweep_report::FileStamp> {
-    let meta = std::fs::metadata(path).ok()?;
+    let meta = metadata_while_the_drive_stays(path)?;
     let modified = meta.modified().ok()?;
     return Some(crate::sweep_report::FileStamp {
         size: meta.len(),

@@ -54,15 +54,50 @@ pub(super) fn measure_one(
     if !turn.wait_to_read() {
         return true;
     }
-    let _stamp_guard = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
-        Ok(guard) => guard,
-        Err(_) => {
-            tracing::debug!(path = %path.display(), "stamp refused: the drive is leaving");
-            return false;
-        }
+    // What:     `let stamped = { ... }` runs a block and stores its last expression in `stamped`.
+    //           `_open_while_stamping` is an `OpenOnTheDrive` guard that counts the metadata look as an open look on the drive;
+    //           the block ends right after the stamp and drops it.
+    // Why:      an eject must wait for this metadata look, and no look may start once the drive is leaving.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stamped = (() => {
+    //   const openWhileStamping = OpenOnTheDrive.unlessTheDriveLeavesForAStamp();
+    //   return shared.sweeps.drive.stamp(path);
+    // })();
+    // ```
+    let stamped = {
+        // What:     `match ... { Ok(guard) => guard, Err(_) => { ... } }` unwraps the `Result` from the guard call.
+        //           `Ok` is the success case and holds the guard; `Err` is the refusal when the drive is leaving.
+        // Why:      a refused look gives the track back instead of touching the drive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let openWhileStamping: OpenOnTheDrive;
+        // try {
+        //   openWhileStamping = OpenOnTheDrive.unlessTheDriveLeavesForAStamp();
+        // } catch {
+        //   tracing.debug({ path }, "stamp refused: the drive is leaving");
+        //   return false;
+        // }
+        // ```
+        let _open_while_stamping = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+            Ok(guard) => guard,
+            Err(_) => {
+                tracing::debug!(path = %path.display(), "stamp refused: the drive is leaving");
+                return false;
+            }
+        };
+        // What:     `shared.sweeps.drive.stamp(path)` asks the drive for the file's size and modification time.
+        //           It is the block's last expression, so its value becomes `stamped`; the guard drops when the block ends.
+        // Why:      the fingerprint and the facts stamp come from this one look while the guard keeps the drive counted open.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return shared.sweeps.drive.stamp(path);
+        // ```
+        shared.sweeps.drive.stamp(path)
     };
-    let stamped = shared.sweeps.drive.stamp(path);
-    drop(_stamp_guard);
     // What:     `let Some(..) = .. else` takes the value out or leaves early.
     // Why:      A file without a fingerprint cannot be cached, so there is nothing to store.
     let Some((key, stamp)) = stamped else {
