@@ -130,9 +130,13 @@ struct FakeRegistry {
 impl Registry for FakeRegistry {
     fn pubtimes(
         &self,
-        _name: &str,
+        name: &str,
     ) -> Result<BTreeMap<String, String>, RegistryError> {
-        return Ok(BTreeMap::new());
+        let mut times: BTreeMap<String, String> = BTreeMap::new();
+        for record in self.histories.get(name).cloned().unwrap_or_default() {
+            times.insert(record.num, record.created_at);
+        }
+        return Ok(times);
     }
     fn yanked(
         &self,
@@ -1377,7 +1381,13 @@ fn a_frozen_policy_refusal_stops_the_command_and_a_frozen_stale_lock_does_not() 
     // `match`: picks the arm whose pattern fits the value.
     match refused {
         // Macro `assert!`: builds or prints text (or a list) from a template.
-        StepOutcome::Refused(message) => assert!(message.contains("dep@1.0.1"), "{message}"),
+        StepOutcome::Refused(message) => {
+            assert!(message.contains("dep@1.0.1"), "{message}");
+            assert!(
+                !message.contains("To go back to an older release instead"),
+                "a refusal with no young release must have no way back: {message}"
+            );
+        }
         // Macro `panic!`: builds or prints text (or a list) from a template.
         other => panic!("a frozen refusal must stop the command: {other:?}"),
     }
@@ -3041,5 +3051,157 @@ fn the_next_run_settles_the_journal_of_a_run_that_could_not_be_settled() {
         fs::read_to_string(start.join("Cargo.lock")).expect("lock"),
         SATISFIED,
         "the next run changed the leftover lockfile it kept"
+    );
+}
+
+/// A satisfied lockfile holding the given young packages.
+fn young_lock(packages: &[(&str, &str)]) -> String {
+    let mut text: String = "# satisfied\nversion = 4\n".to_string();
+    for (name, version) in packages {
+        text.push_str(&format!(
+            "\n[[package]]\nname = \"{name}\"\nversion = \"{version}\"\nsource = \"{REGISTRY}\"\n"
+        ));
+    }
+    return text;
+}
+
+/// A registry where every named crate has a mature 1.0.0 and a young 1.0.1.
+fn young_registry(names: &[&str]) -> FakeRegistry {
+    let mut histories: BTreeMap<String, Vec<VersionRecord>> = BTreeMap::new();
+    for name in names {
+        histories.insert(
+            (*name).to_string(),
+            vec![
+                VersionRecord {
+                    num: "1.0.0".to_string(),
+                    created_at: "2026-10-01T00:00:00Z".to_string(),
+                    publisher_id: String::new(),
+                    trustpub_repository: "o/r".to_string(),
+                    repository: String::new(),
+                },
+                VersionRecord {
+                    num: "1.0.1".to_string(),
+                    created_at: "2026-10-29T09:00:00Z".to_string(),
+                    publisher_id: String::new(),
+                    trustpub_repository: "o/r".to_string(),
+                    repository: String::new(),
+                },
+            ],
+        );
+    }
+    return FakeRegistry {
+        histories,
+    };
+}
+
+/// A refusal over young releases counts the findings alone and prints the way back once without a bullet.
+fn refusal_over_young_releases(packages: &[(&str, &str)], names: &[&str]) -> String {
+    let lock: String = young_lock(packages);
+    let root = repository(&lock);
+    fs::write(
+        root.path().join("rust-catalog.toml"),
+        "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 1440\n\n[catalog]\n",
+    )
+    .expect("catalog");
+    let runner: FakeCargo = cargo(&lock);
+    let registry: FakeRegistry = young_registry(names);
+    let start = root.path().join(CRATE_DIR);
+
+    let outcome = step(&start, true, &runner, &registry);
+    return match outcome {
+        StepOutcome::Refused(message) => message,
+        other => panic!("expected a refusal: {other:?}"),
+    };
+}
+
+/// One young release is one finding:
+/// the way back follows it once,
+/// without a finding bullet,
+/// as two lines together.
+#[test]
+fn a_refusal_with_one_young_release_counts_one_finding_and_prints_the_way_back_after_it() {
+    let message: String = refusal_over_young_releases(&[("dep", "1.0.1")], &["dep"]);
+    let lines: Vec<&str> = message.lines().collect();
+
+    assert_eq!(
+        lines[0],
+        "Install refused; no Cargo.lock was left changed: 1 finding(s).",
+        "{message}"
+    );
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|line| {
+                return line.starts_with("- ");
+            })
+            .count(),
+        1,
+        "{message}"
+    );
+    assert_eq!(
+        message.matches("To go back to an older release instead").count(),
+        1,
+        "{message}"
+    );
+    assert!(!message.contains("- To go back"), "{message}");
+    let advice_index: usize = lines
+        .iter()
+        .position(|line| {
+            return line.starts_with("To go back to an older release instead");
+        })
+        .expect("the way back");
+    assert!(
+        lines[advice_index - 1].starts_with("- dep@1.0.1"),
+        "the way back must stand after the findings: {message}"
+    );
+    assert!(
+        lines[advice_index + 1].starts_with("<commit>:"),
+        "the two way-back lines must stay together: {message}"
+    );
+}
+
+/// Several young releases are several findings:
+/// the count leaves out the way back,
+/// which is printed once after them.
+#[test]
+fn a_refusal_with_several_young_releases_counts_only_the_findings() {
+    let message: String =
+        refusal_over_young_releases(&[("dep", "1.0.1"), ("other", "1.0.1")], &["dep", "other"]);
+    let lines: Vec<&str> = message.lines().collect();
+
+    assert_eq!(
+        lines[0],
+        "Install refused; no Cargo.lock was left changed: 2 finding(s).",
+        "{message}"
+    );
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|line| {
+                return line.starts_with("- ");
+            })
+            .count(),
+        2,
+        "{message}"
+    );
+    assert_eq!(
+        message.matches("To go back to an older release instead").count(),
+        1,
+        "{message}"
+    );
+    assert!(!message.contains("- To go back"), "{message}");
+    let advice_index: usize = lines
+        .iter()
+        .position(|line| {
+            return line.starts_with("To go back to an older release instead");
+        })
+        .expect("the way back");
+    assert!(
+        lines[advice_index - 1].starts_with("- other@1.0.1"),
+        "the way back must stand after every finding: {message}"
+    );
+    assert!(
+        lines[advice_index + 1].starts_with("<commit>:"),
+        "the two way-back lines must stay together: {message}"
     );
 }

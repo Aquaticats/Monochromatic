@@ -267,6 +267,9 @@ pub struct InstallReport {
     pub added: Vec<LockedVersion>,
     /// Findings that refused the install.
     pub problems: Vec<String>,
+    /// The two-line way back to an older release,
+    /// printed after the findings and not counted as one.
+    pub way_back: Option<String>,
     /// Findings reported without refusing.
     pub warnings: Vec<String>,
     /// Whether updated lockfiles were kept.
@@ -474,6 +477,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         // ```ts
         // [...slice]
         // ```
+        let release_age_refused: bool = outcome.release_age_refused;
         let mut problems: Vec<String> = outcome.problems;
         let mut lock_paths: Vec<String> = Vec::new();
         for crate_dir in request.crate_dirs {
@@ -487,10 +491,12 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
                 lock_paths.push(path);
             }
         }
-        crate::policy::add_way_back_to_release_age_findings(&mut problems, &lock_paths);
+        let way_back: Option<String> =
+            crate::policy::way_back_after_release_age_finding(release_age_refused, &lock_paths);
         return Ok(InstallReport {
             crate_dirs: request.crate_dirs.to_vec(),
             problems,
+            way_back,
             warnings: outcome.warnings,
             ..InstallReport::default()
         });

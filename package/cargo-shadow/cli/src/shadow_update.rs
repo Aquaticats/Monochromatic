@@ -567,6 +567,7 @@ fn report_install(
                 print_findings(
                     "Install refused; no Cargo.lock was left changed",
                     &report.problems,
+                    report.way_back.as_deref(),
                 );
                 INSTALL_FAILED_EXIT_CODE
             }

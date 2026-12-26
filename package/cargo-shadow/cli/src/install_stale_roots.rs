@@ -585,6 +585,7 @@ pub(crate) fn update_stale_roots(
     } else {
         check_policy(&versions, request.settings, request.registry, request.now)?
     };
+    let release_age_refused: bool = outcome.release_age_refused;
     // Typed binding: `problems: Vec<String>`.
     let mut problems: Vec<String> = outcome.problems;
     // Only a pass is remembered, and only for the text that is live now.
@@ -600,13 +601,14 @@ pub(crate) fn update_stale_roots(
     // Typed binding: `warnings: Vec<String>`.
     let mut warnings: Vec<String> = outcome.warnings;
     warnings.extend(notes);
-    crate::policy::add_local_set_aside_failure_note(&mut problems);
+    crate::policy::add_local_set_aside_failure_note(&mut problems, release_age_refused);
     let keep: bool = problems.is_empty() && !request.dry_run;
     return Ok(InstallReport {
         crate_dirs: request.crate_dirs.to_vec(),
         stale,
         added,
         problems,
+        way_back: None,
         warnings,
         written: keep,
     });

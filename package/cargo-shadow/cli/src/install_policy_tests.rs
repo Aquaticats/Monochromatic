@@ -564,6 +564,7 @@ fn a_committed_lock_holding_a_young_release_with_no_older_release_that_fits_stop
         "{:?}",
         report.problems
     );
+    assert!(report.way_back.is_none(), "{:?}", report.way_back);
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(!report.written);
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
@@ -722,7 +723,7 @@ fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it()
     let frozen: InstallReport =
         install_against_base(root.path(), &dirs, &base, true, &frozen_runner, &registry)
             .expect("reports");
-    assert_eq!(frozen.problems.len(), 2, "{:?}", frozen.problems);
+    assert_eq!(frozen.problems.len(), 1, "{:?}", frozen.problems);
     let finding: &String = &frozen.problems[0];
     assert!(
         finding.contains(
@@ -731,7 +732,7 @@ fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it()
         "{finding}"
     );
     assert!(!finding.contains("CARGO_SHADOW_TRUST_BASE"), "{finding}");
-    let advice: &String = &frozen.problems[1];
+    let advice: &String = frozen.way_back.as_ref().expect("the way back");
     assert!(
         advice.contains("CARGO_SHADOW_TRUST_BASE=<commit> cargo check"),
         "{advice}"
@@ -872,6 +873,11 @@ fn a_committed_trust_downgrade_with_no_earlier_release_that_fits_stops_the_insta
 
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
+    assert!(
+        report.way_back.is_none(),
+        "a refusal with no young release must have no way back: {:?}",
+        report.way_back
+    );
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(lock_text(root.path()), lock_with("1.0.1"));
 }
@@ -941,13 +947,16 @@ fn a_frozen_install_reports_the_refused_entry_and_changes_nothing() {
         .filter(|problem| return problem.contains("dep@1.0.1"))
         .count();
     assert_eq!(findings, 1, "{:?}", report.problems);
-    // `.is_some_and`: true only when there is a last message and the test on it holds.
+    assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
     assert!(
-        report.problems.last().is_some_and(|last| {
-            return last.starts_with("To go back to an older release instead");
-        }),
+        report
+            .way_back
+            .as_deref()
+            .is_some_and(|advice| {
+                return advice.starts_with("To go back to an older release instead");
+            }),
         "{:?}",
-        report.problems
+        report.way_back
     );
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(lock_text(root.path()), lock_with("1.0.1"));
@@ -1342,5 +1351,117 @@ fn a_local_pass_that_carried_a_warning_is_not_remembered() {
         }),
         "the pass with a warning was remembered: {:?}",
         second.warnings
+    );
+}
+
+/// The lockfile the release-age count controls hold:
+/// a satisfied lockfile whose packages are the given name and version pairs.
+fn lock_with_packages(packages: &[(&str, &str)]) -> String {
+    let mut text: String = "# satisfied\nversion = 4\n".to_string();
+    for (name, version) in packages {
+        text.push_str(&format!(
+            "\n[[package]]\nname = \"{name}\"\nversion = \"{version}\"\nsource = \"{REGISTRY}\"\n"
+        ));
+    }
+    return text;
+}
+
+/// A registry whose crates each have a mature 1.0.0 and a young 1.0.1.
+fn registry_for_crates(names: &[&str]) -> FakeRegistry {
+    let mut histories: BTreeMap<String, Vec<VersionRecord>> = BTreeMap::new();
+    for name in names {
+        histories.insert(
+            (*name).to_string(),
+            vec![
+                record("1.0.0", OLD_ENOUGH, "", "o/r"),
+                record("1.0.1", THREE_HOURS_AGO, "", "o/r"),
+            ],
+        );
+    }
+    return FakeRegistry {
+        histories,
+    };
+}
+
+/// One young release is one finding and the way back stands beside it once.
+#[test]
+fn a_frozen_refusal_with_one_young_release_counts_one_finding() {
+    let lock: String = lock_with_packages(&[("dep", "1.0.1")]);
+    let (root, dirs) = repository(&lock);
+    let runner: FakeCargo = cargo(&lock, false);
+    let registry: FakeRegistry = registry_for_crates(&["dep"]);
+
+    let report: InstallReport =
+        install(root.path(), &dirs, &runner, &registry, true).expect("reports");
+
+    assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
+    let advice: &String = report.way_back.as_ref().expect("the way back");
+    assert_eq!(
+        advice.matches("To go back to an older release instead").count(),
+        1,
+        "{advice}"
+    );
+    assert!(advice.contains("package/p/one/Cargo.lock"), "{advice}");
+}
+
+/// Several young releases are each a finding,
+/// and the way back is printed once and not counted.
+#[test]
+fn a_frozen_refusal_with_several_young_releases_counts_only_the_findings() {
+    let lock: String = lock_with_packages(&[("dep", "1.0.1"), ("other", "1.0.1")]);
+    let (root, dirs) = repository(&lock);
+    let runner: FakeCargo = cargo(&lock, false);
+    let registry: FakeRegistry = registry_for_crates(&["dep", "other"]);
+
+    let report: InstallReport =
+        install(root.path(), &dirs, &runner, &registry, true).expect("reports");
+
+    assert_eq!(report.problems.len(), 2, "{:?}", report.problems);
+    let advice: &String = report.way_back.as_ref().expect("the way back");
+    assert_eq!(
+        advice.matches("To go back to an older release instead").count(),
+        1,
+        "{advice}"
+    );
+    assert!(
+        !report.problems.iter().any(|problem| {
+            return problem.contains("To go back to an older release instead");
+        }),
+        "the way back must not be one of the findings: {:?}",
+        report.problems
+    );
+}
+
+/// A check of several crate roots keeps the way back to two lines naming the lock pattern,
+/// once.
+#[test]
+fn a_frozen_refusal_with_several_crate_roots_names_the_lock_pattern_once() {
+    let root = scratch();
+    let first_dir: String = "package/p/one".to_string();
+    let second_dir: String = "package/p/two".to_string();
+    fs::create_dir_all(root.path().join(&first_dir)).expect("first crate dir");
+    fs::create_dir_all(root.path().join(&second_dir)).expect("second crate dir");
+    let first_lock: String = lock_with_packages(&[("dep", "1.0.1")]);
+    let second_lock: String = lock_with_packages(&[("other", "1.0.1")]);
+    fs::write(root.path().join(&first_dir).join("Cargo.lock"), &first_lock).expect("first lock");
+    fs::write(root.path().join(&second_dir).join("Cargo.lock"), &second_lock).expect("second lock");
+    let dirs: Vec<String> = vec![first_dir, second_dir];
+    let runner: FakeCargo = cargo(&first_lock, false);
+    let registry: FakeRegistry = registry_for_crates(&["dep", "other"]);
+
+    let report: InstallReport =
+        install(root.path(), &dirs, &runner, &registry, true).expect("reports");
+
+    assert_eq!(report.problems.len(), 2, "{:?}", report.problems);
+    let advice: &String = report.way_back.as_ref().expect("the way back");
+    assert_eq!(advice.lines().count(), 2, "{advice}");
+    assert!(
+        advice.contains("\"git log -- '*Cargo.lock'\""),
+        "{advice}"
+    );
+    assert_eq!(
+        advice.matches("To go back to an older release instead").count(),
+        1,
+        "{advice}"
     );
 }

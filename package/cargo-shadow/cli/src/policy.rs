@@ -125,29 +125,56 @@ pub fn release_age_problems(
     settings: &Settings,
     now: i64,
 ) -> Vec<String> {
+    return release_age_problems_with_cause(name, version, pubtime, settings, now).0;
+}
+
+/// What:
+/// `pub(crate) fn release_age_problems_with_cause(...) -> (Vec<String>, bool)` returns the findings for one version's publish time,
+/// and whether the finding is a young release rather than a missing publish time.
+/// Why:
+/// The way back and the local set-aside note belong only to a young release,
+/// and callers read that from this flag instead of searching the finding text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const releaseAgeProblemsWithCause = ({ name, version, pubtime, settings, now }): [string[], boolean] => { ... };
+/// ```
+pub(crate) fn release_age_problems_with_cause(
+    name: &str,
+    version: &str,
+    pubtime: &str,
+    settings: &Settings,
+    now: i64,
+) -> (Vec<String>, bool) {
     if is_excluded(&settings.minimum_release_age_exclude, name, version) {
-        return Vec::new();
+        return (Vec::new(), false);
     }
     let published: i64 = match parse_rfc3339_millis(pubtime) {
         Some(found) => found,
         None => {
             if settings.minimum_release_age_ignore_missing_time {
-                return Vec::new();
+                return (Vec::new(), false);
             }
-            return vec![format!(
-                "{name}@{version} has no publish time in the crates.io index, and minimumReleaseAgeIgnoreMissingTime is false"
-            )];
+            return (
+                vec![format!(
+                    "{name}@{version} has no publish time in the crates.io index, and minimumReleaseAgeIgnoreMissingTime is false"
+                )],
+                false,
+            );
         }
     };
     let mature: i64 = published + (settings.minimum_release_age as i64) * MS_PER_MINUTE;
     if mature <= now {
-        return Vec::new();
+        return (Vec::new(), false);
     }
-    return vec![format!(
-        "{name}@{version} was published {pubtime} and passes minimumReleaseAge ({} minutes) at {}; wait until then or add \"{name}\" to minimumReleaseAgeExclude in rust-catalog.toml",
-        settings.minimum_release_age,
-        format_iso_millis(mature)
-    )];
+    return (
+        vec![format!(
+            "{name}@{version} was published {pubtime} and passes minimumReleaseAge ({} minutes) at {}; wait until then or add \"{name}\" to minimumReleaseAgeExclude in rust-catalog.toml",
+            settings.minimum_release_age,
+            format_iso_millis(mature)
+        )],
+        true,
+    );
 }
 
 /// What:
@@ -173,39 +200,36 @@ pub(crate) fn way_back_lines(
 }
 
 /// What:
-/// `pub(crate) fn add_way_back_to_release_age_findings(problems: &mut Vec<String>, lock_paths: &[String])` appends the two-line way back once after all findings when any is a release-age finding.
+/// `pub(crate) fn way_back_after_release_age_finding(release_age_refused, lock_paths) -> Option<String>` returns the two-line way back once when the release-age check refused a version,
+/// and nothing otherwise.
 /// Why:
 /// Five young crates must print the advice once,
 /// not five times,
 /// and only where a local command can act on it.
+/// The caller passes the policy check's own flag,
+/// so no code tells a release-age finding from its text.
 /// A check of every crate root of the repository prints two lines too:
 /// a finding does not say whose lock holds the crate,
 /// so the lines then name the locks by a pattern Git expands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const addWayBackToReleaseAgeFindings = (problems, lockPaths): void => { if (problems.some(isAge)) problems.push(lockPaths.length === 1 ? wayBackLines(lockPaths[0], lockPaths[0]) : wayBackLines('Cargo.lock', "'*Cargo.lock'")); };
+/// const wayBackAfterReleaseAgeFinding = (releaseAgeRefused: boolean, lockPaths: string[]): string | undefined => releaseAgeRefused && lockPaths.length > 0 ? (lockPaths.length === 1 ? wayBackLines(lockPaths[0], lockPaths[0]) : wayBackLines('Cargo.lock', "'*Cargo.lock'")) : undefined;
 /// ```
-pub(crate) fn add_way_back_to_release_age_findings(
-    problems: &mut Vec<String>,
+pub(crate) fn way_back_after_release_age_finding(
+    release_age_refused: bool,
     lock_paths: &[String],
-) {
-    let mut has_age: bool = false;
-    for problem in problems.iter() {
-        if problem.contains("passes minimumReleaseAge") {
-            has_age = true;
-            break;
-        }
-    }
-    if !has_age || lock_paths.is_empty() {
-        return;
+) -> Option<String> {
+    if !release_age_refused || lock_paths.is_empty() {
+        // `None`: the present or the absent value of an `Option`.
+        return None;
     }
     // What:     `match` on the slice: `[only]` is the pattern of exactly one element, `_` is every other length.
     // Why:      One root has a path to copy, and several have the pattern.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // problems.push(lockPaths.length === 1 ? wayBackLines(lockPaths[0], lockPaths[0]) : wayBackLines('Cargo.lock', "'*Cargo.lock'"));
+    // return lockPaths.length === 1 ? wayBackLines(lockPaths[0], lockPaths[0]) : wayBackLines('Cargo.lock', "'*Cargo.lock'");
     // ```
     let lines: String = match lock_paths {
         [only] => way_back_lines(only.as_str(), only.as_str()),
@@ -214,25 +238,29 @@ pub(crate) fn add_way_back_to_release_age_findings(
             format!("'*{}'", crate::constants::LOCKFILE_NAME).as_str(),
         ),
     };
-    problems.push(lines);
+    // `Some(...)`: the present variant of `Option`.
+    return Some(lines);
 }
 
 /// What:
-/// `pub(crate) fn add_local_set_aside_failure_note(problems: &mut Vec<String>)` names why a local refusal could not go back when a release-age finding stands.
+/// `pub(crate) fn add_local_set_aside_failure_note(problems: &mut Vec<String>, release_age_refused: bool)` names why a local refusal could not go back when the release-age check refused a version.
 /// Why:
 /// The short way-back lines are for findings a local command can fix;
 /// the run that already tried and failed carries the limit instead.
+/// The check's own flag says a release-age finding stands,
+/// never a search through the findings' text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const addLocalSetAsideFailureNote = (problems: string[]): void => { if (problems.some(isAge)) problems.push('This local install could not set the young release aside: another requirement may need it, or no older release fits the manifests.'); };
+/// const addLocalSetAsideFailureNote = (problems: string[], releaseAgeRefused: boolean): void => { if (releaseAgeRefused) problems.push('This local install could not set the young release aside: another requirement may need it, or no older release fits the manifests.'); };
 /// ```
-pub(crate) fn add_local_set_aside_failure_note(problems: &mut Vec<String>) {
-    for problem in problems.iter() {
-        if problem.contains("passes minimumReleaseAge") {
-            problems.push("This local install could not set the young release aside: another requirement may need it, or no older release fits the manifests.".to_string());
-            return;
-        }
+pub(crate) fn add_local_set_aside_failure_note(
+    problems: &mut Vec<String>,
+    release_age_refused: bool,
+) {
+    if release_age_refused {
+        // `.to_string()`: copies the literal into an owned `String`.
+        problems.push("This local install could not set the young release aside: another requirement may need it, or no older release fits the manifests.".to_string());
     }
 }
 

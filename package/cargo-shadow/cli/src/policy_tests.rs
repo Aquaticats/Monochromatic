@@ -10,10 +10,10 @@ use monochromatic_dependency_catalog::{
 
 use crate::policy::{
     VersionRecord,
-    add_way_back_to_release_age_findings,
     release_age_problems,
     trust_level,
     trust_problems,
+    way_back_after_release_age_finding,
 };
 use crate::time_text::parse_rfc3339_millis;
 
@@ -82,19 +82,24 @@ fn a_mature_version_passes_and_a_young_one_fails_with_the_time_it_matures() {
 
 #[test]
 fn the_way_back_stands_once_after_several_release_age_findings() {
-    let mut problems: Vec<String> = vec![
+    let problems: Vec<String> = vec![
         release_age_problems("a", "1.0.1", "2026-10-29T10:00:00Z", &settings(), now()).remove(0),
         release_age_problems("b", "2.0.1", "2026-10-29T10:00:00Z", &settings(), now()).remove(0),
     ];
-    add_way_back_to_release_age_findings(&mut problems, &["package/x/y/Cargo.lock".to_string()]);
-    assert_eq!(problems.len(), 3);
-    assert_eq!(
-        problems[2]
-            .matches("To go back to an older release instead")
-            .count(),
-        1
+    let advice: String =
+        way_back_after_release_age_finding(true, &["package/x/y/Cargo.lock".to_string()])
+            .expect("the way back");
+    assert_eq!(problems.len(), 2);
+    assert_eq!(advice.matches("To go back to an older release instead").count(), 1);
+    assert!(advice.contains("package/x/y/Cargo.lock"));
+}
+
+#[test]
+fn a_refusal_without_a_release_age_finding_has_no_way_back() {
+    assert!(
+        way_back_after_release_age_finding(false, &["package/x/y/Cargo.lock".to_string()])
+            .is_none()
     );
-    assert!(problems[2].contains("package/x/y/Cargo.lock"));
 }
 
 /// What:
@@ -106,22 +111,15 @@ fn the_way_back_stands_once_after_several_release_age_findings() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(problems[1].split('\n')).toHaveLength(2);
+/// expect(advice.split('\n')).toHaveLength(2);
 /// ```
 #[test]
 fn the_way_back_of_several_crate_roots_stays_two_lines() {
-    let mut problems: Vec<String> =
-        release_age_problems("a", "1.0.1", "2026-10-29T10:00:00Z", &settings(), now());
     let locks: [String; 3] = ["one", "two", "three"]
         .map(|root| return format!("package/{root}/{}", crate::constants::LOCKFILE_NAME));
-    add_way_back_to_release_age_findings(&mut problems, &locks);
-    assert_eq!(problems.len(), 2, "{problems:?}");
-    assert_eq!(problems[1].lines().count(), 2, "{}", problems[1]);
-    assert!(
-        problems[1].contains("\"git log -- '*Cargo.lock'\""),
-        "{}",
-        problems[1]
-    );
+    let advice: String = way_back_after_release_age_finding(true, &locks).expect("the way back");
+    assert_eq!(advice.lines().count(), 2, "{advice}");
+    assert!(advice.contains("\"git log -- '*Cargo.lock'\""), "{advice}");
 }
 
 #[test]

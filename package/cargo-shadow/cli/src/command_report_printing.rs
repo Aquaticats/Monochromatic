@@ -49,11 +49,52 @@ use crate::install::InstallReport;
 /// import { UpdateReport } from 'crate/update';
 /// ```
 use crate::update::UpdateReport;
+/// What:
+/// `pub(crate) fn finding_lines(heading, problems, way_back) -> Vec<String>` builds the heading,
+/// one bullet per finding,
+/// and the way back after them without a bullet.
+/// Why:
+/// Both the catalog CLI and the shadow's install step print the same refusal,
+/// and only the findings are counted in the heading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const findingLines = (heading, problems, wayBack) => [`${heading}: ${problems.length} finding(s).`, ...problems.map((p) => `- ${p}`), ...(wayBack === undefined ? [] : [wayBack])];
+/// ```
+pub(crate) fn finding_lines(
+    heading: &str,
+    problems: &[String],
+    way_back: Option<&str>,
+) -> Vec<String> {
+    // What:     `Vec<String>` is an owned growable list; the siblings are `&[String]`, a borrowed view of a list, and `[String; N]`, a fixed-size array.
+    // Why:      Lines are added below and returned to the caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines: string[] = [];
+    // ```
+    let mut lines: Vec<String> = Vec::new();
+    // `format!`: builds the heading from the count of findings alone.
+    lines.push(format!("{heading}: {} finding(s).", problems.len()));
+    for problem in problems {
+        // `format!`: puts the finding bullet in front of one finding.
+        lines.push(format!("- {problem}"));
+    }
+    if let Some(advice) = way_back {
+        // `.to_string()`: copies the way back into an owned line.
+        lines.push(advice.to_string());
+    }
+    // `return`: hands the built lines to the caller.
+    return lines;
+}
+
 /// Prints findings under a heading,
-/// with the pointer to the settings.
+/// the way back after them without a finding bullet,
+/// and with the pointer to the settings.
 pub fn print_findings(
     heading: &str,
     problems: &[String],
+    way_back: Option<&str>,
 ) {
     // What:     A name ending in `!` is a macro: code that expands before compiling. `format!("..{}..", x)` builds a `String` from a template (a TS template literal); `eprintln!`/`println!` print a line to standard error/output; `vec![..]` builds a `Vec`; `matches!(v, Pattern)` tests a pattern.
     // Why:      The findings go to standard error under a heading that names the refused step, one bullet per finding.
@@ -64,10 +105,9 @@ pub fn print_findings(
     // console.error(text);   // eprintln!
     // [a, b]            // vec![a, b]
     // ```
-    eprintln!("{heading}: {} finding(s).", problems.len());
-    for problem in problems {
+    for line in finding_lines(heading, problems, way_back) {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!("- {problem}");
+        eprintln!("{line}");
     }
     // Macro `eprintln!`: builds or prints text (or a list) from a template.
     eprintln!("Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md.");
@@ -196,3 +236,7 @@ pub fn print_update_report(
         );
     }
 }
+
+#[cfg(test)]
+#[path = "command_report_printing_tests.rs"]
+mod command_report_printing_tests;
