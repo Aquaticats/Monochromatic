@@ -734,6 +734,7 @@ await describe({
         const state = await prepareGcloudWorld({
           sandbox,
           world: {
+            createQuotaRefusalText: "(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0 for projects/blue-example-project near 203.0.113.7 and someone@example.com",
             createQuotaRefusals: 2,
             instances: [
               { machineType: 'n4-highcpu-4', name: 'mvm-dev-other', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
@@ -762,6 +763,8 @@ await describe({
         expect(result.stdout,).toContain("Google Cloud holds 8 vCPUs (4 under caller's prefix \"dev\")",);
         expect(result.stdout,).toContain('this create asks for 4 vCPUs; a smaller --vcpus fits sooner',);
         expect(result.stdout,).not.toContain('blue-example-project',);
+        expect(result.stdout,).not.toContain('203.0.113.7',);
+        expect(result.stdout,).not.toContain('someone@example.com',);
         expect(result.stdout,).toContain('1 try in',);
         expect(result.stdout,).toContain('use --backend auto',);
         expect(result.stdout,).toContain('--quota-wait-seconds',);

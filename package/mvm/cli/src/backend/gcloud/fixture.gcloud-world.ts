@@ -227,6 +227,11 @@ export type GcloudWorld = {
   readonly spotCapacityZones?: readonly string[];
   readonly standardCapacityZones?: readonly string[];
   readonly createQuotaRefusals?: number;
+  /**
+   Refusal words of a create that quota refuses, when a case wants text
+   carrying a project path, address or account that the wait must mask.
+   */
+  readonly createQuotaRefusalText?: string;
   readonly familyQuotaRefusals?: readonly WorldFamilyQuotaRefusal[];
   readonly createFails?: string;
   readonly createLeavesInstanceOnFailure?: boolean;

@@ -307,6 +307,7 @@ type StandInWorld = {
   readonly spotCapacityZones?: readonly string[];
   readonly standardCapacityZones?: readonly string[];
   readonly createQuotaRefusals?: number;
+  readonly createQuotaRefusalText?: string;
   readonly familyQuotaRefusals?: readonly StandInFamilyQuotaRefusal[];
   readonly createFails?: string;
   readonly createLeavesInstanceOnFailure?: boolean;
@@ -1950,7 +1951,8 @@ async function createInstance({
       ...world,
       createQuotaRefusals: (world.createQuotaRefusals ?? 0) - 1,
     },);
-    fail("(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",);
+    fail(world.createQuotaRefusalText
+      ?? "(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",);
     return;
   }
   /**
