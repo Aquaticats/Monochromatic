@@ -58,7 +58,7 @@ const CUT_OFF_SUMMARY_WORDS = 'cut off by the limit';
 /**
  How many decimal places the reported elapsed seconds keep.
  */
-const ELAPSED_DECIMAL_PLACES = 1_000;
+const ELAPSED_DECIMAL_PLACES = 3;
 
 /**
  The separator nextest prints before its summary line.
@@ -74,6 +74,11 @@ const NATIVE_BINARY_MARKER = '::native_binary ';
  The prefix of a test module name in the add suite.
  */
 const ADD_TEST_PREFIX = 'zfs_add_guest::';
+
+/**
+ The index `indexOf` answers when it finds nothing.
+ */
+const NOT_FOUND_INDEX = -1;
 
 //endregion Constants
 
@@ -145,7 +150,10 @@ export function partitionAddSuiteTests({
   /**
    Every test, longest first, with name as the tie-breaker so the split is deterministic.
    */
-  const ordered = names.toSorted(function longestFirst(left: string, right: string,): number {
+  const ordered = names.toSorted(function longestFirst(
+    left: string,
+    right: string,
+  ): number {
     /**
      The difference of the measured loads, largest first.
      */
@@ -156,13 +164,20 @@ export function partitionAddSuiteTests({
     /**
      The guest with the least load so far, the first one on a tie.
      */
-    const lightest = loads.reduce(function lightestIndex(best: number, load: number, index: number,): number {
-      /**
-       The load the best guest holds so far.
-       */
-      const bestLoad = loads[best] ?? 0;
-      return (load < bestLoad) ? index : best;
-    }, 0,);
+    const lightest = loads.reduce(
+      function lightestIndex(
+        best: number,
+        load: number,
+        index: number,
+      ): number {
+        /**
+         The load the best guest holds so far.
+         */
+        const bestLoad = loads[best] ?? 0;
+        return (load < bestLoad) ? index : best;
+      },
+      0,
+    );
     /**
      This guest's test list.
      */
@@ -269,6 +284,11 @@ function isSummaryLine(line: string,): boolean {
  @param line - one line of a nextest log
 
  @returns the full test name, or empty text when the line is not a result row
+
+ @example
+ ```ts
+ resultNameOf('        PASS [   1.000s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a_test');
+ ```
  */
 export function resultNameOf(line: string,): string {
   /**
@@ -281,7 +301,7 @@ export function resultNameOf(line: string,): string {
    Where the binary marker starts in the line.
    */
   const markerAt = line.indexOf(NATIVE_BINARY_MARKER,);
-  if (markerAt < 0)
+  if (markerAt === NOT_FOUND_INDEX)
     return '';
   /**
    The text after the binary marker.
@@ -292,7 +312,12 @@ export function resultNameOf(line: string,): string {
    Where the test name ends.
    */
   const nameEnd = after.indexOf(' ',);
-  return (nameEnd < 0) ? after : after.slice(0, nameEnd,);
+  if (nameEnd === NOT_FOUND_INDEX)
+    return after;
+  return after.slice(
+    0,
+    nameEnd,
+  );
 }
 
 /**
@@ -301,25 +326,28 @@ export function resultNameOf(line: string,): string {
  @param line - one line of a nextest log
 
  @returns the duration, or a negative number when the line holds none
+
+ @example
+ ```ts
+ resultSecondsOf('        PASS [   1.234s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a_test');
+ ```
  */
 export function resultSecondsOf(line: string,): number {
   /**
-   Where the duration bracket opens.
+   Where the result line's bracket opens.
    */
-  const open = line.indexOf('[/0',);
-  /**
-   The bracket after `PASS [` written plainly for the log reader.
-   */
-  const bracketStart = line.indexOf('[',);
-  const openAt = (open >= 0) ? open : bracketStart;
-  if (openAt < 0)
-    return -1;
+  const openAt = line.indexOf('[',);
+  if (openAt === NOT_FOUND_INDEX)
+    return NOT_FOUND_INDEX;
   /**
    Where the duration bracket closes.
    */
-  const closeAt = line.indexOf(']', openAt,);
-  if (closeAt < 0)
-    return -1;
+  const closeAt = line.indexOf(
+    ']',
+    openAt,
+  );
+  if (closeAt === NOT_FOUND_INDEX)
+    return NOT_FOUND_INDEX;
   /**
    The text inside the bracket, trimmed.
    */
@@ -329,12 +357,19 @@ export function resultSecondsOf(line: string,): number {
   )
     .trim();
   if (!inside.endsWith('s',))
-    return -1;
+    return NOT_FOUND_INDEX;
+  /**
+   The seconds text without its `s` suffix.
+   */
+  const secondsText = inside.slice(
+    0,
+    -1,
+  );
   /**
    The seconds value as a number.
    */
-  const seconds = Number(inside.slice(0, -1,),);
-  return Number.isFinite(seconds,) ? seconds : -1;
+  const seconds = Number(secondsText,);
+  return Number.isFinite(seconds,) ? seconds : NOT_FOUND_INDEX;
 }
 
 /**
@@ -343,6 +378,11 @@ export function resultSecondsOf(line: string,): number {
  @param text - a guest nextest log
 
  @returns whether any line starts with those words
+
+ @example
+ ```ts
+ logHasSkipOrUnrun('SKIP zfs_add_guest::a_test');
+ ```
  */
 export function logHasSkipOrUnrun(text: string,): boolean {
   for (const line of text.split('\n',)) {
@@ -356,9 +396,15 @@ export function logHasSkipOrUnrun(text: string,): boolean {
  Whether a log text has a PASS row for exactly one test name.
 
  @param text - a guest nextest log
+
  @param name - the exact full nextest test name
 
  @returns whether the log has that PASS row
+
+ @example
+ ```ts
+ logHasPass({ text: log, name: 'zfs_add_guest::a_test' });
+ ```
  */
 export function logHasPass({
   text,
@@ -372,8 +418,11 @@ export function logHasPass({
      The test name this result row names.
      */
     const rowName = resultNameOf(line,);
-    if ((rowName === name) && line.trimStart()
-      .startsWith('PASS [',))
+    /**
+     Whether this result row starts with PASS.
+     */
+    const trimmed = line.trimStart();
+    if ((rowName === name) && trimmed.startsWith('PASS [',))
       return true;
   }
   return false;
@@ -453,7 +502,17 @@ export function mergeAddSuiteLogs({
      The test names that produced a result row in this guest's log.
      */
     const seenInPart = new Set<string>();
-    for (const line of part.text.split('\n',)) {
+    /**
+     This guest's log text, split into lines for the loop.
+     */
+    const { text: partText } = part;
+    if (partText === undefined)
+      continue;
+    /**
+     Every line of this guest's log.
+     */
+    const partLines = partText.split('\n',);
+    for (const line of partLines) {
       if (isSummarySeparator(line,) || isSummaryLine(line,))
         continue;
       lines.push(line,);
@@ -490,7 +549,7 @@ export function mergeAddSuiteLogs({
       }
     }
     for (const name of part.assignedNames) {
-      if (!seenInPart.has(name,) && (part.cutOff !== true)) {
+      if ((!seenInPart.has(name,)) && (part.cutOff !== true)) {
         lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (guest ${part.label} returned no row for it)`,);
         failed.add(name,);
       }
@@ -506,13 +565,33 @@ export function mergeAddSuiteLogs({
    Every expected test whose cut-off share never ran it.
    */
   const neverRanNames = expectedNames.filter(function neverRanOne(name: string,): boolean {
-    return neverRan.has(name,) && (!failed.has(name,)) && (!elapsedByName.has(name,));
+    /**
+     Whether this test failed in a guest or the account arm.
+     */
+    const didFail = failed.has(name,);
+    /**
+     Whether some sharing guest passed this test.
+     */
+    const didPass = elapsedByName.has(name,);
+    return (neverRan.has(name,))
+      && (!didFail)
+      && (!didPass);
   },);
   /**
    Every expected test that neither failed nor missed a PASS row.
    */
   const passedNames = expectedNames.filter(function passedOne(name: string,): boolean {
-    return (!failed.has(name,)) && (!neverRan.has(name,)) && elapsedByName.has(name,);
+    /**
+     Whether this test failed in a guest or the account arm.
+     */
+    const didFail = failed.has(name,);
+    /**
+     Whether a cut-off share never ran this test.
+     */
+    const neverRanIt = neverRan.has(name,);
+    return (!didFail)
+      && (!neverRanIt)
+      && elapsedByName.has(name,);
   },);
   /**
    Every expected test that failed or never produced a PASS row, excluding tests a cut-off share never ran.
@@ -523,9 +602,13 @@ export function mergeAddSuiteLogs({
   /**
    How many passing tests nextest would count as slow.
    */
-  const slow = passedNames.filter(function isSlow(name: string,): boolean {
+  const slowNames = passedNames.filter(function isSlow(name: string,): boolean {
     return (elapsedByName.get(name,) ?? 0) >= SLOW_TEST_SECONDS;
-  },).length;
+  },);
+  /**
+   How many passing tests nextest counted as slow.
+   */
+  const slow = slowNames.length;
   /**
    How many expected tests produced a PASS or FAIL row.
    */
@@ -539,10 +622,11 @@ export function mergeAddSuiteLogs({
   /**
    The elapsed seconds formatted for nextest's summary.
    */
-  const elapsedText = (Math.round(elapsedSeconds * ELAPSED_DECIMAL_PLACES) / ELAPSED_DECIMAL_PLACES)
-    .toFixed(3,);
-  lines.push(SUMMARY_SEPARATOR,);
-  lines.push(`     Summary [ ${elapsedText}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped`,);
+  const elapsedText = elapsedSeconds.toFixed(ELAPSED_DECIMAL_PLACES,);
+  lines.push(
+    SUMMARY_SEPARATOR,
+    `     Summary [ ${elapsedText}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped`,
+  );
   return {
     text: `${lines.join('\n',)}\n`,
     failedNames,
@@ -559,7 +643,7 @@ export function mergeAddSuiteLogs({
  @returns whether it is a non-null object
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return (typeof value === 'object') && (value !== null);
+  return ((typeof value) === 'object') && (value !== null);
 }
 
 /**
@@ -599,7 +683,7 @@ export function addSuiteTestNamesFromListJson(jsonText: string,): readonly strin
     /**
      The test cases object one suite holds.
      */
-    const testcases = suite['testcases'];
+    const { testcases } = suite;
     if (!isRecord(testcases,))
       continue;
     for (const testName of Object.keys(testcases,)) {

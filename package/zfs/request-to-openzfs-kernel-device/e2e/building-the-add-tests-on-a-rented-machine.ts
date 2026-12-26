@@ -43,9 +43,29 @@ export const ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS = 1_800_000;
 const NEXTEST_RUNNER_FILE_MODE = 0o755;
 
 /**
- The guest folder the run-commit command writes its pulled files into, shared by the pull list and the command.
+ The mode every log this module writes is given.
+ */
+const LOG_FILE_MODE = 0o600;
+
+/**
+ The pulled list JSON name in the guest and in the build folder.
  */
 const PULLED_LIST_JSON = 'add-tests-list.json';
+
+/**
+ The name the pulled nextest runner has in the checkout before it is moved into the build folder.
+ */
+const PULLED_NEXTEST_NAME = 'add-tests-cargo-nextest';
+
+/**
+ The name the pulled workspace manifest has in the checkout before it is moved into the build folder.
+ */
+const PULLED_MANIFEST_NAME = 'add-tests-Cargo.toml';
+
+/**
+ The name the pulled nextest config has in the checkout before it is moved into the build folder.
+ */
+const PULLED_CONFIG_NAME = 'add-tests-nextest.toml';
 
 //endregion Constants
 
@@ -55,12 +75,21 @@ const PULLED_LIST_JSON = 'add-tests-list.json';
  Run the archive `mvm run-commit` command asynchronously so the test guests' create and prepare start beside it.
 
  @param options - the run's options, whose log directory receives the command output
+
  @param args - the words after `mvm`
+
  @param log - the log name under the run's log directory
+
  @param timeoutMs - the bound in milliseconds the command is given
+
  @param workingFolder - the checkout the command runs in
 
  @throws Error naming the log when the command exits nonzero or ends past its bound
+
+ @example
+ ```ts
+ await runArchiveCommand({ options, args: ['run-commit'], log: 'archive.log', timeoutMs: 1_800_000, workingFolder: '/repo' });
+ ```
  */
 async function runArchiveCommand({
   options,
@@ -84,7 +113,7 @@ async function runArchiveCommand({
       log,
     ),
     'w',
-    0o600,
+    LOG_FILE_MODE,
   );
   /**
    The command process.
@@ -105,7 +134,10 @@ async function runArchiveCommand({
   /**
    What the close event carried: the status first.
    */
-  const closed: readonly unknown[] = await once(child, 'close',);
+  const closed: readonly unknown[] = await once(
+    child,
+    'close',
+  );
   if (closed[0] !== 0)
     throw new Error(`mvm run-commit exited ${String(closed[0],)}; see ${log}`,);
 }
@@ -116,6 +148,11 @@ async function runArchiveCommand({
  suite step can share every listed test between guests.
 
  @returns the shell script text
+
+ @example
+ ```ts
+ rentedAddTestsBuildScript();
+ ```
  */
 export function rentedAddTestsBuildScript(): string {
   return [
@@ -137,6 +174,7 @@ export function rentedAddTestsBuildScript(): string {
  `mvm run-commit` after the pull.
 
  @param options - run options, whose backend, name and size the rented machine uses
+
  @param buildDirectory - folder the pulled files are written into and the guest steps later read
 
  @throws Error when the machine fails, a pulled file is absent, or the archive is incomplete
@@ -162,13 +200,13 @@ export async function buildAddTestsOnRentedMachine({
    */
   const machineName = `${options.name}-archive`;
   /**
-   Every guest file the command leaves and --pull copies into the build folder by basename.
+   Every guest file the command leaves and --pull copies into the checkout root by basename.
    */
   const pulled = [
     `/root/${ZFS_ADD_TESTS_ARCHIVE_NAME}`,
-    '/root/add-tests-cargo-nextest',
-    '/root/add-tests-Cargo.toml',
-    '/root/add-tests-nextest.toml',
+    `/root/${PULLED_NEXTEST_NAME}`,
+    `/root/${PULLED_MANIFEST_NAME}`,
+    `/root/${PULLED_CONFIG_NAME}`,
     `/root/${PULLED_LIST_JSON}`,
   ];
   await runArchiveCommand({
@@ -202,28 +240,40 @@ export async function buildAddTestsOnRentedMachine({
     timeoutMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
     workingFolder: options.wrapperCrate,
   },);
-  for (const guestPath of pulled) {
+  await Promise.all(pulled.map(async function moveOne(guestPath: string,): Promise<void> {
+    /**
+     The file's basename in the checkout and in the build folder.
+     */
     const name = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
     await copyFile(
-      join(options.wrapperCrate, name,),
-      join(buildDirectory, name,),
+      join(
+        options.wrapperCrate,
+        name,
+      ),
+      join(
+        buildDirectory,
+        name,
+      ),
     );
     await rm(
-      join(options.wrapperCrate, name,),
+      join(
+        options.wrapperCrate,
+        name,
+      ),
       { force: true, },
     );
-  }
+  },));
   await chmod(
     join(
       buildDirectory,
-      'add-tests-cargo-nextest',
+      PULLED_NEXTEST_NAME,
     ),
     NEXTEST_RUNNER_FILE_MODE,
   );
   await rename(
     join(
       buildDirectory,
-      'add-tests-cargo-nextest',
+      PULLED_NEXTEST_NAME,
     ),
     join(
       buildDirectory,
@@ -247,7 +297,7 @@ export async function buildAddTestsOnRentedMachine({
   await rename(
     join(
       buildDirectory,
-      'add-tests-Cargo.toml',
+      PULLED_MANIFEST_NAME,
     ),
     join(
       workspaceDirectory,
@@ -257,7 +307,7 @@ export async function buildAddTestsOnRentedMachine({
   await rename(
     join(
       buildDirectory,
-      'add-tests-nextest.toml',
+      PULLED_CONFIG_NAME,
     ),
     join(
       workspaceDirectory,
@@ -276,7 +326,11 @@ export async function buildAddTestsOnRentedMachine({
     ),
     'utf8',
   );
-  if (listJson.trim().length === 0)
+  /**
+   The list text without surrounding whitespace.
+   */
+  const trimmedListJson = listJson.trim();
+  if (trimmedListJson.length === 0)
     throw new Error(`the add tests build in '${buildDirectory}' pulled an empty ${PULLED_LIST_JSON}`,);
   console.log(`zfs add suite: built and listed the add tests archive on rented machine ${machineName} into ${buildDirectory}`,);
 }
@@ -287,6 +341,11 @@ export async function buildAddTestsOnRentedMachine({
  @param buildDirectory - folder the rented machine wrote its pulled files into
 
  @returns the JSON text of the `cargo nextest list` answer
+
+ @example
+ ```ts
+ await readRentedAddTestsListJson('/work/add-tests-build');
+ ```
  */
 export async function readRentedAddTestsListJson(buildDirectory: string,): Promise<string> {
   return await readFile(

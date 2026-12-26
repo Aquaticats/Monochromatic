@@ -152,7 +152,11 @@ export function parseFixtureOptions(): Options {
     ),
     keepGuest: values['keep-guest'] ?? false,
     ...((addTestsBuildDir === undefined) ? {} : { addTestsBuildDir: resolve(addTestsBuildDir,), }),
-    ...((values['suite-guests'] === undefined) ? {} : { suiteGuests: Number.parseInt(values['suite-guests'], 10,), }),
+    ...((values['suite-guests'] === undefined) ? {} : {
+      suiteGuests: Math.trunc(
+        Number(values['suite-guests'],),
+      ),
+    }),
     ...((values.image === undefined) ? {} : { image: values.image, }),
     ...((values['guest-image'] === undefined) ? {} : { guestImage: values['guest-image'], }),
     ...((values.vcpus === undefined) ? {} : { vcpus: values.vcpus, }),
