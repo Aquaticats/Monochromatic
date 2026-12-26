@@ -36,6 +36,8 @@ use crate::which_programs_are_running_and_since_when::holder_scan_evidence::Hold
 use crate::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders;
 #[cfg(unix)]
 use crate::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders_until;
+/// What counts as holding the file open for the scan's question.
+use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder;
 /// `Path` is a borrowed filesystem path,
 /// and not the owned `PathBuf`.
 use std::path::Path;
@@ -88,6 +90,7 @@ pub fn scan_platform_holders_bounded(
     device: u64,
     inode: u64,
     target_variable: &str,
+    who: WhoCountsAsHolder,
 ) -> HolderEvidence {
     #[cfg(target_os = "linux")]
     {
@@ -97,12 +100,13 @@ pub fn scan_platform_holders_bounded(
             device,
             inode,
             std::process::id(),
+            who,
             Some(std::time::Instant::now() + HOLDER_SCAN_TIME_BUDGET),
         );
     }
     #[cfg(not(target_os = "linux"))]
     {
-        return scan_platform_holders(lock_path, device, inode, target_variable);
+        return scan_platform_holders(lock_path, device, inode, target_variable, who);
     }
 }
 
@@ -120,26 +124,27 @@ pub fn scan_platform_holders(
     device: u64,
     inode: u64,
     target_variable: &str,
+    who: WhoCountsAsHolder,
 ) -> HolderEvidence {
     #[cfg(target_os = "linux")]
     {
         let _ = (lock_path, target_variable);
-        return scan_proc_fd_holders(Path::new("/proc"), device, inode, std::process::id());
+        return scan_proc_fd_holders(Path::new("/proc"), device, inode, std::process::id(), who);
     }
     #[cfg(target_os = "macos")]
     {
-        let _ = target_variable;
+        let _ = (target_variable, who);
         return scan_lsof_holders(lock_path, device, inode);
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(windows)]
     {
-        let _ = (device, inode);
+        let _ = (device, inode, who);
         return scan_restart_manager_holders(lock_path, target_variable);
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     {
-        let _ = (lock_path, device, inode, target_variable);
+        let _ = (lock_path, device, inode, target_variable, who);
         return HolderEvidence {
             method: "unsupported",
             holders: Vec::new(),

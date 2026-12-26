@@ -12879,8 +12879,10 @@ waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_g
 #       and `the_pause_a_control_states` are the pause a control arms, read by the program because the switch is the
 #       program's. `RepairEnvironment::connected_window` and `ToolLimits::connected_window` carry the window a repair
 #       tool whose connection is open is judged at, which the program fills with its own figure. In the lock's Windows
-#       route, `RESTART_MANAGER_TARGET_VARIABLE`, `THE_TARGET_PLACEHOLDER`, `the_holder_scan` and
-#       `the_bounded_holder_scan` are the variable's name, the script's placeholder and the one function value the
+#       route, `RESTART_MANAGER_TARGET_VARIABLE`, `THE_TARGET_PLACEHOLDER`, `the_holder_scan_where_any_open_descriptor_counts`,
+#       `the_holder_scan_where_only_a_writer_counts` and
+#       `the_bounded_holder_scan_where_any_open_descriptor_counts`,
+#       `the_bounded_holder_scan_where_only_a_writer_counts` are the variable's name, the script's placeholder and the one function value the
 #       program hands in, and they are published because a control or another crate's target reads them.
 #       `WAIT_BEFORE_AN_EXIT` of the diagnostics, `SLOW_BUILD_VARIABLE`, `prewarm_awaiting` and `relink_awaiting` left:
 #       the first with the queue's words, the second into the program, and the last two with the environment a
@@ -12892,8 +12894,10 @@ waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::di
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does const RUNTIME_BUILD_PAUSE_VARIABLE
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does fn the_pause_a_control_states
 waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence const RESTART_MANAGER_TARGET_VARIABLE
-waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence fn the_bounded_holder_scan
-waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence fn the_holder_scan
+waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence fn the_bounded_holder_scan_where_any_open_descriptor_counts
+waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence fn the_bounded_holder_scan_where_only_a_writer_counts
+waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence fn the_holder_scan_where_any_open_descriptor_counts
+waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence fn the_holder_scan_where_only_a_writer_counts
 # New code of the round `git-policy-cli-the-watchers-take-a-value-that-notes-the-child-they-start-beside-the-after-stop-value`,
 # published because the round's own code is, one reason per name:
 #   publishes the value a caller hands a watched run, so that the note of the child it started is written between the

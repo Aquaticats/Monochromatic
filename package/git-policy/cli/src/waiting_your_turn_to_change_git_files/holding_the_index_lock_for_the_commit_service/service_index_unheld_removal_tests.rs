@@ -34,7 +34,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     lock_path_of,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::{
     ScanLimit,
     scan_proc_fd_holders_stopping,
@@ -299,12 +299,17 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         meta.len() > 0,
         "the lock of an editor-phase commit holds the index"
     );
-    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
+    let seen: HolderEvidence =
+        the_bounded_holder_scan_where_only_a_writer_counts(&lock, meta.dev(), meta.ino());
     assert!(
         seen.holders.is_empty(),
         "the scan sees a holder the measurement says there is none: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     std::fs::write(root.join("editor.release"), "").expect("release");
     let status: std::process::ExitStatus =
         wait_within(commit, FIXTURE_GIT_BOUND).expect("the commit ends");
@@ -329,14 +334,19 @@ fn a_lock_a_live_process_has_open_is_never_removed() {
     std::fs::write(&lock, "").expect("empty foreign lock");
     let holder: std::process::Child = holder_of(&lock);
     let meta: std::fs::Metadata = std::fs::metadata(&lock).expect("lock");
-    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
+    let seen: HolderEvidence =
+        the_bounded_holder_scan_where_only_a_writer_counts(&lock, meta.dev(), meta.ino());
     assert!(
         seen.holders.iter().any(|found| {
             return found.pid == i64::from(holder.id());
         }),
         "the scan does not see the holder: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     release(holder);
     assert_eq!(outcome, Unheld::Kept);
     assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
@@ -535,6 +545,7 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
             device,
             inode,
             0,
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
             ScanLimit {
                 deadline: None,
                 processes: Some(0),
@@ -548,13 +559,21 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
             device,
             inode,
             0,
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
             ScanLimit::default(),
         );
     };
     // The process 9 has a descriptor directory that is not a directory, which the scan reports as that process's descriptors being unreadable.
     std::fs::write(proc.join("9").join("fd"), "").expect("descriptors that cannot be listed");
     let refused = |_lock: &Path, device: u64, inode: u64| {
-        return scan_proc_fd_holders_stopping(&proc, device, inode, 0, ScanLimit::default());
+        return scan_proc_fd_holders_stopping(
+            &proc,
+            device,
+            inode,
+            0,
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
+            ScanLimit::default(),
+        );
     };
     for (name, scan, removed) in [
         (
@@ -887,7 +906,7 @@ fn a_descriptor_the_scan_could_not_identify_keeps_the_lock() {
 /// `opened_file_of_our_own`).
 #[test]
 fn this_processes_descriptors_are_read_through_the_reader_that_walks_no_path() {
-    let source: &str = include_str!("service_index_unheld_removal.rs");
+    let source: &str = include_str!("own_descriptors_that_write_the_lock.rs");
     assert!(
         !source.contains("fs::metadata("),
         "no descriptor of this process is read with `metadata`"
@@ -1112,7 +1131,11 @@ fn a_stopped_process_holding_the_lock_open_keeps_it() {
     let holder: std::process::Child = holder_of(&lock);
     // SAFETY: the signal goes to the child this control started, named by the number spawn returned.
     let _stopped = unsafe { libc::kill(holder.id() as i32, libc::SIGSTOP) };
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     // SAFETY: the same child, resumed before it is killed and reaped.
     let _continued = unsafe { libc::kill(holder.id() as i32, libc::SIGCONT) };
     release(holder);
@@ -1133,7 +1156,11 @@ fn a_stopped_reader_of_the_lock_does_not_keep_it() {
     let reader: std::process::Child = reader_of(&lock);
     // SAFETY: the signal goes to the child this control started, named by the number spawn returned.
     let _stopped = unsafe { libc::kill(reader.id() as i32, libc::SIGSTOP) };
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     // SAFETY: the same child, resumed before it is killed and reaped.
     let _continued = unsafe { libc::kill(reader.id() as i32, libc::SIGCONT) };
     release(reader);
@@ -1296,7 +1323,11 @@ fn judge_one_dead_lock_at_once_in_this_process() {
             }
         }),
     );
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     hooks::clear();
     let word: &str = match outcome {
         Unheld::Removed(_) => "removed",

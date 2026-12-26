@@ -1390,7 +1390,7 @@ fn the_scan_sees(
     else {
         return false;
     };
-    let seen = git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan(
+    let seen = git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts(
         lock,
         metadata.device,
         metadata.inode,

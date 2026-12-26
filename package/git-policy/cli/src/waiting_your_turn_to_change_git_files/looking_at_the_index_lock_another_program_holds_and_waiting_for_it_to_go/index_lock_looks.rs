@@ -21,7 +21,7 @@
 /// The place of the lock.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 /// The bounded scan of open descriptors.
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 /// Evidence about the holder of a lock:
 /// the two records a look reads,
 /// and the words they are reported in.
@@ -91,7 +91,11 @@ pub(crate) fn look_at(
 /// The evidence of the host:
 /// the Git lock PID file and the bounded scan of open descriptors.
 pub(crate) fn gather_here(real_index: &Path) -> std::io::Result<Option<Evidence>> {
-    return gather_with(real_index, host_pid_process, the_bounded_holder_scan);
+    return gather_with(
+        real_index,
+        host_pid_process,
+        the_bounded_holder_scan_where_only_a_writer_counts,
+    );
 }
 
 /// Write `bytes` to `out`,
