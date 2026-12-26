@@ -1035,7 +1035,7 @@ async function machineAnswer({
   if (
     (request.action === 'TerminateInstances')
     && (answered.failure === undefined)
-    && (world.machines?.neverTerminates !== true)
+      && (world.machines?.neverTerminates !== true)
   ) {
     /**
      Ids the request terminated.
