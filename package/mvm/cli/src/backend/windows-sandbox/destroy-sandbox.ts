@@ -154,7 +154,7 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
      Notes of this backend this checkout wrote on this host.
      */
     const sandboxNotes = notes.filter(function ownBackend(note,) {
-      return note.backend === 'windows-sandbox';
+      return (note.backend === 'windows-sandbox') && (note.checkout === checkout);
     },);
     /**
      What ending each sandbox proved, with the note it belongs to.
