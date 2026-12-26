@@ -268,9 +268,6 @@ pub fn note(
     key: &str,
     value: &str,
 ) {
-    if matches!(key, "cloneMade" | "whyNoClone" | "typedFrom") {
-        return;
-    }
     let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
     if let Some((_began, recorder)) = recording.as_mut() {
         recorder.note(key, value);
