@@ -360,10 +360,16 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
 
  @example
  ```ts
- addTestSteps('account');
+ addTestSteps({ role: 'account', });
  ```
  */
-export function addTestSteps(role: 'checkout' | 'account', runner: string = addNextest,): readonly string[] {
+export function addTestSteps({
+  role,
+  runner = addNextest,
+}: {
+  readonly role: 'checkout' | 'account';
+  readonly runner?: string;
+},): readonly string[] {
   /**
    The two invocations leave separate logs even when one of them fails.
    */

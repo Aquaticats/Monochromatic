@@ -249,8 +249,13 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
  The add suite's reading of skipped tests lets another step run them only when this recipe has that step.
  */
 const { allowedNotRunWithMissingStep, } = await import('./fixture.run-the-zfs-worktree-add-tests.ts');
-const missingSteps: readonly string[] = allowedNotRunWithMissingStep(new Set(commands.keys(),),);
-if (missingSteps.length !== 0)
+/**
+ The add suite's allowed skips that name a step this recipe does not dispatch.
+ */
+const missingSteps: readonly string[] = allowedNotRunWithMissingStep(
+  new Set(commands.keys(),),
+);
+if (missingSteps.length > 0)
   throw new Error(missingSteps.join('; ',),);
 
 refuseAStepThatNeedsAPowerCycle({

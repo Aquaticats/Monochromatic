@@ -155,10 +155,10 @@ async function runAddTests({
     'export HOME=/root',
     `export ${run.environment}`,
     `export ${step10Environment(options)}`,
-    ...addTestSteps(
+    ...addTestSteps({
       role,
-      run.runner,
-    ),
+      runner: run.runner,
+    },),
   ].join('\n',);
   await guest({
     options,
