@@ -13,8 +13,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -22,6 +20,7 @@ import {
   ExecutableNotFoundError,
   isMissingExecutable,
 } from '../../spawn-errors.ts';
+import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import {
   GCLOUD_REMEDY,
   GCLOUD_SCP_COMMAND_ENV,
@@ -100,35 +99,28 @@ export async function runClient({
     program,
     variable: (program === 'ssh') ? GCLOUD_SSH_COMMAND_ENV : GCLOUD_SCP_COMMAND_ENV,
   },);
-  /**
-   When this call started, used to tell a deadline stop from a signal stop.
-   */
-  const startedAt = Date.now();
   try {
     /**
-     What the successful command printed.
+     What the command answered.
      */
-    const result = await nanoSpawn(
-      executable,
-      [
+    const answer = await runCommandKeepingItsOutput({
+      args: [
         ...leading,
         ...args,
       ],
-      {
-        detached: outOfSignalReach,
-        env: sshEnvironment(),
-        killSignal: 'SIGKILL',
-        ...((input === undefined)
-          ? { stdin: forwardStdin ? 'inherit' : 'ignore', }
-          : { input, }),
-        timeout: deadlineMs,
-      },
-    );
+      detached: outOfSignalReach,
+      env: sshEnvironment(),
+      executable,
+      forwardStdin,
+      ...(input === undefined ? {} : { input, }),
+      killSignal: 'SIGKILL',
+      timeoutMs: deadlineMs,
+    },);
     return {
-      status: 0,
-      stderr: result.stderr,
-      stdout: result.stdout,
-      timedOut: false,
+      stderr: answer.stderr,
+      stdout: answer.stdout,
+      ...(answer.status === undefined ? {} : { status: answer.status, }),
+      timedOut: answer.timedOut,
     };
   }
   catch (error: unknown) {
@@ -138,14 +130,6 @@ export async function runClient({
         executable,
         remedy: GCLOUD_REMEDY,
       },);
-    }
-    if (error instanceof SubprocessError) {
-      return {
-        ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
-        stderr: error.stderr,
-        stdout: error.stdout,
-        timedOut: (Date.now() - startedAt) >= deadlineMs,
-      };
     }
     throw error;
   }

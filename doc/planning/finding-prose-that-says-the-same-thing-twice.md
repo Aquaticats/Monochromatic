@@ -138,7 +138,7 @@ has many built in logics too to deal with a single embedding model's unreliabili
     so only changed text costs again.
 3.  Take each passage's five nearest neighbours.
 4.  Score those pairs with `rerank-3-lite`,
-    and score what is left from 0.55 up again with `rerank-2.5` and the instruction.
+    and score what is left from 0.65 up again with `rerank-2.5` and the instruction.
 5.  Report in two ways,
     as slopo does.
     A report on everything shows only pairs from 0.8 up.
@@ -261,6 +261,22 @@ and low bands hold far more pairs,
 so the share of false pairs in real use will be higher than this near the cut-off.
 Claude judged one of these pairs differently on two readings,
 which shows how firm the labels are.
+
+### Which pairs the second model reads
+
+The owner chose on 2026-12-26 that `rerank-2.5` reads the pairs `rerank-3-lite` gives 0.65 or more.
+The first value was 0.55.
+In the test with 5000 passages under 5 percent of the pairs passed it;
+in the whole repository 42 percent did,
+measured on the first 39 percent of the pairs,
+because nearest neighbours lie much closer among 95000 passages.
+That made the first full run dearer than the 3 US dollars the owner had been told.
+
+- From 0.65 up 23 percent of the pairs pass.
+- All 26 judged pairs the report shows pass it,
+  and 28 of the 31 real ones the check of a change shows.
+  The check looks at few passages,
+  so it can use the lower value.
 
 ### First real run
 

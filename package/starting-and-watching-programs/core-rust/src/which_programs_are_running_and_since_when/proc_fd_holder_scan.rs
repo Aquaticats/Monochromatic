@@ -46,6 +46,8 @@ use crate::which_programs_are_running_and_since_when::holder_scan_evidence::{
     HolderEvidence,
     OpenedFileReader,
 };
+/// What counts as holding the file open for this scan's question.
+use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder;
 /// What:
 ///  Whether a directory name is a decimal PID.
 /// Why:
@@ -122,6 +124,7 @@ fn scan_process(
     pid: &str,
     device: u64,
     inode: u64,
+    who: WhoCountsAsHolder,
     opened: OpenedFileReader,
 ) -> (bool, Option<String>, Option<String>) {
     let process: PathBuf = proc_root.join(pid);
@@ -159,6 +162,7 @@ fn scan_process(
             entry.file_name().as_os_str(),
             device,
             inode,
+            who,
             opened,
         ) {
             Ok(true) => holds = true,
@@ -206,8 +210,9 @@ pub fn scan_proc_fd_holders(
     device: u64,
     inode: u64,
     self_pid: u32,
+    who: WhoCountsAsHolder,
 ) -> HolderEvidence {
-    return scan_proc_fd_holders_until(proc_root, device, inode, self_pid, None);
+    return scan_proc_fd_holders_until(proc_root, device, inode, self_pid, who, None);
 }
 
 /// What:
@@ -228,6 +233,7 @@ pub fn scan_proc_fd_holders_with(
     device: u64,
     inode: u64,
     self_pid: u32,
+    who: WhoCountsAsHolder,
     opened: OpenedFileReader,
 ) -> HolderEvidence {
     return scan_proc_fd_holders_stopping_with(
@@ -235,6 +241,7 @@ pub fn scan_proc_fd_holders_with(
         device,
         inode,
         self_pid,
+        who,
         ScanLimit::default(),
         opened,
     );
@@ -259,6 +266,7 @@ pub fn scan_proc_fd_holders_until(
     device: u64,
     inode: u64,
     self_pid: u32,
+    who: WhoCountsAsHolder,
     deadline: Option<std::time::Instant>,
 ) -> HolderEvidence {
     return scan_proc_fd_holders_stopping(
@@ -266,6 +274,7 @@ pub fn scan_proc_fd_holders_until(
         device,
         inode,
         self_pid,
+        who,
         ScanLimit {
             deadline,
             processes: None,
@@ -334,6 +343,7 @@ pub fn scan_proc_fd_holders_stopping(
     device: u64,
     inode: u64,
     self_pid: u32,
+    who: WhoCountsAsHolder,
     limit: ScanLimit,
 ) -> HolderEvidence {
     return scan_proc_fd_holders_stopping_with(
@@ -341,6 +351,7 @@ pub fn scan_proc_fd_holders_stopping(
         device,
         inode,
         self_pid,
+        who,
         limit,
         crate::which_programs_are_running_and_since_when::open_file_of_a_descriptor::opened_file_of,
     );
@@ -362,6 +373,7 @@ pub fn scan_proc_fd_holders_stopping_with(
     device: u64,
     inode: u64,
     self_pid: u32,
+    who: WhoCountsAsHolder,
     limit: ScanLimit,
     opened: OpenedFileReader,
 ) -> HolderEvidence {
@@ -407,7 +419,7 @@ pub fn scan_proc_fd_holders_stopping_with(
             break;
         }
         let (holds, partial, unresolvable) =
-            scan_process(proc_root, pid.as_str(), device, inode, opened);
+            scan_process(proc_root, pid.as_str(), device, inode, who, opened);
         if holds && let Ok(number) = pid.parse::<i64>() {
             let command: Option<String> = std::fs::read_to_string(proc_root.join(pid).join("comm"))
                 .ok()

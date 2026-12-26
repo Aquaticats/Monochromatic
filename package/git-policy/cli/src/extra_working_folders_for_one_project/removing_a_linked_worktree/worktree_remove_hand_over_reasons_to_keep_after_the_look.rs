@@ -8,7 +8,7 @@
 //!  which the next command of any worktree shows,
 //!  so nothing is kept in silence.
 //!  A look that could not read the process table answers nothing about the worktree,
-//!  so its record is left for a service that can see every program.
+//!  so the worktree stays and the reason is recorded.
 //!  It is its own file because `worktree_remove_hand_over_service_removal.rs` was at the crate's code-line limit.
 //!
 //! In TS you'd write (pseudocode):
@@ -81,24 +81,6 @@ pub(crate) fn keep_the_worktree_for_a_reason_after_the_look(
         creation,
         &mut complete,
     ) {
-        // What: `if let Some(lost)` runs when the walk could not read the process table.
-        // Why:  that is no answer about this worktree, so no kept notice settles the record.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (sight.lost() !== undefined) return leftForAServiceThatSees(sight.lost());
-        // ```
-        if let Some(lost) = look.sight.lost() {
-            // What: `Some(...)` wraps the verdict that leaves the record for a service that sees every program,
-            //       because this removal stops here instead of going on to the destroy.
-            // Why:  a removed process table says nothing about whether processes work in the worktree.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return leftForAServiceThatSees(lost);
-            // ```
-            return Some(Verdict::LeftForAServiceThatSees(lost));
-        }
         // What: the complete list written once to the service's log.
         // Why:  a person reading the journal still finds every process the message counted but did not name.
         //

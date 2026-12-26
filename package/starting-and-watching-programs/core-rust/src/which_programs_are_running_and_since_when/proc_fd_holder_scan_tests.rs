@@ -176,6 +176,7 @@ fn a_holders_process_name_loses_only_the_whitespace_a_name_can_carry() {
         identity.dev(),
         identity.ino(),
         7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
         the_file_the_link_names,
     );
     for (pid, given, reported) in cases {
@@ -209,7 +210,7 @@ fn describe_a_holder(
     std::fs::create_dir_all(records.as_path()).expect("descriptor records");
     std::fs::write(
         records.join("3"),
-        format!("pos:\t0\nflags:\t0100000\nmnt_id:\t{mount}\nino:\t{inode}\n"),
+        format!("pos:\t0\nflags:\t0100002\nmnt_id:\t{mount}\nino:\t{inode}\n"),
     )
     .expect("one descriptor record");
     let descriptors: PathBuf = process.join("fd");

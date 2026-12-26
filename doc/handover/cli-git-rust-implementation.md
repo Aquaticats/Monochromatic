@@ -158,21 +158,29 @@ the others that of 2026-12-25 13:20.
     so a new name beside it holds no landed worktree (task 264);
   - the removal of a plain worktree that was cut off is finished by the next one (task 262).
 
-  All parts are in,
-  with `main` of 2026-12-26 04:37.
-  Load runs and whole suites found five faults in the new landing of held commits,
-  each mended with a control that is red without it:
-  a commit whose lock's holder ended before the first look was never tried again;
-  every ordinary command spoke of a lock that never was;
-  two held commits could land in the wrong order;
-  the branch could move without its index;
-  a branch that moved during a try counted as tried.
-  Gate and ZFS suite run on the joined state.
-  One control is not explained:
+  It is on `main` since 2026-12-26 06:08 (merge `363dabe9e45`),
+  and GitHub builds the release since 06:09.
+  The gate on `9aa577682ba` had one red control among 15,678 tests.
+  That control took the add's moment from the exact clock,
+  while the kernel stamps files from a clock that runs behind it;
+  the program takes both from files.
+  Only that test file changed afterwards,
+  and it was run again alone.
+  The ZFS suite,
+  two power cuts,
+  a reboot and the delegated account are green on `e0c519954de`;
+  no line that names ZFS changed since.
+  **Left for the install**:
   `a_removal_the_service_was_killed_in_is_finished_later` was red once,
   in a whole run on 2026-12-26 03:25,
-  and in none since;
-  its message now carries what the services said.
+  and in none since.
+  An author looks for its cause on `fix/git-policy-cli-which-service-removes-in-the-killed-control`.
+  With the answer,
+  `keep/review-147/may-be-installed.txt` is written,
+  `install-147-b` installs the account's half,
+  and the root half needs one touch of the owner's key.
+  The same question to the owner carries the ZFS permission for the dataset of the main checkout
+  and the AppArmor rules for the Mac and the Windows computer.
   The checks of each part stand in `keep/alpha-147-checks.md` of the session's scratch folder.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
@@ -184,11 +192,16 @@ the others that of 2026-12-25 13:20.
     and an add that starts again can destroy the clone of a worktree somebody already works in.
     The reports are `root.md` and `order.md` in `keep/review-147-new-add/`.
     Both are mended and read by the session;
-    left are a worktree also when the root half never answers,
-    the last red proofs,
-    and the ZFS suite.
+    a silent root half gives the worktree through Git's own checkout after one wait of 30 s,
+    and the ZFS suite on that state has 111 of 112 tests green:
+    the control of the silent root half looks for a snapshot that is not there,
+    and its author finds out who is right.
     The control that attacks the unmount had never run anywhere:
     it was skipped and counted as passed.
+    The recipe now refuses every skipped test that no other step runs.
+    Its first runs on a real pool ended in the staging,
+    before the unmount,
+    so the attack is not shown yet.
     Before this branch is joined,
     it has to be seen red on the old code and green on the new one (task 271).
   - `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254):
@@ -212,48 +225,35 @@ the others that of 2026-12-25 13:20.
   Starts when both faster adds are joined.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
-  The installed release has the fault too;
-  an author works on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`.
+  When both change one file,
+  the held commit then counts as already there and leaves the history,
+  shown by a control on 2026-12-26 04:50.
+  The installed release has the fault too,
+  and so has alpha.147.
+  Mended for commits on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`;
+  its author looks at merges,
+  pulls and amends,
+  and at when a held commit without a change may be dropped at all.
 - **Branch locks a killed Git left** are never taken for dead,
   as `SPEC.md` explains;
   since 2026-12-04 no commit was held behind one,
   so nothing is built for them.
-- **What real use still has to show of the installed release**
-  (tasks 95,
-  97,
-  113,
-  133,
-  135,
-  146,
-  147,
-  155,
-  157,
-  158,
-  159,
-  163,
-  168,
-  179,
-  186,
-  205 and 241).
-  Issues 7290,
+- **What real use still has to show of the installed release**.
+  [What the first night with alpha.146 showed](../../package/git-policy/cli/doc/which-repairs-real-use-of-0.6.1-alpha.146-has-shown-2026-12-26.md)
+  lists the repairs whose case was met,
+  those whose case was not,
+  and for each of these the line that would show it.
+  They are no tasks:
+  who meets such a line closes the issue it belongs to.
+  Open for that:
+  issues 7290,
   7294,
+  7297,
   7298,
   7310,
   7313,
   7315,
-  7316 and 7318 close when their case was met in use;
-  7317,
-  7319,
-  7320 and 7321 are closed with their evidence,
-  7297 is open.
-  Seen until the evening of 2026-12-25:
-  all adds ended well,
-  no push started `git-lfs` without need,
-  and landed sweeps ended at the first try.
-  With alpha.146,
-  21:37 to 21:46:
-  five adds of 31 to 86 s,
-  each at its first try.
+  7316 and 7318.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;

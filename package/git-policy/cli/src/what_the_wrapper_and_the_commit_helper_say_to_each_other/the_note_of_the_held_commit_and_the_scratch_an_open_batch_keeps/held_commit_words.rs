@@ -98,6 +98,19 @@ pub fn removal(locks: &[PathBuf]) -> String {
     return format!("rm -- {}", words.join(" "));
 }
 
+/// What the answer of a held commit says becomes of it:
+///  the commit is kept,
+///  and lands by itself once the lock that stands in its way is gone.
+/// Why:
+///  The sentence is printed only where the commit really is kept,
+///  never by a wait that cannot know what the landing will do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_COMMIT_LANDS_BY_ITSELF = 'this commit is kept and lands by itself once the lock is gone';
+/// ```
+const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept and lands by itself as soon as the lock is gone: the worktree's service moves the branch while it runs, and a command in that worktree settles it otherwise; a conflict with the branch stays held";
+
 /// What:
 ///  The words a commit ends with when a lock nothing proves gone kept its branch write from happening,
 ///  on standard error,
@@ -108,7 +121,8 @@ pub fn removal(locks: &[PathBuf]) -> String {
 ///  the commit is written and kept,
 ///  the branch has not moved yet,
 ///  the lock is named,
-///  and the next command moves the branch.
+///  and what becomes of the commit is said:
+///  it lands by itself as soon as the lock is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,8 +135,7 @@ pub fn answer(
 ) -> String {
     return format!(
         "the commit {commit} is held: {} has not moved yet, because {} stands in the way and nothing proves that a Git process still holds \
-it. The next command that finds the lock gone moves the branch. If no Git process is using this repository, remove it with `{}`; the commit \
-is kept at `{}` either way. {}",
+it. If no Git process is using this repository, remove it with `{}`; the commit is kept at `{}` either way. {HELD_COMMIT_LANDS_BY_ITSELF}. {}",
         branch_of(&held.reference),
         locks_named(held.locks.as_slice()),
         removal(held.locks.as_slice()),
@@ -171,8 +184,8 @@ pub fn waiting(
     standing: &[PathBuf],
 ) -> String {
     return format!(
-        "the commit {commit} for {} is held: the branch has not moved yet, and it waits for {}. The next command that finds the lock gone \
-moves the branch; if no Git process is using this repository, remove it with `{}`.",
+        "the commit {commit} for {} is held: the branch has not moved yet, and it waits for {}. {HELD_COMMIT_LANDS_BY_ITSELF}; if no Git process is \
+using this repository, remove it with `{}`.",
         branch_of(&held.reference),
         locks_named(standing),
         removal(standing)
