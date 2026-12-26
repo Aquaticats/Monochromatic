@@ -1281,7 +1281,10 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     let exclude: PathBuf = fixture.common().join("info").join("exclude");
     let previous_exclude: String = std::fs::read_to_string(exclude.as_path()).unwrap_or_default();
     let mut excluded: String = previous_exclude.clone();
-    if !excluded.lines().any(|held| return held == "account-list-tree/") {
+    if !excluded
+        .lines()
+        .any(|held| return held == "account-list-tree/")
+    {
         excluded.push_str("account-list-tree/\n");
     }
     std::fs::create_dir_all(exclude.parent().expect("the info folder")).expect("the info folder");

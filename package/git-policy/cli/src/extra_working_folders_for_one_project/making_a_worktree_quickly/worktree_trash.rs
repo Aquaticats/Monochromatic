@@ -383,15 +383,15 @@ fn prune_snapshot_with(
         .map(|nested| return nested.as_os_str().as_bytes().to_vec())
         .collect();
     left_out_found.retain(|entry| {
-        return !nested_bytes
-            .iter()
-            .any(|nested| return path_is_at_or_below(entry.relative.as_slice(), nested.as_slice()));
+        return !nested_bytes.iter().any(|nested| {
+            return path_is_at_or_below(entry.relative.as_slice(), nested.as_slice());
+        });
     });
     if let Some(list) = list_to_save.as_mut() {
         list.entries.retain(|entry| {
-            return !nested_bytes
-                .iter()
-                .any(|nested| return path_is_at_or_below(entry.relative.as_slice(), nested.as_slice()));
+            return !nested_bytes.iter().any(|nested| {
+                return path_is_at_or_below(entry.relative.as_slice(), nested.as_slice());
+            });
         });
     }
     // The kept list is the record of what the leave-out will move, so it is written before the trash folder exists; a kill at the

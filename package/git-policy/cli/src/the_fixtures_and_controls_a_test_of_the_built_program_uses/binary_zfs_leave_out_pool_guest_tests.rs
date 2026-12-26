@@ -929,9 +929,7 @@ impl AddCase {
             | AddCase::ListNamesOtherRules
             | AddCase::FirstKillBeforeListWrite
             | AddCase::FirstKillDuringListWrite => Some("walk"),
-            AddCase::SecondKillBeforeListWrite | AddCase::SecondKillDuringListWrite => {
-                Some("list")
-            }
+            AddCase::SecondKillBeforeListWrite | AddCase::SecondKillDuringListWrite => Some("list"),
         };
     }
 }
