@@ -5,6 +5,9 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { isPlaywrightTestPath, } from './ci-push-checks-browser-tests-kinds.ts';
 import {
@@ -27,7 +30,7 @@ import {
   fileTextOf,
   fileTextsOf,
 } from './ci-push-checks-git-file-texts.ts';
-import { treePathsOf, } from './ci-push-checks-git.ts';
+import { checkoutDiffersUnder, treePathsOf, } from './ci-push-checks-git.ts';
 import { importGraphOfCommit, type ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import { programStartsOf, } from './ci-push-checks-package-tests-import-selection.ts';
 import {
@@ -70,6 +73,12 @@ import type {
  The file that declares a package's tasks.
  */
 const BUILD_FILE_NAME = 'BUILD';
+
+/**
+ How many source paths one `git cat-file --batch` read carries: the repository's source files average about 8 KB, so
+ 2000 of them are about 16 MB, under the runner's 64 MB cap.
+ */
+const SOURCE_PATHS_PER_BATCH = 2000;
 
 /**
  Whether one tracked path is a package's own `BUILD` file, which declares its tasks, or its own `tsconfig.json`, which
@@ -438,15 +447,65 @@ export async function packageInputsOf({
         runner,
         commit: at,
       },);
+      /**
+       Whether the checkout differs from this commit under the package folder, which decides where texts are read.
+       */
+      const fromCommit = await checkoutDiffersUnder({
+        runner,
+        commit: at,
+        folder: 'package/',
+      },);
       return await importGraphOfCommit({
         paths,
         manifests,
         textsOf: async function textsOfCommit(sourcePaths: readonly string[],) {
-          return await fileTextsOf({
-            runner,
-            commit: at,
-            paths: sourcePaths,
-          },);
+          /**
+           Each source file's text, by its path.
+           */
+          const texts = new Map<string, string>();
+          if (!fromCommit) {
+            /**
+             Each file read from the checkout's disk in parallel.
+             */
+            const reads = await Promise.all(sourcePaths.map(async function readOne(path: string,) {
+              try {
+                return [path, await readFile(join(
+                  process.cwd(),
+                  path,
+                ), 'utf8',),] as const;
+              }
+              catch (error) {
+                // A file the checkout no longer holds is left out, which the graph marks unparseable.
+                void String(error,);
+                return undefined;
+              }
+            },),);
+            for (const entry of reads) {
+              if (entry !== undefined) texts.set(
+                entry[0],
+                entry[1],
+              );
+            }
+            return texts;
+          }
+          for (let start = 0; start < sourcePaths.length; start += SOURCE_PATHS_PER_BATCH) {
+            /**
+             This batch's texts from the commit's own blobs.
+             */
+            const batch = await fileTextsOf({
+              runner,
+              commit: at,
+              paths: sourcePaths.slice(
+                start,
+                start + SOURCE_PATHS_PER_BATCH,
+              ),
+            },);
+            for (const [path, text,] of batch) texts.set(
+              path,
+              text,
+            );
+          }
+          return texts;
         },
       },);
     })();

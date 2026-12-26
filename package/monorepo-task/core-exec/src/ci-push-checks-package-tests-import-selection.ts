@@ -206,17 +206,17 @@ export async function manifestFallbackFoldersOf({
 //region Following package edges the import graph cannot see
 
 /**
- The programs one package's \`BUILD\` file starts by path in another package, as program file and starter package
+ The programs one package's `BUILD` file starts by path in another package, as program file and starter package
  pairs.
 
- @param buildFiles - each package folder's \`BUILD\` text
+ @param buildFiles - each package folder's `BUILD` text
 
  @returns each program path with the package whose tasks start it
 
  @example
- \`\`\`ts
+ ```ts
  programStartsOf(new Map([['package/b/core', 'runWorkspaceNode('package/a/core', 'prog', [])']]));
- \`\`\`
+ ```
  */
 export function programStartsOf(
   buildFiles: ReadonlyMap<string, string>,

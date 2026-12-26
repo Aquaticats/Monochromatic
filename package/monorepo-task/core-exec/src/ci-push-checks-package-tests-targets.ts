@@ -327,7 +327,7 @@ export type TestablePackages = {
    */
   readonly importGraphAt?: (commit: string,) => Promise<ImportGraph>;
   /**
-   The programs the packages' \`BUILD\` files start by path in another package, and the packages that start them.
+   The programs the packages' `BUILD` files start by path in another package, and the packages that start them.
    */
   readonly programStarts?: readonly { readonly program: string; readonly package: string }[];
 };
