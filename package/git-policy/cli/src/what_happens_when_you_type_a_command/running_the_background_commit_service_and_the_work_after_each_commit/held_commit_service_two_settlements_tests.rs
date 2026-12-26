@@ -120,7 +120,9 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
         reflog: b"commit: held".as_slice(),
     };
     let _held: Held = hold(holding).expect("the held record");
-    let barrier: std::sync::Barrier = std::sync::Barrier::new(2);
+    let arrived: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
+    let ready: std::sync::Condvar = std::sync::Condvar::new();
+    let wait_at_start = || return wait_at_the_start_here(2, &arrived, &ready);
     std::thread::scope(|scope| {
         let service_side = scope.spawn(|| {
             let mut service: HeldService = HeldService::at_start(&[]);
@@ -128,7 +130,7 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
                 tokio::sync::mpsc::unbounded_channel();
             let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
             let mut counted: bool = false;
-            barrier.wait();
+            wait_at_start();
             let _wait: HeldWait = service.look(
                 &context,
                 None,
@@ -140,7 +142,7 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
             let _ = receiver.try_recv();
         });
         let command_side = scope.spawn(|| {
-            barrier.wait();
+            wait_at_start();
             let (records, _) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
             for held in records {
                 let _ = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one(
@@ -155,6 +157,44 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
     });
     assert_eq!(subjects(repo.as_path()), "base\nheld one");
     remove(root.as_path());
+}
+
+/// What:
+///  Waits at a start line of `parties` callers,
+///  giving the wait a bound of its own.
+/// Why:
+///  A barrier wait a panicking thread never reaches would hold the control for ever,
+///  so the wait ends at PATIENCE and says how many arrived.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitAtTheStartHere(parties, arrived, ready) { count += 1; if (count >= parties) notifyAll(); else while (count < parties) waitTimeout(ready, PATIENCE); }
+/// ```
+fn wait_at_the_start_here(
+    parties: usize,
+    arrived: &std::sync::Mutex<usize>,
+    ready: &std::sync::Condvar,
+) {
+    let deadline: std::time::Instant = std::time::Instant::now() + PATIENCE;
+    let mut count = arrived.lock().expect("the start count");
+    *count += 1;
+    if *count >= parties {
+        ready.notify_all();
+        return;
+    }
+    while *count < parties {
+        let remaining: std::time::Duration =
+            deadline.saturating_duration_since(std::time::Instant::now());
+        let (guard, timed_out) = ready
+            .wait_timeout(count, remaining)
+            .expect("the start wait");
+        count = guard;
+        assert!(
+            !(timed_out.timed_out() && *count < parties),
+            "the start line ended at its bound with {} of {parties} arrived",
+            *count
+        );
+    }
 }
 
 fn subjects(repo: &Path) -> String {

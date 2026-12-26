@@ -406,7 +406,7 @@ fn remove_when(
                                 return Unheld::Kept;
                             }
                         };
-                    if !still_the_judged_file_on(&on_path_now, &opened) {
+                    if !still_the_judged_file_after_a_rename_on(&on_path_now, &opened) {
                         let _removed = std::fs::remove_file(lock_aside.as_path());
                         remove_empty_set_aside_folder(folder.as_path());
                         return Unheld::Kept;
