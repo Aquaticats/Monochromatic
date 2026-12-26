@@ -3004,3 +3004,22 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   (about 3 MiB/s),
   not unpacking;
   the unpack and checkout follow in seconds.
+- After the real runs,
+  the whole mvm suite ran once on the same rented Beam machine
+  (`//package/mvm/cli:test.unit`,
+  369 s):
+  483 test files passed and 4 failed.
+  One was ours,
+  `src/run-commit.unit.test.ts`'s refusal sentence,
+  which still expected the old list without `hyper-v`;
+  that expectation was changed to name `hyper-v` in commit `ac4fc4f6a83`
+  (not re-run after it).
+  The other three fail on that rented machine without this branch's changes:
+  `gcloud-cachyos-plain` (`bash: line 14: zstd: command not found`),
+  `destroy-says-which-step-stopped` (`ENOENT` in its fixture) and
+  `move-images-into-the-cache-folder` (`expected [] to have a length of 1`).
+- After all runs the host showed only the owner's machine (`Win11-GPUP`),
+  no `mvm-*` scheduled task and the root folders `base`,
+  `notes` and `winapp`;
+  `mvm --backend hyper-v list` answered `no VMs found`,
+  and the rented Beam machine `hyper-v-run-commit` was destroyed.
