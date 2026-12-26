@@ -34,7 +34,13 @@ const EXECUTABLE_MODE = 0o755;
  `wl-paste` failed while reading the clipboard of the nested display.
  */
 export class ClipboardReadError extends Error {
+  /**
+   Exit status of `wl-paste`.
+   */
   readonly status: number;
+  /**
+   Error output of `wl-paste`.
+   */
   readonly stderr: string;
 
   /**
@@ -84,7 +90,10 @@ export async function readClipboard(display: string,): Promise<string> {
     timeoutMs: CLIPBOARD_TIMEOUT_MS,
   },);
   if (result.status !== 0)
-    throw new ClipboardReadError({ status: result.status, stderr: result.stderr, },);
+    throw new ClipboardReadError({
+      status: result.status,
+      stderr: result.stderr,
+    },);
   return result.stdout;
 }
 
