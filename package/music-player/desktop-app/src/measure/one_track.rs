@@ -54,9 +54,18 @@ pub(super) fn measure_one(
     if !turn.wait_to_read() {
         return true;
     }
+    let _stamp_guard = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+        Ok(guard) => guard,
+        Err(_) => {
+            tracing::debug!(path = %path.display(), "stamp refused: the drive is leaving");
+            return false;
+        }
+    };
+    let stamped = shared.sweeps.drive.stamp(path);
+    drop(_stamp_guard);
     // What:     `let Some(..) = .. else` takes the value out or leaves early.
     // Why:      A file without a fingerprint cannot be cached, so there is nothing to store.
-    let Some((key, stamp)) = shared.sweeps.drive.stamp(path) else {
+    let Some((key, stamp)) = stamped else {
         tracing::debug!(path = %path.display(), "skip: no fingerprint");
         return !shared.gate.is_drive_leaving();
     };

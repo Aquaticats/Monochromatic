@@ -174,6 +174,20 @@ impl OpenOnTheDrive {
         });
     }
 
+    /// Count a metadata look on the drive until it ends,
+    /// unless the drive is leaving.
+    /// It counts as open so the answer waits for it,
+    /// and not as a file,
+    /// because no song is being read.
+    pub(crate) fn unless_the_drive_leaves_for_a_stamp() -> std::io::Result<OpenOnTheDrive> {
+        let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+        refuse_while_the_drive_leaves()?;
+        open.open += 1;
+        return Ok(OpenOnTheDrive {
+            file: false,
+        });
+    }
+
     /// Count a folder listing of `folder`,
     /// unless its drive is leaving:
     /// an open folder keeps a drive busy like an open file.

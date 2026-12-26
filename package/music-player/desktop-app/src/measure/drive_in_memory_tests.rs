@@ -66,6 +66,13 @@ struct Seen {
 struct Memory {
     seen: Mutex<Seen>,
     released: Condvar,
+    /// Counts every stamp the drive was asked for.
+    stamps: AtomicUsize,
+    /// Tells the test when a stamp starts,
+    /// once.
+    stamp_entered: Mutex<Option<std::sync::mpsc::Sender<()>>>,
+    /// Holds the first stamp until the test lets it go.
+    stamp_release: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
 impl Memory {
@@ -177,6 +184,15 @@ impl Drive for MemoryDrive {
         &self,
         path: &Path,
     ) -> Option<(u64, FileStamp)> {
+        self.0.stamps.fetch_add(1, Ordering::SeqCst);
+        let entered = self.0.stamp_entered.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if let Some(told) = entered {
+            let _ = told.send(());
+        }
+        let release = self.0.stamp_release.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if let Some(wait) = release {
+            let _ = wait.recv_timeout(PATIENCE);
+        }
         return Some((
             number(path) as u64,
             FileStamp {
@@ -331,6 +347,60 @@ impl Rig {
             return matches!(report, SweepReport::Progress { generation: tagged, done, .. } if *tagged == generation && *done == total);
         });
     }
+}
+
+/// A stamp is an open on the drive:
+/// the answer waits while one runs,
+/// and none starts after the drive is leaving.
+#[test]
+fn a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_it_leaves() {
+    SweepGate::shared().set_drive_leaving(false);
+    let memory: Arc<Memory> = Arc::default();
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    *memory.stamp_entered.lock().unwrap_or_else(PoisonError::into_inner) = Some(entered_tx);
+    *memory.stamp_release.lock().unwrap_or_else(PoisonError::into_inner) = Some(release_rx);
+    let sweeps = Arc::new(SharedBySweeps::new(
+        Arc::new(MemoryDrive(Arc::clone(&memory))),
+        Arc::default(),
+        1,
+        PATIENCE,
+        Arc::new(Instant::now),
+    ));
+    spawn_queue_measurement(SweepJob {
+        tracks: vec![PathBuf::from("/memory/0.flac"), PathBuf::from("/memory/1.flac")],
+        current: None,
+        cache: CacheHandle::open_degraded(),
+        sink: crate::sweep_report::noop_sink(),
+        generation: 1,
+        gate: SweepGate::shared(),
+        sweeps,
+        quiet: false,
+        listed: false,
+        announce: Vec::new(),
+        pages: Vec::new(),
+        refresh_id: None,
+        on_measured: None,
+        private_levels: Arc::new(AtomicBool::new(false)),
+        known_facts: Arc::default(),
+    });
+    entered_rx
+        .recv_timeout(PATIENCE)
+        .expect("the first stamp started");
+    SweepGate::shared().set_drive_leaving(true);
+    let waited = crate::files_on_the_drive::wait_until_none_is_open(Duration::from_millis(100));
+    let stamps_while = memory.stamps.load(Ordering::SeqCst);
+    let _ = release_tx.send(());
+    let after = crate::files_on_the_drive::wait_until_none_is_open(PATIENCE);
+    thread::sleep(Duration::from_millis(100));
+    let stamps_after = memory.stamps.load(Ordering::SeqCst);
+    SweepGate::shared().set_drive_leaving(false);
+    assert!(!waited, "the answer waited while a stamp was running");
+    assert!(after, "the answer goes on once the stamp ended");
+    assert_eq!(
+        stamps_after, stamps_while,
+        "a stamp started after the drive was leaving"
+    );
 }
 
 fn until(
