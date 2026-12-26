@@ -165,12 +165,12 @@ async function failedStepOf({
    Whether the crate's tests run on the runner in this job, which leaves its container-only prerequisite tasks out.
    */
   const hostBuild = prerequisite.present
-    && prerequisite.value.hostBuildJob !== undefined
+    && (prerequisite.value.hostBuildJob !== undefined)
     && process.env.GITHUB_JOB === prerequisite.value.hostBuildJob;
   /**
    The tasks the crate's prerequisite names, none for a crate without one or one whose tests run on the runner.
    */
-  const prerequisiteTasks: readonly string[] = prerequisite.present && !hostBuild
+  const prerequisiteTasks: readonly string[] = (prerequisite.present && !hostBuild)
     ? prerequisite.value
       .tasks
     : [];
