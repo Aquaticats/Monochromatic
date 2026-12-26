@@ -40,14 +40,14 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
   players stayed one.
 - **Start while the first is still starting.**
   Second wrapper started 226 ms after the first,
-  when the firstalready held the name.
+  when the first already held the name.
   Handover line appeared after 300 ms;
   players stayed one,
   owner `:1.97` unchanged.
 - **Start right after SIGKILL.**
   First killed 22 ms before the second wrapper started.
   The new start held the name after 75 ms from the kill,
-  emitted `track-02.flac` after 129 ms and`"playing":true` after 135 ms.
+  emitted `track-02.flac` after 129 ms and `"playing":true` after 135 ms.
   New owner `:1.146`,
   one player,
   old wrapper exit 127.
@@ -110,7 +110,7 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
 - **`Gio.DesktopAppInfo.launch_uris` from a short Python process** returned `True` but sent no D-Bus call.
   The script had no GLib main loop for the async D-Bus activation,
   so this is likely a harness artifact,
-  not anapp result.
+  not an app result.
 - **Native player beside the Flatpak one was not run.**
   The two installs use different single-instance names (`monochromatic.music-player` for the native build,
   `dev.monochromatic.musicplayer` for the Flatpak app) and therefore different MPRIS names too.
