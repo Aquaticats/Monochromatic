@@ -17,15 +17,13 @@ the Linux program says its version,
 and the Flatpak repository and the pages answer.
 The download page leads to it.
 
+The Flatpak installs from our own repository and starts;
+[the record](../runbook/release-the-music-player.md) says what was checked.
+
 Left of it:
 
-- The Flatpak installed from our own repository
-  ([its runbook](../runbook/music-player-flatpak-repository.md)):
-  the job `verify-published` stopped at the runner's old node,
-  and with the pinned one it stands still;
-  `fix/music-player-release-the-check-of-the-public-files-runs-on-our-node`.
-- The release's record in the runbook.
-- The released file on the owner's phone.
+- The released file on the owner's phone,
+  once it is plugged in again.
 
 ## Running
 
@@ -38,16 +36,11 @@ so it is in the next release and belongs into its changelog:
   also while its songs are measured.
 
 Still being worked on,
-each on its own branch:
+on a branch of its own:
 
 - macOS asks for the keychain password at the first start after an update,
   because every release has another signature,
   `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
-- A release times itself against the last one,
-  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`:
-  proven on GitHub,
-  its last checks run.
-
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
 ([proposal for the push checks](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).

@@ -836,7 +836,28 @@ published nothing
   which Windows refuses while the folder watcher still holds it.
   They had come to main two hours before and never run on Windows.
   They wait until it is let go now (`rename_once_it_is_let_go`).
-  A change to the desktop player's tests runs on Windows before it lands.
+  A change to the desktop player runs on Windows and the Mac before it lands:
+  `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`.
+
+The fifth run,
+51951776237 of 2026-12-26,
+published 0.2.0,
+and only its last job,
+`verify-published`,
+failed
+(**Written by Claude**):
+
+- The runner's node stops at `await using` in the check's programs.
+  The job sets up the repository's pinned node first now,
+  as every job that starts one of these programs has to.
+- With that node the check stood still for a cause nobody saw,
+  because ending the whole job lost its log.
+  The step has a bound of its own now,
+  which keeps the log.
+- On a rented machine the installed Flatpak did not start:
+  its bus proxies listen on a socket in the runtime folder,
+  and the path had 112 characters where Linux takes 107.
+  With a shorter folder the check passed there and on GitHub.
 
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 
@@ -1447,6 +1468,44 @@ With the published archives the resulting text matched the original body plus th
 The automatic insertion has yet to run on a new production version.
 
 [release-0121]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.21
+
+### Published Music Player 0.2.0 (2026-12-26T08:58:43-05:00)
+
+The [production workflow][platforms-0200] published [0.2.0][release-0200] from `f160018bb95`.
+**Written by Claude:**
+the coordinating Claude session started the run,
+checked the files and wrote this record.
+
+Every build and test job passed.
+The run took 40 minutes for Windows x64,
+50 for Linux x64 on a slow runner,
+41 for Linux ARM64 and 5 for the Mac file,
+which a Namespace machine built.
+
+The job `verify-published` failed in that run before it checked anything,
+because the runner's own node cannot read the check's programs.
+The same job,
+with the pinned node and a shorter folder for Flatpak's sockets,
+passed against the public release later that morning
+([its run][verify-0200]):
+
+- all 17 public files carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.0`;
+- the Flatpak installs from the player's own repository with the README's command,
+  says 0.2.0,
+  trusts the signing key that both description files name,
+  and shows its song list on a headless screen;
+- the help page,
+  the READMEs and the changelog answer at the tag.
+
+Nobody has installed the released files on a phone,
+a Mac or a Windows computer yet.
+No owner assessment of the published version is recorded.
+
+[platforms-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237
+[release-0200]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0
+[verify-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51962150942
 
 ## Limits of platform testing
 
