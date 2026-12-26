@@ -265,6 +265,7 @@ impl HeldService {
             if !was_waiting && same {
                 continue;
             }
+            let branch_before_the_try: Option<String> = fingerprint.branch.clone();
             let standing: bool = !cheap.locks.is_empty();
             if standing {
                 let holder: Option<HolderIdentity> = cheap.pid_holder.clone().or_else(|| {
@@ -350,8 +351,15 @@ impl HeldService {
                 | Settled::Cannot {
                     ..
                 } => {
-                    let now: Fingerprint = fingerprint_of(context, held);
-                    self.last.insert(key.clone(), now);
+                    // The branch as it was before the try:
+                    //  one that moved meanwhile was not tried yet.
+                    //  The locks as they stand now,
+                    //  because the try itself clears a dead one.
+                    let tried: Fingerprint = Fingerprint {
+                        branch: branch_before_the_try,
+                        locks: fingerprint_of(context, held).locks,
+                    };
+                    self.last.insert(key.clone(), tried);
                     self.waiting.remove(&key);
                     self.waiting_seen.remove(&key);
                 }
