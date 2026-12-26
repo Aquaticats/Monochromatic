@@ -14,7 +14,7 @@ package dev.monochromatic.musicplayer
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { LIBRARY_BATCH_SIZE } from './core/BatchEmitGate';
+// import { LIBRARY_BATCH_SIZE } from './core/LibraryBatchSize';
 // ```
 import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 

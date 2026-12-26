@@ -38,29 +38,6 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `const val LIBRARY_BATCH_SIZE: Int = 128` declares a TOP-LEVEL
-//           compile-time constant. `const` = known at compile time and inlined
-//           at every use site; `val` = never reassigned; `: Int` is Kotlin's
-//           32-bit signed integer (siblings the reader might expect: `Long`
-//           64-bit, `Short` 16-bit). The value is the number of NEWLY found
-//           tracks that must accumulate before the scan emits another batch.
-// Why:      Both sources share one streaming policy, so the threshold lives in
-//           one named place rather than as a bare `128` repeated per source.
-//           Around 128 keeps the repaint count low (a few thousand tracks emit
-//           a couple dozen times) while still showing the first rows quickly.
-// Gotcha:   `const` here is a Kotlin compile-time constant (only primitives and
-//           `String` qualify), NOT TS's block-scoped `const`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export const LIBRARY_BATCH_SIZE = 128;
-// ```
-/**
- * Defines library batch size value for this music-player component; the TypeScript-oriented notes above explain
- * its source and use.
- */
-const val LIBRARY_BATCH_SIZE: Int = 128
-
 // What:     `class BatchEmitGate<T>( ... ) { ... }` declares a class with ONE
 //           type parameter `T` (the `<T>` after the name): the element type of
 //           the list it gates, left abstract so the same rule works for tracks,
