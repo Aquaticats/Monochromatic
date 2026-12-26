@@ -62,7 +62,39 @@ export {
   createAwsRunCommitPort,
 } from './run-commit-port.ts';
 export { awsProxyCommand, } from './session-manager-connection.ts';
-export { AwsSignInError, } from './failure.ts';
+export {
+  AwsCallError,
+  AwsSignInError,
+} from './failure.ts';
+export {
+  awsCredentialsProvider,
+  createAwsCredentialsProvider,
+  type AwsCredentials,
+  type AwsCredentialsProvider,
+} from './aws-credentials.ts';
+export {
+  AWS_API_URL_ENV,
+  awsRetryPauseMs,
+  sendAwsRequest,
+  type AwsRequestOptions,
+} from './aws-request.ts';
+export {
+  refusalWords,
+  type AwsRefusalWords,
+} from './aws-refusal-parser.ts';
+export { parseEc2Answer, } from './ec2-answer.ts';
+export {
+  describeAwsInstances,
+  describeAwsInstanceTypes,
+  describeAwsRegions,
+  describeAwsSpotPriceHistory,
+  getAwsDefaultServiceQuota,
+  getAwsProducts,
+  listAwsServiceQuotas,
+  type AwsDirectReadOptions,
+  type AwsInstanceFilter,
+  type AwsPriceFilter,
+} from './aws-direct-reads.ts';
 export type {
   AwsMarket,
   AwsOffer,
