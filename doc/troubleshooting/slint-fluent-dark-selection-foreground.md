@@ -516,100 +516,81 @@ a missing hover color in `Palette`).
     so no reference image is expected to change;
     Slint's own test suite was not run.
 
-All six constraints hold.
-Not filed:
-this task did not authorize posting upstream,
-so filing is the repository owner's decision.
+### Checked again on 2026-12-25
+
+- The fault exists in Slint 1.19.1,
+  the newest release,
+  and on `master` at `1c70a2ec47`.
+  `SpinBox` was measured this time and is affected as well.
+  In the dark scheme all three widgets draw dark letters and no light ones on the blue;
+  in the light scheme it is the other way round.
+- [The patch](slint-fluent-dark-selection-foreground.patch) applies to that `master`,
+  turns the letters white in all three widgets and leaves the light scheme as it is.
+  Slint's `widgets-fluent` and `consistent_styles` tests pass with it.
+- Slint 1.19 added a color that a program may set for the accents,
+  so `#0078D4` is the default and no fixed value.
+- Slint's rules that day:
+  the form `1-bug-report.yaml`,
+  no blank issues,
+  no rule against AI;
+  `CONTRIBUTING.md` only says that a coding assistant reads `AGENTS.md`.
+- The searches of that day found no report of this and no pull request.
+- [The reproduction](https://github.com/Aquaticat/slint-fluent-dark-selected-text-is-black-reproduction) draws the example of the text,
+  shows the picture,
+  and fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
+
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
+
+### Text to post
 
 ~~~md
-Title: Fluent dark scheme: selected text is black on the #0078D4 selection background
-
-Labels: (bug report template default)
+Title: Fluent style: selected text is black on blue in the dark color scheme
 
 ### Bug Description
 
-In the fluent style's dark scheme, `Palette.selection-foreground` is `#000000` while
-`Palette.selection-background` stays `#0078D4`, so selected text in `TextEdit`, and in anything
-that uses the palette pair, is black on mid blue. `LineEdit` and `SpinBox` draw their selection
-with `FluentPalette.accent-foreground`, which is also `#000000` in the dark scheme.
-The light scheme uses white on the same fill.
+In the dark color scheme of the fluent style, selected text in `LineEdit`, `TextEdit` and `SpinBox` is black on the default blue, `#0078D4`, which is hard to read. In the light color scheme it is white on the same blue.
 
-`internal/compiler/widgets/fluent/styling.slint`:
+I expected white in both, as in WinUI, whose [`TextOnAccentFillColorSelectedText`](https://github.com/microsoft/microsoft-ui-xaml/blob/13dc8e5de8/controls/dev/CommonStyles/Common_themeresources_any.xaml#L11) is white in its dark theme too.
 
-    out property <brush> accent-background: dark-color-scheme ? accentify(#60CDFF) : accentify(#005FB8);
-    out property <brush> accent-foreground: dark-color-scheme ? #000000 : #FFFFFF;
-    out property <brush> selection-background: accentify(#0078D4);
-    out property <brush> selection-foreground: dark-color-scheme ? #000000 : #FFFFFF;
+[`selection-foreground`](https://github.com/slint-ui/slint/blob/1c70a2ec47/internal/compiler/widgets/fluent/styling.slint#L47-L48) turns black in the dark color scheme while `selection-background` stays the same. `LineEdit` and `SpinBox` use [`accent-foreground`](https://github.com/slint-ui/slint/blob/1c70a2ec47/internal/compiler/widgets/fluent/styling.slint#L46), which turns black as well.
 
-The dark ink matches WinUI's `TextOnAccentFillColorPrimary`, which WinUI uses on its lighter
-dark-theme accent fill (`AccentFillColorDefaultBrush` = `SystemAccentColorLight2`). For selected
-text WinUI uses `TextOnAccentFillColorSelectedText`, `#FFFFFF` in both the `Default` and `Light`
-dictionaries of `controls/dev/CommonStyles/Common_themeresources_any.xaml`, and its text host
-returns `RGB(0xFF, 0xFF, 0xFF)` for `COLOR_HIGHLIGHTTEXT` outside high contrast
-(`dxaml/xcp/core/native/text/Controls/TextServicesHost.cpp`, `TxGetSysColor`).
+Making `selection-foreground` white in both and using it in `LineEdit` and `SpinBox` fixes all three. The `widgets-fluent` tests pass with that change to `master`.
 
-Contrast on `#0078D4`: black is WCAG 2 4.64 / APCA Lc 33.4, white is 4.53 / Lc -76.2.
+Picture and workflow: https://github.com/Aquaticat/slint-fluent-dark-selected-text-is-black-reproduction
 
-Expected: white selected text in both schemes, as in WinUI.
-
-### Reproducible Code
-
-Rendered with the software renderer and `SLINT_STYLE=fluent`, counting pixels inside the selection.
-The probe also imported Inter Variable and set it as `default-font-family`; the counts below were
-measured that way.
+### Reproducible Code (if applicable)
 
 ```slint
-import { LineEdit, TextEdit, Palette } from "std-widgets.slint";
-export component Probe inherits Window {
-    width: 400px;
-    height: 200px;
-    out property <brush> palette-ink: Palette.selection-foreground;
-    public function scheme(dark: bool) {
-        Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+import { LineEdit, Palette } from "std-widgets.slint";
+
+export component Example inherits Window {
+    width: 300px;
+    height: 60px;
+    init => {
+        Palette.color-scheme = ColorScheme.dark;
+        line.focus();
+        line.select-all();
     }
-    public function select-line() { line.focus(); line.select-all(); }
-    public function select-text() { text.focus(); text.select-all(); }
-    line := LineEdit { x: 10px; y: 10px; width: 380px; height: 56px; font-size: 32px; text: "WWWWWW"; }
-    text := TextEdit { x: 10px; y: 80px; width: 380px; height: 110px; font-size: 32px; text: "WWWWWW"; }
+    line := LineEdit { text: "Selected text"; }
 }
 ```
 
-Dark scheme, 1.18.1: `palette-ink` `#000000`; inside both selections 1172 near-black pixels and
-no near-white ones. Light scheme: 1125 near-white pixels and no near-black ones.
-
-### Suggested fix
-
-```diff
---- a/internal/compiler/widgets/fluent/styling.slint
-+++ b/internal/compiler/widgets/fluent/styling.slint
--    out property <brush> selection-foreground: dark-color-scheme ? #000000 : #FFFFFF;
-+    out property <brush> selection-foreground: #FFFFFF;
---- a/internal/compiler/widgets/fluent/lineedit.slint
-+++ b/internal/compiler/widgets/fluent/lineedit.slint
--                selection-foreground-color: FluentPalette.accent-foreground;
-+                selection-foreground-color: FluentPalette.selection-foreground;
---- a/internal/compiler/widgets/fluent/spinbox.slint
-+++ b/internal/compiler/widgets/fluent/spinbox.slint
--                    selection-foreground-color: FluentPalette.accent-foreground;
-+                    selection-foreground-color: FluentPalette.selection-foreground;
-```
-
-With this change applied to the 1.18.1 compiler, the same probe reports `#FFFFFF` and 1125
-near-white, 0 near-black pixels in both widgets in the dark scheme; the light scheme is unchanged.
-`SpinBox` was not rendered. No `tests/screenshots` case uses these widgets.
-
 ### Environment Details
 
-- Slint 1.18.1 (same lines on master at ad24fd95c, 2026-10-05)
-- Style: fluent
-- Rust, Linux container, software renderer
+- Slint Version: 1.19.1, and `master` at 1c70a2ec47
+- Platform/OS: Debian 12 in a container, without Wayland or X11
+- Programming Language: Rust
+- Backend/Renderer: Software
 
 ### Product Impact
 
-A read-only code viewer built on Slint draws its own selected text and had to override
-`Palette.selection-foreground` to stay legible in the dark scheme; its fluent `LineEdit` cannot be overridden.
+We build a code viewer with Slint. It is an inconvenience: where we draw text ourselves, we choose the color ourselves.
 
-This report was prepared with AI assistance. The probe was built and run against the released
-1.18.1 crates and against the patched compiler, and the WinUI references were read from the
-current microsoft-ui-xaml source.
+This report was prepared with Claude Code (claude-opus-5-6).
 ~~~

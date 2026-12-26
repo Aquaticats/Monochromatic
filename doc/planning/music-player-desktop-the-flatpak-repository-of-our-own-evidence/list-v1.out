@@ -1,0 +1,6 @@
++ sudo --non-interactive --user=consumer --set-home -- env HOME=/home/consumer XDG_RUNTIME_DIR=/home/consumer/runtime XDG_DATA_HOME=/home/consumer/.local/share XDG_CACHE_HOME=/home/consumer/.cache XDG_CONFIG_HOME=/home/consumer/.config flatpak list --user
+Music Player	dev.monochromatic.musicplayer	0.1.21	stable	music-player
+Freedesktop Platform	org.freedesktop.Platform	freedesktop-sdk-26.08.6	26.08	flathub
+Mesa	org.freedesktop.Platform.GL.default	26.2.8	26.08	flathub
+Mesa (Extra)	org.freedesktop.Platform.GL.default	26.2.8	26.08-extra	flathub
+Codecs Extra Extension	org.freedesktop.Platform.codecs-extra		26.08-extra	flathub

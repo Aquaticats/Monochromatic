@@ -20,13 +20,13 @@
 /// ```
 use std::collections::HashMap;
 
+/// Import the pass-through folder rule shared with the desktop actor.
+use truepeak_core::cache_flow::pass_through_folder;
 /// Import the shared cache listing and opened types from `truepeak-core`.
 use truepeak_core::{
     PrivacyCacheListed,
     PrivacyCacheOpened,
 };
-/// Import the pass-through folder rule shared with the desktop actor.
-use truepeak_core::cache_flow::pass_through_folder;
 
 /// Import the actor state these operations extend.
 use super::ActorState;
@@ -211,7 +211,10 @@ impl ActorState {
         // if (passThroughFolder(folder, files)) return;
         // ```
         if pass_through_folder(folder, files) {
-            tracing::debug!(folder_depth = folder.len(), "skipping a pass-through folder's early time locks");
+            tracing::debug!(
+                folder_depth = folder.len(),
+                "skipping a pass-through folder's early time locks"
+            );
             return;
         }
         // What:     Count one finished-folder attempt for the host test counter.
@@ -267,7 +270,10 @@ impl ActorState {
         &mut self,
         folder: &[String],
     ) {
-        tracing::info!(folder_depth = folder.len(), "android peak cache opened from an early folder time lock");
+        tracing::info!(
+            folder_depth = folder.len(),
+            "android peak cache opened from an early folder time lock"
+        );
         self.opened = Some(PrivacyCacheOpened::TimeLock);
         self.unlocked = true;
         self.keystore_retry = None;

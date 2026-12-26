@@ -50,16 +50,25 @@ objc2-foundation = { workspace = true, default-features = false, features = ["st
 
 # Windows: the named pipe a later start sends its paths through, its per-person DACL and the foreground right.
 [target.'cfg(target_os = "windows")'.dependencies]
+# Microsoft's COM support crate, for the #[implement] macro and its COM object types.
+windows-core = { workspace = true }
 # Microsoft's official Win32 bindings for the named pipe, security descriptor and foreground call.
 windows = { workspace = true, features = [
   "Win32_Foundation",
+  "Win32_Graphics_Gdi",
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
   "Win32_System_IO",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
   "Win32_System_Pipes",
   "Win32_System_RemoteDesktop",
+  "Win32_System_SystemServices",
   "Win32_System_Threading",
+  "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
 
@@ -74,5 +83,6 @@ objc2-app-kit = { version = ">=0.3.2", default-features = false }
 objc2-foundation = { version = ">=0.3.2", default-features = false }
 tracing = ">=0.1.45"
 windows = ">=0.101.0"
+windows-core = ">=0.101.0"
 zbus = ">=6.8.0"
 zruntime = { version = ">=0.2.5", default-features = false }

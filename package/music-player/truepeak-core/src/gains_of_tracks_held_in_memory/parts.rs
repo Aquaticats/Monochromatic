@@ -236,7 +236,6 @@ impl TableSnapshot {
     }
 }
 
-
 /// What:
 ///     `key_is_startable` reports whether `key` appears in the sorted startable-key list.
 /// Why:
@@ -395,7 +394,10 @@ pub(super) fn replace_gain_in_part(
             // ```ts
             // entries.push({ key, gain });
             // ```
-            entries.push(GainEntry { tagged_key: key, gain });
+            entries.push(GainEntry {
+                tagged_key: key,
+                gain,
+            });
         } else {
             // What:     Copy the old borrowed entry by value into the new buffer.
             //           `*entry` dereferences the shared reference to copy the `GainEntry`, which is `Copy`.
@@ -723,7 +725,10 @@ pub(super) fn insert_entry(
         // ```ts
         // const entries = [{ key, gain }];
         // ```
-        let entries: [GainEntry; 1] = [GainEntry { tagged_key: key, gain }];
+        let entries: [GainEntry; 1] = [GainEntry {
+            tagged_key: key,
+            gain,
+        }];
         // What:     Push a part built from that array converted to a growable `Vec`.
         // Why:      The table now has its first sorted part.
         //
@@ -873,7 +878,10 @@ pub(super) fn insert_entry(
     // ```ts
     // entries.push({ key, gain });
     // ```
-    entries.push(GainEntry { tagged_key: key, gain });
+    entries.push(GainEntry {
+        tagged_key: key,
+        gain,
+    });
     // What:     Copy the old entries after the insertion position into the new buffer.
     // Why:      Sorted order is preserved after the new key.
     //
@@ -1117,7 +1125,11 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const neighborIndex = index + 1 < parts.length ? index + 1 : index - 1;
     // ```
-    let neighbor_index: usize = if index + 1 < parts.len() { index + 1 } else { index - 1 };
+    let neighbor_index: usize = if index + 1 < parts.len() {
+        index + 1
+    } else {
+        index - 1
+    };
     // What:     Order the two indexes so the left part comes first in key order.
     // Why:      The combined sorted entries must preserve part order.
     //
@@ -1125,7 +1137,11 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const leftIndex = Math.min(index, neighborIndex), rightIndex = Math.max(index, neighborIndex);
     // ```
-    let left_index: usize = if index < neighbor_index { index } else { neighbor_index };
+    let left_index: usize = if index < neighbor_index {
+        index
+    } else {
+        neighbor_index
+    };
     // What:     Name the right part's index in sorted order.
     // Why:      Concatenating left then right keeps the combined entries sorted.
     //
@@ -1133,7 +1149,11 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const rightIndex = Math.max(index, neighborIndex);
     // ```
-    let right_index: usize = if index < neighbor_index { neighbor_index } else { index };
+    let right_index: usize = if index < neighbor_index {
+        neighbor_index
+    } else {
+        index
+    };
     // What:     Allocate one buffer sized for both parts' entries together.
     // Why:      The rebalance copies only these two neighboring parts.
     //
@@ -1141,9 +1161,8 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const combined = [];
     // ```
-    let mut combined: Vec<GainEntry> = Vec::with_capacity(
-        parts[left_index].entries.len() + parts[right_index].entries.len(),
-    );
+    let mut combined: Vec<GainEntry> =
+        Vec::with_capacity(parts[left_index].entries.len() + parts[right_index].entries.len());
     // What:     Append the left part's entries first.
     // Why:      Left keys sort before right keys.
     //
@@ -1225,167 +1244,6 @@ pub(super) fn rebalance_underfilled_part(
     // parts[rightIndex] = partFromEntries(rightEntries);
     // ```
     parts[right_index] = part_from_entries(right_entries);
-}
-
-/// What:
-///     `evict_snapshot_to_bound` builds one snapshot holding at most `max_entries` entries:
-///     entries whose keys are not in `startable_keys` leave first in sorted key order,
-///     then startable entries in sorted key order.
-/// Why:
-///     A lowered budget must drop exactly the entries over the new bound in one published snapshot,
-///     keeping tracks that can start next as long as the bound allows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function evictSnapshotToBound(read: TableSnapshot, maxEntries: number, startableKeys: Uint8Array[]): TableSnapshot | undefined {
-///   if (read.entryCount <= maxEntries) return undefined;
-///   // pick victims: non-startable first, then startable, and rebuild balanced surviving parts
-/// }
-/// ```
-pub(super) fn evict_snapshot_to_bound(
-    read: &TableSnapshot,
-    max_entries: usize,
-    startable_keys: &[TrackGainKey],
-) -> Option<TableSnapshot> {
-    // What:     Return the absent option when the table already fits the new entry bound.
-    // Why:      A budget change that drops no entries publishes nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (read.entryCount <= maxEntries) return undefined;
-    // ```
-    if read.entry_count <= max_entries {
-        // What:     Signal that no snapshot change is needed.
-        // Why:      The current snapshot stays as it is.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
-        return None;
-    }
-    // What:     Count how many entries must leave to reach the new bound.
-    // Why:      The eviction passes stop once this many victims are chosen.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let remaining = read.entryCount - maxEntries;
-    // ```
-    let mut remaining: usize = read.entry_count - max_entries;
-    // What:     Allocate the sorted list of non-startable victim keys.
-    // Why:      These leave before any entry of a track that can start next.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const nonStartableVictims: Uint8Array[] = [];
-    // ```
-    let mut non_startable_victims: Vec<TrackGainKey> = Vec::new();
-    // What:     Walk every stored entry in sorted order and take non-startable keys until the count is met.
-    // Why:      The table's parts are globally key-sorted, so this records victims deterministically.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const part of read.parts) for (const entry of part.entries) {
-    //   if (remaining === 0) break; if (!startableKeys.includes(entry.key())) { victims.push(entry.key()); remaining--; }
-    // }
-    // ```
-    for part in &read.parts {
-        for entry in part.entries.iter() {
-            if remaining == 0 {
-                break;
-            }
-            if !key_is_startable(startable_keys, &entry.key()) {
-                non_startable_victims.push(entry.key());
-                remaining -= 1;
-            }
-        }
-    }
-    // What:     Allocate the sorted list of startable victim keys for any removals left.
-    // Why:      When the bound falls below the startable entries, the earliest startable keys also leave.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const startableVictims: Uint8Array[] = [];
-    // ```
-    let mut startable_victims: Vec<TrackGainKey> = Vec::new();
-    // What:     Walk the parts again and take startable keys while removals remain.
-    // Why:      All non-startable keys were already chosen when any removals remain.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (remaining > 0) for (const part of read.parts) for (const entry of part.entries) {
-    //   if (remaining === 0) break; if (startableKeys.includes(entry.key())) { victims.push(entry.key()); remaining--; }
-    // }
-    // ```
-    if remaining > 0 {
-        for part in &read.parts {
-            for entry in part.entries.iter() {
-                if remaining == 0 {
-                    break;
-                }
-                if key_is_startable(startable_keys, &entry.key()) {
-                    startable_victims.push(entry.key());
-                    remaining -= 1;
-                }
-            }
-        }
-    }
-    // What:     Allocate the surviving entries in sorted order.
-    // Why:      The next snapshot is rebuilt from these entries with balanced parts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const survivors: GainEntry[] = [];
-    // ```
-    let mut survivors: Vec<GainEntry> = Vec::with_capacity(max_entries);
-    // What:     Copy every entry that is in neither victim list.
-    // Why:      Binary search each sorted victim list keeps the filter linear in the table size.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const part of read.parts) for (const entry of part.entries) {
-    //   if (binarySearch(nonStartableVictims, entry.key()) < 0 && binarySearch(startableVictims, entry.key()) < 0) survivors.push(entry);
-    // }
-    // ```
-    for part in &read.parts {
-        for entry in part.entries.iter() {
-            let is_victim: bool = non_startable_victims.binary_search(&entry.key()).is_ok()
-                || startable_victims.binary_search(&entry.key()).is_ok();
-            if !is_victim {
-                survivors.push(*entry);
-            }
-        }
-    }
-    // What:     Allocate the next snapshot's balanced part list.
-    // Why:      Split the survivors into fixed-size parts so later writes stay bounded.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const parts: Part[] = [];
-    // ```
-    let mut parts: Vec<Arc<Part>> = Vec::new();
-    // What:     Pack the surviving entries into parts unless none survive.
-    // Why:      An empty table keeps an empty part list instead of a zero-entry part.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (survivors.length > 0) appendBalancedParts(parts, survivors);
-    // ```
-    if !survivors.is_empty() {
-        append_balanced_parts(&mut parts, survivors);
-    }
-    // What:     Return the next snapshot with the new part list, reduced count, and new bound.
-    // Why:      The caller publishes it in one atomic swap.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { parts, entryCount: maxEntries, maxEntries };
-    // ```
-    return Some(TableSnapshot {
-        parts,
-        entry_count: max_entries,
-        max_entries,
-    });
 }
 
 /// What:

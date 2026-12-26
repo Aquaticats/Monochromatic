@@ -41,6 +41,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+// Copies bytes by reading and writing so no block clone waits for a write round.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 /// What:
 ///  `AtomicU64` is a counter that several threads may increase without a lock;
 ///       `Ordering::Relaxed` asks only that each increase is counted once.
@@ -357,7 +359,7 @@ fn copy_index(
         Err(error) => return Err(error),
     };
     // A trailing `?` returns the copy failure to our caller.
-    std::fs::copy(source, destination)?;
+    let _copied = copy_file_bytes_by_reading_and_writing(source, destination)?;
     // What: `FileTimes::new().set_accessed(..).set_modified(..)` collects both times;
     //       `.set_times(..)` writes them to the open copy.
     // Why:  Git's racy-entry protection compares entry times with the index file's time.

@@ -8,14 +8,14 @@
 //! Android uses folder grants and file descriptors,
 //! so the shared logic names only operations both can perform.
 
-/// Import the file trait the record format reads and writes through.
-use crate::appended_records::RecordFile;
-/// Import the I/O result type every operation returns.
-use std::io;
-/// Import the borrowed file-name type because Android names are plain strings.
-use std::ffi::OsStr;
 /// Import the entry shape a folder lists.
 use super::types::CacheFileEntry;
+/// Import the file trait the record format reads and writes through.
+use crate::appended_records::RecordFile;
+/// Import the borrowed file-name type because Android names are plain strings.
+use std::ffi::OsStr;
+/// Import the I/O result type every operation returns.
+use std::io;
 
 /// What:
 /// `pub trait CacheFolder` is the small set of operations one hidden cache folder offers.
@@ -49,13 +49,19 @@ pub trait CacheFolder: Send + Sync {
     /// `fn open_for_read(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>>` opens one file read-only.
     /// Why:
     /// the reader needs only an open handle for the moment of reading.
-    fn open_for_read(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>>;
+    fn open_for_read(
+        &self,
+        name: &OsStr,
+    ) -> io::Result<Box<dyn RecordFile>>;
 
     /// What:
     /// `fn open_for_append(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>>` opens an existing file for adding records.
     /// Why:
     /// the appended format writes at the end and forces the handle before closing it.
-    fn open_for_append(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>>;
+    fn open_for_append(
+        &self,
+        name: &OsStr,
+    ) -> io::Result<Box<dyn RecordFile>>;
 
     /// What:
     /// `fn create_new_file(&self, final_name: &OsStr, write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>) -> io::Result<()>`
@@ -76,7 +82,10 @@ pub trait CacheFolder: Send + Sync {
     /// `fn delete(&self, name: &OsStr) -> io::Result<()>` removes one old file from the folder.
     /// Why:
     /// an older numbered file is deleted only after the new one was written and read back.
-    fn delete(&self, name: &OsStr) -> io::Result<()>;
+    fn delete(
+        &self,
+        name: &OsStr,
+    ) -> io::Result<()>;
 }
 
 /// What:
@@ -101,20 +110,30 @@ pub trait AppFolder: Send {
     /// `fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>>` reads a note by key.
     /// Why:
     /// the shared logic keeps write positions and takeover marks here across launches.
-    fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>>;
+    fn read_note(
+        &self,
+        key: &str,
+    ) -> io::Result<Option<Vec<u8>>>;
 
     /// What:
     /// `fn write_note(&self, key: &str, bytes: &[u8]) -> io::Result<()>` replaces one note whole.
     /// Why:
     /// a killed process sees either the old note or the new one,
     /// never half of one.
-    fn write_note(&self, key: &str, bytes: &[u8]) -> io::Result<()>;
+    fn write_note(
+        &self,
+        key: &str,
+        bytes: &[u8],
+    ) -> io::Result<()>;
 
     /// What:
     /// `fn delete_note(&self, key: &str) -> io::Result<()>` removes one note.
     /// Why:
     /// a completed write clears its pending note.
-    fn delete_note(&self, key: &str) -> io::Result<()>;
+    fn delete_note(
+        &self,
+        key: &str,
+    ) -> io::Result<()>;
 
     /// What:
     /// `fn writer_number(&self) -> u64` returns the number this running copy currently holds.

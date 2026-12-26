@@ -7,14 +7,10 @@
 //! Why:
 //! the worker module stays under the file line limit while every answer uses one prefix rule.
 
-/// Import the library type.
-use truepeak_core::music_folder_library::MusicFolderLibrary;
-/// Import the launch entry shape.
-use truepeak_core::facts_of_a_library::LaunchEntry;
-/// Import the level shape,
-/// which only the tests' copy of the opening's levels names.
-#[cfg(test)]
-use truepeak_core::facts_of_a_library::Level;
+/// Import the opening summary shape.
+use crate::music_folder_library_events::OpenSummary;
+/// Import the path translation between the opened folder and the cache root.
+use crate::music_folder_paths::to_opened_path;
 /// A sorted set of paths
 /// (its sibling `HashSet` has no order),
 /// the shape the owner collects touched tracks in.
@@ -26,10 +22,14 @@ use truepeak_core::facts_of_a_library::Level;
 use std::collections::BTreeSet;
 /// Import the saved place shape.
 use truepeak_core::appended_records::ListeningState;
-/// Import the path translation between the opened folder and the cache root.
-use crate::music_folder_paths::to_opened_path;
-/// Import the opening summary shape.
-use crate::music_folder_library_events::OpenSummary;
+/// Import the launch entry shape.
+use truepeak_core::facts_of_a_library::LaunchEntry;
+/// Import the level shape,
+/// which only the tests' copy of the opening's levels names.
+#[cfg(test)]
+use truepeak_core::facts_of_a_library::Level;
+/// Import the library type.
+use truepeak_core::music_folder_library::MusicFolderLibrary;
 
 /// Copy the library's opening answer into the opened folder's view.
 /// A saved place outside the opened folder is left out.

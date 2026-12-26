@@ -39,6 +39,25 @@ internal enum class MusicFolderPlace {
     GONE,
 }
 
+/**
+ * What can be left to run at a folder's first answer.
+ *
+ * The keeper of the list and the measuring both wait for that answer. A large folder answers so late that both
+ * are waiting at once, so each has a place of its own.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type AtFirstAnswer = 'keepTheList' | 'startMeasuring';
+ * ```
+ */
+internal enum class AtFirstAnswer {
+    /** The folder's list is written down for the next start. */
+    KEEP_THE_LIST,
+
+    /** Measuring asks again whether there is work. */
+    START_MEASURING,
+}
+
 // What:     `internal class KnownTrack(...)` declares a class. Its parameters may be null (`?`) and
 //           are not fields themselves: the two `private val ...Held` lines store them as plain
 //           numbers, `Float` (32-bit) and `Double` (64-bit), with `NaN` standing for none. A
@@ -237,8 +256,8 @@ internal class MusicFolderKnownLevels(
     /** Callers of [await] still waiting. */
     private val waiters: MutableList<Waiter> = ArrayList()
 
-    /** Actions to run at the first answer, one for each folder. */
-    private val atAnswer: MutableMap<String, () -> Unit> = HashMap()
+    /** Actions to run at the first answer, one for each folder and purpose. */
+    private val atAnswer: MutableMap<Pair<String, AtFirstAnswer>, () -> Unit> = HashMap()
 
     /** Told the folder whose levels now belong in the private cache. */
     var becamePrivate: (String) -> Unit = {}
@@ -300,7 +319,7 @@ internal class MusicFolderKnownLevels(
             local.clear()
             askedEarly.clear()
             if (previous != null) {
-                atAnswer.remove(previous)
+                takeWaiting(previous)
                 // `filter` and `forEach` are TS's array methods; `it` is the one argument.
                 waiters.filter { it.folder == previous }.forEach { it.answer.complete(MusicFolderPlace.GONE) }
                 waiters.removeAll { it.folder == previous }
@@ -562,6 +581,11 @@ internal class MusicFolderKnownLevels(
         }
     }
 
+    /** Takes out every action that waits for [asked]'s answer. Called with [lock] held. */
+    private fun takeWaiting(asked: String): List<() -> Unit> =
+        // `entries` lists the purposes in order; `mapNotNull` is TS's `map` that leaves out what is null.
+        AtFirstAnswer.entries.mapNotNull { what -> atAnswer.remove(asked to what) }
+
     /** Completes every waiter and action whose answer is there. Called with [lock] held. */
     private fun wake() {
         /** Folder held now. */
@@ -571,7 +595,7 @@ internal class MusicFolderKnownLevels(
             waiters.remove(waiter)
         }
         if (ready(null)) {
-            atAnswer.remove(current)?.let { action -> later(action) }
+            takeWaiting(current).forEach { action -> later(action) }
         }
     }
 
@@ -893,13 +917,13 @@ internal class MusicFolderKnownLevels(
         }
     }
 
-    /** Runs [action] once [asked]'s looks are answered; a later call for the same folder replaces it. */
-    fun atFirstAnswer(asked: String, action: () -> Unit) {
+    /** Runs [action] once [asked]'s looks are answered; a later call for the same [what] and folder replaces it. */
+    fun atFirstAnswer(asked: String, what: AtFirstAnswer, action: () -> Unit) {
         synchronized(lock) {
             if (asked == folder && ready(null)) {
                 later(action)
             } else {
-                atAnswer[asked] = action
+                atAnswer[asked to what] = action
             }
         }
     }

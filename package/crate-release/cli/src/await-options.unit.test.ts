@@ -16,9 +16,11 @@ import {
   defaultUserAgent,
   defaultWorkflow,
   manifestFileName,
+  sourcePackageAssetTemplate,
 } from './constants.ts';
 import { parseCrateRegistry } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
+import { olderVersionsRuleOf } from './older-versions-on-crates-io.ts';
 
 /**
  Registry the tests read.
@@ -28,6 +30,7 @@ const registry = parseCrateRegistry(JSON.stringify({
     crateDir: 'package/forbidden-strings/cli',
     scope: 'forbidden-strings/cli',
     checkBins: ['forbidden-strings'],
+    githubRelease: { builds: { 'x86_64-unknown-linux-gnu': 'ubuntu-24.04' } },
   },
 }));
 
@@ -100,11 +103,26 @@ await describe({
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
               shipsReleaseArchives: true,
+              olderVersions: olderVersionsRuleOf({ registry, crateName: 'forbidden-strings' }),
             });
           },
         }),
         it({
-          name: 'leaves GitHub release archives out for a registry entry whose check names no binary',
+          name: 'expects the source package alone of a library whose entry names it, unless the command line names assets',
+          fn: async () => {
+            const libraryRegistry = parseCrateRegistry(JSON.stringify({
+              library: { crateDir: 'package/library', scope: 'library', githubRelease: { sourcePackage: true } },
+            }));
+            const argv = ['--crate', 'library', '123', '0.1.0-alpha.1'];
+            const byDefault = parseAwaitArguments({ argv, root: '/repo', registry: () => libraryRegistry });
+            expect(byDefault.shipsReleaseArchives).toBe(true);
+            expect(byDefault.assetTemplates).toEqual([sourcePackageAssetTemplate]);
+            const named = parseAwaitArguments({ argv: ['--asset-template', '{version}.txt', ...argv], root: '/repo', registry: () => libraryRegistry });
+            expect(named.assetTemplates).toEqual(['{version}.txt']);
+          },
+        }),
+        it({
+          name: 'leaves the release assets out for a registry entry that names no GitHub release',
           fn: async () => {
             const libraryRegistry = parseCrateRegistry(JSON.stringify({
               'monochromatic-file-enforcer': {

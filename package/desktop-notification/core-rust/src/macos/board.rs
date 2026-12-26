@@ -419,7 +419,9 @@ impl Board {
         return match self.center.permission()? {
             Permission::NotAsked => Err(NotificationError::NotAskedYet),
             // `.to_string()` copies the built-in text into an owned `String`.
-            Permission::Refused => Err(NotificationError::Refused("turned off in System Settings, Notifications".to_string())),
+            Permission::Refused => Err(NotificationError::Refused(
+                "turned off in System Settings, Notifications".to_string(),
+            )),
             Permission::Allowed | Permission::NothingToAsk => Ok(()),
         };
     }
@@ -582,7 +584,10 @@ impl Board {
             // const up = contents.up.get(identifier); if (!up) return;
             // ```
             let Some(up) = contents.up.get(identifier) else {
-                tracing::debug!(identifier, "answer ignored: no such notification is up in this run");
+                tracing::debug!(
+                    identifier,
+                    "answer ignored: no such notification is up in this run"
+                );
                 return;
             };
             // `&` lends the buttons for the checks.
@@ -598,7 +603,10 @@ impl Board {
             // if (heard.kind === 'button' && !buttons.offered.some((b) => b.key === heard.key)) return;
             // ```
             if let Heard::Button(key) = &heard
-                && !buttons.offered.iter().any(|button| return button.key == *key)
+                && !buttons
+                    .offered
+                    .iter()
+                    .any(|button| return button.key == *key)
             {
                 tracing::debug!(identifier, key = %key, "answer ignored: not one of its buttons");
                 return;

@@ -12,7 +12,10 @@ import {
 } from 'node:path';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { scratchSegments } from './constants.ts';
+import {
+  cratesIoIndexBase,
+  scratchSegments,
+} from './constants.ts';
 
 /**
  Programs the release and wait commands start; the fixture shadows every one of them, so a test can never reach a
@@ -47,7 +50,7 @@ const name = path.basename(process.argv[1]);
 const args = process.argv.slice(2);
 const home = path.dirname(process.argv[1]);
 const fixtureRoot = path.basename(path.dirname(home)) === '.cache' ? path.dirname(path.dirname(home)) : path.dirname(home);
-const key = name === 'gh' ? name + '.' + args[0] + '-' + String(args[1]).replaceAll('/', '_') : name === 'git' ? name + '.' + args[0] : name;
+const key = name === 'gh' ? name + '.' + args[0] + '-' + String(args[1]).replaceAll('/', '_') : name === 'git' ? name + '.' + args[0] : name === 'curl' && String(args.at(-1)).startsWith('${cratesIoIndexBase}/') && fs.existsSync(path.join(home, 'curl-index.out')) ? 'curl-index' : name;
 fs.appendFileSync(path.join(fixtureRoot, 'calls.jsonl'), JSON.stringify({ program: name, args, cwd: process.cwd() }) + '\\n');
 const out = path.join(home, key + '.out');
 if (fs.existsSync(out)) process.stdout.write(fs.readFileSync(out, 'utf8'));
@@ -81,7 +84,8 @@ export type StubFixture = AsyncDisposable & {
    Set what a stub prints (`<key>.out`, and `<key>.err` on standard error) or the status it exits with
    (`<key>.status`); the key of `gh` is
    `gh.<command>-<subcommand>` with each `/` of the subcommand written `_`, so an endpoint is a file name, the key of
-   `git` is `git.<command>`, the key of the others is their name.
+   `git` is `git.<command>`, the key of the others is their name. `curl-index` answers the requests of the crates.io
+   index once it is scripted, and `curl` every other.
    */
   readonly script: (input: {
     readonly key: string;

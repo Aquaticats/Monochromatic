@@ -29,28 +29,31 @@ Run it in a container.
 
 ## Still open
 
-- pnpm ([557](https://github.com/Aquaticats/Monochromatic/issues/557)):
-  text and reproduction done,
-  read by the other vendor;
-  waits for the check of our fix on pnpm's `main`.
-- Slint ([606](https://github.com/Aquaticats/Monochromatic/issues/606)):
-  the check on 1.19.1 runs.
+Each text stands in its page under "Text to post" or "Texts to post",
+with what was checked.
+Each reproduction repository is private until the owner says yes to its report,
+and is deleted when the owner says no.
+
+- In front of the owner:
+  jsonc-parser ([549](https://github.com/Aquaticats/Monochromatic/issues/549)) and
+  hcl-rs,
+  numbers ([552](https://github.com/Aquaticats/Monochromatic/issues/552)).
+- Ready to be asked next:
+  Helix ([608](https://github.com/Aquaticats/Monochromatic/issues/608)),
+  [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md),
+  hcl-rs,
+  order of the keys (552),
+  pnpm with its pull request ([557](https://github.com/Aquaticats/Monochromatic/issues/557)),
+  Slint ([606](https://github.com/Aquaticats/Monochromatic/issues/606)),
+  json-five ([548](https://github.com/Aquaticats/Monochromatic/issues/548)),
+  xot ([546](https://github.com/Aquaticats/Monochromatic/issues/546)) and
+  [the declaration plugin of Rolldown](../troubleshooting/rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md).
 - Open Code Review ([1132](https://github.com/Aquaticats/Monochromatic/issues/1132)):
   ready;
   the owner posts it.
-- Helix ([608](https://github.com/Aquaticats/Monochromatic/issues/608)):
-  shown in the released 25.07.1;
-  the check of the change on `master` runs.
-- jsonc-parser ([549](https://github.com/Aquaticats/Monochromatic/issues/549)),
-  hcl-rs ([552](https://github.com/Aquaticats/Monochromatic/issues/552),
-  split into two reports),
-  json-five ([548](https://github.com/Aquaticats/Monochromatic/issues/548)) and xot ([546](https://github.com/Aquaticats/Monochromatic/issues/546)):
-  texts written,
-  with the other vendor's readers.
-- [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md)
-  and [the declaration plugin of Rolldown](../troubleshooting/rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md):
-  handed over by the CI session on 2026-12-25,
-  after the others.
+- A question in the question tool holds at most about 2,000 characters,
+  the text of the report included;
+  a longer one is not shown at all.
 
 The texts and the outputs of the runs are in `~/temp/agent/upstream-reports-brought-up-to-date-2026-12-25/keep`,
 which expires a day after its last change;

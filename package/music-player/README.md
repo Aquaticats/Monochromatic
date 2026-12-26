@@ -302,8 +302,7 @@ At the smallest width the app allows,
 360 pixels,
 one pane remains,
 and the mode control falls back to one mode per row.
-The Open folder button keeps its icon only here,
-which is what lets the folder title show whole.
+The Open folder button shows its icon alone whenever the folder title is cut and gains room from it.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/4aff2fc2706c642b850d69c5079ccd3be2b6bc2968fcaa09cfe4b1d15d9d7aee/package/music-player/asset/readme/desktop-player-smallest-light.avif" width="360" alt="The smallest window in light appearance, with the track list and the deck"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/e25d0a26a7549b9e55bf92e5e3364154c32606b7053cd137da3c1e374f294dcd/package/music-player/asset/readme/desktop-player-smallest-dark.avif" width="360" alt="The smallest window in dark appearance, with the track list and the deck">
 
@@ -452,7 +451,6 @@ where the Folder field reads None for this track.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/e223df95a936ae4ca4a232b93520209272ec612ae0771ec81d37b183f2ff5ace/package/music-player/asset/readme/android-template-none-fold-cover-light.avif" width="360" alt="The template editor over loose files on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/d67064a5ec204a216f2e9926571ed521462541a8765f393d6bcec7894a8d7c1d/package/music-player/asset/readme/android-template-none-fold-cover-dark.avif" width="360" alt="The template editor over loose files on the cover display in dark appearance">
 
-
 #### The media card
 
 Android uses the playback session to show a media card in the notification shade and on the lock screen.
@@ -555,6 +553,12 @@ your next start shows the folder you chose with "Open folder",
 where you stopped in it.
 [The desktop app's README](desktop-app/README.md#songs-and-folders-opened-from-outside) says the rest.
 
+On Android,
+songs handed over by another app open the deepest granted folder that holds them,
+or a virtual folder named **Opened songs**,
+as a visit too.
+[The Android app's README](android-app/README.md#songs-opened-from-another-app) says the rest.
+
 An Android library is either a selected Storage Access Framework tree or the device-wide MediaStore collection.
 The selected tree is recursive.
 MediaStore queries the operating system's indexed collection rather than walking one source-root directory.
@@ -584,6 +588,32 @@ album view,
 or album art.
 Folder names and filenames are the visible library data.
 
+### Cache in the music folder
+
+Both apps keep the cache of a library in a hidden folder named `.monochromatic-music-player`
+at the root of the music folder.
+It holds one installation's facts file with the track list,
+lengths,
+sizes,
+times and measured levels,
+and one listening-state file with the last track and position.
+The files are readable beside the music,
+and the player leaves the hidden folder out of its lists.
+Each installation writes only its own files and reads the facts files of the others,
+so a level measured on one device can be used on the other when it recognizes the file.
+
+A folder that can be written uses its file as the only place for levels.
+A folder that cannot be written keeps levels in the encrypted private cache and warns about the folder.
+When a folder's facts file has the list,
+the player shows it at once and checks it with one walk;
+Android's chosen folder on a device the media index covers lists at once from the index
+and reconciles with an unseen walk.
+A level whose measuring identity differs from this build,
+or that is missing from a writable folder's file,
+is measured again.
+Nothing moves a level from the private cache into the music folder,
+so the first start after this update measures every track again.
+
 ### Browsing folders
 
 A top-level directory is one folder in the folder list.
@@ -609,18 +639,31 @@ with a folder button in the header that opens the folder list over the track lis
 The folder list carries a rail that jumps by letter.
 
 When the folder title in a narrow header is cut,
-and showing Open folder as its icon alone would let the title show whole,
-the button drops its label and keeps its tooltip,
-its spoken name and its target.
-When the title would stay cut even then,
-the label stays.
-On Android the action reads Open and keeps that spoken name.
+the button shows its icon alone and gives the title the room without it;
+its tooltip,
+spoken name and target stay.
+On Android the action reads **Open** and keeps that spoken name.
 
 Desktop rows show a title cleaned from the filename,
 without the extension and without text that every file of the folder starts with,
 and a supporting line.
 The supporting line is the track length and the true peak by default.
 The Settings page edits it.
+
+### A short window
+
+Both apps replace the deck with a round button in a short window,
+where the deck would leave fewer than two track rows in view above it.
+The button shows the first character of the folder and of the title,
+whether the track plays,
+and the mode.
+Pressing it opens the deck over the list without darkening it,
+and a click or scroll outside closes the deck and does there what it always does.
+Escape and Back close it too,
+and shortcuts work without opening it.
+With the system's less motion setting the button and the deck change places at once,
+while small animations stay,
+except where the system turns all animations off (D172).
 
 ### Foldables and tabletop posture
 
@@ -758,12 +801,15 @@ Shuffle all:
 
 Desktop can reopen the saved track before the folder scan finishes.
 It stays paused at the saved position.
-This early restore needs the encrypted cache and a selection saved with its key.
+When the music folder holds this device's listening state,
+its track and newer position are used without waiting for the key store;
+otherwise the encrypted cache opens a selection saved with its key.
 The track's page appears first and the remaining tracks fill in during the scan.
-On the first upgrade from an older session,
-the player can still read the previous selection after the scan.
-An ordinary Android launch restores the saved folder,
-track and position after the library scan finishes.
+A session that names the saved track only in plain text,
+as versions before 0.1.21 wrote,
+keeps its folder and position and restores no track.
+Android restores the saved track and position from the newer of the music folder's record and the app's own,
+paused at that place.
 
 Android keeps playback resumption always on.
 It is not a setting.
@@ -796,6 +842,9 @@ The popup stays open as the player reads the file.
 An unavailable field reads **Unknown**.
 The true peak updates when analysis finishes,
 and **(sampled)** marks an estimate.
+While the Undo message is shown,
+`Ctrl+Z` runs its **Undo** action on both platforms with a keyboard,
+and desktop also takes `Command` and `Z` on a Mac.
 
 Nearly every action has a keyboard shortcut,
 chosen as JetBrains would choose it (D106).
@@ -830,12 +879,18 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
    the number between them can be typed as whole MB from 1 to the device's memory,
    and **Reset to Automatic** returns to the default.
    A change applies at once and survives a restart.
-- **About** holds **Licenses**,
+- **About** holds **Permissions**,
+  which opens a page saying what the player may access,
+  whether it is allowed and where to change it,
+  on every system;
+  the page is empty where the system has no permission to list.
+  **Licenses** shows the third-party notices,
   including the Slint attribution on desktop.
 
 In wide windows the template editor,
 the Text size page,
-the Memory page or license notices appear beside the list.
+the Memory page,
+the Permissions page or license notices appear beside the list.
 Select a different template to switch back to editing.
 On a narrow screen,
 use **Back** to return to the list.
@@ -877,11 +932,14 @@ or else as one freedesktop notification replaced in place,
 and with neither it runs without an indicator.
 Android posts a progress notification,
 and runs without one if the notification permission is declined.
-macOS and Windows have no indicator yet.
-Both apps keep measured peaks in an encrypted cache sealed by the operating system keystore
-and by locks built from the music files.
-The cache reveals no track names,
+On macOS the indicator is one notification and on Windows one toast with a progress bar.
+Both apps keep measured peaks in the encrypted private cache when the music folder cannot be written
+or a library has no writable folder,
+sealed by the operating system keystore and by locks built from the music files.
+The private cache reveals no track names,
 paths or tags in readable form.
+The measuring identity comes from the measuring code and the decoder versions at build time;
+a level of another identity is measured again.
 Desktop tries each folder's time locks as that folder finishes listing.
 Android tries the time and Opus locks of a view when it registers,
 and both apps write time and Opus locks for later launches.
@@ -910,6 +968,29 @@ Linux remembers accepted "Cannot play a file" notifications across restarts
 until the file changes or decodes successfully.
 The row still marks a failed file.
 
+### Messages and notices
+
+Messages about what you just did,
+such as Undo and Copy filename,
+are answered in the window.
+Problems that came about by themselves are system notifications:
+a lasting state is posted once when it begins,
+withdrawn when it ends,
+and one you dismiss comes back only when the state has ended and begun anew.
+Without notifications or with the permission refused nothing takes their place in the app.
+
+The line under the track title says **No sound output** while no output is open,
+and the player keeps trying to open one.
+Both apps open into the player without tracks:
+the header and the switched-off controls stay in place,
+the headline and sentence stand where the first track title would be,
+and the buttons offer **Open a folder**,
+plus **Allow access** on Android before the first ask.
+
+A folder that cannot be written posts a system notification.
+It has a **Learn more** action where the notification system supports actions,
+and Settings shows the same line for as long as the folder cannot be written.
+
 ### Platform integration
 
 The desktop build uses Slint with winit on every desktop target.
@@ -924,8 +1005,8 @@ and uses WASAPI through cpal;
 The `music-player-windows-tests` action runs the suite on GitHub's Windows runners.
 The release workflow runs it for each selected Windows target.
 Apart from that,
-only the Linux `x86_64` build has been run by the project;
-the other desktop targets are built by CI and have not been tested by hand on their platform.
+only the Linux `x86_64` build has been tried by hand;
+the other desktop targets run automated tests on CI runners and have not been tried by hand on their platform.
 
 The desktop source implements LauncherEntry D-Bus taskbar progress on Linux and native taskbar progress on Windows.
 These shell integrations are best-effort and are not shown in the gallery.
@@ -945,9 +1026,12 @@ including the notification and the lock screen,
 and the media keys resume the saved track after the system has stopped the app.
 The window manager reports the fold of a foldable,
 and the app keeps its text off the hinge band.
-The first launch asks for audio access before the library is read.
-If access is declined,
-the app says so and offers to open a folder instead.
+The Android app asks for nothing at first launch.
+The first screen offers **Allow access** and **Open a folder**,
+and music access is requested only when you press **Allow access**;
+notifications are requested once at the first measuring (D151,
+D170).
+A chosen folder plays without the music permission.
 
 ## Install
 
@@ -977,6 +1061,15 @@ The same page provides [checksums](#verify-a-download) and license notices.
    `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz`.
   Use the `musl` build on Alpine 3.25 or newer.
   The regular Linux archives require glibc.
+- Flatpak (x86_64 only):
+   `dev.monochromatic.musicplayer.flatpak`.
+  Install it with `flatpak install --user dev.monochromatic.musicplayer.flatpak`;
+  the runtime comes from Flathub.
+  A single file brings no updates:
+  install the file of a newer release over it.
+  It can read your Music folder from the installation on,
+  and asks the system about drives so an eject lets go of them.
+  The [desktop app's README](desktop-app/README.md#flatpak) has the details.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,
   tablets and foldables (64-bit ARM),
@@ -989,9 +1082,26 @@ The same page provides [checksums](#verify-a-download) and license notices.
 ### Platform testing
 
 The [release record](../../doc/runbook/release-the-music-player.md) lists the devices and checks for each version.
-Windows and Alpine builds run automated tests.
-Alpine also gets a window and sound check in containers.
-The macOS disk image passes a disk image verification step.
+The three Windows jobs run the automated tests under MSVC,
+GNU and arm64,
+and each builds its setup file,
+installs it silently,
+starts the installed program once,
+removes it and checks that the shortcut,
+the registry entries and the settings and cache left behind are as documented.
+An installer window,
+SmartScreen and the Start menu,
+Open with and Default apps dialogs are not clicked through in that check.
+macOS runs the desktop tests and verifies the disk image.
+The Alpine builds run automated tests and a window and sound check in containers.
+The Flatpak job builds the file,
+runs the desktop tests on the Flatpak runtime,
+installs the file in a throwaway installation and opens its window on a compositor without a screen;
+it does not prove sound,
+a graphics card,
+the desktop's portals or keyring,
+notifications,
+a real desktop or another distribution than the runner's Ubuntu 24.04.
 Interactive playback on Windows,
 macOS,
 Linux arm64 and physical Alpine machines is outside these automated checks.
@@ -1018,6 +1128,8 @@ MinGW-w64 and GNU ld) are built from the same source;
 choose the GNU file if you want a build without Microsoft's toolchain.
 On an arm64 processor,
 use `windows-arm64.exe`.
+The x64 GNU build has its own setup file,
+`music-player-<version>-windows-x64-gnu-setup.exe`.
 Each plain file is one standalone program that needs no installer and no Visual C++ runtime.
 Neither the setup nor the plain program is signed with a developer identity,
 so SmartScreen may show "Windows protected your PC":
@@ -1207,7 +1319,8 @@ pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
 
 The Android build produces `arm64-v8a` and `x86_64` native libraries.
 Use an API 26 or later device or emulator.
-The first application launch requests audio-library permission.
+The first screen offers **Allow access** and **Open a folder**;
+music access is requested only when you press **Allow access**.
 
 See [`android-app/README.md`](android-app/README.md) for native-build details,
 release builds,
@@ -1299,7 +1412,7 @@ gain math,
 source contract,
 window-placement math,
 versioned policy identity,
-and the encrypted peak-cache store.
+and the encrypted peak-cache store and the cache files kept in the music folder.
 It also holds the shared keystore notice decision and quiet retry schedule,
 and each app keeps its own cache service,
 platform keystore adapter and playback policy.

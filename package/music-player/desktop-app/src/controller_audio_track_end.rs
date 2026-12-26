@@ -288,7 +288,7 @@ impl Controller {
             return;
         }
         if self.clock.begin_drain() {
-            if let Some(output) = self.output.as_ref() {
+            if let Some(output) = self.keeper.output() {
                 output.set_draining(true);
             }
             tracing::info!(
@@ -582,10 +582,10 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// drainHold(): number { return this.output ? framesToSecs(FILL_FRAMES_FLOOR, rate) : 0; }
+    /// drainHold(): number { return this.keeper.output() ? framesToSecs(FILL_FRAMES_FLOOR, rate) : 0; }
     /// ```
     pub(crate) fn drain_hold(&self) -> Duration {
-        if self.output.is_none() {
+        if self.keeper.output().is_none() {
             return Duration::ZERO;
         }
         let rate = match self.audible_spec() {

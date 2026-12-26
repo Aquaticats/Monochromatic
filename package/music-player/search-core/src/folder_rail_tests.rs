@@ -7,8 +7,6 @@ use super::*;
 
 /// Imports the baked provider that supplies the root collation data to the reference collator.
 use crate::root_order_collator_data::RootOrderCollatorData;
-/// Imports the comparison-result type the pairwise checks compare.
-use std::cmp::Ordering;
 /// Imports the baked root collator and its constructors for the reference order.
 use icu_collator::{
     Collator as ReferenceCollator,
@@ -18,6 +16,8 @@ use icu_collator::{
         Strength as ReferenceStrength,
     },
 };
+/// Imports the comparison-result type the pairwise checks compare.
+use std::cmp::Ordering;
 
 // What: The committed hard-case TSV text with one labeled name per line.
 // Why:  The tests check the crate's order against the collator on the same names the measurement used.
@@ -126,7 +126,10 @@ fn assert_every_pair_ordered_like_collator(
     let reference = collator.as_borrowed();
     // What: Precompute each name's crate key once.
     // Why:  Every pair compares two of these keys, so building them once keeps the test fast.
-    let keys: Vec<String> = names.iter().map(|name| return collation_key(name)).collect();
+    let keys: Vec<String> = names
+        .iter()
+        .map(|name| return collation_key(name))
+        .collect();
     for left in 0..names.len() {
         for right in left + 1..names.len() {
             // What: Compare the crate's two keys in Rust string order.
@@ -159,8 +162,14 @@ fn crate_order_equals_root_collator_on_both_hard_case_lists() {
         .filter(|line| return !line.is_empty())
         .map(|line| return line.to_string())
         .collect();
-    assert!(!names_101.is_empty(), "the labeled hard-case list extracts names");
-    assert!(!names_331.is_empty(), "the plain hard-case list extracts names");
+    assert!(
+        !names_101.is_empty(),
+        "the labeled hard-case list extracts names"
+    );
+    assert!(
+        !names_331.is_empty(),
+        "the plain hard-case list extracts names"
+    );
     assert_every_pair_ordered_like_collator(&names_101, &collator, "hard cases with labels");
     assert_every_pair_ordered_like_collator(&names_331, &collator, "hard cases plain");
 }
@@ -214,9 +223,23 @@ fn comparing_names_orders_them_as_their_keys_do() {
         .map(|line| return line.to_string())
         .collect();
     // Each start ends in a letter, a digit, a space or a letter that a following mark would change.
-    for start in ["", "Track 0", "01 - A Track Titlé ", "Ångströ", "e", "か", "ㄱ"] {
-        let names: Vec<String> = plain.iter().map(|name| return format!("{start}{name}")).collect();
-        let keys: Vec<String> = names.iter().map(|name| return collation_key(name)).collect();
+    for start in [
+        "",
+        "Track 0",
+        "01 - A Track Titlé ",
+        "Ångströ",
+        "e",
+        "か",
+        "ㄱ",
+    ] {
+        let names: Vec<String> = plain
+            .iter()
+            .map(|name| return format!("{start}{name}"))
+            .collect();
+        let keys: Vec<String> = names
+            .iter()
+            .map(|name| return collation_key(name))
+            .collect();
         for left in 0..names.len() {
             for right in 0..names.len() {
                 assert_eq!(

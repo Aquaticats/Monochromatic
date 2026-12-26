@@ -9,13 +9,13 @@ use super::{
     Listed,
     Opened,
 };
+/// Import Opus format classification for lock recovery.
+use crate::cache_content::Format;
 /// Import key derivation helpers.
 use crate::cache_derive::{
     self,
     Key,
 };
-/// Import Opus format classification for lock recovery.
-use crate::cache_content::Format;
 /// Import time and Opus lock helpers.
 use crate::cache_locks;
 /// Import the segment store and its configuration.
@@ -90,7 +90,10 @@ impl Cache {
             if skipped.contains(&folder) {
                 continue;
             }
-            let files: Vec<Listed> = indices.iter().map(|idx| return view[*idx].clone()).collect();
+            let files: Vec<Listed> = indices
+                .iter()
+                .map(|idx| return view[*idx].clone())
+                .collect();
             if self.try_folder_locks(&folder, &files)? {
                 return Ok(Opened::TimeLock);
             }
@@ -120,7 +123,9 @@ impl Cache {
         if count == 0 {
             return Ok(false);
         }
-        let check_bytes = fs::read(self.root.join("check")).ok().and_then(|bytes| return whole_check(&bytes));
+        let check_bytes = fs::read(self.root.join("check"))
+            .ok()
+            .and_then(|bytes| return whole_check(&bytes));
         let accept = |candidate: &Key| -> bool {
             match check_bytes {
                 Some(expected) => return expected == cache_derive::secret_check(candidate),
@@ -180,7 +185,9 @@ impl Cache {
         let skipped = pass_through(view, &deep);
         deep.sort_by_key(|group| return std::cmp::Reverse(group.0.len()));
         let mut contents: HashMap<usize, Option<u128>> = HashMap::new();
-        let check_bytes = fs::read(self.root.join("check")).ok().and_then(|bytes| return whole_check(&bytes));
+        let check_bytes = fs::read(self.root.join("check"))
+            .ok()
+            .and_then(|bytes| return whole_check(&bytes));
         let accept = |candidate: &Key| -> bool {
             match check_bytes {
                 Some(expected) => return expected == cache_derive::secret_check(candidate),
@@ -270,7 +277,9 @@ impl Cache {
                     let mut candidate_digests: Vec<u128> = Vec::new();
                     for pos in positions {
                         let idx = opus_indices[pos];
-                        let cid_opt = *contents.entry(idx).or_insert_with(|| return opus_content(idx));
+                        let cid_opt = *contents
+                            .entry(idx)
+                            .or_insert_with(|| return opus_content(idx));
                         if let Some(cid) = cid_opt {
                             candidate_digests.push(cache_locks::opus_digest(cid, view[idx].size));
                         }
@@ -334,5 +343,4 @@ impl Cache {
             }
         }
     }
-
 }

@@ -2,12 +2,16 @@
 
 /// What:
 /// imports `` so rewrite files can reach the shared types and helpers it names.
-use crate::appended_records::{
-    parse_file_name,
+use super::opening::{
+    OwnFileSlot,
+    is_own_name,
 };
 /// What:
-/// imports `std::io` so rewrite files can reach the shared types and helpers it names.
-use std::io;
+/// imports `super::traits::CacheFolder` so rewrite files can reach the shared types and helpers it names.
+use super::traits::CacheFolder;
+/// What:
+/// imports `` so rewrite files can reach the shared types and helpers it names.
+use crate::appended_records::parse_file_name;
 /// Import the check of a file's start.
 /// What:
 ///     `start_is_current` says whether this version wrote the file.
@@ -20,14 +24,8 @@ use std::io;
 /// ```
 use crate::appended_records::start_is_current;
 /// What:
-/// imports `super::traits::CacheFolder` so rewrite files can reach the shared types and helpers it names.
-use super::traits::CacheFolder;
-/// What:
-/// imports `` so rewrite files can reach the shared types and helpers it names.
-use super::opening::{
-    OwnFileSlot,
-    is_own_name,
-};
+/// imports `std::io` so rewrite files can reach the shared types and helpers it names.
+use std::io;
 
 /// What:
 /// `pub(crate) fn next_unused_number(...)` lists the folder and picks a number above every own file of this kind.
@@ -44,7 +42,10 @@ pub(crate) fn next_unused_number(
     slot: &OwnFileSlot,
     installation: u64,
 ) -> io::Result<u64> {
-    let mut highest: u64 = slot.next_file_number.saturating_sub(1).max(slot.file_number);
+    let mut highest: u64 = slot
+        .next_file_number
+        .saturating_sub(1)
+        .max(slot.file_number);
     if let Ok(entries) = folder.list() {
         for entry in entries {
             let Some(parsed) = parse_file_name(entry.name.as_os_str()) else {
@@ -91,7 +92,11 @@ pub(crate) fn delete_older(
         if parsed.file_number >= new_number {
             continue;
         }
-        if slot.protected_files.iter().any(|name| return name == &entry.name) {
+        if slot
+            .protected_files
+            .iter()
+            .any(|name| return name == &entry.name)
+        {
             continue;
         }
         // An earlier launch protected what it could not read, and this one may not have opened it:

@@ -96,6 +96,22 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 /// What:
+///     `not_linux` holds the stand-in for every other system.
+/// Why:
+///     The crate must compile on the systems without a bus,
+///     AppKit or a Windows named pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as notLinux from "./not_linux"; // other systems
+/// ```
+#[cfg(all(
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
+mod not_linux;
+/// What:
 ///     `windows` holds the Windows implementation,
 ///     which serves a named pipe for a later start of the same person's session.
 /// Why:
@@ -108,18 +124,6 @@ mod macos;
 /// ```
 #[cfg(target_os = "windows")]
 mod windows;
-/// What:
-///     `not_linux` holds the stand-in for every other system.
-/// Why:
-///     The crate must compile on the systems without a bus,
-///     AppKit or a Windows named pipe.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import * as notLinux from "./not_linux"; // other systems
-/// ```
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
-mod not_linux;
 
 /// What:
 ///     `platform` names whichever of `linux`,
@@ -136,12 +140,16 @@ use linux as platform;
 /// The same name on macOS.
 #[cfg(target_os = "macos")]
 use macos as platform;
+/// The same name on every other system.
+#[cfg(all(
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
+use not_linux as platform;
 /// The same name on Windows.
 #[cfg(target_os = "windows")]
 use windows as platform;
-/// The same name on every other system.
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
-use not_linux as platform;
 
 /// What:
 ///     `install_macos_open_handler` adds the AppKit delegate method that receives Finder's
@@ -262,6 +270,35 @@ pub enum Started {
 /// export { Holder } from './linux'; // or './not_linux'
 /// ```
 pub use platform::Holder;
+/// What:
+///     `DROP_TARGET_CLASS_ID` is the COM class id string the Windows setup file
+///     registers under `LocalServer32` and the player serves.
+/// Why:
+///     The setup file and the program must name the same COM class;
+///     the identity test compares this constant with the setup script on every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DROP_TARGET_CLASS_ID = '{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}';
+/// ```
+pub const DROP_TARGET_CLASS_ID: &str = "{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}";
+
+/// What:
+///     `EmbeddingStart` is what a `-Embedding` COM start became;
+///     `run_embedding_start` serves the class and waits for its first drop.
+/// Why:
+///     Only the Windows build has a COM drop target class;
+///     the player calls these while handling a Windows `-Embedding` start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type EmbeddingStart, runEmbeddingStart } from './windows';
+/// ```
+#[cfg(target_os = "windows")]
+pub use windows::{
+    EmbeddingStart,
+    run_embedding_start,
+};
 
 /// What:
 ///     `hand_over_or_serve` asks the session bus for `app_id`,
@@ -315,6 +352,11 @@ pub fn hand_over_or_serve(
 /// ```ts
 /// // if (!isLinux && !isMacos && !isWindows && isTest) import './lib_tests';
 /// ```
-#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
+#[cfg(all(
+    test,
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
 #[path = "lib_tests.rs"]
 mod tests;
