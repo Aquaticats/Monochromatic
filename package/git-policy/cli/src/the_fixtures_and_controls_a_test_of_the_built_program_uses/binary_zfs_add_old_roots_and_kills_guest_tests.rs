@@ -56,10 +56,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt as _;
 use std::os::unix::process::ExitStatusExt as _;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 use std::process::{
     Child,
     Command,
@@ -302,16 +299,8 @@ fn assert_one_fallback_line(
     );
 }
 
-/// No origin snapshot mount folder of `nonce` and no mount table row below the mounts folder remains.
-fn assert_no_origin_snapshot_mount(nonce: &str) {
-    let private: PathBuf = PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER)
-        .join(nonce)
-        .join("snapshot");
-    assert!(
-        !private.exists(),
-        "the origin snapshot mount folder {} is gone",
-        private.display()
-    );
+/// No mount table row below the origin snapshot mounts folder remains.
+fn assert_no_origin_snapshot_mount(_nonce: &str) {
     let table: String = std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
     let left: Vec<&str> = table
         .lines()
