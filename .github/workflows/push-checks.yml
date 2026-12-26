@@ -45,6 +45,14 @@ on:
         required: false
         type: string
         default: ''
+      no-enforce-download-speed:
+        description: >-
+          Lets the download of the repository take as long as it needs, for a connection that is always slow. Without it a
+          download under 1 MB each second for a minute is ended and tried again, three times at most. For runs nobody starts
+          by hand, set the repository variable NO_ENFORCE_DOWNLOAD_SPEED to true.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
 # actions: read lets the plan read this workflow's own past runs for each check's last passing commit and the scan read
@@ -71,8 +79,11 @@ concurrency:
 # machine took 674 seconds for the 228 MB that nine others had in at most 39, about 6 MB each second. Git ends a transfer
 # that stays under this many bytes each second for this many seconds, and the checkout action then starts it again, three
 # times at most. A job whose checkout has `filter` or `sparse-checkout` turns the limit off with a zero.
+# A connection that is always slower than that would end each of its three tries with "Operation too slow" and never have
+# the repository: the input no-enforce-download-speed of a run started by hand, or the repository variable
+# NO_ENFORCE_DOWNLOAD_SPEED set to true for every run, turns the limit off.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:

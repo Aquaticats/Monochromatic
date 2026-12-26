@@ -38,6 +38,19 @@ use serde_json::Value;
 /// // Built in: Set<string>.
 /// ```
 use std::collections::BTreeSet;
+/// Import the borrowed path type for the checkout root.
+/// What:
+///     `std::path::Path` is a borrowed file system path;
+///     its sibling `PathBuf` owns one.
+/// Why:
+///     The command runs at the checkout root supplied by the caller,
+///     whatever folder the tool started in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string paths.
+/// ```
+use std::path::Path;
 /// Import the type that runs a child program and reads its streams.
 /// What:
 ///     `std::process::Command` starts another program with arguments and environment,
@@ -65,19 +78,21 @@ use std::process::Command;
 const COMMAND: &str = "file-enforcer outputs";
 
 /// What:
-///     Runs `file-enforcer outputs` and returns the paths whose output lines say `"wholeFile":true`.
+///     Runs `file-enforcer outputs` at the checkout root and returns the paths whose output lines say `"wholeFile":true`.
 /// Why:
-///     A missing command,
+///     Running at the root makes `file-enforcer` read the root configuration from any starting folder,
+///     and a missing command,
 ///     a failing command or a malformed line must stop the run with a message naming the command and what to do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function wholeFileGeneratedPaths(): Set<string>
+/// function wholeFileGeneratedPaths(root: string): Set<string>
 /// ```
-pub(crate) fn whole_file_generated_paths() -> Result<BTreeSet<String>, String> {
+pub(crate) fn whole_file_generated_paths(root: &Path) -> Result<BTreeSet<String>, String> {
     // `Command::new("file-enforcer").arg("outputs")` describes the producer command to run.
     let output = Command::new("file-enforcer")
         .arg("outputs")
+        .current_dir(root)
         .output()
         .map_err(|error| {
             return format!(

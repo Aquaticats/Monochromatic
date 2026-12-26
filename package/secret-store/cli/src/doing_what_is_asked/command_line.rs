@@ -127,6 +127,7 @@ use crate::doing_what_is_asked::{
         remove,
         set,
         show,
+        show_the_key,
     },
     changing_the_rules::{
         change_the_rules,
@@ -258,6 +259,9 @@ enum Typed {
         /// Its name
         name: String,
     },
+    /// Show the key that opens all secrets,
+    /// to keep a copy of it elsewhere
+    Key,
     /// Edit the rules
     Rules {
         /// A finished copy to save
@@ -422,6 +426,16 @@ fn do_it(
             let allows: String = format!("{name} is removed for good");
             continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
             remove(&name)
+        }
+        Typed::Key => {
+            let place: &str = if std::io::stdout().is_terminal() {
+                "is shown in this terminal"
+            } else {
+                "is written to where the output of this command goes"
+            };
+            let allows: String = format!("the key that opens all your secrets {place}");
+            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
+            show_the_key()
         }
         Typed::Rules {
             save: Some(copy),
