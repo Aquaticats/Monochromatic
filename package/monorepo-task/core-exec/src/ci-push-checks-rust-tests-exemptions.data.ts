@@ -16,11 +16,6 @@ import type { CrateTestExemption, } from './ci-push-checks-rust-tests-targets.ts
  */
 export const CRATE_TEST_EXEMPTIONS: readonly CrateTestExemption[] = [
   {
-    task: '//package/cargo-shadow/cli:test',
-    reason: 'its test.push-check task runs the same suite',
-    coveredBy: 'cargo-shadow-suite',
-  },
-  {
     task: '//package/windows-firewall/windows-access-rust:test',
     reason: 'every test of it also runs on Windows, in the Windows firewall tests check',
   },
