@@ -438,8 +438,11 @@ where the mark decides.
 A search runs again only when
 [what is mounted](../../mounted-volumes/core-rust/README.md#whether-anything-changed) changed,
 which is read without asking any volume.
-A folder found under another path opens at its saved track and place,
+A folder found under another path opens at its saved track,
 and the session takes the new path.
+In a Windows guest tried on 2026-12-26 the place in the song was lost:
+it opened at `0:00` and Play went on from the start
+([the record](../../../doc/audit/music-player-desktop-app-a-usb-stick-in-a-windows-guest-2026-12-26.md)).
 Two folders that fit are not guessed between:
 "Two drives hold a folder that looks like your “Music”."
 Those words are proposed and undecided.
@@ -3255,12 +3258,18 @@ Once the drive or folder is gone:
    because that record is the newer one;
    the music folder's record stays as it was until the player next writes a place.
 
-The folder is waited for as at a start with a missing folder,
-under the same path only.
+The folder is waited for as at a start with a missing folder.
+When its drive is mounted under another path,
+the folder is found there
+([how the drive is found](#the-saved-folder-is-found-by-its-drive-not-by-its-path-alone)),
+with its list and selected track.
+In a Windows guest run of 2026-12-26 the place in the song was lost
+when the folder came back under another letter:
+it opened at `0:00` and Play went on from the start
+([the record](../../../doc/audit/music-player-desktop-app-a-usb-stick-in-a-windows-guest-2026-12-26.md)).
 Once it answers,
 the list is compared with it,
 and a file whose size and modified time are unchanged is not measured again.
-A folder found under another path is not looked for.
 
 The folder's own entry is looked at (`folder_presence.rs`,
 on a thread of its own) when something hints at a loss:
