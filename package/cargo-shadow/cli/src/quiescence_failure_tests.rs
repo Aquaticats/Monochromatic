@@ -504,18 +504,21 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         let words_of_the_fault_arm: String =
             the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
         let ready: PathBuf = root.path().join("writer-ready");
-        // What:     `if matches!(fault, Point::ContainmentInspection)` also arms the stop-stuck switch for the inspection iteration.
+        // What:     `if matches!(fault, Point::ContainmentInspection)` also arms the kill-file switch for the inspection
+        //           iteration.
         // Why:      The stop needs no inspection when `cgroup.kill` emptied the scope before its first population read, which a
-        //           loaded host does; a stop that hit its bound reports at once and its listing calls the inspection switch, so
-        //           the fault is reached on every host.
-        // Gotcha:   Both switches are consumed by one run: stop-stuck by the stop's first check, inspection by the listing.
+        //           loaded host does; a kill write that answers ENODEV leaves the writer alive, so the first population read is
+        //           populated 1 on every host and the loop calls `signal_members`, whose `members()` call fires the inspection
+        //           switch and whose error alone refuses the run.
+        // Gotcha:   Both switches are consumed by one run: the kill-file switch by the write of `cgroup.kill`, the inspection
+        //           switch by `signal_members`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (fault === Point.ContainmentInspection) arm(Point.ContainmentStopStuck)
+        // if (fault === Point.ContainmentInspection) arm(Point.KillFileNoDevice)
         // ```
         if matches!(fault, Point::ContainmentInspection) {
-            arm(Point::ContainmentStopStuck);
+            arm(Point::KillFileNoDevice);
         }
         arm(fault);
 
@@ -566,15 +569,13 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
             matches!(result, Err(RunError::NotQuiescent { .. })),
             "{words_of_the_fault_arm}: {result:?}"
         );
-        if !matches!(fault, Point::ContainmentInspection) {
-            assert!(
-                writer_alive,
-                "{words_of_the_fault_arm}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
-                scope.display(),
-                what_was_read(&scope, &groups),
-                the_runs_own_answer(&result)
-            );
-        }
+        assert!(
+            writer_alive,
+            "{words_of_the_fault_arm}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
+            scope.display(),
+            what_was_read(&scope, &groups),
+            the_runs_own_answer(&result)
+        );
         assert!(
             transaction.writers_may_remain(),
             "{words_of_the_fault_arm}: the scope was not told that writers may remain"
