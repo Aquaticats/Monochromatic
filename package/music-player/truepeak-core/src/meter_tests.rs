@@ -32,7 +32,7 @@ fn short_window_reports_sample_peak_without_zero_ringing() {
 // An inter-sample overshoot above equal samples is found once the window is full.
 #[test]
 fn detects_inter_sample_peak_above_samples() {
-    let mut samples = vec![0.0_f32; 20];
+    let mut samples = vec![0.0_f32; 60];
     samples.extend([0.9_f32, 0.9]);
     samples.extend(vec![0.0_f32; 60]);
     let peak = true_peak_interleaved(&samples, 1);
@@ -141,14 +141,14 @@ fn same_answer_for_every_block_size() {
 // max of the per-segment peaks equals the continuous whole-buffer peak exactly.
 #[test]
 fn take_peak_segments_match_continuous_peak() {
-    let mut samples = vec![0.0_f32; 20];
+    let mut samples = vec![0.0_f32; 70];
     samples.extend([0.9_f32, 0.9]);
     samples.extend(vec![0.0_f32; 80]);
     let whole = true_peak_interleaved(&samples, 1);
     let mut meter = TruePeakMeter::new(1);
-    meter.feed(&samples[0..TAPS + 3]);
+    meter.feed(&samples[0..71]);
     let segment_one = meter.take_peak();
-    meter.feed(&samples[TAPS + 3..]);
+    meter.feed(&samples[71..]);
     let segment_two = meter.take_peak();
     assert!((segment_one.max(segment_two) - whole).abs() < 1e-6);
     assert_eq!(meter.peak(), 0.0);
@@ -195,9 +195,10 @@ fn coefficients_match_the_kaiser_window_design() {
     let length = phases * taps;
     let center = (length - 1.0) / 2.0;
     let norm = bessel_i0(beta);
+    let mut rows = [[0.0_f64; PHASES]; TAPS];
     let mut sums = [0.0_f64; PHASES];
     for age in 0..TAPS {
-        for phase in 3..PHASES {
+        for phase in 0..PHASES {
             let index = PHASES * age + phase;
             let offset = (index as f64 - center) / phases;
             let u = (offset + taps / 2.0) / taps;
@@ -211,28 +212,19 @@ fn coefficients_match_the_kaiser_window_design() {
             } else {
                 (std::f64::consts::PI * offset).sin() / (std::f64::consts::PI * offset)
             };
+            rows[age][phase] = sinc * window;
             sums[phase] += sinc * window;
         }
     }
-    // Check the symmetry that the reversed rows keep: phase 3 and 4 are mirrors, as are 0 and 7.
     for age in 0..TAPS {
-        assert!(
-            (COEFFICIENTS[age][3] - COEFFICIENTS[TAPS - 1 - age][4]).abs() < 1e-6,
-            "columns 3 and 4 differ at age {age}"
-        );
-        assert!(
-            (COEFFICIENTS[age][0] - COEFFICIENTS[TAPS - 1 - age][7]).abs() < 1e-6,
-            "columns 0 and 7 differ at age {age}"
-        );
-        let _ = sums;
-        let _ = norm;
-    }
-    for age in 0..TAPS {
-        let mut row_sum = 0.0_f64;
         for phase in 0..PHASES {
-            row_sum += f64::from(COEFFICIENTS[age][phase]);
+            let expected = rows[age][phase] / sums[phase];
+            let actual = f64::from(COEFFICIENTS[age][phase]);
+            assert!(
+                (expected - actual).abs() < 1e-7,
+                "coefficient {age},{phase}: expected {expected}, table {actual}"
+            );
         }
-        assert!(row_sum.is_finite());
     }
 }
 
