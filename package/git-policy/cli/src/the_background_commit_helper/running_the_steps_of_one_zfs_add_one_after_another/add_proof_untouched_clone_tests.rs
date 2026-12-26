@@ -197,11 +197,13 @@ fn a_copy_not_shown_untouched_while_the_try_lets_go_answers_the_word() {
     use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
         GAVE_WAY,
         ask_to_give_way,
+        give_way_if_asked,
         watch_for_the_word,
     };
     let home: PathBuf = fixture("untouched-word-bare");
     watch_for_the_word(Some((home.as_path(), "topic")));
     ask_to_give_way(home.as_path(), "topic").expect("the word writes");
+    assert_eq!(give_way_if_asked(), Err(String::from(GAVE_WAY)));
     let reason: String = String::from(GAVE_WAY);
     let answered: String = match super::a_changed_copy_not_shown(
         reason.clone(),
