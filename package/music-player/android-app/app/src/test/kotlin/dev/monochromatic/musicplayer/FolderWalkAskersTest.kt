@@ -243,7 +243,8 @@ class FolderWalkAskersTest {
         val result: FolderWalkResult = runBlocking { walk(askers = 4) }
         assertTrue("the walk is whole", result.complete)
         assertEquals(
-            listOf("A/song.flac", "B/song.flac"),
+            "a loop kept the walk order and each folder once",
+            listOf("B/A/song.flac", "B/song.flac"),
             result.tracks.map { track -> track.displayPath },
         )
         /** Folder ids asked, copied safely from the provider's list. */
