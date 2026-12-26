@@ -18,6 +18,26 @@ use std::process::{
 /// The release file the held-fill controls use.
 const HELD_FILL_RELEASE: &str = "/root/zfs-claims-held-fill-release";
 
+/// Mount one clone with the kernel's mount at the slot.
+fn mount_the_clone(
+    fixture: &Fixture,
+    slot: &std::path::Path,
+    clone: &str,
+) {
+    let output = std::process::Command::new("/usr/bin/mount")
+        .args(["-t", "zfs", "-o", "nosuid,nodev", clone])
+        .arg(slot)
+        .output()
+        .expect("the mount runs");
+    assert!(
+        output.status.success(),
+        "the clone {clone} mounts at {}: {}",
+        slot.display(),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let _ = fixture;
+}
+
 /// Remove stale release files for one arm.
 fn a_release(path: &str) -> PathBuf {
     let release: PathBuf = PathBuf::from(path);
@@ -54,9 +74,12 @@ fn kill_a_held_copies_fill(
     fixture.clear_the_slot(name);
     fixture.prepare_the_real_handler();
     let release: PathBuf = a_release(HELD_FILL_RELEASE);
-    let mut command: Command = fixture.add_command(name, Some("leave-outs"));
+    let mut command: Command = fixture.add_command(name, None);
     command
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture,proof")
+        .env(
+            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
+            "capture,proof,leave-outs",
+        )
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
     let child: Child = spawn_owned(&mut command).expect("the add starts");
@@ -267,7 +290,7 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
         fixture.dataset_stands(clone.as_str()),
         "the exchanged clone stands"
     );
-    fixture.zfs_ok(&["mount", clone.as_str()]);
+    mount_the_clone(&fixture, slot.as_path(), clone.as_str());
     assert_eq!(
         std::fs::read(written.as_path()).expect("the person's file stands"),
         bytes,
@@ -295,8 +318,8 @@ fn a_whole_worktree_recorded_cloned_is_recorded_filled() {
         return release.with_extension("waiting").exists();
     });
     let clone: String = fixture.clone(name);
-    fixture.zfs_ok(&["mount", clone.as_str()]);
     let slot: PathBuf = fixture.slot(name);
+    mount_the_clone(&fixture, slot.as_path(), clone.as_str());
     let status = fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
     assert!(

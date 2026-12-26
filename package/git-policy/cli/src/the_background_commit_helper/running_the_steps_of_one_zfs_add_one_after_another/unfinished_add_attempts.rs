@@ -484,7 +484,10 @@ pub(super) fn a_try_that_let_go_is_forgotten(
     let_go: bool,
     lines: &mut Vec<String>,
 ) -> bool {
-    let _ = (home, slot, let_go, lines);
+    if let_go {
+        forget(home, slot, lines);
+        return true;
+    }
     return false;
 }
 

@@ -231,6 +231,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 administration,
             )?;
         }
+        input.stops.hold("leave-outs").map_err(FillRefusal::from)?;
         input.stops.after("leave-outs");
         left_out
     };
