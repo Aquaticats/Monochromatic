@@ -185,16 +185,17 @@ use crate::peak_swap::{
 use truepeak_core::LateGainChange;
 
 /// What:
-///      `use crate::playback_clock::PlaybackClock;`.
-///  The audible-position counters.
+///      `use monochromatic_sound_engine::PlaybackClock;`.
+///  The audible-position counters,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `clock` field and `Controller::new` name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlaybackClock } from "./playbackClock";
+/// import { PlaybackClock } from "monochromatic-sound-engine";
 /// ```
-use crate::playback_clock::PlaybackClock;
+use monochromatic_sound_engine::PlaybackClock;
 
 /// What:
 ///      `use crate::controller_audio::StagedTrack;`.

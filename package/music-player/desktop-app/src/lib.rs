@@ -320,9 +320,10 @@ pub mod thread_priority;
 
 /// What:
 ///      `pub mod playback;` the device-free playback helpers (`src/playback.rs`):
-///           the per-sample gain/clamp stage,
-///  frame->seconds conversion,
-///  and folder expansion.
+///  folder expansion,
+///  and the audio-file test.
+///  The per-sample gain/clamp stage and frame->seconds conversion live in
+///  `monochromatic_sound_engine` (`package/sound-engine/core-rust`).
 /// Why:
 ///       Pure logic kept apart so it is unit-tested and the files stay small.
 ///
@@ -331,19 +332,6 @@ pub mod thread_priority;
 /// export * as playback from "./playback";
 /// ```
 pub mod playback;
-
-/// What:
-///      `pub mod playback_clock;` the audible playback clock (`src/playback_clock.rs`):
-///           position from the frames the output consumed,
-///  and the end-of-track drain decision.
-/// Why:
-///       Pure arithmetic kept apart so it is unit-tested without an audio device.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as playbackClock from "./playbackClock";
-/// ```
-pub mod playback_clock;
 
 /// What:
 ///      `pub mod progress;` the progress-surface debounce helper module.

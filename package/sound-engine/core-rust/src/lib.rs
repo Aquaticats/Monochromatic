@@ -1,24 +1,26 @@
 //! The sound engine of the music players,
 //! as far as its pieces name nothing of a player.
 //!
-//! Today this crate holds the output's underrun meter only:
-//! the counters a realtime callback raises
-//! and the reporter that turns them into one log line per second.
-//! The meter is moved unchanged from the desktop player's `src/audio_meter.rs`
+//! Today this crate holds the output's underrun meter,
+//! the per-sample gain and clamp,
+//! frame-to-seconds conversion,
+//! and the audible playback clock.
+//! The meter,
+//! the gain and the conversion moved from the desktop player
 //! (`package/music-player/desktop-app`),
-//! and it names no player,
+//! and the clock moved with them;
+//! they name no player,
 //! no file and no track.
 //!
 //! The rest of the sound engine is still in the desktop player's `Controller`
 //! (`package/music-player/desktop-app/src/controller.rs` and its sibling files):
 //! the sound loop,
 //! the ring producer,
-//! the clock,
 //! the gain movement,
 //! the gapless boundary
 //! and the state for reopening an output.
 //! Each moves here once a caller hands in what it needs through a trait or a small cut
-//! (see `doc/planning/music-player-desktop-the-sound-on-thread-of-its-own.md`,
+//! (see `doc/planning/music-player-desktop-the-sound-on-a-thread-of-its-own.md`,
 //! section "Whether the sound engine could be a package of its own").
 
 /// The output's underrun meter and its once-a-second reporter.
@@ -54,6 +56,70 @@ pub use self::audio_meter::{
     MeterReporter,
     MeterSnapshot,
     REPORT_INTERVAL,
+};
+
+/// The per-sample output stage and frame-to-seconds conversion.
+/// What:
+///     `mod playback_math;` compiles `src/playback_math.rs` as a private part of this crate.
+///     Its public names are handed on with the `pub use` below.
+/// Why:
+///     The gain and clamp stage and the seconds conversion name nothing of the player,
+///     and callers use them without naming this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from "./playback_math";
+/// ```
+mod playback_math;
+
+/// What:
+///     `pub use self::playback_math::{ ... };` hands the pure playback helpers out of this crate.
+///     `process_sample` applies a track's gain and clamps one sample to the legal PCM range.
+///     `frames_to_secs` converts a frame count to seconds and returns zero for an unknown rate.
+/// Why:
+///     A caller imports them from `monochromatic_sound_engine` without naming this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { frames_to_secs, process_sample } from "./playback_math";
+/// ```
+pub use self::playback_math::{
+    frames_to_secs,
+    process_sample,
+};
+
+/// The audible playback clock:
+/// which second of the track the listener hears now.
+/// What:
+///     `mod playback_clock;` compiles `src/playback_clock.rs` as a private part of this crate.
+///     Its public names are handed on with the `pub use` below.
+/// Why:
+///     The clock is pure arithmetic over pushed and queued frames,
+///     and callers use it without naming this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from "./playback_clock";
+/// ```
+mod playback_clock;
+
+/// What:
+///     `pub use self::playback_clock::{ ... };` hands the clock's names out of this crate.
+///     `PlaybackClock` holds the audible position and boundary state of one ring.
+///     `frames_of_samples` turns a sample count into frames.
+///     `POSITION_EMIT_INTERVAL_SECS` is the minimum progress between two position updates.
+/// Why:
+///     A caller imports the clock from `monochromatic_sound_engine` without naming this module,
+///     as it imported it from the desktop player's own module before the move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PlaybackClock, POSITION_EMIT_INTERVAL_SECS, frames_of_samples } from "./playback_clock";
+/// ```
+pub use self::playback_clock::{
+    POSITION_EMIT_INTERVAL_SECS,
+    PlaybackClock,
+    frames_of_samples,
 };
 
 /// What:
