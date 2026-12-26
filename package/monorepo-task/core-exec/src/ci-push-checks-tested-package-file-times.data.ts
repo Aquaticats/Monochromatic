@@ -43,6 +43,21 @@ export type JobLogFileTime = {
 //region Reading the table
 
 /**
+ Whether a parsed JSON value is a table of file names to milliseconds.
+
+ @param value - the parsed JSON value
+
+ @returns whether every entry of the object is a number
+ */
+function isFileTimeTable(value: unknown,): value is Readonly<Record<string, number>> {
+  if (((typeof value) !== 'object') || (value === null)) return false;
+  return Object.values(value,)
+    .every(function isMilliseconds(time: unknown,): boolean {
+      return (typeof time) === 'number';
+    },);
+}
+
+/**
  The measured file times, by package folder and by file relative to that folder.
  */
 export const TESTED_PACKAGE_FILE_MILLISECONDS: ReadonlyMap<string, ReadonlyMap<string, number>> = new Map(
@@ -57,9 +72,10 @@ export const TESTED_PACKAGE_FILE_MILLISECONDS: ReadonlyMap<string, ReadonlyMap<s
       string,
       ReadonlyMap<string, number>
     ] {
+      if (!isFileTimeTable(files,)) throw new Error(`package ${folder} has file times that are not numbers`,);
       return [
         folder,
-        new Map(Object.entries(files as Readonly<Record<string, number>>,),),
+        new Map(Object.entries(files,),),
       ];
     },),
 );
@@ -217,14 +233,14 @@ export function fileTimesFromJobLog({ text, }: { readonly text: string; },): rea
     /**
      The file relative to its package folder.
      */
-    let file = named.value
-      .file;
+    let { file, } = named.value;
     if (file.startsWith(`${folder}/`,)) file = file.slice(folder.length + 1,);
     times.push({
       folder,
       file,
       milliseconds: named.value
-        .seconds * MILLISECONDS_PER_SECOND,
+        .seconds
+        * MILLISECONDS_PER_SECOND,
     },);
   }
   return times;
@@ -279,6 +295,43 @@ export function renewedFileTimesOf({
     );
   }
   return renewed;
+}
+
+/**
+ The times of one job log as a table a test can read.
+
+ @param times - the times a log named
+
+ @returns the table by folder and file
+
+ @example
+ ```ts
+ fileTimesOfLogTimes([{ folder: 'package/a/core', file: 'src/a.unit.test.ts', milliseconds: 1_000 }]);
+ ```
+ */
+export function fileTimesOfLogTimes(times: readonly JobLogFileTime[],): ReadonlyMap<string, ReadonlyMap<string, number>> {
+  /**
+   The table being filled.
+   */
+  const table = new Map<string, Map<string, number>>();
+  for (const time of times) {
+    /**
+     The folder's files, made at its first time.
+     */
+    let files = table.get(time.folder,);
+    if (files === undefined) {
+      files = new Map();
+      table.set(
+        time.folder,
+        files,
+      );
+    }
+    files.set(
+      time.file,
+      time.milliseconds,
+    );
+  }
+  return table;
 }
 
 //endregion Renewing the table from a job log

@@ -1895,9 +1895,9 @@ await describe({
               return workKeyOf(work,);
             },)
               .toSorted(),).toStrictEqual(works.map(function keyOf(work) {
-              return workKeyOf(work,);
-            },)
-              .toSorted(),);
+                return workKeyOf(work,);
+              },)
+                .toSorted(),);
             expect(packageTestsShardFoldersOf({
               packages: all,
               cwd: REPOSITORY_ROOT,

@@ -210,7 +210,7 @@ export async function testPackages({
     /**
      The package folder of this work item.
      */
-    const folder = work.folder;
+    const { folder, } = work;
     /**
      Whether this work item is one part of a package divided by time.
      */
@@ -252,7 +252,8 @@ export async function testPackages({
     const startedAt = now();
     if (split) print(`::group::${folder}${partLabel} (${String(at + 1,)} of ${String(shardWorks.length,)})`,);
     else print(`::group::${folder} (${String(at + 1,)} of ${String(shardWorks.length,)})`,);
-    if (split) print(`part-files ${workKeyOf(work,)} ${work.files.join(' ',)}`,);
+    if (split) print(`part-files ${workKeyOf(work,)} ${work.files
+      .join(' ',)}`,);
     /**
      What became of the package or part.
      */

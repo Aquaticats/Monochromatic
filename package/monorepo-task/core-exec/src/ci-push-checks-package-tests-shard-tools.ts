@@ -20,7 +20,10 @@ import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.dat
 import { containerTestTaskNamesOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { fuzzTaskNamesOf, } from './ci-push-checks-fuzz-targets.ts';
-import type { OxlintProgramAnswer, OxlintTaskRunner, } from './ci-push-checks-oxlint-program.ts';
+import type {
+  OxlintProgramAnswer,
+  OxlintTaskRunner,
+} from './ci-push-checks-oxlint-program.ts';
 import {
   packageTasksOf,
   type PackageTasks,
@@ -31,13 +34,11 @@ import type {
   PackageTargetsReader,
   ShardTools,
 } from './ci-push-checks-package-tests-one-package.ts';
-import type {
-  NeededStep,
-  PackageRunnerNeed,
-} from './ci-push-checks-package-tests-runner-needs.ts';
 import {
   environmentNeededBy,
   stepsNeededBy,
+  type NeededStep,
+  type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import type {
   PackageTaskRunner,
@@ -129,6 +130,9 @@ export type ShardToolsOptions = {
  ```
  */
 export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
+  /**
+   What the shard runs its packages and parts with.
+   */
   const {
     cwd,
     now,

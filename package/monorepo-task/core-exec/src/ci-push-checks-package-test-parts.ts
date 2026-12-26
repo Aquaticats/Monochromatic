@@ -175,7 +175,8 @@ export function partitionOfPackageTestFiles({
        */
       const difference = right.milliseconds - left.milliseconds;
       if (difference !== 0) return difference;
-      return left.file.localeCompare(right.file,);
+      return left.file
+        .localeCompare(right.file,);
     },);
   /**
    The time all the files take together.
@@ -196,7 +197,9 @@ export function partitionOfPackageTestFiles({
   /**
    The slowest file's time.
    */
-  const slowest = timed[0]?.milliseconds ?? 0;
+  const slowest = timed[0]
+    ?.milliseconds
+    ?? 0;
   /**
    The most file time one part may hold.
    */
@@ -238,7 +241,9 @@ export function partitionOfPackageTestFiles({
       const bin = bins[at];
       if (bin === undefined) continue;
       if ((bin.load + item.milliseconds) > capacity) continue;
-      if ((chosen === (-1)) || (bin.load < (bins[chosen]?.load ?? Number.POSITIVE_INFINITY))) chosen = at;
+      if ((chosen === (-1)) || (bin.load < (bins[chosen]
+        ?.load
+        ?? Number.POSITIVE_INFINITY))) chosen = at;
     }
     if (chosen === (-1)) {
       bins.push({
@@ -286,17 +291,19 @@ export function partitionOfPackageTestFiles({
       /**
        The slowest file of this part.
        */
-      const longest = bin.items.toSorted(function longestFirst(
-        left: TimedFile,
-        right: TimedFile,
-      ): number {
-        /**
-         The difference between the two files' times.
-         */
-        const difference = right.milliseconds - left.milliseconds;
-        if (difference !== 0) return difference;
-        return left.file.localeCompare(right.file,);
-      },)[0];
+      const [longest,] = bin.items
+        .toSorted(function longestFirst(
+          left: TimedFile,
+          right: TimedFile,
+        ): number {
+          /**
+           The difference between the two files' times.
+           */
+          const difference = right.milliseconds - left.milliseconds;
+          if (difference !== 0) return difference;
+          return left.file
+            .localeCompare(right.file,);
+        },);
       /**
        The part's one-based number.
        */
@@ -359,11 +366,15 @@ export function partitionProblemsOf({
    */
   const problems: string[] = [];
   for (const part of parts) {
-    if (part.files.length === 0) {
+    /**
+     The files this part runs.
+     */
+    const partFiles = part.files;
+    if (partFiles.length === 0) {
       problems.push(`part ${String(part.index,)}/${String(part.total,)} of ${part.folder} has no files`,);
       continue;
     }
-    for (const file of part.files) {
+    for (const file of partFiles) {
       if (!known.has(file,)) {
         problems.push(`${file} of part ${String(part.index,)}/${String(part.total,)} of ${part.folder} is no unit test file of the package`,);
         continue;

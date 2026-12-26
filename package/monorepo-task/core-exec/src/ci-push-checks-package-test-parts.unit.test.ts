@@ -111,7 +111,7 @@ async function fixtureCheckout({
 }): Promise<{
   readonly root: string;
   readonly pkg: string;
-  [Symbol.asyncDispose](): Promise<void>;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
    The fixture checkout's root.
@@ -124,7 +124,7 @@ async function fixtureCheckout({
    The package folder.
    */
   const pkg = `package/${folder}`;
-  for (const file of files) {
+  await Promise.all(files.map(async function writeFixtureFile(file: string,): Promise<void> {
     /**
      Where the fixture file lies.
      */
@@ -141,7 +141,7 @@ async function fixtureCheckout({
       path,
       '// fixture\n',
     );
-  }
+  },),);
   return {
     root,
     pkg,
@@ -295,7 +295,7 @@ await describe({
             /**
              One file's measured time.
              */
-            const each = Math.round(PACKAGE_PART_TARGET_MILLISECONDS * 3 / 4,);
+            const each = Math.round((PACKAGE_PART_TARGET_MILLISECONDS * 3) / 4,);
             /**
              The partition of those files.
              */
@@ -623,7 +623,9 @@ await describe({
               'src/b.unit.test.ts',
               'src/run-commit.unit.test.ts',
             ].toSorted(),);
-            expect(fileTimesJsonOf(new Map(),),).toBe('{}\n',);
+            expect(
+              fileTimesJsonOf(new Map(),),
+            ).toBe('{}\n',);
           },
         },),
       ],
@@ -644,7 +646,7 @@ await describe({
             /**
              Each file's measured time.
              */
-            const each = Math.round(PACKAGE_PART_TARGET_MILLISECONDS * 3 / 4,);
+            const each = Math.round((PACKAGE_PART_TARGET_MILLISECONDS * 3) / 4,);
             /**
              The measured file times by folder.
              */
@@ -706,9 +708,9 @@ await describe({
                 return workKeyOf(work,);
               },)
               .toSorted(),).toStrictEqual(works.map(function keyOf(work) {
-              return workKeyOf(work,);
-            },)
-              .toSorted(),);
+                return workKeyOf(work,);
+              },)
+                .toSorted(),);
             // The dividing puts more than one part of the package on one machine and another part on another.
             expect(dealt.some(function holdsSeveral(part) {
               return part.length > 1;
@@ -790,10 +792,10 @@ await describe({
               ['src/a.unit.test.ts',],
               ['src/b.unit.test.ts',],
             ],);
-            expect(world.ran.indexOf('built ' + fixture.pkg,),).toBeLessThan(world.ran.indexOf('type checked',),);
+            expect(world.ran.indexOf(`built ${String(fixture.pkg,)}`,),).toBeLessThan(world.ran.indexOf('type checked',),);
             expect(world.ran.indexOf('type checked',),).toBeLessThan(world.ran.indexOf('files src/b.unit.test.ts',),);
             // The build ran once, before the first part's type check; type check and window test are on the first part only.
-            expect(world.ran.indexOf('built ' + fixture.pkg,),).toBeLessThan(world.ran.indexOf('type checked',),);
+            expect(world.ran.indexOf(`built ${String(fixture.pkg,)}`,),).toBeLessThan(world.ran.indexOf('type checked',),);
             expect(world.ran.indexOf('files src/b.unit.test.ts',),).toBeGreaterThan(world.ran.indexOf('other //package/other/core:test:scripts',),);
           },
         },),

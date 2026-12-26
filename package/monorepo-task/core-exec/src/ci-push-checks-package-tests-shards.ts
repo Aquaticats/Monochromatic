@@ -195,6 +195,51 @@ export function packageTestsShardMatrixOf({
 }
 
 /**
+ The estimated time of one work item.
+
+ @param work - the work item
+
+ @returns its estimated time in milliseconds
+ */
+function millisecondsOfWork(work: PackageTestWork,): number {
+  return work.milliseconds;
+}
+
+/**
+ What names one work item among a selection's work items.
+
+ @param work - the work item
+
+ @returns its package folder and, for a part, its part number
+ */
+function keyOfWork(work: PackageTestWork,): string {
+  return `${work.folder}#${String(work.partIndex,)}/${String(work.partCount,)}`;
+}
+
+/**
+ How two work items of a result are ordered.
+
+ @param left - one work item
+
+ @param right - the other work item
+
+ @returns the package folder and part order of the two
+ */
+function compareWorks(
+  left: PackageTestWork,
+  right: PackageTestWork,
+): number {
+  /**
+   The difference between the two package folders.
+   */
+  const byFolder = left.folder
+    .localeCompare(right.folder,);
+  if (byFolder !== 0) return byFolder;
+  if (left.partIndex !== right.partIndex) return left.partIndex - right.partIndex;
+  return 0;
+}
+
+/**
  The work items one matrix leg builds and tests, each package whole or one part of it.
 
  @param packages - the plan's package list
@@ -237,24 +282,9 @@ export function packageTestsShardWorksOf({
       targetMilliseconds,
     },),
     shard,
-    millisecondsOf: function millisecondsOfWork(work: PackageTestWork,): number {
-      return work.milliseconds;
-    },
-    keyOf: function keyOfWork(work: PackageTestWork,): string {
-      return `${work.folder}#${String(work.partIndex,)}/${String(work.partCount,)}`;
-    },
-    compareOf: function compareWorks(
-      left: PackageTestWork,
-      right: PackageTestWork,
-    ): number {
-      /**
-       The difference between the two package folders.
-       */
-      const byFolder = left.folder.localeCompare(right.folder,);
-      if (byFolder !== 0) return byFolder;
-      if (left.partIndex !== right.partIndex) return left.partIndex - right.partIndex;
-      return 0;
-    },
+    millisecondsOf: millisecondsOfWork,
+    keyOf: keyOfWork,
+    compareOf: compareWorks,
   },);
 }
 
@@ -304,11 +334,11 @@ export function packageTestsShardFoldersOf({
     .map(function folderOfWork(work: PackageTestWork,): string {
       return work.folder;
     },),),].toSorted(function byPath(
-    left: string,
-    right: string,
-  ): number {
-    return left.localeCompare(right,);
-  },);
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
 }
 
 //endregion Sizing and filling the shards

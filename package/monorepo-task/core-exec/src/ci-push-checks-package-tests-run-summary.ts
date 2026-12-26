@@ -27,14 +27,14 @@ export function summaryLinesOf({ outcomes, }: { readonly outcomes: readonly Pack
   /**
    Each package with what became of it: a package passes only when none of its parts is red.
    */
-  const packages = new Map<string, { red: PackageTestOutcome[]; }>();
+  const packages = new Map<string, PackageTestOutcome[]>();
   for (const outcome of outcomes) {
     /**
      What this folder holds so far.
      */
     const held = packages.get(outcome.folder,)
-      ?? { red: [] as PackageTestOutcome[], };
-    if (outcome.verdict !== 'passed') held.red.push(outcome,);
+      ?? [];
+    if (outcome.verdict !== 'passed') held.push(outcome,);
     packages.set(
       outcome.folder,
       held,
@@ -43,23 +43,27 @@ export function summaryLinesOf({ outcomes, }: { readonly outcomes: readonly Pack
   /**
    The packages with a red part.
    */
-  const red = [...packages,].filter(function hasRed([, held,]: readonly [string, { readonly red: readonly PackageTestOutcome[]; }],): boolean {
-    return held.red.length > 0;
+  const red = [...packages.values(),].filter(function hasRed(held: readonly PackageTestOutcome[],): boolean {
+    return held.length > 0;
   },);
   return [
     `${String(packages.size - red.length,)} package(s) passed, ${String(red.length,)} red`,
-    ...red.flatMap(function linesOf([, held,]: readonly [string, { readonly red: readonly PackageTestOutcome[]; }],): readonly string[] {
-      return held.red.flatMap(function linesOfPart(outcome: PackageTestOutcome,): readonly string[] {
+    ...red.flatMap(function linesOf(held: readonly PackageTestOutcome[],): readonly string[] {
+      return held.flatMap(function linesOfPart(outcome: PackageTestOutcome,): readonly string[] {
         /**
          The part's label in lines, empty for a whole package.
          */
         const partLabel = (outcome.partCount ?? 1) > 1
           ? ` part ${String(outcome.partIndex ?? 1,)}/${String(outcome.partCount ?? 1,)}`
           : '';
+        /**
+         The part's files, absent for a whole package.
+         */
+        const partFiles = outcome.files;
         return [
           `red ${outcome.folder}${partLabel}: ${outcome.reason}`,
-          ...((outcome.files?.length ?? 0) > 0 && partLabel !== ''
-            ? [`    files: ${outcome.files?.join(' ',) ?? ''}`,]
+          ...((((partFiles?.length ?? 0) > 0) && (partLabel !== ''))
+            ? [`    files: ${partFiles?.join(' ',) ?? ''}`,]
             : []),
           ...outcome.failingLines
             .map(function indented(line: string,): string {

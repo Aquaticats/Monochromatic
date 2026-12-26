@@ -20,7 +20,6 @@ import {
 } from './ci-push-checks-package-test-parts.ts';
 import {
   TESTED_PACKAGE_FILE_MILLISECONDS,
-  type JobLogFileTime,
 } from './ci-push-checks-tested-package-file-times.data.ts';
 import {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,
@@ -375,8 +374,11 @@ export function packageTestWorksOf({
     /**
      The slowest file of the whole package, when it has one.
      */
-    const longest = files
-      .map(function timedOf(file: string,): { readonly file: string; readonly milliseconds: number; } {
+    const [longest,] = files
+      .map(function timedOf(file: string,): {
+        readonly file: string;
+        readonly milliseconds: number
+      } {
         return {
           file,
           milliseconds: fileMillisecondsOf({
@@ -396,8 +398,9 @@ export function packageTestWorksOf({
          */
         const difference = right.milliseconds - left.milliseconds;
         if (difference !== 0) return difference;
-        return left.file.localeCompare(right.file,);
-      },)[0];
+        return left.file
+          .localeCompare(right.file,);
+      },);
     return [
       {
         folder,
@@ -419,18 +422,19 @@ export function packageTestWorksOf({
     parts: partition.parts,
   },);
   if (problems.length > 0) throw new Error(`package ${folder} parts do not divide its files: ${problems.join('; ',)}`,);
-  return partition.parts.map(function workOfPart(part,) {
-    return {
-      folder,
-      partIndex: part.index,
-      partCount: part.total,
-      files: part.files,
-      includesOtherWork: part.includesOtherWork,
-      milliseconds: part.milliseconds,
-      longestFile: part.longestFile,
-      longestFileMilliseconds: part.longestFileMilliseconds,
-    };
-  },);
+  return partition.parts
+    .map(function workOfPart(part,) {
+      return {
+        folder,
+        partIndex: part.index,
+        partCount: part.total,
+        files: part.files,
+        includesOtherWork: part.includesOtherWork,
+        milliseconds: part.milliseconds,
+        longestFile: part.longestFile,
+        longestFileMilliseconds: part.longestFileMilliseconds,
+      };
+    },);
 }
 
 /**
@@ -550,43 +554,6 @@ export function packageTestWorkPartOf({
       .join(', ',)}`,);
   }
   return found;
-}
-
-/**
- The times of one job log as a table a test can read.
-
- @param times - the times a log named
-
- @returns the table by folder and file
-
- @example
- ```ts
- fileTimesOfLogTimes([{ folder: 'package/a/core', file: 'src/a.unit.test.ts', milliseconds: 1_000 }]);
- ```
- */
-export function fileTimesOfLogTimes(times: readonly JobLogFileTime[],): ReadonlyMap<string, ReadonlyMap<string, number>> {
-  /**
-   The table being filled.
-   */
-  const table = new Map<string, Map<string, number>>();
-  for (const time of times) {
-    /**
-     The folder's files, made at its first time.
-     */
-    let files = table.get(time.folder,);
-    if (files === undefined) {
-      files = new Map();
-      table.set(
-        time.folder,
-        files,
-      );
-    }
-    files.set(
-      time.file,
-      time.milliseconds,
-    );
-  }
-  return table;
 }
 
 //endregion The work items

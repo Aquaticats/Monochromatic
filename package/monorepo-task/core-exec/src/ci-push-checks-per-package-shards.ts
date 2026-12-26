@@ -288,6 +288,33 @@ export function shardFoldersOf({
 }
 
 /**
+ What names one package folder among a selection's folders.
+
+ @param folder - the package folder
+
+ @returns the same folder
+ */
+function keyOfFolder(folder: string,): string {
+  return folder;
+}
+
+/**
+ How two package folders of a result are ordered.
+
+ @param left - one package folder
+
+ @param right - the other package folder
+
+ @returns the path order of the two
+ */
+function compareFolders(
+  left: string,
+  right: string,
+): number {
+  return left.localeCompare(right,);
+}
+
+/**
  The packages one shard takes when each package has a measured time: longest first, each onto the shard with the least
  work so far, so one long package does not share its shard with many others.
 
@@ -317,15 +344,8 @@ export function longestFirstShardFoldersOf({
     items: folders,
     shard,
     millisecondsOf,
-    keyOf: function keyOfFolder(folder: string,): string {
-      return folder;
-    },
-    compareOf: function compareFolders(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },
+    keyOf: keyOfFolder,
+    compareOf: compareFolders,
   },);
 }
 
@@ -361,7 +381,10 @@ export function longestFirstShardItemsOf<Item>({
   readonly shard: PackageShard;
   readonly millisecondsOf: (item: Item,) => number;
   readonly keyOf: (item: Item,) => string;
-  readonly compareOf: (left: Item, right: Item,) => number;
+  readonly compareOf: (
+    left: Item,
+    right: Item,
+  ) => number;
 },): readonly Item[] {
   if (shard.total < 1) return [];
   /**
