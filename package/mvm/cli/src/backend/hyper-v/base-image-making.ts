@@ -16,7 +16,10 @@ import { join, } from 'node:path';
 import { IMAGES_DIR, } from '../../config.ts';
 import { downloadIfMissing, } from '../../image.ts';
 import { qemuImg, } from '../../qemu-img.ts';
-import { IMAGES, } from '../../registry.ts';
+import {
+  IMAGES,
+  type LinuxImageSpec,
+} from '../../registry.ts';
 import { fileDigest, } from '../../verify-image-download.ts';
 import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
 import {
@@ -86,7 +89,7 @@ export function cloudImageUrl(): string {
   const override = (process.env[HYPERV_BASE_IMAGE_URL_ENV] ?? '').trim();
   if (override !== '')
     return override;
-  return IMAGES.ubuntu.url;
+  return (IMAGES['ubuntu'] as LinuxImageSpec).url;
 }
 
 /**

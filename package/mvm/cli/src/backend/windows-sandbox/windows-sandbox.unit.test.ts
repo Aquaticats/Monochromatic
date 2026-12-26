@@ -188,8 +188,8 @@ await describe({
             words: ['cmd.exe', '/c', 'exit', '7',],
           },);
           expect(result.exitCode,).toBe(7,);
-          expect(result.stdout,).toBe('mvm-sbx-stdout-line\n',);
-          expect(result.stderr,).toBe('mvm-sbx-stderr-line\n',);
+          expect(result.stdout,).toBe('mvm-sbx-stdout-line',);
+          expect(result.stderr,).toBe('mvm-sbx-stderr-line',);
           const hostIn = join(root, 'input.bin',);
           const bytes = Buffer.from([0, 1, 2, 255, 254, 13, 10,],);
           await writeFile(hostIn, bytes,);
