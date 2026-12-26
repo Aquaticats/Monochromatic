@@ -312,9 +312,16 @@ async function findCallingConversation(
   },);
   if (outcome.kind === 'timed-out') {
     logger.warn(`no assistant record held tool call ${resolved.toolUseId} within ${resolved.waitLimitMs} ms`,);
+    /**
+     Sentence naming files whose earlier bytes the tail search bound skipped.
+     */
+    const boundNotesText = boundSearchNotesText({
+      notes: outcome.boundNotes,
+      searchLimitBytes: CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,
+    },);
     throw new CallingConversationFinderError({
       kind: 'call-record-not-found',
-      message: `While waiting ${String(resolved.waitLimitMs,)} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.${boundSearchNotesText({ notes: outcome.boundNotes, searchLimitBytes: CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES, },)}`,
+      message: `While waiting ${String(resolved.waitLimitMs,)} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.${boundNotesText}`,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
       toolUseId: resolved.toolUseId,

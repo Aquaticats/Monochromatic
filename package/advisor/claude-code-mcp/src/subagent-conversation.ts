@@ -124,8 +124,13 @@ function subagentMetaPathOf({ transcriptPath, }: {
  ```
  */
 function oneLineDescription(text: string,): string {
+  /**
+   Trimmed description text.
+   */
+  const trimmed = text.trim();
   /* oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded whitespace split on a short description is clearer than a manual scanner. */
-  return text.trim().split(/\s+/u,).join(' ',);
+  const words = trimmed.split(/\s+/u,);
+  return words.join(' ',);
 }
 
 //endregion Helpers
