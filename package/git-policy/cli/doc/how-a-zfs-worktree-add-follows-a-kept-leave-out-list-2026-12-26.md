@@ -2,13 +2,45 @@
 
 **Written by Claude**.
 Unapproved and non-final.
-This page records the part that stands by itself:
-the kept list,
+This page records the kept list,
 the pool's difference as changed paths,
-and the function that produces the new list or answers walk.
-It is not wired into the add yet.
+the function that produces the new list or answers walk,
+and the route that wires them into a ZFS add.
 The real checkout measurement is blocked by the missing `diff` permission on its dataset;
 the real OpenZFS 2.4.4 guest request counts and the last twenty add timing records stand beside it.
+
+## The wired route
+
+`worktree_leave_outs_follow_a_list.rs` runs in the add through
+`prune_snapshot_for_a_zfs_add`.
+It reads the newest few lists beside the slot's binding record
+and follows one whose name carries the slot,
+whose snapshot GUID and creation transaction group match the add's origin snapshot,
+and whose snapshot starts with the checkout dataset's name.
+It asks the pool only while the time spent asking stays under a quarter of the walk time the
+list recorded,
+then produces the new list from the kept list and the changes and writes it beside the
+binding record keyed by the origin snapshot.
+An unreadable,
+foreign,
+other-rules or gone list falls through to the next newest,
+at most three tries.
+A refused `diff` permission walks silently and adds one timing note naming the
+`zfs allow -l -u <account> diff <dataset>` command.
+The slot's lists are removed with its binding record.
+The doctor reports the missing `diff` permission as a hint carrying the same command.
+Its check name is `diff-permission`.
+The timing record notes `leaveOutWay`,
+`leaveOutListSlot`,
+`leaveOutListAgeMs`,
+`leaveOutPoolRequests`,
+`leaveOutPoolObjectsAsked`,
+`leaveOutAskingMs`,
+`leaveOutListWalkReason`,
+`leaveOutWalkMs`,
+`leaveOutFoldersListed`,
+`leaveOutEntriesListed` and
+`leaveOutEntryLookups`.
 
 ## The kept list
 
@@ -182,23 +214,19 @@ The brief's 65,268 folders falls in this range.
 
 ### Verdict and the threshold
 
-The threshold in `worktree_leave_out_pool_changes.rs` compares the count of in-use objects with `folders_walked`.
+The old object-count threshold compared the count of in-use objects with `folders_walked`.
 That compares one object request against one folder listing;
 the guest shows one changed file costs 64 pool requests in a rewritten dnode block,
 and each in-use object asks two `ZFS_IOC_OBJ_TO_STATS` requests.
-If one folder listing costs `c_folder` and one pool request costs `c_request`,
-the walk is cheaper when `c_folder * folders_walked <= diff_cost + 2 * c_request * objects + c_request * free_ranges`.
-The object count where the walk becomes cheaper is `(walk_ms - diff_ms - c_request * free_ranges) / (2 * c_request)`,
-not `folders_walked`.
+The route therefore gives the pool one quarter of the kept list's recorded walk time:
+`asking_budget_ms(walk_ms)` is `walk_ms / 4`.
+It checks the budget before asking and after each diff record,
+and answers walk with no further object requests when the budget is spent.
 The walk cost measured here is 5.881 s at median for 65,357 folders,
 90 microseconds per folder;
-the per-request cost was not measured on this host because the first `ZFS_IOC_DIFF` request was refused.
-The plain verdict is therefore:
-the kept list with the pool's difference pays when `c_request` stays under the walk's per-folder cost,
-but the gap from which the walk is cheaper and the replacement object threshold need the measured `c_request`,
-so they remain open.
-The threshold's one-object-per-folder number is not derived from the measured costs and should be
-replaced by the cost formula in this section.
+the per-request cost was not measured on this host because the first `ZFS_IOC_DIFF` request was refused,
+so four pool requests per folder at one quarter of the walk time is an assumption to check on a
+machine whose account holds `diff`.
 Free-range requests where nothing was removed cost one `ZFS_IOC_NEXT_OBJ` per non-bogus free range,
 no `ZFS_IOC_OBJ_TO_STATS`,
 and none for the skipped bogus full-space range.
@@ -235,31 +263,28 @@ Nothing partial is returned.
 
 ## Which snapshot carries it, and its bounds
 
-The snapshot-ahead code in `service_work_drains_a_snapshot_ahead.rs` and
-`worktree_snapshot_ahead_job.rs` makes btrfs subvolume snapshots only,
-and its pool is capped by `AHEAD_KEPT = 3` and `AHEAD_OLDEST = 10 minutes`.
-It cannot carry a ZFS list as it stands:
-its `planned` check refuses any source that is not a btrfs subvolume,
-and no add claims one since the owner's answer "Fresh snapshot every add".
-The service should therefore make the ZFS source snapshot the add will use in the same
-job and write the kept list beside it atomically,
-keyed by the snapshot's GUID and creation transaction group,
-so no second snapshot is made for the list.
-The service walks the frozen snapshot while the add has not arrived.
-The list adds at most 8 MiB of room.
-The snapshot it rides on keeps at most 3 per source and none older than 10 minutes,
-and its room bound is the source's own used bytes of deleted or rewritten files
-checked against the pool's free room before it is kept,
-so the service drops the oldest or refuses another when the pool has less free room
-than the source's used bytes.
+Each add's own origin snapshot carries the list,
+keyed to its GUID and creation transaction group,
+and the add writes it beside the slot's binding record after its walk.
+No extra snapshot and no service job are needed.
+The list adds at most 8 MiB of room,
+and a slot keeps at most three lists to try until its binding record is removed.
+The file name is `{slot}.leave-out-list.{guid}.{txg}`.
 
 ## What the wiring calls
 
-`make_kept_list_from_a_walk` is not yet a separate function;
-the walk fills the entries and `write_kept_list_atomically` writes them.
-The add calls `read_kept_list`,
-`LiveTwoSnapshots::open` and `difference_records`,
-`changes_from_pool_records`,
+The walk fills `KeptList` entries with each folder's inode or object number,
+generation and mode,
+the walk time,
+when the walk ran,
+and a digest of the tracked directory set,
+then `write_kept_list_atomically` writes them.
+A later add calls `follow_an_earlier_list`,
+which reads the lists,
+opens the snapshots with `LiveTwoSnapshots::open`,
+reads `difference_records_detailed` and
+`changes_from_pool_records_until` under the time budget,
 then `leave_outs_from_kept_list_and_changes`,
 and uses `FromList.left_out` or runs `walk_for_left_out` on `Walk`.
-The service calls `write_kept_list_atomically` after its walk of the frozen snapshot.
+The mounted snapshot tree answers identities with the live pool request when it can,
+and falls back to the local metadata generation otherwise.
