@@ -154,22 +154,25 @@ export {
   waitWindowsDirectScript,
 } from './windows-base-wait-script.ts';
 export {
+  DIRECT_LOOK_MILLISECONDS,
   keepStallPicture,
   parseWindowsBaseReadySize,
   parseWindowsDirectLook,
   parseWindowsInstallMachineId,
   parseWindowsStallLines,
   readHostFileBytes,
+  WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS,
+  WINDOWS_BOOT_KEY_SECONDS,
+  WINDOWS_DISC_RELEASE_BYTES,
+  WINDOWS_INSTALL_MEMORY_GIB,
+  WINDOWS_INSTALL_VCPUS,
+  WINDOWS_STALL_SECONDS,
   type WindowsDirectLook,
   type WindowsStallLines,
 } from './windows-base-progress.ts';
 export {
   HYPERV_WINDOWS_DIRECT_MILLISECONDS,
-  DIRECT_LOOK_MILLISECONDS,
   WINDOWS_BASE_COMPUTER_NAME,
-  WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS,
-  WINDOWS_DISC_RELEASE_BYTES,
-  WINDOWS_STALL_SECONDS,
   makeWindowsBase,
 } from './windows-base-making.ts';
 export {

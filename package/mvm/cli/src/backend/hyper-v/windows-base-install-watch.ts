@@ -18,20 +18,19 @@ import { parseWindowsInstallMachineId, } from './windows-base-progress.ts';
 import { pressWindowsBootKeyScript, } from './windows-base-wait-script.ts';
 import { HYPERV_WINDOWS_INSTALL_MACHINE_NAME, } from './windows-base-facts.ts';
 import {
+  DIRECT_LOOK_MILLISECONDS,
   keepStallPicture,
   parseWindowsDirectLook,
   parseWindowsStallLines,
-} from './windows-base-progress.ts';
-import { waitWindowsDirectScript, } from './windows-base-wait-script.ts';
-import {
-  DIRECT_LOOK_MILLISECONDS,
   WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS,
   WINDOWS_BOOT_KEY_SECONDS,
   WINDOWS_DISC_RELEASE_BYTES,
   WINDOWS_INSTALL_MEMORY_GIB,
   WINDOWS_INSTALL_VCPUS,
   WINDOWS_STALL_SECONDS,
-} from './windows-base-making.ts';
+} from './windows-base-progress.ts';
+import { waitWindowsDirectScript, } from './windows-base-wait-script.ts';
+
 
 /**
  Logger root for mvm after removing the package log shim.

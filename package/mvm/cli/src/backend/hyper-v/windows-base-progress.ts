@@ -378,3 +378,62 @@ export function parseWindowsBaseReadySize(stdout: string,): number {
   }
   throw new Error(`finishing the Windows base printed no byte count: ${stdout.trim()}`,);
 }
+
+//region Install constants
+
+/**
+ Millisecond bound of one PowerShell Direct look.
+ */
+export const DIRECT_LOOK_MILLISECONDS: number = 240_000;
+
+/**
+ How long a base install may take, start to PowerShell Direct answer, in
+ milliseconds. The evidence page's install answered after 9 minutes 39
+ seconds on a slow trial machine and after about 2 and a half minutes on the
+ real one; the bound leaves room for a slower disk.
+ */
+export const WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS: number = 1_800_000;
+
+/**
+ Seconds the boot key may be pressed for at most, twice a second, and only
+ while the install disk has not grown past 64 MiB. Measured on 2026-12-26 on
+ the real computer: the UEFI disc boot prompt can appear after 10 s, while a
+ 20 s loop of Enters pressed Windows Setup's Cancel button once the prompt had
+ passed and left the machine at the "Are you sure you want to quit?" dialog
+ with its disk at 10% complete. Stopping at the first disk write keeps Enters
+ off Setup's progress screen.
+ */
+export const WINDOWS_BOOT_KEY_SECONDS: number = 60;
+
+/**
+ Disk bytes past which the maker empties both disc drives and boots the hard
+ disk first, so Setup's first reboot cannot wait at a disc. Measured on
+ 2026-12-26: Setup's first reboot stalled at the evaluation ISO's
+ `Press any key` prompt, with the install disk at about 9.4 GB; the maker
+ changes the boot order at 1 GiB, long after WinPE booted from the disc and
+ before that reboot. Zero leaves the discs and boot order alone.
+ */
+export const WINDOWS_DISC_RELEASE_BYTES = 1_073_741_824;
+
+/**
+ Memory of the base installation machine, in gibibytes, the size the trial's
+ Windows machine had.
+ */
+export const WINDOWS_INSTALL_MEMORY_GIB: number = 4;
+
+/**
+ Processors of the base installation machine, the count the trial's Windows
+ machine had.
+ */
+export const WINDOWS_INSTALL_VCPUS: number = 4;
+
+/**
+ Seconds without the install disk growing and without a PowerShell Direct
+ answer before the maker takes a thumbnail picture of the machine and says
+ what it waits for. A stretch this long inside Windows Setup is a stall; the
+ evidence page's install answered PowerShell Direct 2 min 36 s after the
+ machine started and its disk then grew every few seconds.
+ */
+export const WINDOWS_STALL_SECONDS = 90;
+
+//endregion Install constants
