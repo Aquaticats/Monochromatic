@@ -183,7 +183,6 @@ async function dispatch(): Promise<void> {
     kind,
   },);
   if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
-    && (kind !== 'utm')
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
       backend: kind,
