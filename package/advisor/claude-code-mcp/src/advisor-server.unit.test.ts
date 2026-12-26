@@ -1831,7 +1831,7 @@ await describe({
             expect(outcome.isError,).toBe(true,);
             expect(outcome.text,).toContain(SCRIPT_TOOL_USE_ID,);
             expect(outcome.text,).toContain('Call the advisor tool directly',);
-            expect(await fixture.invocations(),).toHaveLength(0,);
+            expect(existsSync(join(fixture.binFolder, 'invocations.jsonl',)),).toBe(false,);
             const entries = await ledgerEntries(fixture,);
             expect(entries,).toHaveLength(1,);
             expect(entries[0]?.outcome,).toBe('conversation-not-found',);

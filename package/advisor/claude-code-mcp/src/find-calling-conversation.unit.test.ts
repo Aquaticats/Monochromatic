@@ -1279,6 +1279,12 @@ await describe({
       name: 'waits briefly for a script call record that is written late',
       fn: async () => {
         await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [userRecord({ uuid: 'late-root-user', },),],
+        },);
         /**
          Subagent file that receives its call record after the finder starts.
          */
@@ -1324,6 +1330,12 @@ await describe({
       name: 'ignores a script call record cut off in the middle of a line',
       fn: async () => {
         await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [userRecord({ uuid: 'cut-root-user', },),],
+        },);
         /**
          Full record text that will be cut before its closing characters.
          */
@@ -1383,6 +1395,12 @@ await describe({
       name: 'finds a script call near the end of a very long subagent transcript',
       fn: async () => {
         await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [userRecord({ uuid: 'long-root-user', },),],
+        },);
         /**
          Long earlier record that pushes the call well past the first tail window.
          */
