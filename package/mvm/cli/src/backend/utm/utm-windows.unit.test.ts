@@ -529,5 +529,57 @@ await describe({
         },);
       },
     },),
+    it({
+      name: 'copies the Windows firmware into the attempt folder',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const firmware = join(world.root, 'UTM-firmware.fd',);
+          await writeFile(firmware, 'FIRMWARE\n',);
+          process.env.MVM_UTM_QEMU_FIRMWARE_PATH = firmware;
+          try {
+            await createMachine({ name: 'win-firmware', world, },);
+            const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+            const folder = notes[0]?.folder ?? '';
+            expect(await readFile(join(folder, 'edk2-aarch64-code.fd',), 'utf8',),)
+              .toBe('FIRMWARE\n',);
+            await utmBackend.destroy({ by: 'name', word: 'win-firmware', },);
+          }
+          finally {
+            Reflect.deleteProperty(process.env, 'MVM_UTM_QEMU_FIRMWARE_PATH',);
+          }
+        },);
+      },
+    },),
+    it({
+      name: 'keeps the SSH verdict when the timeout picture fails',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const folder = join(world.root, 'windows-win-timeout-fail',);
+          await writeFile(join(world.state, 'ssh-mode',), 'refused',);
+          process.env.MVM_HOST_COMMAND_TIMEOUT_MS = '1';
+          let caught: unknown;
+          try {
+            await waitForWindowsGuestSsh({
+              address: '127.0.0.1',
+              alias: world.alias,
+              deadlineMs: 250,
+              folder,
+              keyPath: '/nonexistent-key',
+              port: 2_222,
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          const text = String(caught,);
+          expect(text,).toContain('the connection was refused before SSH answered',);
+          expect(text,).toContain('Connection reset by 127.0.0.1 port 2222',);
+          expect(text,).toContain('exit 255',);
+          expect(text,).not.toContain('timeout-screen.ppm',);
+        },);
+      },
+    },),
   ],
 },);

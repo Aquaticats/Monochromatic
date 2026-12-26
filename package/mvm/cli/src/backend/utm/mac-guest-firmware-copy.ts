@@ -20,8 +20,12 @@
  ```
  */
 export function windowsGuestFirmwareCopyScript(): string {
-  return `if [ -d /Applications/UTM.app ]; then
-  firmware=/Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd
+  const overridePath = process.env.MVM_UTM_QEMU_FIRMWARE_PATH;
+  const firmware = overridePath ?? '/Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd';
+  const guard = (overridePath === undefined) ? '[ -d /Applications/UTM.app ]' : 'true';
+  const quoted = firmware.replaceAll("'", "'\\''");
+  return `if ${guard}; then
+  firmware='${quoted}'
   if [ ! -f "$folder/edk2-aarch64-code.fd" ]; then
     if ! cp "$firmware" "$folder/edk2-aarch64-code.fd" 2>/dev/null; then
       echo "the Windows guest start needs an uncompressed firmware copy, but copying $firmware (APFS compressed in UTM's app bundle) into $folder failed" >&2
@@ -32,7 +36,7 @@ export function windowsGuestFirmwareCopyScript(): string {
     echo "the Windows guest start needs an uncompressed firmware copy, but $firmware (APFS compressed in UTM's app bundle) is missing in $folder" >&2
     exit 1
   fi
-  if ls -lO "$folder/edk2-aarch64-code.fd" | grep -q compressed; then
+  if ls -lO "$folder/edk2-aarch64-code.fd" 2>/dev/null | grep -q compressed; then
     echo "the Windows guest start needs an uncompressed firmware copy, but $firmware (APFS compressed in UTM's app bundle) copied to $folder still carries the compressed flag" >&2
     exit 1
   fi
