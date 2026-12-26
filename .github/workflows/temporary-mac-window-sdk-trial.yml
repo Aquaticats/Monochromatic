@@ -176,6 +176,12 @@ jobs:
             exit(0)
         }
 
+        if command == "notify-theme" {
+            DistributedNotificationCenter.default().postNotificationName(NSNotification.Name("AppleInterfaceThemeChangedNotification"), object: nil, userInfo: nil, deliverImmediately: true)
+            print("notified-theme")
+            exit(0)
+        }
+
         if (command == "click" || command == "doubleclick"), arguments.count > 3,
            let x = Double(arguments[2]), let y = Double(arguments[3]) {
             clickAt(CGPoint(x: x, y: y), count: command == "doubleclick" ? 2 : 1)
@@ -252,6 +258,24 @@ jobs:
             guard let sizeValue = AXValueCreate(.cgSize, &size) else { fail("no size value") }
             let setResult = AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sizeValue as CFTypeRef)
             print("resize=\(setResult.rawValue)")
+            exit(0)
+        }
+
+        if command == "fullscreen", arguments.count > 3, let pid = Int32(arguments[2]) {
+            let on = arguments[3] == "on"
+            let app = AXUIElementCreateApplication(pid)
+            var value: CFTypeRef?
+            let result = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)
+            if result != AXError.success { fail("AX windows result \(result.rawValue)") }
+            let windows = value as? [AXUIElement] ?? []
+            guard let window = windows.first else { fail("no AX window") }
+            let setResult: AXError
+            if on {
+                setResult = AXUIElementSetAttributeValue(window, "AXFullScreen" as CFString, kCFBooleanTrue)
+            } else {
+                setResult = AXUIElementSetAttributeValue(window, "AXFullScreen" as CFString, kCFBooleanFalse)
+            }
+            print("fullscreen=\(setResult.rawValue)")
             exit(0)
         }
 
@@ -477,10 +501,10 @@ jobs:
         import math, struct, sys, wave
         root = sys.argv[1]
         tones = [
-            ("Amber Lantern.wav", 440),
-            ("Bramble Kite.wav", 554),
-            ("Cobalt Morrow.wav", 659),
-            ("Dovetail Whistle.wav", 494),
+            ("Alder Lantern.wav", 440),
+            ("Amber Kite.wav", 554),
+            ("Ash Morrow.wav", 659),
+            ("Aurora Whistle.wav", 494),
         ]
         for name, frequency in tones:
             path = root + "/" + name
@@ -502,46 +526,117 @@ jobs:
         make_songs "$SONGS_NEW" > "$OUT/songs-new.txt" 2>&1
         cat "$OUT/songs-old.txt" "$OUT/songs-new.txt" >> "$OUT/run.log"
 
+        launch_player() {
+          local ver="$1" app="$2" songs="$3" mode="$4"
+          local log="$OUT/$ver-$mode.log"
+          local stdout="$OUT/$ver-$mode.stdout"
+          local err="$OUT/$ver-$mode-open.err"
+          local status
+          if [ "$ver" = "old" ]; then
+            open -a "$app" --env RUST_LOG=debug --env MUSIC_PLAYER_COLOR_SCHEME="$mode" --stdout "$stdout" --stderr "$log" --args "$songs" 2> "$err"
+          else
+            open -a "$app" --env RUST_LOG=debug --env MUSIC_PLAYER_COLOR_SCHEME="$mode" --stdout "$stdout" --stderr "$log" "$songs" 2> "$err"
+          fi
+          status=$?
+          say "$ver $mode open exit=$status err=$(cat "$err" 2>/dev/null)"
+          if [ "$status" -ne 0 ]; then
+            say "$ver $mode retry with one --env"
+            if [ "$ver" = "old" ]; then
+              open -a "$app" --env MUSIC_PLAYER_COLOR_SCHEME="$mode" --stdout "$stdout" --stderr "$log" --args "$songs" 2> "$err"
+            else
+              open -a "$app" --env MUSIC_PLAYER_COLOR_SCHEME="$mode" --stdout "$stdout" --stderr "$log" "$songs" 2> "$err"
+            fi
+            say "$ver $mode retry exit=$? err=$(cat "$err" 2>/dev/null)"
+          fi
+        }
+
+        dismiss_prompts() {
+          local prefix="$1" attempt=0 count=0
+          while [ "$attempt" -lt 5 ]; do
+            local front
+            front=$("$GUI" frontmost 2>/dev/null)
+            say "$prefix prompt check=$attempt frontmost=$front"
+            if echo "$front" | grep -q "SecurityAgent"; then
+              screencapture -x "$OUT/$prefix-security-prompt-$count-full.png" 2>/dev/null
+              say "$prefix dismissing a SecurityAgent prompt with Escape"
+              "$GUI" key escape >> "$OUT/run.log" 2>&1
+              sleep 1
+              count=$((count + 1))
+              attempt=$((attempt + 1))
+            else
+              if [ "$count" -gt 0 ]; then break; fi
+              sleep 1
+              attempt=$((attempt + 1))
+            fi
+          done
+        }
+
+        ensure_front() {
+          local pid="$1" prefix="$2"
+          "$GUI" activate "$pid" >> "$OUT/run.log" 2>&1
+          sleep 1
+          local front
+          front=$("$GUI" frontmost 2>/dev/null)
+          say "$prefix frontmost after activate=$front"
+          if ! echo "$front" | grep -q "Music Player"; then
+            local info
+            info=$(get_app_window "$pid")
+            if [ -n "$info" ]; then
+              local wx wy ww wh wid
+              read -r wx wy ww wh wid <<< "$info"
+              "$GUI" click $((wx + ww / 2)) $((wy + 10)) >> "$OUT/run.log" 2>&1
+              sleep 1
+              say "$prefix frontmost after title click=$("$GUI" frontmost 2>/dev/null)"
+            fi
+          fi
+        }
+
         run_one() {
-          local ver="$1"
-          local app="$2"
-          local songs="$3"
-          local prefix
+          local ver="$1" app="$2" songs="$3" prefix
           prefix="$SYSTEM_NAME-$ver"
           section "===== $prefix ====="
+          quit_app > /dev/null 2>&1
 
-          launchctl setenv MUSIC_PLAYER_COLOR_SCHEME light
-          open -a "$app" --env RUST_LOG=debug --stdout "$OUT/$ver-light.stdout" --stderr "$OUT/$ver-light.log" "$songs" 2> "$OUT/$ver-light-open.err"
-          local open_status=$?
-          say "$prefix open-light exit=$open_status err=$(cat "$OUT/$ver-light-open.err" 2>/dev/null)"
-          local info=""
+          launch_player "$ver" "$app" "$songs" light
+          local info
           info=$(wait_for_window)
           say "$prefix light window=$info"
           local pid
           pid=$(player_pid)
           say "$prefix light pid=$pid"
           wait_for_log "$OUT/$ver-light.log" "ui_state" 70
-          wait_for_log "$OUT/$ver-light.log" "rows of a walk are listed" 20
-          sleep 3
+          wait_for_log "$OUT/$ver-light.log" "folder walk finished" 30
+          sleep 1
+          if [ -x "$GUI" ]; then dismiss_prompts "$prefix-light"; fi
+          sleep 1
           {
             echo "--- $prefix light log first lines ---"
-            head -40 "$OUT/$ver-light.log" 2>&1
+            head -30 "$OUT/$ver-light.log" 2>&1
             echo "--- ui_state tail ---"
             grep "ui_state" "$OUT/$ver-light.log" 2>&1 | tail -3
             echo "--- rows lines ---"
-            grep "rows of a walk are listed" "$OUT/$ver-light.log" 2>&1 | tail -3
+            grep -E "rows of a walk are listed|folder walk finished" "$OUT/$ver-light.log" 2>&1 | tail -3
           } > "$OUT/$prefix-light-log-summary.txt" 2>&1
           capture "$prefix-light" "$pid"
-          "$GUI" frontmost >> "$OUT/run.log" 2>&1
-
           if [ -x "$GUI" ] && [ -n "$pid" ]; then
+            ensure_front "$pid" "$prefix"
+            # Measure the title bar: the Slint content is 600 px high.
+            info=$(get_app_window "$pid")
+            local wx wy ww wh wid
+            read -r wx wy ww wh wid <<< "$info"
+            local titlebar=28
+            if [ -n "$wh" ]; then
+              titlebar=$((wh - 600))
+              if [ "$titlebar" -lt 0 ] || [ "$titlebar" -gt 100 ]; then titlebar=28; fi
+            fi
+            say "$prefix measured titlebar=$titlebar window=$info"
+
             # Folder picker in the window: Command+O on macOS.
-            "$GUI" activate "$pid" >> "$OUT/run.log" 2>&1
-            sleep 1
             "$GUI" key cmd+o >> "$OUT/run.log" 2>&1
             sleep 2
             capture "$prefix-picker-in-app" "$pid"
             grep "ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -2 > "$OUT/$prefix-picker-in-app-state.txt"
+            grep -E "shortcut used|picker" "$OUT/$ver-light.log" 2>/dev/null | tail -5 >> "$OUT/$prefix-picker-in-app-state.txt"
             "$GUI" key escape >> "$OUT/run.log" 2>&1
             sleep 1
 
@@ -553,39 +648,34 @@ jobs:
             "$GUI" key escape >> "$OUT/run.log" 2>&1
             sleep 1
 
-            # Click on the first song row. The Slint window's content height is 600 px; the rest is the title bar.
+            # Click the first song row. The Slint window's content is 600 px high; the cover row is 56 px.
             info=$(get_app_window "$pid")
             say "$prefix pre-click window=$info"
-            local wx wy ww wh wid
             read -r wx wy ww wh wid <<< "$info"
-            local titlebar=28
-            if [ -n "$wh" ]; then
-              titlebar=$((wh - 600))
-              if [ "$titlebar" -lt 0 ] || [ "$titlebar" -gt 100 ]; then titlebar=28; fi
-            fi
             local click_x=$((wx + 120))
             local click_y=$((wy + titlebar + 56 + 36))
             say "$prefix click1 at $click_x,$click_y (window $info titlebar=$titlebar)"
             "$GUI" click "$click_x" "$click_y" >> "$OUT/run.log" 2>&1
             sleep 2
-            if ! grep -q "now playing emitted" "$OUT/$ver-light.log" 2>/dev/null; then
-              say "$prefix no now-playing after click1; clicking the same point again"
+            if ! grep -q "now playing emitted" "$OUT/$ver-light.log" 2>/dev/null && ! grep -q '"playing":true' "$OUT/$ver-light.log" 2>/dev/null; then
+              say "$prefix no playing after click1; clicking the same point again"
               "$GUI" click "$click_x" "$click_y" >> "$OUT/run.log" 2>&1
-              sleep 2
-            fi
-            if ! grep -q "now playing emitted" "$OUT/$ver-light.log" 2>/dev/null; then
-              local click_y2=$((wy + titlebar + 56 + 72 + 36))
-              say "$prefix no now-playing after second click; clicking second row at $click_x,$click_y2"
-              "$GUI" click "$click_x" "$click_y2" >> "$OUT/run.log" 2>&1
               sleep 2
             fi
             {
               echo "--- click evidence ---"
-              grep -E "now playing emitted|pressed song|ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -10
+              grep -E "now playing emitted|pressed song|playing" "$OUT/$ver-light.log" 2>/dev/null | tail -8
               echo "--- last ui_state ---"
               grep "ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -1
             } > "$OUT/$prefix-click-state.txt" 2>&1
             capture "$prefix-click" "$pid"
+
+            # Menu bar with one menu open: click the Apple menu at the top-left of the screen.
+            "$GUI" click 20 12 >> "$OUT/run.log" 2>&1
+            sleep 1
+            capture "$prefix-menubar" "$pid"
+            "$GUI" key escape >> "$OUT/run.log" 2>&1
+            sleep 1
 
             # Make the window small: AX first, then a drag of the right and bottom edges.
             info=$(get_app_window "$pid")
@@ -609,23 +699,23 @@ jobs:
             say "$prefix small window=$(get_app_window "$pid")"
             capture "$prefix-small" "$pid"
 
-            # Full screen with Command+Control+F.
-            "$GUI" key cmd+ctrl+f >> "$OUT/run.log" 2>&1
+            # Full screen: the AX full-screen attribute first, then the green button.
+            "$GUI" fullscreen "$pid" on > "$OUT/$prefix-fullscreen-ax-on.txt" 2>&1
             sleep 3
-            say "$prefix fullscreen window=$(get_app_window "$pid")"
+            info=$(get_app_window "$pid")
+            say "$prefix fullscreen AX on: $(cat "$OUT/$prefix-fullscreen-ax-on.txt" 2>/dev/null) window=$info"
+            read -r wx wy ww wh wid <<< "$info"
+            if [ -n "$ww" ] && [ "$ww" -lt 900 ]; then
+              local style_tb=$titlebar
+              local green_x=$((wx + (style_tb >= 32 ? 62 : 54)))
+              local green_y=$((wy + style_tb / 2))
+              say "$prefix clicking green button at $green_x,$green_y"
+              "$GUI" click "$green_x" "$green_y" >> "$OUT/run.log" 2>&1
+              sleep 4
+              info=$(get_app_window "$pid")
+              say "$prefix fullscreen green window=$info"
+            fi
             capture "$prefix-fullscreen" "$pid"
-            "$GUI" key cmd+ctrl+f >> "$OUT/run.log" 2>&1
-            sleep 2
-            say "$prefix after fullscreen window=$(get_app_window "$pid")"
-
-            # Menu bar with one menu open: click the Apple menu at the top-left of the screen.
-            "$GUI" activate "$pid" >> "$OUT/run.log" 2>&1
-            sleep 1
-            "$GUI" click 20 12 >> "$OUT/run.log" 2>&1
-            sleep 1
-            capture "$prefix-menubar" "$pid"
-            "$GUI" key escape >> "$OUT/run.log" 2>&1
-            sleep 1
           else
             say "$prefix skipped interaction steps: gui=$GUI pid=$pid"
           fi
@@ -640,29 +730,30 @@ jobs:
             echo "before dark defaults: $(defaults read -g AppleInterfaceStyle 2>&1)"
             defaults write -g AppleInterfaceStyle -string Dark 2>&1
             killall Dock 2>/dev/null
+            if [ -x "$GUI" ]; then "$GUI" notify-theme >> "$OUT/run.log" 2>&1; fi
             sleep 2
             echo "after write defaults: $(defaults read -g AppleInterfaceStyle 2>&1)"
           } > "$OUT/$prefix-system-dark.txt" 2>&1
-          launchctl setenv MUSIC_PLAYER_COLOR_SCHEME dark
-          open -a "$app" --env RUST_LOG=debug --stdout "$OUT/$ver-dark.stdout" --stderr "$OUT/$ver-dark.log" "$songs" 2> "$OUT/$ver-dark-open.err"
-          say "$prefix open-dark exit=$? err=$(cat "$OUT/$ver-dark-open.err" 2>/dev/null)"
+          launch_player "$ver" "$app" "$songs" dark
           info=$(wait_for_window)
           say "$prefix dark window=$info"
           pid=$(player_pid)
           say "$prefix dark pid=$pid"
           wait_for_log "$OUT/$ver-dark.log" "ui_state" 70
-          sleep 3
-          grep "ui_state" "$OUT/$ver-dark.log" 2>/dev/null | tail -2 > "$OUT/$prefix-dark-state.txt"
+          sleep 1
+          if [ -x "$GUI" ]; then dismiss_prompts "$prefix-dark"; fi
+          sleep 1
           capture "$prefix-dark" "$pid"
+          grep "ui_state" "$OUT/$ver-dark.log" 2>/dev/null | tail -2 > "$OUT/$prefix-dark-state.txt"
           quit_app
           say "$prefix dark quit log lines: $(grep -E 'quit requested|panic|thread .* panicked' "$OUT/$ver-dark.log" 2>/dev/null | tail -3 | tr '\n' ';')"
           crash_snapshot "crashes-after-$prefix-dark.txt"
 
-          # Back to the system's default appearance and no color override.
+          # Back to the system's default appearance.
           defaults delete -g AppleInterfaceStyle >> "$OUT/$prefix-system-dark.txt" 2>&1
           killall Dock 2>/dev/null
+          if [ -x "$GUI" ]; then "$GUI" notify-theme >> "$OUT/run.log" 2>&1; fi
           sleep 1
-          launchctl unsetenv MUSIC_PLAYER_COLOR_SCHEME
         }
 
         run_one old "$APP_OLD" "$SONGS_OLD"
@@ -688,5 +779,11 @@ jobs:
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
         name: mac-window-trial-${{ matrix.name }}
-        path: ${{ runner.temp }}/mac-window-trial
+        path: |
+          ${{ runner.temp }}/mac-window-trial/*.png
+          ${{ runner.temp }}/mac-window-trial/*.txt
+          ${{ runner.temp }}/mac-window-trial/*.log
+          ${{ runner.temp }}/mac-window-trial/*.err
+          ${{ runner.temp }}/mac-window-trial/*.out
+          ${{ runner.temp }}/mac-window-trial/guievent.swift
         if-no-files-found: warn
