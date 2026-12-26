@@ -4507,8 +4507,8 @@ fn an_amend_of_a_held_commit_replaces_it_once() {
     std::fs::remove_file(lock.as_path()).expect("the lock goes while the amend is prepared");
     let mut amend: CommitRequest = amend_request(&world, "amended", file, "first, amended\n");
     amend.message = String::from("message of amended\n");
-    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
-    lock_file
+    let lock_again: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_again
         .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
         .expect("the lock's age");
     let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
