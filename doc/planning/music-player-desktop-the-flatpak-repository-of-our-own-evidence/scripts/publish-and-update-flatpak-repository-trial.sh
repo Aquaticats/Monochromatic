@@ -30,7 +30,8 @@ make_bundle() {
   printf '#!/bin/sh\necho %s\n' "$version" > "$dir/files/bin/marker"
   chmod 755 "$dir/files/bin/marker"
   printf 'version %s\n' "$version" > "$dir/files/share/doc/version.txt"
-  printf '[Application]\nname=dev.monochromatic.musicplayer\nruntime=org.freedesktop.Platform/x86_64/26.08\nsdk=org.freedesktop.Sdk/x86_64/26.08\n' > "$dir/metadata"
+  printf '[Application]\nname=dev.monochromatic.musicplayer\n' > "$dir/metadata"
+  flatpak build-finish --command=marker --runtime=org.freedesktop.Platform/x86_64/26.08 --sdk=org.freedesktop.Sdk/x86_64/26.08 "$dir"
   ostree --repo="$repo" init --mode=archive
   GNUPGHOME="$ROOT/pub-gnupg" flatpak build-export --arch=x86_64 --subject="Trial version $version" --gpg-sign="$FPR" --gpg-homedir="$ROOT/pub-gnupg" "$repo" "$dir" stable
   GNUPGHOME="$ROOT/pub-gnupg" flatpak build-bundle "$repo" "$bundle" dev.monochromatic.musicplayer stable
