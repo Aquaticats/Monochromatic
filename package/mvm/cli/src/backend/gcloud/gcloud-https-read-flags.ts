@@ -244,6 +244,7 @@ const ALLOWED_FLAGS: Readonly<Record<string, readonly string[]>> = {
     'verbosity'
   ],
   'regions:describe': [],
+  'routers:list': [],
   'zones:list': [],
 };
 
