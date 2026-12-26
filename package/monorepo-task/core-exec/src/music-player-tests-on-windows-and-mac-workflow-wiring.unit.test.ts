@@ -214,7 +214,7 @@ function withoutRunner(platform: Readonly<Record<string, string>>,): Readonly<Re
  */
 const GITHUB_RUNNER_OF_JOB = new Map<string, string>([
   ['windows-x64', 'windows-2025',],
-  ['macos-arm64', 'macos-15',],
+  ['macos-arm64', 'macos-latest',],
 ]);
 
 /**

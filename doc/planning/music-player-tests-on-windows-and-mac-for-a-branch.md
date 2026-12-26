@@ -111,7 +111,7 @@ The status job therefore names a red night like every other daily check.
 By hand,
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>` still runs on Namespace:
 the new `machines` input defaults to `namespace`.
-With `machines: github` the workflow's two jobs take `windows-2025` and GitHub's arm64 `macos-15`.
+With `machines: github` the workflow's two jobs take `windows-2025` and GitHub's arm64 `macos-latest`.
 The tests-only Windows and macOS cache keys already name the platform's runner label,
 so the Namespace and GitHub entries never reach each other.
 
