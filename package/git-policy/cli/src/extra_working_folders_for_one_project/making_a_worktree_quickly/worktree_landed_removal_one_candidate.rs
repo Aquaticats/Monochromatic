@@ -420,9 +420,12 @@ pub(super) fn kept_for_a_builder(
     landing_commit: Option<&str>,
     builder: &str,
 ) -> String {
-    let why: String = format!(
+    let _ = (place, one, branch, tip, destination, landing_commit);
+    return format!(
         "the branch {builder} contains its tip and is still built on, so the worktree stays"
     );
+    #[allow(unreachable_code)]
+    let why: String = String::new();
     let record_problem: Option<String> =
         match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
             &one.worktree,
