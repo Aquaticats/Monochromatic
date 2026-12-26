@@ -64,6 +64,9 @@ function isCoveredBody({
   readonly folder: string;
   readonly isRun: (address: string,) => boolean;
 },): boolean {
+  /**
+   The tasks the body starts.
+   */
   const { invokes, } = body;
   if (body.runnable === CARGO_RUNNABLE) return COMMANDS_CLIPPY_COVERS.has(body.args[0] ?? '',);
   if (invokes.length === 0) return false;
