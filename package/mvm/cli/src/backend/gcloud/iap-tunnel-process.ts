@@ -248,14 +248,19 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
     'data',
     function fromStdin(chunk: Buffer,) {
       try {
-        tunnel.send(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength,),);
+        tunnel.send(new Uint8Array(
+          chunk.buffer,
+          chunk.byteOffset,
+          chunk.byteLength,
+        ),);
       }
       catch (error: unknown) {
-        process.stderr.write(`mvm's own IAP tunnel could not send: ${caughtValueText(error,)}\n`,);
+        process.stderr
+          .write(`mvm's own IAP tunnel could not send: ${caughtValueText(error,)}\n`,);
         ended.resolve(1,);
       }
     },
-  );
+    );
   process.stdin
     .on(
     'end',
@@ -265,7 +270,7 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
           ended.resolve(0,);
         },);
     },
-  );
+    );
   process.stdin
     .resume();
   return await ended.promise;

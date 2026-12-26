@@ -50,7 +50,7 @@ function makeServer(): WebSocketServer {
 function serverDataFrame(data: Uint8Array,): Buffer {
   const payload = Buffer.alloc(6 + data.length,);
   payload.writeUInt16BE(
-    0x0004,
+    0x00_04,
     0,
   );
   payload.writeUInt32BE(
@@ -58,7 +58,10 @@ function serverDataFrame(data: Uint8Array,): Buffer {
     2,
   );
   Buffer.from(data,)
-    .copy(payload, 6,);
+    .copy(
+      payload,
+      6,
+    );
   return payload;
 }
 
@@ -100,7 +103,7 @@ function countFrame({
 function sidFrame(sid: Uint8Array,): Buffer {
   const payload = Buffer.alloc(6 + sid.length,);
   payload.writeUInt16BE(
-    0x0001,
+    0x00_01,
     0,
   );
   payload.writeUInt32BE(
@@ -108,7 +111,10 @@ function sidFrame(sid: Uint8Array,): Buffer {
     2,
   );
   Buffer.from(sid,)
-    .copy(payload, 6,);
+    .copy(
+      payload,
+      6,
+    );
   return payload;
 }
 
@@ -144,7 +150,10 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
   /**
    Sessions kept for reconnect, keyed by their id text.
    */
-  const sessions = new Map<string, { received: number; sent: Uint8Array[] }>();
+  const sessions = new Map<string, {
+    received: number;
+    sent: Uint8Array[]
+  }>();
   /**
    Authorization headers received.
    */
@@ -165,7 +174,10 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
   const server = createServer();
   wss.on(
     'connection',
-    function connected(socket, request: IncomingMessage,) {
+    function connected(
+      socket,
+      request: IncomingMessage,
+    ) {
       const url = new URL(
         request.url ?? '/',
         'http://127.0.0.1',
@@ -173,8 +185,11 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
       if (options.neverAnswer === true)
         return;
       let dataFrames = 0;
-      if (url.pathname.endsWith('/reconnect')) {
-        const session = sessions.get(url.searchParams.get('sid') ?? '',);
+      if (url.pathname
+        .endsWith('/reconnect')) {
+        const session = sessions.get(url.searchParams
+          .get('sid')
+          ?? '',);
         if (session === undefined) {
           socket.close();
           return;
@@ -183,16 +198,19 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
           socket,
           countFrame({
             bytes: session.received,
-            tag: 0x0002,
+            tag: 0x00_02,
           },),
         );
       }
       else {
         const sid = Buffer.from(`stand-in-session-${String(state.connections,)}`,);
-        sessions.set(sid.toString('utf8',), {
+        sessions.set(
+          sid.toString('utf8',),
+          {
           received: 0,
           sent: [],
-        },);
+        },
+        );
         sendFrame(
           socket,
           sidFrame(sid,),
@@ -200,24 +218,31 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
       }
       socket.on(
         'message',
-        function message(data: Buffer, isBinary: boolean,) {
+        function message(
+          data: Buffer,
+          isBinary: boolean,
+        ) {
           if (!isBinary)
             return;
           const tag = data.readUInt16BE(0,);
-          if (tag !== 0x0004)
+          if (tag !== 0x00_04)
             return;
           const length = data.readUInt32BE(2,);
           const payload = data.subarray(
             6,
             6 + length,
           );
-          const session = sessions.get(url.pathname.endsWith('/reconnect')
-            ? (url.searchParams.get('sid') ?? '')
+          const session = sessions.get(url.pathname
+            .endsWith('/reconnect')
+            ? (url.searchParams
+              .get('sid')
+              ?? '')
             : `stand-in-session-${String(state.connections,)}`,);
           if (session === undefined)
             return;
           session.received += payload.length;
-          session.sent.push(Buffer.from(payload,),);
+          session.sent
+            .push(Buffer.from(payload,),);
           sent.push(Buffer.from(payload,),);
           dataFrames += 1;
           if ((options.cutAfterDataFrames !== undefined) && (dataFrames >= options.cutAfterDataFrames)) {
@@ -228,7 +253,7 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
             socket,
             countFrame({
               bytes: session.received,
-              tag: 0x0007,
+              tag: 0x00_07,
             },),
           );
           sendFrame(
@@ -241,7 +266,10 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
   );
   server.on(
     'upgrade',
-    function upgraded(request, socket,) {
+    function upgraded(
+      request,
+      socket,
+    ) {
       sockets.add(socket,);
       socket.on(
         'close',
@@ -250,7 +278,9 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
         },
       );
       state.connections += 1;
-      const auth = request.headers.authorization ?? '';
+      const auth = request.headers
+        .authorization
+        ?? '';
       tokens.push(auth,);
       if (auth !== `Bearer ${options.token ?? 'test-token'}`) {
         socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n',);

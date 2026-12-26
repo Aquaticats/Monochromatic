@@ -36,7 +36,7 @@ const CLOSE_NORMAL = 1_000;
  */
 export class IapWebSocketHandshakeError extends Error {
   /**
-   * Name a log prints beside the words.
+   Name a log prints beside the words.
    */
   override readonly name = 'IapWebSocketHandshakeError';
 
@@ -52,7 +52,10 @@ export class IapWebSocketHandshakeError extends Error {
 
    @param message - words describing the refusal
    */
-  constructor(status: number, message: string,) {
+  constructor(
+    status: number,
+    message: string,
+  ) {
     super(message,);
     this.status = status;
   }
@@ -171,7 +174,10 @@ export async function openIapWebSocket({
   }
   socket.on(
     'unexpected-response',
-    function refused(_request: ClientRequest, response: IncomingMessage,): void {
+    function refused(
+      _request: ClientRequest,
+      response: IncomingMessage,
+    ): void {
       /**
        HTTP status the server answered.
        */
@@ -215,14 +221,21 @@ export async function openIapWebSocket({
         onMessage(new Uint8Array(data,),);
         return;
       }
-      onMessage(new Uint8Array(data.buffer, data.byteOffset, data.byteLength,),);
+      onMessage(new Uint8Array(
+        data.buffer,
+        data.byteOffset,
+        data.byteLength,
+      ),);
     },
   );
   socket.on(
     'error',
     function failed(error: ReadonlyDeep<Error>,): void {
       if (!state.opened)
-        opened.reject(new IapWebSocketHandshakeError(0, `the tunnel connection failed: ${error.message}`,),);
+        opened.reject(new IapWebSocketHandshakeError(
+          0,
+          `the tunnel connection failed: ${error.message}`,
+        ),);
     },
   );
   socket.on(

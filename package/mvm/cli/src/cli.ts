@@ -79,7 +79,9 @@ if (rawArgs[0] === '--internal-iap-tunnel') {
    Module running the hidden tunnel ProxyCommand.
    */
   const { runIapTunnelProcess, } = await import('./backend/gcloud/iap-tunnel-process.ts');
-  process.exit(await runIapTunnelProcess(rawArgs.slice(1,),),);
+  process.exit(
+    await runIapTunnelProcess(rawArgs.slice(1,),),
+  );
 }
 
 if (rawArgs[0] === '--internal-gcloud-kept-disk-sweep') {

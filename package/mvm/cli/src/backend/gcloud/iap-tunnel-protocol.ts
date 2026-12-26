@@ -42,22 +42,22 @@ export const IAP_TUNNEL_PORT = 22;
 /**
  Frame tag of a connect answer holding the session id.
  */
-export const TAG_CONNECT_SUCCESS_SID = 0x0001;
+export const TAG_CONNECT_SUCCESS_SID = 0x00_01;
 
 /**
  Frame tag of a reconnect answer holding the confirmed byte count.
  */
-export const TAG_RECONNECT_SUCCESS_ACK = 0x0002;
+export const TAG_RECONNECT_SUCCESS_ACK = 0x00_02;
 
 /**
  Frame tag of a DATA frame.
  */
-export const TAG_DATA = 0x0004;
+export const TAG_DATA = 0x00_04;
 
 /**
  Frame tag of an ACK frame holding the cumulative received byte count.
  */
-export const TAG_ACK = 0x0007;
+export const TAG_ACK = 0x00_07;
 
 /**
  Interface name gcloud's `start-iap-tunnel` uses when it connects before
@@ -94,12 +94,12 @@ const COUNT_HEADER_BYTES = TAG_BYTES + COUNT_BYTES;
 /**
  Byte values of the RFC 3986 unreserved characters not in a range.
  */
-const UNRESERVED_PUNCTUATION: readonly number[] = [
+const UNRESERVED_PUNCTUATION: readonly number[] = new Set([
   0x2D,
   0x2E,
   0x5F,
   0x7E,
-];
+]);
 
 /**
  Numeric bases of the encoded URL.
@@ -379,7 +379,7 @@ function isUnreserved(byte: number,): boolean {
   const alphanumeric = ((byte >= 0x41) && (byte <= 0x5A))
     || ((byte >= 0x61) && (byte <= 0x7A))
     || ((byte >= 0x30) && (byte <= 0x39));
-  return alphanumeric || UNRESERVED_PUNCTUATION.includes(byte,);
+  return alphanumeric || UNRESERVED_PUNCTUATION.has(byte,);
 }
 
 /**
@@ -403,7 +403,7 @@ function encodeQueryBytes(bytes: Uint8Array,): string {
     /**
      One encoded byte, hexadecimal when not unreserved.
      */
-     const encoded = isUnreserved(byte,)
+    const encoded = isUnreserved(byte,)
       ? String.fromCodePoint(byte,)
       : `%${byte.toString(HEXADECIMAL,)
         .toUpperCase()
@@ -434,7 +434,10 @@ function endpointUrl({
 }: {
   readonly baseUrl: string;
   readonly endpoint: string;
-  readonly query: readonly (readonly [string, string])[];
+  readonly query: readonly (readonly [
+    string,
+    string
+  ])[];
 },): string {
   /**
    Trimmed base without a trailing slash.

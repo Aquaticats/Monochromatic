@@ -62,10 +62,10 @@ const CONNECT_TIMEOUT_MS = 30_000;
 /**
  HTTP statuses that refuse a reconnect for good.
  */
-const REFUSED_STATUSES: readonly number[] = [
+const REFUSED_STATUSES: readonly number[] = new Set([
   401,
   403,
-];
+]);
 
 //endregion Constants
 
@@ -265,7 +265,7 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
       }
       catch (error: unknown) {
         // The socket was already closed; there is nothing left to close.
-        void error;
+         error;
       }
     }
   }
@@ -421,8 +421,11 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
           failAll(error,);
           return;
         }
-        if ((error instanceof IapWebSocketHandshakeError) && REFUSED_STATUSES.includes(error.status,)) {
-          failAll(new IapTunnelRefusedError(`the tunnel reconnect was refused (${error.message})`, { cause: error, },),);
+        if ((error instanceof IapWebSocketHandshakeError) && REFUSED_STATUSES.has(error.status,)) {
+          failAll(new IapTunnelRefusedError(
+            `the tunnel reconnect was refused (${error.message})`,
+            { cause: error, },
+          ),);
           return;
         }
       }
@@ -439,7 +442,8 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
       return;
     if (!state.connected) {
       if (state.waiter !== NO_WAITER) {
-        state.waiter.reject(new IapTunnelRefusedError(
+        state.waiter
+          .reject(new IapTunnelRefusedError(
           `the tunnel connection ended before its handshake answer (${reason})`,
         ),);
         state.waiter = NO_WAITER;
@@ -482,14 +486,15 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
     /**
      Generation of the socket this attempt opens.
      */
-    const generation = state.generation;
+    const {generation} = state;
     if (state.socket !== NO_SOCKET) {
       try {
-        state.socket.close();
+        state.socket
+          .close();
       }
       catch (error: unknown) {
         // An old socket that already ended needs no second close.
-        void error;
+         error;
       }
       state.socket = NO_SOCKET;
     }
@@ -542,13 +547,13 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
   }
 
   function close(): void {
-      if (state.closed)
-        return;
-      state.closed = true;
-      if (state.socket !== NO_SOCKET)
-        state.socket.close();
-      state.socket = NO_SOCKET;
-      state.connected = false;
+    if (state.closed)
+      return;
+    state.closed = true;
+    if (state.socket !== NO_SOCKET)
+      state.socket.close();
+    state.socket = NO_SOCKET;
+    state.connected = false;
   }
   return {
     close,
@@ -588,7 +593,8 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
       catch (error: unknown) {
         state.closed = true;
         if (state.socket !== NO_SOCKET)
-          state.socket.close();
+          state.socket
+            .close();
         state.socket = NO_SOCKET;
         if (error instanceof IapWebSocketHandshakeError) {
           throw new IapTunnelRefusedError(
