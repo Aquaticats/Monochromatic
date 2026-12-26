@@ -84,6 +84,10 @@ pub(crate) fn remember_standing_window(window: &Window) {
 pub(crate) fn raise_on_click_thread() -> bool {
     let raw: isize = STANDING_HWND.load(Ordering::Relaxed);
     if raw == 0 {
+        tracing::debug!(
+            raised = false,
+            "a notification body click had no remembered window handle"
+        );
         return false;
     }
     let hwnd: HWND = HWND(raw as *mut core::ffi::c_void);

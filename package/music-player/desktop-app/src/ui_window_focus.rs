@@ -416,6 +416,8 @@ pub(crate) fn wire_front(
         // This runs before Slint handles the event. Slint's Windows backend asks for less motion while it handles a
         // gain of focus, so it is put back before the next event, a press among them, starts an animation (D172).
         crate::system_motion::let_small_animations_run();
+        #[cfg(windows)]
+        let _ = window.with_winit_window(windows_front::remember_standing_window);
         // Read before the window is asked for, because every move has to be noted in `cursor`.
         let pointer: Option<(f32, f32)> = pointer_seen(event, &mut cursor, window.scale_factor());
         // The one place where a press is heard and both are told.
@@ -448,10 +450,6 @@ pub(crate) fn wire_front(
 /// Call it before the first notification is posted,
 /// because only then can one be clicked on Linux.
 pub(crate) fn wire_notification_clicks(app: &AppWindow) {
-    #[cfg(windows)]
-    let _ = app
-        .window()
-        .with_winit_window(windows_front::remember_standing_window);
     let clicked = app.as_weak();
     // The click arrives on a thread of the crate's; `let _` ignores a closed event loop.
     monochromatic_desktop_notification::hear_body_clicks(move || {
