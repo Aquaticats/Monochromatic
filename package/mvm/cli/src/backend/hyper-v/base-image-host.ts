@@ -239,6 +239,8 @@ export function isStaleBase({
 
  @param folder - base folder path on the host
 
+ @param filePrefix - disk file name prefix to keep, every `.vhdx` when absent
+
  @returns candidates in the order the host listed them
 
  @example
@@ -251,10 +253,12 @@ export function isStaleBase({
  */
 export async function listBaseCandidates({
   alias,
+  filePrefix,
   folder,
 }: {
   readonly alias: string;
   readonly folder: string;
+  readonly filePrefix?: string;
 },): Promise<readonly FoundBase[]> {
   /**
    Entry names of the base folder.
@@ -268,7 +272,9 @@ export async function listBaseCandidates({
    Base disk file names in the folder.
    */
   const files = entries.filter(function isDisk(entry,) {
-    return entry.endsWith(HYPERV_BASE_FILE_SUFFIX,);
+    if (!entry.endsWith(HYPERV_BASE_FILE_SUFFIX,))
+      return false;
+    return (filePrefix === undefined) || entry.startsWith(filePrefix,);
   },);
   /**
    Candidates inspected on the host.

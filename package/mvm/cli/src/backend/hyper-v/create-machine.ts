@@ -114,6 +114,29 @@ export async function createHyperVMachine({
     backend: 'hyper-v',
     ...(network === undefined ? {} : { network, }),
   },);
+  if (image === 'windows') {
+    /**
+     Host alias, resolved for the base maker.
+     */
+    const windowsAlias = await hyperVHostAlias((host === undefined ? {} : { host, }),);
+    /**
+     Path of the read-only Windows base, made or renewed as needed.
+     */
+    const windowsBase = await (await import('./windows-base.ts',)).windowsBaseOf({
+      host: {
+        alias: windowsAlias,
+        backends: ['hyper-v',],
+      },
+      onLine: function say(line,) {
+        tagged({
+          tag: createHyperVMachine.name,
+          l,
+        },)
+          .info(line,);
+      },
+    },);
+    throw new Error(`the Windows base on host ${windowsAlias} stands at ${windowsBase}, and making a Windows machine from it is the next task: no machine was created`,);
+  }
   if ((image !== undefined) && (image !== '')
     && (image !== 'ubuntu')
     && (image !== 'default')) {

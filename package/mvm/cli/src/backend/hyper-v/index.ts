@@ -122,3 +122,39 @@ export {
   endOneNotedMachine,
   parseDestroyOutcome,
 } from './destroy.ts';
+export {
+  HYPERV_WINDOWS_BASE_FILE_PREFIX,
+  HYPERV_WINDOWS_EVALUATION_DAYS,
+  HYPERV_WINDOWS_GUEST_USER,
+  HYPERV_WINDOWS_ISO_FILE_NAME,
+  HYPERV_WINDOWS_BASE_MAX_AGE_DAYS,
+  baseFileNameAtWindows,
+  makeWindowsBasePassword,
+  parseWindowsCredentials,
+  windowsBaseNeedsRenewal,
+  windowsBaseRanOut,
+  windowsCredentialsPathOf,
+  windowsIsoPathOf,
+} from './windows-base-facts.ts';
+export {
+  windowsBaseAnswerFile,
+  windowsBaseAnswerIso,
+} from './windows-base-answer.ts';
+export {
+  downloadWindowsIsoScript,
+  finishWindowsBaseScript,
+  installWindowsBaseScript,
+  parseWindowsBaseReadySize,
+  parseWindowsInstallMachineId,
+  pressWindowsBootKeyScript,
+  shutdownWindowsGuestScript,
+  storeWindowsBaseCredentialsScript,
+  waitWindowsDirectScript,
+} from './windows-base-scripts.ts';
+export {
+  HYPERV_WINDOWS_DIRECT_MILLISECONDS,
+  WINDOWS_BASE_COMPUTER_NAME,
+  listWindowsBaseCandidates,
+  makeWindowsBase,
+  windowsBaseOf,
+} from './windows-base.ts';

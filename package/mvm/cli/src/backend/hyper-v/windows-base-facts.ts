@@ -1,0 +1,323 @@
+/**
+ Facts about the read-only Windows base disk on a Hyper-V host: its file name
+ prefix, the kept evaluation ISO it is installed from, the password made for
+ each base, and the rules of Microsoft's 180-day evaluation clock.
+
+ @module
+ */
+
+import { randomInt, } from 'node:crypto';
+
+import { HYPERV_BASE_MAX_AGE_DAYS, } from './base-image-facts.ts';
+
+//region Constants
+
+/**
+ File name prefix of the Windows Server 2025 Standard Evaluation base disk.
+ */
+export const HYPERV_WINDOWS_BASE_FILE_PREFIX = 'windows-server-2025-eval';
+
+/**
+ File name of the evaluation ISO kept on the host as the base's source, so a
+ renewal downloads nothing again.
+ */
+export const HYPERV_WINDOWS_ISO_FILE_NAME = 'windows-server-2025-eval.iso';
+
+/**
+ Fixed name of the temporary machine that installs the Windows base, always
+ inside the base folder and removed once the base stands.
+ */
+export const HYPERV_WINDOWS_INSTALL_MACHINE_NAME = 'mvm-windows-base-install';
+
+/**
+ Name of the file inside the base folder that keeps the base's own password,
+ readable by the account that runs mvm alone.
+ */
+export const HYPERV_WINDOWS_CREDENTIALS_FILE_NAME = 'windows-credentials.json';
+
+/**
+ Local user the base answers PowerShell Direct as.
+ */
+export const HYPERV_WINDOWS_GUEST_USER = 'Administrator';
+
+/**
+ Days Microsoft's evaluation edition works before it shuts itself down every
+ hour, quoted from the evidence page: a copy inherits the clock.
+ */
+export const HYPERV_WINDOWS_EVALUATION_DAYS = 180;
+
+/**
+ Days a Windows base may stand before a create renews it, the design's decision
+ in `doc/planning/mvm-on-the-windows-computer-and-the-mac.md`.
+ */
+export const HYPERV_WINDOWS_BASE_MAX_AGE_DAYS = HYPERV_BASE_MAX_AGE_DAYS;
+
+/**
+ Milliseconds in one day.
+ */
+export const MS_PER_DAY = 86_400_000;
+
+/**
+ Characters a made password draws from: letters, digits, hyphen and underscore.
+ None needs XML escaping or PowerShell quoting.
+ */
+const PASSWORD_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+/**
+ Length of a made password, well over Windows' own minimum.
+ */
+const PASSWORD_LENGTH = 24;
+
+//endregion Constants
+
+//region Names
+
+/**
+ File name of the Windows base made at one moment.
+
+ @param madeAt - moment the base is made
+
+ @returns base file name
+
+ @example
+ ```ts
+ baseFileNameAtWindows(new Date('2026-01-02T03:04:05.000Z'));
+ // 'windows-server-2025-eval-20260102T030405Z.vhdx'
+ ```
+ */
+export function baseFileNameAtWindows(madeAt: Date,): string {
+  /**
+   ISO text of the moment.
+   */
+  const iso = madeAt.toISOString();
+  /**
+   Date without hyphens.
+   */
+  const day = iso.slice(
+    0,
+    10,
+  )
+    .replaceAll(
+    '-',
+    '',
+    );
+  /**
+   Clock without colons.
+   */
+  const clock = iso.slice(
+    11,
+    19,
+  )
+    .replaceAll(
+    ':',
+    '',
+    );
+  return `${HYPERV_WINDOWS_BASE_FILE_PREFIX}-${day}T${clock}Z.vhdx`;
+}
+
+/**
+ Path of the evaluation ISO kept on the host.
+
+ @param baseFolder - base folder on the host
+
+ @returns ISO path
+
+ @example
+ ```ts
+ windowsIsoPathOf('C:\\ProgramData\\mvm\\base');
+ // 'C:\\ProgramData\\mvm\\base\\windows-server-2025-eval.iso'
+ ```
+ */
+export function windowsIsoPathOf(baseFolder: string,): string {
+  /**
+   Separator the folder's own spelling asks for.
+   */
+  const separator = baseFolder.includes('/',) ? '/' : '\\';
+  return `${baseFolder}${separator}${HYPERV_WINDOWS_ISO_FILE_NAME}`;
+}
+
+/**
+ Path of the credentials file in the base folder.
+
+ @param baseFolder - base folder on the host
+
+ @returns credentials path
+
+ @example
+ ```ts
+ windowsCredentialsPathOf('C:\\ProgramData\\mvm\\base');
+ // 'C:\\ProgramData\\mvm\\base\\windows-credentials.json'
+ ```
+ */
+export function windowsCredentialsPathOf(baseFolder: string,): string {
+  /**
+   Separator the folder's own spelling asks for.
+   */
+  const separator = baseFolder.includes('/',) ? '/' : '\\';
+  return `${baseFolder}${separator}${HYPERV_WINDOWS_CREDENTIALS_FILE_NAME}`;
+}
+
+//endregion Names
+
+//region Evaluation clock
+
+/**
+ Whether a Windows base older than the renewal age must be replaced.
+
+ @param now - moment judged at
+
+ @param madeAt - moment the base was made
+
+ @returns whether the base is older than the renewal age
+
+ @example
+ ```ts
+ windowsBaseNeedsRenewal({ madeAt: 0, now: 31 * MS_PER_DAY }); // true
+ ```
+ */
+export function windowsBaseNeedsRenewal({
+  madeAt,
+  now,
+}: {
+  readonly madeAt: number;
+  readonly now: number;
+},): boolean {
+  return (now - madeAt) > (HYPERV_WINDOWS_BASE_MAX_AGE_DAYS * MS_PER_DAY);
+}
+
+/**
+ Refuses a Windows base whose 180-day evaluation clock has run out, answering
+ the sentence to throw, or the empty text when the base may still be copied.
+
+ @param now - moment judged at
+
+ @param madeAt - moment the base was made
+
+ @returns refusal sentence, empty when the base is still good
+
+ @example
+ ```ts
+ windowsBaseRanOut({ madeAt: 0, now: 181 * MS_PER_DAY }); // 'the Windows evaluation base ...'
+ ```
+ */
+export function windowsBaseRanOut({
+  madeAt,
+  now,
+}: {
+  readonly madeAt: number;
+  readonly now: number;
+},): string {
+  if ((now - madeAt) <= (HYPERV_WINDOWS_EVALUATION_DAYS * MS_PER_DAY))
+    return '';
+  return `the Windows evaluation base made at ${new Date(madeAt,)
+    .toISOString()} has run out: Microsoft's evaluation edition works for ${String(HYPERV_WINDOWS_EVALUATION_DAYS,)} days and a copy inherits that clock, so mvm refuses it and a create renews the base first`;
+}
+
+//endregion Evaluation clock
+
+//region Passwords
+
+/**
+ Makes one password for a Windows base: letters of both cases, digits and one
+ hyphen or underscore, 24 characters long. Never logged or placed on a command
+ line; it travels to the host on standard input only.
+
+ @returns made password
+
+ @example
+ ```ts
+ const password = makeWindowsBasePassword();
+ ```
+ */
+export function makeWindowsBasePassword(): string {
+  /**
+   Characters chosen so far, each in a box so the shuffle reads strings only.
+   */
+  const chosen: { character: string; }[] = [];
+  for (let index = 0; index < PASSWORD_LENGTH; index += 1) {
+    chosen.push({
+      character: PASSWORD_ALPHABET.charAt(randomInt(PASSWORD_ALPHABET.length,),),
+    },);
+  }
+  /**
+   Classes Windows' complexity rule asks for, each with a character to plant.
+   */
+  const required = [
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    'abcdefghijklmnopqrstuvwxyz',
+    '0123456789',
+    '-_',
+  ];
+  for (const group of required) {
+    /**
+     Whether the password already holds a character of this class.
+     */
+    const holds = chosen.some(function inGroup(box,) {
+      return group.includes(box.character,);
+    },);
+    if (holds)
+      continue;
+    /**
+     Position to plant the missing class at.
+     */
+    const position = randomInt(PASSWORD_LENGTH,);
+    for (const [index, box,] of chosen.entries()) {
+      if (index === position)
+        box.character = group.charAt(randomInt(group.length,),);
+    }
+  }
+  for (let index = PASSWORD_LENGTH - 1; index > 0; index -= 1) {
+    /**
+     Partner position to swap with.
+     */
+    const partner = randomInt(index + 1,);
+    const left = chosen.at(index,);
+    const right = chosen.at(partner,);
+    if ((left === undefined) || (right === undefined))
+      throw new Error('a password shuffle index fell outside its array',);
+    const swap = left.character;
+    left.character = right.character;
+    right.character = swap;
+  }
+  return chosen.map(function characterOf(box,) {
+    return box.character;
+  },)
+    .join('',);
+}
+
+//endregion Passwords
+
+//region Parsing credentials
+
+/**
+ Parses the credentials file text kept in the base folder.
+
+ @param text - file content
+
+ @returns the base password, or empty text when the file is not one
+
+ @example
+ ```ts
+ parseWindowsCredentials('{"password":"abc"}'); // 'abc'
+ ```
+ */
+export function parseWindowsCredentials(text: string,): string {
+  /**
+   Parsed value, or undefined when the text is not JSON.
+   */
+  const parsed: unknown = (function parse(): unknown {
+    try {
+      return JSON.parse(text,);
+    }
+    catch {
+      return undefined;
+    }
+  })();
+  if (((typeof parsed) !== 'object') || (parsed === null))
+    return '';
+  if ((!('password' in parsed)) || ((typeof parsed.password) !== 'string'))
+    return '';
+  return parsed.password;
+}
+
+//endregion Parsing credentials
