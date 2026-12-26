@@ -148,8 +148,6 @@ export async function destroyOverChain({
       place: match.provider,
       providers: ctx.providers,
     },);
-    if (matchBackend === undefined)
-      continue;
     /**
      Host alias the machine stands on, when it is a host place.
      */
@@ -282,8 +280,6 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
       place: provider,
       providers: ctx.providers,
     },);
-    if (backend === undefined)
-      return Promise.resolve();
     return backend.destroyAll();
   },),);
   /**

@@ -150,8 +150,6 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
       place: provider,
       providers: ctx.providers,
     },);
-    if (backend === undefined)
-      return Promise.resolve([]);
     return backend.leftovers();
   },),);
   /**

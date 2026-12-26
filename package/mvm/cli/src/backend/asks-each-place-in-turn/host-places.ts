@@ -228,6 +228,9 @@ async function bounded<T, TMarker>({
    Timer started for this bound, cleared when the work answers first.
    */
   const timers: ReturnType<typeof setTimeout>[] = [];
+  /**
+   Clears the bound's timer when the work answers first.
+   */
   using _clear = {
     [Symbol.dispose](): void {
       for (const timer of timers)

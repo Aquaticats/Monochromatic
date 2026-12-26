@@ -93,8 +93,6 @@ export async function routeFollowUp({
       place: creatingProvider,
       providers: ctx.providers,
     },);
-    if (creatingBackend === undefined)
-      throw new Error(`the auto provider does not hold the ${creatingProvider} backend for ${VM_PREFIX}${name}`,);
     if (await ctx.records
       .ownerIsAlive(creating,)) {
       throw new Error(
@@ -156,8 +154,6 @@ export async function routeFollowUp({
       place: recordedProvider,
       providers: ctx.providers,
     },);
-    if (recordedBackend === undefined)
-      throw new Error(`the auto provider does not hold the ${recordedProvider} backend for ${VM_PREFIX}${name}`,);
     return {
       provider: recordedBackend,
       record: state.record,
@@ -231,8 +227,6 @@ export async function routeFollowUp({
     place: match.provider,
     providers: ctx.providers,
   },);
-  if (matchBackend === undefined)
-    throw new Error(`the auto provider does not hold the ${match.provider} backend for ${VM_PREFIX}${name}`,);
   return {
     provider: matchBackend,
     record: {

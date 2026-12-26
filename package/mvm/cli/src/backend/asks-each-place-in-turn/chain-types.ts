@@ -76,13 +76,15 @@ export function chainPlaces({
 }
 
 /**
- One place's backend, when the chain holds it.
+ One place's backend.
 
  @param providers - the chain's backends
 
  @param place - place name
 
- @returns the backend, or undefined for an absent host place
+ @returns the backend
+
+ @throws Error when the chain holds no backend for a host place
  */
 export function backendAt({
   place,
@@ -90,10 +92,11 @@ export function backendAt({
 }: {
   readonly providers: ChainProviders;
   readonly place: ChainPlaceName;
-},): Backend | undefined {
-  if ((place === 'hyper-v') || (place === 'utm'))
-    return providers[place];
-  return providers[place];
+},): Backend {
+  const backend = ((place === 'hyper-v') || (place === 'utm')) ? providers[place] : providers[place];
+  if (backend === undefined)
+    throw new Error(`the auto provider does not hold the ${place} backend`,);
+  return backend;
 }
 
 /**

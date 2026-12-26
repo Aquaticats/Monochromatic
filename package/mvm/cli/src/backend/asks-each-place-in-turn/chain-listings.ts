@@ -215,12 +215,6 @@ export async function listAllProviders(
       place: provider,
       providers,
     },);
-    if (backend === undefined)
-      return Promise.resolve({
-        failure: '',
-        machines: [],
-        provider,
-      },);
     return listProvider({
       backend,
       provider,

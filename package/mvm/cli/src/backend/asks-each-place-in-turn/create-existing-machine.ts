@@ -90,8 +90,6 @@ export async function adoptOrClearCreatingRecord({
     place: recordProvider,
     providers: ctx.providers,
   },);
-  if (recordedBackend === undefined)
-    return NO_ADOPTED_MACHINE;
   if (await ctx.records
     .ownerIsAlive(record,)) {
     throw new Error(
