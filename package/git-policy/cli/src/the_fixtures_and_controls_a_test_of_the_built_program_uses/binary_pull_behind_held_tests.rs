@@ -228,6 +228,9 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
+    let moved_commit: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
     std::fs::write(markers.join("merge-intent.release"), b"").expect("release the pull");
     let output = crate::support_observation::supervised_wait(pull_child, &[], || {});
     let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -259,7 +262,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
     );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD^1"]).trim(),
-        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
+        moved_commit,
         "the merge sits on the held commit"
     );
     remove_settled(&fixture);
@@ -277,6 +280,13 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
 fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     let fixture: Fixture = fixture("pull-saved-landed-one-merge");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    let markers_owed: PathBuf = fixture.root.join("markers-owed");
+    std::fs::create_dir(&markers_owed).expect("marker directory");
+    crate::support::give_service_environment(
+        &fixture,
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-push-owed:pause:{}", markers_owed.display()).as_str(),
+    );
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
@@ -336,23 +346,6 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         "the pull saves its merge: {pull_said}"
     );
     std::fs::remove_file(lock.as_path()).expect("the lock goes after the pull saved its merge");
-    let markers_owed: PathBuf = fixture.root.join("markers-owed");
-    std::fs::create_dir(&markers_owed).expect("marker directory");
-    let mut settle = wrapped_commit(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--ff-only", "main"],
-    );
-    settle.env(
-        PHASE_SIGNAL_VARIABLE,
-        format!("merge-push-owed:pause:{}", markers_owed.display()),
-    );
-    settle
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
-    let settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
-        .expect("the settling command starts");
     let owed_began = std::time::Instant::now();
     while !markers_owed.join("merge-push-owed.reached").exists() {
         assert!(
@@ -434,14 +427,7 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         ],
     );
     std::fs::write(markers_owed.join("merge-push-owed.release"), b"")
-        .expect("release the settling command");
-    let settle_output = crate::support_observation::supervised_wait(settle_child, &[], || {});
-    let settle_said: String = String::from_utf8_lossy(&settle_output.stderr).into_owned();
-    assert_eq!(
-        settle_output.status.code(),
-        Some(0),
-        "the settling command ends: {settle_said}"
-    );
+        .expect("release the service settle");
     crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
         repo.as_path(),
     );
@@ -461,11 +447,7 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
             "refs/heads/main",
         ],
     );
-    assert_eq!(
-        remote_main.trim(),
-        "1",
-        "one merge at the end on origin: {settle_said}"
-    );
+    assert_eq!(remote_main.trim(), "1", "one merge at the end on origin");
     remove_settled(&fixture);
 }
 
