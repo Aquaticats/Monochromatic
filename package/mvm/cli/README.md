@@ -1006,17 +1006,17 @@ Ten real worktrees this naming was tried on get these names (the random suffix c
 
 ```text
 # package/mvm/cli/README.md: names ten worktrees get
-worktree                                                        Beam machine              Beam template          Google machine                                     Google template
-feat-mvm-cli-the-memory-of-a-rented-machine-follows-its-processors mvm-memory-rented-e9e8c   mvm-memory-0e03e855    mvm-memory-rented-machine-follows-processors-ef4438d29 mvm-memory-rented-machine-follows-processors-0e03e855
-fix-git-policy-cli-a-push-that-waits-for-another-says-so        mvm-push-waits-e98af      mvm-push-waits-bbf42ae7 mvm-push-waits-another-says-so-ec8901d95         mvm-push-waits-another-says-so-bbf42ae7
-feat-windows-firewall-joined-wfwc                               mvm-joined-wfwc-eda29     mvm-joined-wfwc-6fee6f21 mvm-joined-wfwc-ebcb16d39                       mvm-joined-wfwc-6fee6f21
-music-player-android-a-million-songs-are-read-back-once-after-a-restart mvm-million-songs-edc0c mvm-million-89867bfa mvm-million-songs-read-back-once-after-restart-e4144000d mvm-million-songs-read-back-once-after-restart-89867bfa
-music-player-desktop-headphones-and-a-usb-stick-in-a-windows-guest mvm-headphones-usb-e7935 mvm-headphones-1b0ef9de mvm-headphones-usb-stick-windows-guest-ef8926fd6   mvm-headphones-usb-stick-windows-guest-1b0ef9de
-perf-mcp-mvm-a-backend-is-loaded-at-its-first-use               mvm-disk-busy-half-e5124 mvm-disk-busy-b41ec08e mvm-disk-busy-half-time-sends-work-away-e57d6bd19 mvm-disk-busy-half-time-sends-work-away-b41ec08e
-test-pi-shared-subagent-driver-the-tests-pass-on-a-github-runner   mvm-tests-pass-e3a20     mvm-tests-pass-fc04bfd9 mvm-tests-pass-github-runner-efa0c7c67             mvm-tests-pass-github-runner-fc04bfd9
-fix-mvm-cli-a-run-keeps-its-own-time-marks                      mvm-run-keeps-own-e976b  mvm-run-keeps-e13a700f  mvm-run-keeps-own-time-marks-ebde26419            mvm-run-keeps-own-time-marks-e13a700f
-ci-release-takes-a-commit-the-push-checks-passed                mvm-release-takes-efb2b  mvm-release-69a50483    mvm-release-takes-commit-push-checks-passed-ef4b05953 mvm-release-takes-commit-push-checks-passed-69a50483
-refactor-mvm-cli-uses-the-shared-gradle-switch-of-libraries      mvm-uses-shared-eb8d5   mvm-uses-shared-2dcc0f3e mvm-uses-shared-gradle-switch-libraries-e49dc9d1b mvm-uses-shared-gradle-switch-libraries-2dcc0f3e
+worktree | Beam machine | Beam template | Google machine | Google template
+feat-mvm-cli-the-memory-of-a-rented-machine-follows-its-processors | mvm-memory-rented-e6026 | memory-rented-0e03e855 | mvm-memory-rented-machine-follows-processors-e94140cd2 | mvm-memory-rented-machine-follows-processors-0e03e855
+fix-git-policy-cli-a-push-that-waits-for-another-says-so | mvm-push-waits-e36b5 | push-waits-bbf42ae7 | mvm-push-waits-another-says-so-efc609aa1 | mvm-push-waits-another-says-so-bbf42ae7
+feat-windows-firewall-joined-wfwc | mvm-joined-wfwc-eb371 | joined-wfwc-6fee6f21 | mvm-joined-wfwc-e2898ae3c | mvm-joined-wfwc-6fee6f21
+music-player-android-a-million-songs-are-read-back-once-after-a-restart | mvm-million-songs-ec102 | million-songs-89867bfa | mvm-million-songs-read-back-once-after-restart-e17cdafce | mvm-million-songs-read-back-once-after-restart-89867bfa
+music-player-desktop-headphones-and-a-usb-stick-in-a-windows-guest | mvm-headphones-usb-e8100 | headphones-usb-1b0ef9de | mvm-headphones-usb-stick-windows-guest-eeb8f1412 | mvm-headphones-usb-stick-windows-guest-1b0ef9de
+perf-mcp-mvm-a-backend-is-loaded-at-its-first-use | mvm-disk-busy-half-ea9d0 | disk-busy-half-b41ec08e | mvm-disk-busy-half-time-sends-work-away-e366f20dc | mvm-disk-busy-half-time-sends-work-away-b41ec08e
+test-pi-shared-subagent-driver-the-tests-pass-on-a-github-runner | mvm-tests-pass-ebd7f | tests-pass-fc04bfd9 | mvm-tests-pass-github-runner-e56712780 | mvm-tests-pass-github-runner-fc04bfd9
+fix-mvm-cli-a-run-keeps-its-own-time-marks | mvm-run-keeps-own-ea859 | run-keeps-own-e13a700f | mvm-run-keeps-own-time-marks-e474fda07 | mvm-run-keeps-own-time-marks-e13a700f
+ci-release-takes-a-commit-the-push-checks-passed | mvm-push-checks-e8207 | push-checks-69a50483 | mvm-push-checks-closure-rule-looks-crates-change-e3edf27e1 | mvm-push-checks-closure-rule-looks-crates-change-69a50483
+refactor-mvm-cli-uses-the-shared-gradle-switch-of-libraries | mvm-uses-shared-ef512 | uses-shared-2dcc0f3e | mvm-uses-shared-gradle-switch-libraries-e2eee704a | mvm-uses-shared-gradle-switch-libraries-2dcc0f3e
 ```
 
 The template holds the pinned toolchain and the checkout:

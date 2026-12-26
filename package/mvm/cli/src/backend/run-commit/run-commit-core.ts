@@ -21,7 +21,10 @@ import {
   runChosenPortCommand,
   saveRunCommitTemplateAfterCommand,
 } from './run-commit-guest-phases.ts';
-import { acquireRunCommitLock, } from './run-commit-lock.ts';
+import {
+  acquireRunCommitLock,
+  type RunCommitMachineLock,
+} from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
@@ -106,11 +109,21 @@ export async function runCommitWithPorts({
     root,
   },);
   /**
-   Lock held for this worktree's template, so two callers do not update one template at once.
+   Locks held for this worktree's new and yesterday's template names, so two callers do not update one template at once and a sweep sees either name held.
    */
-  await using _machineLock = await acquireRunCommitLock({
-    name: plan.legacyTemplateName ?? plan.templateName,
-  },);
+  const heldLocks: RunCommitMachineLock[] = [];
+  await using _machineLocks = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      for (const lock of heldLocks.reverse()) await lock[Symbol.asyncDispose]();
+    },
+  };
+  for (const lockName of new Set([
+    plan.templateName,
+    ...((plan.legacyTemplateName === undefined) ? [] : [plan.legacyTemplateName,]),
+  ],)) {
+    // oxlint-disable-next-line no-await-in-loop -- one lock per name, in a fixed order
+    heldLocks.push(await acquireRunCommitLock({ name: lockName, },));
+  }
   /**
    Job identity the run's record belongs to and arguments every attempt reads:
    the recorded choice's numbers when the caller named neither and this provider
