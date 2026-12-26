@@ -19,6 +19,60 @@ package dev.monochromatic.musicplayer
 // ```
 import java.io.File
 
+// What:     `DataInputStream` reads the little fields of one piece back.
+// Why:      the read-step timing walks the same framed pieces the app reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // DataView over a byte array
+// ```
+import java.io.DataInputStream
+
+// What:     `FileInputStream` reads the list file itself for the read-step timing.
+// Why:      the timing reads the real written file, not a copy in memory.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { open } from 'node:fs/promises';
+// ```
+import java.io.FileInputStream
+
+// What:     `Uri` parses the folder's tree address.
+// Why:      the read-step timing builds track addresses from it as the app does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+
+// What:     `DocumentsContract` builds a track address from a tree and document id.
+// Why:      this is the address step the read split measures.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: an Android API
+// ```
+import android.provider.DocumentsContract
+
+// What:     `ByteBuffer` reads big-endian lengths and headers from bytes.
+// Why:      the probe's own framing walk reads the four-byte piece lengths.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const view = new DataView(bytes.buffer);
+// ```
+import java.nio.ByteBuffer
+
+// What:     `MessageDigest` computes the SHA-256 digest.
+// Why:      the read-step timing times feeding each row's id and path into it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createHash } from 'node:crypto';
+// ```
+import java.security.MessageDigest
+
 // What:     `InputStream` is a source of bytes the probe times.
 // Why:      the read-side seam wraps one to measure time inside the file stream.
 //
@@ -291,6 +345,29 @@ private class SealingCipher {
     }
 }
 
+/** Four bytes of a piece's length prefix. */
+private const val PROBE_PIECE_LENGTH_BYTES: Int = 4
+
+/** Four bytes spelling the clear file marker. */
+private const val PROBE_CLEAR_FILE_MAGIC: Int = 0x4D48_4C55
+
+/** Reads exactly [size] bytes for the probe's framing walk, or null at the file's end. */
+private fun readOrEndProbe(input: InputStream, size: Int): ByteArray? {
+    val buffer = ByteArray(size)
+    var read = 0
+    while (read < size) {
+        val got = input.read(buffer, read, size - read)
+        if (got < 0) {
+            if (read == 0) {
+                return null
+            }
+            throw java.io.EOFException("the probe's read ended inside a piece")
+        }
+        read += got
+    }
+    return buffer
+}
+
 /** Counts the kept list of a million invented rows written and read back, split by step. */
 @RunWith(RobolectricTestRunner::class)
 class MusicFolderHeldListProbeTest {
@@ -347,6 +424,73 @@ class MusicFolderHeldListProbeTest {
         assertTrue(files.write(PROBE_FOLDER, rows, sealed = true))
         assertEquals(WARM_ROWS, files.read(PROBE_FOLDER).tracks.size)
         directory.deleteRecursively()
+    }
+
+    /** Walks one sealed file as the reader does, timing pieces, readUTF, the address, the packed row and the digest. */
+    private fun readSplit(size: Int, directory: File, cipher: SealingCipher) {
+        /** The file written in this run. */
+        val file: File = directory.listFiles()!!.first { file -> !file.name.endsWith(".next") }
+        /** The tree address parsed once. */
+        val tree: Uri = Uri.parse(PROBE_FOLDER)
+        /** Packed rows built the way the reader builds them. */
+        val builder = PackedTracksBuilder()
+        builder.knowsUnit(PROBE_FOLDER)
+        /** Hash fed with each row as the reader feeds it. */
+        val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
+        /** Nanoseconds spent reading and opening each framed piece. */
+        var piecesNanos = 0L
+        /** Nanoseconds spent in the two readUTF calls of each row. */
+        var readUtfNanos = 0L
+        /** Nanoseconds spent building each full address. */
+        var addressNanos = 0L
+        /** Nanoseconds spent adding each row to the packed columns. */
+        var packNanos = 0L
+        /** Nanoseconds spent feeding each row into the digest. */
+        var digestNanos = 0L
+        /** Rows walked. */
+        var rowsRead = 0
+        FileInputStream(file).use { input ->
+            var prefixBytes: ByteArray = readOrEndProbe(input, PROBE_PIECE_LENGTH_BYTES)!!
+            while (true) {
+                val pieceBegan: Long = System.nanoTime()
+                val length: Int = ByteBuffer.wrap(prefixBytes).getInt()
+                val framed: ByteArray = readOrEndProbe(input, length) ?: break
+                val clear: ByteArray = cipher.unseal(framed) ?: error("a held list piece did not open")
+                piecesNanos += System.nanoTime() - pieceBegan
+                DataInputStream(clear.inputStream()).use { data ->
+                    data.readInt()
+                    data.readLong()
+                    data.readInt()
+                    data.readInt()
+                    val here: Int = data.readInt()
+                    data.readByte()
+                    repeat(here) {
+                        val utfBegan: Long = System.nanoTime()
+                        val id: String = data.readUTF()
+                        val path: String = data.readUTF()
+                        readUtfNanos += System.nanoTime() - utfBegan
+                        val addressBegan: Long = System.nanoTime()
+                        val uri: String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+                        addressNanos += System.nanoTime() - addressBegan
+                        val packBegan: Long = System.nanoTime()
+                        builder.add(uri = uri, displayPath = path, sizeBytes = 0L, modifiedMs = 0L)
+                        packNanos += System.nanoTime() - packBegan
+                        val digestBegan: Long = System.nanoTime()
+                        feedDigest(digest = digest, documentId = id, path = path)
+                        digestNanos += System.nanoTime() - digestBegan
+                        rowsRead += 1
+                    }
+                }
+                val nextBegan: Long = System.nanoTime()
+                prefixBytes = readOrEndProbe(input, PROBE_PIECE_LENGTH_BYTES) ?: break
+                piecesNanos += System.nanoTime() - nextBegan
+            }
+        }
+        say(
+            "read-split size=$size piecesMs=${piecesNanos / 1_000_000L} readUtfMs=${readUtfNanos / 1_000_000L} " +
+                "addressMs=${addressNanos / 1_000_000L} packMs=${packNanos / 1_000_000L} " +
+                "digestMs=${digestNanos / 1_000_000L} rows=$rowsRead",
+        )
     }
 
     /** Measures the steps at [size] rows. */
@@ -410,6 +554,9 @@ class MusicFolderHeldListProbeTest {
                 "read-$mode split: unsealMs=${sealNanos[0] / 1_000_000L} ioMs=${ioNanos[0] / 1_000_000L} " +
                     "bytes=${readIo.bytes} reads=${readIo.reads}",
             )
+            if (sealed) {
+                readSplit(size, directory, cipher)
+            }
             directory.deleteRecursively()
         }
     }
