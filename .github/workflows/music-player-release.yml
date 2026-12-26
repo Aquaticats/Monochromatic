@@ -614,7 +614,9 @@ jobs:
   # same signing, verification and cleanup steps. Only the job that verified the APKs uploads anything.
   android-fresh-runner:
     needs: [detect, build-android]
-    if: ${{ needs.build-android.outputs.fresh_runner == 'true' }}
+    # The status function is needed for an alpha: GitHub skips a job without one when a job anywhere before it was
+    # skipped, as the tests of an alpha are.
+    if: ${{ !cancelled() && needs.build-android.result == 'success' && needs.build-android.outputs.fresh_runner == 'true' }}
     runs-on: ubuntu-24.04
     # The same steps as build-android, whose longest of 9 successful runs is 21.6 minutes (2026-12-24).
     timeout-minutes: 45

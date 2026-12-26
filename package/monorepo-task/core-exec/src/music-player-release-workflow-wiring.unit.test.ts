@@ -657,6 +657,14 @@ await describe({
           },
         },),
         it({
+          name: 'still repeats the Android build on a fresh runner when it asks for one',
+          fn: async function freshRunnerForAnAlpha() {
+            // Without a status function GitHub would skip the job, because the tests before it were skipped.
+            expect(flattened('android-fresh-runner',),)
+              .toContain("!cancelled() && needs.build-android.result == 'success' && needs.build-android.outputs.fresh_runner == 'true'",);
+          },
+        },),
+        it({
           name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
           fn: async function flatpakLeftOut() {
             expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
