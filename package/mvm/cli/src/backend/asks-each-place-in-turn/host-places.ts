@@ -14,35 +14,43 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { readHostsFile, } from '../hosts/config.ts';
 import {
   describeGiB,
-  hostAvailableMemoryBytes,
 } from '../hosts/host-memory.ts';
-import {
-  backendAt,
-  markReady,
-  newRecord,
-  providerLabel,
-} from './chain.ts';
 import {
   listProvider,
   listsName,
   provesAbsence,
 } from './chain-listings.ts';
-import type {
-  HostProviderName,
-  ProviderRecord,
-} from '../provider-records.ts';
+import {
+  markReady,
+  newRecord,
+} from './chain-records.ts';
+import {
+  backendAt,
+  providerLabel,
+  type VirtualContext,
+} from './chain-types.ts';
 import type { CreatedMachine, } from '../types.ts';
-import type { VirtualContext, } from './chain-types.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
 import {
   AUTO_HOST_BOUND_MS,
+  boundedQuestion,
   machineNameOfHost,
 } from './host-places-facts.ts';
+import type {
+  HostPlace,
+  HostPlaceReason,
+  HostPlacesAnswer,
+} from './host-places-types.ts';
 
 export { AUTO_HOST_BOUND_MS, } from './host-places-facts.ts';
+export type {
+  HostPlace,
+  HostPlaceReason,
+  HostPlaces,
+  HostPlacesAnswer,
+} from './host-places-types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -57,66 +65,6 @@ const l = tagged({ tag: 'mvm', },);
 const BYTES_PER_GIB = 1_073_741_824;
 
 //endregion Constants
-
-//region Types
-
-/**
- Why a host may take one job: what only a host offers, or overflow.
- */
-export type HostPlaceReason = 'macOS' | 'Arm' | 'overflow';
-
-/**
- One host place `auto` may ask.
- */
-export type HostPlace = {
-  readonly alias: string;
-  readonly backend: HostProviderName;
-};
-
-/**
- What trying the host places came to.
- */
-export type HostPlacesAnswer =
-  | {
-    readonly kind: 'made';
-    readonly made: CreatedMachine;
-    readonly record: ProviderRecord;
-  }
-  | {
-    readonly kind: 'refused';
-    readonly refusals: readonly string[];
-  };
-
-/**
- The host places seam: the default reads the hosts file and the real host
- backends, tests inject a stand-in.
- */
-export type HostPlaces = {
-  /**
-   Reads the host places the hosts file names, or none when no file stands or
-   it cannot be read, never throwing.
-   */
-  readonly places: () => Promise<readonly HostPlace[]>;
-  /**
-   Memory programs could have on one host.
-   */
-  readonly availableMemory: (place: HostPlace,) => Promise<number>;
-  /**
-   Makes one machine on one host.
-   */
-  readonly create: (
-    place: HostPlace,
-    args: VirtualCreateRequest,
-  ) => Promise<CreatedMachine>;
-  /**
-   Milliseconds a host may take to answer the question before a create, or
-   the default {@link AUTO_HOST_BOUND_MS} when absent. Tests hand in a short
-   bound.
-   */
-  readonly questionBoundMs?: number;
-};
-
-//endregion Types
 
 //region Why a host may take the job
 
@@ -144,131 +92,6 @@ export function hostJobReason(args: {
 }
 
 //endregion Why a host may take the job
-
-//region Default seam
-
-/**
- Reads the hosts file without failing a create: a missing or damaged file means
- no host places.
-
- @returns host places named in the file, or none
- */
-async function defaultPlaces(): Promise<readonly HostPlace[]> {
-  try {
-    /**
-     Hosts the file names.
-     */
-    const entries = await readHostsFile();
-    /**
-     Host places collected.
-     */
-    const places: HostPlace[] = [];
-    for (const entry of entries) {
-      for (const backend of entry.backends) {
-        if ((backend === 'hyper-v') || (backend === 'utm'))
-          places.push({
-            alias: entry.alias,
-            backend,
-          },);
-      }
-    }
-    return places;
-  }
-  catch (error: unknown) {
-    tagged({
-      l,
-      tag: defaultPlaces.name,
-    },)
-      .info(`no host place was asked for this create: ${caughtValueText(error,)}`,);
-    return [];
-  }
-}
-
-/**
- The default host places seam over the real hosts file and backends.
- */
-export const defaultHostPlaces: HostPlaces = {
-  places: defaultPlaces,
-  questionBoundMs: AUTO_HOST_BOUND_MS,
-  availableMemory: async function availableMemory(place,) {
-    return await hostAvailableMemoryBytes({
-      alias: place.alias,
-      os: (place.backend === 'utm') ? 'macos' : 'windows',
-    },);
-  },
-  create: async function create(place, args,) {
-    if (place.backend === 'utm') {
-      /**
-       UTM backend module, loaded only when one is asked.
-       */
-      const { utmBackend, } = await import('../utm/utm-operations.ts');
-      return await utmBackend.create({
-        ...args,
-        host: place.alias,
-      },);
-    }
-    /**
-     Hyper-V backend module, loaded only when one is asked.
-     */
-    const { hyperVBackend, } = await import('../hyper-v/operations.ts');
-    return await hyperVBackend.create({
-      ...args,
-      host: place.alias,
-    },);
-  },
-};
-
-//endregion Default seam
-
-//region Bounded wait
-
-/**
- Answers the marker when the work takes longer than its bound.
-
- @param work - promise to wait for
-
- @param ms - bound in milliseconds
-
- @param marker - value answered on timeout
-
- @returns the work's value or the marker
- */
-async function bounded<T, TMarker>({
-  marker,
-  ms,
-  work,
-}: {
-  readonly ms: number;
-  readonly marker: TMarker;
-  readonly work: () => Promise<T>;
-},): Promise<T | TMarker> {
-  /**
-   Timer started for this bound, cleared when the work answers first.
-   */
-  const timers: ReturnType<typeof setTimeout>[] = [];
-  /**
-   Clears the bound's timer when the work answers first.
-   */
-  using _clear = {
-    [Symbol.dispose](): void {
-      for (const timer of timers)
-        clearTimeout(timer,);
-    },
-  };
-  return await Promise.race([
-    work(),
-    new Promise<TMarker>(function waitOut(resolve,) {
-      timers.push(setTimeout(
-        function timesUp() {
-          resolve(marker,);
-        },
-        ms,
-      ),);
-    },),
-  ],);
-}
-
-//endregion Bounded wait
 
 //region Record
 
@@ -342,9 +165,10 @@ async function clearFailedHostRecord({
 //region Trying the host places
 
 /**
- Tries every host place in turn for one create: a host that does not answer or
- has no room for the size is passed over with a line, and a refusal never
- fails a create another place can do.
+ Tries every host place in turn for one create: a host that does not answer its
+ question or has no room for the size is passed over with a line, its create
+ then runs to the backend's own end, and a refusal never fails a create another
+ place can do.
 
  @param args - create request with its needs
 
@@ -389,7 +213,7 @@ export async function tryHostPlaces({
    Host places the hosts file names, narrowed to the host that offers a special
    job: only the Mac offers macOS and Arm machines.
    */
-  const places = (await bounded({
+  const places = (await boundedQuestion({
     marker: [] as readonly HostPlace[],
     ms: questionBoundMs,
     work: seam.places,
@@ -406,9 +230,9 @@ export async function tryHostPlaces({
   const passedOver: string[] = [];
   for (const place of places) {
     /**
-     Question answer: room, no room, timed out, or the line naming why.
+     Question answer: room, no room, or timed out.
      */
-    const question = await bounded({
+    const question = await boundedQuestion({
       marker: 'timed-out' as const,
       ms: questionBoundMs,
       work: async function askRoom(): Promise<

@@ -127,7 +127,7 @@ export async function destroyOverChain({
     ...((hostPlaceOfRecord === undefined) || (!isHostProviderName(hostPlaceOfRecord,))
       ? {}
       : {
-        includePlace: function namesThatHost(place: ChainPlaceName,) {
+        includePlace: function namesThatHost(place: ChainPlaceName,): boolean {
           return (!isHostProviderName(place,)) || (place === hostPlaceOfRecord);
         },
       }),
@@ -211,7 +211,7 @@ export async function destroyOverChain({
     ...((hostPlaceOfRecord === undefined) || (!isHostProviderName(hostPlaceOfRecord,))
       ? {}
       : {
-        includePlace: function namesThatHost(place: ChainPlaceName,) {
+        includePlace: function namesThatHost(place: ChainPlaceName,): boolean {
           return (!isHostProviderName(place,)) || (place === hostPlaceOfRecord);
         },
       }),
@@ -367,7 +367,7 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
    Listings after the sweeps, to remove stale records and catch leftovers.
    */
   const listings = await listAllProviders({
-    includePlace: function onlyAskedHosts(place,) {
+    includePlace: function onlyAskedHosts(place: ChainPlaceName,): boolean {
       return (!isHostProviderName(place,)) || askedHosts.has(place,);
     },
     providers: ctx.providers,

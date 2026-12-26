@@ -739,13 +739,14 @@ await describe({
           ...chain['hyper-v'],
           backend: {
             ...chain['hyper-v'].backend,
-            list: function neverAnswersList() {
+            list: async function neverAnswersList(): Promise<readonly VmInfo[]> {
               asked.host += 1;
-              return new Promise<readonly VmInfo[]>(function never() {});
+              await Promise.race([],);
+              return [];
             },
-            destroyAll: function neverAnswersDestroy() {
+            destroyAll: async function neverAnswersDestroy(): Promise<void> {
               asked.host += 1;
-              return new Promise<void>(function never() {});
+              await Promise.race([],);
             },
           },
         };

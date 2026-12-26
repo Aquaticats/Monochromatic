@@ -382,7 +382,10 @@ export async function beginHostMachine({
           /**
            What the backend proved about what the failed maker left.
            */
-          let cleanupOutcome: HostEndOutcome;
+          let cleanupOutcome: HostEndOutcome = {
+            gone: false,
+            left: 'clean-up did not answer',
+          };
           try {
             cleanupOutcome = await endMachine({
               alias: entry.alias,

@@ -1,8 +1,11 @@
 /**
- Names, labels and bounds of the host places `auto` asks.
+ Names, labels, bounds and the shared bounded question of the host places
+ `auto` asks.
 
  @module
  */
+
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import type { HostBackendKind, } from '../hosts/config.ts';
 
@@ -45,3 +48,66 @@ export function machineNameOfHost({
 }
 
 //endregion Names
+
+//region Bounded question
+
+/**
+ Answers the marker when the work takes longer than its bound.
+
+ @param ms - bound in milliseconds
+
+ @param marker - value answered on timeout
+
+ @param work - promise to wait for
+
+ @returns the work's value or the marker
+ */
+export async function boundedQuestion<T, TMarker>({
+  marker,
+  ms,
+  work,
+}: {
+  readonly ms: number;
+  readonly marker: TMarker;
+  readonly work: () => Promise<T>;
+},): Promise<T | TMarker> {
+  /**
+   Cancels the timer when the work answers first.
+   */
+  const controller = new AbortController();
+  /**
+   Aborts the timer at scope exit.
+   */
+  using _abort = {
+    [Symbol.dispose](): void {
+      controller.abort();
+    },
+  };
+  return await Promise.race([
+    work(),
+    (async function waitOut(): Promise<TMarker> {
+      try {
+        return await delay(
+          ms,
+          marker,
+          { signal: controller.signal, },
+        );
+      }
+      catch (error: unknown) {
+        // An aborted timer means the work answered first; the race already took its answer.
+        if (!Error.isError(error,))
+          throw error;
+        return marker;
+      }
+    })(),
+  ],);
+}
+
+//endregion Bounded question
+
+export type {
+  HostPlace,
+  HostPlaceReason,
+  HostPlaces,
+  HostPlacesAnswer,
+} from './host-places-types.ts';

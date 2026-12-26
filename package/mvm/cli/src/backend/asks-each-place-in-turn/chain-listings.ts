@@ -26,7 +26,10 @@ import {
   type MachineMatch,
   type ProviderListing,
 } from './chain-types.ts';
-import { AUTO_HOST_BOUND_MS, } from './host-places-facts.ts';
+import {
+  AUTO_HOST_BOUND_MS,
+  boundedQuestion,
+} from './host-places-facts.ts';
 
 //region Listings
 
@@ -245,34 +248,17 @@ export async function listAllProviders(
       },);
       if (!isHostProviderName(provider,))
         return await answer;
-      /**
-       Timers started for this host's bound.
-       */
-      const timers: ReturnType<typeof setTimeout>[] = [];
-      /**
-       Clears the host bound when the listing answers first.
-       */
-      using _clear = {
-        [Symbol.dispose](): void {
-          for (const timer of timers)
-            clearTimeout(timer,);
+      return await boundedQuestion({
+        marker: {
+          failure: `${providerLabel(provider,)} did not answer within ${String(hostBoundMs,)} ms`,
+          machines: [],
+          provider,
+        } as ProviderListing,
+        ms: hostBoundMs,
+        work: async function answerListing(): Promise<ProviderListing> {
+          return await answer;
         },
-      };
-      return await Promise.race([
-        answer,
-        new Promise<ProviderListing>(function waitOut(resolve,) {
-          timers.push(setTimeout(
-            function timesUp() {
-              resolve({
-                failure: `${providerLabel(provider,)} did not answer within ${String(hostBoundMs,)} ms`,
-                machines: [],
-                provider,
-              },);
-            },
-            hostBoundMs,
-          ),);
-        },),
-      ],);
+      },);
     },),);
 }
 

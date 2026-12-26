@@ -33,7 +33,7 @@ import type { RunCommitPort, } from '../run-commit/port.ts';
 import type { Backend, } from '../types.ts';
 import type { VirtualCreateRequest, } from './create-offers.ts';
 import type { OwnerNotificationOutcome } from './notify-owner.ts';
-import type { HostPlaces } from './host-places.ts';
+import type { HostPlaces } from './host-places-types.ts';
 
 //region Types
 

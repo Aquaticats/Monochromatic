@@ -198,7 +198,6 @@ export {
 } from './create-offer-lines.ts';
 export {
   AUTO_HOST_BOUND_MS,
-  defaultHostPlaces,
   hostJobReason,
   tryHostPlaces,
   type HostPlace,
@@ -206,6 +205,7 @@ export {
   type HostPlaces,
   type HostPlacesAnswer,
 } from './host-places.ts';
+export { defaultHostPlaces, } from './host-places-default.ts';
 export { machineNameOfHost, } from './host-places-facts.ts';
 export {
   imageExclusions,

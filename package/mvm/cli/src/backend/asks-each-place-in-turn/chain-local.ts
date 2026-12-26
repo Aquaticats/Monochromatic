@@ -73,7 +73,7 @@ import {
   type OwnerNotificationOutcome,
 } from './notify-owner.ts';
 import { defaultRunCommitPorts, } from './run-commit-ports.ts';
-import { defaultHostPlaces, } from './host-places.ts';
+import { defaultHostPlaces, } from './host-places-default.ts';
 import type {
   ChainProviders,
   AsksEachPlaceInTurnDeps,
