@@ -827,6 +827,17 @@ Look at the last push run of main first,
 by the command named with the second run
 (**Written by Claude**).
 
+The fourth run,
+51948335447 of 2026-12-26,
+published nothing
+(**Written by Claude**):
+
+- Three tests of a pulled drive rename a folder,
+  which Windows refuses while the folder watcher still holds it.
+  They had come to main two hours before and never run on Windows.
+  They wait until it is let go now (`rename_once_it_is_let_go`).
+  A change to the desktop player's tests runs on Windows before it lands.
+
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 
 The owner requested "Publish 0.1.16 after the checks pass".

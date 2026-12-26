@@ -1,8 +1,9 @@
 /**
- The UTM host backend: Linux and macOS machines on a Mac, Linux machines made
- as copies of one base on the external drive and put into UTM's list with
- `open -g -a`, run and ended through `utmctl`, reached by SSH through the Mac;
- macOS machines copied from the kept base and run by mvm's helper on the Mac.
+ The UTM host backend: Linux, macOS and Windows for Arm machines on a Mac.
+ Linux machines are copies of one base on the external drive put into UTM's
+ list with `open -g -a`, run and ended through `utmctl`, reached by SSH through
+ the Mac; macOS and Windows for Arm machines are copies of their kept base run
+ by mvm's own starter of that guest kind on the Mac.
 
  @module
  */
@@ -52,28 +53,49 @@ export {
 } from './utm-copy.ts';
 export { endUtmMachine, } from './utm-end.ts';
 export {
-  ensureMacosGuestHelper,
   MACOS_BASE_BUNDLE_ENV,
-  MACOS_HELPER_FOLDER_NAME,
   macosBaseBundle,
+  WINDOWS_BASE_BUNDLE_ENV,
+  windowsBaseBundle,
+} from './mac-guest-bases.ts';
+export {
+  ensureMacosGuestHelper,
+  ensureMacStarter,
+  ensureWindowsGuestStarter,
+  MACOS_HELPER_FOLDER_NAME,
+  macStarterBinary,
+  macStarterFolder,
   macosHelperBinary,
   macosHelperFolder,
-} from './macos-guest-helper.ts';
+  WINDOWS_STARTER_FOLDER_NAME,
+  type MacGuestKind,
+} from './mac-guest-starter.ts';
 export {
   MACOS_GUEST_HELPER_ENTITLEMENTS,
   MACOS_GUEST_HELPER_SWIFT_SOURCE,
 } from './macos-guest-virtualization-helper-source.ts';
 export {
+  WINDOWS_GUEST_QEMU_STARTER_C_SOURCE,
+  WINDOWS_GUEST_QEMU_STARTER_ENTITLEMENTS,
+} from './windows-guest-qemu-starter-source.ts';
+export {
+  ensureMacMachineKey,
   ensureMacosBaseKey,
   ensureMacosBasePassword,
-  ensureMacosMachineKey,
+  ensureWindowsBaseKey,
   MACOS_GUEST_USER,
+  macMachineKeyPath,
+  macosBaseSecretDir,
   macosMachineKeyPath,
-} from './macos-guest-secrets.ts';
+  WINDOWS_GUEST_USER,
+} from './mac-guest-secrets.ts';
 export {
   MACOS_LEASES_PATH_ENV,
   macosGuestAddressFromLease,
-} from './macos-guest-address.ts';
+  waitForMacosGuestAddress,
+  windowsGuestLoopback,
+  windowsGuestPortFor,
+} from './mac-guest-address.ts';
 export {
   installMacosMachineKey,
   macosGuestExec,
@@ -82,31 +104,73 @@ export {
   shutdownMacosGuest,
   waitForMacosGuestSsh,
 } from './macos-guest-ssh-commands.ts';
-export { waitForMacosGuestAddress, } from './macos-guest-address.ts';
 export {
+  installWindowsMachineKey,
+  runWindowsGuestScript,
+  shutdownWindowsGuest,
+  waitForWindowsGuestSsh,
+  windowsGuestExec,
+  windowsGuestPullFile,
+  windowsGuestPushFile,
+} from './windows-guest-ssh-commands.ts';
+export {
+  windowsPowerShellEncoded,
+  windowsPowerShellQuoted,
+  windowsPowerShellScriptFromWords,
+} from './windows-guest-ssh-script.ts';
+export {
+  macGuestSshArgs,
+  runMacGuestSsh,
+  type MacGuestSshTarget,
+} from './mac-guest-ssh-transport.ts';
+export { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
+export { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
+export {
+  macStarterProcessPath,
   macosHelperProcessPath,
+  readMacStarterProcess,
   readMacosHelperProcess,
-} from './macos-helper-process.ts';
+} from './mac-starter-process.ts';
+export { createMacMachine, } from './utm-mac-machine.ts';
 export {
   createMacosMachine,
-  isMacosNote,
+  createWindowsMachine,
+} from './mac-guest-create-images.ts';
+export {
   MACOS_MAX_MEMORY_GIB,
   MACOS_MAX_VCPUS,
-  macosAttemptFolder,
+  macMachineSize,
   macosMachineSize,
-} from './utm-macos-machine.ts';
+} from './mac-guest-size.ts';
 export {
+  isMacStarterNote,
+  isMacosNote,
+  isWindowsNote,
+  macGuestAttemptFolder,
+  macGuestKindOfNote,
+  macosAttemptFolder,
+} from './mac-guest-note-kind.ts';
+export {
+  askUtmAndMacMachineStates,
   askUtmAndMacosMachineStates,
+  clearGoneMacNotes,
   clearGoneMacosNotes,
-} from './utm-macos-listing-states.ts';
-export { endMacosMachine, } from './utm-macos-end.ts';
+} from './utm-mac-listing-states.ts';
+export {
+  endMacMachine,
+  endMacosMachine,
+} from './utm-mac-end.ts';
+export {
+  folderStands,
+  recordedProcessAlive,
+} from './mac-recorded-process.ts';
+export { stateOfUtmStatus, } from './utm-states.ts';
 export {
   parseUtmList,
   utmIpAddress,
   utmList,
   type UtmListRow,
 } from './utm-list.ts';
-export { stateOfUtmStatus, } from './utm-states.ts';
 export { findNotedMachine, } from './utm-target.ts';
 export {
   runUtmctl,

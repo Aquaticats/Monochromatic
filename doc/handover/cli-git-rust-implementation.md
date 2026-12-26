@@ -422,17 +422,23 @@ the others that of 2026-12-25 13:20.
 - **Build machines on the Mac** (task 171).
   Linux machines through UTM are on `main` since 2026-12-26 02:23,
   macOS machines since 02:32.
-  Windows for Arm answers for real on `feat/mvm-cli-windows-for-arm-machines-on-the-mac`:
-  making 31 s,
-  a command 2.5 s,
-  a file 2.3 s,
-  ending 8.6 s.
-  Its tests and lint are being finished.
+  Windows for Arm machines since 2026-12-26 09:25 (`cb8ab41fa6e`):
+  making 32 s,
+  a command 2.1 s,
+  ending 6.4 s.
+  Left:
+  its base without a click,
+  screenshots and a machine without network,
+  the dev tools in the bases,
+  and `auto`.
   UTM may be closed and opened again when it hangs and no machine runs.
-- **The output of a Windows Sandbox** is read as text and changes on the way (task 274),
-  found by reading.
-  An author shows it on the real computer
-  and reads the bytes.
+- **A stopped run at Google can hang for two minutes** in its teardown tests and leave a disk (task 280).
+  Met in two of four whole runs on 2026-12-26;
+  an author looks for the cause.
+  Until it is known,
+  a landing check of `mvm` that meets it is repeated,
+  and the root half of alpha.147 waits,
+  since the installed release is one of the things that changed on the test machine.
 - **A wait for room says its reason once and then nothing** (task 267):
   a run waited 40 minutes for Google while the project's 128 processors were taken.
   An author gives it a line every few minutes.

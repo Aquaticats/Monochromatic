@@ -261,6 +261,19 @@ impl ActorState {
         if batch.is_empty() {
             return;
         }
+        // What: hold one open count for the whole batch, and skip it when the drive is leaving.
+        // Why: a refusal is not a vanished file; the few levels are measured again at the next start.
+        let _whole_batch_open =
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_is_leaving_for_whole_work() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    tracing::debug!(
+                        files = batch.len(),
+                        "a write while the drive is leaving keeps every gain and stores nothing"
+                    );
+                    return;
+                }
+            };
         let mut paths_vec: Vec<PathBuf> = Vec::with_capacity(batch.len());
         let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(batch.len());
         let mut decisions: Vec<Decision> = Vec::with_capacity(batch.len());
@@ -276,7 +289,7 @@ impl ActorState {
         for item in batch {
             match self.fresh_listing_and_update_changed(
                 &item.path,
-                crate::peakcache::listed_from_path(&item.path),
+                crate::peakcache::listed_from_path_while_the_drive_is_counted(&item.path),
             ) {
                 Some((meta, changed)) => {
                     if changed {

@@ -243,3 +243,47 @@ fn a_repeated_pair_in_either_order_is_refused() {
     assert!(error.contains("neverComparedPairs[1]"));
     assert!(error.contains("repeats a pair"));
 }
+
+/// What:
+///     Checks a pair of folders stands for every two Markdown files below them,
+///     and that a folder without any is refused.
+/// Why:
+///     The website holds each page once for each language,
+///     and a translation says the same thing on purpose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pair of folders stands for the files below them', () => { ... });
+/// ```
+#[test]
+fn a_pair_of_folders_stands_for_the_files_below_them() {
+    let tracked: BTreeSet<&str> = BTreeSet::from([
+        "site/ca/about.mdx",
+        "site/ca/picture.png",
+        "site/en/about.mdx",
+        "site/en/work/player.mdx",
+        "site/english.md",
+    ]);
+    let folders: Vec<[String; 2]> = vec![["site/ca/".to_string(), "site/en/".to_string()]];
+    validate_pairs(folders.as_slice(), &tracked).expect("both folders hold Markdown");
+    assert_eq!(
+        pairs_of_files(folders.as_slice(), &tracked),
+        [
+            [
+                "site/ca/about.mdx".to_string(),
+                "site/en/about.mdx".to_string()
+            ],
+            [
+                "site/ca/about.mdx".to_string(),
+                "site/en/work/player.mdx".to_string()
+            ],
+        ]
+    );
+    let nested: Vec<[String; 2]> = vec![["site/en/".to_string(), "site/en/".to_string()]];
+    assert!(validate_pairs(nested.as_slice(), &tracked).is_err());
+    let empty: Vec<[String; 2]> = vec![["site/de/".to_string(), "site/en/".to_string()]];
+    let error: String =
+        validate_pairs(empty.as_slice(), &tracked).expect_err("an empty folder is refused");
+    assert!(error.contains("neverComparedPairs[0]"), "{error}");
+    assert!(error.contains("site/de/"), "{error}");
+}
