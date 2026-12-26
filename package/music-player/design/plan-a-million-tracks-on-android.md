@@ -1651,6 +1651,10 @@ Seen in the same trial and not good yet:
   `MusicFolderOwner.finishOpened` hands them over with the last run of rows,
   although the first run already carries them.
 - The measuring service is asked for 38 s after the walk ends and begins 61 s after that.
+  Planning the measured rows now asks the held list by row,
+  an opening's runs take the matched row by number,
+  and comparing two lists compares packed bytes and ends at once when they share their blocks;
+  not measured in the app yet.
 - While songs are measured,
   `pageMeasurePasses` reads the page only for a step naming a song of the shown page
   (or a step naming no song);

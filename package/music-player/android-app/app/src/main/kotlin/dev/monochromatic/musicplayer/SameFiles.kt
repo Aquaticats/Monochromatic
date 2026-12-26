@@ -9,17 +9,56 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `fun PackedTracks.holdsTheSameFiles` adds a method to `PackedTracks` from outside the class.
-// Why:      A list is the same when every row has the same address and path, whatever else its columns hold.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const holdsTheSameFiles = (a: PackedTracks, b: PackedTracks) => a.size === b.size && a.every(sameAs(b));
-// ```
 /** Whether [other] holds the same addresses at the same paths, in the same order. */
-internal fun PackedTracks.holdsTheSameFiles(other: PackedTracks): Boolean =
-    size == other.size && indices.all { at -> pathAt(at) == other.pathAt(at) && uriAt(at) == other.uriAt(at) }
+internal fun PackedTracks.holdsTheSameFiles(other: PackedTracks): Boolean {
+    if (size != other.size) {
+        return false
+    }
+    if (sameBlocks(other)) {
+        return true
+    }
+    for (at in indices) {
+        /** The row's place. */
+        val place: Int = order[at]
+        /** The other row's place. */
+        val otherPlace: Int = other.order[at]
+        if (!rows.pathEquals(other.rows, place, otherPlace) ||
+            !rows.addressEquals(other.rows, place, otherPlace)
+        ) {
+            return false
+        }
+    }
+    return true
+}
 
 /** Whether [other] holds the same files as this list with the same sizes and times, as a sweep's marks read them. */
-internal fun PackedTracks.holdsTheSameSignedFiles(other: PackedTracks): Boolean =
-    holdsTheSameFiles(other) && indices.all { at -> signatureAt(at) == other.signatureAt(at) }
+internal fun PackedTracks.holdsTheSameSignedFiles(other: PackedTracks): Boolean {
+    if (!holdsTheSameFiles(other)) {
+        return false
+    }
+    if (sameBlocks(other)) {
+        return true
+    }
+    for (at in indices) {
+        if (signatureAt(at) != other.signatureAt(at)) {
+            return false
+        }
+    }
+    return true
+}
+
+/**
+ * Whether [other] has the very row blocks and the very path order, so that both lists hold the same rows with no
+ * comparing of each.
+ */
+private fun PackedTracks.sameBlocks(other: PackedTracks): Boolean {
+    if (rows.blocks.size != other.rows.blocks.size) {
+        return false
+    }
+    for (number in rows.blocks.indices) {
+        if (rows.blocks[number] !== other.rows.blocks[number]) {
+            return false
+        }
+    }
+    return order.contentEquals(other.order)
+}
