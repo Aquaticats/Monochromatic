@@ -172,7 +172,6 @@ export function packageTestPartitionOf({
           file,
           fileCount: files.length,
           fileTimes,
-          files,
           filesAtATime,
         },);
       },
@@ -292,7 +291,6 @@ export function packageTestWorksOf({
             file,
             fileCount: files.length,
             fileTimes,
-            files,
             filesAtATime,
           },),
         };

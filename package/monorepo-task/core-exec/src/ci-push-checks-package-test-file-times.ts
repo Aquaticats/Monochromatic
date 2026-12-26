@@ -1,6 +1,6 @@
 /**
  One package's unit test file times: its measured clock time, the time one file takes when a run measured it, and the
- share a file without a known time gets of what its package's known files leave, in the same unit of seconds it runs.
+ time a file counts as that no run has measured, in the same unit of seconds it runs.
 
  Imports only `node:` modules and sibling files that do, because the plan and the job run it with the runner's own Node.
 
@@ -131,85 +131,66 @@ export function averageFileMillisecondsOf({
 }
 
 /**
- The time one file without a known time gets: its share of what its package's known files leave, in the unit of the
- seconds a file runs. The package's measured clock time times how many files run at a time is what its files take
- together; the known files' times are taken out and the rest divided among the files without one.
+ The time one file without a known time counts as: the average of its package's known files, or, when the package has
+ none, the package's measured time shared by all its files. What the known files leave of the package's measured time is
+ no answer, because that time holds the package's builds too: three new files of `package/monorepo-task/core-exec` would
+ have counted 213 s each, where its 226 measured files take 2.6 s on average.
 
  @param folder - the package folder
 
- @param files - every active unit test file of the package, relative to its folder
+ @param fileCount - how many unit test files the package holds
 
  @param fileTimes - the last known file times by package folder and file
 
  @param filesAtATime - processors the discovery program may use on the job's machine
 
- @returns the share in milliseconds, zero when every file has a known time
+ @returns the time in milliseconds
 
  @example
  ```ts
- unknownFileMillisecondsOf({ folder: 'package/a/core', files: ['src/a.unit.test.ts'] });
+ unknownFileMillisecondsOf({ folder: 'package/a/core', fileCount: 2 });
  ```
  */
 export function unknownFileMillisecondsOf({
   folder,
-  files,
+  fileCount,
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   filesAtATime = PACKAGE_TESTS_RUNNER_PROCESSORS,
 }: {
   readonly folder: string;
-  readonly files: readonly string[];
+  readonly fileCount: number;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly filesAtATime?: number;
 },): number {
   /**
-   The package's known file times, when it has any.
+   The times of the package's measured files.
    */
-  const known = fileTimes.get(folder,);
+  const known = [...(fileTimes.get(folder,)
+    ?.values() ?? []),];
+  if (known.length === 0) {
+    return averageFileMillisecondsOf({
+      folder,
+      fileCount,
+      filesAtATime,
+    },);
+  }
   /**
-   How many of the package's files have no known time.
+   What the measured files take together.
    */
-  const unknownCount = files
-    .filter(function isUnknown(file: string,): boolean {
-      return known?.get(file,) === undefined;
-    },)
-    .length;
-  /**
-   The time the package's known files take together.
-   */
-  const knownMilliseconds = files.reduce(
-    function addKnownTime(
+  const together = known.reduce(
+    function addTime(
       sum: number,
-      file: string,
+      time: number,
     ): number {
-      return sum + (known?.get(file,) ?? 0);
+      return sum + time;
     },
     0,
   );
-  if (unknownCount === 0) return 0;
-  /**
-   How many of the package's files run at a time.
-   */
-  const workers = packageFilesAtATime({
-    fileCount: files.length,
-    filesAtATime,
-  },);
-  /**
-   The package's file time together, in the seconds its files run.
-   */
-  const totalMilliseconds = packageMeasuredMillisecondsOf({ folder, },) * workers;
-  /**
-   What the known files leave for the files without a time.
-   */
-  const leftMilliseconds = Math.max(
-    0,
-    totalMilliseconds - knownMilliseconds,
-  );
-  return Math.round(leftMilliseconds / unknownCount,);
+  return Math.round(together / known.length,);
 }
 
 /**
- One file's estimated time: its last known time, or its share of what its package's known files leave when no run has
- measured it.
+ One file's estimated time: its last known time, or what a file of its package counts as when no run has measured it.
 
  @param folder - the package folder
 
@@ -218,8 +199,6 @@ export function unknownFileMillisecondsOf({
  @param fileCount - how many unit test files the package holds
 
  @param fileTimes - the last known file times by package folder and file
-
- @param files - every active unit test file of the package, when known
 
  @param filesAtATime - processors the discovery program may use on the job's machine
 
@@ -235,14 +214,12 @@ export function fileMillisecondsOf({
   file,
   fileCount,
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
-  files,
   filesAtATime = PACKAGE_TESTS_RUNNER_PROCESSORS,
 }: {
   readonly folder: string;
   readonly file: string;
   readonly fileCount: number;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
-  readonly files?: readonly string[];
   readonly filesAtATime?: number;
 },): number {
   /**
@@ -251,60 +228,12 @@ export function fileMillisecondsOf({
   const measured = fileTimes.get(folder,)
     ?.get(file,);
   if (measured !== undefined) return measured;
-  if (files !== undefined) {
-    return unknownFileMillisecondsOf({
-      folder,
-      files,
-      fileTimes,
-      filesAtATime,
-    },);
-  }
-  /**
-   The package's known file times, when it has any.
-   */
-  const known = fileTimes.get(folder,);
-  /**
-   The known files' count and time together.
-   */
-  const knownCount = known?.size ?? 0;
-  /**
-   The time the package's known files take together.
-   */
-  const knownMilliseconds = [...(known?.values() ?? [])].reduce(
-    function addTime(
-      sum: number,
-      time: number,
-    ): number {
-      return sum + time;
-    },
-    0,
-  );
-  /**
-   How many files of the package have no known time.
-   */
-  const unknownCount = fileCount - knownCount;
-  if (unknownCount <= 0) {
-    return averageFileMillisecondsOf({
-      folder,
-      fileCount,
-      filesAtATime,
-    },);
-  }
-  /**
-   How many of the package's files run at a time.
-   */
-  const workers = packageFilesAtATime({
+  return unknownFileMillisecondsOf({
+    folder,
     fileCount,
+    fileTimes,
     filesAtATime,
   },);
-  /**
-   What the known files leave for the files without a time.
-   */
-  const leftMilliseconds = Math.max(
-    0,
-    (packageMeasuredMillisecondsOf({ folder, },) * workers) - knownMilliseconds,
-  );
-  return Math.round(leftMilliseconds / unknownCount,);
 }
 
 /**

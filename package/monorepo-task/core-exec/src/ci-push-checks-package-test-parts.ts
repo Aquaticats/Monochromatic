@@ -2,8 +2,8 @@
  Dividing one package's unit test files into parts: how many parts its measured file times need, which files each part
  holds, and the check that every file is in exactly one part.
 
- Every file time is in one unit, the seconds the file runs; a file without a known time gets its share of what its
- package's known files leave in the same unit. A package whose file times stay under the target stays whole, so the
+ Every file time is in one unit, the seconds the file runs; a file without a known time counts as the average of its
+ package's known files. A package whose file times stay under the target stays whole, so the
  check treats all other packages as before. A package over the target is packed longest first, and no part holds more
  measured file time than the slowest file or the target, whichever is more. A part's time on the clock is the greater of
  its slowest file and its file sum divided by how many files the discovery program runs at a time on the job's machine,
@@ -20,12 +20,13 @@ import {
 //region Constants
 
 /**
- The sum of file run seconds one part of a package's unit test files aims for: 8 minutes. Measured on 2026-12-25 in run
- 51901013856, the slowest `package/mvm/cli` files took 93 s and 85 s on GitHub's four-processor runners and the package's
- 213 files took about 1,860 processor seconds, so eight minutes of file time a part divides that package into four parts
- of about 116 s on the clock while leaving smaller packages whole.
+ The sum of file run seconds one part of a package's unit test files aims for: 16 minutes, which are four on the clock of
+ GitHub's four-processor runners. Measured on 2026-12-25 in run 51901013856, the 213 files of `package/mvm/cli` took
+ about 1,860 processor seconds and the slowest of them 93 s, so that package runs in two parts of about 232 s. The 226
+ files of `package/monorepo-task/core-exec` took 596 s and stay whole, because every part builds what the package needs
+ once more, which took that package as long as its tests.
  */
-export const PACKAGE_PART_TARGET_MILLISECONDS: number = 480_000;
+export const PACKAGE_PART_TARGET_MILLISECONDS: number = 960_000;
 
 //endregion Constants
 

@@ -430,7 +430,7 @@ await describe({
           },
         },),
         it({
-          name: 'gives a file without a measured time its share of what its package\'s known files leave, in the same unit',
+          name: 'counts a file without a known time as the average of its measured siblings',
           fn: async () => {
             /**
              A package folder with the default measured time and four unit test files.
@@ -456,45 +456,38 @@ await describe({
              */
             const knownTime = Math.round(packageTime / 2,);
             /**
-             The times known for the first two files only.
+             The times known for the first two files only, the second three times the first.
              */
             const fileTimes = new Map([[folder, new Map([
               ['src/a.unit.test.ts', knownTime,],
-              ['src/b.unit.test.ts', knownTime,],
+              ['src/b.unit.test.ts', knownTime * 3,],
             ],),],],);
             /**
-             What the package's two known files leave for its two unknown files.
+             The average of the two known files, whatever the package's measured time holds beside them.
              */
-            const expectedShare = Math.round(((packageTime * workers) - (knownTime * 2)) / 2,);
+            const expectedAverage = knownTime * 2;
             expect(unknownFileMillisecondsOf({
               folder,
-              files,
+              fileCount: files.length,
               fileTimes,
-            },),).toBe(expectedShare,);
+            },),).toBe(expectedAverage,);
             expect(fileMillisecondsOf({
               folder,
               file: 'src/c.unit.test.ts',
               fileCount: files.length,
               fileTimes,
-              files,
-            },),).toBe(expectedShare,);
+            },),).toBe(expectedAverage,);
             expect(fileMillisecondsOf({
               folder,
               file: 'src/a.unit.test.ts',
               fileCount: files.length,
               fileTimes,
-              files,
             },),).toBe(knownTime,);
-            // Every file known leaves nothing for another.
+            // With no known file, a file counts as its part of the package's clock time times its workers.
             expect(unknownFileMillisecondsOf({
               folder,
-              files: ['src/a.unit.test.ts',],
-              fileTimes,
-            },),).toBe(0,);
-            // With no known file, the share is the package's clock time times its workers divided among its files.
-            expect(averageFileMillisecondsOf({
-              folder,
               fileCount: files.length,
+              fileTimes: new Map(),
             },),).toBe(Math.round((packageTime * workers) / files.length,),);
             /**
              Every unit test file of the measured package.
@@ -507,6 +500,32 @@ await describe({
               folder: 'package/mvm/cli',
               fileCount: measuredFiles.length,
             },),).toBe(Math.round((packageMeasuredMillisecondsOf({ folder: 'package/mvm/cli', },) * PACKAGE_TESTS_RUNNER_PROCESSORS) / measuredFiles.length,),);
+          },
+        },),
+        it({
+          name: 'keeps a package whole when only new files without a time are added to its short ones',
+          fn: async () => {
+            /**
+             A stand-in for the package whose measured time is mostly builds, with two measured files and three new ones.
+             */
+            await using fixture = await fixtureCheckout({
+              folder: 'monorepo-task/core-exec',
+              files: ['a', 'b', 'c', 'd', 'e',].map(function fileOf(name: string,): string {
+                return `src/${name}.unit.test.ts`;
+              },),
+            },);
+            /**
+             A time far under the target.
+             */
+            const short = PACKAGE_PART_TARGET_MILLISECONDS / 16;
+            expect(packageTestWorksOf({
+              folder: fixture.pkg,
+              cwd: fixture.root,
+              fileTimes: new Map([[fixture.pkg, new Map([
+                ['src/a.unit.test.ts', short,],
+                ['src/b.unit.test.ts', short,],
+              ],),],],),
+            },).length,).toBe(1,);
           },
         },),
         it({
@@ -732,26 +751,6 @@ await describe({
           },
         },),
         it({
-          name: 'holds a measured time for every active unit test file of the divided package',
-          fn: async () => {
-            /**
-             Every active unit test file of the package divided by time.
-             */
-            const files = unitTestFilesOfPackage({
-              folder: 'package/mvm/cli',
-              cwd: REPOSITORY_ROOT,
-            },);
-            /**
-             The package's times in the committed table.
-             */
-            const times = TESTED_PACKAGE_FILE_MILLISECONDS.get('package/mvm/cli',);
-            expect(times,).toBeDefined();
-            for (const file of files) {
-              expect(times?.has(file,),).toBe(true,);
-            }
-          },
-        },),
-        it({
           name: 'groups the log\'s times by package folder and replaces only the files one log names',
           fn: async () => {
             /**
@@ -845,9 +844,13 @@ await describe({
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts', 'src/c.unit.test.ts',],
             },);
             /**
+             Parts of half the usual size, so one machine has room for more than one of them.
+             */
+            const targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS / 2;
+            /**
              Each file's measured time.
              */
-            const each = Math.round((PACKAGE_PART_TARGET_MILLISECONDS * 3) / 4,);
+            const each = Math.round((targetMilliseconds * 3) / 4,);
             /**
              The measured file times by folder.
              */
@@ -866,8 +869,9 @@ await describe({
               folders: [fixture.pkg,],
               cwd: fixture.root,
               fileTimes,
+              targetMilliseconds,
             },);
-            expect(works.length,).toBe(Math.ceil((each * 3) / PACKAGE_PART_TARGET_MILLISECONDS,),);
+            expect(works.length,).toBe(Math.ceil((each * 3) / targetMilliseconds,),);
             expect(works.flatMap(function filesOf(work) {
               return work.files;
             },).toSorted(),).toStrictEqual([

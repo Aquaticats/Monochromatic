@@ -2746,7 +2746,8 @@ and gives each shard its packages and package parts longest first.
 Every file time is in one unit:
 the seconds the file runs.
 A package whose measured file times stay under the part target,
-8 minutes (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
+16 minutes,
+or four on the clock (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
 stays whole,
 so nothing changes for all other packages.
 A package over it is divided into parts:
@@ -2756,11 +2757,7 @@ and no part holds more file time than the target or the slowest file,
 whichever is more.
 `ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
 measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
-a file with no measured time gets its share of what its package's known files leave,
-in the same unit:
-the package's measured clock time times how many files the discovery program runs at a time,
-less the known files' times,
-divided among the files without one.
+a file with no measured time counts as the average of its package's measured files.
 `ci-push-checks-package-test-parts.ts` reckons a part's time on the clock as the greater of its slowest file
 and its file sum divided by how many files `root-unit-test-discovery.ts` runs at a time on the job's machine
 (`PACKAGE_TESTS_RUNNER_PROCESSORS` and `unitTestFilesAtATime` in `root-unit-test-discovery-workers.ts`),
