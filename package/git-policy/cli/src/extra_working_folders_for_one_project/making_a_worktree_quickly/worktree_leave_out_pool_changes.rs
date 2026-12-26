@@ -68,7 +68,7 @@ const RECORD_BYTES: usize = 24;
 
 /// Which objects one range of the pool's answer names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum RangeKind {
+pub enum RangeKind {
     /// Objects in use in the later snapshot.
     InUse,
     /// Free object slots in a block rewritten since the earlier snapshot.
@@ -77,7 +77,7 @@ pub(crate) enum RangeKind {
 
 /// One range the pool's answer wrote.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct DiffRecord {
+pub struct DiffRecord {
     /// In use or free.
     pub(crate) kind: RangeKind,
     /// First object number.
@@ -89,7 +89,7 @@ pub(crate) struct DiffRecord {
 
 /// One object's facts in one snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct PoolObjectFacts {
+pub struct PoolObjectFacts {
     /// Its path below the dataset root,
     /// without a leading slash.
     pub(crate) path: Vec<u8>,
@@ -102,7 +102,7 @@ pub(crate) struct PoolObjectFacts {
 }
 
 /// What the pool says about objects in the two snapshots.
-pub(crate) trait ObjectsOfTwoSnapshots {
+pub trait ObjectsOfTwoSnapshots {
     /// The object's facts in the snapshot named by `later`,
     /// or `None` when the object does not exist there.
     fn facts(
@@ -122,7 +122,7 @@ pub(crate) trait ObjectsOfTwoSnapshots {
 
 /// The answer the pool's ranges come to.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum PoolDifference {
+pub enum PoolDifference {
     /// The changed paths and the work they cost.
     Changes {
         /// What changed.
@@ -148,7 +148,7 @@ fn range_length(record: &DiffRecord) -> u64 {
 
 /// The number of object numbers all records name,
 /// in-use and free together.
-pub(crate) fn objects_in_ranges(records: &[DiffRecord]) -> u64 {
+pub fn objects_in_ranges(records: &[DiffRecord]) -> u64 {
     let mut total: u64 = 0;
     for record in records {
         total = total.saturating_add(range_length(record));
@@ -160,7 +160,7 @@ pub(crate) fn objects_in_ranges(records: &[DiffRecord]) -> u64 {
 ///
 /// # Errors
 /// The bytes are not a whole number of records or name a kind that is neither in use nor free.
-pub(crate) fn parse_difference_records(bytes: &[u8]) -> Result<Vec<DiffRecord>, String> {
+pub fn parse_difference_records(bytes: &[u8]) -> Result<Vec<DiffRecord>, String> {
     if !bytes.len().is_multiple_of(RECORD_BYTES) {
         return Err(format!(
             "the pool's answer of {} bytes is no whole number of records",
@@ -198,7 +198,7 @@ pub(crate) fn parse_difference_records(bytes: &[u8]) -> Result<Vec<DiffRecord>, 
 /// Why:
 ///  The count is checked before any object facts are asked,
 ///  so a new or removed build folder of 100,000 files costs one diff request and its records only.
-pub(crate) fn changes_from_pool_records(
+pub fn changes_from_pool_records(
     records: &[DiffRecord],
     folders_walked: u64,
     work_before_objects: DifferenceWork,
@@ -241,33 +241,33 @@ pub(crate) fn changes_from_pool_records(
                 Ok(found) => found,
                 Err(reason) => return PoolDifference::Walk { work, reason },
             };
-            let Some(later) = later else {
+            let Some(later_facts) = later else {
                 continue;
             };
-            work.path_bytes_read += later.path.len();
+            work.path_bytes_read += later_facts.path.len();
             let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
                 Ok(found) => found,
                 Err(reason) => return PoolDifference::Walk { work, reason },
             };
-            if let Some(earlier) = earlier.as_ref() {
-                work.path_bytes_read += earlier.path.len();
-                if earlier.path == later.path
-                    && earlier.changed_at == later.changed_at
-                    && earlier.identity == later.identity
+            if let Some(earlier_facts) = earlier.as_ref() {
+                work.path_bytes_read += earlier_facts.path.len();
+                if earlier_facts.path == later_facts.path
+                    && earlier_facts.changed_at == later_facts.changed_at
+                    && earlier_facts.identity == later_facts.identity
                 {
                     continue;
                 }
             }
-            let path: Vec<u8> = match later.path.strip_prefix(b"/") {
+            let path: Vec<u8> = match later_facts.path.strip_prefix(b"/") {
                 Some(stripped) => stripped.to_vec(),
-                None => later.path.clone(),
+                None => later_facts.path.clone(),
             };
             let kind_and_from: (ChangeKind, Option<Vec<u8>>) = match earlier.as_ref() {
                 None => (ChangeKind::Created, None),
-                Some(earlier) => {
-                    let old: Vec<u8> = match earlier.path.strip_prefix(b"/") {
+                Some(earlier_facts) => {
+                    let old: Vec<u8> = match earlier_facts.path.strip_prefix(b"/") {
                         Some(stripped) => stripped.to_vec(),
-                        None => earlier.path.clone(),
+                        None => earlier_facts.path.clone(),
                     };
                     if old != path {
                         (ChangeKind::Renamed, Some(old))
@@ -280,9 +280,9 @@ pub(crate) fn changes_from_pool_records(
                 path,
                 kind_and_from.0,
                 kind_and_from.1,
-                later.identity.object,
-                later.identity.generation,
-                later.identity.mode,
+                later_facts.identity.object,
+                later_facts.identity.generation,
+                later_facts.identity.mode,
             ));
         }
     }
@@ -321,21 +321,21 @@ pub(crate) fn changes_from_pool_records(
                 Ok(found) => found,
                 Err(reason) => return PoolDifference::Walk { work, reason },
             };
-            let Some(earlier) = earlier else {
+            let Some(earlier_facts) = earlier else {
                 continue;
             };
-            work.path_bytes_read += earlier.path.len();
-            let path: Vec<u8> = match earlier.path.strip_prefix(b"/") {
+            work.path_bytes_read += earlier_facts.path.len();
+            let path: Vec<u8> = match earlier_facts.path.strip_prefix(b"/") {
                 Some(stripped) => stripped.to_vec(),
-                None => earlier.path.clone(),
+                None => earlier_facts.path.clone(),
             };
             changes.push(ChangedPath::with_mode(
                 path,
                 ChangeKind::Removed,
                 None,
-                earlier.identity.object,
-                earlier.identity.generation,
-                earlier.identity.mode,
+                earlier_facts.identity.object,
+                earlier_facts.identity.generation,
+                earlier_facts.identity.mode,
             ));
         }
     }
@@ -393,7 +393,7 @@ fn send(
 }
 
 /// The live answers of two snapshots through `/dev/zfs`.
-pub(crate) struct LiveTwoSnapshots {
+pub struct LiveTwoSnapshots {
     /// The handle the requests go to.
     device: File,
     /// The earlier snapshot's full name.
@@ -404,7 +404,7 @@ pub(crate) struct LiveTwoSnapshots {
 
 impl LiveTwoSnapshots {
     /// Open the device for two named snapshots of one dataset.
-    pub(crate) fn open(
+    pub fn open(
         earlier: &str,
         later: &str,
     ) -> Result<LiveTwoSnapshots, String> {
@@ -419,7 +419,7 @@ impl LiveTwoSnapshots {
     /// Why:
     ///  The kernel writes records into a file in memory;
     /// reading them costs one request and one read.
-    pub(crate) fn difference_records(&self) -> Result<(Vec<DiffRecord>, DifferenceWork), String> {
+    pub fn difference_records(&self) -> Result<(Vec<DiffRecord>, DifferenceWork), String> {
         // SAFETY: the name is a NUL-terminated literal and the flags ask only for closing on exec.
         let raw: libc::c_int =
             unsafe { libc::memfd_create(c"cli-git-leave-outs-diff".as_ptr(), libc::MFD_CLOEXEC) };
@@ -459,7 +459,7 @@ impl LiveTwoSnapshots {
 
 impl LiveTwoSnapshots {
     /// Find the next allocated object after  in the earlier snapshot.
-    pub(crate) fn earlier_next_object(&self, after: u64) -> Result<Option<u64>, String> {
+    pub fn earlier_next_object(&self, after: u64) -> Result<Option<u64>, String> {
         let mut command: CommandBuffer = CommandBuffer::new();
         put_name(&mut command.command_mut().zc_name, self.earlier.as_str())?;
         command.command_mut().zc_obj = after;

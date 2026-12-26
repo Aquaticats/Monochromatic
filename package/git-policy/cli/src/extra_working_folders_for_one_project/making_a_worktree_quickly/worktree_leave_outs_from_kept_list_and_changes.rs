@@ -34,7 +34,7 @@ use std::collections::{
 
 /// One child a listing of a folder reported.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ListedChild {
+pub struct ListedChild {
     /// Its name,
     /// one path component.
     pub(crate) name: Vec<u8>,
@@ -49,7 +49,7 @@ pub(crate) struct ListedChild {
 /// Why:
 ///  The reconciliation reads only the folders its changes require and borrows no filesystem directly,
 ///  so controls supply the same view from a fixture tree.
-pub(crate) trait TreeOfTheSnapshot {
+pub trait TreeOfTheSnapshot {
     /// List one folder's entries,
     /// root named by an empty path.
     fn children_of(
@@ -66,7 +66,7 @@ pub(crate) trait TreeOfTheSnapshot {
 
 /// One folder the new worktree leaves out.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct LeftOutFolder {
+pub struct LeftOutFolder {
     /// Its path below the checkout root,
     /// as exact bytes.
     pub(crate) relative: Vec<u8>,
@@ -77,7 +77,7 @@ pub(crate) struct LeftOutFolder {
 /// What the reconciliation read,
 /// counted rather than timed.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub(crate) struct LeaveOutWork {
+pub struct LeaveOutWork {
     /// Folder listings made.
     pub(crate) folders_listed: usize,
     /// Entry names those listings returned.
@@ -88,7 +88,7 @@ pub(crate) struct LeaveOutWork {
 
 /// The new list the change path produced.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ListFromChanges {
+pub struct ListFromChanges {
     /// The folders to leave out,
     /// sorted by path.
     pub(crate) left_out: Vec<LeftOutFolder>,
@@ -100,7 +100,7 @@ pub(crate) struct ListFromChanges {
 
 /// What the add does next.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum LeaveOutAnswer {
+pub enum LeaveOutAnswer {
     /// The list followed the changes.
     FromList(ListFromChanges),
     /// The full walk must run,
@@ -301,7 +301,7 @@ fn inside_left_out(
 /// Why:
 ///  Every answer other than a fully consistent change answers walk:
 ///  a wrong or stale list must never cause the add to move a folder the full walk keeps.
-pub(crate) fn leave_outs_from_kept_list_and_changes(
+pub fn leave_outs_from_kept_list_and_changes(
     list: &KeptList,
     from: SnapshotIdentity,
     to: SnapshotIdentity,

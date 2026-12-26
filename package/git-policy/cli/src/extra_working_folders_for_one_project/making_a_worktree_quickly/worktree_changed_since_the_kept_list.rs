@@ -16,7 +16,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 
 /// What happened to one path between two snapshots.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum ChangeKind {
+pub enum ChangeKind {
     /// The path did not exist in the earlier snapshot.
     Created,
     /// The path existed and its object or its parent's contents changed.
@@ -29,7 +29,7 @@ pub(crate) enum ChangeKind {
 
 /// One path the difference between two snapshots names.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ChangedPath {
+pub struct ChangedPath {
     /// The path in the later snapshot,
     /// or the old path for a removal.
     pub(crate) relative: Vec<u8>,
@@ -52,7 +52,7 @@ pub(crate) struct ChangedPath {
 /// What reading the difference cost,
 /// counted rather than timed.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub(crate) struct DifferenceWork {
+pub struct DifferenceWork {
     /// Requests sent to the pool's device.
     pub(crate) pool_requests: usize,
     /// Bytes the pool wrote into the caller's file.
@@ -66,7 +66,7 @@ pub(crate) struct DifferenceWork {
 
 /// The changed paths and what reading them cost.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub(crate) struct SnapshotChanges {
+pub struct SnapshotChanges {
     /// The paths that changed,
     /// in the order the source reported them.
     pub(crate) changes: Vec<ChangedPath>,
@@ -77,7 +77,7 @@ pub(crate) struct SnapshotChanges {
 impl ChangedPath {
     /// Build a change from an object's mode,
     /// saying whether it is a folder.
-    pub(crate) fn with_mode(
+    pub fn with_mode(
         relative: Vec<u8>,
         kind: ChangeKind,
         renamed_from: Option<Vec<u8>>,

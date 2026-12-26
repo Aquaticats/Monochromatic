@@ -24,7 +24,7 @@ use std::path::{
 /// Why:
 ///  Changing a name rule or the checkout rule without bumping this would let an add
 ///  reuse decisions another rule set made.
-pub(crate) const LEAVE_OUT_RULES_VERSION: u32 = 1;
+pub const LEAVE_OUT_RULES_VERSION: u32 = 1;
 
 /// The bytes that begin a list file.
 const MAGIC: &[u8; 8] = b"MGLVOUT1";
@@ -54,7 +54,7 @@ const HEADER_BYTES: usize = 8 + 4 + 8 + 8 + 8 + 4;
 
 /// The identity of the snapshot a list was made from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct SnapshotIdentity {
+pub struct SnapshotIdentity {
     /// The dataset or snapshot's GUID.
     pub(crate) guid: u64,
     /// The transaction group that created the snapshot.
@@ -66,7 +66,7 @@ pub(crate) struct SnapshotIdentity {
 ///  A ZFS object number alone can be handed out again after its object is freed;
 ///  the generation and mode tell a reused number from the same folder.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct ObjectIdentity {
+pub struct ObjectIdentity {
     /// The filesystem's object number,
     /// the inode number on a plain filesystem.
     pub(crate) object: u64,
@@ -80,14 +80,14 @@ pub(crate) struct ObjectIdentity {
 /// Why:
 ///  A renamed or created object's identity carries its mode,
 /// so the change set says whether it is a folder.
-pub(crate) fn mode_is_folder(mode: u32) -> bool {
+pub fn mode_is_folder(mode: u32) -> bool {
     return (mode & (libc::S_IFMT as u32)) == (libc::S_IFDIR as u32);
 }
 
 /// One folder a full walk leaves out,
 /// with its identity in the list's snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct KeptLeftOut {
+pub struct KeptLeftOut {
     /// Its path below the checkout root,
     /// as exact bytes.
     pub(crate) relative: Vec<u8>,
@@ -99,7 +99,7 @@ pub(crate) struct KeptLeftOut {
 
 /// The kept list of one snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct KeptList {
+pub struct KeptList {
     /// The snapshot the walk read.
     pub(crate) snapshot: SnapshotIdentity,
     /// The leave-out rules the walk applied.
@@ -176,7 +176,7 @@ fn put_u64(
 /// entries are not strictly sorted by path;
 /// one entry lies below another;
 /// or the whole file would pass the size bound.
-pub(crate) fn encode_kept_list(list: &KeptList) -> Result<Vec<u8>, String> {
+pub fn encode_kept_list(list: &KeptList) -> Result<Vec<u8>, String> {
     let count: u32 = match u32::try_from(list.entries.len()) {
         Ok(fits) => fits,
         Err(_too_many) => return Err(String::from("the kept list has more folders than its count field holds")),
@@ -255,7 +255,7 @@ fn check_relative_path(path: &[u8]) -> Result<(), String> {
 /// fail the checksum,
 /// have another magic or version,
 /// or hold an invalid record.
-pub(crate) fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
+pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
     if bytes.len() > MAXIMUM_LIST_BYTES {
         return Err(String::from("the kept list is larger than the size it may take"));
     }
@@ -342,7 +342,7 @@ pub(crate) fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
 /// The list does not fit,
 /// the temporary file cannot be written,
 /// or the rename fails.
-pub(crate) fn write_kept_list_atomically(
+pub fn write_kept_list_atomically(
     path: &Path,
     list: &KeptList,
 ) -> Result<(), String> {
@@ -380,7 +380,7 @@ pub(crate) fn write_kept_list_atomically(
 ///
 /// # Errors
 /// The file cannot be read or does not hold a valid kept list.
-pub(crate) fn read_kept_list(path: &Path) -> Result<KeptList, String> {
+pub fn read_kept_list(path: &Path) -> Result<KeptList, String> {
     let metadata: std::fs::Metadata = match std::fs::metadata(path) {
         Ok(found) => found,
         Err(error) => return Err(format!("the kept list cannot be read ({error})")),

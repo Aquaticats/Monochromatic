@@ -315,23 +315,23 @@ pub mod worktree_trash_leave_out_counts;
 /// The folders a full walk leaves out,
 /// kept for one snapshot with each folder's proof.
 #[cfg(target_os = "linux")]
-pub(crate) mod worktree_leave_out_kept_list;
+pub mod worktree_leave_out_kept_list;
 
 /// What changed between two snapshots,
 /// as paths,
 /// kinds and folder modes.
 #[cfg(target_os = "linux")]
-pub(crate) mod worktree_changed_since_the_kept_list;
+pub mod worktree_changed_since_the_kept_list;
 
 /// The leave-outs a new add reads from a kept list and the changes since its snapshot,
 /// or walk.
 #[cfg(target_os = "linux")]
-pub(crate) mod worktree_leave_outs_from_kept_list_and_changes;
+pub mod worktree_leave_outs_from_kept_list_and_changes;
 
 /// The pool's snapshot difference turned into changed paths,
 /// and the point where the walk is cheaper.
 #[cfg(target_os = "linux")]
-pub(crate) mod worktree_leave_out_pool_changes;
+pub mod worktree_leave_out_pool_changes;
 
 /// Bringing added paths' worktree copies to their landed bytes.
 pub mod worktree_completion;
