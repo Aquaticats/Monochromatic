@@ -4,7 +4,8 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
+import { pathsOfNullSeparatedListing, } from './ci-push-checks-plugin-bundles-git.ts';
+import { git, } from './daily-update-effects.ts';
 
 /**
  Whether a path is a lock file whose movement can change what a committed plugin bundle holds.
@@ -51,23 +52,20 @@ export async function changedPathsBetweenCommits({
 },): Promise<readonly string[]> {
   if (from === to) return [];
   try {
-    return (await spawn(
-      'git',
-      [
-        '-C',
+    return pathsOfNullSeparatedListing({
+      text: await git({
         repository,
-        'diff',
-        '--name-only',
-        '--no-renames',
-        '-z',
-        from,
-        to,
-        '--',
-      ],
-    )).stdout.split('\0',)
-      .filter(function nonEmpty(path,) {
-        return path !== '';
-      },);
+        args: [
+          'diff',
+          '--name-only',
+          '--no-renames',
+          '-z',
+          from,
+          to,
+          '--',
+        ],
+      },),
+    },);
   }
   catch (error) {
     throw new Error(`git diff ${from} ${to} failed: ${String(error,)}`, { cause: error, },);
@@ -98,25 +96,22 @@ export async function changedPathsOfOneCommit({
   readonly commit: string;
 },): Promise<readonly string[]> {
   try {
-    return (await spawn(
-      'git',
-      [
-        '-C',
+    return pathsOfNullSeparatedListing({
+      text: await git({
         repository,
-        'diff-tree',
-        '--root',
-        '--no-commit-id',
-        '--name-only',
-        '-r',
-        '-z',
-        '--no-renames',
-        commit,
-        '--',
-      ],
-    )).stdout.split('\0',)
-      .filter(function nonEmpty(path,) {
-        return path !== '';
-      },);
+        args: [
+          'diff-tree',
+          '--root',
+          '--no-commit-id',
+          '--name-only',
+          '-r',
+          '-z',
+          '--no-renames',
+          commit,
+          '--',
+        ],
+      },),
+    },);
   }
   catch (error) {
     throw new Error(`git diff-tree ${commit} failed: ${String(error,)}`, { cause: error, },);

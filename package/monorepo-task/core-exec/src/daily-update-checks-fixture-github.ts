@@ -6,9 +6,10 @@
  */
 
 import { CHECK_CATALOGUE, } from '../dist/final/node/ci-push-checks-testing.mjs';
-import type {
-  GhResult,
-  GithubCheckId,
+import {
+  PLUGIN_BUNDLES_CHECK_STEP_NAME,
+  type GhResult,
+  type GithubCheckId,
 } from '../dist/final/node/testing.mjs';
 
 import type { FixtureRun, } from './daily-update-checks-fixture-types.ts';
@@ -170,6 +171,14 @@ export function answerApi({
    The run the number names.
    */
   const run = runs[Number(id,) - 1];
+  /**
+   The commits a list of one commit's runs names, none for a list of all.
+   */
+  const wanted = new URLSearchParams(query,).getAll('head_sha',);
+  /**
+   The stand-in run id the plugin-bundles workflow list answers with, after every fixture run.
+   */
+  const greenPluginRunId = runs.length + 1;
   if ((kind === 'jobs') && (leaf === 'logs')) {
     return answerLog({
       log: run?.log ?? '',
@@ -177,22 +186,39 @@ export function answerApi({
     },);
   }
   if ((kind === 'runs') && (leaf === 'jobs')) {
+    const synthetic = Number(id,) === greenPluginRunId;
     return printed(JSON.stringify({
       jobs: [{
         id: Number(id,),
-        steps: (run?.records ?? []).map(function step(name: string,) {
-          return {
-            name,
+        steps: synthetic
+          ? [{
+            name: PLUGIN_BUNDLES_CHECK_STEP_NAME,
             conclusion: 'success',
-          };
-        },),
+          },]
+          : (run?.records ?? []).map(function step(name: string,) {
+            return {
+              name,
+              conclusion: 'success',
+            };
+          },),
       },],
     },),);
   }
-  /**
-   The commits a list of one commit's runs names, none for a list of all.
-   */
-  const wanted = new URLSearchParams(query,).getAll('head_sha',);
+  if ((kind === 'workflows') && (id === 'push-checks.yml') && (leaf === 'runs') && (wanted.length > 0)) {
+    return printed(JSON.stringify({
+      total_count: wanted.length,
+      workflow_runs: wanted.map(function entry(sha: string,) {
+        return {
+          id: greenPluginRunId,
+          head_sha: sha,
+          head_branch: 'main',
+          event: 'push',
+          status: 'completed',
+          conclusion: 'success',
+        };
+      },),
+    },),);
+  }
   /**
    Each run as the list names it; a list of one conclusion holds every run, which the reader takes once each.
    */
