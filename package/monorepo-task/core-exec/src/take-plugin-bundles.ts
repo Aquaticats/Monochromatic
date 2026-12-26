@@ -13,6 +13,9 @@
  ```
  */
 
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+
 import { runProgram, } from './github-actions-step-support.ts';
 import {
   takePluginBundles,
@@ -49,6 +52,11 @@ async function runRealProgram(request: TakePluginBundlesProgramRequest,): Promis
 process.exitCode = await takePluginBundles({
   cwd: process.cwd(),
   argv: process.argv.slice(2,),
+  temporaryRoot: join(
+    homedir(),
+    'temp',
+    'agent',
+  ),
   run: runRealProgram,
   print(line,) {
     process.stdout.write(`${line}\n`,);

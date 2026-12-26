@@ -1020,7 +1020,7 @@ the package bin is `task-take-plugin-bundles`.
 Given a run number it reads that run;
 given none it asks GitHub for the newest failed `push-checks` run of the branch checked out.
 It refuses a run of another commit unless `--allow-another-commit` is given.
-It downloads the run's `plugin-bundles-built` artifact into a temporary folder under `.cache`,
+It downloads the run's `plugin-bundles-built` artifact into a temporary folder under `${HOME}/temp/agent`,
 refuses the whole write when any artifact path leaves the checkout's committed bundle folders,
 writes only those files at their repository-relative paths,
 prints `Wrote <path>` for each,

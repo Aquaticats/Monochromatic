@@ -34,22 +34,22 @@ import {
 /**
  Name of the artifact a red `plugin-bundles` run keeps.
  */
-export const PLUGIN_BUNDLES_ARTIFACT_NAME = 'plugin-bundles-built';
+export const PLUGIN_BUNDLES_ARTIFACT_NAME: string = 'plugin-bundles-built';
 
 /**
  Folder inside the checkout where a red check gathers the built bundle files, from the repository root.
  */
-export const PLUGIN_BUNDLES_ARTIFACT_FOLDER = 'target/plugin-bundles-built';
+export const PLUGIN_BUNDLES_ARTIFACT_FOLDER: string = 'target/plugin-bundles-built';
 
 /**
  Pants target that runs the command taking a red run's built bundles.
  */
-export const PLUGIN_BUNDLES_TAKE_TARGET = '//package/monorepo-task/core-exec:take.plugin.bundles';
+export const PLUGIN_BUNDLES_TAKE_TARGET: string = '//package/monorepo-task/core-exec:take.plugin.bundles';
 
 /**
  The one command a stale-bundle red line names beside the build command.
  */
-export const PLUGIN_BUNDLES_TAKE_COMMAND = `pants --no-pantsd run ${PLUGIN_BUNDLES_TAKE_TARGET}`;
+export const PLUGIN_BUNDLES_TAKE_COMMAND: string = `pants --no-pantsd run ${PLUGIN_BUNDLES_TAKE_TARGET}`;
 
 //endregion Names
 

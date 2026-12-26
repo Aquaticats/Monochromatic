@@ -55,6 +55,10 @@ export type TakePluginBundlesOptions = {
    */
   readonly argv: readonly string[];
   /**
+   Agent scratch folder that receives the temporary artifact download.
+   */
+  readonly temporaryRoot: string;
+  /**
    Runs Git and GitHub's command-line program.
    */
   readonly run: TakePluginBundlesProgramRunner;
@@ -83,6 +87,7 @@ export type TakePluginBundlesOptions = {
 export async function takePluginBundles({
   cwd,
   argv,
+  temporaryRoot,
   run,
   print,
   printError,
@@ -154,6 +159,7 @@ export async function takePluginBundles({
    */
   const downloadFolder = await downloadArtifactOf({
     cwd: root,
+    temporaryRoot,
     run,
     runIdentifier: metadata.runIdentifier,
     printError,

@@ -35,7 +35,7 @@ import {
 //region Constants
 
 /**
- Temporary download folder prefix under the checkout's ignored cache folder.
+ Prefix of the temporary download folder inside the agent scratch folder.
  */
 const TEMP_FOLDER_PREFIX = 'take-plugin-bundles-';
 
@@ -235,9 +235,14 @@ export async function resolvedRunOf({
 }
 
 /**
- Downloads one run's artifact into a temporary folder under the checkout's cache folder.
+ Downloads one run's artifact into a temporary folder under the agent scratch folder.
+
+ The scratch folder follows rule `ATH`: `gh`'s AppArmor profile on this machine refuses to open a destination folder
+ inside the checkout, and allows the account's `temp/agent` folder.
 
  @param cwd - checkout root
+
+ @param temporaryRoot - folder that receives the temporary download folder
 
  @param run - program runner
 
@@ -249,36 +254,31 @@ export async function resolvedRunOf({
 
  @example
  ```ts
- await downloadArtifactOf({ cwd, run, runIdentifier: '123', printError });
+ await downloadArtifactOf({ cwd, temporaryRoot, run, runIdentifier: '123', printError });
  ```
  */
 export async function downloadArtifactOf({
   cwd,
+  temporaryRoot,
   run,
   runIdentifier,
   printError,
 }: {
   readonly cwd: string;
+  readonly temporaryRoot: string;
   readonly run: TakePluginBundlesProgramRunner;
   readonly runIdentifier: string;
   readonly printError: (line: string,) => void;
 },): Promise<string | undefined> {
-  /**
-   The ignored cache folder that holds the temporary download.
-   */
-  const cacheFolder = join(
-    cwd,
-    '.cache',
-  );
   await mkdir(
-    cacheFolder,
-    { recursive: true, },
+    temporaryRoot,
+    { recursive: true, mode: 0o700, },
   );
   /**
    The temporary folder `gh run download` extracts the artifact into.
    */
   const downloadFolder = await mkdtemp(join(
-    cacheFolder,
+    temporaryRoot,
     TEMP_FOLDER_PREFIX,
   ),);
   /**

@@ -364,6 +364,7 @@ async function runTake({
   const status = await takePluginBundles({
     cwd: cursor,
     argv,
+    temporaryRoot: join(folder, 'temp-agent',),
     run: runner.run,
     print(line,) {
       printed.push(line,);
@@ -439,7 +440,7 @@ await describe({
           expect(result.requests.some(function isCommit(request,) {
             return request.file === 'git' && (request.args[0] === 'commit' || request.args[0] === 'add');
           },),).toBe(false,);
-          expect(await readdir(join(fixture.checkout, '.cache',),),).toStrictEqual([],);
+          expect(await readdir(join(fixture.folder, 'temp-agent',),),).toStrictEqual([],);
         }
         finally {
           await rm(fixture.folder, { recursive: true, force: true, },);

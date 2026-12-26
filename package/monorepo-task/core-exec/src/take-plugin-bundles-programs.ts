@@ -58,7 +58,7 @@ export type TakePluginBundlesProgramRunner = (
 /**
  Workflow file whose runs are looked for when no run number is given.
  */
-export const PUSH_CHECKS_WORKFLOW = 'push-checks.yml';
+export const PUSH_CHECKS_WORKFLOW: string = 'push-checks.yml';
 
 /**
  How many runs the branch's failed-run lookup asks for.
