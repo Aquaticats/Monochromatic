@@ -19,9 +19,14 @@ import {
   readdir,
   readFile,
   readlink,
+  stat,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   NPM_PROGRAM_CALLS_FILE_SUFFIX,
@@ -300,6 +305,75 @@ async function hasRecord(
   },
 ): Promise<boolean> {
   return (await readdir(records,)).includes(name,);
+}
+
+/**
+ Links a program this machine has into a folder, so a step given a PATH of that folder and its stand-ins can still start
+ it.
+
+ @param name - Program name to find in this process's PATH
+
+ @param folder - Folder to link it into
+
+ @throws When no folder of this process's PATH holds an executable of that name
+
+ @example
+ ```ts
+ await linkProgramFromPath({ name: 'tar', folder: privateBin, },);
+ ```
+ */
+async function linkProgramFromPath({
+  name,
+  folder,
+}: {
+  readonly name: string;
+  readonly folder: string;
+},): Promise<void> {
+  /**
+   The folders this process's PATH lists, in order.
+   */
+  const pathFolders = (process.env.PATH ?? '')
+    .split(':',)
+    .filter(function nonEmpty(pathFolder: string,): boolean {
+      return pathFolder !== '';
+    },);
+  /**
+   The executable of that name in each folder, or the empty string where that folder has none.
+   */
+  const candidates = await Promise.all(pathFolders.map(async function executableIn(pathFolder: string,): Promise<string> {
+    /**
+     The candidate path in one folder.
+     */
+    const candidate = join(
+      pathFolder,
+      name,
+    );
+    /**
+     What the path is, or nothing when it is absent.
+     */
+    const metadata = await stat(
+      candidate,
+      { throwIfNoEntry: false, },
+    );
+    if ((metadata?.isFile() !== true) || ((metadata.mode & 0o111) === 0)) return '';
+    return candidate;
+  },),);
+  /**
+   The first executable this PATH holds.
+   */
+  const program = candidates.find(function present(candidate: string,): boolean {
+    return candidate !== '';
+  },);
+  if (program === undefined) {
+    throw new Error(`cannot find ${name} on PATH to link for this test`,);
+  }
+  await symlink(
+    program,
+    join(
+      folder,
+      name,
+    ),
+  );
 }
 
 /**
@@ -1293,7 +1367,38 @@ await describe({
         await fixture.answerCurl([
           { urlIncludes: 'https://example.invalid/pwsh-x64.tar.gz', status: 200, bodyFile: archive.path, },
         ],);
-        const run = await runSetup({ fixture, tools: 'pwsh', platform: 'Linux-X64', },);
+        /**
+         A folder with only the system programs the step starts, so a host's own pwsh is not on this run's PATH.
+         */
+        const systemPrograms = join(
+          fixture.root,
+          'system-programs-for-pwsh',
+        );
+        await mkdir(
+          systemPrograms,
+          { recursive: true, },
+        );
+        await Promise.all([
+          'tar',
+          'gzip',
+          'sha256sum',
+        ].map(async function link(name: string,) {
+          await linkProgramFromPath({
+            name,
+            folder: systemPrograms,
+          },);
+        },),);
+        const run = await runSetup({
+          fixture,
+          tools: 'pwsh',
+          platform: 'Linux-X64',
+          extra: {
+            PATH: `${join(
+              dirname(fixture.records,),
+              'programs',
+            )}:${systemPrograms}`,
+          },
+        },);
         expect(run.stderr,).toBe('',);
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toContain('pwsh 1.2.3-fake\n',);
