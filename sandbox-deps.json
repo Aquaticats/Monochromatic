@@ -7453,6 +7453,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
