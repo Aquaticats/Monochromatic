@@ -14,7 +14,6 @@
 import {
   mkdir,
   symlink,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
