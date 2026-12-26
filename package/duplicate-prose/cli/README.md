@@ -195,8 +195,12 @@ Passages are read one at a time and only one answer's vectors are held in memory
 
 `duplicate-prose score` reads every listed passage and rebuilds
 `monochromatic-nearest-vectors`'s byte collection from the stored `voyage-4-large` vectors.
-Vectors are held as bytes and passage texts are read from their files only for the request being asked,
-so peak memory stays near the vectors' own size.
+Vectors are held as bytes,
+and the texts stay in memory from the moment they are listed,
+so a file that somebody edits or deletes during the run neither stops it nor changes what is asked.
+The next run finds the edited text.
+Two texts are asked about each other once,
+in however many files they stand.
 A passage without a stored vector stops the command and tells the reader to run `duplicate-prose embed`.
 
 Each passage takes its five nearest neighbours

@@ -911,6 +911,47 @@ In the trial the gap from `PUT /repo/summary.idx.sig` to `PUT /repo/summary.idx`
 was 24 ms (both publishes);
 no client fetched in that gap.
 
+## The single Flatpak file updates itself, 2026-12-26T03:20:36-05:00
+
+**Written by Claude.**
+
+The trial is
+[`trial-single-flatpak-file-updates-itself.ts`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/trial-single-flatpak-file-updates-itself.ts),
+run as root on a rented Ubuntu machine with Flatpak 1.14.6 and OSTree 2024.5.
+It made five signed bundles and one unsigned bundle with throwaway keys,
+served the repository through a local Node HTTP server implementing the Worker's GET,
+HEAD and PUT routes,
+and published through the release step.
+
+What it observed:
+
+- Wrong-key publish refused with status 1,
+  named `package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc`
+  and said `Nothing was uploaded.`;
+  no repository file was written.
+- Version 1 publish uploaded 42 files,
+  16,390 bytes.
+- The unsigned bundle with the embedded key was refused:
+  `GPG verification enabled, but no signatures found`.
+- The signed single file installed with origin `musicplayer-origin`,
+  `url=http://127.0.0.1:8788/repo/`,
+  `gpg-verify=true`,
+  `gpg-verify-summary=true`,
+  and the throwaway public key listed.
+- Publishing version 2 and running `flatpak update --user --noninteractive --no-deps`
+  brought the installed marker from 1 to 2.
+- With the server stopped,
+  installing version 1 succeeded and `flatpak update` stayed at 1 with
+  `Warning: Treating remote fetch error as non-fatal`;
+  after the server returned,
+  the same update brought it to 2.
+- Installing through `music-player.flatpakref` gave version 3 with origin `music-player`;
+  installing the version 4 bundle over it gave version 4 with origin `music-player`;
+  publishing version 5 updated it to 5.
+- The run sent 335 HTTP requests,
+  190 of them PUTs,
+  and took 28 s of trial time after the machine was ready.
+
 [flatpak-import-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-import-bundle.xml
 [flatpak-update-manual]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-build-update-repo.xml
 [flatpak-remote-modify]: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-remote-modify.xml
