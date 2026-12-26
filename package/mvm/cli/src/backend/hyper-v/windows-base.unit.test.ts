@@ -1,7 +1,7 @@
 /**
  The Windows Hyper-V base: the answer file, the password made for each base,
  the host scripts that never carry it on a command line, the evaluation clock,
- the stall picture and the disc release, and the maker against the shared ssh
+ the offline build and cleanup paths, the stall picture, and the maker against the shared ssh
  stand-in: made once, asked for without work, renewed after 30 days, refused
  after 180, and cleaned after a dead maker.
 
@@ -83,23 +83,25 @@ const {
   HYPERV_BASE_FOLDER_NAME,
   MS_PER_DAY,
   baseFileNameAtWindows,
+  buildWindowsBaseScript,
+  cleanWindowsBaseAttemptScript,
   downloadWindowsIsoScript,
   finishWindowsBaseScript,
   hashBaseOnHost,
-  installWindowsBaseScript,
   listWindowsBaseCandidates,
   makeWindowsBasePassword,
   parseWindowsBaseReadySize,
+  parseWindowsBuildReport,
   parseWindowsCredentials,
   parseWindowsDirectLook,
   parseWindowsInstallMachineId,
   parseWindowsStallLines,
-  pressWindowsBootKeyScript,
+  probeWindowsBaseRightsScript,
   shutdownWindowsGuestScript,
+  startWindowsBaseMachineScript,
   storeWindowsBaseCredentialsScript,
   waitWindowsDirectScript,
   windowsBaseAnswerFile,
-  windowsBaseAnswerIso,
   windowsBaseNeedsRenewal,
   windowsBaseOf,
   windowsBaseRanOut,
@@ -228,6 +230,7 @@ async function withEnv<T>(
  @returns host root and ssh state folder
  */
 async function worldOf(options: {
+  readonly buildFailAt?: string;
   readonly directMode?: string;
   readonly hashDelayMs?: number;
   readonly windowsIsoSource?: string;
@@ -409,54 +412,63 @@ await describe({
       name: 'never puts the password into a host command line',
       fn: async () => {
         const password = 'Secret-Password-11aaBB';
+        const download = downloadWindowsIsoScript({
+          isoPath: 'C:\\b\\windows.iso',
+          sha256: 'ab'.repeat(32),
+          url: 'https://example.invalid/eval.iso',
+        },);
+        const rights = probeWindowsBaseRightsScript({ isoPath: 'C:\\b\\windows.iso', },);
+        const build = buildWindowsBaseScript({
+          answerPath: 'C:\\b\\mvm-windows-work-1\\unattend-staged.xml',
+          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
+          efiFolder: 'C:\\b\\mvm-windows-work-1\\efi',
+          isoPath: 'C:\\b\\windows.iso',
+          windowsFolder: 'C:\\b\\mvm-windows-work-1\\windows',
+          workFolder: 'C:\\b\\mvm-windows-work-1',
+        },);
+        const wait = waitWindowsDirectScript({
+          machineId: '11111111-2222-3333-4444-555555555555',
+          picturePath: 'C:\\b\\stall.png',
+          stallSeconds: 90,
+          waitSeconds: 30,
+        },);
+        const shutdown = shutdownWindowsGuestScript({
+          machineId: '11111111-2222-3333-4444-555555555555',
+          waitSeconds: 30,
+        },);
+        const finish = finishWindowsBaseScript({
+          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
+          finalPath: 'C:\\b\\windows.vhdx',
+          machineFolder: 'C:\\b\\mvm-windows-work-1\\machine',
+          workFolder: 'C:\\b\\mvm-windows-work-1',
+        },);
+        const clean = cleanWindowsBaseAttemptScript({
+          paths: {
+            diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
+            isoPath: 'C:\\b\\windows.iso',
+            workFolder: 'C:\\b\\mvm-windows-work-1',
+          },
+          root: 'C:\\b',
+        },);
+        const credentials = storeWindowsBaseCredentialsScript({ path: 'C:\\b\\windows-credentials.json', },);
         const scripts = [
-          downloadWindowsIsoScript({
-            isoPath: 'C:\\b\\windows.iso',
-            sha256: 'ab'.repeat(32),
-            url: 'https://example.invalid/eval.iso',
-          },),
-          installWindowsBaseScript({
-            answerIsoPath: 'C:\\b\\answer.iso',
-            diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
-            folder: 'C:\\b\\mvm-windows-install',
-            isoPath: 'C:\\b\\windows.iso',
-            machineName: 'mvm-windows-base-install',
-            memoryGiB: 4,
-            vcpus: 4,
-          },),
-          pressWindowsBootKeyScript({
-            diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
-            machineId: '11111111-2222-3333-4444-555555555555',
-            seconds: 10,
-          },),
-          waitWindowsDirectScript({
-            diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
-            machineId: '11111111-2222-3333-4444-555555555555',
-            picturePath: 'C:\\b\\stall.png',
-            releaseAfterBytes: 1_073_741_824,
-            stallSeconds: 90,
-            waitSeconds: 30,
-          },),
-          shutdownWindowsGuestScript({
-            machineId: '11111111-2222-3333-4444-555555555555',
-            waitSeconds: 30,
-          },),
-          finishWindowsBaseScript({
-            answerIsoPath: 'C:\\b\\answer.iso',
-            diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
-            finalPath: 'C:\\b\\windows.vhdx',
-            folder: 'C:\\b\\mvm-windows-install',
-          },),
-          storeWindowsBaseCredentialsScript({ path: 'C:\\b\\windows-credentials.json', },),
+          download,
+          rights,
+          build,
+          wait,
+          shutdown,
+          finish,
+          clean,
+          credentials,
         ];
         for (const script of scripts)
           expect(script,).not.toContain(password,);
-        expect(scripts[3],).toContain('[Console]::In.ReadLine()',);
-        expect(scripts[4],).toContain('[Console]::In.ReadLine()',);
-        expect(scripts[6],).toContain('[Console]::In.ReadLine()',);
-        expect(scripts[6],).toContain('/inheritance:r',);
-        expect(scripts[6],).toContain('SYSTEM:F',);
-        expect(scripts[6],).not.toContain('Everyone',);
+        expect(wait,).toContain('[Console]::In.ReadLine()',);
+        expect(shutdown,).toContain('[Console]::In.ReadLine()',);
+        expect(credentials,).toContain('[Console]::In.ReadLine()',);
+        expect(credentials,).toContain('/inheritance:r',);
+        expect(credentials,).toContain('SYSTEM:F',);
+        expect(credentials,).not.toContain('Everyone',);
       },
       timeout: 60_000,
     },),
@@ -468,35 +480,20 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'partitions GPT for a generation 2 machine with the base password',
+      name: 'keeps only the specialize and oobeSystem passes with the base password',
       fn: async () => {
         const xml = windowsBaseAnswerFile({
           hostname: 'mvm-win-base',
           password: 'pw-XYZ',
         },);
-        expect(xml,).toContain('<Type>EFI</Type>',);
-        expect(xml,).toContain('<Type>MSR</Type>',);
-        expect(xml,).toContain('<Format>FAT32</Format>',);
+        expect(xml,).toContain('<settings pass="specialize">',);
+        expect(xml,).toContain('<settings pass="oobeSystem">',);
+        expect(xml,).not.toContain('windowsPE',);
+        expect(xml,).not.toContain('DiskConfiguration',);
+        expect(xml,).not.toContain('EFI',);
         expect(xml,).not.toContain('virtio',);
-        expect(xml,).not.toContain('PnpCustomizationsWinPE',);
+        expect(xml,).toContain('<ComputerName>mvm-win-base</ComputerName>',);
         expect(xml,).toContain('<Value>pw-XYZ</Value>',);
-        expect(xml,).toContain('<Value>1</Value>',);
-      },
-      timeout: 60_000,
-    },),
-    it({
-      name: 'packs the answer file into an ISO holding Autounattend.xml',
-      fn: async () => {
-        const iso = windowsBaseAnswerIso({
-          hostname: 'mvm-win-base',
-          password: 'pw-XYZ',
-        },);
-        const text = Buffer.from(iso.buffer,)
-          .toString(
-            'latin1',
-          );
-        expect(text,).toContain('CD001',);
-        expect(text,).toContain('Autounattend.xml',);
       },
       timeout: 60_000,
     },),
@@ -508,7 +505,7 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'reads what the install and finish scripts print',
+      name: 'reads what the machine and finish scripts print',
       fn: async () => {
         expect(
           parseWindowsInstallMachineId('MACHINE_ID 11111111-2222-3333-4444-555555555555\n',),
@@ -520,69 +517,119 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'starts a generation 2 install machine with both DVDs before the disk',
+      name: 'checks the rights to mount and run DISM before any build',
       fn: async () => {
-        const script = installWindowsBaseScript({
-          answerIsoPath: 'C:\\b\\answer.iso',
-          diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
-          folder: 'C:\\b\\mvm-windows-install',
+        const script = probeWindowsBaseRightsScript({ isoPath: 'C:\\b\\windows.iso', },);
+        expect(script,).toContain('Administrator',);
+        expect(script,).toContain('Mount-DiskImage',);
+        expect(script,).toContain('dism.exe',);
+        expect(script,).toContain('/Get-ImageInfo',);
+        expect(script,).toContain('Dismount-DiskImage',);
+        expect(script,).toContain('RIGHTS_OK',);
+        expect(script,).toContain('MVM_ABOUT: mount ISO read-only',);
+        expect(script,).toContain('finally',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'builds the disk offline with DISM, bcdboot and access paths, and gives mounts back in a finally',
+      fn: async () => {
+        const script = buildWindowsBaseScript({
+          answerPath: 'C:\\b\\mvm-windows-work-1\\unattend-staged.xml',
+          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
+          efiFolder: 'C:\\b\\mvm-windows-work-1\\efi',
           isoPath: 'C:\\b\\windows.iso',
-          machineName: 'mvm-windows-base-install',
+          windowsFolder: 'C:\\b\\mvm-windows-work-1\\windows',
+          workFolder: 'C:\\b\\mvm-windows-work-1',
+        },);
+        expect(script,).toContain('Mount-DiskImage -ImagePath $mvmIso -Access ReadOnly -NoDriveLetter',);
+        expect(script,).toContain('New-VHD',);
+        expect(script,).toContain('Mount-VHD',);
+        expect(script,).toContain('Initialize-Disk -Number $mvmDiskNumber -PartitionStyle GPT',);
+        expect(script,).toContain('c12a7328-f81f-11d2-ba4b-00a0c93ec93b',);
+        expect(script,).toContain('e3c9e316-0b5c-4db8-817d-f92df00215ae',);
+        expect(script,).toContain('ebd0a0a2-b9e5-4433-87c0-68b6b72699c7',);
+        expect(script,).toContain('Add-PartitionAccessPath',);
+        expect(script,).not.toContain('-AssignDriveLetter',);
+        expect(script,).toContain('Expand-WindowsImage',);
+        expect(script,).toContain('sources\\install.wim',);
+        expect(script,).toContain('bcdboot.exe',);
+        expect(script,).toContain('/f UEFI',);
+        expect(script,).toContain('\\Windows\\Panther',);
+        expect(script,).toContain('unattend.xml',);
+        expect(script,).toContain('finally',);
+        expect(script,).toContain('Dismount-VHD',);
+        expect(script,).toContain('Dismount-DiskImage',);
+        expect(script,).toContain('40GB',);
+        expect(script,).not.toContain('Add-VMDvdDrive',);
+        expect(script,).not.toContain('PressKey',);
+        expect(script,).not.toContain('-BootOrder',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'starts a generation 2 machine on the disk alone',
+      fn: async () => {
+        const script = startWindowsBaseMachineScript({
+          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
+          folder: 'C:\\b\\mvm-windows-work-1\\machine',
+          machineName: 'mvm-windows-base-machine',
           memoryGiB: 4,
           vcpus: 4,
         },);
         expect(script,).toContain('-Generation 2',);
         expect(script,).toContain('-EnableSecureBoot Off',);
         expect(script,).toContain('-AutomaticCheckpointsEnabled $false',);
-        expect(script,).toContain('Add-VMDvdDrive',);
-        expect(script,).toContain('-BootOrder',);
         expect(script,).toContain('MACHINE_ID',);
+        expect(script,).not.toContain('Add-VMDvdDrive',);
+        expect(script,).not.toContain('-BootOrder',);
       },
       timeout: 60_000,
     },),
     it({
-      name: 'watches the disk, releases the discs and takes a thumbnail at a stall',
+      name: 'takes a thumbnail at a stall and keeps the PowerShell Direct look bounded',
       fn: async () => {
         const script = waitWindowsDirectScript({
-          diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
           machineId: '11111111-2222-3333-4444-555555555555',
           picturePath: 'C:\\b\\stall.png',
-          releaseAfterBytes: 1_073_741_824,
           stallSeconds: 90,
           waitSeconds: 240,
         },);
-        expect(script,).toContain('Get-VMDvdDrive',);
-        expect(script,).toContain('Set-VMDvdDrive',);
-        expect(script,).toContain('-Path $null',);
-        expect(script,).toContain('Set-VMFirmware',);
-        expect(script,).toContain('DISCS_RELEASED',);
+        expect(script,).toContain('Wait-Job -Job $mvmJob -Timeout 8',);
         expect(script,).toContain('GetVirtualSystemThumbnailImage',);
         expect(script,).toContain('Format16bppRgb565',);
         expect(script,).toContain('STALL_WAITING',);
         expect(script,).toContain('PICTURE ',);
+        expect(script,).not.toContain('Get-VMDvdDrive',);
+        expect(script,).not.toContain('Set-VMDvdDrive',);
+        expect(script,).not.toContain('Restart-VM',);
       },
       timeout: 60_000,
     },),
     it({
-      name: 'parses looks, stalls, pictures and released discs',
+      name: 'parses looks, stalls, pictures and build step timings',
       fn: async () => {
         expect(parseWindowsDirectLook('DIRECT_READY MVM-WIN-BASE\n',),)
           .toEqual({ computer: 'MVM-WIN-BASE', kind: 'ready', },);
-        expect(parseWindowsDirectLook('DIRECT_WAITING 4096\n',),)
-          .toEqual({ diskBytes: 4096, kind: 'waiting', },);
+        expect(parseWindowsDirectLook('DIRECT_WAITING 4\n',),)
+          .toEqual({ kind: 'waiting', seconds: 4, },);
         expect(parseWindowsDirectLook('VM_GONE\n',),)
           .toEqual({ kind: 'gone', },);
-        expect(parseWindowsStallLines('STALL_WAITING 95 1234\nPICTURE C:\\b\\stall.png\nDISCS_RELEASED 2147483648 discs-empty-disk-first\n',),)
+        expect(parseWindowsStallLines('STALL_WAITING 95\nPICTURE C:\\b\\stall.png\n',),)
           .toEqual({
-            discsReleased: 'discs-empty-disk-first',
             picturePath: 'C:\\b\\stall.png',
-            stallDiskBytes: 1234,
             stallSeconds: 95,
           },);
-        expect(parseWindowsStallLines('DISCS_FAILED 2147483648\n',),)
-          .toEqual({ discsFailed: true, },);
         expect(parseWindowsStallLines('PICTURE_FAILED no picture\n',),)
           .toEqual({ pictureFailed: 'no picture', },);
+        expect(parseWindowsBuildReport('MVM_FREE_GB 3000.5\nMVM_STEP mount-iso 1.2\nMVM_STEP apply-image 185.4\n',),)
+          .toEqual({
+            freeGib: 3000.5,
+            steps: [
+              { name: 'mount-iso', seconds: 1.2, },
+              { name: 'apply-image', seconds: 185.4, },
+            ],
+          },);
       },
       timeout: 60_000,
     },),
@@ -627,6 +674,9 @@ await describe({
             },),).toEqual([fileNameOf(first,),],);
             expect(entries,).toContain('windows-server-2025-eval.iso',);
             expect(entries,).not.toContain('making.json',);
+            expect(entries.filter(function workFolder(name,) {
+              return name.startsWith('mvm-windows-work-',);
+            },),).toEqual([],);
             const record = JSON.parse(await readFile(`${first}.json`, 'utf8',),) as { sha256: string; size: number; madeAt: string; };
             expect(record.sha256,).toHaveLength(64,);
             expect(record.size,).toBeGreaterThan(0,);
@@ -791,7 +841,7 @@ await describe({
             },),).toEqual([fileNameOf(made,),],);
             expect(entries,).not.toContain('making.json',);
             expect(lines.some(function cleared(line,) {
-              return line.includes('clearing the half-made Hyper-V base',);
+              return line.includes('clearing the half-made Windows base',);
             },),).toBe(true,);
           },
         );
@@ -826,7 +876,7 @@ await describe({
              Line that names the stall and the kept picture.
              */
             const stallLine = lines.find(function stalled(line,) {
-              return line.includes('has not grown and PowerShell Direct has not answered',);
+              return line.includes('PowerShell Direct has not answered for',);
             },);
             expect(stallLine,).toBeDefined();
             expect(stallLine,).toContain('for 95 s',);
@@ -843,44 +893,192 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'says when the discs were released and when that failed',
+      name: 'gives back mounts, disk and folders when the build ends in the middle',
       fn: async () => {
         const source = await isoSource();
-        const ready = await worldOf({
-          directMode: 'discs-ready',
+        const {
+          root,
+          state,
+        } = await worldOf({
+          buildFailAt: 'apply-image',
           windowsIsoSource: source,
         },);
+        const baseFolder = join(
+          root,
+          HYPERV_BASE_FOLDER_NAME,
+        );
         await withEnv(
-          envOf(ready,),
+          envOf({
+            root,
+            state,
+          },),
           async () => {
             const lines: string[] = [];
-            await windowsBaseOf({
-              host: HOST_ENTRY,
-              onLine: function collect(line,) {
-                lines.push(line,);
-              },
-            },);
-            expect(lines.some(function released(line,) {
-              return line.includes('emptied the discs and set the boot order to discs-empty-disk-first',);
+            let caught: unknown;
+            try {
+              await windowsBaseOf({
+                host: HOST_ENTRY,
+                onLine: function collect(line,) {
+                  lines.push(line,);
+                },
+              },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect((caught as Error).message,).toContain('failed at apply-image',);
+            const entries = await readdir(baseFolder,);
+            expect(entries.filter(function workFolder(name,) {
+              return name.startsWith('mvm-windows-work-',);
+            },),).toEqual([],);
+            expect(entries.filter(function disk(name,) {
+              return name.endsWith('.vhdx',);
+            },),).toEqual([],);
+            let mountedFileExists = true;
+            try {
+              await stat(join(state, 'windows-mounted.json',),);
+            }
+            catch (error: unknown) {
+              if (Error.isError(error,))
+                mountedFileExists = false;
+            }
+            expect(mountedFileExists,).toBe(false,);
+            expect(lines.some(function cleaned(line,) {
+              return line.includes('cleaning the Windows base attempt',);
             },),).toBe(true,);
+            expect(entries,).toContain('windows-server-2025-eval.iso',);
           },
         );
-        const failed = await worldOf({
-          directMode: 'discs-failed',
-          windowsIsoSource: source,
-        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'clears what a killed maker left by its marker and nothing else',
+      fn: async () => {
+        const source = await isoSource();
+        const {
+          root,
+          state,
+        } = await worldOf({ windowsIsoSource: source, },);
+        const baseFolder = join(
+          root,
+          HYPERV_BASE_FOLDER_NAME,
+        );
+        const deadName = 'windows-server-2025-eval-20260101T000000Z.vhdx';
+        const workFolder = join(
+          baseFolder,
+          'mvm-windows-work-dead',
+        );
+        const diskPath = join(
+          workFolder,
+          'disk.vhdx',
+        );
+        const answerPath = join(
+          workFolder,
+          'unattend-staged.xml',
+        );
+        const isoPath = join(
+          baseFolder,
+          'windows-server-2025-eval.iso',
+        );
+        await mkdir(
+          join(
+            workFolder,
+            'machine',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          diskPath,
+          'half-built disk bytes\n',
+        );
+        await writeFile(
+          answerPath,
+          'staged answer bytes\n',
+        );
+        await writeFile(
+          isoPath,
+          STAND_IN_ISO_BYTES,
+        );
+        await writeFile(
+          join(
+            baseFolder,
+            'owner-file.txt',
+          ),
+          'not mvm\'s file\n',
+        );
+        await writeFile(
+          join(
+            baseFolder,
+            deadName,
+          ),
+          'unfinished base bytes\n',
+        );
+        await writeFile(
+          join(
+            state,
+            'windows-mounted.json',
+          ),
+          JSON.stringify({ iso: isoPath, vhd: diskPath, },),
+        );
+        await writeFile(
+          join(
+            baseFolder,
+            'making.json',
+          ),
+          JSON.stringify({
+            answerPath,
+            diskPath,
+            efiFolder: join(
+              workFolder,
+              'efi',
+            ),
+            fileName: deadName,
+            isoPath,
+            machineFolder: join(
+              workFolder,
+              'machine',
+            ),
+            startedAt: '2026-01-01T00:00:00.000Z',
+            windowsFolder: join(
+              workFolder,
+              'windows',
+            ),
+            workFolder,
+          },),
+        );
         await withEnv(
-          envOf(failed,),
+          envOf({
+            root,
+            state,
+          },),
           async () => {
             const lines: string[] = [];
-            await windowsBaseOf({
+            const made = await windowsBaseOf({
               host: HOST_ENTRY,
               onLine: function collect(line,) {
                 lines.push(line,);
               },
             },);
-            expect(lines.some(function failedLine(line,) {
-              return line.includes('could not empty the discs or change the boot order',);
+            expect(made,).toContain('windows-server-2025-eval-',);
+            expect(made,).not.toContain('20260101T000000Z',);
+            const entries = await readdir(baseFolder,);
+            expect(entries,).not.toContain('mvm-windows-work-dead',);
+            expect(entries,).not.toContain(deadName,);
+            expect(entries,).toContain('owner-file.txt',);
+            expect(entries,).toContain('windows-server-2025-eval.iso',);
+            expect(entries,).not.toContain('making.json',);
+            let mountedFileExists = true;
+            try {
+              await stat(join(state, 'windows-mounted.json',),);
+            }
+            catch (error: unknown) {
+              if (Error.isError(error,))
+                mountedFileExists = false;
+            }
+            expect(mountedFileExists,).toBe(false,);
+            expect(lines.some(function cleared(line,) {
+              return line.includes('clearing the half-made Windows base',);
             },),).toBe(true,);
           },
         );

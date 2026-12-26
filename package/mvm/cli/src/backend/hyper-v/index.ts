@@ -125,6 +125,8 @@ export {
 } from './destroy.ts';
 export {
   HYPERV_WINDOWS_BASE_FILE_PREFIX,
+  HYPERV_WINDOWS_BASE_IMAGE_INDEX,
+  HYPERV_WINDOWS_BASE_MACHINE_NAME,
   HYPERV_WINDOWS_EVALUATION_DAYS,
   HYPERV_WINDOWS_GUEST_USER,
   HYPERV_WINDOWS_ISO_FILE_NAME,
@@ -140,41 +142,50 @@ export {
 } from './windows-base-facts.ts';
 export {
   windowsBaseAnswerFile,
-  windowsBaseAnswerIso,
 } from './windows-base-answer.ts';
 export {
+  buildWindowsBaseScript,
+  cleanWindowsBaseAttemptScript,
   downloadWindowsIsoScript,
   finishWindowsBaseScript,
-  installWindowsBaseScript,
+  probeWindowsBaseRightsScript,
   shutdownWindowsGuestScript,
+  startWindowsBaseMachineScript,
   storeWindowsBaseCredentialsScript,
+  WINDOWS_BASE_DISK_GIB,
+  WINDOWS_BASE_MIN_FREE_GIB,
+  type WindowsBaseAttemptPaths,
+  type WindowsBaseBuild,
 } from './windows-base-scripts.ts';
 export {
-  pressWindowsBootKeyScript,
   waitWindowsDirectScript,
 } from './windows-base-wait-script.ts';
 export {
   DIRECT_LOOK_MILLISECONDS,
   keepStallPicture,
   parseWindowsBaseReadySize,
+  parseWindowsBuildReport,
   parseWindowsDirectLook,
   parseWindowsInstallMachineId,
   parseWindowsStallLines,
   readHostFileBytes,
   WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS,
-  WINDOWS_BOOT_KEY_SECONDS,
-  WINDOWS_DISC_RELEASE_BYTES,
   WINDOWS_INSTALL_MEMORY_GIB,
   WINDOWS_INSTALL_VCPUS,
   WINDOWS_STALL_SECONDS,
+  type WindowsBuildReport,
   type WindowsDirectLook,
   type WindowsStallLines,
 } from './windows-base-progress.ts';
 export {
   HYPERV_WINDOWS_DIRECT_MILLISECONDS,
   WINDOWS_BASE_COMPUTER_NAME,
+  clearWindowsBaseLeftovers,
   makeWindowsBase,
 } from './windows-base-making.ts';
+export {
+  watchWindowsFirstStart,
+} from './windows-base-first-start-watch.ts';
 export {
   listWindowsBaseCandidates,
   windowsBaseOf,

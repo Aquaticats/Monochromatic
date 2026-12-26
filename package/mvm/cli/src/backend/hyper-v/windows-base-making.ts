@@ -1,24 +1,31 @@
 /**
  Making one Windows base on a Hyper-V host: keeps Microsoft's evaluation ISO
- on the host, installs Windows without a person into a temporary machine from
- that ISO and an answer ISO, watches the install disk and PowerShell Direct,
- takes and keeps a thumbnail picture when neither moves, shuts the guest down,
- finishes the base disk, hashes it, sets it read-only, writes its record and
- stores the base password.
+ on the host, checks the SSH session can mount and apply images, builds the
+ base disk offline with DISM and bcdboot into folders under mvm's own folder
+ with no drive letter, starts a generation 2 machine on that disk alone,
+ watches the first start with bounded PowerShell Direct looks and a thumbnail
+ picture when a wait lasts too long, shuts the guest down, finishes the base
+ disk, hashes it, sets it read-only, writes its record and stores the base
+ password. Whatever ends early gives every mount, disk and folder back; a
+ making that was killed is cleared by the next one from its making record and
+ nothing else.
 
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  readHostText,
   removeHostFile,
   writeHostText,
 } from '../hosts/host-files.ts';
 import { IMAGES, } from '../../registry.ts';
 import {
   baseFileNameAtWindows,
-  HYPERV_WINDOWS_INSTALL_MACHINE_NAME,
+  HYPERV_WINDOWS_BASE_FILE_PREFIX,
+  HYPERV_WINDOWS_BASE_MACHINE_NAME,
   makeWindowsBasePassword,
   windowsCredentialsPathOf,
   windowsIsoPathOf,
@@ -26,28 +33,40 @@ import {
 import {
   hostPath,
   makingPathOf,
+  parseMakingRecord,
   recordPathOf,
+  type FoundBase,
   type HyperVBaseMaking,
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
 import {
   hashBaseOnHost,
+  inspectCandidate,
+  isWholeBase,
+  listBaseCandidates,
   markReadOnlyOnHost,
 } from './base-image-host.ts';
 import { runHostPowerShell, } from './operations.ts';
 import {
+  buildWindowsBaseScript,
+  cleanWindowsBaseAttemptScript,
   finishWindowsBaseScript,
+  probeWindowsBaseRightsScript,
   shutdownWindowsGuestScript,
+  startWindowsBaseMachineScript,
   storeWindowsBaseCredentialsScript,
+  type WindowsBaseAttemptPaths,
 } from './windows-base-scripts.ts';
 import {
   parseWindowsBaseReadySize,
+  parseWindowsBuildReport,
+  parseWindowsInstallMachineId,
+  WINDOWS_INSTALL_MEMORY_GIB,
+  WINDOWS_INSTALL_VCPUS,
 } from './windows-base-progress.ts';
-import {
-  startWindowsBaseInstall,
-  watchWindowsInstall,
-} from './windows-base-install-watch.ts';
+import { watchWindowsFirstStart, } from './windows-base-first-start-watch.ts';
 import { keepWindowsEvaluationIso, } from './windows-base-iso.ts';
+import { windowsBaseAnswerFile, } from './windows-base-answer.ts';
 
 //region Constants
 
@@ -77,7 +96,233 @@ const WINDOWS_GUEST_SHUTDOWN_SECONDS = 180;
  */
 const MS_PER_SECOND = 1_000;
 
+/**
+ Milliseconds the offline build script may take; the evidence page's install
+ of the same image took 9 minutes 39 seconds on a slow trial machine.
+ */
+const WINDOWS_BASE_BUILD_MILLISECONDS = 1_800_000;
+
 //endregion Constants
+
+//region Attempt paths
+
+/**
+ Every path one Windows base attempt owns, all under the base folder.
+
+ @param folder - base folder on the host
+
+ @param now - moment the base was made
+
+ @param isoPath - kept evaluation ISO path on the host
+
+ @returns the attempt's paths
+
+ @example
+ ```ts
+ const attempt = windowsBaseAttemptPaths({ folder: 'C:\\\\b', isoPath: 'C:\\\\b\\\\windows.iso', now: 1 });
+ ```
+ */
+function windowsBaseAttemptPaths({
+  folder,
+  isoPath,
+  now,
+}: {
+  readonly folder: string;
+  readonly isoPath: string;
+  readonly now: number;
+},): Required<Omit<WindowsBaseAttemptPaths, 'finalPath' | 'recordPath'>> {
+  /**
+   Work folder holding the disk, mount folders, answer file and machine.
+   */
+  const workFolder = hostPath({
+    parts: [`mvm-windows-work-${String(now,)}`,],
+    root: folder,
+  },);
+  return {
+    answerPath: hostPath({
+      parts: ['unattend-staged.xml',],
+      root: workFolder,
+    },),
+    diskPath: hostPath({
+      parts: ['disk.vhdx',],
+      root: workFolder,
+    },),
+    efiFolder: hostPath({
+      parts: ['efi',],
+      root: workFolder,
+    },),
+    isoPath,
+    machineFolder: hostPath({
+      parts: ['machine',],
+      root: workFolder,
+    },),
+    windowsFolder: hostPath({
+      parts: ['windows',],
+      root: workFolder,
+    },),
+    workFolder,
+  };
+}
+
+/**
+ Gives back everything a failed Windows base attempt mounted or created, and
+ names what happened when the cleanup itself fails.
+
+ @param alias - SSH alias of the host
+
+ @param folder - base folder on the host
+
+ @param onLine - one-line progress sink
+
+ @param paths - paths of the attempt
+
+ */
+async function giveBackWindowsAttempt({
+  alias,
+  folder,
+  onLine,
+  paths,
+}: {
+  readonly alias: string;
+  readonly folder: string;
+  readonly onLine: (line: string,) => void;
+  readonly paths: WindowsBaseAttemptPaths;
+},): Promise<void> {
+  onLine(`cleaning the Windows base attempt on host ${alias}: about to dismount ${paths.diskPath ?? 'no disk'}, give back the evaluation ISO ${paths.isoPath ?? 'none'}, and delete the work folder ${paths.workFolder ?? 'none'}${paths.finalPath === undefined ? '' : ` and the unfinished base disk ${paths.finalPath}`}`,);
+  try {
+    /**
+     What the cleanup script answered.
+     */
+    const cleaned = await runHostPowerShell({
+      alias,
+      deadlineMs: 300_000,
+      script: cleanWindowsBaseAttemptScript({
+        paths,
+        root: folder,
+      },),
+    },);
+    if ((cleaned.status !== 0)
+      || (!cleaned.stdout.includes('CLEAN_DONE',))) {
+      onLine(`cleaning the Windows base attempt on host ${alias} did not finish with status ${String(cleaned.status,)}: ${cleaned.stderr
+        .trim()}`,);
+    }
+  }
+  catch (error: unknown) {
+    onLine(`cleaning the Windows base attempt on host ${alias} failed: ${caughtValueText(error,)}`,);
+  }
+}
+
+//endregion Attempt paths
+
+//region Clearing a killed maker
+
+/**
+ Clears what a Windows base maker that died left, using only the paths its
+ making record names: mounted disks and the ISO are given back and the named
+ work folder, machine, answer file and unfinished base disk are removed. A base
+ whose record is whole is left alone, and no file the record does not name is
+ touched.
+
+ @param alias - SSH alias of the host
+
+ @param folder - base folder on the host
+
+ @param onLine - one-line progress sink
+
+ @returns whole Windows bases still standing afterwards
+
+ @example
+ ```ts
+ const whole = await clearWindowsBaseLeftovers({ alias: 'win-host', folder: 'C:\\ProgramData\\mvm\\base', onLine: function say(line) { console.log(line); } });
+ ```
+ */
+export async function clearWindowsBaseLeftovers({
+  alias,
+  folder,
+  onLine,
+}: {
+  readonly alias: string;
+  readonly folder: string;
+  readonly onLine: (line: string,) => void;
+},): Promise<readonly FoundBase[]> {
+  /**
+   Making record text, empty when none stands.
+   */
+  const makingText = await readHostText({
+    alias,
+    os: 'windows',
+    path: makingPathOf(folder,),
+  },);
+  if (makingText !== '') {
+    /**
+     Parsed making record, or its sentinel when damaged.
+     */
+    const making = parseMakingRecord(makingText,);
+    if ((typeof making) === 'symbol') {
+      onLine(`clearing a half-made Windows base on host ${alias}: a maker died and left a damaged making record`,);
+    }
+    else {
+      /**
+       Path of the base the dead maker named.
+       */
+      const namedPath = hostPath({
+        parts: [making.fileName,],
+        root: folder,
+      },);
+      /**
+       Candidate of the named base on the host, whole or not.
+       */
+      const named = await inspectCandidate({
+        alias,
+        fileName: making.fileName,
+        folder,
+      },);
+      /**
+       Whether the named base stood whole with its record.
+       */
+      const whole = isWholeBase(named,);
+      if (whole) {
+        onLine(`kept the whole Windows base ${making.fileName} on host ${alias} while clearing a maker's record`,);
+      }
+      else {
+        onLine(`clearing the half-made Windows base ${making.fileName} on host ${alias}: a maker at ${making.startedAt} died before it finished`,);
+      }
+      await giveBackWindowsAttempt({
+        alias,
+        folder,
+        onLine,
+        paths: {
+          ...(making.answerPath === undefined ? {} : { answerPath: making.answerPath, }),
+          ...(making.diskPath === undefined ? {} : { diskPath: making.diskPath, }),
+          ...(making.efiFolder === undefined ? {} : { efiFolder: making.efiFolder, }),
+          ...(whole ? {} : { finalPath: namedPath, recordPath: recordPathOf(namedPath,), }),
+          ...(making.isoPath === undefined ? {} : { isoPath: making.isoPath, }),
+          ...(making.machineFolder === undefined ? {} : { machineFolder: making.machineFolder, }),
+          ...(making.windowsFolder === undefined ? {} : { windowsFolder: making.windowsFolder, }),
+          ...(making.workFolder === undefined ? {} : { workFolder: making.workFolder, }),
+        },
+      },);
+    }
+    await removeHostFile({
+      alias,
+      os: 'windows',
+      path: makingPathOf(folder,),
+    },);
+  }
+  /**
+   Windows base candidates standing after the named cleanup.
+   */
+  const remaining = await listBaseCandidates({
+    alias,
+    filePrefix: HYPERV_WINDOWS_BASE_FILE_PREFIX,
+    folder,
+  },);
+  return remaining.filter(function wholeOnly(candidate,) {
+    return isWholeBase(candidate,);
+  },);
+}
+
+//endregion Clearing a killed maker
 
 //region Making the base
 
@@ -146,14 +391,27 @@ export async function makeWindowsBase({
     throw new Error('the image registry has no Windows evaluation image entry',);
   if (spec.integrity.algorithm !== 'sha256')
     throw new Error(`the Windows evaluation image uses a digest mvm cannot check: ${spec.integrity.algorithm}`,);
+  /**
+   Path of the kept evaluation ISO on the host.
+   */
+  const isoPath = windowsIsoPathOf(folder,);
+  /**
+   Every path this attempt owns.
+   */
+  const paths = windowsBaseAttemptPaths({
+    folder,
+    isoPath,
+    now,
+  },);
   onLine(`making the Windows Hyper-V base ${fileName} on host ${alias}`,);
   /**
-   Making record written before any download or install.
+   Making record written before any download, mount or build.
    */
   const making: HyperVBaseMaking = {
     fileName,
     startedAt: new Date(startedAt,)
       .toISOString(),
+    ...paths,
   };
   await writeHostText({
     alias,
@@ -162,174 +420,235 @@ export async function makeWindowsBase({
     text: JSON.stringify(making,),
   },);
   /**
-   Path of the kept evaluation ISO on the host.
+   Whether the base stood whole with its record before an early end.
    */
-  const isoPath = windowsIsoPathOf(folder,);
-  await keepWindowsEvaluationIso({
-    alias,
-    isoPath,
-    spec,
-  },);
+  let baseStood = false;
   /**
-   Password made for this base, never logged or placed on a command line.
+   Whether the making ended early.
    */
-  const password = makeWindowsBasePassword();
-  /**
-   Path of the answer ISO on the host.
-   */
-  const answerIsoPath = hostPath({
-    parts: [`mvm-windows-answer-${String(now,)}.iso`,],
-    root: folder,
-  },);
-  /**
-   Answer ISO bytes carrying the answer file with the base's password.
-   */
-  const answerIso = (await import('./windows-base-answer.ts',)).windowsBaseAnswerIso({
-    hostname: WINDOWS_BASE_COMPUTER_NAME,
-    password,
-  },);
-  /**
-   Uploads the answer ISO beside the base folder, through scp and not an
-   argument.
-   */
-  await (await import('./create-local-files.ts',)).writeHostBinary({
-    alias,
-    bytes: answerIso,
-    path: answerIsoPath,
-  },);
-  /**
-   Installation folder, disk path and Hyper-V identifier of the temporary
-   machine Windows installs into.
-   */
-  const {
-    diskPath,
-    installFolder,
-    machineId,
-  } = await startWindowsBaseInstall({
-    alias,
-    answerIsoPath,
-    folder,
-    isoPath,
-    onLine,
-  },);
-  /**
-   Computer name PowerShell Direct answered with.
-   */
-  const waitScriptPath = hostPath({
-    parts: [`mvm-windows-wait-${String(now,)}.ps1`,],
-    root: folder,
-  },);
-  /**
-   Computer name PowerShell Direct answered with.
-   */
-  const readyName = await watchWindowsInstall({
-    alias,
-    diskPath,
-    folder,
-    machineId,
-    now,
-    onLine,
-    password,
-    startedAt,
-    waitScriptPath,
-  },);
-  /**
-   What the guest shutdown answered.
-   */
-  const shutdown = await runHostPowerShell({
-    alias,
-    deadlineMs: 240_000,
-    input: `${password}\n`,
-    script: shutdownWindowsGuestScript({
+  let failed = false;
+  try {
+    await keepWindowsEvaluationIso({
+      alias,
+      isoPath,
+      spec,
+    },);
+    /**
+     Password made for this base, never logged or placed on a command line.
+     */
+    const password = makeWindowsBasePassword();
+    await writeHostText({
+      alias,
+      os: 'windows',
+      path: paths.answerPath,
+      text: windowsBaseAnswerFile({
+        hostname: WINDOWS_BASE_COMPUTER_NAME,
+        password,
+      },),
+    },);
+    onLine(`about to check the SSH session's rights to mount the evaluation ISO ${isoPath} read-only and read its image with DISM on host ${alias}`,);
+    /**
+     What the rights probe answered.
+     */
+    const rights = await runHostPowerShell({
+      alias,
+      deadlineMs: 120_000,
+      script: probeWindowsBaseRightsScript({ isoPath, },),
+    },);
+    if ((rights.status !== 0)
+      || (!rights.stdout.includes('RIGHTS_OK',))) {
+      throw new Error(`the Windows base on host ${alias} needs an SSH session that can mount the evaluation ISO and run DISM: status ${String(rights.status,)}: ${rights.stderr
+        .trim()}`,);
+    }
+    onLine(`the SSH session on host ${alias} can mount the evaluation ISO and read its image with DISM`,);
+    onLine(`about to mount ${isoPath} read-only, create and mount the dynamic disk ${paths.diskPath}, make its GPT partitions with access paths ${paths.efiFolder} and ${paths.windowsFolder} and no drive letter, and apply image index with DISM and bcdboot on host ${alias}`,);
+    /**
+     What the offline build script answered.
+     */
+    const built = await runHostPowerShell({
+      alias,
+      deadlineMs: WINDOWS_BASE_BUILD_MILLISECONDS,
+      script: buildWindowsBaseScript({
+        answerPath: paths.answerPath,
+        diskPath: paths.diskPath,
+        efiFolder: paths.efiFolder,
+        isoPath,
+        windowsFolder: paths.windowsFolder,
+        workFolder: paths.workFolder,
+      },),
+    },);
+    /**
+     Free space and step timings the build script printed.
+     */
+    const report = parseWindowsBuildReport(built.stdout,);
+    if (report.freeGib !== undefined)
+      onLine(`host ${alias} had ${String(report.freeGib,)} GB free on C: before the Windows base build`,);
+    for (const step of report.steps) {
+      onLine(`the Windows base build step ${step.name} took ${String(step.seconds,)} s on host ${alias}`,);
+    }
+    if ((built.status !== 0)
+      || (!built.stdout.includes('BUILD_OK',))) {
+      throw new Error(`building the Windows base disk on host ${alias} failed with status ${String(built.status,)}: ${built.stderr
+        .trim()}`,);
+    }
+    onLine(`about to start a generation 2 machine on ${paths.diskPath} with no disc drive on host ${alias}`,);
+    /**
+     What the machine script answered.
+     */
+    const started = await runHostPowerShell({
+      alias,
+      deadlineMs: 120_000,
+      script: startWindowsBaseMachineScript({
+        diskPath: paths.diskPath,
+        folder: paths.machineFolder,
+        machineName: HYPERV_WINDOWS_BASE_MACHINE_NAME,
+        memoryGiB: WINDOWS_INSTALL_MEMORY_GIB,
+        vcpus: WINDOWS_INSTALL_VCPUS,
+      },),
+    },);
+    if (started.status !== 0) {
+      throw new Error(`starting the Windows base machine on host ${alias} failed with status ${String(started.status,)}: ${started.stderr
+        .trim()}`,);
+    }
+    /**
+     Hyper-V identifier of the machine running the first start.
+     */
+    const machineId = parseWindowsInstallMachineId(started.stdout,);
+    onLine(`the Windows base machine ${machineId} runs the first start on host ${alias}`,);
+    /**
+     Path of the wait script, inside the work folder so cleanup removes it.
+     */
+    const waitScriptPath = hostPath({
+      parts: [`mvm-windows-wait-${String(now,)}.ps1`,],
+      root: paths.workFolder,
+    },);
+    await watchWindowsFirstStart({
+      alias,
+      folder,
       machineId,
-      waitSeconds: WINDOWS_GUEST_SHUTDOWN_SECONDS,
-    },),
-  },);
-  if ((shutdown.status !== 0)
-    || (!shutdown.stdout.includes('GUEST_OFF',))) {
-    onLine(`the installed guest on host ${alias} did not shut down cleanly within ${String(WINDOWS_GUEST_SHUTDOWN_SECONDS,)} s; the finish step turns the machine off`,);
-  }
-  /**
-   What finishing the base disk answered.
-   */
-  const finished = await runHostPowerShell({
-    alias,
-    deadlineMs: 300_000,
-    script: finishWindowsBaseScript({
-      answerIsoPath,
-      diskPath,
-      finalPath,
-      folder: installFolder,
+      now,
+      onLine,
+      password,
+      startedAt,
       waitScriptPath,
-    },),
-  },);
-  if (finished.status !== 0) {
-    throw new Error(`finishing the Windows base on host ${alias} failed with status ${String(finished.status,)}: ${finished.stderr
-      .trim()}`,);
+    },);
+    /**
+     What the guest shutdown answered.
+     */
+    const shutdown = await runHostPowerShell({
+      alias,
+      deadlineMs: 240_000,
+      input: `${password}\n`,
+      script: shutdownWindowsGuestScript({
+        machineId,
+        waitSeconds: WINDOWS_GUEST_SHUTDOWN_SECONDS,
+      },),
+    },);
+    if ((shutdown.status !== 0)
+      || (!shutdown.stdout.includes('GUEST_OFF',))) {
+      onLine(`the installed guest on host ${alias} did not shut down cleanly within ${String(WINDOWS_GUEST_SHUTDOWN_SECONDS,)} s; the finish step turns the machine off`,);
+    }
+    onLine(`about to remove the temporary machine in ${paths.machineFolder}, move ${paths.diskPath} to ${finalPath}, and delete the work folder ${paths.workFolder} on host ${alias}`,);
+    /**
+     What finishing the base disk answered.
+     */
+    const finished = await runHostPowerShell({
+      alias,
+      deadlineMs: 300_000,
+      script: finishWindowsBaseScript({
+        diskPath: paths.diskPath,
+        finalPath,
+        machineFolder: paths.machineFolder,
+        workFolder: paths.workFolder,
+      },),
+    },);
+    if (finished.status !== 0) {
+      throw new Error(`finishing the Windows base on host ${alias} failed with status ${String(finished.status,)}: ${finished.stderr
+        .trim()}`,);
+    }
+    /**
+     Length of the finished base disk on the host.
+     */
+    const size = parseWindowsBaseReadySize(finished.stdout,);
+    /**
+     What storing the base's credentials answered.
+     */
+    const stored = await runHostPowerShell({
+      alias,
+      deadlineMs: 120_000,
+      input: `${password}\n`,
+      script: storeWindowsBaseCredentialsScript({
+        path: windowsCredentialsPathOf(folder,),
+      },),
+    },);
+    if ((stored.status !== 0)
+      || (!stored.stdout.includes('CREDENTIALS_STORED',))) {
+      throw new Error(`keeping the Windows base password on host ${alias} failed: ${stored.stderr
+        .trim()}`,);
+    }
+    await markReadOnlyOnHost({
+      alias,
+      deadlineMs: 120_000,
+      file: finalPath,
+    },);
+    /**
+     Checksum of the finished base disk on the host.
+     */
+    const hostSha = await hashBaseOnHost({
+      alias,
+      deadlineMs: 1_800_000,
+      file: finalPath,
+    },);
+    /**
+     Record of the finished base.
+     */
+    const record: HyperVBaseRecord = {
+      fileName,
+      madeAt: new Date(now,)
+        .toISOString(),
+      sha256: hostSha,
+      size,
+    };
+    await writeHostText({
+      alias,
+      os: 'windows',
+      path: recordPath,
+      text: JSON.stringify(record,),
+    },);
+    baseStood = true;
+    onLine(`about to remove the making record ${makingPath} on host ${alias}`,);
+    await removeHostFile({
+      alias,
+      os: 'windows',
+      path: makingPath,
+    },);
+    /**
+     Seconds the making took, to one decimal place.
+     */
+    const seconds = ((Date.now() - startedAt) / MS_PER_SECOND)
+      .toFixed(
+      1,
+      );
+    onLine(`made the Windows Hyper-V base ${fileName} on host ${alias} in ${seconds} s`,);
+    return finalPath;
   }
-  /**
-   Length of the finished base disk on the host.
-   */
-  const size = parseWindowsBaseReadySize(finished.stdout,);
-  /**
-   What storing the base's credentials answered.
-   */
-  const stored = await runHostPowerShell({
-    alias,
-    deadlineMs: 120_000,
-    input: `${password}\n`,
-    script: storeWindowsBaseCredentialsScript({
-      path: windowsCredentialsPathOf(folder,),
-    },),
-  },);
-  if ((stored.status !== 0)
-    || (!stored.stdout.includes('CREDENTIALS_STORED',))) {
-    throw new Error(`keeping the Windows base password on host ${alias} failed: ${stored.stderr
-      .trim()}`,);
+  catch (error: unknown) {
+    failed = true;
+    throw error;
   }
-  await markReadOnlyOnHost({
-    alias,
-    deadlineMs: 120_000,
-    file: finalPath,
-  },);
-  /**
-   Checksum of the finished base disk on the host.
-   */
-  const hostSha = await hashBaseOnHost({
-    alias,
-    deadlineMs: 1_800_000,
-    file: finalPath,
-  },);
-  /**
-   Record of the finished base.
-   */
-  const record: HyperVBaseRecord = {
-    fileName,
-    madeAt: new Date(now,)
-      .toISOString(),
-    sha256: hostSha,
-    size,
-  };
-  await writeHostText({
-    alias,
-    os: 'windows',
-    path: recordPath,
-    text: JSON.stringify(record,),
-  },);
-  await removeHostFile({
-    alias,
-    os: 'windows',
-    path: makingPath,
-  },);
-  /**
-   Seconds the making took, to one decimal place.
-   */
-  const seconds = ((Date.now() - startedAt) / MS_PER_SECOND)
-    .toFixed(
-    1,
-    );
-  onLine(`made the Windows Hyper-V base ${fileName} on host ${alias} in ${seconds} s`,);
-  return finalPath;
+  finally {
+    if (failed) {
+      await giveBackWindowsAttempt({
+        alias,
+        folder,
+        onLine,
+        paths: {
+          ...paths,
+          ...(baseStood ? {} : { finalPath, recordPath, }),
+        },
+      },);
+    }
+  }
 }
 
 //endregion Making the base

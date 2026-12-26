@@ -27,7 +27,7 @@ import { hyperVDataDir, } from './local-paths.ts';
 export type WindowsDirectLook =
   | { readonly kind: 'ready'; readonly computer: string; }
   | { readonly kind: 'gone'; }
-  | { readonly kind: 'waiting'; readonly diskBytes: number; }
+  | { readonly kind: 'waiting'; readonly seconds: number; }
   | { readonly kind: 'quiet'; };
 
 /**
@@ -35,17 +35,14 @@ export type WindowsDirectLook =
 
  @example
  ```ts
- parseWindowsStallLines('STALL_WAITING 95 1234\nPICTURE C:\\a.png\n');
- // { picturePath: 'C:\\a.png', stallSeconds: 95, diskBytes: 1234 }
+ parseWindowsStallLines('STALL_WAITING 95\nPICTURE C:\\a.png\n');
+ // { picturePath: 'C:\\a.png', stallSeconds: 95 }
  ```
  */
 export type WindowsStallLines = {
   readonly stallSeconds?: number;
-  readonly stallDiskBytes?: number;
   readonly picturePath?: string;
   readonly pictureFailed?: string;
-  readonly discsReleased?: string;
-  readonly discsFailed?: boolean;
 };
 
 /**
@@ -57,8 +54,8 @@ export type WindowsStallLines = {
 
  @example
  ```ts
- parseWindowsDirectLook('DIRECT_WAITING 4096\n');
- // { diskBytes: 4096, kind: 'waiting' }
+ parseWindowsDirectLook('DIRECT_WAITING 4\n');
+ // { kind: 'waiting', seconds: 4 }
  ```
  */
 export function parseWindowsDirectLook(stdout: string,): WindowsDirectLook {
@@ -107,8 +104,8 @@ export function parseWindowsDirectLook(stdout: string,): WindowsDirectLook {
       return { kind: 'gone', };
     if (trimmed.startsWith('DIRECT_WAITING ',)) {
       return {
-        diskBytes: numberAfterMark('DIRECT_WAITING ',),
         kind: 'waiting',
+        seconds: numberAfterMark('DIRECT_WAITING ',),
       };
     }
   }
@@ -124,8 +121,8 @@ export function parseWindowsDirectLook(stdout: string,): WindowsDirectLook {
 
  @example
  ```ts
- parseWindowsStallLines('DISCS_RELEASED 4096 discs-empty-disk-first\n');
- // { discsReleased: 'discs-empty-disk-first' }
+ parseWindowsStallLines('STALL_WAITING 95\n');
+ // { stallSeconds: 95 }
  ```
  */
 export function parseWindowsStallLines(stdout: string,): WindowsStallLines {
@@ -134,11 +131,8 @@ export function parseWindowsStallLines(stdout: string,): WindowsStallLines {
    */
   const found: {
     stallSeconds?: number;
-    stallDiskBytes?: number;
     picturePath?: string;
     pictureFailed?: string;
-    discsReleased?: string;
-    discsFailed?: boolean;
   } = {};
   for (const line of stdout.split('\n',)) {
     /**
@@ -147,23 +141,12 @@ export function parseWindowsStallLines(stdout: string,): WindowsStallLines {
     const trimmed = line.trim();
     if (trimmed.startsWith('STALL_WAITING ',)) {
       /**
-       Seconds waited and disk bytes at the stall.
-       */
-      const parts = trimmed.slice('STALL_WAITING '.length,)
-        .trim()
-        .split(' ',);
-      /**
        Seconds waited before the picture.
        */
-      const seconds = Number(parts[0] ?? '',);
+      const seconds = Number(trimmed.slice('STALL_WAITING '.length,)
+        .trim(),);
       if (Number.isFinite(seconds,) && (seconds >= 0))
         found.stallSeconds = seconds;
-      /**
-       Disk bytes at the stall.
-       */
-      const bytes = Number(parts[1] ?? '',);
-      if (Number.isFinite(bytes,) && (bytes >= 0))
-        found.stallDiskBytes = bytes;
       continue;
     }
     if (trimmed.startsWith('PICTURE ',)) {
@@ -175,19 +158,6 @@ export function parseWindowsStallLines(stdout: string,): WindowsStallLines {
       found.pictureFailed = trimmed.slice('PICTURE_FAILED '.length,)
         .trim();
       continue;
-    }
-    if (trimmed.startsWith('DISCS_RELEASED ',)) {
-      /**
-       Last word of the line: the boot order the host reached.
-       */
-      const order = trimmed.split(' ',)
-        .at(-1,);
-      if (order !== undefined)
-        found.discsReleased = order;
-      continue;
-    }
-    if (trimmed.startsWith('DISCS_FAILED ',)) {
-      found.discsFailed = true;
     }
   }
   return found;
@@ -395,45 +365,107 @@ export const DIRECT_LOOK_MILLISECONDS: number = 240_000;
 export const WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS: number = 1_800_000;
 
 /**
- Seconds the boot key may be pressed for at most, twice a second, and only
- while the install disk has not grown past 64 MiB. Measured on 2026-12-26 on
- the real computer: the UEFI disc boot prompt can appear after 10 s, while a
- 20 s loop of Enters pressed Windows Setup's Cancel button once the prompt had
- passed and left the machine at the "Are you sure you want to quit?" dialog
- with its disk at 10% complete. Stopping at the first disk write keeps Enters
- off Setup's progress screen.
- */
-export const WINDOWS_BOOT_KEY_SECONDS: number = 60;
-
-/**
- Disk bytes past which the maker empties both disc drives and boots the hard
- disk first, so Setup's first reboot cannot wait at a disc. Measured on
- 2026-12-26: Setup's first reboot stalled at the evaluation ISO's
- `Press any key` prompt, with the install disk at about 9.4 GB; the maker
- changes the boot order at 1 GiB, long after WinPE booted from the disc and
- before that reboot. Zero leaves the discs and boot order alone.
- */
-export const WINDOWS_DISC_RELEASE_BYTES = 1_073_741_824;
-
-/**
- Memory of the base installation machine, in gibibytes, the size the trial's
- Windows machine had.
+ Memory of the machine that runs the base's first start, in gibibytes, the
+ size the trial's Windows machine had.
  */
 export const WINDOWS_INSTALL_MEMORY_GIB: number = 4;
 
 /**
- Processors of the base installation machine, the count the trial's Windows
- machine had.
+ Processors of the machine that runs the base's first start, the count the
+ trial's Windows machine had.
  */
 export const WINDOWS_INSTALL_VCPUS: number = 4;
 
 /**
- Seconds without the install disk growing and without a PowerShell Direct
- answer before the maker takes a thumbnail picture of the machine and says
- what it waits for. A stretch this long inside Windows Setup is a stall; the
- evidence page's install answered PowerShell Direct 2 min 36 s after the
- machine started and its disk then grew every few seconds.
+ Seconds without a PowerShell Direct answer before the maker takes a thumbnail
+ picture of the machine and says what it waits for. First start writes for a
+ while before the guest answers; a stretch this long without an answer is a
+ stall.
  */
 export const WINDOWS_STALL_SECONDS = 90;
 
 //endregion Install constants
+
+//region Build report
+
+/**
+ What the offline build script reported: free space before it started and the
+ seconds each step took.
+
+ @example
+ ```ts
+ parseWindowsBuildReport('MVM_FREE_GB 3000.5\nMVM_STEP mount-iso 2.5\n');
+ ```
+ */
+export type WindowsBuildReport = {
+  readonly freeGib?: number;
+  readonly steps: readonly { readonly name: string; readonly seconds: number; }[];
+};
+
+/**
+ Reads the free-space line and the step timing lines of the build script's
+ output.
+
+ @param stdout - build script output
+
+ @returns free space in gibibytes when printed and each timed step
+
+ @example
+ ```ts
+ parseWindowsBuildReport('MVM_STEP apply-image 185.4\n');
+ // { steps: [{ name: 'apply-image', seconds: 185.4 }] }
+ ```
+ */
+export function parseWindowsBuildReport(stdout: string,): WindowsBuildReport {
+  /**
+   Steps found so far.
+   */
+  const steps: { readonly name: string; readonly seconds: number; }[] = [];
+  /**
+   Free space on C: the script printed.
+   */
+  let freeGib: number | undefined;
+  for (const line of stdout.split('\n',)) {
+    /**
+     Trimmed line.
+     */
+    const trimmed = line.trim();
+    if (trimmed.startsWith('MVM_FREE_GB ')) {
+      /**
+       Gibibytes free the script measured.
+       */
+      const value = Number(trimmed.slice('MVM_FREE_GB '.length,)
+        .trim(),);
+      if (Number.isFinite(value,))
+        freeGib = value;
+      continue;
+    }
+    if (!trimmed.startsWith('MVM_STEP ',))
+      continue;
+    /**
+     Name and seconds after the marker.
+     */
+    const parts = trimmed.slice('MVM_STEP '.length,)
+      .trim()
+      .split(' ',);
+    /**
+     Step name.
+     */
+    const name = parts[0] ?? '';
+    /**
+     Seconds the step took.
+     */
+    const seconds = Number(parts[1] ?? '',);
+    if ((name !== '') && Number.isFinite(seconds,))
+      steps.push({
+        name,
+        seconds,
+      },);
+  }
+  return {
+    ...(freeGib === undefined ? {} : { freeGib, }),
+    steps,
+  };
+}
+
+//endregion Build report

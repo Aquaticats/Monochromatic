@@ -232,6 +232,7 @@ type AliasWorld = {
   readonly windowsIsoSource?: string;
   readonly hashDelayMs?: number;
   readonly directMode?: string;
+  readonly buildFailAt?: string;
 };
 
 /**
@@ -362,6 +363,7 @@ async function readWorld({
       ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
       ...((typeof parsed.hashDelayMs) === 'number' ? { hashDelayMs: parsed.hashDelayMs, } : {}),
       ...((typeof parsed.directMode) === 'string' ? { directMode: parsed.directMode, } : {}),
+      ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
@@ -1233,40 +1235,160 @@ async function runPowerShellScript({
       stdout: 'ISO_DOWNLOADED\n',
     };
   }
-  if (script.includes('# mvm-windows-install',)) {
+  if (script.includes('# mvm-windows-rights',)) {
     /**
-     Attempt folder the install script names.
+     Alias world this call runs in.
      */
-    const folder = quotedAfter({
-      marker: '$mvmFolder = ',
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (world.buildFailAt === 'rights') {
+      return {
+        status: 1,
+        stderr: 'the stand-in SSH session lacks the rights Mount-VHD and DISM need\n',
+        stdout: '',
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'RIGHTS_OK\n',
+    };
+  }
+  if (script.includes('# mvm-windows-build',)) {
+    /**
+     Work folder the build script names.
+     */
+    const workFolder = quotedAfter({
+      marker: '$mvmWork = ',
       script,
     },);
     /**
-     Installation disk path the script names.
+     Disk path the build script names.
      */
     const diskPath = quotedAfter({
-      marker: 'New-VHD -Path ',
+      marker: '$mvmDisk = ',
+      script,
+    },);
+    /**
+     EFI and Windows access folders the build script names.
+     */
+    const efiFolder = quotedAfter({
+      marker: '$mvmEfi = ',
+      script,
+    },);
+    const windowsFolder = quotedAfter({
+      marker: '$mvmWin = ',
+      script,
+    },);
+    /**
+     Evaluation ISO path the build script names.
+     */
+    const isoPath = quotedAfter({
+      marker: '$mvmIso = ',
+      script,
+    },);
+    await mkdir(
+      efiFolder,
+      { recursive: true, },
+    );
+    await mkdir(
+      windowsFolder,
+      { recursive: true, },
+    );
+    await writeFile(
+      diskPath,
+      'stand-in built Windows base disk\n'.repeat(64,),
+    );
+    /**
+     Alias world this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if ((world.buildFailAt !== undefined) && (world.buildFailAt !== 'rights')) {
+      await writeFile(
+        join(
+          state,
+          'windows-mounted.json',
+        ),
+        JSON.stringify({ iso: isoPath, vhd: diskPath, },),
+      );
+      return {
+        status: 1,
+        stderr: `the stand-in Windows base build failed at ${world.buildFailAt}\n`,
+        stdout: `MVM_FREE_GB 3000\nMVM_ABOUT: mount ISO read-only ${isoPath}\nMVM_STEP mount-iso 1\n`,
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: [
+        'MVM_FREE_GB 3000.5',
+        'MVM_ABOUT: mount ISO read-only ' + isoPath,
+        'MVM_STEP prepare 0.1',
+        'MVM_STEP mount-iso 1.2',
+        'MVM_STEP new-vhd 0.4',
+        'MVM_STEP partitions 2.3',
+        'MVM_STEP apply-image 185.4',
+        'MVM_STEP bcdboot 1.1',
+        'MVM_STEP answer-file 0.2',
+        'BUILD_OK',
+        '',
+      ]
+        .join('\n',),
+    };
+  }
+  if (script.includes('# mvm-windows-clean',)) {
+    for (const marker of ['$mvmDisk = ', '$mvmWork = ', '$mvmEfi = ', '$mvmWin = ', '$mvmMachine = ', '$mvmAnswer = ', '$mvmFinal = ', '$mvmRecord = ',],) {
+      /**
+       Path the cleanup script names at this marker.
+       */
+      const path = quotedAfter({
+        marker,
+        script,
+      },);
+      if (path !== '')
+        await rm(
+          path,
+          { force: true, recursive: true, },
+        );
+    }
+    await rm(
+      join(
+        state,
+        'windows-mounted.json',
+      ),
+      { force: true, },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'CLEAN_DONE\n',
+    };
+  }
+  if (script.includes('# mvm-windows-machine',)) {
+    /**
+     Machine folder the start script names.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
       script,
     },);
     await mkdir(
       folder,
       { recursive: true, },
     );
-    await writeFile(
-      diskPath,
-      'stand-in installed Windows base disk\n'.repeat(64,),
-    );
     return {
       status: 0,
       stderr: '',
       stdout: 'MACHINE_ID 11111111-2222-3333-4444-555555555555\n',
-    };
-  }
-  if (script.includes('# mvm-windows-bootkey',)) {
-    return {
-      status: 0,
-      stderr: '',
-      stdout: 'BOOTKEY_DONE\n',
     };
   }
   if (script.includes('# mvm-windows-direct',)) {
@@ -1336,7 +1458,7 @@ async function runPowerShellScript({
         return {
           status: 0,
           stderr: '',
-          stdout: `STALL_WAITING 95 1234\nPICTURE ${picturePath}\nDIRECT_WAITING 1234\n`,
+          stdout: `STALL_WAITING 95\nPICTURE ${picturePath}\nDIRECT_WAITING 95\n`,
         };
       }
       return {
@@ -1345,18 +1467,6 @@ async function runPowerShellScript({
         stdout: 'DIRECT_READY windows-stand-in\n',
       };
     }
-    if (world.directMode === 'discs-ready')
-      return {
-        status: 0,
-        stderr: '',
-        stdout: 'DISCS_RELEASED 2147483648 discs-empty-disk-first\nDIRECT_READY windows-stand-in\n',
-      };
-    if (world.directMode === 'discs-failed')
-      return {
-        status: 0,
-        stderr: '',
-        stdout: 'DISCS_FAILED 2147483648\nDIRECT_READY windows-stand-in\n',
-      };
     return {
       status: 0,
       stderr: '',
@@ -1398,7 +1508,7 @@ async function runPowerShellScript({
   }
   if (script.includes('# mvm-windows-finish',)) {
     /**
-     Attempt folder the finish script names.
+     Machine folder the finish script names.
      */
     const folder = quotedAfter({
       marker: '$mvmFolder = ',
@@ -1412,10 +1522,17 @@ async function runPowerShellScript({
       script,
     },);
     /**
-     Install disk path the finish script names.
+     Built disk path the finish script names.
      */
     const diskPath = quotedAfter({
       marker: 'Move-Item -LiteralPath ',
+      script,
+    },);
+    /**
+     Work folder the finish script names.
+     */
+    const workFolder = quotedAfter({
+      marker: '$mvmWork = ',
       script,
     },);
     await mkdir(
@@ -1434,6 +1551,13 @@ async function runPowerShellScript({
     );
     await rm(
       folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    await rm(
+      workFolder,
       {
         force: true,
         recursive: true,

@@ -33,8 +33,9 @@ import {
   isWholeBase,
   listBaseCandidates,
 } from './base-image-host.ts';
-import { clearHalfMade, removeOldBases, } from './base-image-making.ts';
+import { removeOldBases, } from './base-image-making.ts';
 import {
+  clearWindowsBaseLeftovers,
   makeWindowsBase,
 } from './windows-base-making.ts';
 
@@ -301,9 +302,8 @@ export async function windowsBaseOf({
        Whole Windows bases still standing once the hold is held, after any
        half-made state is cleared.
        */
-      const remaining = await clearHalfMade({
+      const remaining = await clearWindowsBaseLeftovers({
         alias,
-        filePrefix: HYPERV_WINDOWS_BASE_FILE_PREFIX,
         folder,
         onLine,
       },);

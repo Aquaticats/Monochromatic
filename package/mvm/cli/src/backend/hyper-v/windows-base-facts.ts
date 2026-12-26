@@ -32,10 +32,16 @@ export const HYPERV_WINDOWS_BASE_FILE_PREFIX: string = 'windows-server-2025-eval
 export const HYPERV_WINDOWS_ISO_FILE_NAME: string = 'windows-server-2025-eval.iso';
 
 /**
- Fixed name of the temporary machine that installs the Windows base, always
- inside the base folder and removed once the base stands.
+ Fixed name of the temporary machine that runs the Windows base's first start,
+ always inside the base folder and removed once the base stands.
  */
-export const HYPERV_WINDOWS_INSTALL_MACHINE_NAME: string = 'mvm-windows-base-install';
+export const HYPERV_WINDOWS_BASE_MACHINE_NAME: string = 'mvm-windows-base-machine';
+
+/**
+ WIM image index 1 of the evaluation ISO: Server Core, the edition the
+ evidence page installed and found PowerShell Direct in.
+ */
+export const HYPERV_WINDOWS_BASE_IMAGE_INDEX: number = 1;
 
 /**
  Name of the file inside the base folder that keeps the base's own password,
