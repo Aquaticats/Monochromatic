@@ -136,11 +136,11 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
   },
   'hyper-v': {
     meta: {
-      description: 'Hyper-V machines on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      description: 'Hyper-V Linux machines on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; create, exec, push, pull, list, destroy and leftovers are built; no screenshot and no --network none)',
       platforms: 'all',
     },
     load: async function loadHyperV(): Promise<Backend> {
-      return (await import('./hosts/index.ts')).hyperVBackend;
+      return (await import('./hyper-v/operations.ts')).hyperVBackend;
     },
   },
   libvirt: {
@@ -402,8 +402,8 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
       backend,
       kind,
     },);
-  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler.
-  return ((kind === 'gcloud') || (kind === 'aws'))
+  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler; hyper-v sets a scheduled task on the host.
+  return ((kind === 'gcloud') || (kind === 'aws') || (kind === 'hyper-v'))
     ? rented
     : refusingDeleteAfter({
       backend: rented,

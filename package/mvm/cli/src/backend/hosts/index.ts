@@ -130,7 +130,7 @@ export {
 /**
  The Hyper-V host backend.
  */
-export const hyperVBackend: Backend = hostBackend({ backend: 'hyper-v', },);
+export { hyperVBackend, } from '../hyper-v/operations.ts';
 /**
  The UTM host backend.
  */

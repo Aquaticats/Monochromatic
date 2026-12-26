@@ -188,8 +188,8 @@ await describe({
         const firstLookAt = script.indexOf('Get-VM | Where-Object',);
         expect(endMakerAt,).toBeGreaterThanOrEqual(0,);
         expect(firstLookAt,).toBeGreaterThan(endMakerAt,);
-        expect(script,).toContain('Stop-VM -Id',);
-        expect(script,).toContain('Remove-VM -Id',);
+        expect(script,).toContain('Stop-VM -VM',);
+        expect(script,).toContain('Remove-VM -VM',);
         expect(script,).toContain('Unregister-ScheduledTask',);
         expect(script,).not.toContain('Get-VM -Name',);
         const outcome = parseCutOffCreateOutcome([

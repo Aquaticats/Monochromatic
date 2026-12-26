@@ -73,8 +73,12 @@ export async function hostAvailableMemoryBytes({
       'powershell',
       '-NoProfile',
       '-NonInteractive',
-      '-Command',
-      '$o = Get-CimInstance Win32_OperatingSystem; Write-Output ("{0} {1}" -f $o.FreePhysicalMemory, $o.TotalVisibleMemorySize)',
+      '-EncodedCommand',
+      Buffer.from(
+        '$o = Get-CimInstance Win32_OperatingSystem; Write-Output ("{0} {1}" -f $o.FreePhysicalMemory, $o.TotalVisibleMemorySize)',
+        'utf16le',
+      )
+        .toString('base64',),
     ];
   /**
    What the memory read answered.
