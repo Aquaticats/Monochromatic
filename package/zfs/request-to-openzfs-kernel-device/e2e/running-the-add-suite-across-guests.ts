@@ -148,9 +148,15 @@ async function archiveAndNamesOf({
     ),
     'utf8',
   );
+  const allNames = addSuiteTestNamesFromListJson(listJson,);
+  const only = process.env['CLI_GIT_ZFS_SUITE_ONLY'];
   return {
     outcome,
-    names: addSuiteTestNamesFromListJson(listJson,),
+    names: (only === undefined || only === '')
+      ? allNames
+      : allNames.filter(function named(name: string,): boolean {
+        return name.includes(only,);
+      },),
   };
 }
 
