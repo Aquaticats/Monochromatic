@@ -191,8 +191,15 @@ pub(crate) fn look_at_the_index_lock_once_with(
         }
         // A live holder that is not Git's is another program's command, and waiting on it gains nothing.
         Proof::Alive(..) => IndexLook::HeldByALiveHolderOtherThanGit,
-        // Nothing proved a holder: this red-proof commit has no second look at the lock file yet.
-        Proof::Nothing(_) => IndexLook::HeldByAnUnprovenHolder,
+        // Nothing proved a holder: the lock may have gone between the first metadata read and the gather, so the file is
+        //  looked at once more; gone means free, and still there is the unproven holder the caller gives a bounded second look.
+        Proof::Nothing(_) => {
+            if std::fs::symlink_metadata(lock_path_of(real_index)).is_err() {
+                IndexLook::Free
+            } else {
+                IndexLook::HeldByAnUnprovenHolder
+            }
+        }
     };
 }
 
