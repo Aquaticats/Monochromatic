@@ -67,7 +67,12 @@ const INACTIVE_FILE_KEY = 'inactive_file';
  Returned by a read that answered no text because the file is absent or could
  not be read.
  */
-export const UNREADABLE_FILE: unique symbol = Symbol('cgroup file text is absent or unreadable',);
+export const UNREADABLE_FILE: unique symbol = Symbol('cgroup file text could not be read',);
+
+/**
+ Returned by a read when the file or directory does not exist.
+ */
+export const MISSING_FILE: unique symbol = Symbol('cgroup file path does not exist',);
 
 /**
  Returned when `/proc/self/cgroup` states no cgroup v2 path.
@@ -101,7 +106,8 @@ export const NO_CPU_QUOTA: unique symbol = Symbol('cgroup cpu file states no fin
 
  @param path - absolute path to read
 
- @returns file text, or {@link UNREADABLE_FILE}
+ @returns file text, {@link MISSING_FILE} when it does not exist, or
+ {@link UNREADABLE_FILE} when it could not be read
 
  @example
  ```ts
@@ -114,11 +120,13 @@ export async function readIfReadable({
 }: {
   readonly readText: (path: string,) => Promise<string>;
   readonly path: string;
-},): Promise<string | typeof UNREADABLE_FILE> {
+},): Promise<string | typeof UNREADABLE_FILE | typeof MISSING_FILE> {
   try {
     return await readText(path,);
   }
   catch (error) {
+    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+      return MISSING_FILE;
     if (Error.isError(error,))
       return UNREADABLE_FILE;
     throw error;
@@ -282,6 +290,8 @@ export async function cgroupHeadroomBytesAt({
     ),
     readText,
   },);
+  if (maxText === MISSING_FILE)
+    return Number.POSITIVE_INFINITY;
   if ((typeof maxText) === 'symbol')
     return UNREADABLE_CGROUP;
   /**

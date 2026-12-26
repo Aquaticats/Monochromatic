@@ -266,6 +266,26 @@ await describe({
           },
         },),
         it({
+          name: 'skips an ancestor whose memory files do not exist',
+          fn: async () => {
+            /**
+             Files of a computer whose ancestors hold no memory controller files.
+             */
+            const files = new Map<string, string>([
+              ['/proc/meminfo', meminfoOf({ availableBytes: 4 * 1_024 * MIB, },),],
+              ['/proc/self/cgroup', '0::/work/leaf\n',],
+              ['/sys/fs/cgroup/work/leaf/memory.current', `${String(10 * MIB,)}\n`,],
+              ['/sys/fs/cgroup/work/leaf/memory.max', `${String(100 * MIB,)}\n`,],
+              ['/sys/fs/cgroup/work/leaf/memory.stat', 'inactive_file 0\n',],
+            ],);
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({ files, },),);
+            expect(answer,).toBe(90 * MIB,);
+          },
+        },),
+        it({
           name: 'counts reclaimable inactive_file as free',
           fn: async () => {
             /**
