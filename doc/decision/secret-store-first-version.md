@@ -399,4 +399,13 @@ Updates of the lists of Secure Boot,
 which `fwupd` installs,
 change that state as well and need the same command first.
 
-This is being built and is in no installed version yet.
+Nobody is asked when only one lock makes sense,
+which the owner confirmed:
+without a usable chip it is the disk,
+and with Secure Boot turned off it is the chip.
+The installation then says what that does not stop.
+
+The first trial with an emulated chip found
+that the service could not reach it,
+because `PrivateDevices=` of systemd also shuts off the step before the start of the service.
+`DeviceAllow=` now names the chip.

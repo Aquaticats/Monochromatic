@@ -91,6 +91,9 @@ but whoever gets a copy of the whole disk can open the secrets of `this-computer
 With Secure Boot turned off,
 it is locked to the chip alone.
 The installation and `secret check` tell you when it is so.
+If you turn Secure Boot on later,
+type `secret install` afterwards,
+and it asks how tightly.
 
 ## Before a BIOS update
 
