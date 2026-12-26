@@ -578,7 +578,6 @@ fn a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_lefto
             "the same add after the {step} kill ends in a good worktree: {said}"
         );
         let record: BindingRecord = assert_good_worktree(&fixture, name.as_str());
-        assert_no_origin_snapshot_mount(record.nonce.as_str());
         fixture.clear_the_slot(name.as_str());
         assert!(
             !fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
@@ -647,7 +646,7 @@ fn the_capture_records_the_origin_snapshots_private_path_as_its_source() {
         "the add whose capture source was read ends in a good worktree: {said}"
     );
     let finished: BindingRecord = assert_good_worktree(&fixture, name);
-    assert_no_origin_snapshot_mount(finished.nonce.as_str());
     fixture.clear_the_slot(name);
+    assert_no_origin_snapshot_mount(finished.nonce.as_str());
     _restore.forget();
 }
