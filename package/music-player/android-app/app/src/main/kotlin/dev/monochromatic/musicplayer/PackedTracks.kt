@@ -47,6 +47,8 @@ internal class PackedTracks(
     val rows: PackedRows,
     /** The places of those rows in path order. */
     val order: IntArray,
+    /** Counts the rows a lookup compares, when a test asked for counting. */
+    private val comparisons: RowCompareCounter? = null,
 ) :
     AbstractList<Track>(),
     PathsAndAddresses {
@@ -60,11 +62,30 @@ internal class PackedTracks(
     /** How many tracks the list holds. */
     override val size: Int get() = order.size
 
+    /** The address index, made when first asked for, which reads every row. */
+    private val addressIndex: Lazy<LevelsOfPackedList> = lazy { LevelsOfPackedList(this) }
+
     /**
      * This list's one way to find the row of any address without going through all of them; see
      * [LevelsOfPackedList]. Made when first asked for, which reads every row, and kept as long as the list.
      */
-    val byAddress: LevelsOfPackedList by lazy { LevelsOfPackedList(this) }
+    val byAddress: LevelsOfPackedList get() = addressIndex.value
+
+    /** Builds the address index now, on the calling thread, so that a lookup on another thread finds it ready. */
+    fun prepareAddressIndex(): LevelsOfPackedList = byAddress
+
+    /** Whether the address index was built already. */
+    fun hasAddressIndex(): Boolean = addressIndex.isInitialized()
+
+    /** Notes one compared row, when a test asked for counting. */
+    internal fun countComparedRow() {
+        comparisons?.rowCompared()
+    }
+
+    /** Notes one compared row, when a test asked for counting. */
+    private fun comparedRow() {
+        countComparedRow()
+    }
 
     /** The record of the row at [index]; two new strings and one object at each call. */
     override fun get(index: Int): Track = Track(uri = uriAt(index), displayPath = pathAt(index))
@@ -293,6 +314,7 @@ internal class PackedTracks(
             /** Halfway; `ushr 1` halves. */
             val middle: Int = (low + high) ushr 1
             rows.fill(here, order[middle])
+            comparedRow()
             if (here.compareTo(wanted) < 0) {
                 low = middle + 1
             } else {
@@ -314,6 +336,7 @@ internal class PackedTracks(
         var position: Int = firstNotBefore(wanted, here)
         while (position < order.size) {
             rows.fill(here, order[position])
+            comparedRow()
             if (here.compareTo(wanted) != 0) {
                 break
             }
@@ -354,6 +377,7 @@ internal class PackedTracks(
         val matches = ArrayList<Int>()
         // An order that lost songs holds places beyond its size, and places below it that are no song of it.
         for (place in order) {
+            comparedRow()
             /** How its address is made. */
             val form: Byte = rows.addressForm(place)
             /** Whether this row's address is the one looked for. */
@@ -392,6 +416,22 @@ internal class PackedTracks(
         // return order.findIndex((place) => matches.includes(place));
         // ```
         return order.indexOfFirst { it in matches }
+    }
+}
+
+/** Counts the rows a lookup compares, for tests that hold lookups to a few rows. */
+internal class RowCompareCounter {
+    /** Rows compared so far. */
+    var count: Int = 0
+
+    /** Notes one compared row. */
+    fun rowCompared() {
+        count += 1
+    }
+
+    /** Forgets the rows counted so far. */
+    fun clear() {
+        count = 0
     }
 }
 
