@@ -1048,7 +1048,7 @@ fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
         let other = second_settled
             .lock()
             .expect("the second result")
-            .clone()
+            .take()
             .expect("second ran");
         assert_eq!(
             other,
