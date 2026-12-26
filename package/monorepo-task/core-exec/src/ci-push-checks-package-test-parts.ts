@@ -39,6 +39,20 @@ type TimedFile = {
 };
 
 /**
+ One part's files and their time while packing runs.
+ */
+type PackingBin = {
+  /**
+   The files placed in this part so far.
+   */
+  readonly items: readonly TimedFile[];
+  /**
+   Their time together, in milliseconds.
+   */
+  readonly load: number;
+};
+
+/**
  One part of a package's unit test files.
  */
 export type PackageTestPart = {
@@ -203,14 +217,11 @@ export function partitionOfPackageTestFiles({
   /**
    Each part's files and their time while packing starts.
    */
-  const bins: {
-    readonly items: TimedFile[];
-    load: number;
-  }[] = Array.from(
+  const bins: PackingBin[] = Array.from(
     { length: asked, },
-    function emptyBin() {
+    function emptyBin(): PackingBin {
       return {
-        items: [] as TimedFile[],
+        items: [],
         load: 0,
       };
     },
@@ -241,8 +252,13 @@ export function partitionOfPackageTestFiles({
      */
     const bin = bins[chosen];
     if (bin === undefined) throw new Error(`part index ${String(chosen,)} is outside ${String(bins.length,)} parts`,);
-    bin.items.push(item,);
-    bin.load += item.milliseconds;
+    bins[chosen] = {
+      items: [
+        ...bin.items,
+        item,
+      ],
+      load: bin.load + item.milliseconds,
+    };
   }
   /**
    How many parts there are.
@@ -251,8 +267,8 @@ export function partitionOfPackageTestFiles({
   return {
     split: true,
     parts: bins.map(function partOfBin(
-      bin,
-      at,
+      bin: PackingBin,
+      at: number,
     ): PackageTestPart {
       /**
        The files of this part, sorted by path.

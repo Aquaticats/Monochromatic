@@ -8,9 +8,9 @@
  */
 
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
+import { filePartCommandOf, } from './ci-push-checks-package-test-files-run.ts';
 import {
   failingLinesOf,
-  filePartCommandOf,
   partRedReasonOf,
   redReasonOf,
   typeCheckRedReasonOf,

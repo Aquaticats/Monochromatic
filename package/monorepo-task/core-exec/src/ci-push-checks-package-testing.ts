@@ -31,17 +31,19 @@ export {
 export { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
 export {
   failingLinesOf,
-  filePartCommandOf,
   PART_LIMIT_MILLISECONDS,
   partRedReasonOf,
   redReasonOf,
-  runPackageTestFiles,
   runStreamed,
   typeCheckRedReasonOf,
-  type PackageTestFilesRunner,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
+export {
+  filePartCommandOf,
+  runPackageTestFiles,
+  type PackageTestFilesRunner,
+} from './ci-push-checks-package-test-files-run.ts';
 export {
   decidePackageTestsCheck,
   graphWithTaskEdges,

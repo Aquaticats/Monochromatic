@@ -16,10 +16,8 @@ import { limitOfProgram, } from './limit-of-a-started-program.ts';
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
-  pantsTaskInvocationOf,
 } from './pants-task-invocation.ts';
 import { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
-import { commandLineOfTask, } from './ci-push-checks-task-list-logic.ts';
 
 //region Constants
 
@@ -79,11 +77,6 @@ const FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
 //region The bounds of one task
 
 /**
- The Pants target that runs one part's unit test files from the checkout root.
- */
-const UNIT_TEST_FILES_TASK = '//package/monorepo-task/core-exec:unit:files';
-
-/**
  The longest one part may run before it is stopped, so a test that never ends costs its own part and not the rest of the
  leg. A part is one task of a package or one part of a package's unit test files, whose target is 8 minutes
  (`PACKAGE_PART_TARGET_MILLISECONDS`). The slowest unit test file measured on GitHub's four-processor runners took 324 s,
@@ -127,16 +120,6 @@ export type PackageTestRun = {
  */
 export type PackageTestRunner = (request: {
   readonly folder: string;
-  readonly cwd: string;
-  readonly environment?: Readonly<Record<string, string>>;
-}) => Promise<PackageTestRun>;
-
-/**
- Runs one part of one package's unit test files.
- */
-export type PackageTestFilesRunner = (request: {
-  readonly folder: string;
-  readonly files: readonly string[];
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
 }) => Promise<PackageTestRun>;
@@ -398,91 +381,6 @@ export async function runPackageTest({
     args: pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),
     cwd,
     environment,
-  },);
-}
-
-/**
- The command line that runs one part of a package's unit test files again at the checkout root.
-
- @param folder - repository-relative package folder
-
- @param files - the part's unit test files, relative to the package folder
-
- @returns the command line
-
- @example
- ```ts
- filePartCommandOf({ folder: 'package/a/core', files: ['src/a.unit.test.ts'] });
- ```
- */
-export function filePartCommandOf({
-  folder,
-  files,
-}: {
-  readonly folder: string;
-  readonly files: readonly string[];
-},): string {
-  return commandLineOfTask({
-    words: [
-      UNIT_TEST_FILES_TASK,
-      '--',
-      ...files.map(function pathOf(file: string,): string {
-        return `${folder}/${file}`;
-      },),
-    ],
-  },);
-}
-
-/**
- Runs one part of one package's unit test files through the discovery program, stopped at the part limit.
-
- @param folder - repository-relative package folder
-
- @param files - the part's unit test files, relative to the package folder
-
- @param cwd - the checkout root
-
- @param environment - variables the package's tests are given
-
- @returns the run's status and output
-
- @example
- ```ts
- await runPackageTestFiles({ folder: 'package/or-throw/core', files: ['src/wait.unit.test.ts'], cwd: process.cwd() });
- ```
- */
-export async function runPackageTestFiles({
-  folder,
-  files,
-  cwd,
-  environment = {},
-}: {
-  readonly folder: string;
-  readonly files: readonly string[];
-  readonly cwd: string;
-  readonly environment?: Readonly<Record<string, string>>;
-},): Promise<PackageTestRun> {
-  /**
-   The Pants invocation that runs the named files through the unit files target.
-   */
-  const invocation = pantsTaskInvocationOf({
-    words: [
-      UNIT_TEST_FILES_TASK,
-      '--',
-      ...files.map(function pathOf(file: string,): string {
-        return `${folder}/${file}`;
-      },),
-    ],
-  },);
-  return await runStreamed({
-    file: PANTS_PROGRAM,
-    args: invocation.args,
-    cwd,
-    environment: {
-      ...environment,
-      ...invocation.env,
-    },
-    limitMilliseconds: PART_LIMIT_MILLISECONDS,
   },);
 }
 

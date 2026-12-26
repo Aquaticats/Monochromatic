@@ -16,6 +16,11 @@
  */
 
 import measured from './ci-push-checks-tested-package-file-times.data.json' with { type: 'json', };
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 
 /**
  One file's time read from a job's log.
@@ -93,13 +98,13 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @example
  ```ts
- fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after 12 s'); // { file: 'src/a.unit.test.ts', seconds: 12 }
+ fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after 12 s'); // present({ file: 'src/a.unit.test.ts', seconds: 12 })
  ```
  */
-export function fileTimeTextOfLine(line: string,): {
+export function fileTimeTextOfLine(line: string,): Absence<{
   readonly file: string;
   readonly seconds: number;
-} | undefined {
+}> {
   /**
    The prefix of the line for a file that passed or failed.
    */
@@ -108,12 +113,15 @@ export function fileTimeTextOfLine(line: string,): {
     : line.startsWith('unit test file failed: ',)
       ? 'unit test file failed: '
       : '';
-  if (prefix === '') return undefined;
+  if (prefix === '') return NOTHING_FOUND;
   /**
    Where the file's time begins in the line.
    */
-  const at = line.indexOf(TIME_MARK, prefix.length,);
-  if (at === (-1)) return undefined;
+  const at = line.indexOf(
+    TIME_MARK,
+    prefix.length,
+  );
+  if (at === (-1)) return NOTHING_FOUND;
   /**
    The file name the line names.
    */
@@ -129,7 +137,7 @@ export function fileTimeTextOfLine(line: string,): {
    Where the seconds end in that text.
    */
   const end = rest.indexOf(SECONDS_END_MARK,);
-  if (end <= 0) return undefined;
+  if (end <= 0) return NOTHING_FOUND;
   /**
    The seconds text the line holds.
    */
@@ -137,23 +145,23 @@ export function fileTimeTextOfLine(line: string,): {
     0,
     end,
   );
-  if (secondsText === '') return undefined;
+  if (secondsText === '') return NOTHING_FOUND;
   for (let position = 0; position < secondsText.length; position += 1) {
     /**
      The character at this position.
      */
     const character = secondsText.charAt(position,);
-    if ((character < '0') || (character > '9')) return undefined;
+    if ((character < '0') || (character > '9')) return NOTHING_FOUND;
   }
   /**
    The seconds the line states.
    */
   const seconds = Number(secondsText,);
-  if (!Number.isSafeInteger(seconds,)) return undefined;
-  return {
+  if (!Number.isSafeInteger(seconds,)) return NOTHING_FOUND;
+  return present({
     file,
     seconds,
-  };
+  },);
 }
 
 /**
@@ -204,18 +212,19 @@ export function fileTimesFromJobLog({ text, }: { readonly text: string; },): rea
      The file and seconds the line names.
      */
     const named = fileTimeTextOfLine(line,);
-    if (named === undefined) continue;
+    if (!named.present) continue;
     if (!folder.startsWith('package/',)) continue;
     /**
      The file relative to its package folder.
      */
-    const file = named.file.startsWith(`${folder}/`,)
-      ? named.file.slice(folder.length + 1,)
-      : named.file;
+    let file = named.value
+      .file;
+    if (file.startsWith(`${folder}/`,)) file = file.slice(folder.length + 1,);
     times.push({
       folder,
       file,
-      milliseconds: named.seconds * MILLISECONDS_PER_SECOND,
+      milliseconds: named.value
+        .seconds * MILLISECONDS_PER_SECOND,
     },);
   }
   return times;

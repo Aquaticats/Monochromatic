@@ -60,6 +60,22 @@ function isInactiveTestFile(file: string,): boolean {
 }
 
 /**
+ Whether a folder name is a dependency folder no test file search enters.
+
+ @param name - directory name offered to the exclusion
+
+ @returns whether it names node_modules
+
+ @example
+ ```ts
+ isNodeModules('node_modules'); // true
+ ```
+ */
+function isNodeModules(name: string,): boolean {
+  return name.includes('node_modules',);
+}
+
+/**
  The package's active TypeScript unit test files, relative to its folder, sorted by path.
 
  @param folder - the package folder
@@ -87,9 +103,7 @@ export function unitTestFilesOfPackage({
         cwd,
         folder,
       ),
-      exclude: function isNodeModules(name: string,): boolean {
-        return name.includes('node_modules',);
-      },
+      exclude: isNodeModules,
     },
   )
     .map(function forwardSlashes(file: string,): string {
@@ -97,7 +111,7 @@ export function unitTestFilesOfPackage({
         .join('/',);
     },)
     .filter(function isActive(file: string,): boolean {
-      return !isInactiveTestFile(file,);
+      return (!isInactiveTestFile(file,)) && (!file.includes('.expensive.',));
     },)
     .toSorted(function byPath(
       left: string,

@@ -111,6 +111,7 @@ async function fixtureCheckout({
 }): Promise<{
   readonly root: string;
   readonly pkg: string;
+  [Symbol.asyncDispose](): Promise<void>;
 }> {
   /**
    The fixture checkout's root.
@@ -144,6 +145,12 @@ async function fixtureCheckout({
   return {
     root,
     pkg,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        root,
+        { recursive: true, force: true, },
+      );
+    },
   };
 }
 
@@ -415,7 +422,7 @@ await describe({
             /**
              The same part named twice, leaving the other file in no part.
              */
-            const duplicated = [valid.parts[0], valid.parts[0],] as typeof valid.parts;
+            const duplicated = [...valid.parts.slice(0, 1,), ...valid.parts.slice(0, 1,),];
             /**
              The problems it gives.
              */
@@ -434,7 +441,7 @@ await describe({
              */
             const missingProblems = partitionProblemsOf({
               files,
-              parts: [valid.parts[0] ?? valid.parts[1],],
+              parts: valid.parts.slice(0, 1,),
             },);
             expect(missingProblems.some(function namesMissing(problem: string,): boolean {
               return problem.includes('is in no part',);
@@ -444,13 +451,9 @@ await describe({
              */
             const emptyProblems = partitionProblemsOf({
               files,
-              parts: [
-                {
-                  ...valid.parts[0],
-                  files: [],
-                },
-                valid.parts[1],
-              ] as typeof valid.parts,
+              parts: valid.parts.map(function emptyFirst(part, at) {
+                return at === 0 ? { ...part, files: [], } : part;
+              },),
             },);
             expect(emptyProblems.some(function namesEmpty(problem: string,): boolean {
               return problem.includes('has no files',);
@@ -463,70 +466,62 @@ await describe({
             /**
              A stand-in checkout with three unit test files.
              */
-            const fixture = await fixtureCheckout({
+            await using fixture = await fixtureCheckout({
               folder: 'missing/core',
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts', 'src/c.unit.test.ts',],
             },);
+            /**
+             The error thrown when the parts leave a file out.
+             */
+            let caught: unknown;
             try {
-              /**
-               The error thrown when the parts leave a file out.
-               */
-              let caught: unknown;
-              try {
-                packageTestWorksOf({
-                  folder: fixture.pkg,
-                  cwd: fixture.root,
-                  fileTimes: new Map([[
-                    fixture.pkg,
-                    new Map([
-                      ['src/a.unit.test.ts', 400_000,],
-                      ['src/b.unit.test.ts', 400_000,],
-                      ['src/c.unit.test.ts', 400_000,],
-                    ],),
-                  ],],),
-                  partitionOf: function brokenPartition() {
-                    return {
-                      split: true,
-                      parts: [
-                        {
-                          folder: fixture.pkg,
-                          index: 1,
-                          total: 2,
-                          files: ['src/a.unit.test.ts',],
-                          fileMilliseconds: 400_000,
-                          longestFile: 'src/a.unit.test.ts',
-                          longestFileMilliseconds: 400_000,
-                          includesOtherWork: true,
-                          milliseconds: 400_000 + TYPE_CHECK_MILLISECONDS,
-                        },
-                        {
-                          folder: fixture.pkg,
-                          index: 2,
-                          total: 2,
-                          files: ['src/b.unit.test.ts',],
-                          fileMilliseconds: 400_000,
-                          longestFile: 'src/b.unit.test.ts',
-                          longestFileMilliseconds: 400_000,
-                          includesOtherWork: false,
-                          milliseconds: 400_000,
-                        },
-                      ],
-                    };
-                  },
-                },);
-              }
-              catch (error) {
-                caught = error;
-              }
-              expect(caught,).toBeInstanceOf(Error,);
-              expect((caught as Error).message,).toContain('src/c.unit.test.ts is in no part',);
+              packageTestWorksOf({
+                folder: fixture.pkg,
+                cwd: fixture.root,
+                fileTimes: new Map([[
+                  fixture.pkg,
+                  new Map([
+                    ['src/a.unit.test.ts', 400_000,],
+                    ['src/b.unit.test.ts', 400_000,],
+                    ['src/c.unit.test.ts', 400_000,],
+                  ],),
+                ],],),
+                partitionOf: function brokenPartition() {
+                  return {
+                    split: true,
+                    parts: [
+                      {
+                        folder: fixture.pkg,
+                        index: 1,
+                        total: 2,
+                        files: ['src/a.unit.test.ts',],
+                        fileMilliseconds: 400_000,
+                        longestFile: 'src/a.unit.test.ts',
+                        longestFileMilliseconds: 400_000,
+                        includesOtherWork: true,
+                        milliseconds: 400_000 + TYPE_CHECK_MILLISECONDS,
+                      },
+                      {
+                        folder: fixture.pkg,
+                        index: 2,
+                        total: 2,
+                        files: ['src/b.unit.test.ts',],
+                        fileMilliseconds: 400_000,
+                        longestFile: 'src/b.unit.test.ts',
+                        longestFileMilliseconds: 400_000,
+                        includesOtherWork: false,
+                        milliseconds: 400_000,
+                      },
+                    ],
+                  };
+                },
+              },);
             }
-            finally {
-              await rm(
-                fixture.root,
-                { recursive: true, },
-              );
+            catch (error) {
+              caught = error;
             }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('src/c.unit.test.ts is in no part',);
           },
         },),
       ],
@@ -538,16 +533,24 @@ await describe({
           name: 'reads the discovery program\'s pass and fail lines and refuses other text',
           fn: async () => {
             // Built from root-unit-test-discovery.ts, which prints `unit test file <passed|failed>: <name> after <N> s`.
-            expect(fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after 12 s',),).toStrictEqual({
-              file: 'src/a.unit.test.ts',
-              seconds: 12,
-            },);
-            expect(fileTimeTextOfLine('unit test file failed: src/b.unit.test.ts after 324 s, ended at its limit',),).toStrictEqual({
-              file: 'src/b.unit.test.ts',
-              seconds: 324,
-            },);
-            expect(fileTimeTextOfLine('unit test file started: src/a.unit.test.ts',),).toBeUndefined();
-            expect(fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after nope s',),).toBeUndefined();
+            const passedLine = fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after 12 s',);
+            expect(passedLine.present,).toBe(true,);
+            if (passedLine.present) {
+              expect(passedLine.value,).toStrictEqual({
+                file: 'src/a.unit.test.ts',
+                seconds: 12,
+              },);
+            }
+            const failedLine = fileTimeTextOfLine('unit test file failed: src/b.unit.test.ts after 324 s, ended at its limit',);
+            expect(failedLine.present,).toBe(true,);
+            if (failedLine.present) {
+              expect(failedLine.value,).toStrictEqual({
+                file: 'src/b.unit.test.ts',
+                seconds: 324,
+              },);
+            }
+            expect(fileTimeTextOfLine('unit test file started: src/a.unit.test.ts',).present,).toBe(false,);
+            expect(fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after nope s',).present,).toBe(false,);
           },
         },),
         it({
@@ -634,93 +637,85 @@ await describe({
             /**
              A package whose files need three parts, each of three quarters of the target.
              */
-            const fixture = await fixtureCheckout({
+            await using fixture = await fixtureCheckout({
               folder: 'big/core',
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts', 'src/c.unit.test.ts',],
             },);
-            try {
-              /**
-               Each file's measured time.
-               */
-              const each = Math.round(PACKAGE_PART_TARGET_MILLISECONDS * 3 / 4,);
-              /**
-               The measured file times by folder.
-               */
-              const fileTimes = new Map([[
-                fixture.pkg,
-                new Map([
-                  ['src/a.unit.test.ts', each,],
-                  ['src/b.unit.test.ts', each,],
-                  ['src/c.unit.test.ts', each,],
-                ],),
-              ],],);
-              /**
-               The work items the package makes.
-               */
-              const works = packageTestWorksOfSelection({
-                folders: [fixture.pkg,],
-                cwd: fixture.root,
-                fileTimes,
-              },);
-              expect(works.length,).toBe(Math.ceil((each * 3) / PACKAGE_PART_TARGET_MILLISECONDS,),);
-              expect(works.flatMap(function filesOf(work) {
-                return work.files;
-              },).toSorted(),).toStrictEqual([
-                'src/a.unit.test.ts',
-                'src/b.unit.test.ts',
-                'src/c.unit.test.ts',
-              ],);
-              /**
-               How many machines the works need.
-               */
-              const shards = packageTestsShardCountOf({
-                packages: fixture.pkg,
-                cwd: fixture.root,
-                fileTimes,
-                works,
-              },);
-              expect(shards,).toBeGreaterThan(1,);
-              expect(shards,).toBeLessThanOrEqual(works.length,);
-              /**
-               The works each machine runs.
-               */
-              const dealt = Array.from(
-                { length: shards, },
-                function at(_value: unknown, index: number,) {
-                  return packageTestsShardWorksOf({
-                    packages: fixture.pkg,
-                    cwd: fixture.root,
-                    fileTimes,
-                    works,
-                    shard: {
-                      index: index + 1,
-                      total: shards,
-                    },
-                  },);
-                },
-              );
-              expect(dealt.flat()
-                .map(function keyOf(work) {
-                  return workKeyOf(work,);
-                },)
-                .toSorted(),).toStrictEqual(works.map(function keyOf(work) {
+            /**
+             Each file's measured time.
+             */
+            const each = Math.round(PACKAGE_PART_TARGET_MILLISECONDS * 3 / 4,);
+            /**
+             The measured file times by folder.
+             */
+            const fileTimes = new Map([[
+              fixture.pkg,
+              new Map([
+                ['src/a.unit.test.ts', each,],
+                ['src/b.unit.test.ts', each,],
+                ['src/c.unit.test.ts', each,],
+              ],),
+            ],],);
+            /**
+             The work items the package makes.
+             */
+            const works = packageTestWorksOfSelection({
+              folders: [fixture.pkg,],
+              cwd: fixture.root,
+              fileTimes,
+            },);
+            expect(works.length,).toBe(Math.ceil((each * 3) / PACKAGE_PART_TARGET_MILLISECONDS,),);
+            expect(works.flatMap(function filesOf(work) {
+              return work.files;
+            },).toSorted(),).toStrictEqual([
+              'src/a.unit.test.ts',
+              'src/b.unit.test.ts',
+              'src/c.unit.test.ts',
+            ],);
+            /**
+             How many machines the works need.
+             */
+            const shards = packageTestsShardCountOf({
+              packages: fixture.pkg,
+              cwd: fixture.root,
+              fileTimes,
+              works,
+            },);
+            expect(shards,).toBeGreaterThan(1,);
+            expect(shards,).toBeLessThanOrEqual(works.length,);
+            /**
+             The works each machine runs.
+             */
+            const dealt = Array.from(
+              { length: shards, },
+              function at(_value: unknown, index: number,) {
+                return packageTestsShardWorksOf({
+                  packages: fixture.pkg,
+                  cwd: fixture.root,
+                  fileTimes,
+                  works,
+                  shard: {
+                    index: index + 1,
+                    total: shards,
+                  },
+                },);
+              },
+            );
+            expect(dealt.flat()
+              .map(function keyOf(work) {
                 return workKeyOf(work,);
               },)
-                .toSorted(),);
-              // The dividing puts more than one part of the package on one machine and another part on another.
-              expect(dealt.some(function holdsSeveral(part) {
-                return part.length > 1;
-              },),).toBe(true,);
-              expect(dealt.some(function holdsOne(part) {
-                return part.length === 1;
-              },),).toBe(true,);
-            }
-            finally {
-              await rm(
-                fixture.root,
-                { recursive: true, },
-              );
-            }
+              .toSorted(),).toStrictEqual(works.map(function keyOf(work) {
+              return workKeyOf(work,);
+            },)
+              .toSorted(),);
+            // The dividing puts more than one part of the package on one machine and another part on another.
+            expect(dealt.some(function holdsSeveral(part) {
+              return part.length > 1;
+            },),).toBe(true,);
+            expect(dealt.some(function holdsOne(part) {
+              return part.length === 1;
+            },),).toBe(true,);
           },
         },),
       ],
@@ -734,80 +729,72 @@ await describe({
             /**
              A stand-in checkout whose package has unit test files in two parts.
              */
-            const fixture = await fixtureCheckout({
+            await using fixture = await fixtureCheckout({
               folder: 'other/core',
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts',],
             },);
-            try {
-              /**
-               The stand-ins and what ran.
-               */
-              const world = worldOf();
-              /**
-               The two parts this one machine runs.
-               */
-              const works: readonly PackageTestWork[] = [
-                {
-                  folder: fixture.pkg,
-                  partIndex: 1,
-                  partCount: 2,
-                  files: ['src/a.unit.test.ts',],
-                  includesOtherWork: true,
-                  milliseconds: 1_000,
-                  longestFileMilliseconds: 1_000,
-                },
-                {
-                  folder: fixture.pkg,
-                  partIndex: 2,
-                  partCount: 2,
-                  files: ['src/b.unit.test.ts',],
-                  includesOtherWork: false,
-                  milliseconds: 1_000,
-                  longestFileMilliseconds: 1_000,
-                },
-              ];
-              /**
-               What became of the parts.
-               */
-              const outcomes = await testPackages({
-                folders: [fixture.pkg,],
-                works,
-                cwd: fixture.root,
-                ...world.tools,
-                ownBuilds: [],
-              },);
-              expect(outcomes.length,).toBe(2,);
-              expect(outcomes.every(function passed(outcome) {
-                return outcome.verdict === 'passed';
-              },),).toBe(true,);
-              expect(world.ran.filter(function built(line) {
-                return line.startsWith('built ',);
-              },).length,).toBe(1,);
-              expect(world.ran.filter(function typeChecked(line) {
-                return line === 'type checked';
-              },).length,).toBe(1,);
-              expect(world.ran.filter(function windowTested(line) {
-                return line === 'window tested';
-              },).length,).toBe(1,);
-              expect(world.ran.filter(function other(line) {
-                return line.startsWith('other ',);
-              },).length,).toBe(1,);
-              expect(world.partRuns,).toStrictEqual([
-                ['src/a.unit.test.ts',],
-                ['src/b.unit.test.ts',],
-              ],);
-              expect(world.ran.indexOf('built ' + fixture.pkg,),).toBeLessThan(world.ran.indexOf('type checked',),);
-              expect(world.ran.indexOf('type checked',),).toBeLessThan(world.ran.indexOf('files src/b.unit.test.ts',),);
-              // The build ran once, before the first part's type check; type check and window test are on the first part only.
-              expect(world.ran.indexOf('built ' + fixture.pkg,),).toBeLessThan(world.ran.indexOf('type checked',),);
-              expect(world.ran.indexOf('files src/b.unit.test.ts',),).toBeGreaterThan(world.ran.indexOf('other //package/other/core:test:scripts',),);
-            }
-            finally {
-              await rm(
-                fixture.root,
-                { recursive: true, },
-              );
-            }
+            /**
+             The stand-ins and what ran.
+             */
+            const world = worldOf();
+            /**
+             The two parts this one machine runs.
+             */
+            const works: readonly PackageTestWork[] = [
+              {
+                folder: fixture.pkg,
+                partIndex: 1,
+                partCount: 2,
+                files: ['src/a.unit.test.ts',],
+                includesOtherWork: true,
+                milliseconds: 1_000,
+                longestFileMilliseconds: 1_000,
+              },
+              {
+                folder: fixture.pkg,
+                partIndex: 2,
+                partCount: 2,
+                files: ['src/b.unit.test.ts',],
+                includesOtherWork: false,
+                milliseconds: 1_000,
+                longestFileMilliseconds: 1_000,
+              },
+            ];
+            /**
+             What became of the parts.
+             */
+            const outcomes = await testPackages({
+              folders: [fixture.pkg,],
+              works,
+              cwd: fixture.root,
+              ...world.tools,
+              ownBuilds: [],
+            },);
+            expect(outcomes.length,).toBe(2,);
+            expect(outcomes.every(function passed(outcome) {
+              return outcome.verdict === 'passed';
+            },),).toBe(true,);
+            expect(world.ran.filter(function built(line) {
+              return line.startsWith('built ',);
+            },).length,).toBe(1,);
+            expect(world.ran.filter(function typeChecked(line) {
+              return line === 'type checked';
+            },).length,).toBe(1,);
+            expect(world.ran.filter(function windowTested(line) {
+              return line === 'window tested';
+            },).length,).toBe(1,);
+            expect(world.ran.filter(function other(line) {
+              return line.startsWith('other ',);
+            },).length,).toBe(1,);
+            expect(world.partRuns,).toStrictEqual([
+              ['src/a.unit.test.ts',],
+              ['src/b.unit.test.ts',],
+            ],);
+            expect(world.ran.indexOf('built ' + fixture.pkg,),).toBeLessThan(world.ran.indexOf('type checked',),);
+            expect(world.ran.indexOf('type checked',),).toBeLessThan(world.ran.indexOf('files src/b.unit.test.ts',),);
+            // The build ran once, before the first part's type check; type check and window test are on the first part only.
+            expect(world.ran.indexOf('built ' + fixture.pkg,),).toBeLessThan(world.ran.indexOf('type checked',),);
+            expect(world.ran.indexOf('files src/b.unit.test.ts',),).toBeGreaterThan(world.ran.indexOf('other //package/other/core:test:scripts',),);
           },
         },),
         it({
@@ -816,63 +803,55 @@ await describe({
             /**
              A stand-in checkout whose package has two parts.
              */
-            const fixture = await fixtureCheckout({
+            await using fixture = await fixtureCheckout({
               folder: 'legs/core',
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts',],
             },);
-            try {
-              /**
-               One machine's first part only.
-               */
-              const firstWorld = worldOf();
-              /**
-               Another machine's second part only.
-               */
-              const secondWorld = worldOf();
-              /**
-               One part of the package.
-               */
-              const partOf = function partOf(partIndex: number, file: string,): PackageTestWork {
-                return {
-                  folder: fixture.pkg,
-                  partIndex,
-                  partCount: 2,
-                  files: [file,],
-                  includesOtherWork: partIndex === 1,
-                  milliseconds: 1_000,
-                  longestFileMilliseconds: 1_000,
-                };
+            /**
+             One machine's first part only.
+             */
+            const firstWorld = worldOf();
+            /**
+             Another machine's second part only.
+             */
+            const secondWorld = worldOf();
+            /**
+             One part of the package.
+             */
+            function partOf(partIndex: number, file: string,): PackageTestWork {
+              return {
+                folder: fixture.pkg,
+                partIndex,
+                partCount: 2,
+                files: [file,],
+                includesOtherWork: partIndex === 1,
+                milliseconds: 1_000,
+                longestFileMilliseconds: 1_000,
               };
-              await testPackages({
-                folders: [fixture.pkg,],
-                works: [partOf(1, 'src/a.unit.test.ts',),],
-                cwd: fixture.root,
-                ...firstWorld.tools,
-                ownBuilds: [],
-              },);
-              await testPackages({
-                folders: [fixture.pkg,],
-                works: [partOf(2, 'src/b.unit.test.ts',),],
-                cwd: fixture.root,
-                ...secondWorld.tools,
-                ownBuilds: [],
-              },);
-              expect(firstWorld.ran.filter(function built(line) {
-                return line.startsWith('built ',);
-              },).length,).toBe(1,);
-              expect(secondWorld.ran.filter(function built(line) {
-                return line.startsWith('built ',);
-              },).length,).toBe(1,);
-              expect(secondWorld.ran.some(function typeChecked(line) {
-                return line === 'type checked';
-              },),).toBe(false,);
             }
-            finally {
-              await rm(
-                fixture.root,
-                { recursive: true, },
-              );
-            }
+            await testPackages({
+              folders: [fixture.pkg,],
+              works: [partOf(1, 'src/a.unit.test.ts',),],
+              cwd: fixture.root,
+              ...firstWorld.tools,
+              ownBuilds: [],
+            },);
+            await testPackages({
+              folders: [fixture.pkg,],
+              works: [partOf(2, 'src/b.unit.test.ts',),],
+              cwd: fixture.root,
+              ...secondWorld.tools,
+              ownBuilds: [],
+            },);
+            expect(firstWorld.ran.filter(function built(line) {
+              return line.startsWith('built ',);
+            },).length,).toBe(1,);
+            expect(secondWorld.ran.filter(function built(line) {
+              return line.startsWith('built ',);
+            },).length,).toBe(1,);
+            expect(secondWorld.ran.some(function typeChecked(line) {
+              return line === 'type checked';
+            },),).toBe(false,);
           },
         },),
         it({
@@ -881,55 +860,47 @@ await describe({
             /**
              A stand-in checkout under the target.
              */
-            const fixture = await fixtureCheckout({
+            await using fixture = await fixtureCheckout({
               folder: 'small/core',
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts',],
             },);
-            try {
-              /**
-               The works of the package under the target.
-               */
-              const works = packageTestWorksOf({
-                folder: fixture.pkg,
-                cwd: fixture.root,
-                fileTimes: new Map([[
-                  fixture.pkg,
-                  new Map([
-                    ['src/a.unit.test.ts', 1_000,],
-                    ['src/b.unit.test.ts', 1_000,],
-                  ],),
-                ],],),
-              },);
-              expect(works.length,).toBe(1,);
-              expect(works[0]?.partCount,).toBe(1,);
-              /**
-               The stand-ins and what ran.
-               */
-              const world = worldOf();
-              /**
-               What became of it.
-               */
-              const outcomes = await testPackages({
-                folders: [fixture.pkg,],
-                works,
-                cwd: fixture.root,
-                ...world.tools,
-                ownBuilds: [],
-              },);
-              expect(outcomes.every(function passed(outcome) {
-                return outcome.verdict === 'passed';
-              },),).toBe(true,);
-              expect(world.partRuns,).toStrictEqual([],);
-              expect(world.ran.some(function whole(line) {
-                return line === 'tested whole package';
-              },),).toBe(true,);
-            }
-            finally {
-              await rm(
-                fixture.root,
-                { recursive: true, },
-              );
-            }
+            /**
+             The works of the package under the target.
+             */
+            const works = packageTestWorksOf({
+              folder: fixture.pkg,
+              cwd: fixture.root,
+              fileTimes: new Map([[
+                fixture.pkg,
+                new Map([
+                  ['src/a.unit.test.ts', 1_000,],
+                  ['src/b.unit.test.ts', 1_000,],
+                ],),
+              ],],),
+            },);
+            expect(works.length,).toBe(1,);
+            expect(works[0]?.partCount,).toBe(1,);
+            /**
+             The stand-ins and what ran.
+             */
+            const world = worldOf();
+            /**
+             What became of it.
+             */
+            const outcomes = await testPackages({
+              folders: [fixture.pkg,],
+              works,
+              cwd: fixture.root,
+              ...world.tools,
+              ownBuilds: [],
+            },);
+            expect(outcomes.every(function passed(outcome) {
+              return outcome.verdict === 'passed';
+            },),).toBe(true,);
+            expect(world.partRuns,).toStrictEqual([],);
+            expect(world.ran.some(function whole(line) {
+              return line === 'tested whole package';
+            },),).toBe(true,);
           },
         },),
         it({
@@ -938,46 +909,38 @@ await describe({
             /**
              A stand-in checkout whose package has a file, though the part given has none.
              */
-            const fixture = await fixtureCheckout({
+            await using fixture = await fixtureCheckout({
               folder: 'empty/core',
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts',],
             },);
-            try {
-              /**
-               The stand-ins and what ran.
-               */
-              const world = worldOf();
-              /**
-               What became of the empty part.
-               */
-              const outcomes = await testPackages({
-                folders: [fixture.pkg,],
-                works: [{
-                  folder: fixture.pkg,
-                  partIndex: 1,
-                  partCount: 2,
-                  files: [],
-                  includesOtherWork: true,
-                  milliseconds: 1_000,
-                  longestFileMilliseconds: 0,
-                },],
-                cwd: fixture.root,
-                ...world.tools,
-                ownBuilds: [],
-              },);
-              expect(outcomes[0]?.verdict,).toBe('failed',);
-              expect(outcomes[0]?.reason,).toContain('has no unit test files',);
-              expect(world.partRuns,).toStrictEqual([],);
-              expect(world.ran.some(function built(line) {
-                return line.startsWith('built ',);
-              },),).toBe(false,);
-            }
-            finally {
-              await rm(
-                fixture.root,
-                { recursive: true, },
-              );
-            }
+            /**
+             The stand-ins and what ran.
+             */
+            const world = worldOf();
+            /**
+             What became of the empty part.
+             */
+            const outcomes = await testPackages({
+              folders: [fixture.pkg,],
+              works: [{
+                folder: fixture.pkg,
+                partIndex: 1,
+                partCount: 2,
+                files: [],
+                includesOtherWork: true,
+                milliseconds: 1_000,
+                longestFileMilliseconds: 0,
+              },],
+              cwd: fixture.root,
+              ...world.tools,
+              ownBuilds: [],
+            },);
+            expect(outcomes[0]?.verdict,).toBe('failed',);
+            expect(outcomes[0]?.reason,).toContain('has no unit test files',);
+            expect(world.partRuns,).toStrictEqual([],);
+            expect(world.ran.some(function built(line) {
+              return line.startsWith('built ',);
+            },),).toBe(false,);
           },
         },),
         it({
@@ -1005,110 +968,102 @@ await describe({
             /**
              A stand-in checkout whose package has two parts.
              */
-            const fixture = await fixtureCheckout({
+            await using fixture = await fixtureCheckout({
               folder: 'record/core',
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts',],
             },);
-            try {
-              /**
-               One part of that package.
-               */
-              const partOf = function partOf(partIndex: number, file: string,): PackageTestWork {
-                return {
-                  folder: fixture.pkg,
-                  partIndex,
-                  partCount: 2,
-                  files: [file,],
-                  includesOtherWork: partIndex === 1,
-                  milliseconds: 1_000,
-                  longestFileMilliseconds: 1_000,
-                };
-              };
-              /**
-               A passing run of both parts.
-               */
-              const passing = worldOf();
-              /**
-               What became of them.
-               */
-              const passingOutcomes = await testPackages({
-                folders: [fixture.pkg,],
-                works: [partOf(1, 'src/a.unit.test.ts',), partOf(2, 'src/b.unit.test.ts',),],
-                cwd: fixture.root,
-                ...passing.tools,
-                ownBuilds: [],
-              },);
-              expect(summaryLinesOf({ outcomes: passingOutcomes, },)[0],).toBe('1 package(s) passed, 0 red',);
-              expect(packageTestsOutputLinesOf({
-                outcomes: passingOutcomes,
-                shardToken: '',
-              },),).toStrictEqual(['record-state=state=0',],);
-              /**
-               A red second part with a failing assertion.
-               */
-              const failing = worldOf({
-                2: {
-                  status: 1,
-                  output: ' AssertionError: expected 1 to equal 2\n',
-                },
-              },);
-              /**
-               What became of the two parts.
-               */
-              const failedOutcomes = await testPackages({
-                folders: [fixture.pkg,],
-                works: [partOf(1, 'src/a.unit.test.ts',), partOf(2, 'src/b.unit.test.ts',),],
-                cwd: fixture.root,
-                ...failing.tools,
-                ownBuilds: [],
-              },);
-              /**
-               The red part.
-               */
-              const redOutcome = failedOutcomes.find(function isRed(outcome) {
-                return outcome.verdict !== 'passed';
-              },);
-              /**
-               The command for the red part.
-               */
-              const redCommand = filePartCommandOf({
+            /**
+             One part of that package.
+             */
+            function partOf(partIndex: number, file: string,): PackageTestWork {
+              return {
                 folder: fixture.pkg,
-                files: ['src/b.unit.test.ts',],
-              },);
-              expect(redOutcome?.files,).toStrictEqual(['src/b.unit.test.ts',],);
-              expect(redOutcome?.redCommands,).toStrictEqual([redCommand,],);
-              expect(redOutcome?.failingLines?.some(function namesFiles(line: string,): boolean {
-                return line.includes('src/b.unit.test.ts',);
-              },),).toBe(true,);
-              expect(redOutcome?.reason,).toContain(redCommand,);
-              /**
-               The run's last lines.
-               */
-              const summary = summaryLinesOf({ outcomes: failedOutcomes, },);
-              expect(summary[0],).toBe('0 package(s) passed, 1 red',);
-              expect(summary.some(function namesPart(line: string,): boolean {
-                return line.includes('part 2/2',);
-              },),).toBe(true,);
-              /**
-               The record lines of the leg.
-               */
-              const outputLines = packageTestsOutputLinesOf({
-                outcomes: failedOutcomes,
-                shardToken: '',
-              },);
-              expect(outputLines[0],).toBe(`record-state=state=1:${fixture.pkg}`,);
-              expect(outputLines[1],).toBe(`repeat=${JSON.stringify([redCommand,],)}`,);
-              // The whole package is selected again: merging a green other motor with the red one keeps it red.
-              expect(mergePackageRecordStates({
-                states: [`state=1:${fixture.pkg}`, 'state=0',],
-              },),).toBe(`state=1:${fixture.pkg}`,);
+                partIndex,
+                partCount: 2,
+                files: [file,],
+                includesOtherWork: partIndex === 1,
+                milliseconds: 1_000,
+                longestFileMilliseconds: 1_000,
+              };
             }
-            finally {
-              await rm(
-                fixture.root,
-                { recursive: true, },
-              );
-            }
+            /**
+             A passing run of both parts.
+             */
+            const passing = worldOf();
+            /**
+             What became of them.
+             */
+            const passingOutcomes = await testPackages({
+              folders: [fixture.pkg,],
+              works: [partOf(1, 'src/a.unit.test.ts',), partOf(2, 'src/b.unit.test.ts',),],
+              cwd: fixture.root,
+              ...passing.tools,
+              ownBuilds: [],
+            },);
+            expect(summaryLinesOf({ outcomes: passingOutcomes, },)[0],).toBe('1 package(s) passed, 0 red',);
+            expect(packageTestsOutputLinesOf({
+              outcomes: passingOutcomes,
+              shardToken: '',
+            },),).toStrictEqual(['record-state=state=0',],);
+            /**
+             A red second part with a failing assertion.
+             */
+            const failing = worldOf({
+              2: {
+                status: 1,
+                output: ' AssertionError: expected 1 to equal 2\n',
+              },
+            },);
+            /**
+             What became of the two parts.
+             */
+            const failedOutcomes = await testPackages({
+              folders: [fixture.pkg,],
+              works: [partOf(1, 'src/a.unit.test.ts',), partOf(2, 'src/b.unit.test.ts',),],
+              cwd: fixture.root,
+              ...failing.tools,
+              ownBuilds: [],
+            },);
+            /**
+             The red part.
+             */
+            const redOutcome = failedOutcomes.find(function isRed(outcome) {
+              return outcome.verdict !== 'passed';
+            },);
+            /**
+             The command for the red part.
+             */
+            const redCommand = filePartCommandOf({
+              folder: fixture.pkg,
+              files: ['src/b.unit.test.ts',],
+            },);
+            expect(redOutcome?.files,).toStrictEqual(['src/b.unit.test.ts',],);
+            expect(redOutcome?.redCommands,).toStrictEqual([redCommand,],);
+            expect(redOutcome?.failingLines?.some(function namesFiles(line: string,): boolean {
+              return line.includes('src/b.unit.test.ts',);
+            },),).toBe(true,);
+            expect(redOutcome?.reason,).toContain(redCommand,);
+            /**
+             The run's last lines.
+             */
+            const summary = summaryLinesOf({ outcomes: failedOutcomes, },);
+            expect(summary[0],).toBe('0 package(s) passed, 1 red',);
+            expect(summary.some(function namesPart(line: string,): boolean {
+              return line.includes('part 2/2',);
+            },),).toBe(true,);
+            /**
+             The record lines of the leg.
+             */
+            const outputLines = packageTestsOutputLinesOf({
+              outcomes: failedOutcomes,
+              shardToken: '',
+            },);
+            expect(outputLines[0],).toBe(`record-state=state=1:${fixture.pkg}`,);
+            expect(outputLines[1],).toBe(`repeat=${JSON.stringify([redCommand,],)}`,);
+            // The whole package is selected again: merging a green other motor with the red one keeps it red.
+            expect(mergePackageRecordStates({
+              states: [`state=1:${fixture.pkg}`, 'state=0',],
+            },),).toBe(`state=1:${fixture.pkg}`,);
           },
         },),
       ],

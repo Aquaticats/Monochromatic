@@ -2377,6 +2377,22 @@ run_shell_command(
         "//:gitignore",
     ],
     workdir=".",
+    environment="workspace",
+    cache_scope="success",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "FORBIDDEN_STRINGS_RULES",
+        "PNPM_CONFIG_STORE_DIR",
+        "SLINT_EMIT_DEBUG_INFO",
+        "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
+        "PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED",
+    ],
+    timeout=900,
+    log_output=True,
 )
 
 # task //package/monorepo-task/core-exec:test:unit
