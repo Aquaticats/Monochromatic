@@ -16,16 +16,16 @@
 //! const stat = source.recorded(path, blob, mode);
 //! ```
 
-/// The proofs a landing makes about one file,
-/// and the object name it compares.
+/// The proofs a landing makes about one file.
 use super::index_reset_worktree_stat_proofs::{
-    blob_name,
     mode_agrees,
     read_by_chunks,
     same_state,
     stamp_proves_one_version,
     stat_of,
 };
+/// The object name Git gives a blob of some bytes.
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::blob_name::blob_name;
 /// The stat fields an index entry records,
 /// and the request and seams one path is asked with.
 use super::index_reset_worktree_stat_request::{

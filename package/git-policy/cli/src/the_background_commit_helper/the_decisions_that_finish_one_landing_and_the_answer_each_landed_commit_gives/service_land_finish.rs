@@ -233,7 +233,7 @@ fn recover_selected(
             //  finding 1). It is kept and named instead, and what it owed is settled from its own record in the worktree
             //  (`owed_index_update.rs`) or by the person.
             let named: String =
-                crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::batch_number_of_path(
+                crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::batch_number_of_path(
                     path.as_path(),
                 );
             error(format!(
@@ -328,7 +328,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 );
                 // A batch that will never land owes no index update, so any record of one is forgotten with it, and so is the copy
                 //  of the conclusion state it would have removed.
-                crate::the_background_commit_helper::landing_commits::owed_index_update::remove(
+                crate::what_a_landed_commit_owes_the_index::owed_index_update::remove(
                     intent.git_dir.as_path(),
                     intent.seq,
                 );

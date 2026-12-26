@@ -13,6 +13,8 @@
 //!   and its stop.
 //! - `service_claim_watch_note_within_a_ceiling.rs`:
 //!   the wait a landing gives the note that names its repository to the next service.
+//! - `finished_work_records_that_go_in_time.rs`:
+//!   the sweep that removes finished work records once the longest reader of each kind is gone.
 //! - `failed_work_records_that_say_why_and_go_in_time.rs`:
 //!   the sweep that removes failed records nothing can use any more,
 //!   and the one line for each kind that failed lately that `doctor` prints.
@@ -77,8 +79,6 @@
 //! - `service_work_storage_claims_awaited.rs`:
 //!   the storage steps that touch the queue's own records,
 //!   from the claim of a directory to the claims another instance let run out.
-//! - `service_work_removals_that_wait.rs`:
-//!   what the person hears of removals that wait for a service that sees every program.
 //! - `service_work_drain_housekeeping_and_upkeep.rs`:
 //!   the housekeeping one round of the drain may start,
 //!   the upkeep it runs on the items it holds,
@@ -152,6 +152,9 @@ pub mod service_retry;
 /// The wait a landing gives the note that names its repository to the next service.
 pub mod service_claim_watch_note_within_a_ceiling;
 
+/// The sweep that removes finished work records once no reader of their kind needs them.
+pub mod finished_work_records_that_go_in_time;
+
 /// The sweep that removes failed work records nothing can use any more,
 /// and the one line for each kind that failed lately that `doctor` prints.
 pub mod failed_work_records_that_say_why_and_go_in_time;
@@ -198,10 +201,6 @@ pub mod service_work_pushes;
 /// a snapshot ahead,
 /// and the automatic upkeep.
 pub mod service_work_worktree_upkeep;
-
-/// What the person hears of removals that wait for a service that sees every program,
-/// and how their records go back to the queue.
-pub(crate) mod service_work_removals_that_wait;
 
 /// The service's run of one landed sweep a merge handed over,
 /// and the notices it records for what was removed and what was left.

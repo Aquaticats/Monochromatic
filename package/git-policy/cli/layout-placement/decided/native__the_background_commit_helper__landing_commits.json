@@ -16,5 +16,11 @@
     "folder": "landing_commits",
     "file": "owed_index_settle_before_a_command",
     "why": "It settles the worktree and index bytes a landed batch still owes before a later command, such as a merge, reads them as uncommitted work."
+  },
+  "native/the_background_commit_helper/landing_commits/owed_index_exclude_or_stop.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "owed_index_exclude_or_stop",
+    "why": "It is the wiring between a commit's owed-index repair and its transaction stop, which the commit preparation asks."
   }
 }

@@ -651,6 +651,123 @@ fn a_destination_that_holds_what_the_push_sends_is_confirmed_as_nothing_to_publi
     remove(repo.parent().expect("root"));
 }
 
+/// A Git stand-in that moves the origin's `main` right before each `ls-remote`,
+/// to the next object name of `plan`,
+/// as another push landing at that moment would,
+/// and then runs the real Git.
+/// A plan that has run out moves nothing.
+/// Returns its path.
+fn git_that_moves_the_remote_before_each_listing(
+    root: &Path,
+    origin: &Path,
+    plan: &[&str],
+) -> PathBuf {
+    let stand_in = root.join("git-moving-stand-in");
+    let steps = root.join("moves-left");
+    std::fs::write(&steps, format!("{}\n", plan.join("\n"))).expect("the plan");
+    let script = format!(
+        "#!/bin/sh\nfor word in \"$@\"; do\n  if [ \"$word\" = ls-remote ]; then\n    next=$(head -n 1 '{steps}')\n    sed -i 1d '{steps}'\n    if [ -n \"$next\" ]; then /usr/bin/git --git-dir='{origin}' update-ref refs/heads/main \"$next\"; fi\n  fi\ndone\nexec /usr/bin/git \"$@\"\n",
+        steps = steps.display(),
+        origin = origin.display(),
+    );
+    std::fs::write(&stand_in, script).expect("stand-in");
+    std::fs::set_permissions(
+        &stand_in,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable");
+    return stand_in;
+}
+
+/// What:
+///  A remote that moves to an earlier commit of the same push while the wrapper looks is looked at again,
+///  and the push is what is left to send.
+/// Why:
+///  The commit service publishes each of several commits made one after another,
+///  so a push typed right after them meets the remote on its way through them.
+///  Met on 2026-12-25 with `0.6.1-alpha.146`.
+#[test]
+fn a_remote_on_its_way_through_the_pushs_own_commits_is_asked_again() {
+    let (repo, origin, _base) = repository_with_origin("mp-moves-through-own-commits");
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=first"],
+    );
+    let first = head_of(&repo);
+    // The service's push has carried the first commit's objects there; only `main` has not moved yet.
+    git(
+        &repo,
+        &["push", "--quiet", "origin", "HEAD:refs/heads/arriving"],
+    );
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=second"],
+    );
+    let second = head_of(&repo);
+    let mut stand_in = git_for(&repo);
+    stand_in.real_git = git_that_moves_the_remote_before_each_listing(
+        repo.parent().expect("root"),
+        &origin,
+        &[first.as_str()],
+    );
+    let updates = probe_manual_push_updates(&stand_in, &[], &post(&["origin", "main"]))
+        .expect("the remote stands still at the second look");
+    assert_eq!(updates.len(), 1);
+    assert_eq!(updates[0].remote_oid.as_deref(), Some(first.as_str()));
+    assert_eq!(updates[0].local_oid.as_deref(), Some(second.as_str()));
+    remove(repo.parent().expect("root"));
+}
+
+/// What:
+///  A remote that moves at every look ends the discovery with that cause,
+///  after as many looks as the shared bound allows.
+/// Why:
+///  Asking again must not hold a push for ever.
+#[test]
+fn a_remote_that_never_stands_still_ends_the_discovery() {
+    let (repo, origin, base) = repository_with_origin("mp-moves-at-every-look");
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=first"],
+    );
+    let first = head_of(&repo);
+    git(
+        &repo,
+        &["push", "--quiet", "origin", "HEAD:refs/heads/arriving"],
+    );
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=second"],
+    );
+    let mut looks: u32 = 1;
+    while wait_after_failed_connection(looks).is_some() {
+        looks += 1;
+    }
+    // Every look finds the other of two commits, and one step more than the looks allowed stays in the plan.
+    let mut plan: Vec<&str> = Vec::new();
+    for look in 0..=looks {
+        plan.push(if look % 2 == 0 {
+            first.as_str()
+        } else {
+            base.as_str()
+        });
+    }
+    let root = repo.parent().expect("root");
+    let mut stand_in = git_for(&repo);
+    stand_in.real_git =
+        git_that_moves_the_remote_before_each_listing(root, &origin, plan.as_slice());
+    let error = probe_manual_push_updates(&stand_in, &[], &post(&["origin", "main"]))
+        .expect_err("the remote never stands still");
+    assert_eq!(error.cause, ManualPushCause::RemoteMoved, "{error}");
+    let left = std::fs::read_to_string(root.join("moves-left")).expect("the plan");
+    assert_eq!(
+        left.lines().count(),
+        1,
+        "the bound counts the looks: {left}"
+    );
+    remove(root);
+}
+
 /// A Git stand-in that answers `ls-remote` as an unreachable remote would,
 /// with a password in the address it names,
 /// and runs the real Git for every other query.
