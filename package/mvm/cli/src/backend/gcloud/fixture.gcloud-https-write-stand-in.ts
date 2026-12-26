@@ -158,7 +158,10 @@ const TAGS_FIELDS: ReadonlySet<string> = new Set(['items',],);
 /**
  Fields a disk patch body may carry.
  */
-const DISK_PATCH_FIELDS: ReadonlySet<string> = new Set(['labels',],);
+const DISK_PATCH_FIELDS: ReadonlySet<string> = new Set([
+  'labels',
+  'name',
+],);
 
 /**
  UUID shape Compute Engine accepts for a request id: eight, four, four, four,

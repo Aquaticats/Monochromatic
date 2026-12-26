@@ -160,10 +160,13 @@ async function sendDeleteOrPatch({
      Response of the label patch.
      */
     const sent = await sendWrite({
-      body: JSON.stringify({ labels: {
-        ...existing,
-        ...write.labels,
-      }, },),
+      body: JSON.stringify({
+        labels: {
+          ...existing,
+          ...write.labels,
+        },
+        name: write.name,
+      },),
       context,
       label,
       method: 'PATCH',
