@@ -804,7 +804,10 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: await guestShellEnv(home.path,),
+                env: {
+                  HOME: home.path,
+                  PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
+                },
                 timeout: 30_000,
               },
             );
