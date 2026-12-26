@@ -1,0 +1,162 @@
+/**
+ Which lint tasks of a crate no job has to run by name, because Clippy of the same crate does all they do.
+
+ `cargo check` compiles what `cargo clippy` compiles before it looks at it, so a crate's `lint.types` finds nothing its
+ `lint.clippy` does not find. A task that only starts tasks a job runs is covered as well.
+
+ Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
+
+ @module
+ */
+
+import {
+  addressOf,
+  type BuildTarget,
+} from './ci-push-checks-build-targets.ts';
+import { bodiesOf, } from './ci-push-checks-test-tasks.ts';
+
+//region Constants
+
+/**
+ The runnable that starts Cargo.
+ */
+const CARGO_RUNNABLE = '//:cargo';
+
+/**
+ The commands of Cargo whose work Clippy does.
+ */
+const COMMANDS_CLIPPY_COVERS: ReadonlySet<string> = new Set([
+  'check',
+  'clippy',
+]);
+
+/**
+ The first word of the names of lint tasks.
+ */
+const LINT_FAMILY = 'lint';
+
+//endregion Constants
+
+//region The covered tasks
+
+/**
+ Whether one body of a lint task does nothing a job does not do already.
+
+ @param body - the target that does the work
+
+ @param folder - the crate's folder
+
+ @param isRun - whether a job runs an address, or an earlier look found it covered
+
+ @returns whether it is covered
+
+ @example
+ ```ts
+ isCoveredBody({ body, folder: 'package/a/core-rust', isRun: () => false });
+ ```
+ */
+function isCoveredBody({
+  body,
+  folder,
+  isRun,
+}: {
+  readonly body: BuildTarget;
+  readonly folder: string;
+  readonly isRun: (address: string,) => boolean;
+},): boolean {
+  if (body.runnable === CARGO_RUNNABLE) return COMMANDS_CLIPPY_COVERS.has(body.args[0] ?? '',);
+  return (body.invokes.length > 0) && body.invokes
+    .every(function isRunAlready(address: string,): boolean {
+      /**
+       The started task as a folder and a name.
+       */
+      const started = addressOf({
+        from: folder,
+        address,
+      },);
+      return isRun(`//${started.folder}:${started.name}`,);
+    },);
+}
+
+/**
+ The lint tasks of the crates whose Clippy a job runs that Clippy covers.
+
+ @param crates - the folder of each crate whose Clippy a job runs
+
+ @param targetsOf - the targets of one folder's `BUILD` file
+
+ @param run - every address the jobs run
+
+ @returns each covered task's address
+
+ @example
+ ```ts
+ lintTasksClippyCovers({ crates: ['package/a/core-rust'], targetsOf, run });
+ ```
+ */
+export function lintTasksClippyCovers({
+  crates,
+  targetsOf,
+  run,
+}: {
+  readonly crates: readonly string[];
+  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
+  readonly run: ReadonlySet<string>;
+},): ReadonlySet<string> {
+  /**
+   The covered addresses found so far.
+   */
+  const covered = new Set<string>();
+  /**
+   Whether a job runs an address or it is covered.
+
+   @param address - the address
+
+   @returns whether it is
+
+   @example
+   ```ts
+   isRun('//package/a/core-rust:lint.clippy');
+   ```
+   */
+  function isRun(address: string,): boolean {
+    return run.has(address,) || covered.has(address,);
+  }
+  for (const folder of crates) {
+    /**
+     The crate's targets.
+     */
+    const targets = targetsOf(folder,);
+    /**
+     The crate's lint tasks. A task can start another one that is covered itself, so each look can cover more, and there are
+     no more looks than tasks.
+     */
+    const lintNames = [...targets.keys(),].filter(function isLintTask(name: string,): boolean {
+      return name.split('.',)[0] === LINT_FAMILY;
+    },);
+    for (const _look of lintNames) {
+      for (const name of lintNames) {
+        /**
+         What does the task's own work.
+         */
+        const bodies = bodiesOf({
+          targets,
+          name,
+        },);
+        if (
+          (bodies.length > 0)
+          && bodies.every(function isCovered(body: BuildTarget,): boolean {
+            return isCoveredBody({
+              body,
+              folder,
+              isRun,
+            },);
+          },)
+        ) covered.add(`//${folder}:${name}`,);
+      }
+    }
+  }
+  return covered;
+}
+
+//endregion The covered tasks

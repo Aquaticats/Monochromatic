@@ -18,6 +18,7 @@ import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
+import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
 import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
 import {
@@ -141,8 +142,8 @@ function addressesNamedByPrograms(): readonly string[] {
 //region Everything the jobs run
 
 /**
- Every target the jobs run, as Pants addresses: the ones they name or choose, and through their execution dependencies and
- the Pants goals they start, everything those run.
+ Every target the jobs run, as Pants addresses: the ones they name or choose, through their execution dependencies and the
+ Pants goals they start everything those run, and the lint tasks of a crate that its Clippy covers.
 
  @param buildTexts - each tracked `BUILD` file's text by its folder, the root's under the empty folder
 
@@ -396,7 +397,17 @@ export function tasksJobsRun({
       pending.push(`//${next.folder}:${next.name}`,);
     }
   }
-  return run;
+  /**
+   The crates whose Clippy a job runs.
+   */
+  const cratesWithClippy = [...cargoFolders,].filter(function hasClippyRun(folder: string,): boolean {
+    return run.has(`//${folder}:lint.clippy`,);
+  },);
+  return run.union(lintTasksClippyCovers({
+    crates: cratesWithClippy,
+    targetsOf,
+    run,
+  },),);
 }
 
 //endregion Everything the jobs run

@@ -5763,6 +5763,8 @@ the Oxlint tasks of each package whose `BUILD` file declares `lint.oxlint`;
 the Rust lint job's Clippy tasks (`lint.clippy`,
 `lint.clippy.windows`,
 or `lint.types` where it runs Clippy),
+and every other lint task of such a crate that does nothing but `cargo check` or Clippy,
+which that Clippy covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
 its Clippy runs for the Windows and macOS code
 and its `format.rust.check` checks;
 the repository linter tasks whose name is `lint.monochromatic-lint`;

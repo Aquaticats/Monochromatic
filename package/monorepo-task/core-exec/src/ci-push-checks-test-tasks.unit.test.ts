@@ -613,6 +613,46 @@ run_shell_command(
           },
         },),
         it({
+          name: 'counts a crate\'s type check that Clippy of the same crate covers as run, and no other lint task beside it',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/crate/BUILD': buildFileOf([
+                  {
+                    name: 'lint.clippy',
+                    runnable: 'cargo',
+                    args: ['clippy', '--all-targets',],
+                  },
+                  wrapperOf(
+                    'lint.types',
+                    [':_lint.types_step_0',],
+                  ),
+                  {
+                    name: '_lint.types_step_0',
+                    runnable: 'cargo',
+                    args: ['check',],
+                  },
+                  {
+                    name: 'lint.crate',
+                    runnable: 'pants',
+                    args: ['--no-pantsd', 'export-codegen', '//package/demo/crate:lint.types',],
+                  },
+                  {
+                    name: 'lint.fuzzing',
+                    runnable: 'cargo',
+                    args: ['build', '--features', 'fuzzing',],
+                  },
+                  { name: 'lint.slint', },
+                ],),
+                'package/demo/crate/Cargo.toml': '[package]\n',
+              },
+            },),).toStrictEqual([
+              'no-job-runs-it //package/demo/crate:lint.fuzzing',
+              'no-job-runs-it //package/demo/crate:lint.slint',
+            ],);
+          },
+        },),
+        it({
           name: 'refuses a listed task that a workflow runs',
           fn: async () => {
             expect(await foundIn({
