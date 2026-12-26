@@ -438,6 +438,43 @@ fn a_linked_worktree_measures_against_the_main_checkouts_place() {
     remove(root.as_path());
 }
 
+/// An add inside the linked worktree the command runs in is refused even when that worktree lies under the
+/// main checkout's place,
+/// and its line names where worktrees belong,
+/// the accepted command and the flag.
+#[test]
+fn an_add_inside_the_linked_worktree_is_refused_with_its_own_code() {
+    let root: PathBuf = fixture("worktree-place-inside-linked");
+    let main: PathBuf = repository(root.as_path(), "repo");
+    let linked: PathBuf = main.join(PLACE).join("linked");
+    std::fs::create_dir_all(linked.as_path()).expect("the linked worktree folder");
+    let destination: PathBuf = linked.join(".claude/worktrees/nested");
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.location = Ok(linked_worktree(
+        main.to_str().expect("path"),
+        linked.to_str().expect("path"),
+    ));
+    facts.main_worktree = Ok(main.clone());
+    let options: WorktreePlaceOptions = WorktreePlaceOptions {
+        place: String::from(PLACE),
+    };
+    let (code, message) = refused(check_worktree_place(
+        &mut facts,
+        &options,
+        words(&["worktree", "add", destination.to_str().expect("path")]).as_slice(),
+        Some(linked.as_path()),
+    ));
+    assert_eq!(
+        code,
+        crate::running_every_check_in_order::the_built_in_policies::policy_worktree_place::WORKTREE_PLACE_INSIDE_LINKED_CODE
+    );
+    assert!(message.contains("worktrees belong under"), "{message}");
+    assert!(message.contains("--no-enforce-worktree-place"), "{message}");
+    assert!(message.contains("git worktree add"), "{message}");
+    assert!(message.contains("Nothing was created, no branch was made"), "{message}");
+    remove(root.as_path());
+}
+
 /// A repository that does not list the policy keeps its unlisted severity,
 /// and the registry accepts the policy's name and options.
 #[test]

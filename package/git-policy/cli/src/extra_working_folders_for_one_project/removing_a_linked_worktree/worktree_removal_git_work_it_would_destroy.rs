@@ -219,25 +219,31 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
     // ```ts
     // const reason = aWorktreeInsideKeepsTheOuterOne(common, target) ?? gitWorkItWouldDestroy(context, common, target, admin);
     // ```
-    let reason: String = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(common, target)
+    let reason: Option<String> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(common, target)
         // What:     `or_else` runs the closure only when there is no reason yet.
         // Why:      this path hands the tree to real Git without walking it.
         .or_else(|| {
             return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below_a_tree_not_yet_walked(common, target);
         }) {
-        Some(inside) => inside,
+        Some(inside) => Some(inside),
         None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
             &context,
             common,
             target,
             registration.admin.as_path(),
             false,
-        )?,
-    };
-    return Some(
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
-            target,
-            reason.as_str(),
         ),
-    );
+    };
+    return Some(match reason {
+        Some(found) => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
+            target,
+            found.as_str(),
+        ),
+        None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::old_half_removed_plain_worktree(
+            &context,
+            common,
+            target,
+            registration.admin.as_path(),
+        )?,
+    });
 }

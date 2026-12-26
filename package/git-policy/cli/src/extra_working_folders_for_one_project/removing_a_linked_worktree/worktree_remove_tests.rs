@@ -149,22 +149,10 @@ fn an_ext_helper_fetch_head_line_whose_object_is_on_main_keeps_no_ordinary_remov
     std::fs::write(admin.join("FETCH_HEAD").as_path(), line.as_bytes())
         .expect("the unknown fetched head line");
     let outcome: RemoveOutcome = outcome_plan(repo.as_path(), &plan_for(worktree.as_path()));
-    assert!(
-        matches!(outcome, RemoveOutcome::LeftToGit),
-        "an ordinary removal hands a plain folder to Git when the unknown line names a commit on main: {outcome:?}"
-    );
-    let said: std::process::Output = git(
-        repo.as_path(),
-        &[
-            "worktree",
-            "remove",
-            worktree.to_str().expect("a UTF-8 fixture path"),
-        ],
-    );
-    assert!(
-        said.status.success(),
-        "Git removes the worktree: {}",
-        String::from_utf8_lossy(said.stderr.as_slice())
+    assert_eq!(
+        outcome,
+        RemoveOutcome::RemovedFileByFile,
+        "a clean plain removal is carried out with its record when the unknown line names a commit on main: {outcome:?}"
     );
     assert!(
         !worktree.exists(),
@@ -287,8 +275,11 @@ fn btrfs_a_worktree_git_would_refuse_or_that_is_no_subvolume_is_left_alone() {
     let canonical: PathBuf = std::fs::canonicalize(ordinary.as_path()).expect("canonical");
     age(canonical.join("tracked.txt").as_path());
     git(canonical.as_path(), &["update-index", "--refresh"]);
-    assert!(!served(&repo, &canonical), "an ordinary directory");
-    assert!(canonical.join("tracked.txt").is_file());
+    assert!(
+        outcome_plan(&repo, &plan_for(&canonical)) == RemoveOutcome::RemovedFileByFile,
+        "an ordinary directory is removed with its record"
+    );
+    assert!(!canonical.exists(), "the ordinary directory is gone");
     // The main checkout has no administrative directory under `worktrees`.
     assert!(!served(&repo, &repo), "the main checkout");
     remove(root.as_path());

@@ -248,6 +248,11 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{problem}");
     }
+    // A plain worktree removal whose folder went but whose registration did not is finished here,
+    // so a kill between the two leaves nothing a later command has to prune.
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::finish_recorded_plain_removals(
+        common_dir.as_path(),
+    );
     // A ZFS clone's removal killed after its head destroy leaves a plan whose head is `gone`, a registration and a
     //  binding, and no next removal can run once the registration is gone, so the tail is finished here without a
     //  person (`finishing_a_zfs_clone_removal`, plan step 16). A repository with no plan costs one `stat`.

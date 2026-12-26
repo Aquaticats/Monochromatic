@@ -5180,6 +5180,11 @@ the registration is read from that directory's `worktrees` folder and must be th
 the worktree's identity beside the registration must match the folder standing at the recorded path,
 and a path that reads as gone is settled done without removing anything.
 
+A clean plain worktree (one that is no subvolume) is removed entry by entry only after a record of the clean judgment at HEAD and index is written under `monochromatic-git-policy-cli/plain-worktree-removals`,
+so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
+while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+
 #### A folder without the write bit, and what Git leaves behind
 
 `git worktree remove` of real Git deletes a worktree file by file,

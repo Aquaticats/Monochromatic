@@ -211,6 +211,12 @@ pub fn remove_with(
     request: &RemoveRequest<'_>,
 ) -> RemoveOutcome {
     let target: &Path = request.plan.target.as_path();
+    if !request.plan.force
+        && let Some(outcome) =
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::resume_a_recorded_plain_removal(request)
+    {
+        return outcome;
+    }
     // What:     what the conditions before the hold allow, or the ending that stops the removal here.
     // Why:      the checks from the registration through the volumes below are read in their fixed order
     //           in one step, and the hold and destroy go on with the facts it answers.
@@ -240,6 +246,7 @@ pub fn remove_with(
         cut_off,
         destroy,
         foreign,
+        plain_handover,
     } = allowed;
     let held: Held = match hold(target, &registration) {
         Ok(held) => held,
@@ -269,6 +276,17 @@ pub fn remove_with(
             operations.check_clean(request, registration.admin.as_path(), request.common_dir)
     {
         if foreign.is_empty() {
+            if plain_handover
+                && let Some(report) =
+                    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::old_half_removed_plain_worktree(
+                        request.context,
+                        request.common_dir,
+                        target,
+                        registration.admin.as_path(),
+                    )
+            {
+                return RemoveOutcome::Refused(report);
+            }
             debug(
                 TAG,
                 format!(
@@ -313,7 +331,7 @@ pub fn remove_with(
     let goes_around: bool =
         match take_the_pending_deletions_below(request.common_dir, &held, target) {
             Ok(VolumesBelow::Clear) => {
-                if !destroy && !cut_off {
+                if !destroy && !cut_off && !plain_handover {
                     return RemoveOutcome::LeftToGit;
                 }
                 false
@@ -326,7 +344,7 @@ pub fn remove_with(
                     TAG,
                     format!("{reason}; the destroy is the kernel's own decision").as_str(),
                 );
-                if !destroy && !cut_off {
+                if !destroy && !cut_off && !plain_handover {
                     return RemoveOutcome::LeftToGit;
                 }
                 false
@@ -403,6 +421,13 @@ pub fn remove_with(
     // That request has no landing callback and still needs the identity of the entries it named.
     let keep_record = cut_off || request.last_look.is_some();
     let recorded_deletions: Option<String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_asking_for_a_fingerprint(request.context, request.common_dir, registration.admin.as_path(), target, keep_record);
+    if plain_handover {
+        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::remove_a_clean_plain_worktree(
+            request,
+            &held,
+            &registration,
+        );
+    }
     if goes_around {
         return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_around::go_around(request, &held, &registration);
     }

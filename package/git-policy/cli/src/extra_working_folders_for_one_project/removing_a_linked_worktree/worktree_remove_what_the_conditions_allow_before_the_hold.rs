@@ -155,6 +155,8 @@ pub(crate) struct RemovalTheConditionsAllowToHold {
     pub(crate) destroy: bool,
     /// The subvolumes or mount points below the tree this program did not make.
     pub(crate) foreign: Vec<Boundary>,
+    /// Whether this removal may delete a plain worktree entry by entry with its record.
+    pub(crate) plain_handover: bool,
 }
 
 /// What:
@@ -285,7 +287,11 @@ pub(crate) fn what_the_conditions_allow_before_the_hold(
         )));
     }
     let foreign: Vec<Boundary> = below.volumes;
-    if !destroy && foreign.is_empty() && !cut_off {
+    let plain_handover: bool = !destroy
+        && !cut_off
+        && foreign.is_empty()
+        && operations.plain_removal_allowed(target);
+    if !destroy && foreign.is_empty() && !cut_off && !plain_handover {
         return Err(RemoveOutcome::LeftToGit);
     }
     return Ok(RemovalTheConditionsAllowToHold {
@@ -293,5 +299,6 @@ pub(crate) fn what_the_conditions_allow_before_the_hold(
         cut_off,
         destroy,
         foreign,
+        plain_handover,
     });
 }

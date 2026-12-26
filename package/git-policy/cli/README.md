@@ -2736,6 +2736,9 @@ an edit or a file written into that folder in that window would otherwise go wit
 A forced removal asks neither question:
 `--force` is Git's own instruction to delete what Git would keep,
 and a person who types it gets exactly what real Git does.
+A clean plain worktree (no subvolume) is removed entry by entry after a record of its cleanliness at HEAD and index is written,
+so the next removal goes on when a kill leaves only its own deletions,
+while anything newer or an older half-removed worktree without that record is kept and told what finished it.
 A `git worktree remove` you type without `--force` prints real Git's own
 `git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
