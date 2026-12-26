@@ -185,7 +185,7 @@ fn equality_queries(names: &[String]) -> Vec<String> {
 // Why:  Equality checks after load, append and replacement must cover every generated first character.
 fn first_character_queries(whole: &SearchIndex) -> Vec<String> {
     let mut queries: Vec<String> = Vec::new();
-    for (character, _size) in whole.first_characters() {
+    for character in whole.first_characters() {
         queries.push(character.to_string());
     }
     return queries;

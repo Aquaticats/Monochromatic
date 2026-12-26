@@ -673,6 +673,7 @@ abstract class ThirdPartyLicensesAssetTask : DefaultTask() {
                 "Release builds include them: run `pants --no-pantsd export-codegen //package/music-player/android-app:notices` before the\n" +
                 "release build. Every release also ships them as a separate file next to the APK.\n"
             )
+        // Heading prefix that package/third-party-notices/core/src/android-section.ts renders and its unit test pins.
         if (source != null && !text.contains("Android libraries (")) {
             throw GradleException("$source lists no Android library, so it is not a notice file of the notices task.")
         }

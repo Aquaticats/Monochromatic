@@ -10,7 +10,12 @@ import {
   loadSafePaths,
   loadTracks,
   quantile
-} from './corpus.mjs';
+} from './corpus.ts';
+import {
+  budgetBinCount,
+  evenIndices,
+  zoomProbe
+} from './probe.ts';
 
 const SHORT_MAX = 90;
 const CEILING_DB = -1;
@@ -148,80 +153,6 @@ for (const pad of [
 //endregion
 
 //region Shared probe pieces (continued)
-function evenIndices(
-  n,
-  coverage
-) {
-  const count = Math.max(
-    1,
-    Math.round(coverage * n)
-  );
-  const span = n - 1;
-  const out = new Set();
-  for (let index = 0; index < count; index += 1) {
-    out.add(count <= 1 ? Math.floor(span / 2) : Math.round((index / (count - 1)) * span));
-  }
-  return out;
-}
-
-function makeHeap(bins) {
-  const h = [];
-  function less(
-    a,
-    b
-  ) { return bins[a] < bins[b]; }
-  function push(i) {
-    h.push(i);
-    let c = h.length - 1;
-    while (c > 0) {
-      const p = (c - 1) >> 1;
-      if (less(
-        h[p],
-        h[c]
-      )) {
-        [h[p], h[c]] = [
-          h[c],
-          h[p]
-        ];
-        c = p;
-      } else break;
-    }
-  }
-  function pop() {
-    const top = h[0];
-    const last = h.pop();
-    if (h.length > 0) {
-      h[0] = last;
-      let p = 0;
-      for (;;) {
-        const l = (2 * p) + 1;
-        const r = l + 1;
-        let m = p;
-        if ((l < h.length) && less(
-          h[m],
-          h[l]
-        )) m = l;
-        if ((r < h.length) && less(
-          h[m],
-          h[r]
-        )) m = r;
-        if (m === p) break;
-        [h[p], h[m]] = [
-          h[m],
-          h[p]
-        ];
-        p = m;
-      }
-    }
-    return top;
-  }
-  return {
-    push,
-    pop,
-    size: () => h.length
-  };
-}
-
 /**
  Composed probe: bones top-B byte slots (±pad) decoded first, then even pass-1 at c1,
  then frontier zoom until the per-track bin budget is spent.
@@ -238,20 +169,11 @@ function composedProbe(
 ) {
   const {bins} = t;
   const n = bins.length;
-  const budgetBins = Math.max(
-    1,
-    Math.floor(cTotal * n)
-  );
-  const decoded = new Uint8Array(n);
-  const heap = makeHeap(bins);
-  let used = 0;
-  let peak = 0;
-  function decode(i) {
-    decoded[i] = 1;
-    used += 1;
-    if (bins[i] > peak) peak = bins[i];
-    heap.push(i);
-  }
+  const budgetBins = budgetBinCount({
+    binCount: n,
+    coverage: cTotal
+  });
+  let bonesSlots = [];
   if (bytes && (bonesTop > 0)) {
     const m = Math.min(
       bytes.length,
@@ -268,36 +190,26 @@ function composedProbe(
         a,
         b
       ) => bytes[b] - bytes[a]);
-    for (const slot of order.slice(
+    bonesSlots = order.slice(
       0,
       bonesTop
-    )) {
-      for (let j = Math.max(
-        0,
-        slot - bonesPad
-      ); j <= Math.min(
-        n - 1,
-        slot + bonesPad
-      ); j += 1) {
-        if ((!decoded[j]) && (used < budgetBins)) decode(j);
-      }
-    }
+    );
   }
-  for (const i of evenIndices(
-    n,
-    c1
-  )) {
-    if (used >= budgetBins) break;
-    if (!decoded[i]) decode(i);
-  }
-  while ((used < budgetBins) && (heap.size() > 0)) {
-    const i = heap.pop();
-    if ((i > 0) && (!decoded[i - 1])
-      && (used < budgetBins)) decode(i - 1);
-    if ((i < (n
-      - 1)) && (!decoded[i + 1])
-      && (used < budgetBins)) decode(i + 1);
-  }
+  const {
+    peak,
+    used
+  } = zoomProbe({
+    bins,
+    pass1: evenIndices({
+      binCount: n,
+      coverage: c1,
+      unique: true
+    }),
+    budgetBins,
+    bonesSlots,
+    bonesPad,
+    radius: 1
+  });
   return {
     peak,
     usedSecs: used * t.binSecs

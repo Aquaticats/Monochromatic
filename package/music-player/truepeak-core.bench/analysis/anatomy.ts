@@ -6,7 +6,7 @@ import {
   loadTracks,
   quantile,
   sampledMaxEven
-} from './corpus.mjs';
+} from './corpus.ts';
 
 const CEILING_DB = -1;
 const SHORT_MAX = 90;

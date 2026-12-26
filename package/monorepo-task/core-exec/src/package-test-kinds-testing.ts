@@ -12,8 +12,11 @@ export {
 } from './ci-push-checks-pants-reads-build-files.ts';
 export {
   bodiesOf,
+  isEmptyBody,
+  isLintOrInspectTaskName,
   isPackageJobTaskName,
   isTestTaskName,
+  lintAndInspectTaskNamesOf,
   runsRust,
   testTaskNamesOf,
 } from './ci-push-checks-test-tasks.ts';
@@ -25,6 +28,7 @@ export {
   isListedTestTask,
   isNamedBy,
   TEST_TASK_LIST_PATH,
+  TEST_TASK_LIST_PATHS,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
 } from './ci-push-checks-test-tasks-no-job-runs.ts';

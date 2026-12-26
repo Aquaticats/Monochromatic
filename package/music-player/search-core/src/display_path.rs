@@ -91,17 +91,15 @@ pub fn sanitize_component(name: &str) -> String {
 /// `last_segment` gives the part of a `/`-separated display path after its last separator,
 /// or the whole text when it has none.
 /// Why:
-/// a folder's own name and a file's name are the last segment of their display path.
+/// a folder's own name and a file's name are the last segment of their display path;
+/// the split rule lives in `track_entries::file_name_of` so both names cannot drift apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lastSegment = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
+/// const lastSegment = (path: string): string => fileNameOf(path);
 /// ```
 pub fn last_segment(path: &str) -> &str {
-    return match path.rsplit_once('/') {
-        Some((_parent, name)) => name,
-        None => path,
-    };
+    return crate::track_entries::file_name_of(path);
 }
 
 /// What:

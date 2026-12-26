@@ -147,30 +147,15 @@ use slint::{
 /// ```
 use crate::AppWindow;
 /// What:
-/// `use crate::ui_host::Host;` imports the trait that the window's callbacks call to reach the engine.
+/// `use crate::ui_screen::update_state;` imports the function that changes the screen state.
 /// Why:
-/// the tests plug in a recording host in place of the engine.
+/// the helper resets the state before a test builds its window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Host } from "./ui_host";
+/// import { updateState } from "./ui_screen";
 /// ```
-use crate::ui_host::Host;
-/// What:
-/// `use crate::ui_screen::{project, update_state};` imports two functions:
-/// the one that writes the screen state to the window,
-/// and the one that changes the screen state.
-/// Why:
-/// the helpers reset the state and project it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { project, updateState } from "./ui_screen";
-/// ```
-use crate::ui_screen::{
-    project,
-    update_state,
-};
+use crate::ui_screen::update_state;
 /// What:
 /// `use crate::ui_screen_view::ScreenState;` imports the record that holds everything the window shows.
 /// Why:
@@ -182,20 +167,20 @@ use crate::ui_screen::{
 /// ```
 use crate::ui_screen_view::ScreenState;
 /// What:
-/// `use crate::ui_test_support::{RecordingHost, load_library, settle};` imports the recording host,
-/// the function that loads the test library into a window,
-/// and the function that runs Slint's pending timers.
+/// `use crate::ui_test_support::{load_library, settle, wire_test_window};` imports the function that loads the test library into a window,
+/// the function that runs Slint's pending timers,
+/// and the shared wiring of a test window's callbacks.
 /// Why:
-/// the rendered window is set up like the focus tests' window.
+/// the rendered window uses the same callbacks as the focus tests' window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RecordingHost, loadLibrary, settle } from "./ui_test_support";
+/// import { loadLibrary, settle, wireTestWindow } from "./ui_test_support";
 /// ```
 use crate::ui_test_support::{
-    RecordingHost,
     load_library,
     settle,
+    wire_test_window,
 };
 
 /// What:
@@ -760,7 +745,8 @@ impl Rendered {
     /// `-> Self` means "returns a value of this same type",
     /// here `Rendered`.
     /// Why:
-    /// the same setup as the focus tests (`fresh_window_at`) but on a renderer that draws.
+    /// the same callbacks and showing as the focus tests (`fresh_window_at`) through `wire_test_window`,
+    /// on a renderer that draws and with the test library loaded.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -835,94 +821,15 @@ impl Rendered {
         // app.global("Theme").setSchemeOverride(1);
         // ```
         app.global::<crate::Theme>().set_scheme_override(1);
-        // What:     `let host = Rc::new(RecordingHost::default());` wraps a fresh recording host in a counted pointer. `Rc::new(...)`
-        //           allocates the value on the heap with an owner count of one; `RecordingHost::default()` is a ready-made empty value.
-        // Why:      The window's callbacks and the test both need to hold the host, which a plain value cannot be.
+        // What:     `let host = wire_test_window(&app);` wires the window's callbacks to a fresh recording host, shows the window,
+        //           marks it active and projects the screen state. The returned shared owner is kept in `_host` while this function runs.
+        // Why:      The focus tests and the rendered tests get the same callbacks from one helper.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const host = new RecordingHost();
+        // const host = wireTestWindow(app);
         // ```
-        let host = Rc::new(RecordingHost::default());
-        // What:     `let as_host: Rc<dyn Host> = Rc::clone(&host) as Rc<dyn Host>;` makes a second owner and views it as the trait.
-        //           `Rc::clone(&host)` copies the pointer and adds to the count (the host itself is not copied; `&host` lends the
-        //           original). `as Rc<dyn Host>` converts the pointer to one that holds "any value that implements `Host`".
-        // Why:      The window's wiring functions accept the trait, so a test host and the engine are interchangeable.
-        // Gotcha:   `as` here is an explicit conversion between pointer types, not a TypeScript type assertion; the compiler checks it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const asHost: Host = host;
-        // ```
-        let as_host: Rc<dyn Host> = Rc::clone(&host) as Rc<dyn Host>;
-        // What:     `crate::ui_wire::wire_host_callbacks(&app, &as_host);` connects the window's callbacks to the host. `&app` and `&as_host`
-        //           lend the values read-only, so both stay usable afterwards.
-        // Why:      Without the wiring, a key press in the test would do nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // wireHostCallbacks(app, asHost);
-        // ```
-        crate::ui_wire::wire_host_callbacks(&app, &as_host);
-        // What:     `crate::ui_settings::wire_callbacks(&app);` connects the Settings page's callbacks.
-        // Why:      The focus tests open Settings with a key.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // wireSettingsCallbacks(app);
-        // ```
-        crate::ui_settings::wire_callbacks(&app);
-        // What:     `crate::ui_search::wire_route(&app);` connects the Search route's callbacks.
-        // Why:      The focus tests open Search with a key.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // wireSearchRoute(app);
-        // ```
-        crate::ui_search::wire_route(&app);
-        // What:     `crate::ui_search::wire_open(&app, Rc::clone(&as_host));` connects the Search page's open action, which needs its own owner of
-        //           the host; `Rc::clone(&as_host)` makes that second owner without copying the host.
-        // Why:      The callback outlives this function, so it must own a handle to the host.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // wireSearchOpen(app, asHost);
-        // ```
-        crate::ui_search::wire_open(&app, Rc::clone(&as_host));
-        // What:     `crate::ui_menu::wire_request(&app);` connects the track menu's request callback.
-        // Why:      The focus tests open the track menu with a key.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // wireMenuRequest(app);
-        // ```
-        crate::ui_menu::wire_request(&app);
-        // What:     `app.show().expect("the window shows");` shows the window; `.expect` stops the thread with the message on failure.
-        // Why:      A window that is not shown draws nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // app.show(); // throws on failure
-        // ```
-        app.show().expect("the window shows");
-        // What:     `app.window().dispatch_event(WindowEvent::WindowActiveChanged(true));` tells the window that it is active.
-        //           `WindowEvent::WindowActiveChanged(true)` builds one case of the event enum, carrying `true`.
-        // Why:      Focus rings and key handling depend on an active window.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // app.window().dispatchEvent({ kind: "windowActiveChanged", active: true });
-        // ```
-        app.window()
-            .dispatch_event(WindowEvent::WindowActiveChanged(true));
-        // What:     `project(&app);` writes the screen state to the window's properties; `&app` lends the window.
-        // Why:      The window shows the empty state before the library is loaded.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // project(app);
-        // ```
-        project(&app);
+        let _host = wire_test_window(&app);
         // What:     `load_library(&app);` loads the test library through the same engine updates the app uses.
         // Why:      Focus and ring tests need rows and folders to land on.
         //
