@@ -159,7 +159,7 @@ internal class OpeningRead(
         }
         /** Rows of [rows] the file named. */
         val found: BitSet = matched!!
-        if (found.cardinality() == rows.size) {
+        if (!continued && found.cardinality() == rows.size) {
             return rows
         }
         /** Places of the installed rows the file kept, in path order. */
