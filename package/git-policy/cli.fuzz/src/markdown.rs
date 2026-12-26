@@ -34,15 +34,17 @@ use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::ma
     one_rule_configuration,
 };
 /// Import the reading of one in-process linter run,
-/// its explanation bound and its size bounds.
+/// its explanation bound and the bound on its findings.
 use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     EXPLANATION_LIMIT,
     LintRun,
     MAX_FINDINGS_BYTES,
-    MAX_FIXED_BYTES,
     RemainingFinding,
     interpret_embedded_run,
 };
+/// Import the bound on a fixed file,
+/// which the wrapper also uses for reading plain files and keeps in a file of its own.
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
 /// Import the finding event and its renderer.
 use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, PolicyEvent};
 use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_event;

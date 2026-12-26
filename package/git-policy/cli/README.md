@@ -3631,6 +3631,12 @@ and counts the rest at the end under one line that names `--every-line`:
   Every other unknown and every finding is printed.
 - A recorded slot folder that is gone is told apart by the slot's records.
   A finished removal (`<slot>.retired`) and an add that was cut off (`<slot>.capture` with no clone bound) are counted.
+  A cut-off add whose sweep proved no clone,
+  snapshot,
+  registration,
+  mount or folder was left
+  is a passing check with that proof,
+  its `<slot>.swept` mark standing in place of the records it replaced.
   A folder neither accounts for is printed:
   it can mean lost work.
   A slot that Git still registers,
@@ -3743,7 +3749,9 @@ with the whole reason and the command that removes it.
 A cut-off add record whose clone,
 snapshot,
 registration,
-mount and folder are all gone is removed by itself with one line in the service journal;
+mount and folder are all gone is removed by itself with one line in the service journal,
+leaving its `<slot>.swept` mark in place of the records it took;
+`doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
 where that sweep cannot settle a record it writes its reason once,
 which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
@@ -11222,6 +11230,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
+pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- --all --prefix <the round's two letters>
 pants --no-pantsd run //package/git-policy/cli:native.release.host-controls
 pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
@@ -11303,13 +11312,17 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the machine keeps its build folder,
   so a second call compiles only what changed,
   a call refuses to make a second machine beside one of the round's prefix,
-  and `native.rented.destroy` ends every machine of that prefix:
-  it ends one name at a time,
+  and `native.rented.destroy` takes two forms:
+  with a machine's name it ends that machine and `<machine>-checks` and nothing else,
+  says a named machine never made or already gone counts as done and exits zero,
+  and leaves another round of the prefix alone;
+  with `--all --prefix <the round's two letters>` it says first what it ends and whose round still answers,
+  then ends every machine of that prefix one name at a time,
   names the machine a failed step left and goes on to the names after it,
   and reads the listing again before it says nothing of the prefix is left.
   The call's last line is the one a round acts on,
   and every way out of a destroy prints one:
-  nothing of the prefix stands,
+  nothing of the selected machines stands,
   and only a listing that named none may say so;
   the machines that still stand,
   each with the command that ends it;
@@ -12068,6 +12081,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
   --backend beam --prefix sample --keep-machine checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
+# Add --all to end every machine of the prefix, after it says which names it ends.
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy --all
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend auto --prefix sample sample-r1
 ```
@@ -12108,13 +12123,18 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   a word that is not those two lowercase Latin letters,
   with the hyphen after them if the call gives one,
   is refused the same way,
-  because a longer word bounds no machine while its destroy ends every machine of the two letters and the hyphen,
+  because every machine of a round is matched by those two letters and the hyphen after them,
+  and a name outside it belongs to another round,
   and a name outside the prefix the call gave is refused too.
   The word is `mvm`'s own for a listing
   (`launcher exec -- mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
   `destroy <machine>` is the everyday route's own destroy:
-  it ends every machine of the round's prefix through the resolved backend,
+  it ends that machine and `<machine>-checks` and nothing else through the resolved backend,
+  says that a named machine never made or already gone counts as done and exits zero,
+  and leaves every other machine of the prefix standing.
+  `destroy --all` says first what it ends and whose round still answers,
+  ends every machine of the round's prefix through the resolved backend,
   names the provider and each machine it left with the command that ends it,
   and ends zero only once a second listing through that backend named no machine of the prefix.
   Through `auto`,
@@ -12414,7 +12434,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   the tree is replaced whole,
   and the crate's compile output lives outside the tree,
   so replacing it costs the machine no build.
-  `destroy <machine>` takes the machine away.
+  `destroy <machine>` takes that gate machine and `<machine>-checks` away,
+  and `destroy --all` takes every machine of the prefix away after saying first what it ends.
   Each call names the log it streams with a word of its own,
   as `gate_stream_log_of` in `package/git-policy/cli.container-tests/src/remote_machine_log_names.rs` builds it,
   so a `gate` call and a `checks` call of one machine at once never read each other's lines or status line.

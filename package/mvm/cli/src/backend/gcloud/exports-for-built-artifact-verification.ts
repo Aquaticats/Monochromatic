@@ -252,7 +252,8 @@ export {
 } from './family-quota-pass.ts';
 export {
   gcloudQuotaAcceptedLine,
-  gcloudQuotaWaitStartLine,
+  gcloudQuotaWaitDescription,
+  gcloudQuotaWaitHolders,
   GCLOUD_MILLISECONDS_PER_SECOND,
   GCLOUD_QUOTA_RETRY_INTERVAL_ENV,
   GCLOUD_QUOTA_RETRY_INTERVAL_MS,

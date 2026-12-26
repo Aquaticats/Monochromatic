@@ -235,7 +235,7 @@ export async function runGcloudRunCommitAttempts({
      Options this pass left out for refused family-and-region quotas.
      */
     const { leftOut, } = pass.familyQuota;
-    if (leftOut > 0) {
+    if ((leftOut > 0) && (quotaWait.startedAt === undefined)) {
       rl.info(gcloudFamilyQuotaLeftOutLine({ count: leftOut, },),);
     }
     if ((state.made !== undefined) || (state.interrupted !== undefined))

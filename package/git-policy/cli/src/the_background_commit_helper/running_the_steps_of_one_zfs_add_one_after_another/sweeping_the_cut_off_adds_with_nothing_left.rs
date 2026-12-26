@@ -54,10 +54,12 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLONE_INVENTORY_SUFFIX,
     ORIGIN_INVENTORY_SUFFIX,
+    SWEPT_CUT_OFF_ADD_SUFFIX,
     binding_name,
     claim_prefix,
     home_folder,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{
@@ -360,23 +362,54 @@ fn settle_this_slot(
             }
         }
     }
-    remove_the_records(home, slot);
+    leave_the_mark_and_remove_the_records(home, slot).map_err(Left::Unknown)?;
     return Ok(Some(format!(
         "removed the cut-off add record of `{slot}`: no clone, no snapshot, no registration, no mount and no folder is left"
     )));
 }
 
-/// Remove every record of one add at one slot,
-/// keeping the claim generation files.
-fn remove_the_records(
+/// What:
+///  Leave the sweep's mark in place of one slot's records and then remove them,
+///  keeping the claim generation files.
+/// Why:
+///  Doctor must still tell a swept cut-off add from a folder a person deleted by hand,
+///  and writing the mark before removing anything keeps that truth if the pass is killed between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveTheMarkAndRemoveTheRecords(home: string, slot: string): Result<void, string>;
+/// ```
+fn leave_the_mark_and_remove_the_records(
     home: &Path,
     slot: &str,
-) {
+) -> Result<(), String> {
+    // What: the mark is one private file named for the slot, beside the records it replaces.
+    // Why:  it survives the removal without growing the store by more than the records took.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mark = join(home, `${slot}${SWEPT_CUT_OFF_ADD_SUFFIX}`);
+    // ```
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    // What: `replace_private_file` publishes the mark whole in one rename.
+    // Why:  a kill leaves either no mark with the records still standing or the whole mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // replacePrivateFile(mark, 'swept\n');
+    // ```
+    if let Err(error) = replace_private_file(mark.as_path(), b"swept\n") {
+        return Err(format!(
+            "the mark of the swept cut-off add `{slot}` cannot be written at {} ({error}), so its records stay",
+            mark.display()
+        ));
+    }
     remove_capture(home, slot);
     for name in add_record_names(slot) {
         let path: PathBuf = home.join(name.as_str());
         let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
     }
+    return Ok(());
 }
 
 /// Record why the sweep could not settle one slot,

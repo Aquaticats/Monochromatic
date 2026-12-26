@@ -36,6 +36,13 @@ fn file() -> Option<PathBuf> {
     return crate::identity::config_dir().map(history_file_in);
 }
 
+/// Whether a persisted notice history file exists on disk.
+/// Why:
+/// recovery and forget read the list only when one may lie there.
+pub(super) fn exists() -> bool {
+    return file().as_deref().is_some_and(std::path::Path::exists);
+}
+
 /// Resolve the 32-byte key used to domain-separate persisted notice entry IDs.
 /// Tests use a deterministic key so restart tests never touch the host keyring.
 #[cfg(not(test))]

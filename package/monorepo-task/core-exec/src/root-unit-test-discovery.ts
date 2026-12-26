@@ -76,6 +76,7 @@ import {
   TEST_FILE_LIMIT_MILLISECONDS,
 } from './run-one-test-file-under-a-limit.ts';
 import { unitTestFilesAtATime, } from './root-unit-test-discovery-workers.ts';
+import { MEASURED_TIME_LISTS, } from './ci-push-checks-measured-time.ts';
 
 /**
  The Git file lister, loaded from where it lies. The push checks' Android job runs this program without installing the
@@ -430,9 +431,11 @@ async function written(stream: NodeJS.WriteStream,): Promise<void> {
 async function runTestFiles({
   files,
   fallback,
+  root,
 }: {
   readonly files: readonly string[];
   readonly fallback: string;
+  readonly root: string;
 },): Promise<void> {
   if (files.length === 0) {
     throw new Error('test files failed: no test files to run',);
@@ -537,10 +540,21 @@ async function runTestFiles({
         },
       },);
       running.delete(name,);
+      /**
+       How long the file ran in whole seconds.
+       */
+      const seconds = Math.round((performance.now() - startedAt) / 1_000,);
       // Each file is named as it ends: the package tests check quotes the line of a file that failed.
-      console.log(`unit test file ${ending.passed ? 'passed' : 'failed'}: ${name} after ${
-        String(Math.round((performance.now() - startedAt) / 1_000,),)
-      } s${ending.endedAtLimit ? ', ended at its limit' : ''}`,);
+      if (ending.passed) {
+        console.log(`measured-time ${MEASURED_TIME_LISTS.packageTestFiles} ${relative(
+          root,
+          file,
+        ).split(sep,)
+          .join('/')} ${String(seconds * 1_000)}`,);
+      }
+      else {
+        console.log(`unit test file failed: ${name} after ${String(seconds,)} s${ending.endedAtLimit ? ', ended at its limit' : ''}`,);
+      }
       if (!ending.passed) {
         failures.push(file,);
       }
@@ -768,7 +782,7 @@ async function main(): Promise<void> {
     }
   }
   if (files.length > 0) {
-    await runTestFiles({ files, fallback: packageRoot, },);
+    await runTestFiles({ files, fallback: packageRoot, root, },);
   }
 }
 

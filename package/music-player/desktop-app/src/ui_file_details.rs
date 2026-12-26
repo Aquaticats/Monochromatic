@@ -157,10 +157,10 @@ pub(super) fn show_details(
     // ```
     std::thread::spawn(move || {
         // A missing file still has a location the user may need.
-        let size = match std::fs::metadata(&target) {
-            Ok(meta) => human_size(meta.len()),
-            Err(error) => {
-                tracing::debug!(%error, "file details size unavailable");
+        let size = match music_player::peakcache::metadata_while_the_drive_stays(&target) {
+            Some(meta) => human_size(meta.len()),
+            None => {
+                tracing::debug!("file details size unavailable");
                 "Unknown".to_owned()
             }
         };

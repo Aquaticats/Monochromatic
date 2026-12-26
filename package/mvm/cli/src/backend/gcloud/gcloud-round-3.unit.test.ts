@@ -737,7 +737,12 @@ await describe({
         const state = await prepareGcloudWorld({
           sandbox,
           world: {
-            createQuotaRefusals: 1,
+            createQuotaRefusalText: "(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0 for projects/blue-example-project near 203.0.113.7 and someone@example.com",
+            createQuotaRefusals: 2,
+            instances: [
+              { machineType: 'n4-highcpu-4', name: 'mvm-dev-other', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
+              { machineType: 'n4-highcpu-4', name: 'mvm-other', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
+            ],
             machineTypes: standardMachineTypes(),
             project: 'blue-example-project',
             zones: standardZones(),
@@ -751,22 +756,47 @@ await describe({
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
+            MVM_GCLOUD_QUOTA_RETRY_MS: '1',
           },
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Google Cloud',);
-        expect(result.stdout,).toContain('use --backend auto',);
+        expect(result.stdout,).toContain("Quota 'CPUS_ALL_REGIONS' is full for all regions",);
+        expect(result.stdout,).toContain("Google Cloud holds 8 vCPUs (4 under caller's prefix \"dev\")",);
+        expect(result.stdout,).toContain('a smaller --vcpus than 4 finds room sooner',);
+        expect(result.stdout,).not.toContain('blue-example-project',);
+        expect(result.stdout,).not.toContain('203.0.113.7',);
+        expect(result.stdout,).not.toContain('someone@example.com',);
+        expect(result.stdout,).toContain('1 try in',);
+        expect(result.stdout,).toContain('--backend auto asks every place',);
+        /**
+         Wait lines of this create.
+         */
+        const waitLines = result.stdout
+          .split('\n',)
+          .filter(function isWaitLine(line,) {
+            return line.includes('waiting for room',);
+          },);
+        expect(waitLines.length,).toBeGreaterThan(0,);
+        for (const waitLine of waitLines)
+          expect(waitLine,).not.toContain('--backend gcloud');
+        expect(result.stdout,).toContain('--quota-wait-seconds',);
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
         expect(result.stdout,).toContain('Google Cloud',);
+        /**
+         Retries of the refused create are named when the wait ends: two
+         refusals before the request Google Cloud accepted.
+         */
+        expect(result.stdout,).toContain('after waiting for room: 2 tries were refused',);
         /**
          Create calls the stand-in recorded.
          */
         const calls = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(calls,).toHaveLength(2,);
-        expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
+        expect(calls,).toHaveLength(3,);
+        expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(3,);
       },
     },),
     it({

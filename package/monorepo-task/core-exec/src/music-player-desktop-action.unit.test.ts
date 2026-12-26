@@ -626,6 +626,7 @@ process.exit(fs.existsSync(process.env.FAKE_REGISTRY_MARKER) ? 0 : 1);
         const isccArgs = iscc[0] as readonly string[];
         expect(isccArgs.some((word) => word === '/DOutputBaseFilename=music-player-1.2.3-windows-x64-setup',),).toBe(true,);
         expect(isccArgs.some((word) => word === '/DAppVersion=1.2.3',),).toBe(true,);
+        expect(isccArgs.some((word) => word === '/DVersionInfoVersion=1.2.3.99',),).toBe(true,);
         expect(isccArgs.some((word) => word.endsWith('package/music-player/desktop-app/windows/music-player.iss',),),).toBe(true,);
         expect(isccArgs.includes('/DArm64Build=1',),).toBe(false,);
         expect(
@@ -813,6 +814,61 @@ process.exit(0);
           `${fixture.root}/.cargo/registry/cache`,
           `${fixture.root}/.cargo/git/db`,
         ],);
+      },
+    },),
+    it({
+      name: 'gives Inno Setup the full alpha version and a numeric VersionInfoVersion, and the script uses both',
+      fn: async function windowsSetupAlpha() {
+        const module = await import(new URL('music-player-desktop-action-windows-setup.ts', import.meta.url,).href,) as {
+          readonly innoSetupArguments?: (options: {
+            readonly sourceExe: string;
+            readonly outputDir: string;
+            readonly outputBaseFilename: string;
+            readonly version: string;
+            readonly target: string;
+          },) => readonly string[];
+        };
+        const { innoSetupArguments, } = module;
+        if (innoSetupArguments === undefined)
+          throw new Error('innoSetupArguments is not exported',);
+        const alpha = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '0.2.1-alpha.1', target: 'x86_64-pc-windows-msvc', },);
+        expect(alpha,).toContain('/DAppVersion=0.2.1-alpha.1',);
+        expect(alpha,).toContain('/DVersionInfoVersion=0.2.1.1',);
+        const stable = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '0.2.1', target: 'x86_64-pc-windows-msvc', },);
+        expect(stable,).toContain('/DVersionInfoVersion=0.2.1.99',);
+        const script = await readFile(new URL('../../../music-player/desktop-app/windows/music-player.iss', import.meta.url,), 'utf8',);
+        expect(script,).toContain('VersionInfoVersion={#VersionInfoVersion}',);
+        expect(script,).toContain('VersionInfoProductVersion={#VersionInfoVersion}',);
+        expect(script,).toContain('VersionInfoProductTextVersion={#AppVersion}',);
+      },
+    },),
+    it({
+      name: 'assembles a macOS Info.plist with numeric short and build versions for an alpha and a plain version',
+      fn: async function macOsInfoPlistNumeric() {
+        const template = await readFile(new URL('../../../music-player/desktop-app/macos/Info.plist', import.meta.url,), 'utf8',);
+        const scriptPath = join(import.meta.dirname, '../../../music-player/desktop-app/bin/assemble-macos-bundle.ts',);
+        await Promise.all(([['0.2.1-alpha.1', '0.2.101',], ['0.2.1', '0.2.199',],] as const).map(async function assemblesOne([version, buildVersion,]: readonly [string, string,]) {
+          const fixture = await createStepFixture();
+          const app = join(fixture.checkout, 'package/music-player/desktop-app',);
+          await mkdir(join(app, 'macos',), { recursive: true, },);
+          await mkdir(join(app, 'asset',), { recursive: true, },);
+          await mkdir(join(app, 'dist',), { recursive: true, },);
+          await writeFile(join(app, 'Cargo.toml',), `[package]\nname = "music-player"\nversion = "${version}"\n`,);
+          await writeFile(join(app, 'macos/Info.plist',), template,);
+          await writeFile(join(app, 'asset/music-player.icns',), 'icon',);
+          await writeFile(join(app, 'dist/music-player',), 'binary',);
+          const run = await fixture.run({
+            command: [process.execPath, scriptPath,],
+            cwd: app,
+            env: { MP_MACOS_BINARY: 'dist/music-player', },
+          },);
+          expect(run.status,).toBe(0,);
+          const plist = await readFile(join(app, 'dist/Music Player.app/Contents/Info.plist',), 'utf8',);
+          expect(plist,).toContain(`<key>CFBundleShortVersionString</key>\n  <string>0.2.1</string>`,);
+          expect(plist,).toContain(`<key>CFBundleVersion</key>\n  <string>${buildVersion}</string>`,);
+          expect(plist,).not.toContain('-alpha',);
+          await fixture[Symbol.asyncDispose]();
+        },),);
       },
     },),
     it({

@@ -12,6 +12,10 @@
   #error AppVersion is not defined. Call ISCC.exe with /DAppVersion=<version> (the package build step passes it).
 #endif
 
+#ifndef VersionInfoVersion
+  #error VersionInfoVersion is not defined. Call ISCC.exe with /DVersionInfoVersion=<x.y.z.w> (the package build step derives the numeric version).
+#endif
+
 #ifndef SourceExe
   #define SourceExe "..\target\release\music-player.exe"
 #endif
@@ -27,6 +31,9 @@ AppId={{7E0C1B52-9C0B-4B7E-8B0E-2F6C1E0D9A11}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+VersionInfoVersion={#VersionInfoVersion}
+VersionInfoProductVersion={#VersionInfoVersion}
+VersionInfoProductTextVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 DefaultDirName={localappdata}\Programs\{#AppName}
 DisableDirPage=yes

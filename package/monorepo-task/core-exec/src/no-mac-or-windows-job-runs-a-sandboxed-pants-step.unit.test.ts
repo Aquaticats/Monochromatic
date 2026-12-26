@@ -38,6 +38,7 @@ import {
   targetsIn,
   targetsReachedFrom,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region Reading the repository
 
@@ -204,6 +205,17 @@ function writtenMatrixValues({
 }
 
 /**
+ Says whether a label names a Linux machine, GitHub's own or one of Namespace's.
+
+ @param label - the label
+
+ @returns whether it does
+ */
+function isLinuxMachine(label: string,): boolean {
+  return label.startsWith('ubuntu',) || label.startsWith('nscloud-ubuntu',);
+}
+
+/**
  Says whether a job may run on macOS or Windows: its label says so, or comes from a matrix that is not written out as
  Linux runners alone.
 
@@ -217,6 +229,9 @@ function mayRunOffLinux(job: Job,): boolean {
     return label !== undefined;
   if (!label.includes('${{',))
     return label.includes('macos',) || label.includes('windows',);
+  const chosen = machinesChosenBy(label,);
+  if (chosen.length > 0)
+    return !chosen.every(isLinuxMachine,);
   const key = label.split('matrix.',)[1]
     ?.split('}',)[0]
     ?.trim();
@@ -227,7 +242,7 @@ function mayRunOffLinux(job: Job,): boolean {
       key,
     },);
   return (values.length === 0) || values.some(function isNotLinux(value,): boolean {
-    return !String(value,).startsWith('ubuntu',);
+    return !isLinuxMachine(String(value,),);
   },);
 }
 

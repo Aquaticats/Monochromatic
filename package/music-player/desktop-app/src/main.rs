@@ -200,6 +200,10 @@ mod ui_trash;
 /// ```
 mod main_window_leaving;
 
+/// Taking back at quit what Windows still shows of the player's notifications.
+#[cfg(windows)]
+mod notifications_taken_back_at_quit;
+
 /// Songs a later start hands to the player that already runs (D171).
 mod songs_from_a_later_start;
 /// Keyboard shortcuts for the player:
@@ -1265,22 +1269,7 @@ fn main() -> Result<()> {
     // Takes the lasting notifications back.
     state_notifier.shutdown();
     #[cfg(windows)]
-    {
-        let started = std::time::Instant::now();
-        match monochromatic_desktop_notification::windows::clear_history(
-            music_player::identity::WINDOWS_APP_USER_MODEL_ID,
-        ) {
-            Ok(()) => tracing::info!(
-                elapsed_ms = started.elapsed().as_millis() as u64,
-                "standing notifications were taken back at quit"
-            ),
-            Err(error) => tracing::warn!(
-                error = %error,
-                elapsed_ms = started.elapsed().as_millis() as u64,
-                "standing notifications could not be taken back at quit"
-            ),
-        }
-    }
+    notifications_taken_back_at_quit::take_the_standing_notifications_back();
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());

@@ -622,6 +622,7 @@ pub(crate) fn run_update(
     // `let mut`: a binding that may change.
     // Typed binding: `problems: Vec<String>`.
     let mut problems: Vec<String> = outcome.problems;
+    let way_back: Option<String> = None;
     warnings.extend(outcome.warnings);
     // Typed binding: `keep: bool`.
     let mut keep: bool = problems.is_empty() && !request.dry_run;
@@ -778,6 +779,7 @@ pub(crate) fn run_update(
         crate_dirs: request.crate_dirs.to_vec(),
         added,
         problems,
+        way_back,
         warnings,
         fell_back,
         written: keep,
