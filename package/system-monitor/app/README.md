@@ -250,6 +250,8 @@ two minutes later it was the same.
   nobody has run the program on a computer with one.
   An Intel card gets no memory graph,
   because the only number at hand is what this program itself has allocated.
+- ARM computers:
+  nobody has started the program on one.
 - What drawing costs on a real graphics card is not measured.
 - X11:
   the automatic tests run on Wayland only.
