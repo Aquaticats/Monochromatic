@@ -719,7 +719,7 @@ await describe({
             const times = TESTED_PACKAGE_FILE_MILLISECONDS.get('package/mvm/cli',);
             expect(times,).toBeDefined();
             for (const file of files) {
-              expect(times?.has(file,), `${file} has a measured time`,).toBe(true,);
+              expect(times?.has(file,),).toBe(true,);
             }
           },
         },),
