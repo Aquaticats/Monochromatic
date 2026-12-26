@@ -44,6 +44,12 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     claim_generation_of,
     home_folder,
 };
+use super::add_route_report::{
+    end_step_with,
+    the_refusal_of_a_slot_left_settling,
+};
+use super::add_route_steps_slot_and_registration::step_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 /// Import the question whether a dataset is a clone an add gave up.
 /// What:
 ///  `is_a_given_up_clone` asks the records the commit service works from.
@@ -297,6 +303,62 @@ pub(crate) fn verify_the_slot_identity(
             live.encode(),
             recorded.encode()
         )));
+    }
+    return Ok(());
+}
+
+/// Continue or refuse the phase a resumed add meets after its proof settle.
+/// Why:
+///  The phase checks and the filled and settling refusals are the record's own reading,
+///  and moving them here keeps the runner under the file-size limit.
+pub(crate) fn continue_the_phase(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+) -> Result<(), StepRefusal> {
+    let route = steps.route;
+    if record.phase == Phase::Filled {
+        let slot = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at(
+            route.common_dir.as_path(),
+            route.slot.as_str(),
+            route.destination.as_path(),
+        );
+        let mut message: String = format!(
+            "the worktree {} is already a whole ZFS clone, and Git refuses a second worktree at a slot that holds one. Nothing was added; the slot's state follows.",
+            route.destination.display()
+        );
+        for line in slot.lines() {
+            message.push('\n');
+            message.push_str(line.as_str());
+        }
+        return Err(StepRefusal::refused(message));
+    }
+    if record.phase == Phase::Settling {
+        return Err(StepRefusal::refused(the_refusal_of_a_slot_left_settling(
+            route.destination.as_path(),
+            route.slot.as_str(),
+            record,
+        )));
+    }
+    let phase_before: Phase = record.phase;
+    match phase_before {
+        Phase::Claimed | Phase::Slot => {}
+        Phase::Cloned => {
+            let mounted: Option<
+                crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity,
+            > = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at(
+                route.destination.as_path(),
+                record.clone_dataset.as_str(),
+            )
+            .map_err(StepRefusal::refused)?;
+            if mounted.is_none() {
+                verify_the_slot_identity(steps, record)?;
+            }
+        }
+        Phase::Registered | Phase::Snapshotted => verify_the_slot_identity(steps, record)?,
+        _mounted => {}
+    }
+    if phase_before == Phase::Claimed || phase_before == Phase::Slot {
+        end_step_with(begin_step("zfsRegistration"), step_git(steps, record))?;
     }
     return Ok(());
 }
