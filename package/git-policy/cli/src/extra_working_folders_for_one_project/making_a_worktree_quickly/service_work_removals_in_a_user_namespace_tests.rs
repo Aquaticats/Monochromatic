@@ -90,6 +90,18 @@ const IGNORED_TEST: &str = "extra_working_folders_for_one_project::making_a_work
 /// The full module path of the older-record control the child runs.
 const OLDER_RECORD_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_record_an_older_release_put_back_is_taken_up";
 
+/// The full module path of the untracked-file control the child runs.
+const UNTRACKED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_worktree_with_an_untracked_file";
+
+/// The full module path of the lock control the child runs.
+const LOCK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_locked_worktree";
+
+/// The full module path of the nested-worktree control the child runs.
+const NESTED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_worktree_with_another_inside";
+
+/// The full module path of the second-look control the child runs.
+const SECOND_LOOK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_what_the_second_look_finds";
+
 /// Run `exact_test` in a child under `unshare --user --map-root-user`,
 /// or run this test's body when this process is that child.
 fn in_a_user_namespace_of_its_own(exact_test: &str) -> bool {
@@ -188,15 +200,25 @@ fn kept_texts(common: &Path) -> Vec<String> {
     return shown_notices(kept_worktree_notices(common));
 }
 
+/// Whether the sweep record is still waiting in the queue.
+fn is_pending(
+    common: &Path,
+    id: &str,
+) -> bool {
+    return state_directory(work_directory(common).as_path(), PENDING)
+        .join(id)
+        .is_file();
+}
+
 #[test]
 fn a_service_in_a_user_namespace_removes_a_landed_clean_worktree() {
     if !in_a_user_namespace_of_its_own(CLEAN_TEST) {
         return;
     }
     let merged: Merged = a_merged_worktree("ns-sweep-clean");
-    let verdict: Verdict =
-        handle_landed_sweep(Some(&git_context()), &merged.sweep, Path::new("/proc"));
-    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    let id: String = merged.sweep.id();
+    run_two_rounds(&merged);
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
     assert!(
         !merged.worktree.exists(),
         "the landed clean worktree is removed in a user namespace"
@@ -210,6 +232,7 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_a_visible_process_and_nam
         return;
     }
     let merged: Merged = a_merged_worktree("ns-sweep-process");
+    let id: String = merged.sweep.id();
     let mut child: Child = spawn_owned(
         std::process::Command::new("sleep")
             .arg("120")
@@ -217,11 +240,10 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_a_visible_process_and_nam
     )
     .expect("a helper working in the worktree");
     let pid: u32 = child.id();
-    let verdict: Verdict =
-        handle_landed_sweep(Some(&git_context()), &merged.sweep, Path::new("/proc"));
+    run_two_rounds(&merged);
     let _ended = child.kill();
     let _waited = wait_within(child, std::time::Duration::from_secs(30));
-    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
     assert!(
         merged.worktree.exists(),
         "a visible process working in it keeps it"
@@ -242,28 +264,30 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_an_edit() {
         return;
     }
     let merged: Merged = a_merged_worktree("ns-sweep-edit");
+    let id: String = merged.sweep.id();
     std::fs::write(merged.worktree.join("base.txt"), b"changed\n").expect("an edit");
-    let verdict: Verdict =
-        handle_landed_sweep(Some(&git_context()), &merged.sweep, Path::new("/proc"));
-    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
-    // The sweep hands the worktree over, and the service's own removal is refused by Git.
-    if verdict == Verdict::Done && merged.worktree.exists() {
-        let item = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item(
-            merged.common.as_path(),
-            merged.worktree.as_path(),
-            merged.common.join("worktrees/feature").as_path(),
-        );
-        let _removal: Verdict =
-            delete_subvolume_of_with(Some(&git_context()), &item, Path::new("/proc"));
-    }
+    run_two_rounds(&merged);
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
     assert!(
         merged.worktree.join("base.txt").exists(),
         "the edited file stays"
     );
-    let kept: Vec<String> = kept_texts(merged.common.as_path());
+    remove(merged.root.as_path());
+}
+
+#[test]
+fn a_service_in_a_user_namespace_keeps_a_worktree_with_an_untracked_file() {
+    if !in_a_user_namespace_of_its_own(UNTRACKED_TEST) {
+        return;
+    }
+    let merged: Merged = a_merged_worktree("ns-sweep-untracked");
+    let id: String = merged.sweep.id();
+    std::fs::write(merged.worktree.join("notes.txt"), b"my notes\n").expect("an untracked file");
+    run_two_rounds(&merged);
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
     assert!(
-        !kept.is_empty() || merged.worktree.exists(),
-        "the edited worktree stays"
+        merged.worktree.join("notes.txt").exists(),
+        "the untracked file and its worktree stay"
     );
     remove(merged.root.as_path());
 }
@@ -274,11 +298,11 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_an_unproven_ignored_file(
         return;
     }
     let merged: Merged = a_merged_worktree("ns-sweep-ignored");
+    let id: String = merged.sweep.id();
     std::fs::write(merged.root.join("repo/.git/info/exclude"), b".env\n").expect("ignore rules");
     std::fs::write(merged.worktree.join(".env"), b"secret\n").expect("an ignored file");
-    let verdict: Verdict =
-        handle_landed_sweep(Some(&git_context()), &merged.sweep, Path::new("/proc"));
-    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    run_two_rounds(&merged);
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
     assert!(
         merged.worktree.join(".env").exists(),
         "an ignored file main does not hold keeps the worktree"
@@ -288,6 +312,83 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_an_unproven_ignored_file(
         kept.iter()
             .any(|text| return text.contains("ignored files")),
         "the kept notice names the ignored file: {kept:?}"
+    );
+    remove(merged.root.as_path());
+}
+
+#[test]
+fn a_service_in_a_user_namespace_keeps_a_locked_worktree() {
+    if !in_a_user_namespace_of_its_own(LOCK_TEST) {
+        return;
+    }
+    let merged: Merged = a_merged_worktree("ns-sweep-lock");
+    let id: String = merged.sweep.id();
+    std::fs::write(merged.common.join("worktrees/feature/locked"), b"locked\n").expect("the lock");
+    run_two_rounds(&merged);
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
+    assert!(merged.worktree.exists(), "the locked worktree stays");
+    let kept: Vec<String> = kept_texts(merged.common.as_path());
+    assert!(
+        kept.iter().any(|text| return text.contains("locked")),
+        "the kept notice names the lock: {kept:?}"
+    );
+    remove(merged.root.as_path());
+}
+
+#[test]
+fn a_service_in_a_user_namespace_keeps_a_worktree_with_another_inside() {
+    if !in_a_user_namespace_of_its_own(NESTED_TEST) {
+        return;
+    }
+    let merged: Merged = a_merged_worktree("ns-sweep-nested");
+    let id: String = merged.sweep.id();
+    let inside: PathBuf = merged.worktree.join("inner");
+    git(
+        merged.root.join("repo").as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "inner",
+            inside.display().to_string().as_str(),
+        ],
+    );
+    run_two_rounds(&merged);
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
+    assert!(merged.worktree.exists(), "the outer worktree stays");
+    assert!(inside.exists(), "the inner worktree stays");
+    let kept: Vec<String> = kept_texts(merged.common.as_path());
+    assert!(
+        kept.iter()
+            .any(|text| return text
+                .contains("another worktree this repository registers is inside it")),
+        "the kept notice names the nested worktree: {kept:?}"
+    );
+    remove(merged.root.as_path());
+}
+
+#[test]
+fn a_service_in_a_user_namespace_keeps_what_the_second_look_finds() {
+    if !in_a_user_namespace_of_its_own(SECOND_LOOK_TEST) {
+        return;
+    }
+    let merged: Merged = a_merged_worktree("ns-sweep-second-look");
+    let id: String = merged.sweep.id();
+    run_one_round(&merged);
+    assert!(merged.worktree.exists(), "the sweep did not destroy it");
+    std::fs::write(merged.common.join("worktrees/feature/locked"), b"locked\n")
+        .expect("a lock planted after the sweep");
+    run_one_round(&merged);
+    assert!(!is_pending(merged.common.as_path(), id.as_str()));
+    assert!(
+        merged.worktree.exists(),
+        "the second look right before the removal keeps it"
+    );
+    let kept: Vec<String> = kept_texts(merged.common.as_path());
+    assert!(
+        kept.iter().any(|text| return text.contains("locked")),
+        "the second look names the lock: {kept:?}"
     );
     remove(merged.root.as_path());
 }
@@ -375,6 +476,21 @@ fn one_round(
         TheHostOfABatch::TheMachinesOwn,
     ))
     .expect("the round runs");
+}
+
+/// One round of the service's drain over the queue in this process's own `/proc`.
+fn run_one_round(merged: &Merged) {
+    let handlers: RemovalsReadingATable = RemovalsReadingATable {
+        table: PathBuf::from("/proc"),
+    };
+    let _look_again: Option<std::time::Duration> = one_round(merged.common.as_path(), &handlers);
+}
+
+/// Two rounds:
+/// the landed sweep and the removal it hands over.
+fn run_two_rounds(merged: &Merged) {
+    run_one_round(merged);
+    run_one_round(merged);
 }
 
 #[test]
