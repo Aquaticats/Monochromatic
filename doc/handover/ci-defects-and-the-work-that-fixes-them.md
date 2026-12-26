@@ -259,11 +259,12 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   - `duplicate-prose/cli`:
     its lock holds two crates younger than a day.
     With its session.
-  - `music-player`:
-    35 descriptions missing in its desktop app
-    and one comment line too long in its Android app.
-    With its session,
-    which lands them after its release.
+  - `music-player/android-app`:
+    `MediaIndexListingHeapTest` is red about once in four runs,
+    and counts right:
+    a list made on the way stays held after a listing.
+    With its session.
+    The 35 missing descriptions and the long comment line of that run are mended since d074c2721a2.
   - `mvm/cli`:
     one test of an interrupted request to Google,
     red once on GitHub and green on this computer.
