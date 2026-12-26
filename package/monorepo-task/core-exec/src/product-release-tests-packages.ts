@@ -45,7 +45,7 @@ await runStep(async function nameTheProductsCrates(): Promise<void> {
   /**
    The product's crate folders, ordered.
    */
-  const { crates, } = await testedCratesOfProduct({
+  const crates = await testedCratesOfProduct({
     product,
     commit: commit.value,
     runner: runProgram,

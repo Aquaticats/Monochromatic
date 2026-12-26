@@ -376,7 +376,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'tests', 'speed', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
+        },),).toEqual(['detect', 'tests', 'speed', 'android-checks', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
       },
     },),
 
@@ -469,7 +469,7 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, tests, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain('needs: [detect, tests, android-checks, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
             expect(checksums,).toContain("needs.tests.result == 'success'",);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
@@ -532,7 +532,7 @@ await describe({
             expect(speed,).toContain('if: ${{ needs.detect.outputs.should_build == \'true\' }}',);
             expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
             expect(flattened('release',),).toContain(
-              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+              'needs: [detect, tests, checksums, build-desktop, build-flatpak, speed]',
             );
           },
         },),

@@ -54,6 +54,11 @@ const TESTS_PROGRAM = 'ci-push-checks-rust-tests-changed.ts';
 const ANDROID_CHECKS_PROGRAM = 'ci-push-checks-android-app-checks.ts';
 
 /**
+ The step program that installs the tools of one leg of the Android host checks.
+ */
+const ANDROID_TOOLCHAIN_PROGRAM = 'ci-push-checks-android-app-toolchain.ts';
+
+/**
  One step of a workflow or composite action.
  */
 type Step = {
@@ -326,17 +331,6 @@ const RELEASES: readonly (readonly [
   ['music-player-release.yml', 'music-player',],
 ];
 
-/**
- The timeout a build-android job had before the Android host checks moved into it, in minutes (its comment named the
- longest of 9 successful runs: 21.6 minutes on 2026-12-24).
- */
-const APK_BUILD_MINUTES_WITHOUT_CHECKS = 45;
-
-/**
- The measured time of the Android host checks in run 51681402680 on 2026-12-24, in minutes.
- */
-const MEASURED_ANDROID_CHECKS_MINUTES = 21;
-
 await describe({
   name: 'the IDE and music player releases run their own tests',
   children: [
@@ -443,12 +437,13 @@ await describe({
             const checksums = jobs.checksums ?? {};
             const release = jobs.release ?? {};
             expect(needsOf(tests,),).toContain('detect',);
-            for (const needed of ['detect', 'tests',])
+            for (const needed of ['detect', 'tests', 'android-checks',])
               expect(needsOf(buildAndroid,),).toContain(needed,);
             expect(buildAndroid.if,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true'",);
             for (const needed of [
               'detect',
               'tests',
+              'android-checks',
               'build-desktop',
               'build-flatpak',
               'build-android',
@@ -458,6 +453,7 @@ await describe({
             expect(checksums.if,).toContain('!cancelled()',);
             expect(checksums.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(checksums.if,).toContain("needs.tests.result == 'success'",);
+            expect(checksums.if,).toContain("needs.android-checks.result == 'success'",);
             for (const needed of [
               'detect',
               'tests',
@@ -474,47 +470,29 @@ await describe({
           },
         },),
         it({
-          name: 'runs the Android host checks after the toolchain is on PATH and before the release key is read',
-          fn: async function androidChecksBeforeKey() {
+          name: 'gives the Android host checks a job of their own, with the legs, tools and downloads the push checks give them',
+          fn: async function androidChecksOfTheirOwn() {
             const { jobs, } = await workflowOf('music-player-release.yml',);
-            for (const id of ['build-android', 'android-fresh-runner',]) {
+            const checks = jobs['android-checks'] ?? {};
+            const pushChecks = await workflowOf('push-checks.yml',);
+            const model = pushChecks.jobs['music-player-android-app'] ?? {};
+            expect(needsOf(checks,),).toEqual(['detect',],);
+            expect(checks['timeout-minutes'],).toBe(model['timeout-minutes'],);
+            for (const program of [ANDROID_TOOLCHAIN_PROGRAM, ANDROID_CHECKS_PROGRAM,]) {
               /**
-               The job's steps.
+               The step that runs the program, here and in the push checks.
                */
-              const job = jobs[id] ?? {};
-              /**
-               Where its check step, its PATH step, its SDK export and its release key restore stand.
-               */
-              const checks = stepRunning(
-                job,
-                ANDROID_CHECKS_PROGRAM,
-              );
-              const toolchainOnPath = stepsOf(job,)
-                .findIndex(function putsOnPath(step: Step,): boolean {
-                  return (step.run ?? '')
-                    .includes('chromapm bin',);
-                },);
-              const sdk = stepRunning(
-                job,
-                'export-android-sdk',
-              );
-              const key = stepRunning(
-                job,
-                'restore-release-key',
-              );
-              expect(checks,).toBeGreaterThanOrEqual(0,);
-              expect(toolchainOnPath,).toBeGreaterThanOrEqual(0,);
-              expect(sdk,).toBeGreaterThanOrEqual(0,);
-              expect(key,).toBeGreaterThanOrEqual(0,);
-              expect(checks,).toBeGreaterThan(toolchainOnPath,);
-              expect(checks,).toBeGreaterThan(sdk,);
-              expect(checks,).toBeLessThan(key,);
-              expect(stepsOf(job,)[checks]?.env?.SHARD,).toBeUndefined();
+              const here = stepsOf(checks,)[stepRunning(checks, program,)];
+              const there = stepsOf(model,)[stepRunning(model, program,)];
+              expect(here?.run,).toBeDefined();
+              expect(here?.run,).toBe(there?.run,);
+              expect(here?.env,).toEqual(there?.env,);
             }
-            for (const id of ['build-android', 'android-fresh-runner',]) {
-              expect(jobs[id]?.['timeout-minutes'],)
-                .toBeGreaterThanOrEqual(APK_BUILD_MINUTES_WITHOUT_CHECKS + MEASURED_ANDROID_CHECKS_MINUTES,);
-            }
+            const downloads = stepThatUses(checks, 'actions/cache/restore@',);
+            expect(downloads.with,).toEqual(stepThatUses(model, 'actions/cache/restore@',).with,);
+            // The build saves the Gradle downloads, and with those of the checks the entry would be too large.
+            for (const id of ['build-android', 'android-fresh-runner',])
+              expect(stepRunning(jobs[id] ?? {}, ANDROID_CHECKS_PROGRAM,),).toBe(-1,);
           },
         },),
       ],

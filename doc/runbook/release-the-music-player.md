@@ -308,13 +308,13 @@ and fails loudly on:
     through `.github/actions/release-rust-tests`,
     and `build-android`,
     the checksums job and the release job need it
-    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
-    The Android job also runs the Android host checks (`music-player-android-app`) itself,
-    after the toolchain is on `PATH` and before it restores the release key,
-    so no APK is signed with the release key before the tests passed.
+    ([why](../decision/a-product-release-runs-its-own-tests.md)).
+    The `android-checks` job runs the Android host checks (`music-player-android-app`) in two legs,
+    and `build-android` and the checksums job need it too,
+    so no APK is signed with the release key before both passed.
     The release starts no other run and waits for none.
     Nothing is attested,
-    tagged or published before the `tests` job succeeded;
+    tagged or published before the `tests` and `android-checks` jobs succeeded;
     a red test fails its job and its log names the test.
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.

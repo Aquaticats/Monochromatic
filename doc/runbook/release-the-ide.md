@@ -81,7 +81,7 @@ and fails loudly on:
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     The `tests` job beside the builds runs the Rust tests of `package/ide/app` and every crate it reaches,
     through `.github/actions/release-rust-tests`
-    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+    ([why](../decision/a-product-release-runs-its-own-tests.md)).
     The release starts no other run and waits for none.
     Nothing is attested,
     tagged or published before the `tests` job succeeded;

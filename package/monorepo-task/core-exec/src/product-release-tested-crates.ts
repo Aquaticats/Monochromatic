@@ -11,36 +11,10 @@
 
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
-import {
-  coveredFoldersOf,
-  type DependencyGraph,
-} from './ci-push-checks-manifests.ts';
+import { coveredFoldersOf, } from './ci-push-checks-manifests.ts';
 import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
-import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import type { ProgramRunner, } from './ci-push-checks-types.ts';
 import type { ReleasedProduct, } from './product-release-products.data.ts';
-
-/**
- What one release's crates are, with what the released commit says about them.
- */
-export type ProductTestedCrates = {
-  /**
-   The released commit.
-   */
-  readonly commit: string;
-  /**
-   The crates the Rust tests check runs, ordered.
-   */
-  readonly crates: readonly string[];
-  /**
-   What the Rust tests check can test at the released commit.
-   */
-  readonly testable: TestableCrates;
-  /**
-   The released commit's dependency graph, which the selection closes over.
-   */
-  readonly graph: DependencyGraph;
-};
 
 /**
  The crates one product's release runs the Rust tests of, read from the released commit.
@@ -51,7 +25,7 @@ export type ProductTestedCrates = {
 
  @param runner - the program every read goes through
 
- @returns the crates, what the Rust tests check can test, and the dependency graph
+ @returns the crate folders, ordered
 
  @throws {@link SelectionError} when a crate of the product has its tests run by another check, or when the Rust tests
  check tests no crate of the product
@@ -69,7 +43,7 @@ export async function testedCratesOfProduct({
   readonly product: ReleasedProduct;
   readonly commit: string;
   readonly runner: ProgramRunner;
-},): Promise<ProductTestedCrates> {
+},): Promise<readonly string[]> {
   /**
    Every manifest the released commit holds.
    */
@@ -118,10 +92,5 @@ export async function testedCratesOfProduct({
     },);
   if (crates.length === 0)
     throw new SelectionError(`the Rust tests check tests no crate of the ${product.title} at ${commit}, so there is nothing to test; its crate folders are named in product-release-products.data.ts`,);
-  return {
-    commit,
-    crates,
-    testable: testableCrates,
-    graph: testableCrates.cargoGraph,
-  };
+  return crates;
 }

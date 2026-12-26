@@ -619,7 +619,7 @@ is attested with `actions/attest-build-provenance` on the exact bytes uploaded.
 Since 2026-12-26 the `checksums` job attests all of them,
 once the `tests` job succeeded,
 so that nothing is attested or released from a commit whose suites have not passed
-([a product release runs its own tests](a-product-release-takes-a-commit-the-push-checks-passed.md));
+([a product release runs its own tests](a-product-release-runs-its-own-tests.md));
 before that each job attested what it built.
 Only the `checksums` job holds `id-token: write` and `attestations: write`.
 The release job holds `contents: write` to publish;
@@ -660,9 +660,8 @@ the build fails.
 
 The workflow reads the secrets in one step of the Android job,
 and only for runs on `main`.
-Before that step the job runs the Android app's host checks (`music-player-android-app`),
-after the toolchain and SDK are on `PATH` and before any release key is read,
-and the job needs the `tests` job of the player's Rust crates.
+The job needs the `tests` job of the player's Rust crates
+and the `android-checks` job of the Android app's host checks (`music-player-android-app`).
 So no APK is signed with the release key before the tests passed.
 The job writes the keystore to `RUNNER_TEMP` and deletes it in a step that always runs.
 Every other ref signs with a throwaway key generated for that run,

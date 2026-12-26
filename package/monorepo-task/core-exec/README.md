@@ -5902,11 +5902,10 @@ saving no cache and writing no record step.
 - The IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.
-- The music player's `build-android` job also runs the Android host checks
-  (`music-player-android-app`) itself,
-  for all tasks in one leg,
-  after the toolchain is on `PATH` and before the release key is read.
-  No APK is signed with the release key before the tests passed.
+- The music player's `android-checks` job runs the Android host checks (`music-player-android-app`),
+  divided over runners by `src/music-player-release-android-checks-matrix.ts` as the push checks divide them.
+  `build-android` needs it and `tests`,
+  so no APK is signed with the release key before both passed.
 - No job looks for,
   waits for,
   or starts another run.
@@ -5920,7 +5919,7 @@ saving no cache and writing no record step.
 - A dry run runs the tests too.
 
 The owner's decision and the proof design it replaced are
-[the release decision](../../../doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
+[the release decision](../../../doc/decision/a-product-release-runs-its-own-tests.md).
 
 ### Limits
 

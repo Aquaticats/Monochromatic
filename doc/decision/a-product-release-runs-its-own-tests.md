@@ -5,7 +5,7 @@
 Built on 2026-12-26
 (**Written by Claude**).
 How it is built is Claude's and open to the owner's veto.
-The page keeps its old file name so existing links stay valid.
+Until that day this page was `doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md`.
 
 That a release publishes only after its suites passed is the owner's:
 
@@ -85,19 +85,24 @@ tagged or published before the tests passed:
   and their files are workflow artifacts meanwhile.
 - Music player:
   the `tests` job runs the Rust tests of the crates the player is built from,
-  and `build-android`,
-  `checksums` and `release` need it where they needed `proof`,
-  keeping each condition's meaning,
+  and the `android-checks` job runs the Android host checks (`music-player-android-app`)
+  with the steps and the legs the push checks give them.
+  `build-android` and `checksums` need both,
+  and `release` needs `checksums`,
   a partial run included.
-  `build-android` runs the Android host checks (`music-player-android-app`)
-  itself,
-  for all tasks in one leg,
-  after the toolchain is on `PATH` and the Android SDK is exported,
-  and before the step that restores the release key.
   No APK is signed with the release key before the Rust tests and the Android host checks passed.
-  Its time limit is raised from 45 to 66 minutes by the measured 21 minutes of the checks
-  (run 51681402680).
-  `android-fresh-runner` repeats the same steps and time limit.
+
+The Android host checks are a job of their own and no part of `build-android`,
+because together costs more:
+
+- `build-android` saves the Gradle downloads for later runs.
+  With what only the checks need the entry would be about 1.2 GB,
+  over the 650 MB one entry may take
+  ([the caching decision](ci-caching.md)).
+- Beside the Rust tests they delay the Android build by nothing;
+  inside it they would add their 21 minutes.
+- When the build starts again on a fresh runner (`android-fresh-runner`),
+  the checks are not repeated.
 
 The tests' sets are unchanged:
 
@@ -259,14 +264,15 @@ so a release waits for the slower of its builds and its tests.
   the measured Rust tests took 19 minutes
   ([run 51766589841](https://github.com/Aquaticats/Monochromatic/actions/runs/51766589841),
   2026-12-25),
-  and the Android host checks took 21 minutes
+  and the Android host checks took 21 minutes in one leg
   ([run 51681402680](https://github.com/Aquaticats/Monochromatic/actions/runs/51681402680),
   2026-12-24).
   A full release's longest build takes longer
   (61 minutes for Windows x64 in dry run 51723983874).
-  `build-android` waits for the Rust tests,
-  then runs its APK build and the Android host checks before restoring the release key,
-  with a 66-minute limit for both.
+  `build-android` waits for both,
+  which run beside each other,
+  the checks in two legs of about 16 minutes,
+  and takes 22 minutes at most itself.
 
 ## What the push checks pass, and what nobody runs
 

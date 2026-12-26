@@ -303,7 +303,7 @@ On 2026-12-26 at about 05:13 (-05:00) the owner answered two questions about the
 and "No stop there (Recommended)".
 How it is built now,
 with the owner's words and what was tried before,
-is [a product release runs its own tests](a-product-release-takes-a-commit-the-push-checks-passed.md).
+is [a product release runs its own tests](a-product-release-runs-its-own-tests.md).
 
 The release runs the tests itself in a `tests` job beside the builds,
 through `.github/actions/release-rust-tests`.
@@ -313,7 +313,7 @@ tagged or published before the `tests` job succeeded,
 so a red test stops the release and the run names the test in the job's log.
 A dry run runs the tests too.
 The measured release tests took 20 minutes
-([how much later a release comes](a-product-release-takes-a-commit-the-push-checks-passed.md#how-much-later-a-release-comes)).
+([how much later a release comes](a-product-release-runs-its-own-tests.md#how-much-later-a-release-comes)).
 
 The tests are `test` of `package/ide/app`,
 built without the `gui` feature,
@@ -692,7 +692,7 @@ as before.
 Since 2026-12-26 the `checksums` job attests all of them,
 once the `tests` job succeeded,
 and the `build` legs attest nothing
-([a product release runs its own tests](a-product-release-takes-a-commit-the-push-checks-passed.md)).
+([a product release runs its own tests](a-product-release-runs-its-own-tests.md)).
 
 ### The notices stay one file
 

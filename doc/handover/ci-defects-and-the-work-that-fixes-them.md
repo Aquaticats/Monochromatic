@@ -523,7 +523,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
 - **The two product releases run their own tests before publishing**
-  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+  ([the decision](../decision/a-product-release-runs-its-own-tests.md)).
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
   or its `bin/` tests,

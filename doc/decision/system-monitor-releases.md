@@ -105,7 +105,7 @@ The owner wrote on 2026-12-26 at about 04:06 (-05:00):
 Until then a job named `proof` waited for the push checks to pass the released commit,
 or started them on a branch of its own,
 as the IDE and the music player did then;
-since 2026-12-26 [their releases run their own tests too](a-product-release-takes-a-commit-the-push-checks-passed.md).
+since 2026-12-26 [their releases run their own tests too](a-product-release-runs-its-own-tests.md).
 In trial run 51924114304 it waited 13 minutes and no test ran,
 while the whole Intel/AMD build took under 8.
 

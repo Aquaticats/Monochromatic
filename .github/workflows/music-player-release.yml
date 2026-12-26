@@ -4,11 +4,11 @@ name: music-player-release
 # with musl, and a Flatpak) and the Android app, all in one GitHub pre-release. Decision and rationale:
 # doc/decision/music-player-releases.md. How to cut a release: doc/runbook/release-the-music-player.md.
 #
-# - Tests: the release runs itself the Rust tests of the crates the player is built from, in the `tests` job beside the
-#   builds, through `.github/actions/release-rust-tests`. The Android job runs the Android host checks itself after the
-#   toolchain is on PATH and before the release key is read. Nothing is attested, tagged or published before the tests
-#   passed, and no job waits for another run (owner, 2026-12-26: "Change both" and "No stop there";
-#   doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
+# - Tests: the release runs itself the Rust tests of the crates the player is built from, in the `tests` job, and the host
+#   checks of the Android app, in the `android-checks` job, both beside the desktop builds. The Android build waits for
+#   both, so no APK is signed with the release key before they passed, and nothing is attested, tagged or published
+#   before. No job waits for another run (owner, 2026-12-26: "Change both" and "No stop there";
+#   doc/decision/a-product-release-runs-its-own-tests.md).
 # - Trigger: a push to main that changes the product version in
 #   package/music-player/desktop-app/Cargo.toml (the single version source; the Android app reads it
 #   too) or the Android native crate manifest, or a manual dispatch. The detect job compares the
@@ -122,6 +122,7 @@ jobs:
       build_flatpak: ${{ steps.platforms.outputs.build_flatpak }}
       build_android: ${{ steps.platforms.outputs.build_android }}
       desktop_notices: ${{ steps.platforms.outputs.desktop_notices }}
+      android_checks_matrix: ${{ steps.android-checks.outputs.matrix }}
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -168,6 +169,12 @@ jobs:
         VERSION: ${{ steps.detect.outputs.version }}
       run: node package/monorepo-task/core-exec/src/music-player-release-plan.ts
 
+    # The legs of the `android-checks` job and the tools of each, divided as the push checks divide them. Like the plan
+    # before it, it runs even for a run that builds nothing, because the job's matrix is read from it.
+    - name: Divide the Android host checks over runners
+      id: android-checks
+      run: node package/monorepo-task/core-exec/src/music-player-release-android-checks-matrix.ts
+
     - name: Write notices for the selected desktop targets
       if: ${{ steps.detect.outputs.should_build == 'true' && steps.platforms.outputs.desktop_notices == 'true' }}
       uses: ./.github/actions/music-player-notices
@@ -181,7 +188,7 @@ jobs:
   # The music player's Rust tests run in this release, beside the builds. Nothing is attested, tagged or released before
   # they passed: the jobs that attest and publish need this job, and the Android job waits for it before any APK is
   # signed with the release key. It starts no other run and waits for none. A dry run does the same, so it shows what a
-  # real release would do (doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
+  # real release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
@@ -211,6 +218,65 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/music-player-speed.yml
+
+  # The host checks of the Android app, with the steps and the legs the push checks give them
+  # (`music-player-android-app` in push-checks.yml). A job of its own and not a part of the Android build: that build saves
+  # the Gradle downloads, and with what only the checks need the entry would be about 1.2 GB, over the 650 MB one may take;
+  # the checks run beside the Rust tests; and a build repeated on a fresh runner does not repeat them.
+  android-checks:
+    name: Android checks (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    runs-on: ubuntu-latest
+    # Each of the two legs takes about 16 minutes in the push checks, which give them the same limit.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.android_checks_matrix) }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    # The entry build-android saves; this job saves none.
+    - name: Restore Gradle dependencies and wrapper
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.gradle/caches/modules-2/files-*
+          ~/.gradle/caches/modules-2/metadata-*
+          ~/.gradle/wrapper/dists/*/*/*
+          !~/.gradle/wrapper/dists/*/*/*.lck
+        key: music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/android-app/**/*.gradle.kts', 'package/music-player/android-app/gradle.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.jar', 'package/music-player/android-app/gradle/libs.versions.toml', 'package/music-player/android-app/**/gradle.lockfile') }}
+        restore-keys: |
+          music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Set up node and Pants
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+
+    - name: Install the pinned chromapm
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: chromapm
+
+    - name: Install the locked tools this leg's tasks need
+      if: ${{ matrix.tools != '' }}
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        TOOLS: ${{ matrix.tools }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+
+    - name: Check the Android music player
+      env:
+        SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
 
   # One workspace per native OS and CPU. A partial run omits the unselected action inputs.
   build-desktop:
@@ -377,15 +443,14 @@ jobs:
 
   build-android:
     # Its APKs are signed with the release key, and anybody can fetch a public repository's workflow artifacts, so it starts
-    # once the Rust tests passed, and runs the Android host checks itself before the release key is read. That makes a
-    # release no later: the Rust tests take 19 minutes and this job 22 at most, beside a Windows build of 61 (runs
-    # 51766965007 and 51723983874, 2026-12-24 and 25).
-    needs: [detect, tests]
+    # once the tests and the Android checks passed. That makes a release no later: they take 19 and about 16 minutes
+    # beside each other, and this job 22 at most, beside a Windows build of 61 (runs 51766965007 and 51723983874,
+    # 2026-12-24 and 25).
+    needs: [detect, tests, android-checks]
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' }}
     runs-on: ubuntu-24.04
-    # 45 minutes for the APK build (longest of 9 successful runs: 21.6 minutes, 2026-12-24) plus the measured 21 minutes
-    # of the Android host checks (run 51681402680, 2026-12-24).
-    timeout-minutes: 66
+    # Longest of 9 successful runs: 21.6 minutes (2026-12-24).
+    timeout-minutes: 45
     outputs:
       fresh_runner: ${{ steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner }}
     permissions: &android-permissions
@@ -503,13 +568,6 @@ jobs:
     - name: Export the Android SDK the toolchain installed
       run: node package/monorepo-task/core-exec/src/music-player-android-job.ts export-android-sdk
 
-    # The Android app's host checks run here, in one leg, after the toolchain and SDK are on PATH and before any release
-    # key is read. The tools they need are those ANDROID_APP_TOOLS names in ci-push-checks-android-app-tools.ts, and this
-    # job already provisions every one of them through the locked JDK and Rust setup, `chromapm install`, `chromapm bin`
-    # and the Android SDK export above. A red check ends the job before the key is restored, so no APK is signed with it.
-    - name: Check the Android music player
-      run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
-
     - name: Restore the project release key
       if: ${{ needs.detect.outputs.use_release_key == 'true' }}
       env:
@@ -603,9 +661,8 @@ jobs:
     needs: [detect, build-android]
     if: ${{ needs.build-android.outputs.fresh_runner == 'true' }}
     runs-on: ubuntu-24.04
-    # The same steps as build-android, with the APK build (longest of 9 successful runs: 21.6 minutes, 2026-12-24) and the
-    # measured 21 minutes of the Android host checks (run 51681402680, 2026-12-24).
-    timeout-minutes: 66
+    # The same steps as build-android, whose longest of 9 successful runs is 21.6 minutes (2026-12-24).
+    timeout-minutes: 45
     permissions: *android-permissions
     env: *android-environment
     steps: *android-steps
@@ -621,8 +678,8 @@ jobs:
   # missing (its job failed or was skipped), a file the plan did not promise is there (a platform the
   # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
-    needs: [detect, tests, build-desktop, build-flatpak, build-android, android-fresh-runner]
-    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' && needs.tests.result == 'success' }}
+    needs: [detect, tests, android-checks, build-desktop, build-flatpak, build-android, android-fresh-runner]
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' && needs.tests.result == 'success' && needs.android-checks.result == 'success' }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.3 minutes (2026-12-24).
     timeout-minutes: 10

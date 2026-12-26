@@ -20,7 +20,7 @@ name: ide-release
 # - Tests: the release runs itself the Rust tests of package/ide/app and every crate it reaches through the composite
 #   action `.github/actions/release-rust-tests`, in the `tests` job beside the builds. Nothing is attested, tagged or
 #   published before it passed. It waits for no other run (owner, 2026-12-26: "Change both" and "No stop there";
-#   doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
+#   doc/decision/a-product-release-runs-its-own-tests.md).
 # - Build: the repository's own task CLI runs in the repository's podman build container, as developers build the
 #   program (doc/decision/ide-releases.md says why that is the tested flow and what it costs). The Rust toolchain is the
 #   one in the container image; the task CLI supplies node, which runs the tasks.
@@ -104,7 +104,7 @@ jobs:
   # The IDE's Rust tests run in this release, beside the builds. Nothing is attested, tagged or published before they
   # passed: the builds run beside them, their files are workflow artifacts meanwhile, and the jobs that attest and
   # publish need this job. It starts no other run and waits for none. A dry run does the same, so it shows what a real
-  # release would do (doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
+  # release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
