@@ -235,8 +235,8 @@ catalogs:
       specifier: '>=4.0.1'
       version: 4.0.1
     '@types/ws':
-      specifier: 8.5.10
-      version: 8.5.10
+      specifier: '>=8.5.10'
+      version: 8.18.2
     '@valibot/to-json-schema':
       specifier: '>=1.8.1'
       version: 1.8.1
@@ -4133,7 +4133,7 @@ importers:
         version: 26.6.12
       '@types/ws':
         specifier: 'catalog:'
-        version: 8.5.10
+        version: 8.18.2
 
   package/mvm/guest-name:
     dependencies:
@@ -9742,8 +9742,8 @@ packages:
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==, tarball: https://registry.npmjs.org/@types/unist/-/unist-3.0.3.tgz}
 
-  '@types/ws@8.5.10':
-    resolution: {integrity: sha512-vmQSUcfalpIq0R9q7uTo2lXs6eGIpt9wtnLdMv9LVpIjCA/+ufZRozlVoVelIYixx1ugCBKDhn89vnsEGOCx9A==, tarball: https://registry.npmjs.org/@types/ws/-/ws-8.5.10.tgz}
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==, tarball: https://registry.npmjs.org/@types/ws/-/ws-8.18.2.tgz}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==, tarball: https://registry.npmjs.org/@typescript/typescript-aix-ppc64/-/typescript-aix-ppc64-7.0.2.tgz}
@@ -14151,7 +14151,7 @@ snapshots:
 
   '@types/unist@3.0.3': {}
 
-  '@types/ws@8.5.10':
+  '@types/ws@8.18.2':
     dependencies:
       '@types/node': 26.6.12
 
