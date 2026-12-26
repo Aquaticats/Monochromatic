@@ -401,7 +401,7 @@ and pulls equal ideas from different documents apart.
 Its vectors also change with every edit of the file,
 so a stored vector could not be kept by the paragraph's own text.
 
-More neighbours help more than a second model.
+Neither a second model nor more neighbours is worth its cost.
 Five of `voyage-4-large` find 353 pairs in 7500 read ones,
 ten find 421 in 15000,
 and five each of it and `voyage-context-4` find 392 in 13207.
@@ -432,6 +432,12 @@ The report of 2026-12-26T17:55:44-05:00 had 8828 groups,
   more than half of the passages open with a question of the filing checklist in the `troubleshooting-doc` skill,
   such as "Would the repo welcome our contribution?",
   often answered with "not applicable".
+  The owner then chose that a note whose problem is not upstream's
+  answers only the first question.
+  The skill says so since,
+  and 138 old notes lost about 300 answers that said nothing.
+  Answers with a fact in them stayed,
+  so 645 of these groups are left.
 - In a sample of twenty,
   others were one fact copied between neighbouring notes.
 - Hiding them would not change what a person sees first:
