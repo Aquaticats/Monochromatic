@@ -54,8 +54,23 @@ The Ubuntu package facts were read from [packages.ubuntu.com][ubuntu-firefox] an
 2026-12-26.
 Mozilla's addresses,
 key and fingerprint were read from its support page on 2026-12-26.
-The Firefox test's failure was reported in run 51947658861 and its success on a Namespace machine is recorded in the
-branch's report.
+The Firefox test's failure was reported in run 51947658861.
+Run 51972967385 on a Namespace machine installed Mozilla's Firefox with the new step
+(`Installed Mozilla's Firefox package from packages.mozilla.org`),
+and then the same test failed after 62.775 s because official Firefox showed its Terms of Use modal:
+
+```text
+Error: expected speech did not arrive; transcript: Screen%20reader%20on.%20Orca%20Browser%20Page%20%E2%80%94%20Mozilla%20Firefox%20dialog ... Welcome%20to%20Firefox ... Terms%20of%20Use ... Privacy%20Notice ...
+```
+
+The test now sets `termsofuse.bypassNotification` in its throwaway profile's `user.js`.
+Run 51973918369 then passed the whole crate:
+
+```text
+Installed Mozilla's Firefox package from packages.mozilla.org
+PASS [   5.549s] (443/446) monochromatic-nested-wayland-session::orca_firefox_browser a_real_orca_speaks_a_firefox_page
+Summary [  16.070s] 446 tests run: 446 passed, 1 skipped
+```
 
 The unit controls of the new installer run `ci-push-checks-rust-tests-prepare-runner.ts` with stand-in `gpg`,
 `sudo`,
@@ -92,6 +107,12 @@ The key check must run before the source is written;
 if Mozilla rotates its key,
 the step ends with the documented
 fingerprint and the file to update in its error message.
+
+Mozilla's official Firefox builds also show the Terms of Use and Privacy Notice modal on a fresh profile unless
+`termsofuse.bypassNotification` is true in `user.js`
+(`browser/app/profile/firefox.js` in `mozilla-firefox/firefox`,
+read 2026-12-26).
+The test sets it beside its other throwaway-profile preferences.
 
 ## What does not work
 
