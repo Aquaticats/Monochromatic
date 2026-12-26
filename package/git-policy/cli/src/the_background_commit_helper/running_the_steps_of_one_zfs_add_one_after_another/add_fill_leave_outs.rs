@@ -34,7 +34,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     prune_snapshot_for_a_zfs_add,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+    SnapshotIdentity,
+    leave_out_list_file_name,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::SinceAskingBegan;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::ZfsLeaveOutRoute;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_live_pool::LiveEarlierListPool;
@@ -50,14 +53,15 @@ use std::path::{
 
 /// Whether this add follows an earlier kept list or writes a new one.
 /// Why:
-///  A resumed add finds its clone already pruned,
+///  A resumed add whose own list already stands finds its clone already pruned,
 ///  so what it would walk there is shorter than the list written before the first move;
 ///  it takes the no-list branch and keeps that complete list.
+///  A resumed add killed before its list was written still follows or writes one.
 pub(crate) fn list_route_is_used(
-    resumed: bool,
+    resumed_with_its_own_list: bool,
     has_origin_identity: bool,
 ) -> bool {
-    return !resumed && has_origin_identity;
+    return !resumed_with_its_own_list && has_origin_identity;
 }
 
 /// The trash the leave-out makes for the clone,
@@ -80,10 +84,32 @@ pub(super) fn leave_out_the_clone(
     // ```
     let has_origin_identity: bool =
         input.origin_snapshot_guid.is_some() && input.origin_snapshot_createtxg.is_some();
+    // What:     `own_list_stands` says whether this slot's list for this snapshot is already on disk.
+    // Why:      A kill before that list was written leaves no complete list to keep,
+    // so the resumed add still follows an earlier list or walks and writes its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownListStands = ids && exists(join(home, listFileName(slot, identity)));
+    // ```
+    let own_list_stands: bool = match (input.origin_snapshot_guid, input.origin_snapshot_createtxg)
+    {
+        (Some(guid), Some(creation_txg)) => {
+            let own_identity: SnapshotIdentity = SnapshotIdentity {
+                guid: guid.value(),
+                creation_txg,
+            };
+            input
+                .home
+                .join(leave_out_list_file_name(input.slot, own_identity))
+                .is_file()
+        }
+        _ => false,
+    };
     let route_values: Option<(
         crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
         u64,
-    )> = if list_route_is_used(resumed, has_origin_identity) {
+    )> = if list_route_is_used(resumed && own_list_stands, has_origin_identity) {
         match (input.origin_snapshot_guid, input.origin_snapshot_createtxg) {
             (Some(guid), Some(creation_txg)) => Some((guid, creation_txg)),
             _ => None,
