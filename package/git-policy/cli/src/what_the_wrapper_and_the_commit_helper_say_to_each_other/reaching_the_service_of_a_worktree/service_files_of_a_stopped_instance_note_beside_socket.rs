@@ -23,6 +23,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY;
@@ -38,6 +39,9 @@ pub(crate) const TAG: &str = "serviceFilesOfAnInstance";
 
 /// The ending of the note file that names the Git directory of an instance's worktree.
 pub const NOTE_ENDING: &str = ".git-dir";
+
+/// The prefix of the optional line that names the mounted filesystem the Git directory stood on.
+const FILESYSTEM_LINE_PREFIX: &str = "filesystem=";
 
 /// The folder of the notes:
 /// the folder this instance's own files live in,
@@ -144,7 +148,20 @@ pub fn record_worktree(
 ) -> std::io::Result<()> {
     // The note's text: the bytes of the directory, because its text would name another place, or none, for a path
     //  that is not text.
-    let text: String = format!("{GITDIR_HEX_PREFIX}{}\n", path_bytes::hex_of_path(git_dir));
+    let mut text: String = format!("{GITDIR_HEX_PREFIX}{}\n", path_bytes::hex_of_path(git_dir));
+    // What: the device and unique mount number of the filesystem the Git directory stood on, when it exists now.
+    // Why:  a service and the sweep can prove a repository deleted from an empty folder only when they know the drive
+    //       was still there; an older note without this line keeps the older answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const place = FilesystemInstance.of(gitDir); if (place) text += `filesystem=${place.device}:${place.mount}\n`;
+    // ```
+    if let Some(place) = FilesystemInstance::of(git_dir) {
+        text.push_str(
+            format!("{FILESYSTEM_LINE_PREFIX}{}:{}\n", place.device, place.mount).as_str(),
+        );
+    }
     // The note of this instance.
     let path: PathBuf = note_path(runtime_dir, instance);
     // What: A note that already says this is this write's whole work.
@@ -162,6 +179,49 @@ pub fn record_worktree(
     let folder: PathBuf = runtime_dir.join(NOTES_FOLDER);
     create_private_directory_all(folder.as_path())?;
     return write_atomically(path.as_path(), text.as_str());
+}
+
+/// What:
+///  The mounted filesystem an instance's note recorded for its Git directory,
+///  when a note of this release wrote one.
+/// Why:
+///   A question about a gone worktree uses the same answer everywhere:
+///  the service that remembered its filesystem,
+///  the survey,
+///  the sweep,
+///  the doctor and the retry plans ask this one note.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const place = placeRecordedBesideSocket(runtimeDir, instance); // { device, mount } | undefined
+/// ```
+pub(crate) fn place_recorded_beside_socket(
+    runtime_dir: &Path,
+    instance: &str,
+) -> Option<FilesystemInstance> {
+    // What: the text of the note of this instance, or nothing when it cannot be read.
+    // Why:  a note that is missing or unreadable records no filesystem.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readPlainText(notePath(runtimeDir, instance)); if (text === undefined) return undefined;
+    // ```
+    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&note_path(runtime_dir, instance)).ok()?;
+    for line in text.lines() {
+        let Some(rest) = line.strip_prefix(FILESYSTEM_LINE_PREFIX) else {
+            continue;
+        };
+        let Some((device, mount)) = rest.split_once(':') else {
+            return None;
+        };
+        let device: u64 = device.parse().ok()?;
+        let mount: u64 = mount.parse().ok()?;
+        return Some(FilesystemInstance {
+            device,
+            mount,
+        });
+    }
+    return None;
 }
 
 /// What:

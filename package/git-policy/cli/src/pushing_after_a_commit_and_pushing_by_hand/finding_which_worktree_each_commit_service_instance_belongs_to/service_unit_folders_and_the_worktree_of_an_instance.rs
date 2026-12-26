@@ -27,7 +27,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::WATCH_DIRECTORY;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_watched_repositories::named_repositories;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::{
+    note_path,
+    place_recorded_beside_socket,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::{
@@ -71,17 +75,40 @@ pub enum UnitWorktree {
 /// (`unreachable_git_dir_proven_gone.rs`):
 /// the nearest directory above the Git directory that exists,
 /// which proves the repository deleted when it is the root of a mounted filesystem or holds other entries,
-/// and proves nothing when it holds nothing at all.
+/// and proves nothing when it holds nothing at all,
+/// unless the instance's note records the mounted filesystem the Git directory stood on and that empty directory is on
+/// the same filesystem instance.
 /// Both questions are asked here,
 /// so the service,
 /// the survey,
-/// the sweep and `doctor` never disagree about a gone worktree.
+/// the sweep,
+/// `doctor` and the retry plans never disagree about a gone worktree:
+/// they all read the filesystem recorded in the instance's note.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// worktreeIsGone('/repo/.git/worktrees/topic') // true when /repo/.git is a directory and topic is not there
 /// ```
 pub fn worktree_is_gone(git_dir: &Path) -> bool {
+    return worktree_is_gone_with_place(git_dir, None);
+}
+
+/// What:
+///  Whether the worktree whose Git directory is `git_dir` is certainly gone,
+///  with the mounted filesystem the Git directory stood on when that was recorded.
+/// Why:
+///   An empty directory above a missing Git directory may be the mount point of a drive that is not mounted;
+///  when it is on the same mounted filesystem instance the Git directory stood on,
+///  the drive is still there and the repository is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// worktreeIsGoneWithPlace('/repo/.git', place) // true when the empty folder is on place's own filesystem
+/// ```
+pub(crate) fn worktree_is_gone_with_place(
+    git_dir: &Path,
+    place: Option<&FilesystemInstance>,
+) -> bool {
     match std::fs::symlink_metadata(git_dir) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         _ => return false,
@@ -106,25 +133,64 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
     // The place that held the Git directory is missing too: the whole repository may have been deleted, or it may be on a
     //  drive that is not mounted. The proof the retry plans use is what tells the two apart, and it reads no worktree of its
     //  own: a worktree that is still there is one whose Git directory moved, which the caller of the proof names where it knows it.
-    // What: `match` takes the proof apart: `Proof::Gone(gone)` carries the folder the proof looked at.
-    // Why:  A folder drives are mounted in holds other entries while one drive is out, so it proves nothing unless it is
-    //       itself the root of a mounted filesystem.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return 'gone' in proof && (proof.gone.because === 'mounted-filesystem-root' || !isWhereDrivesAreMounted(proof.gone.nearest));
-    // ```
-    return match crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::prove(
+    return match crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::prove_with_place(
         git_dir,
         None,
-        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::the_mounts()
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::the_mounts(),
+        place,
     ) {
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::Proof::Gone(gone) => {
-            gone.because == crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::GoneBecause::MountedFilesystemRoot
-                || !is_where_drives_are_mounted(gone.nearest.as_path())
+            match gone.because {
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::GoneBecause::MountedFilesystemRoot
+                | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::GoneBecause::SameMountedFilesystem => true,
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::GoneBecause::OrdinaryDirectory => {
+                    !is_where_drives_are_mounted(gone.nearest.as_path())
+                }
+            }
         }
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::Proof::MayReturn(_) => false,
     };
+}
+
+/// What:
+///  Whether the worktree of `instance` is certainly gone,
+///  asking the mounted filesystem recorded in its note.
+/// Why:
+///   The survey,
+///  the sweep,
+///  `doctor` and the service all ask this,
+///  so they agree about a repository deleted from a folder left empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// worktreeIsGoneFor(folders, instance, gitDir)
+/// ```
+pub(crate) fn worktree_is_gone_for(
+    folders: &UnitFolders<'_>,
+    instance: &str,
+    git_dir: &Path,
+) -> bool {
+    let place: Option<FilesystemInstance> =
+        place_recorded_beside_socket(folders.runtime_dir, instance);
+    return worktree_is_gone_with_place(git_dir, place.as_ref());
+}
+
+/// What:
+///  The mounted filesystem recorded in the note of the instance named by `git_dir`'s hash.
+/// Why:
+///   A retry plan knows only its Git directory;
+///  the note under the session's runtime directory names the same filesystem the service and the sweep ask,
+///  so the plans and the service never disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordedPlaceOfGitDir(gitDir)
+/// ```
+pub(crate) fn recorded_place_of_git_dir(git_dir: &Path) -> Option<FilesystemInstance> {
+    let runtime_dir: PathBuf =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_this_session()?;
+    let instance: String = instance_of(git_dir);
+    return place_recorded_beside_socket(runtime_dir.as_path(), instance.as_str());
 }
 
 /// What:

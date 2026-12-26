@@ -23372,7 +23372,8 @@ the command that started it;
 that is an enhancement,
 and a machine with no manager commits as well as any other.
 A commit service with no client ends by itself at its idle bound (three hours with nothing to do),
-and asks once a minute whether its worktree is gone and ends when it is.
+and asks once a minute whether its worktree is gone and ends when the filesystem proves it,
+including a repository deleted from a folder left empty while the drive is still mounted.
 A service a test fixture starts directly without a service manager lands in the cgroup of the process that started it;
 in a check's scope it belongs to that check's work and ends with the scope when the check's command ends.
 No unit file is written and the release sets no resource limits of its own
@@ -23395,10 +23396,13 @@ the administrative directory is missing and the repository that held it is prove
 (a linked worktree's common Git directory is there,
 or a main checkout's folder is there and holds something,
 or the nearest directory above the Git directory that exists is the root of a mounted filesystem or holds other entries
-and is not one that drives are mounted in;
+and is not one that drives are mounted in,
+or it is empty and the note records the device number and unique mount number of the filesystem the Git directory stood on
+and the empty directory is on the same filesystem instance;
 a repository on a drive that is not mounted,
 whose mount point holds nothing,
-proves nothing),
+proves nothing,
+and a remounted filesystem with another number or a reused device number or a bind mount keeps waiting),
 and the note the service wrote beside its socket,
 or the `gitdir=` records of the service's own journal,
 names that directory and hashes to the instance.
@@ -24053,7 +24057,10 @@ and the log says once which entry and why.
 A worktree whose Git directory is missing and not proven gone may be on a drive that comes back.
 It is not proven gone when the nearest directory above it that exists is empty,
 which is how a mount point looks while its drive is not mounted,
-or is `/`,
+unless the instance's note records the device number and unique mount number of the filesystem the Git directory stood on
+and that empty directory is on the same filesystem instance,
+which proves the drive is still mounted and only the repository is gone;
+or when the nearest directory is `/`,
 `/mnt`,
 `/run`,
 `/media`,

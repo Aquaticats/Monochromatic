@@ -34,8 +34,13 @@
 //!  The proof's limit is stated where it is made:
 //! a repository deleted under a directory that is left empty,
 //! and a mount point whose directory does not exist,
-//! are the two states this reading can still confuse,
-//! and a question the filesystem does not answer proves nothing,
+//! are the two states this reading alone can still confuse,
+//! so the service and the note record the device number and unique mount number of the filesystem the Git directory
+//! stood on:
+//!  an empty directory on that same filesystem instance proves the drive is still there and the repository gone,
+//! while a remounted filesystem with another number,
+//!  a reused device number and a bind mount all prove nothing.
+//! A question the filesystem does not answer proves nothing,
 //! so the plans it is asked about stay.
 //!  Only a name that is not there is absence:
 //! a directory this process may not search answers every question below it with an access error,
@@ -58,6 +63,90 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  Which mounted filesystem instance a directory is on:
+///  its device number and the kernel's unique mount number.
+/// Why:
+///   The device number alone is reused when a filesystem is unmounted and another is mounted,
+///  and a bind mount shares the device number of the filesystem below it;
+///  the unique mount number says which mount it is and is not reused while the system runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FilesystemInstance = { device: bigint; mount: bigint };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct FilesystemInstance {
+    /// The device number `stat` reports for a path on it.
+    pub(crate) device: u64,
+    /// The unique mount number `statx` reports for a path on it.
+    pub(crate) mount: u64,
+}
+
+impl FilesystemInstance {
+    /// What:
+    ///  The filesystem instance a directory stands on now,
+    ///  or nothing when it cannot be read or the kernel reports no unique mount number.
+    /// Why:
+    ///   Remembering the instance when a service starts lets a later look tell a deleted repository on the same mounted
+    ///  filesystem from a repository whose drive is away;
+    ///  an answer the kernel does not give is no proof.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const of = (path: string) => ({ device: statSync(path).dev, mount: statxUniqueMount(path) });
+    /// ```
+    pub(crate) fn of(path: &Path) -> Option<Self> {
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::fd::AsRawFd;
+            use std::os::unix::fs::MetadataExt;
+            let metadata: std::fs::Metadata = std::fs::metadata(path).ok()?;
+            let handle: std::fs::File = std::fs::File::open(path).ok()?;
+            let mut facts: libc::statx = unsafe { std::mem::zeroed() };
+            let empty: [libc::c_char; 1] = [0];
+            let answered: libc::c_int = unsafe {
+                libc::statx(
+                    handle.as_raw_fd(),
+                    empty.as_ptr(),
+                    libc::AT_EMPTY_PATH,
+                    libc::STATX_MNT_ID_UNIQUE,
+                    &mut facts,
+                )
+            };
+            if answered != 0 || facts.stx_mask & libc::STATX_MNT_ID_UNIQUE == 0 {
+                return None;
+            }
+            return Some(Self {
+                device: metadata.dev(),
+                mount: facts.stx_mnt_id,
+            });
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _unused: &Path = path;
+            return None;
+        }
+    }
+
+    /// What:
+    ///  Whether `path` is on the very filesystem instance this value names now.
+    /// Why:
+    ///   Equality of both numbers is what says the drive is still mounted where the repository stood,
+    ///  and not another filesystem that took the old device number or a bind mount of the same device.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const stillHolds = (self, path: string) => equal(of(path), self);
+    /// ```
+    pub(crate) fn still_holds(
+        &self,
+        path: &Path,
+    ) -> bool {
+        return Self::of(path).as_ref() == Some(self);
+    }
+}
 
 /// What:
 ///  What a path that cannot be resolved shows about the repository it named.
@@ -96,6 +185,9 @@ pub enum GoneBecause {
     /// The nearest existing directory is an ordinary directory that holds other entries,
     /// so the repository was one entry among them and was deleted.
     OrdinaryDirectory,
+    /// The repository stood on this same mounted filesystem instance,
+    /// so the empty directory above it is on a drive that is there and the repository was deleted.
+    SameMountedFilesystem,
 }
 
 impl GoneBecause {
@@ -111,6 +203,9 @@ impl GoneBecause {
                 "is the root of a mounted filesystem that is answering"
             }
             GoneBecause::OrdinaryDirectory => "is a directory that holds other entries",
+            GoneBecause::SameMountedFilesystem => {
+                "is on the same mounted filesystem where the repository stood"
+            }
         };
     }
 }
@@ -449,6 +544,29 @@ pub fn prove(
     worktree: Option<&Path>,
     mounts: &dyn Mounts,
 ) -> Proof {
+    return prove_with_place(git_dir, worktree, mounts, None);
+}
+
+/// What:
+///  `prove` with the filesystem instance the Git directory stood on remembered from its start.
+/// Why:
+///   An empty directory above a missing Git directory proves nothing alone,
+///  because it may be a mount point whose drive is not mounted;
+///  when the empty directory is on the same mounted filesystem instance the Git directory stood on,
+///  the drive is still there and only the repository is gone.
+///  Both the device and the mount number must agree,
+///  so a reused device number or a bind mount proves nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proof = proveWithPlace(gitDir, worktree, mounts, place);
+/// ```
+pub(crate) fn prove_with_place(
+    git_dir: &Path,
+    worktree: Option<&Path>,
+    mounts: &dyn Mounts,
+    place: Option<&FilesystemInstance>,
+) -> Proof {
     if let Some(root) = worktree {
         match look(root) {
             // A worktree that is still there is a repository whose own Git directory moved or is away: nothing of the repository was
@@ -494,10 +612,17 @@ pub fn prove(
         });
     }
     return match is_empty_directory(nearest.as_path()) {
-        // The directory holds nothing, so it may be a mount point waiting for its drive.
-        Ok(true) => Proof::MayReturn(MayReturn {
-            nearest,
-        }),
+        // The directory holds nothing. It is proven gone only when it is on the very mounted filesystem the Git directory
+        //  stood on; otherwise it may be a mount point waiting for its drive.
+        Ok(true) => match place {
+            Some(known) if known.still_holds(nearest.as_path()) => Proof::Gone(Gone {
+                nearest,
+                because: GoneBecause::SameMountedFilesystem,
+            }),
+            _ => Proof::MayReturn(MayReturn {
+                nearest,
+            }),
+        },
         // It holds other entries, so the repository was one of them and was deleted.
         Ok(false) => Proof::Gone(Gone {
             nearest,

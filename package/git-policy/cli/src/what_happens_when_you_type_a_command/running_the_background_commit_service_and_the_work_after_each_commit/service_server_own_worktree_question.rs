@@ -16,6 +16,7 @@
 //! ```
 
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_serve_settings::ServeSettings;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance;
 use std::time::Duration;
 
 /// What:
@@ -36,12 +37,16 @@ use std::time::Duration;
 /// ```
 pub fn own_worktree_gone_now(
     settings: &ServeSettings,
+    place: Option<&FilesystemInstance>,
     until_idle: Duration,
 ) -> bool {
     if settings.own_git_dir.is_none() || until_idle <= settings.own_worktree_check {
         return false;
     }
-    return settings.own_git_dir.as_deref().is_some_and(
-        crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone,
-    );
+    return settings.own_git_dir.as_deref().is_some_and(|git_dir| {
+        crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
+            git_dir,
+            place,
+        )
+    });
 }

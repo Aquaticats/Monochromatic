@@ -28,7 +28,7 @@
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::{
     Proof,
-    prove,
+    prove_with_place,
     the_mounts,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
@@ -90,11 +90,13 @@ fn repository_is_gone(plan: &StoredPlan) -> bool {
     if std::fs::symlink_metadata(plan.git_dir.as_path()).is_ok() {
         return false;
     }
+    let place = crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::recorded_place_of_git_dir(plan.git_dir.as_path());
     return matches!(
-        prove(
+        prove_with_place(
             plan.git_dir.as_path(),
             Some(plan.item.repository.as_path()),
-            &the_mounts()
+            &the_mounts(),
+            place.as_ref(),
         ),
         Proof::Gone(_)
     );

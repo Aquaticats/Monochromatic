@@ -150,6 +150,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             settings.instance.as_deref(),
         )
         .map(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::kept_until_the_service_ends);
+    let own_git_dir_place: Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance> = settings.own_git_dir.as_deref().and_then(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance::of);
     let serving_since: Instant = Instant::now();
     let idle: Duration = settings.idle;
     // The identities of the requests their clients withdrew; a request with one of these is never landed.
@@ -368,7 +369,9 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             //       therefore never reached this question and never ended (measured 2026-11-11: units retrying at try 149 for a
             //       repository deleted hours before). Nothing can be delivered to a directory that is gone, so nothing waits for
             //       the work to finish first.
-            Received::Timeout if own_worktree_gone_now(settings, until_idle) => {
+            Received::Timeout
+                if own_worktree_gone_now(settings, own_git_dir_place.as_ref(), until_idle) =>
+            {
                 let instance: &str = settings.instance.as_deref().unwrap_or_default();
                 let _asked = (settings.own_units_stop)(instance, in_the_landing.journal.as_path());
                 leave(ExitReason::WorktreeGone, serving_since);

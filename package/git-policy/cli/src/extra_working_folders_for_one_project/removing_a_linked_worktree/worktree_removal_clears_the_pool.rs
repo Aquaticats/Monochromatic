@@ -43,7 +43,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
+use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::{
+    recorded_place_of_git_dir,
+    worktree_is_gone_with_place,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for;
 use std::path::{
     Path,
@@ -131,7 +134,7 @@ pub(crate) fn clear_the_pool_of_a_removed_worktree_with(
         );
         return;
     }
-    if !worktree_is_gone(git_dir) {
+    if !worktree_is_gone_with_place(git_dir, recorded_place_of_git_dir(git_dir).as_ref()) {
         debug(
             TAG,
             format!(

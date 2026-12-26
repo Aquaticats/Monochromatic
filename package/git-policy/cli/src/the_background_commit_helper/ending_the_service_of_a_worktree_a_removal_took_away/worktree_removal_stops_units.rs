@@ -48,7 +48,7 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_instances_with_units_and_their_survey::has_units;
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
-    worktree_is_gone,
+    worktree_is_gone_for,
 };
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_units_of_removed_worktrees::stop_units;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
@@ -149,7 +149,7 @@ pub fn stop_units_after_removal(
     about: &WorktreeAboutToGo,
     folders: &UnitFolders<'_>,
 ) -> Result<bool, String> {
-    if !worktree_is_gone(about.git_dir.as_path()) {
+    if !worktree_is_gone_for(folders, about.instance.as_str(), about.git_dir.as_path()) {
         debug(
             TAG,
             format!("{} is still there; its units stay", about.git_dir.display()).as_str(),
@@ -247,7 +247,9 @@ pub fn stop_units_of_removed_worktree(about: &WorktreeAboutToGo) {
         runtime_dir: runtime_dir.as_path(),
         state_dir: state_dir.as_deref(),
     };
-    if !worktree_is_gone(about.git_dir.as_path()) || !has_units(&folders, about.instance.as_str()) {
+    if !worktree_is_gone_for(&folders, about.instance.as_str(), about.git_dir.as_path())
+        || !has_units(&folders, about.instance.as_str())
+    {
         return;
     }
     match stop_units_after_removal(about, &folders) {

@@ -54,10 +54,72 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
+use std::collections::BTreeMap;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  The last failure written for each place that can fail over and over,
+///  so a failure that stays the same is written once and again only when it changes.
+/// Why:
+///  A cleaning pass runs every minute in every service,
+///  and a failure that stays wrote one line per service and minute (12,950 lines in four hours on one computer,
+///  4,340 of them this place's own).
+///
+/// Lock kept:
+///  The map is changed by one lookup-and-insert under one short lock and holds a few texts in memory only;
+///  nothing of it touches a disk.
+static LAST_FAILURE: std::sync::OnceLock<std::sync::Mutex<BTreeMap<&'static str, String>>> =
+    std::sync::OnceLock::new();
+
+/// What:
+///  Writes `message` at warning priority unless it is the same as the last message written under `key`.
+/// Why:
+///  A quiet service must not repeat an unchanged failure every minute.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayFailureOnce(key: string, message: string): void
+/// ```
+pub(crate) fn say_failure_once(
+    key: &'static str,
+    message: String,
+) {
+    let last = LAST_FAILURE.get_or_init(|| return std::sync::Mutex::new(BTreeMap::new()));
+    let previous: Option<String> = match last.lock() {
+        Ok(mut held) => held.insert(key, message.clone()),
+        Err(poisoned) => poisoned.into_inner().insert(key, message.clone()),
+    };
+    if previous.as_deref() == Some(message.as_str()) {
+        return;
+    }
+    warn(message.as_str());
+}
+
+/// What:
+///  Forgets the last failure written under `key`,
+///  so the same failure after a success is written again.
+/// Why:
+///  Only a failure that stays is quiet;
+///  one that returns after the place worked is news again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetFailure(key: string): void
+/// ```
+pub(crate) fn forget_failure(key: &'static str) {
+    let last = LAST_FAILURE.get_or_init(|| return std::sync::Mutex::new(BTreeMap::new()));
+    match last.lock() {
+        Ok(mut held) => {
+            let _gone: Option<String> = held.remove(key);
+        }
+        Err(poisoned) => {
+            let _gone: Option<String> = poisoned.into_inner().remove(key);
+        }
+    }
+}
 
 /// The file beside the journals that holds where the last pass ended.
 pub(crate) const PLACE_FILE: &str = "service-cleaning";
@@ -148,9 +210,16 @@ pub(crate) fn write_place(
         Err(error) => Err(error),
     };
     if let Err(error) = written {
-        warn(format!("the state folders are not cleaned, because the place of the cleaning cannot be written to {} ({error})", file.display()).as_str());
+        say_failure_once(
+            "writePlace",
+            format!(
+                "the state folders are not cleaned, because the place of the cleaning cannot be written to {} ({error})",
+                file.display()
+            ),
+        );
         return false;
     }
+    forget_failure("writePlace");
     return true;
 }
 

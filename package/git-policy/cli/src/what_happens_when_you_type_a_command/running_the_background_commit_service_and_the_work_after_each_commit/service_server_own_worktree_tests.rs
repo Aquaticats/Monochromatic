@@ -222,6 +222,49 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     remove(world.root.as_path());
 }
 
+/// What:
+///  A service whose repository is deleted,
+///  leaving the folder that held it empty,
+///  ends at its next look.
+/// Why:
+///   The tests that made throwaway repositories removed the whole folder under a build folder's empty tmp:
+///  the Git directory and the folder that held it were gone,
+///  and nothing above held an entry,
+///  so the old proof read an unmounted mount point and the service kept waiting for hours.
+#[test]
+fn a_service_whose_worktree_is_deleted_leaving_its_folder_empty_ends() {
+    let world: World = world("empty-folder");
+    let holder: PathBuf = world.root.join("tmp");
+    let repository: PathBuf = holder.join("throwaway/repository");
+    let git_dir: PathBuf = repository.join(".git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
+    let mut settings: ServeSettings = world.settings();
+    settings.own_git_dir = Some(git_dir.clone());
+    let listener: UnixListener = UnixListener::bind(&world.socket).expect("bind");
+    let context: LandContext = LandContext {
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
+        journal: world.journal.clone(),
+        on_objects_written: None,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+    };
+    let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        serve(listener, &context, &settings);
+    });
+    std::thread::sleep(CHECK * 5);
+    assert_eq!(
+        world.stopped(),
+        None,
+        "a worktree that is there is not stopped"
+    );
+    std::fs::remove_dir_all(holder.as_path()).expect("the repository and its folder are gone");
+    assert!(
+        ended_within(thread),
+        "the service kept serving a repository deleted from an empty folder"
+    );
+    assert_eq!(world.stopped().as_deref(), Some(INSTANCE));
+    remove(world.root.as_path());
+}
+
 /// A held commit that cannot be settled does not count the service busy:
 /// the service ends at its idle exit.
 #[test]

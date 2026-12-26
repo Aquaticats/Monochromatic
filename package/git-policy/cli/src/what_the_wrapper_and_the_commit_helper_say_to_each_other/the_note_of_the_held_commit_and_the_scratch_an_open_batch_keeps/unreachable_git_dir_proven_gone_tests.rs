@@ -148,6 +148,115 @@ fn a_deleted_repository_is_proven_gone() {
 }
 
 /// What:
+///  A repository deleted from a folder left empty is proven gone when the empty folder is on the same mounted
+///  filesystem instance the repository stood on,
+///  and still may return when only the device number agrees or only the mount number does.
+/// Why:
+///   The build folder's empty tmp held no entry above the deleted repository;
+///  the device and unique mount remember that the drive is still there,
+///  while a reused device number and a bind mount must not prove a present repository gone.
+#[test]
+fn a_repository_deleted_from_an_empty_folder_is_proven_gone_by_its_remembered_filesystem() {
+    let root: PathBuf = fixture("unreachable-empty-folder-known");
+    let holder: PathBuf = root.join("tmp");
+    let git_dir: PathBuf = holder.join("throwaway/repository/.git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
+    let place: super::FilesystemInstance = super::FilesystemInstance::of(holder.as_path())
+        .expect("the host reports a filesystem instance");
+    std::fs::remove_dir_all(holder.join("throwaway").as_path())
+        .expect("the repository folder is gone");
+    assert_eq!(
+        prove(git_dir.as_path(), None, &NothingIsMounted),
+        Proof::MayReturn(super::MayReturn {
+            nearest: holder.clone()
+        }),
+        "without the remembered filesystem an empty folder proves nothing"
+    );
+    assert_eq!(
+        super::prove_with_place(git_dir.as_path(), None, &NothingIsMounted, Some(&place)),
+        Proof::Gone(Gone {
+            nearest: holder.clone(),
+            because: GoneBecause::SameMountedFilesystem
+        }),
+        "the empty folder is on the same mounted filesystem, so the repository is gone"
+    );
+    let other_mount: super::FilesystemInstance = super::FilesystemInstance {
+        device: place.device,
+        mount: place.mount.wrapping_add(1),
+    };
+    assert!(
+        matches!(
+            super::prove_with_place(
+                git_dir.as_path(),
+                None,
+                &NothingIsMounted,
+                Some(&other_mount)
+            ),
+            Proof::MayReturn(_)
+        ),
+        "another mount of the same device does not prove the repository gone"
+    );
+    let other_device: super::FilesystemInstance = super::FilesystemInstance {
+        device: place.device.wrapping_add(1),
+        mount: place.mount,
+    };
+    assert!(
+        matches!(
+            super::prove_with_place(
+                git_dir.as_path(),
+                None,
+                &NothingIsMounted,
+                Some(&other_device)
+            ),
+            Proof::MayReturn(_)
+        ),
+        "another device with the same mount number does not prove the repository gone"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A mount point whose drive is away keeps its plan even when its old device number was reused by the filesystem now there.
+/// Why:
+///   The written facts of a drive that is away are an empty mount point on another filesystem instance;
+///  a device number reused alone and a bind mount of the same device both refuse to prove the repository gone.
+#[test]
+fn a_mount_point_whose_drive_is_away_may_return() {
+    let root: PathBuf = fixture("unreachable-drive-away");
+    let drive: PathBuf = root.join("drive");
+    std::fs::create_dir_all(drive.as_path()).expect("the empty mount point");
+    let git_dir: PathBuf = drive.join("repository/.git");
+    let recorded: super::FilesystemInstance = super::FilesystemInstance {
+        device: 0x6465_7669,
+        mount: 0x6d6f_756e,
+    };
+    assert_eq!(
+        super::prove_with_place(git_dir.as_path(), None, &NothingIsMounted, Some(&recorded)),
+        Proof::MayReturn(super::MayReturn {
+            nearest: drive.clone()
+        }),
+        "the drive is not mounted, so the repository may return with it"
+    );
+    let reused_device: super::FilesystemInstance = super::FilesystemInstance {
+        device: recorded.device,
+        mount: recorded.mount.wrapping_add(1),
+    };
+    assert!(
+        matches!(
+            super::prove_with_place(
+                git_dir.as_path(),
+                None,
+                &NothingIsMounted,
+                Some(&reused_device)
+            ),
+            Proof::MayReturn(_)
+        ),
+        "a reused device number on another mount proves nothing"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A path behind a directory that holds nothing may still return,
 /// so its plan is kept as the owner asked.
 /// Why:
