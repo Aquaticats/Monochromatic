@@ -1941,6 +1941,7 @@ no reviewer from another vendor has read it.
   then runs the scan,
   the lint of the changed static files,
   the four drift checks,
+  the root lint tasks after the dependency preparation,
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
   which reads every tracked file.
@@ -5844,6 +5845,37 @@ the error then names the missing target and not the line
 not in the plan step).
 On 2026-12-24 a line cut in one `BUILD` file left Pants unable to read that package,
 and no check named it.
+
+### The root lint tasks
+
+The quick job runs five root lint tasks through their Pants targets after `//:prepare.pnpm`:
+`//:lint.agents-rules`,
+`//:lint.chromapm-cache-folder-names`,
+`//:lint.forced-removal-record-amendments`,
+`//:lint.pnpm-overrides` and
+`//:lint.skills`.
+Each is a quick check in `src/ci-push-checks-catalogue.data.ts` with the paths its task reads,
+its own marker,
+one step,
+one record step and one quick-job output.
+`//:lint.skills` is a `run_shell_command` target,
+so its step runs `pants --no-pantsd run //:lint.skills`.
+`//:lint.chromapm-cache-folder-names` reads every tracked file and runs on every push.
+The others start when their reads change:
+`AGENTS.md`,
+the skills,
+package README and doc Markdown and `forbidden-strings.append.txt` for `//:lint.agents-rules`;
+the two decision records and the two build files for `//:lint.forced-removal-record-amendments`;
+`pnpm-workspace.yaml`,
+`pnpm-lock.yaml` and `**/package.json` for `//:lint.pnpm-overrides`;
+and `.agents/skills/` for `//:lint.skills`.
+
+Two root lint tasks run in no job,
+each with its reason in `src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
+`//:lint.dprint`,
+which is red over files nobody has decided to format,
+and `//:lint.oxlint`,
+the sweep over the whole tree for a changed rule.
 
 ### The semantics markers
 

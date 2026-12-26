@@ -24,15 +24,20 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     ],
   },
   {
+    reason: 'is red over the data and markup files nobody has decided to format, and whether to format them or to drop the check waits for the owner (doc/handover/questions-for-the-owner.md)',
+    tasks: [
+      '//:lint.dprint',
+    ],
+  },
+  {
+    reason: 'sweeps the whole tree when a rule changes, where the Oxlint job lints each package a push changed; it alone reads the TypeScript of the root, .changeset/changelog.ts, .pnpmfile.mjs and oxlint.config.ts',
+    tasks: [
+      '//:lint.oxlint',
+    ],
+  },
+  {
     reason: 'no job runs it yet',
     tasks: [
-      '//:lint.agents-rules',
-      '//:lint.chromapm-cache-folder-names',
-      '//:lint.dprint',
-      '//:lint.forced-removal-record-amendments',
-      '//:lint.oxlint',
-      '//:lint.pnpm-overrides',
-      '//:lint.skills',
       '//package/config/tofu:lint.tofu',
       '//package/git-policy/cli:lint.sidecar-compiles',
       '//package/git-policy/cli:lint.sidecar-locks',
@@ -46,13 +51,6 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
       '//package/terminal/app:lint.slint',
     ],
     needs: {
-      '//:lint.agents-rules': 'Node',
-      '//:lint.chromapm-cache-folder-names': 'Node and Git',
-      '//:lint.dprint': 'dprint',
-      '//:lint.forced-removal-record-amendments': 'Node',
-      '//:lint.oxlint': 'Node, the pnpm install and the built Oxlint config',
-      '//:lint.pnpm-overrides': 'Node and the pnpm install',
-      '//:lint.skills': 'Node',
       '//package/config/tofu:lint.tofu': 'tofu',
       '//package/git-policy/cli:lint.sidecar-compiles': 'Cargo with the locked Rust toolchain and the sibling container-tests crate',
       '//package/git-policy/cli:lint.sidecar-locks': 'Cargo with the locked Rust toolchain and the sibling container-tests crate',
