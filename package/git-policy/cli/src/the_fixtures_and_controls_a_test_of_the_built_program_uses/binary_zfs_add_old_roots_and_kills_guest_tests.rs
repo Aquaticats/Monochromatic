@@ -658,6 +658,8 @@ fn a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file() {
         said.contains("already whole") && said.contains("mount --types zfs"),
         "the refusal says that the worktree is whole and how to reach it again: {said}"
     );
+    // The add left the clone unmounted, so the control mounts it before it reads the person's file.
+    super::claims_and_kept::mount_the_clone(&fixture, slot.as_path(), fixture.clone(name).as_str());
     assert_eq!(
         std::fs::read(written.as_path()).expect("the work file stays"),
         b"written after the exchange\n",

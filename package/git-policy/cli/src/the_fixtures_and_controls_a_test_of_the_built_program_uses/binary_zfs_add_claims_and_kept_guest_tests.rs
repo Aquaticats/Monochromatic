@@ -23,7 +23,7 @@ const HELD_FILL_RELEASE: &str = "/root/zfs-claims-held-fill-release";
 
 /// Mount one clone with the kernel's mount at the slot,
 /// unless it already stands there.
-fn mount_the_clone(
+pub(super) fn mount_the_clone(
     fixture: &Fixture,
     slot: &std::path::Path,
     clone: &str,
