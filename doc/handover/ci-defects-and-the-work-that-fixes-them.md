@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T02:48-05:00.
+as of 2026-12-26T02:53-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -90,6 +90,27 @@ Being worked on:
   they get the sample too,
   as soon as the one for the TypeScript tests is on `main`,
   because it is the same code.
+- **Pull requests used 1,822 machine-minutes in 23 hours**
+  (2026-12-25T03:53-05:00 to 2026-12-26T02:47-05:00),
+  because the fixed checks read a changed file whole:
+  - the pull request that only raises versions starts 37 of 48 checks,
+    102 to 104 machine-minutes each time,
+    44 of them in the three heavy Linux jobs and 30 in Oxlint.
+    With a writer:
+    `perf/push-checks-a-pull-request-that-only-raises-versions-starts-no-check`.
+  - two new packages started 39 of 48 checks,
+    342 to 445 machine-minutes in each of four runs,
+    because their entries stand in lists that nearly every check names.
+    With a writer:
+    `perf/push-checks-a-new-entry-in-a-package-list-starts-only-its-own-checks`.
+  - the run of an older commit went on beside the newer ones.
+    Mended on `ci/push-checks-a-newer-commit-of-a-pull-request-ends-the-older-run`,
+    which lands with the next change of the CI programs.
+- **Runs started by hand that a newer commit overtook used 669 machine-minutes in the same time**,
+  twelve of them.
+  Some prove a planted fault beside the mended state and are wanted,
+  so nothing ends them by itself:
+  each writer's brief now says to end an older run it no longer needs.
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
