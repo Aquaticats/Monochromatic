@@ -1,0 +1,132 @@
+name: temporary-macos-release-machine-trial
+
+# Temporary trial for D186: one job that builds the macOS release file on a Namespace machine with the same action and
+# inputs as the release's Mac job, as a dry run. Deleted before the change lands.
+
+on:
+  push:
+    branches:
+      - ci/music-player-the-mac-file-of-a-release-comes-from-a-namespace-machine
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-macos:
+    name: Desktop (nscloud-macos-sequoia-arm64-6x14)
+    runs-on: nscloud-macos-sequoia-arm64-6x14
+    timeout-minutes: 90
+    env:
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+      MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES: 'true'
+    steps:
+    - name: Machine facts at start
+      run: |
+        sw_vers
+        uname -m
+        sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+        df -h /
+        df -h /System/Volumes/Data
+        echo "runner.os=${{ runner.os }} runner.arch=${{ runner.arch }}"
+
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Read the product version the release detects
+      run: |
+        VERSION=$(node -e 'const fs=require("node:fs");const t=fs.readFileSync("package/music-player/desktop-app/Cargo.toml","utf8");const m=t.match(/^version = "([^"]+)"/m);if(!m)process.exit(1);process.stdout.write(m[1]);')
+        echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+        echo "MUSIC_PLAYER_THIRD_PARTY_LICENSES=$GITHUB_WORKSPACE/notices/music-player-$VERSION-desktop-third-party-licenses.txt" >> "$GITHUB_ENV"
+        echo "version=$VERSION"
+
+    - name: Download the license notices
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: asset-desktop-notices
+        path: notices
+        run-id: 51918166737
+        github-token: ${{ github.token }}
+
+    - name: Build the native target
+      uses: ./.github/actions/music-player-desktop
+      with:
+        platform: '{"os":"macos","arch":"arm64","target":"aarch64-apple-darwin","runner":"nscloud-macos-sequoia-arm64-6x14"}'
+        dry_run: 'true'
+        save_cache: 'false'
+      env:
+        ARCH: arm64
+        OS: macos
+        TARGET: aarch64-apple-darwin
+
+    - name: Compare the trial file with the file GitHub's Mac built (v0.1.21)
+      if: ${{ !cancelled() }}
+      run: |
+        set -eu
+        echo "=== machine facts at end ==="
+        sw_vers
+        uname -m
+        sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+        xcodebuild -version | head -1
+        clang --version | head -1 || true
+        rustc -Vv || true
+        cargo -V || true
+        df -h /
+        df -h /System/Volumes/Data
+
+        VERSION="$VERSION"
+        TRIAL="dist/music-player-${VERSION}-macos-arm64.dmg"
+        GH="$RUNNER_TEMP/music-player-0.1.21-macos-arm64.dmg"
+        echo "=== trial file ==="
+        ls -l "$TRIAL"
+        shasum -a 256 "$TRIAL"
+        curl --silent --show-error --fail --location --output "$GH" "https://github.com/Aquaticats/Monochromatic/releases/download/music-player-v0.1.21/music-player-0.1.21-macos-arm64.dmg"
+        echo "=== github release file ==="
+        ls -l "$GH"
+        shasum -a 256 "$GH"
+
+        M1=$(mktemp -d "$RUNNER_TEMP/trial-mount.XXXXXX")
+        M2=$(mktemp -d "$RUNNER_TEMP/github-mount.XXXXXX")
+        hdiutil attach "$TRIAL" -mountpoint "$M1" -nobrowse -readonly
+        hdiutil attach "$GH" -mountpoint "$M2" -nobrowse -readonly
+        cleanup() {
+          hdiutil detach "$M1" || true
+          hdiutil detach "$M2" || true
+        }
+        trap cleanup EXIT
+
+        for which in trial github; do
+          if [ "$which" = trial ]; then M="$M1"; else M="$M2"; fi
+          echo "=== $which dmg top level ==="
+          ls -la "$M"
+          echo "=== $which bundle tree ==="
+          find "$M/Music Player.app" -print | sed "s|$M||" | sort
+          BIN="$M/Music Player.app/Contents/MacOS/music-player"
+          echo "=== $which lipo -archs ==="
+          lipo -archs "$BIN"
+          echo "=== $which file ==="
+          file "$BIN"
+          echo "=== $which otool -L ==="
+          otool -L "$BIN"
+          echo "=== $which otool -l LC_BUILD_VERSION/LC_VERSION_MIN_MACOSX ==="
+          otool -l "$BIN" | grep -A5 -E 'LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX' || true
+          echo "=== $which vtool -show-build ==="
+          vtool -show-build "$BIN" || true
+          echo "=== $which codesign -dv ==="
+          codesign -dv --verbose=4 "$M/Music Player.app" 2>&1 || true
+          codesign -dv --verbose=4 "$BIN" 2>&1 || true
+          echo "=== $which codesign verify ==="
+          codesign --verify --deep --strict --verbose=2 "$M/Music Player.app" 2>&1 || true
+          codesign -d --entitlements :- "$M/Music Player.app" 2>&1 || true
+          echo "=== $which Info.plist ==="
+          plutil -p "$M/Music Player.app/Contents/Info.plist"
+          echo "=== $which binary version ==="
+          "$BIN" --version || true
+          echo "=== $which resources ==="
+          ls -la "$M/Music Player.app/Contents/Resources"
+          shasum -a 256 "$M/Music Player.app/Contents/Info.plist" "$M/Music Player.app/Contents/MacOS/music-player" "$M/THIRD-PARTY-LICENSES.txt" "$M/LICENSE.txt"
+        done
