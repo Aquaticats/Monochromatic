@@ -138,6 +138,7 @@ impl RecoveryEnd {
 ///  A typed removal whose add rolled back has nothing left for Git to remove,
 ///  so the command ends successfully with that line instead of starting Git on a gone path.
 ///
+#[derive(Debug)]
 pub(crate) struct RecoveryReport {
     /// The lines the command prints before anything else.
     pub(crate) lines: Vec<String>,

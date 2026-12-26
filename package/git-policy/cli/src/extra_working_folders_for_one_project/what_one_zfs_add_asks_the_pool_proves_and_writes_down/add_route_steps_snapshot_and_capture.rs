@@ -191,12 +191,12 @@ pub(super) fn snapshot_and_inventory(
         steps.route.slot.as_str(),
         InventoryKind::Origin,
     ) {
-        Ok(recorded) => {
+        Ok(published) => {
             // What: an inventory whose bound is another snapshot is replaced for this add's current snapshot.
             // Why:  records left by an earlier release can hold the old snapshot's inventory,
             //  and a removal later refuses while the inventory names another GUID.
-            let names_another_snapshot: bool = recorded.bounds_guid != origin.guid
-                || recorded.bounds_createtxg != origin.createtxg;
+            let names_another_snapshot: bool = published.bounds_guid != origin.guid
+                || published.bounds_createtxg != origin.createtxg;
             if names_another_snapshot {
                 clear_the_origin_inventory(steps)?;
                 if let Err(error) = publish_inventory(
