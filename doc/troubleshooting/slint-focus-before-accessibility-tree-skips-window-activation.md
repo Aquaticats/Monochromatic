@@ -212,7 +212,6 @@ set `org.a11y.Status.IsEnabled` to true on the session's `org.a11y.Bus`,
 and started `orca --debug-file <log>` before the client.
 The client started only after Orca's log held `Starting Atspi main event loop`
 and `registering listener for: window:activate`.
-Logs and the per-start measurements are in the run's keep folder.
 
 Control,
 `qml6` running `package/nested-wayland-session/cli/tests/fixtures/qt_browser_picker.qml`
@@ -234,76 +233,8 @@ then speech `Firefox button`.
 Tree to `window:activate` ranged from 84.6 ms to 424.4 ms;
 the tree always came first.
 
-- Start 1:
-  tree `22:03:44.926222`,
-  `window:activate` `22:03:45.350614`,
-  frame focus `22:03:45.366848`,
-  Firefox focus `22:03:45.368083`,
-  speech `Browser Selector` `22:03:45.398713`,
-  `Firefox button` `22:03:45.425611`.
-- Start 2:
-  tree `22:03:52.962679`,
-  `window:activate` `22:03:53.047484`,
-  frame focus `22:03:53.050872`,
-  Firefox focus `22:03:53.052219`,
-  speech `Browser Selector` `22:03:53.077393`,
-  `Firefox button` `22:03:53.100422`.
-- Start 3:
-  tree `22:04:02.060326`,
-  `window:activate` `22:04:02.151248`,
-  frame focus `22:04:02.154645`,
-  Firefox focus `22:04:02.156204`,
-  speech `Browser Selector` `22:04:02.182359`,
-  `Firefox button` `22:04:02.206654`.
-- Start 4:
-  tree `22:04:11.444539`,
-  `window:activate` `22:04:11.529155`,
-  frame focus `22:04:11.531955`,
-  Firefox focus `22:04:11.532935`,
-  speech `Browser Selector` `22:04:11.562318`,
-  `Firefox button` `22:04:11.591361`.
-- Start 5:
-  tree `22:04:20.973434`,
-  `window:activate` `22:04:21.085018`,
-  frame focus `22:04:21.088283`,
-  Firefox focus `22:04:21.089322`,
-  speech `Browser Selector` `22:04:21.127649`,
-  `Firefox button` `22:04:21.156865`.
-- Start 6:
-  tree `22:04:30.479385`,
-  `window:activate` `22:04:30.570387`,
-  frame focus `22:04:30.573852`,
-  Firefox focus `22:04:30.574977`,
-  speech `Browser Selector` `22:04:30.611595`,
-  `Firefox button` `22:04:30.642511`.
-- Start 7:
-  tree `22:04:39.622301`,
-  `window:activate` `22:04:39.721369`,
-  frame focus `22:04:39.724912`,
-  Firefox focus `22:04:39.726276`,
-  speech `Browser Selector` `22:04:39.759802`,
-  `Firefox button` `22:04:39.787685`.
-- Start 8:
-  tree `22:04:49.320770`,
-  `window:activate` `22:04:49.415016`,
-  frame focus `22:04:49.418809`,
-  Firefox focus `22:04:49.420275`,
-  speech `Browser Selector` `22:04:49.454875`,
-  `Firefox button` `22:04:49.483329`.
-- Start 9:
-  tree `22:04:59.000978`,
-  `window:activate` `22:04:59.088553`,
-  frame focus `22:04:59.092102`,
-  Firefox focus `22:04:59.094175`,
-  speech `Browser Selector` `22:04:59.122165`,
-  `Firefox button` `22:04:59.145850`.
-- Start 10:
-  tree `22:05:08.857885`,
-  `window:activate` `22:05:08.957803`,
-  frame focus `22:05:08.962188`,
-  Firefox focus `22:05:08.964240`,
-  speech `Browser Selector` `22:05:09.027217`,
-  `Firefox button` `22:05:09.056149`.
+Speech of the title began 29.9 to 69.4 ms after `window:activate`,
+and speech of the button 23.0 to 30.9 ms after the title.
 
 One start with `WAYLAND_DEBUG=1` shows what KWin did at its boundary:
 client first buffer `wl_surface#30.commit()` at `22:00:54.415330`,
