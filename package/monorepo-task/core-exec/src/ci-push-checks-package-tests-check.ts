@@ -20,9 +20,9 @@ import {
   type CommitTextReader,
   type CommitTextsReader,
 } from './ci-push-checks-package-tests-selection-of-a-range.ts';
-import {
-  type ChangedPaths,
-  type RecordState,
+import type {
+  ChangedPaths,
+  RecordState,
 } from './ci-push-checks-types.ts';
 import {
   rootBuildOfRange,

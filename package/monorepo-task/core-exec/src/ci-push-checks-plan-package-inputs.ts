@@ -47,6 +47,7 @@ import {
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { jobFilesReadersOf, } from './ci-push-checks-job-files-of-the-other-checks.ts';
 import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
+import { OTHER_CHECKS_TASKS, } from './ci-push-checks-other-checks-tasks.ts';
 import { rootImpactReadersOf, } from './ci-push-checks-root-build-reading-of-each-check.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import {
@@ -111,8 +112,6 @@ function isSuiteTestFile(path: string,): boolean {
     && folderOfPath(path,)
       .present;
 }
-
-import { OTHER_CHECKS_TASKS, } from './ci-push-checks-other-checks-tasks.ts';
 
 export {
   CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS,

@@ -163,13 +163,13 @@ async function exactImportClosureOf({
   /**
    The files still to read, one wave of imports at a time.
    */
-  let wave = [...new Set(entries,),];
+  const wave = { paths: [...new Set(entries,),], };
   /* oxlint-disable eslint/no-await-in-loop -- each wave of files is named by the one before it. */
-  while (wave.length > 0) {
+  while (wave.paths.length > 0) {
     /**
      This wave's texts.
      */
-    const texts = await textsOf(wave,);
+    const texts = await textsOf(wave.paths,);
     /**
      The files the next wave reads.
      */
@@ -206,14 +206,14 @@ async function exactImportClosureOf({
            */
           const prefix = `${importResolution.folder}/`;
           for (const pathInTree of resolution.paths) {
-            if (!pathInTree.startsWith(prefix,) || files.has(pathInTree,)) continue;
+            if ((!pathInTree.startsWith(prefix,)) || files.has(pathInTree,)) continue;
             files.add(pathInTree,);
             next.push(pathInTree,);
           }
         }
       }
     }
-    wave = next;
+    wave.paths = next;
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return [...files,];

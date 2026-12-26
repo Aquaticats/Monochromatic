@@ -287,15 +287,16 @@ export async function selectTestedPackages({
         headCommit,
       },),
       ...(testable.programStarts === undefined ? {} : {
-        programStarts: testable.programStarts.filter(function isNotJobFile(start: {
-          readonly program: string;
-          readonly package: string
-        },): boolean {
-          return !isAmongSharedPaths({
-            path: start.program,
-            patterns: testable.jobFiles,
-          },);
-        },),
+        programStarts: testable.programStarts
+          .filter(function isNotJobFile(start: {
+            readonly program: string;
+            readonly package: string
+          },): boolean {
+            return !isAmongSharedPaths({
+              path: start.program,
+              patterns: testable.jobFiles,
+            },);
+          },),
       }),
     },);
   return {

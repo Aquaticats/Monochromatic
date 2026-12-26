@@ -21,7 +21,10 @@ import {
   type TargetAddress,
 } from './ci-push-checks-build-targets.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
-import { importClosureOf, type JobFileResolution, } from './ci-push-checks-job-files-import-closure.ts';
+import {
+  importClosureOf,
+  type JobFileResolution,
+} from './ci-push-checks-job-files-import-closure.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
   GUARD_FOLDER_NAME,

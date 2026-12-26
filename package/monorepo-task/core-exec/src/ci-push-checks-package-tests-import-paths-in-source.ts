@@ -348,11 +348,13 @@ function noteNamedPath({
        */
       const targetFolder = workspaceFolderOf(candidate,);
       if ((importerFolder !== '') && targetFolder.present
-        && (targetFolder.value !== importerFolder)) addLiteralPathNamingPackage({
-        named: literalNamed,
-        target: candidate,
-        packageFolder: importerFolder,
-      },);
+        && (targetFolder.value !== importerFolder)) {
+        addLiteralPathNamingPackage({
+          named: literalNamed,
+          target: candidate,
+          packageFolder: importerFolder,
+        },);
+      }
       return;
     }
   }

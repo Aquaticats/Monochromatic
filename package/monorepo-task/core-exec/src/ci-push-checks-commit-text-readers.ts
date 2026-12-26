@@ -37,7 +37,10 @@ export function commitTextReadersOf({
   readonly textsAt: CommitTextsReader;
 } {
   return {
-    textAt: async function textAt({ commit: at, path, },): Promise<string> {
+    textAt: async function textAt({
+      commit: at,
+      path,
+    },): Promise<string> {
       /**
        The file there, when there is one.
        */
@@ -48,7 +51,10 @@ export function commitTextReadersOf({
       },);
       return text.present ? text.value : '';
     },
-    textsAt: async function textsAt({ commit: at, paths, },): Promise<ReadonlyMap<string, string>> {
+    textsAt: async function textsAt({
+      commit: at,
+      paths,
+    },): Promise<ReadonlyMap<string, string>> {
       return await fileTextsOf({
         runner,
         commit: at,

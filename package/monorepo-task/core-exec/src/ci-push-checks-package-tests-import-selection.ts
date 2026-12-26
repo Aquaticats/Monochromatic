@@ -542,7 +542,8 @@ export function narrowedFoldersOf({
    */
   const literalNaming = new Set<string>();
   for (const path of changedPaths) {
-    for (const folder of importGraph.literalPathNamingPackagesOf.get(path,) ?? []) literalNaming.add(folder,);
+    const naming = importGraph.literalPathNamingPackagesOf.get(path,);
+    for (const folder of naming ?? []) literalNaming.add(folder,);
   }
   return orderedFoldersOf([
     ...seeds,
