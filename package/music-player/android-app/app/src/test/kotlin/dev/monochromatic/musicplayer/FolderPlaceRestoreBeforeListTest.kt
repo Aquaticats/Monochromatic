@@ -152,10 +152,14 @@ class FolderPlaceRestoreBeforeListTest {
         engine.unreadable += SAVED_URI
         /** Controller where a person taps another song after the failure. */
         val controller = PlayerController(engine)
+        /** Reports of unplayable files, which must stay empty. */
+        val reports: MutableList<UnplayableReport> = mutableListOf()
+        controller.onUnplayableFiles = { report -> reports.add(report) }
         /** The song the person taps. */
         val other = Track(uri = OTHER_URI, displayPath = "Other.flac")
         controller.beginLoad()
         restoreBeforeList(controller)
+        assertEquals("the early failure says nothing", emptyList<UnplayableReport>(), reports)
         controller.reconcileLibrary(listOf(other), feedSearch = false)
         controller.selectIndex(0)
         controller.finishLoad(listOf(other), Session())
@@ -163,5 +167,6 @@ class FolderPlaceRestoreBeforeListTest {
         assertEquals(other.uri, controller.loadedUriSnapshot())
         assertEquals(0, controller.uiState.currentIndex)
         assertFalse(controller.hasPendingSavedSelection())
+        assertEquals(emptyList<UnplayableReport>(), reports)
     }
 }
