@@ -26,7 +26,6 @@ use super::commit::{
 };
 use super::support::{
     bounded_for,
-    give_service_environment,
     wrapper_first_path,
 };
 /// The full pipe nobody drains,
@@ -43,11 +42,8 @@ use crate::support_fixture_directories::{
     fixture,
     paths_the_fixture_chose,
 };
-use crate::support_fixture_service::{
-    Fixture,
-    FixtureService,
-};
-use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::service_runtime;
 use crate::support_observation::{
     Observed,
     observe,
@@ -125,22 +121,12 @@ fn a_repository_with_one_tracked_file(fixture: &Fixture) -> PathBuf {
 /// A repository with one tracked file,
 /// a running service,
 /// and the branch the commits go to.
-fn scene(name: &str) -> (Fixture, PathBuf, FixtureService) {
+fn scene(name: &str) -> (Fixture, PathBuf) {
     let fixture: Fixture = fixture(name);
-    give_service_environment(
-        &fixture,
-        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_VARIABLE,
-        "held-after-the-branch-write",
-    );
-    give_service_environment(
-        &fixture,
-        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_MILLISECONDS_VARIABLE,
-        "120000",
-    );
     let repo: PathBuf = a_repository_with_one_tracked_file(&fixture);
-    let service: FixtureService = start_fixture_service(&fixture);
-    service.serve(&fixture, repo.join(".git").as_path());
-    return (fixture, repo, service);
+    let runtime: Option<PathBuf> = service_runtime(&fixture);
+    assert!(runtime.is_some(), "the fixture serves its worktree");
+    return (fixture, repo);
 }
 
 /// Wait for a condition,
@@ -284,7 +270,7 @@ pub(super) fn held_record_of(repo: &Path) -> git_policy_cli::what_the_wrapper_an
 ///  which the owner's rule forbids.
 #[test]
 fn a_commit_that_meets_a_live_reference_lock_waits_for_it_and_lands() {
-    let (fixture, repo, service) = scene("reference-lock-waited");
+    let (fixture, repo) = scene("reference-lock-waited");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::write(&lock, "").expect("the lock a live Git holds");
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
@@ -316,7 +302,6 @@ fn a_commit_that_meets_a_live_reference_lock_waits_for_it_and_lands() {
         "the captured bytes landed"
     );
     assert!(!lock.exists(), "no lock is left");
-    drop(service);
     remove_settled(&fixture);
 }
 
@@ -359,7 +344,7 @@ fn head_subject(
 ///  and no lock is removed on a guess.
 #[test]
 fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_when_it_goes() {
-    let (fixture, repo, service) = scene("reference-lock-held");
+    let (fixture, repo) = scene("reference-lock-held");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
@@ -409,9 +394,15 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
     );
     // The lock goes, and the service lands the held commit by itself, once, with the bytes the commit captured.
     std::fs::remove_file(&lock).expect("the holder lets go");
-    wait_for_a_settlement(&fixture, repo.as_path(), "the held commit to land", || {
-        return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
-    });
+    wait_for_a_settlement(
+        &fixture,
+        repo.as_path(),
+        "the held commit to land with its index",
+        || {
+            return head_subject(&fixture, repo.as_path()) == "held behind the lock\n"
+                && git_text(&fixture, &repo, &["status", "--porcelain=v1"]).is_empty();
+        },
+    );
     let (moved, said_now) = command(&fixture, repo.as_path(), &["status"]);
     assert_eq!(
         moved,
@@ -465,7 +456,6 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
         "the index caught up, and the commit's own bytes are what the branch and the index hold"
     );
     assert!(!lock.exists(), "no lock is left by the settlement");
-    drop(service);
     remove_settled(&fixture);
 }
 
@@ -479,7 +469,7 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
 ///  and nothing of either session is lost.
 #[test]
 fn a_held_commit_lands_on_the_branch_another_session_moved() {
-    let (fixture, repo, service) = scene("reference-lock-held-moved");
+    let (fixture, repo) = scene("reference-lock-held-moved");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
@@ -533,7 +523,6 @@ fn a_held_commit_lands_on_the_branch_another_session_moved() {
         "the other edit\n",
         "the other session's work is kept"
     );
-    drop(service);
     remove_settled(&fixture);
 }
 
@@ -549,7 +538,7 @@ fn a_held_commit_lands_on_the_branch_another_session_moved() {
 ///  and the settled branch carries exactly the two commits with their own bytes.
 #[test]
 fn two_held_commits_wait_beside_each_other_and_both_land_in_order() {
-    let (fixture, repo, service) = scene("reference-lock-two-held");
+    let (fixture, repo) = scene("reference-lock-two-held");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     let other: &str = "g.txt";
     plant_a_lock(lock.as_path());
@@ -599,7 +588,8 @@ fn two_held_commits_wait_beside_each_other_and_both_land_in_order() {
         "both held commits to land",
         || {
             return git_text(&fixture, &repo, &["log", "--format=%s", "-3"])
-                == "held second\nheld first\nbase\n";
+                == "held second\nheld first\nbase\n"
+                && git_text(&fixture, &repo, &["status", "--porcelain=v1"]).is_empty();
         },
     );
     assert_eq!(
@@ -617,7 +607,6 @@ fn two_held_commits_wait_beside_each_other_and_both_land_in_order() {
         "",
         "the index caught up with both"
     );
-    drop(service);
     remove_settled(&fixture);
 }
 
@@ -636,7 +625,7 @@ fn two_held_commits_wait_beside_each_other_and_both_land_in_order() {
 ///  which is the arm whose commit has no reference of its own.
 #[test]
 fn a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_prune() {
-    let (fixture, repo, service) = scene("reference-lock-held-git-built");
+    let (fixture, repo) = scene("reference-lock-held-git-built");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
@@ -682,7 +671,6 @@ fn a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_pru
         "the edit\n",
         "the commit kept on the side reference is the one that landed"
     );
-    drop(service);
     remove_settled(&fixture);
 }
 
@@ -700,7 +688,7 @@ fn a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_pru
 ///  so a line about a batch names the worktree the batch belongs to.
 #[test]
 fn every_line_about_a_batch_names_the_repository_the_batch_belongs_to() {
-    let (fixture, repo, service) = scene("reference-lock-names-its-repository");
+    let (fixture, repo) = scene("reference-lock-names-its-repository");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
@@ -726,7 +714,6 @@ fn every_line_about_a_batch_names_the_repository_the_batch_belongs_to() {
             "a line about a batch says `{names_it}`: {line}"
         );
     }
-    drop(service);
     remove_settled(&fixture);
 }
 
@@ -741,7 +728,7 @@ fn every_line_about_a_batch_names_the_repository_the_batch_belongs_to() {
 ///  and says what the person may do.
 #[test]
 fn the_words_for_a_commit_a_lock_holds_never_call_it_refused() {
-    let (fixture, repo, service) = scene("reference-lock-words-the-hold");
+    let (fixture, repo) = scene("reference-lock-words-the-hold");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
@@ -784,7 +771,6 @@ fn the_words_for_a_commit_a_lock_holds_never_call_it_refused() {
         words.contains("removing the lock") && words.contains("rm -- "),
         "the line says what the person may do and gives the command: {logged}"
     );
-    drop(service);
     remove_settled(&fixture);
 }
 
@@ -806,7 +792,7 @@ fn the_words_for_a_commit_a_lock_holds_never_call_it_refused() {
 /// ```
 #[test]
 fn a_held_commit_returns_with_its_standard_error_full() {
-    let (fixture, repo, service) = scene("reference-lock-held-stalled");
+    let (fixture, repo) = scene("reference-lock-held-stalled");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
@@ -844,6 +830,5 @@ fn a_held_commit_returns_with_its_standard_error_full() {
         pipe.capacity,
         "the pipe was read by nobody, so every byte this control put in it is still there"
     );
-    drop(service);
     remove_settled(&fixture);
 }
