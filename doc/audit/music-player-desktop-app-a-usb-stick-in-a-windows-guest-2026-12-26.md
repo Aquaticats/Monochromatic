@@ -63,6 +63,44 @@ The Explorer Eject verb was armed before the player started and invoked when
   poll after the player had answered the system with `still_open=0` in 877 µs.
   Windows cancelled the removal 58 ms after that answer.
 
+### Case 1 again, twice, with the System event log
+
+**Written by Claude.**
+Two further runs of the same case were made on the same guest,
+and after each refusal the System event log was read for source `Microsoft-Windows-Kernel-PnP`,
+event 225.
+
+- Run 2:
+  Eject invoked 09:21:04.0520283 (script time) and answered with `invoked Eject after_ms=5` at 09:21:04.0659589;
+  `UnmountRequested { mount_point: "E:\\", system_waits: true, ... }` at 09:21:04.062836Z;
+  `let go of the drive; answering the system clear=true still_open=0 microseconds=490` at 09:21:04.063472Z;
+  `RemovalCancelled { mount_point: "E:\\" }` at 09:21:04.108310Z;
+  `the drive stays; going on` at 09:21:04.108516Z;
+  script `result gone=False exists_now=True total_ms=14011` at 09:21:18.0814628.
+  Event 225 at 09:21:04.1079173Z:
+  `The application System with process id 4 stopped the removal or ejection for the device USB\VID_46F4&PID_0001\STICK001.`
+  List of affected devices:
+  `STORAGE\Volume\_??_USBSTOR#Disk&Ven_QEMU&Prod_QEMU_HARDDISK&Rev_2.5+#STICK001&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}`.
+- Run 3:
+  Eject invoked 09:22:10.2188892 and answered with `invoked Eject after_ms=5` at 09:22:10.2328165;
+  `UnmountRequested` at 09:22:10.229564Z;
+  `let go of the drive; answering the system clear=true still_open=0 microseconds=538` at 09:22:10.230191Z;
+  `RemovalCancelled` at 09:22:10.281509Z;
+  `the drive stays; going on` at 09:22:10.281691Z;
+  script `result gone=False exists_now=True total_ms=14043` at 09:22:24.2798230.
+  Event 225 at 09:22:10.2811504Z:
+  `The application System with process id 4 stopped the removal or ejection for the device USB\VID_46F4&PID_0001\STICK001.`
+  List of affected devices:
+  the same `STORAGE\Volume\_??_USBSTOR#Disk&Ven_QEMU&Prod_QEMU_HARDDISK&Rev_2.5+#STICK001&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}`.
+
+In both runs the event named the program `System` with process id 4,
+not `music-player.exe`,
+Explorer,
+the indexer or the test's tools (the armed Eject script runs in PowerShell,
+and its log shows only its own `invoking Eject` and poll).
+The player had already answered `clear=true still_open=0` 45 ms (run 2) and 51 ms (run 3) before the cancellation event;
+the drive letter stayed present.
+
 ## Case 2: pulled without ejecting while the songs are measured
 
 **Written by Claude.**
