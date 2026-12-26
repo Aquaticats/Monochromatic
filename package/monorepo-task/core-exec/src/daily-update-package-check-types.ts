@@ -85,6 +85,10 @@ export type GhRequest = {
    Text sent on standard input, empty when none.
    */
   readonly stdin: string;
+  /**
+   Whether the answer is binary and must be returned as bytes.
+   */
+  readonly binary?: boolean;
 };
 
 /**
@@ -99,6 +103,10 @@ export type GhResult = {
    Standard output.
    */
   readonly stdout: string;
+  /**
+   Standard output as bytes, when the call asked for a binary answer.
+   */
+  readonly stdoutBytes?: Uint8Array;
   /**
    Standard error.
    */

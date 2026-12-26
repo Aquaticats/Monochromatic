@@ -18,6 +18,9 @@
  */
 
 import {
+  spawn,
+} from 'node:child_process';
+import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -29,9 +32,6 @@ import {
 import {
   say,
 } from './github-actions-step-support.ts';
-import {
-  runProgram,
-} from './github-actions-step-support-program.ts';
 
 /**
  Runs `gh` in the checkout and returns what it answered.
@@ -50,30 +50,82 @@ import {
 async function ghProgram({
   args,
   stdin,
+  binary = false,
 }: {
   readonly args: readonly string[];
   readonly stdin: string;
+  readonly binary?: boolean;
 },): Promise<{
   readonly exitCode: number;
   readonly stdout: string;
+  readonly stdoutBytes?: Uint8Array;
   readonly stderr: string;
 }> {
   /**
-   What the program left.
+   The `gh` process.
    */
-  const result = await runProgram({
-    file: 'gh',
-    args,
-    input: stdin,
+  const child = spawn('gh', [...args,], {
     cwd: process.cwd(),
-    captureStdout: true,
-    captureStderr: true,
-    reportStartFailure: false,
+    stdio: [
+      'pipe',
+      'pipe',
+      'pipe',
+    ],
   },);
+  /**
+   Standard output chunks.
+   */
+  const out: Buffer[] = [];
+  /**
+   Standard error text.
+   */
+  let err = '';
+  child.stdout?.on(
+    'data',
+    function keepOut(chunk: Buffer,) {
+      out.push(chunk,);
+    },
+  );
+  child.stderr?.on(
+    'data',
+    function keepErr(chunk: Buffer,) {
+      err += chunk.toString('utf8',);
+    },
+  );
+  child.stdin?.on(
+    'error',
+    function keepInputError(error: Error,) {
+      err += `standard input: ${String(error,)}`;
+    },
+  );
+  child.stdin?.end(stdin,);
+  /**
+   The exit status, 127 when `gh` could not start.
+   */
+  const exitCode = await new Promise<number>(function waitForEnd(resolve,) {
+    child.once(
+      'close',
+      function ended(code: number | null,) {
+        resolve(code ?? (-1),);
+      },
+    );
+    child.once(
+      'error',
+      function failed(error: Error,) {
+        err += String(error,);
+        resolve(127,);
+      },
+    );
+  },);
+  /**
+   The collected standard output bytes.
+   */
+  const bytes = Buffer.concat(out,);
   return {
-    exitCode: result.status,
-    stdout: result.stdout,
-    stderr: result.stderr,
+    exitCode,
+    stdout: binary ? '' : bytes.toString('utf8',),
+    ...(binary ? { stdoutBytes: new Uint8Array(bytes,), } : {}),
+    stderr: err,
   };
 }
 

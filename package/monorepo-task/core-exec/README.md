@@ -2144,7 +2144,10 @@ node package/monorepo-task/core-exec/src/ci-push-checks-renew-measured-times.ts 
 It asks GitHub once for the newest completed scheduled runs of `main`
 (up to three that ended success or failure),
 the whole runs that start the Linux profile over the whole tree,
-and reads each run's log once with `gh run view --log`.
+and reads each run's log once,
+as GitHub's whole-run log archive through `gh api .../actions/runs/<id>/logs`.
+A run whose log cannot be read is reported and left out;
+only when no run's log can be read does the command fail.
 It reads only the lines the jobs already print.
 The command takes the middle one of up to three newest passed measurements for each key;
 a red package,

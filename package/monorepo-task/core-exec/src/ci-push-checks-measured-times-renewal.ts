@@ -121,17 +121,58 @@ export async function renewMeasuredTimes({
     logLines: ['measured times: no finished whole run of main was found, so every number stayed as it was'],
   };
   /**
-   Each run's full log and measurements.
+   Each run's full log and measurements, or the reason its log could not be read.
    */
-  const measuredRuns: readonly MeasuredRun[] = await Promise.all(runs.map(async function measuredRunOf(run: WholeRun,): Promise<MeasuredRun> {
-    return {
-      run,
-      measurements: measurementsOfRunLog({ text: await jobLogTextOfRun({
-        runGh,
-        runId: run.id,
-      },), },),
-    };
+  const answers = await Promise.all(runs.map(async function measuredRunOf(run: WholeRun,): Promise<MeasuredRun | {
+    readonly skippedRun: WholeRun;
+    readonly reason: string;
+  }> {
+    try {
+      return {
+        run,
+        measurements: measurementsOfRunLog({ text: await jobLogTextOfRun({
+          runGh,
+          runId: run.id,
+        },), },),
+      };
+    }
+    catch (error) {
+      return {
+        skippedRun: run,
+        reason: String(error,),
+      };
+    }
   },),);
+  /**
+   The runs whose logs were read.
+   */
+  const measuredRuns: readonly MeasuredRun[] = answers.filter(function isMeasured(answer: MeasuredRun | {
+    readonly skippedRun: WholeRun;
+    readonly reason: string;
+  },): answer is MeasuredRun {
+    return 'measurements' in answer;
+  },);
+  /**
+   The warnings for runs whose logs could not be read.
+   */
+  const skippedLines: string[] = answers.filter(function isSkipped(answer: MeasuredRun | {
+    readonly skippedRun: WholeRun;
+    readonly reason: string;
+  },): answer is {
+    readonly skippedRun: WholeRun;
+    readonly reason: string;
+  } {
+    return 'skippedRun' in answer;
+  },)
+    .map(function skippedLineOf(answer: {
+      readonly skippedRun: WholeRun;
+      readonly reason: string;
+    },): string {
+      return `measured times: run ${String(answer.skippedRun.id,)} log skipped: ${answer.reason}`;
+    },);
+  if (measuredRuns.length === 0) {
+    throw new Error(`no finished whole run log of main could be read: ${skippedLines.join('; ',)}`,);
+  }
   /**
    Every data file's committed text.
    */
@@ -155,10 +196,11 @@ export async function renewMeasuredTimes({
    The journal lines.
    */
   const logLines: string[] = [
-    `measured times: read ${String(runs.length,)} finished whole run(s) of main: ${runs.map(function idOf(run: WholeRun,): string {
-      return String(run.id,);
+    `measured times: read ${String(measuredRuns.length,)} finished whole run(s) of main: ${measuredRuns.map(function idOf(run: MeasuredRun,): string {
+      return String(run.run.id,);
     },)
       .join(', ',)}`,
+    ...skippedLines,
   ];
   if (files.length === 0) logLines.push('measured times: no number moved more than the spread between runs');
   for (const file of files) {

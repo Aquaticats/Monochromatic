@@ -107,6 +107,14 @@ function ghOf(logs: ReadonlyMap<number, string>,): (request: GhRequest,) => Prom
           },),
         },),
       };
+    if ((request.args[0] === 'api') && (request.args[1]?.startsWith('repos/',) === true) && (request.args[1]?.endsWith('/logs',) === true)) {
+      const runId = Number(/\/runs\/([0-9]+)\/logs$/u.exec(request.args[1],)?.[1],);
+      return {
+        exitCode: 0,
+        stderr: '',
+        stdout: logs.get(runId,) ?? '',
+      };
+    }
     if ((request.args[0] === 'run') && (request.args[1] === 'view'))
       return {
         exitCode: 0,

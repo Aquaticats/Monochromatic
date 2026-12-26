@@ -292,3 +292,7 @@ export type {
   MeasuredTimesGhRunner,
   WholeRun,
 } from './ci-push-checks-measured-times-github.ts';
+export {
+  jobLogTextOfRun,
+  newestWholeRuns,
+} from './ci-push-checks-measured-times-github.ts';

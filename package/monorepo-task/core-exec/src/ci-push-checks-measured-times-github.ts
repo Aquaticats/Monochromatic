@@ -12,6 +12,7 @@
 import {
   MEASUREMENTS_KEPT,
 } from './ci-push-checks-measured-times-measurements.ts';
+import { inflateRawSync, } from 'node:zlib';
 
 //region Asking GitHub
 
@@ -28,6 +29,10 @@ export type MeasuredTimesGhAnswer = {
    */
   readonly stdout: string;
   /**
+   Standard output as bytes, when the caller asked for binary output such as a log archive.
+   */
+  readonly stdoutBytes?: Uint8Array;
+  /**
    Standard error.
    */
   readonly stderr: string;
@@ -39,6 +44,10 @@ export type MeasuredTimesGhAnswer = {
 export type MeasuredTimesGhRunner = (request: {
   readonly args: readonly string[];
   readonly stdin: string;
+  /**
+   Whether the command's answer is binary and must be collected as bytes.
+   */
+  readonly binary?: boolean;
 }) => Promise<MeasuredTimesGhAnswer>;
 
 /**
@@ -196,6 +205,152 @@ export async function newestWholeRuns({
 }
 
 /**
+ The central directory end signature of a zip archive.
+ */
+const ZIP_END_SIGNATURE = 0x06054b50;
+
+/**
+ The central directory entry signature of a zip archive.
+ */
+const ZIP_CENTRAL_SIGNATURE = 0x02014b50;
+
+/**
+ How many bytes an end-of-central-directory record takes.
+ */
+const ZIP_END_SIZE = 22;
+
+/**
+ The largest zip comment, in bytes.
+ */
+const ZIP_MAX_COMMENT = 65_535;
+
+/**
+ Reads the UTF-8 text of one stored or deflated zip entry.
+
+ @param archive - the zip archive's bytes
+ @param start - where the entry's compressed bytes begin
+ @param length - how many bytes the entry takes
+ @param method - the zip compression method
+ @returns the entry's text
+ */
+function zipEntryTextOf(
+  archive: Uint8Array,
+  start: number,
+  length: number,
+  method: number,
+): string {
+  /**
+   The entry's bytes.
+   */
+  const data = archive.slice(start, start + length,);
+  if (method === 0) return Buffer.from(data,).toString('utf8',);
+  if (method === 8) return inflateRawSync(data,).toString('utf8',);
+  throw new Error(`the log archive uses unknown zip compression method ${String(method,)}`,);
+}
+
+/**
+ Turns a GitHub workflow-run log zip into the text `gh run view --log` prints: each job's lines prefixed with the job
+ display name.
+
+ @param archive - the zip archive's bytes from `gh api .../actions/runs/<id>/logs`
+ @returns the combined log text
+ @throws Error when the archive has no central directory or a malformed entry
+ */
+export function runLogTextOfZip({ archive, }: { readonly archive: Uint8Array; },): string {
+  /**
+   The archive's data view.
+   */
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength,);
+  /**
+   Where the end-of-central-directory record starts.
+   */
+  let end = -1;
+  for (let offset = archive.byteLength - ZIP_END_SIZE; offset >= Math.max(0, archive.byteLength - ZIP_END_SIZE - ZIP_MAX_COMMENT,); offset -= 1) {
+    if (view.getUint32(offset, true,) === ZIP_END_SIGNATURE) {
+      end = offset;
+      break;
+    }
+  }
+  if (end < 0) throw new Error('the log archive holds no zip central directory',);
+  /**
+   How many central directory entries the archive holds.
+   */
+  const entries = view.getUint16(end + 10, true,);
+  /**
+   Where the central directory starts.
+   */
+  let central = view.getUint32(end + 16, true,);
+  /**
+   Every job's prefixed lines.
+   */
+  const lines: string[] = [];
+  for (let entry = 0; entry < entries; entry += 1) {
+    if (view.getUint32(central, true,) !== ZIP_CENTRAL_SIGNATURE) throw new Error(`the log archive entry ${String(entry,)} has no central header`,);
+    /**
+     The entry's compression method.
+     */
+    const method = view.getUint16(central + 10, true,);
+    /**
+     The entry's compressed size.
+     */
+    const compressedSize = view.getUint32(central + 20, true,);
+    /**
+     The entry name's length.
+     */
+    const nameLength = view.getUint16(central + 28, true,);
+    /**
+     The entry's extra field length.
+     */
+    const extraLength = view.getUint16(central + 30, true,);
+    /**
+     The entry's comment length.
+     */
+    const commentLength = view.getUint16(central + 32, true,);
+    /**
+     Where the entry's local header starts.
+     */
+    const local = view.getUint32(central + 42, true,);
+    /**
+     The entry's file name.
+     */
+    const name = Buffer.from(archive.buffer, archive.byteOffset + central + 46, nameLength,).toString('utf8',);
+    central += 46 + nameLength + extraLength + commentLength;
+    // The nested system.txt entries hold runner setup; the top-level file holds the job's steps.
+    if (name.includes('/',)) continue;
+    /**
+     How the top-level file's name begins.
+     */
+    const nameMatch = /^\d+_(.+)\.txt$/u.exec(name,);
+    if (nameMatch === null) continue;
+    /**
+     The job display name, with the slash of a shard label restored.
+     */
+    const job = (nameMatch[1] ?? '').replace(/_([0-9]+)_([0-9]+)$/u, '($1/$2)',);
+    /**
+     The local header's file name length.
+     */
+    const localNameLength = view.getUint16(local + 26, true,);
+    /**
+     The local extra field's length.
+     */
+    const localExtraLength = view.getUint16(local + 28, true,);
+    /**
+     The entry's text, without a byte-order mark on its first line.
+     */
+    const raw = zipEntryTextOf(
+      archive,
+      local + 30 + localNameLength + localExtraLength,
+      compressedSize,
+      method,
+    ).replace(/^\uFEFF/u, '',);
+    for (const line of raw.split('\n',)) {
+      if (line !== '') lines.push(`${job}\tUNKNOWN STEP\t${line}`,);
+    }
+  }
+  return lines.length === 0 ? '' : `${lines.join('\n',)}\n`;
+}
+
+/**
  One run's full job log text.
 
  @param runGh - how the renewal asks GitHub
@@ -204,7 +359,7 @@ export async function newestWholeRuns({
 
  @returns the log text
 
- @throws Error when `gh` could not read the log
+ @throws Error when `gh` could not read the log at all
 
  @example
  ```ts
@@ -223,13 +378,13 @@ export async function jobLogTextOfRun({
    */
   const answer = await runGh({
     args: [
-      'run',
-      'view',
-      String(runId,),
-      '--log',
+      'api',
+      `repos/${REPOSITORY}/actions/runs/${String(runId,)}/logs`,
     ],
     stdin: '',
+    binary: true,
   },);
-  if (answer.exitCode !== 0) throw new Error(`the log of run ${String(runId,)} could not be read (gh exit status ${String(answer.exitCode,)}): ${answer.stderr.trim()}`,);
+  if (answer.stdoutBytes !== undefined) return runLogTextOfZip({ archive: answer.stdoutBytes, },);
+  if ((answer.exitCode !== 0) && (answer.stdout.trim() === '')) throw new Error(`the log of run ${String(runId,)} could not be read (gh exit status ${String(answer.exitCode,)}): ${answer.stderr.trim()}`,);
   return answer.stdout;
 }
