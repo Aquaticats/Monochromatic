@@ -18,6 +18,7 @@ import {
   readHostText,
   writeHostText,
 } from './host-files.ts';
+import { processStartOf, } from './host-hold-holder.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -42,7 +43,9 @@ export type HostNoteBase = {
   /**
    Folder mvm chose on the host for this attempt. A machine whose files lie in
    this folder is what the note names from the first moment, under Hyper-V too,
-   since New-VM has no notes parameter.
+   since New-VM has no notes parameter. The maker's script on the host writes
+   its own process number and start time into this folder as its first act,
+   because no maker process exists when the note is written.
    */
   readonly folder: string;
   /**
@@ -57,6 +60,11 @@ export type HostNoteBase = {
    Process that wrote it.
    */
   readonly pid: number;
+  /**
+   Start time of the process that wrote it, so a reused process number is
+   never mistaken for the same builder.
+   */
+  readonly processStart?: string;
   /**
    Computer the note was written on, so its maker can be told from another's.
    */
@@ -121,6 +129,9 @@ function isHostNote(value: unknown,): value is HostNote {
   if ((!('createdAt' in value)) || ((typeof value.createdAt) !== 'string'))
     return false;
   if ((!('pid' in value)) || ((typeof value.pid) !== 'number'))
+    return false;
+  if (('processStart' in value) && (value.processStart !== undefined)
+    && ((typeof value.processStart) !== 'string'))
     return false;
   if ((!('computer' in value)) || ((typeof value.computer) !== 'string'))
     return false;
@@ -329,6 +340,7 @@ export async function writeHostNoteBeforeMachine({
     ...(machineId === undefined ? {} : { machineId, }),
     name,
     pid: process.pid,
+    processStart: await processStartOf(process.pid,),
     state: 'making',
   };
   await writeHostNotes({

@@ -79,6 +79,11 @@ and the graph it starts in.
   read here and not by `sysinfo`:
   its list merges sensors with the same name,
   so a second graphics card or memory module would be missing.
+  Each chip is asked on a thread of its own,
+  because some disks take
+  [half a second to tell their temperature](../../../doc/troubleshooting/amazon-local-disks-answer-one-temperature-read-every-half-second.md).
+  A chip that is late leaves a gap,
+  and its answer counts at the next look.
 
 No program is started,
 and nothing needs more rights than a user has.

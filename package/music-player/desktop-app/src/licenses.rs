@@ -2,8 +2,9 @@
 //!  printed by `music-player --licenses`.
 //!
 //! `build.rs` copies the notice file named by `MUSIC_PLAYER_THIRD_PARTY_LICENSES`
-//! (written by the `notices` mise task,
-//!  `bin/third-party-notices.mjs`) into the build output,
+//! (written by the `notices` Pants task,
+//! through
+//!  `bin/third-party-notices.ts` and `package/third-party-notices/core`) into the build output,
 //!  and this module embeds it.
 //! Without that variable a build embeds a short text that says how to get the notices;
 //! the release workflow sets `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true`,

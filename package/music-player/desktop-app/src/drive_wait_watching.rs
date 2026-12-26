@@ -6,21 +6,95 @@
 //! Why:
 //! keeps the wait register file within its line budget.
 
+/// What:
+///     `DriveWait` is the wait register that owns the shared state;
+///     `Inner` is the shared state behind a lock and condition variable;
+///     `State` holds the active wait and its counters;
+///     `UpdateDelivery` is the trait that sends one update to the window.
+/// Why:
+///     `watchdog` reads and updates the wait register while it runs on its own thread,
+///     and `start` grabs the register's weak reference and its update delivery.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DriveWait, Inner, State, UpdateDelivery } from './drive_wait';
+/// ```
 use super::{
     DriveWait,
     Inner,
     State,
     UpdateDelivery,
 };
+/// What:
+///     `Command` is the enum of every command the UI or another thread sends to the engine
+///     worker.
+/// Why:
+///     `what_a_command_ends` matches on every command to say whether it leaves a wait alone,
+///     ends an opening,
+///     or ends a seek.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Command } from './command';
+/// ```
 use crate::command::Command;
+/// What:
+///     `Update` is the enum of messages the engine sends back to the window;
+///     this file builds
+///     `Update::DriveNotAnswering` from a folder name.
+/// Why:
+///     The watchdog tells the window once that a wait lasted longer than the threshold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Update } from './command';
+/// ```
 use crate::command::Update;
+/// What:
+///     `SILENCE_WORTH_TELLING` is the duration a folder wait may last before the player tells
+///     the window it is still waiting.
+/// Why:
+///     The watchdog adds it to the wait's start instant to know when to send the one notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SILENCE_WORTH_TELLING } from './waiting_for_a_folder';
+/// ```
 use crate::waiting_for_a_folder::SILENCE_WORTH_TELLING;
+/// What:
+///     `Arc` shares the update delivery with the watchdog thread (sibling `Rc` is
+///     single-threaded);
+///     `MutexGuard` is the lock guard type named in the watchdog's wait result annotation;
+///     `PoisonError` recovers a lock after a panicking thread;
+///     `Weak` is a non-owning reference to the shared `Inner` that does not keep it alive.
+/// Why:
+///     The watchdog stops when `DriveWait` is dropped,
+///     which `Weak::upgrade` reports as
+///     `None`,
+///     and it must recover the lock after a panic elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared references; JS has no weak reference to a plain object and no poisoned lock.
+/// ```
 use std::sync::{
     Arc,
     MutexGuard,
     PoisonError,
     Weak,
 };
+/// What:
+///     `Instant` is a point on a monotonically increasing clock;
+///     sibling `Duration` is a span
+///     of time.
+/// Why:
+///     The watchdog compares the active wait's start point plus the threshold with `Instant::now`
+///     to know when the notice is due.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // performance.now() returns a monotonic timestamp
+/// ```
 use std::time::Instant;
 
 /// Tell the window once when the current wait lasts longer than a moment.

@@ -10,11 +10,16 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { createHash, } from 'node:crypto';
 import {
   appendFile,
+  chmod,
+  copyFile,
   mkdir,
   readFile,
   readdir,
+  rm,
+  stat,
   unlink,
   writeFile,
 } from 'node:fs/promises';
@@ -32,6 +37,13 @@ const state = process.env
  Milliseconds a silent host never answers.
  */
 const SILENT_HOLD_MS = 86_400_000;
+
+/**
+ Longest command line Windows accepts, in characters: a longer PowerShell
+ encoded command broke the kept connection in the real run of 2026-12-25, so
+ the stand-in refuses one the same way.
+ */
+const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
 
 /**
  Every option that takes the following word as its value.
@@ -191,12 +203,58 @@ async function writeMessage({
 //region PowerShell emulation
 
 /**
+ One machine entry in a parsed alias world.
+ */
+type AliasVm = {
+  readonly gone?: boolean;
+  readonly address?: string;
+  readonly addresses?: readonly string[];
+};
+
+/**
  A parsed alias world.
  */
 type AliasWorld = {
+  readonly cutOffOnStart?: boolean;
   readonly delayMs?: number;
+  readonly execStatus?: number;
+  readonly execStderr?: string;
+  readonly execStdout?: string;
   readonly mode?: string;
+  readonly vms?: Readonly<Record<string, AliasVm>>;
+  readonly neighbors?: readonly {
+    readonly mac?: string;
+    readonly address?: string;
+    readonly state?: string
+  }[];
+  readonly startFails?: string;
+  readonly tasksLeftOnCutOff?: boolean;
 };
+
+/**
+ Keeps only string items of an unknown array value.
+
+ @param value - value to read
+
+ @returns string items, empty when the value is not an array
+ */
+function stringArrayOf(value: unknown,): readonly string[] {
+  if (!Array.isArray(value,))
+    return [];
+  /**
+   Items typed as unknown rather than any.
+   */
+  const items: readonly unknown[] = value;
+  /**
+   String items kept.
+   */
+  const strings: string[] = [];
+  for (const item of items) {
+    if ((typeof item) === 'string')
+      strings.push(item,);
+  }
+  return strings;
+}
 
 /**
  Whether a parsed value holds the json word.
@@ -257,9 +315,55 @@ async function readWorld({
      Mode when the file names a string.
      */
     const mode = ((typeof parsed.mode) === 'string') ? parsed.mode : undefined;
+    /**
+     Machines the alias world knows.
+     */
+    const vms = isJsonValue(parsed.vms)
+      ? Object.fromEntries(Object.entries(parsed.vms,)
+        .map(function vmEntry([id, value,],) {
+          /**
+           Entry as a JSON object, or an empty one when it is not.
+           */
+          const entry = isJsonValue(value,) ? value : {};
+          /**
+           Addresses the entry names.
+           */
+          const addresses = stringArrayOf(entry.addresses,);
+          return [
+            id,
+            {
+              ...((entry.gone === true) ? { gone: true, } : {}),
+              ...((typeof entry.address) === 'string' ? { address: entry.address, } : {}),
+              ...((addresses.length === 0) ? {} : { addresses, }),
+            },
+          ] as const;
+        },),)
+      : undefined;
+    /**
+     Neighbour entries the alias world holds.
+     */
+    const neighbors = Array.isArray(parsed.neighbors)
+      ? parsed.neighbors
+        .filter(isJsonValue,)
+        .map(function neighbor(entry: Readonly<Record<string, unknown>>,) {
+          return {
+            ...((typeof entry.address) === 'string' ? { address: entry.address, } : {}),
+            ...((typeof entry.mac) === 'string' ? { mac: entry.mac, } : {}),
+            ...((typeof entry.state) === 'string' ? { state: entry.state, } : {}),
+          };
+        },)
+      : undefined;
     return {
+      ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
+      ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
+      ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
+      ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...(mode === undefined ? {} : { mode, }),
+      ...(vms === undefined ? {} : { vms, }),
+      ...(neighbors === undefined ? {} : { neighbors, }),
+      ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
+      ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
     };
   }
   catch (error: unknown) {
@@ -267,6 +371,62 @@ async function readWorld({
       throw error;
     return {};
   }
+}
+
+/**
+ Keeps only hexadecimal digits of text.
+
+ @param text - text to filter
+
+ @returns uppercase hexadecimal digits
+ */
+function hexDigitsOnly(text: string,): string {
+  /**
+   Hex digits kept so far.
+   */
+  const kept: string[] = [];
+  for (const character of text.toUpperCase()) {
+    if ('0123456789ABCDEF'.includes(character,))
+      kept.push(character,);
+  }
+  return kept.join('',);
+}
+
+/**
+ Reads a whole decimal number just after a marker in text.
+
+ @param text - text holding the marker and number
+
+ @param marker - text just before the number
+
+ @returns the number, or zero when no number follows
+ */
+function numberAfter({
+  marker,
+  text,
+}: {
+  readonly marker: string;
+  readonly text: string
+},): number {
+  /**
+   Start of the number.
+   */
+  const from = text.indexOf(marker,) + marker.length;
+  if (from < marker.length)
+    return 0;
+  /**
+   Digits read so far.
+   */
+  const digits: string[] = [];
+  for (const character of text.slice(
+    from,
+    from + 20
+  )) {
+    if (!'0123456789'.includes(character,))
+      break;
+    digits.push(character,);
+  }
+  return Number(digits.join('',),);
 }
 
 /**
@@ -365,6 +525,611 @@ function quotedAfter({
 }
 
 /**
+ Reads this invocation's standard input as text, empty when none arrives.
+
+ @returns standard input text
+ */
+async function readAllStdin(): Promise<string> {
+  /**
+   Pieces collected so far.
+   */
+  const pieces: Buffer[] = [];
+  for await (const piece of process.stdin) {
+    pieces.push(Buffer.isBuffer(piece,) ? piece : Buffer.from(String(piece,),),);
+  }
+  return Buffer.concat(pieces,)
+    .toString('utf8',);
+}
+
+/**
+ Text one value holds when it is a string, empty text otherwise.
+
+ @param value - parsed value
+
+ @returns the text, or empty text
+ */
+function textOf(value: unknown,): string {
+  return ((typeof value) === 'string') ? value : '';
+}
+
+/**
+ Reads the base64 JSON payload on a marker line of a script.
+
+ @param marker - line prefix naming the request
+
+ @param script - script text
+
+ @returns parsed payload
+
+ @example
+ ```ts
+ linePayload({ marker: '# x ', script: '# x e30=' }); // {}
+ ```
+ */
+function linePayload({
+  marker,
+  script,
+}: {
+  readonly marker: string;
+  readonly script: string;
+},): Record<string, unknown> {
+  /**
+   Line carrying the marker.
+   */
+  const line = script.split('\n',)
+    .find(function marked(entry,) {
+      return entry.startsWith(marker,);
+    },);
+  if (line === undefined)
+    return {};
+  try {
+    /**
+     Parsed request object.
+     */
+    const parsed: unknown = JSON.parse(Buffer.from(
+      line.slice(marker.length,),
+      'base64',
+    )
+      .toString('utf8',),);
+    return isJsonValue(parsed,) ? parsed : {};
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return {};
+  }
+}
+
+/**
+ Reads the sandbox identifiers the stand-in host has open.
+
+ @param stateFile - file holding the list
+
+ @returns identifiers
+ */
+async function readSandboxes(stateFile: string,): Promise<string[]> {
+  try {
+    /**
+     Parsed list value.
+     */
+    const parsed: unknown = JSON.parse(await readFile(
+      stateFile,
+      'utf8',
+    ),);
+    return Array.isArray(parsed,)
+      ? parsed.filter(function id(entry,): entry is string {
+        return (typeof entry) === 'string';
+      },)
+      : [];
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return [];
+  }
+}
+
+/**
+ Records the stand-in host's open sandbox identifiers.
+
+ @param stateFile - file holding the list
+
+ @param ids - identifiers to write
+ */
+async function writeSandboxes({
+  ids,
+  stateFile,
+}: {
+  readonly ids: readonly string[];
+  readonly stateFile: string;
+},): Promise<void> {
+  await mkdir(
+    stateFile.slice(
+      0,
+      stateFile.lastIndexOf('/',),
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    stateFile,
+    JSON.stringify(ids,),
+  );
+}
+
+/**
+ Removes one temporary task name from the stand-in task map.
+
+ @param tasksFile - file mapping task names to their records
+
+ @param taskName - task name to remove
+ */
+async function removeTask({
+  taskName,
+  tasksFile,
+}: {
+  readonly taskName: string;
+  readonly tasksFile: string;
+},): Promise<void> {
+  try {
+    /**
+     Parsed task map.
+     */
+    const parsed: unknown = JSON.parse(await readFile(
+      tasksFile,
+      'utf8',
+    ),);
+    if (!isJsonValue(parsed,))
+      return;
+    Reflect.deleteProperty(
+      parsed,
+      taskName,
+    );
+    await writeFile(
+      tasksFile,
+      JSON.stringify(parsed,),
+    );
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+  }
+}
+
+/**
+ Records one task name in the stand-in task map.
+
+ @param tasksFile - file mapping task names to their records
+
+ @param taskName - task name to add
+ */
+async function recordTask({
+  taskName,
+  tasksFile,
+}: {
+  readonly taskName: string;
+  readonly tasksFile: string;
+},): Promise<void> {
+  /**
+   Map as it stands.
+   */
+  const map: Record<string, unknown> = await (async function readMap(): Promise<Record<string, unknown>> {
+    try {
+      /**
+       Parsed map.
+       */
+      const parsed: unknown = JSON.parse(await readFile(
+        tasksFile,
+        'utf8',
+      ),);
+      return isJsonValue(parsed,) ? parsed : {};
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {};
+    }
+  })();
+  map[taskName] = { at: Date.now(), };
+  await mkdir(
+    tasksFile.slice(
+      0,
+      tasksFile.lastIndexOf('/',),
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    tasksFile,
+    JSON.stringify(map,),
+  );
+}
+
+/**
+ Emulates one Windows Sandbox operation the host task asks for.
+
+ @param script - script text holding the base64 request
+
+ @returns exit status and both streams
+ */
+async function runSandboxRequest({ script, }: { readonly script: string; },): Promise<{
+  readonly status: number;
+  readonly stderr: string;
+  readonly stdout: string;
+}> {
+  /**
+   Request payload.
+   */
+  const payload = linePayload({
+    marker: '# mvm-sandbox-request ',
+    script,
+  },);
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
+  /**
+   World of this alias.
+   */
+  const world = await readWorld({
+    alias,
+    root: state,
+  },);
+  /**
+   File holding the open sandbox identifiers.
+   */
+  const sandboxesFile = join(
+    state,
+    alias,
+    'sandboxes.json',
+  );
+  /**
+   File mapping temporary task names to records.
+   */
+  const tasksFile = join(
+    state,
+    alias,
+    'tasks.json',
+  );
+  /**
+   Operation asked.
+   */
+  const operation = isJsonValue(payload.operation,) ? payload.operation : {};
+  /**
+   Kind of operation.
+   */
+  const kind = textOf(operation.kind,);
+  /**
+   Operation's sandbox identity, when it names one.
+   */
+  const sandboxId = textOf(operation.sandboxId,);
+  /**
+   Temporary task name of this call.
+   */
+  const taskName = textOf(payload.taskName,);
+  /**
+   Paths this call writes its streams and status to.
+   */
+  const paths = isJsonValue(payload.paths,) ? payload.paths : {};
+  /**
+   Writes the call's streams and status files.
+
+   @param status - exit status to record
+
+   @param stdout - standard output text to write
+
+   @param stderr - standard error text to write
+
+   @returns the task done answer
+   */
+  async function finish({
+    status,
+    stderr,
+    stdout,
+  }: {
+    readonly status: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  },): Promise<{
+    readonly status: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  }> {
+    /**
+     Output path the script names.
+     */
+    const statusPath = textOf(paths.statusPath,);
+    /**
+     Output path the script names.
+     */
+    const stdoutPath = textOf(paths.stdoutPath,);
+    /**
+     Output path the script names.
+     */
+    const stderrPath = textOf(paths.stderrPath,);
+    await Promise.all([
+      stdoutPath,
+      stderrPath,
+      statusPath,
+    ].map(async function makeParent(path,) {
+      if (path === '')
+        return;
+      await mkdir(
+        path.slice(
+          0,
+          Math.max(
+            path.lastIndexOf('/'),
+            path.lastIndexOf('\\',),
+          ),
+        ),
+        { recursive: true, },
+      );
+    },),);
+    if (stdoutPath !== '')
+      await writeFile(
+        stdoutPath,
+        stdout,
+      );
+    if (stderrPath !== '')
+      await writeFile(
+        stderrPath,
+        stderr,
+      );
+    if (statusPath !== '')
+      await writeFile(
+        statusPath,
+        String(status,),
+      );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_DONE\n',
+    };
+  }
+  if (kind === 'list') {
+    /**
+     Open identifiers.
+     */
+    const ids = await readSandboxes(sandboxesFile,);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify({ WindowsSandboxEnvironments: ids, },),
+    },);
+  }
+  if (kind === 'start') {
+    /**
+     Attempt folder the start writes its identity files into.
+     */
+    const folder = textOf(operation.folder,) || textOf(payload.folder,);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        folder,
+        'maker.json',
+      ),
+      JSON.stringify({
+        pid: process.pid,
+        startTime: '2026-12-25T00:00:00.0000000Z',
+      },),
+    );
+    await writeFile(
+      join(
+        folder,
+        'sandbox-id',
+      ),
+      sandboxId,
+    );
+    await recordTask({
+      taskName,
+      tasksFile,
+    },);
+    if (world.cutOffOnStart === true) {
+      /**
+       Open identifiers before this start.
+       */
+      const ids = await readSandboxes(sandboxesFile,);
+      if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
+        ids.push(sandboxId,);
+      await writeSandboxes({
+        ids,
+        stateFile: sandboxesFile,
+      },);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'TASK_TIMEOUT\n',
+      };
+    }
+    if (world.startFails !== undefined) {
+      await removeTask({
+        taskName,
+        tasksFile,
+      },);
+      return await finish({
+        status: 1,
+        stderr: world.startFails,
+        stdout: '',
+      },);
+    }
+    /**
+     Open identifiers before this start.
+     */
+    const ids = await readSandboxes(sandboxesFile,);
+    if ((ids.length > 0) && (!ids.includes(sandboxId,))) {
+      await removeTask({
+        taskName,
+        tasksFile,
+      },);
+      return await finish({
+        status: 1,
+        stderr: 'Application cannot be run more than once (0x800401F6 (CO_E_APPSINGLEUSE))',
+        stdout: '',
+      },);
+    }
+    if (!ids.includes(sandboxId,))
+      ids.push(sandboxId,);
+    await writeSandboxes({
+      ids,
+      stateFile: sandboxesFile,
+    },);
+    await removeTask({
+      taskName,
+      tasksFile,
+    },);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify({ Id: sandboxId, },),
+    },);
+  }
+  if (kind === 'stop') {
+    /**
+     Open identifiers.
+     */
+    const ids = await readSandboxes(sandboxesFile,);
+    await writeSandboxes({
+      ids: ids.filter(function keep(id,) {
+        return id !== sandboxId;
+      },),
+      stateFile: sandboxesFile,
+    },);
+    await removeTask({
+      taskName,
+      tasksFile,
+    },);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify({ Stopped: true, },),
+    },);
+  }
+  if ((kind === 'exec') || (kind === 'push')
+    || (kind === 'pull')) {
+    /**
+     Log file naming every winapp call.
+     */
+    const callsFile = join(
+      state,
+      alias,
+      'winapp-calls.jsonl',
+    );
+    await mkdir(
+      join(
+        state,
+        alias,
+      ),
+      { recursive: true, },
+    );
+    await appendFile(
+      callsFile,
+      `${JSON.stringify({
+        kind,
+        sandboxId,
+        taskName,
+      },)}\n`,
+    );
+    if (kind === 'exec') {
+      return await finish({
+        status: world.execStatus ?? 0,
+        stderr: world.execStderr ?? '',
+        stdout: world.execStdout ?? '',
+      },);
+    }
+    /**
+     Folder in which the stand-in keeps guest files.
+     */
+    const guestRoot = join(
+      state,
+      alias,
+      'guest',
+    );
+    /**
+     Guest path the operation names.
+     */
+    const guestPath = textOf(operation.guestPath,);
+    /**
+     Host path the operation names.
+     */
+    const hostPath = textOf(operation.hostPath,);
+    if (kind === 'push') {
+      await mkdir(
+        guestRoot,
+        { recursive: true, },
+      );
+      await writeFile(
+        join(
+          guestRoot,
+          guestPath.replaceAll(
+            '\\',
+            '/'
+          ),
+        ),
+        await readFile(hostPath,),
+      );
+    }
+    else {
+      /**
+       Guest file.
+       */
+      const guestFile = join(
+        guestRoot,
+        guestPath.replaceAll(
+          '\\',
+          '/'
+        ),
+      );
+      await mkdir(
+        hostPath.slice(
+          0,
+          Math.max(
+            hostPath.lastIndexOf('/'),
+            hostPath.lastIndexOf('\\',),
+          ),
+        ),
+        { recursive: true, },
+      );
+      try {
+        await writeFile(
+          hostPath,
+          await readFile(guestFile,),
+        );
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+        await removeTask({
+          taskName,
+          tasksFile,
+        },);
+        return await finish({
+          status: 1,
+          stderr: `cannot find ${guestPath} in the sandbox`,
+          stdout: '',
+        },);
+      }
+    }
+    await removeTask({
+      taskName,
+      tasksFile,
+    },);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: '',
+    },);
+  }
+  return await finish({
+    status: 1,
+    stderr: `unknown sandbox operation ${kind}`,
+    stdout: '',
+  },);
+}
+
+/**
  Emulates the PowerShell commands the host files use.
 
  @param home - throwaway alias home
@@ -389,11 +1154,490 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  if (script.includes('# mvm-sandbox-request ',)) {
+    return await runSandboxRequest({ script, });
+  }
+  if (script.includes('# mvm-sandbox-write-binary ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({
+      marker: '# mvm-sandbox-write-binary ',
+      script,
+    },);
+    /**
+     Destination path.
+     */
+    const path = textOf(payload.path,);
+    /**
+     Base64 bytes waiting on standard input.
+     */
+    const bytes = await readAllStdin();
+    await mkdir(
+      path.slice(
+        0,
+        Math.max(
+          path.lastIndexOf('/'),
+          path.lastIndexOf('\\',),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      path,
+      Buffer.from(
+        bytes.trim(),
+        'base64',
+      ),
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
+  if (script.includes('# mvm-sandbox-end-maker ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({
+      marker: '# mvm-sandbox-end-maker ',
+      script,
+    },);
+    /**
+     Attempt folder the request names.
+     */
+    const folder = textOf(payload.folder,);
+    /**
+     Temporary task name the request names.
+     */
+    const taskName = textOf(payload.taskName,);
+    await rm(
+      join(
+        folder,
+        'maker.json',
+      ),
+      { force: true, },
+    );
+    await removeTask({
+      taskName,
+      tasksFile: join(
+        state,
+        process.env
+          .MVM_FAKE_HOST_ALIAS
+          ?? '',
+        'tasks.json',
+      ),
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'MAKER_GONE\n',
+    };
+  }
+  if (script.includes('# mvm-sandbox-remove-folder ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({
+      marker: '# mvm-sandbox-remove-folder ',
+      script,
+    },);
+    /**
+     Attempt folder the request names.
+     */
+    const folder = textOf(payload.folder,);
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'FOLDER_GONE\n',
+    };
+  }
+  if (script.includes('# mvm-sandbox-read-binary ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({
+      marker: '# mvm-sandbox-read-binary ',
+      script,
+    },);
+    /**
+     Source path.
+     */
+    const path = textOf(payload.path,);
+    try {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: (await readFile(path,)).toString('base64',),
+      };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
+  }
+  if (script.includes('# mvm-base-inspect',)) {
+    /**
+     Base disk path the script names.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    /**
+     Record path the script names.
+     */
+    const recordPath = quotedAfter({
+      marker: '$mvmBaseMeta = ',
+      script,
+    },);
+    /**
+     Whether the base disk stands.
+     */
+    const fileStands = await pathStands(file,);
+    /**
+     Whether the record stands.
+     */
+    const recordStands = await pathStands(recordPath,);
+    if (fileStands && recordStands) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `LENGTH ${String((await stat(file,)).size,)}\n${await readFile(
+          recordPath,
+          'utf8',
+        )}`,
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: fileStands ? 'BASE_WITHOUT_META\n' : 'ABSENT\n',
+    };
+  }
+  if (script.includes('# mvm-base-hash',)) {
+    /**
+     Base disk path the script names.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    /**
+     World the call runs in, whose mode may make the hash differ.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (world.mode === 'wrong-hash') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'F'.repeat(64,),
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `${createHash('sha256',)
+        .update(await readFile(file,))
+        .digest('hex',)
+        .toUpperCase()}\n`,
+    };
+  }
+  if (script.includes('# mvm-base-readonly',)) {
+    /**
+     Base disk path the script names.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    await chmod(
+      file,
+      0o444,
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
+  if (script.includes('# mvm-base-remove',)) {
+    /**
+     // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
+     Base disk path the script names.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    /**
+     Record path the script names.
+     */
+    const recordPath = quotedAfter({
+      marker: '$mvmBaseMeta = ',
+      script,
+    },);
+    await Promise.all([
+      file,
+      recordPath,
+    ].map(async function removeOne(path,) {
+      try {
+        await chmod(
+          path,
+          0o644,
+        );
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+      try {
+        await unlink(path,);
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    },),);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `${(await pathStands(file,)) ? 'BASE_LEFT' : 'BASE_GONE'}\n`,
+    };
+  }
+  if (script.includes('# mvm-base-child-parents',)) {
+    /**
+     Root folder the script walks.
+     */
+    const root = quotedAfter({
+      marker: '$mvmBaseRoot = ',
+      script,
+    },);
+    /**
+     Every entry below the root, when the root stands.
+     */
+    const entries = (await pathStands(root,))
+      ? await readdir(
+        root,
+        { recursive: true, },
+      )
+      : [];
+    /**
+     Line each child disk's stand-in sidecar names, empty when it has none.
+     */
+    const found = await Promise.all(entries.filter(function isDisk(entry,) {
+      return entry.endsWith('.vhdx',);
+    },)
+      .map(async function parentLine(entry,) {
+      /**
+       Path of the child disk.
+       */
+        const disk = join(
+          root,
+          entry,
+        );
+      /**
+       Stand-in sidecar naming the disk's parent, since this stand-in has no
+       Hyper-V to ask `Get-VHD`.
+       */
+        const sidecar = `${disk}.parent`;
+        if (!await pathStands(sidecar,))
+          return '';
+        return `PARENT ${(await readFile(
+        sidecar,
+        'utf8',
+      )).trim()}`;
+      },),);
+    /**
+     Lines the script prints, one per child disk whose stand-in sidecar
+     names a parent.
+     */
+    const lines = found.filter(function present(line,) {
+      return line !== '';
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+    };
+  }
+  if (script.includes('# mvm-guest-address')) {
+    /**
+     Folder the script writes the address into.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmDir = ',
+      script,
+    },);
+    /**
+     Machine identifier the script looks up.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Hardware address the script matches.
+     */
+    const machineMac = quotedAfter({
+      marker: '$mvmRawMac = (',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    /**
+     Machine entry when the world knows it.
+     */
+    const vm = world.vms?.[machineId];
+    if ((vm === undefined) || (vm.gone === true)) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'MACHINE_GONE\n',
+      };
+    }
+    /**
+     Hardware address normalized to the neighbour table's dashed form.
+     */
+    const raw = hexDigitsOnly(machineMac.toUpperCase(),);
+    /**
+     Address the machine itself carries, when the world names one.
+     */
+    let address = (typeof vm.address) === 'string' ? vm.address : undefined;
+    /**
+     Addresses the world names for this machine.
+     */
+    const addresses = vm.addresses ?? [];
+    /**
+     Next address the world names.
+     */
+    const [next,] = addresses;
+    if ((address === undefined) && ((typeof next) === 'string')) {
+      address = next;
+      /**
+       Remaining addresses after this lookup.
+       */
+      const remaining = addresses.slice(1,);
+      /**
+       Alias this lookup runs for.
+       */
+      const alias = process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '';
+      await writeFile(
+        join(
+          state,
+          `${alias}.json`,
+        ),
+        JSON.stringify({
+          ...world,
+          vms: {
+            ...world.vms,
+            [machineId]: {
+              ...vm,
+              addresses: remaining,
+            },
+          },
+        },),
+      );
+    }
+    if (address === undefined) {
+      for (const neighbor of world.neighbors ?? []) {
+        /**
+         Address of this neighbour entry.
+         */
+        const { address: neighborAddress, } = neighbor;
+        if ((hexDigitsOnly((neighbor.mac ?? '').toUpperCase(),)
+          === raw)
+          && ((neighbor.state ?? 'Reachable') !== 'Unreachable')
+          && ((typeof neighborAddress) === 'string')) {
+          address = neighborAddress;
+          break;
+        }
+      }
+    }
+    if (address === undefined) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'WAITING\n',
+      };
+    }
+    if (folder !== '') {
+      await mkdir(
+        folder,
+        { recursive: true, },
+      );
+      await writeFile(
+        join(
+          folder,
+          'guest-ip.txt',
+        ),
+        address,
+      );
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `ADDRESS ${address}\n`,
+    };
+  }
   if (script.includes('Get-CimInstance Win32_OperatingSystem',)) {
     return {
       status: 0,
       stderr: '',
       stdout: '4194304 8388608\n',
+    };
+  }
+  if (script.includes('Get-Process -Id') && script.includes('Stop-Process -Id')) {
+    /**
+     Process number the script stops.
+     */
+    const stopped = numberAfter({
+      marker: 'Stop-Process -Id ',
+      text: script,
+    },);
+    if (stopped > 0) {
+      await appendFile(
+        join(
+          state,
+          'relays.jsonl',
+        ),
+        `${JSON.stringify({
+          event: 'stop',
+          pid: stopped,
+        },)}\n`,
+      );
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
     };
   }
   if (script.includes('[IO.File]::Open(',)) {
@@ -643,12 +1887,40 @@ async function runPowerShellScript({
       marker: 'Remove-Item -LiteralPath ',
       script,
     },);
+    /**
+     Whether the script checks the path stands before it removes it.
+     */
+    const guarded = script.includes('if (Test-Path -LiteralPath ',);
+    if (guarded && (!await pathStands(path,))) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
     try {
       await unlink(path,);
     }
     catch (error: unknown) {
       if (!Error.isError(error,))
         throw error;
+      try {
+        await chmod(
+          path,
+          0o644,
+        );
+        await unlink(path,);
+      }
+      catch (secondError: unknown) {
+        if (!Error.isError(secondError,))
+          throw secondError;
+        /* The stand-in models Windows PowerShell exiting 1 when Remove-Item names a path that is not there. */
+        return {
+          status: 1,
+          stderr: `Remove-Item: cannot find path '${path}' because it does not exist.\n`,
+          stdout: '',
+        };
+      }
     }
     return {
       status: 0,
@@ -824,6 +2096,86 @@ async function runShellScript({
  ```
  */
 async function main(): Promise<number> {
+  if (process.argv[2] === '--scp') {
+    /**
+     Arguments after the stand-in's own marker.
+     */
+    const scpArgs = process.argv
+      .slice(3,);
+    /**
+     Words that are not the value of a preceding option.
+     */
+    const positionals: string[] = [];
+    for (let index = 0; index < scpArgs.length; index += 1) {
+      /**
+       Current word.
+       */
+      const word = scpArgs[index] ?? '';
+      if ((word === '-o') || (word === '-i')
+        || (word === '-F')
+        || (word === '-l')
+        || (word === '-P')
+        || (word === '-S')
+        || (word === '-c')
+        || (word === '-J')) {
+        index += 1;
+        continue;
+      }
+      if (word.startsWith('-',))
+        continue;
+      positionals.push(word,);
+    }
+    /**
+     Local file copied in.
+     */
+    const local = positionals.at(-2,) ?? '';
+    /**
+     Remote word alias:path.
+     */
+    const remoteWord = positionals.at(-1,) ?? '';
+    /**
+     Path the copy lands at on the stand-in host.
+     */
+    const remote = remoteWord.slice(remoteWord.indexOf(':',) + 1,);
+    /**
+     Delay in milliseconds the stand-in scp waits before copying, when set.
+     */
+    const delayMs = Number(process.env
+      .MVM_FAKE_SCP_DELAY_MS
+      ?? '0',);
+    if (delayMs > 0)
+      await delay(delayMs,);
+    /**
+     Folder the copy lands in.
+     */
+    const folder = remote.slice(
+      0,
+      Math.max(
+        remote.lastIndexOf('/',),
+        remote.lastIndexOf('\\',),
+      ),
+    );
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await copyFile(
+      local,
+      remote,
+    );
+    /**
+     Log file naming every copy, when the test names one.
+     */
+    const log = process.env
+      .MVM_FAKE_SCP_LOG
+      ?? '';
+    if (log !== '')
+      await appendFile(
+        log,
+        `${remote}\n`,
+      );
+    return 0;
+  }
   /**
    Parsed arguments.
    */
@@ -842,6 +2194,19 @@ async function main(): Promise<number> {
       if ((parsed.controlPath !== '') && (await pathStands(parsed.controlPath,))) {
         try {
           await unlink(parsed.controlPath,);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+        }
+      }
+      /**
+       Sidecar a broken kept connection leaves beside its socket.
+       */
+      const brokenSidecar = `${parsed.controlPath}.broken`;
+      if ((parsed.controlPath !== '') && (await pathStands(brokenSidecar,))) {
+        try {
+          await unlink(brokenSidecar,);
         }
         catch (error: unknown) {
           if (!Error.isError(error,))
@@ -901,6 +2266,46 @@ async function main(): Promise<number> {
    Mode this alias world asks for.
    */
   const mode = world.mode ?? 'ok';
+  /**
+   Whether this call travels a kept connection named by a real socket path.
+   */
+  const hasControlPath = (parsed.controlPath !== '') && (parsed.controlPath !== 'none');
+  if (mode === 'broke-once') {
+    /**
+     Marker saying the one break of this world already happened.
+     */
+    const consumed = join(
+      state,
+      `${parsed.alias}.broke-once-consumed`,
+    );
+    /**
+     Sidecar a broken kept connection leaves beside its socket while it stands.
+     */
+    const brokenSidecar = `${parsed.controlPath}.broken`;
+    if (!await pathStands(consumed,)) {
+      await writeFile(
+        consumed,
+        '1',
+      );
+      if (hasControlPath)
+        await writeFile(
+          brokenSidecar,
+          'broken',
+        );
+      await writeMessage({
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
+      },);
+      return 255;
+    }
+    if (hasControlPath && await pathStands(brokenSidecar,)) {
+      await writeMessage({
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
+      },);
+      return 255;
+    }
+  }
   if (mode === 'silent') {
     await delay(SILENT_HOLD_MS,);
     return 0;
@@ -979,7 +2384,84 @@ async function main(): Promise<number> {
   }
   if ((parsed.remoteWords[0] === 'powershell')
     && parsed.remoteWords
+      .includes('-Command',)
+    && (parsed.remoteWords[parsed.remoteWords
+      .indexOf('-Command',)
+      + 1] === '-')) {
+    /**
+     Script handed on standard input.
+     */
+    /**
+     Pieces handed on standard input.
+     */
+    const chunks: string[] = [];
+    process.stdin
+      .setEncoding('utf8',);
+    for await (const chunk of process.stdin) {
+      chunks.push(String(chunk,),);
+    }
+    /**
+     Script handed on standard input.
+     */
+    const script = chunks.join('',);
+    if (script.includes('# mvm-relay')) {
+      /**
+       Guest address the relay script names.
+       */
+      const address = quotedAfter({
+        marker: '[void][MvmRelay]::Run(',
+        script,
+      },);
+      /**
+       Loopback port this stand-in relay reports.
+       */
+      const port = 20_000 + (process.pid % 20_000);
+      await appendFile(
+        join(
+          state,
+          'relays.jsonl',
+        ),
+        `${JSON.stringify({
+          address,
+          event: 'start',
+          pid: process.pid,
+          port,
+        },)}\n`,
+      );
+      process.stdout
+        .write(`RELAY_LISTENING ${String(port,)} ${String(process.pid,)}
+`,);
+      await delay(SILENT_HOLD_MS,);
+      return 0;
+    }
+    /**
+     What the script answered.
+     */
+    const result = await runPowerShellScript({
+      home,
+      script,
+    },);
+    process.stdout
+      .write(result.stdout,);
+    process.stderr
+      .write(result.stderr,);
+    return result.status;
+  }
+  if ((parsed.remoteWords[0] === 'powershell')
+    && parsed.remoteWords
       .includes('-EncodedCommand',)) {
+    /**
+     Full remote command line the host receives.
+     */
+    const commandLine = parsed.remoteWords
+      .join(' ',);
+    if (commandLine.length > WINDOWS_COMMAND_LINE_MAX_CHARACTERS) {
+      await writeMessage({
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
+      },);
+      return 255;
+    }
     /**
      Encoded script.
      */

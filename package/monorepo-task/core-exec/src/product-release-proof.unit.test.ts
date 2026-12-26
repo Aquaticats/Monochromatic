@@ -1795,7 +1795,7 @@ await describe({
         it({
           name: 'make a job wait for the proof exactly when it attests, publishes or signs, and let no build attest',
           fn: async () => {
-            for (const file of ['ide-release.yml', 'music-player-release.yml',]) {
+            for (const file of ['ide-release.yml', 'music-player-release.yml', 'system-monitor-release.yml',]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- one workflow after the other names the one that fails
               const jobs = jobsOfWorkflow(await readFile(
                 new URL(`../../../../.github/workflows/${file}`, import.meta.url,),

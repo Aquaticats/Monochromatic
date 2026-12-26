@@ -22,6 +22,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  allRunnerNeedWays,
+  CORE_EXEC_PACKAGE_FOLDER,
   decidePackageTestsCheck,
   environmentNeededBy,
   jobFilesOf,
@@ -37,6 +39,7 @@ import {
   packageTestsShardWorksOf,
   packageTestWorksOfSelection,
   packageUnitTestTaskOf,
+  sampleTestRunWaysOf,
   selectTestedPackages,
   stepsNeededBy,
   testedPackagesOf,
@@ -50,6 +53,7 @@ import {
   type CommitTextReader,
   type MeasuredRange,
   type PackageSelection,
+  type PackageTestTarget,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs-fixture.ts';
 import {
@@ -57,6 +61,7 @@ import {
   manifestGraphOf,
   pathMatches,
   planOf,
+  WHOLE_TREE_START,
   type ChangedPaths,
   type CheckDecision,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
@@ -615,7 +620,7 @@ await describe({
             for (const [glob, folders,] of declarers) {
               /**
                A tracked file the glob reads. The tools every test is given are declared inputs of every task, and a task
-               reads of them only what the job runs, which selects every package by the job's own files.
+               reads of them only what the job runs, whose change selects core-exec and the sample.
                */
               const [sample,] = firstReadableTrackedMatching(glob,);
               if (sample === undefined) continue;
@@ -737,8 +742,8 @@ await describe({
              A file of a package the ide app reads by relative imports, which no manifest of it declares.
              */
             const changed = 'package/caught-value/core/src/index.ts';
-            // The job's own programs import this package, which selects every package, so both plans leave the job's
-            // files out and show the graph alone.
+            // The job's own programs import this package, which selects core-exec and the sample, so both plans leave
+            // the job's files out and show the graph alone.
             expect((await selectTestedPackages({
               changed: {
                 start: BASE,
@@ -803,11 +808,10 @@ await describe({
           },
         },),
         it({
-          name: 'selects every package on a change to a shared input, a root file the root BUILD gives every test included',
+          name: 'selects every package on a change to a shared input',
           fn: async () => {
             for (const path of [
               'pants.toml',
-              'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
               '.browserslistrc',
             ]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
@@ -816,18 +820,49 @@ await describe({
           },
         },),
         it({
-          name: 'selects every package for a file the job runs, and tests the rest of its package as any other package',
+          name: 'tries core-exec, what the push reaches and the sample for a file the job runs, and tests every package for the root BUILD',
           fn: async () => {
+            /**
+             The sample of this checkout.
+             */
+            const sample = sampleTestRunWaysOf({
+              tested: TESTABLE.tested,
+              needs: PACKAGE_TEST_RUNNER_NEEDS,
+            },);
             for (const path of [
               'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-one-package.ts',
               'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
               'package/monorepo-task/core-exec/src/tsrs-filter.ts',
               'package/monorepo-task/core-exec/src/pants-command-goal-guard.ts',
-              'BUILD',
             ]) {
+              /**
+               What a change of that job file selects.
+               */
               // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
-              expect((await selectionOf({ paths: [path,], },)).all,).toBe(true,);
+              const selection = await selectionOf({ paths: [path,], },);
+              expect(selection.all,).toBe(false,);
+              expect(selection.packages,).toContain(CORE_EXEC_PACKAGE_FOLDER,);
+              for (const folder of sample.sample) expect(selection.packages,).toContain(folder,);
+              expect(selection.packages.length,).toBeLessThan(TESTABLE.tested.size,);
+              /**
+               The plan's reason note, or an empty string when it has none.
+               */
+              const note = selection.note ?? '';
+              expect(note,).toContain('a program that runs the tests changed',);
+              expect(note,).toContain(path,);
+              expect(note,).toContain('; the sample adds ',);
+              /**
+               The text after the sample count label.
+               */
+              const sampleAddedText = note.split('; the sample adds ')[1] ?? '';
+              /**
+               The sample count as a number.
+               */
+              const sampleAdded = Math.trunc(Number(sampleAddedText.split(' ',)[0] ?? '',),);
+              expect(Number.isNaN(sampleAdded,),).toBe(false,);
+              expect(sampleAddedText.endsWith(' package(s)',),).toBe(true,);
             }
+            expect((await selectionOf({ paths: ['BUILD',], },)).all,).toBe(true,);
             /**
              What a change to a program of another job selects.
              */
@@ -1302,6 +1337,183 @@ await describe({
       ],
     },),
     describe({
+      name: sampleTestRunWaysOf.name,
+      children: [
+        it({
+          name: 'chooses one tested package for every way the tests run, and reports a way no package fills',
+          fn: async () => {
+            /**
+             The sample of this checkout.
+             */
+            const result = sampleTestRunWaysOf({
+              tested: TESTABLE.tested,
+              needs: PACKAGE_TEST_RUNNER_NEEDS,
+            },);
+            expect(result.missing,).toStrictEqual([],);
+            expect(allRunnerNeedWays()
+              .every(function chosen(way: string,): boolean {
+                return result.ways.has(way,);
+              },),).toBe(true,);
+            expect(result.sample
+              .every(function isTested(folder: string,): boolean {
+                return TESTABLE.tested.has(folder,);
+              },),).toBe(true,);
+            /**
+             The sample without the only package whose tests pull a container image.
+             */
+            const withoutImage = sampleTestRunWaysOf({
+              tested: new Map([...TESTABLE.tested,]
+                .filter(function isNotContainerPackage([folder,],): boolean {
+                  return folder !== 'package/pi-shared/subagent-driver';
+                },),),
+              needs: PACKAGE_TEST_RUNNER_NEEDS,
+            },);
+            expect(withoutImage.missing,).toContain('image:',);
+          },
+        },),
+        it({
+          name: 'chooses the least measured package of a way and picks another when it leaves or changes its way',
+          fn: async () => {
+            /**
+             One package target with unit tests and whichever other way a case names.
+
+             @param folder - the package folder
+
+             @param unitTestTask - the unit test task, or an empty string
+
+             @param windowTestTask - its window test task, when the case adds one
+
+             @returns the target
+
+             @example
+             ```ts
+             targetOf({ folder: 'package/a/core' });
+             ```
+             */
+            function targetOf({
+              folder,
+              unitTestTask = `//${folder}:test:unit`,
+              windowTestTask,
+            }: {
+              readonly folder: string;
+              readonly unitTestTask?: string;
+              readonly windowTestTask?: string;
+            },): PackageTestTarget {
+              return {
+                folder,
+                unitTestTask,
+                typeCheckTask: '',
+                testTasks: [],
+                taskDependencyFolders: [],
+                tsconfigFolders: [],
+                outsideReads: [],
+                namedFileReads: [],
+                ...(windowTestTask === undefined ? {} : { windowTestTask, }),
+              };
+            }
+            /**
+             Three packages, one with a window test.
+             */
+            const tested = new Map([
+              ['package/a/core', targetOf({ folder: 'package/a/core', },),],
+              ['package/b/core', targetOf({ folder: 'package/b/core', },),],
+              ['package/window/app', targetOf({
+                folder: 'package/window/app',
+                unitTestTask: '',
+                windowTestTask: '//package/window/app:test:wayland',
+              },),],
+            ],);
+            /**
+             The container need two of them share.
+             */
+            const needs = [
+              {
+                folder: 'package/a/core',
+                needs: ['image:registry.test/app:1',],
+                reason: 'its tests start the image',
+              },
+              {
+                folder: 'package/window/app',
+                needs: ['image:registry.test/app:1',],
+                reason: 'its tests start the image',
+              },
+            ];
+            /**
+             Each package's measured time.
+             */
+            const times = new Map([
+              ['package/a/core', 1_000,],
+              ['package/b/core', 5_000,],
+              ['package/window/app', 2_000,],
+            ],);
+            /**
+             The least measured time of one package.
+
+             @param folder - the package folder
+
+             @returns its time
+
+             @example
+             ```ts
+             millisecondsOf('package/a/core');
+             ```
+             */
+            function millisecondsOf(folder: string,): number {
+              return times.get(folder,)
+                ?? 0;
+            }
+            /**
+             The sample before any package leaves.
+             */
+            const first = sampleTestRunWaysOf({
+              tested,
+              needs,
+              millisecondsOf,
+            },);
+            expect(first.ways.get('unit-test',),).toBe('package/a/core',);
+            expect(first.ways.get('window-test',),).toBe('package/window/app',);
+            expect(first.ways.get('image:',),).toBe('package/a/core',);
+            /**
+             The sample once the cheapest unit-test package leaves.
+             */
+            const withoutA = new Map([...tested,]
+              .filter(function isNotA([folder,],): boolean {
+                return folder !== 'package/a/core';
+              },),);
+            const second = sampleTestRunWaysOf({
+              tested: withoutA,
+              needs: [needs[1] ?? {
+                folder: 'package/window/app',
+                needs: [],
+                reason: 'no other entry',
+              },],
+              millisecondsOf,
+            },);
+            expect(second.ways.get('unit-test',),).toBe('package/b/core',);
+            expect(second.ways.get('image:',),).toBe('package/window/app',);
+            expect(second.missing,).not.toContain('unit-test',);
+            expect(second.missing,).not.toContain('image:',);
+            /**
+             The sample once the window package loses its window test.
+             */
+            const changed = new Map([...tested,]
+              .map(function changedWay([folder, target,]): readonly [string, PackageTestTarget] {
+                return [
+                  folder,
+                  folder === 'package/window/app' ? targetOf({ folder, },) : target,
+                ];
+              },),);
+            const third = sampleTestRunWaysOf({
+              tested: changed,
+              needs,
+              millisecondsOf,
+            },);
+            expect(third.missing,).toContain('window-test',);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: decidePackageTestsCheck.name,
       children: [
         it({
@@ -1335,6 +1547,114 @@ await describe({
             },);
             expect(decision.run,).toBe(false,);
             expect(decision.fail,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'names the changed program that runs the tests and how many packages the sample adds',
+          fn: async () => {
+            /**
+             A program the package tests job runs.
+             */
+            const jobFile = 'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-one-package.ts';
+            /**
+             The decision of a push that changed it.
+             */
+            const decision = await decidePackageTestsCheck({
+              record: {
+                kind: 'found',
+                commit: BASE,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: {
+                start: BASE,
+                paths: new Set([jobFile,],),
+              },
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
+                return {
+                  start: BASE,
+                  paths: new Set([jobFile,],),
+                };
+              },
+              graph: GRAPH,
+              testable: TESTABLE,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(decision.run,).toBe(true,);
+            expect(decision.reason,).toContain('a program that runs the tests changed',);
+            expect(decision.reason,).toContain(jobFile,);
+            expect(decision.reason,).toContain('; the sample adds ',);
+            /**
+             The text after the sample count label.
+             */
+            const sampleAddedText = decision.reason.split('; the sample adds ')[1] ?? '';
+            /**
+             The sample count as a number.
+             */
+            const sampleAdded = Math.trunc(Number(sampleAddedText.split(' ',)[0] ?? '',),);
+            expect(Number.isNaN(sampleAdded,),).toBe(false,);
+            expect(sampleAddedText.endsWith(' package(s)',),).toBe(true,);
+            /**
+             The packages the decision tests.
+             */
+            const selected = decision.packages
+              .split(' ',);
+            expect(selected,).toContain(CORE_EXEC_PACKAGE_FOLDER,);
+            expect(selected.length,).toBeLessThan(TESTABLE.tested.size,);
+            expect(sampleTestRunWaysOf({
+              tested: TESTABLE.tested,
+              needs: PACKAGE_TEST_RUNNER_NEEDS,
+            },).sample
+              .every(function isSelected(folder: string,): boolean {
+                return selected.includes(folder,);
+              },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'the daily run tests every package whatever changed',
+          fn: async () => {
+            /**
+             A program the package tests job runs.
+             */
+            const jobFile = 'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-one-package.ts';
+            /**
+             The decision of the daily run.
+             */
+            const decision = await decidePackageTestsCheck({
+              record: {
+                kind: 'found',
+                commit: BASE,
+                state: 'state=0',
+              },
+              kind: 'schedule',
+              requestChanged: {
+                start: WHOLE_TREE_START,
+                paths: new Set([jobFile,],),
+              },
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
+                return {
+                  start: 'whole-tree',
+                  paths: new Set([jobFile,],),
+                };
+              },
+              graph: GRAPH,
+              testable: TESTABLE,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(decision.run,).toBe(true,);
+            expect(decision.packages,).toBe([...TESTABLE.tested
+              .keys(),]
+              .toSorted(function byPath(left: string, right: string,): number {
+                return left.localeCompare(right,);
+              },)
+              .join(' ',),);
+            expect(decision.reason,).toContain('the daily run starts the whole Linux profile over the whole tree',);
           },
         },),
         it({

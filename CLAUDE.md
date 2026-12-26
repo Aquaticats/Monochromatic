@@ -2148,6 +2148,10 @@ Release only at a milestone,
 for a critical fix,
 or when the component has no planned changes.
 
+ALR:
+An alpha (`-alpha.N`) GitHub release of anything is pre-authorized:
+make it without asking the owner.
+
 ## Architecture decisions
 
 FIS:

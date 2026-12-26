@@ -3,8 +3,10 @@
  instead.
 
  The check's own programs and the targets its job runs are read from the commit under test
- (`ci-push-checks-package-tests-job-files.ts`), so no path of them is written here. What remains are the tools' own
- configuration and inputs that no JavaScript line of the job opens, each named with what reads it.
+ (`ci-push-checks-package-tests-job-files.ts`), so no path of them is written here. A change to one selects
+ `package/monorepo-task/core-exec`, what the push reaches and the sample of test ways
+ (`ci-push-checks-package-tests-sample.ts`). What remains are the tools' own configuration and inputs that no JavaScript
+ line of the job opens, each named with what reads it.
 
  The daily run tests every package whatever changed, whatever is left out here
  (`ci-push-checks-per-package-decision.ts`, the `schedule` branch).

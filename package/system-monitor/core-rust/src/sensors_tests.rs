@@ -76,6 +76,15 @@ fn computer() -> AKernel {
     return kernel;
 }
 
+/// A reader that waits long enough for any computer,
+/// however busy it is.
+fn patient() -> Sensors {
+    return Sensors {
+        longest_wait: Duration::from_secs(60),
+        ..Sensors::default()
+    };
+}
+
 /// The names of the graphics cards.
 fn cards() -> CardNames {
     // `from` makes the map of a list of pairs.
@@ -94,7 +103,7 @@ fn cards() -> CardNames {
 #[test]
 fn every_chip_has_graphs_a_person_knows_the_names_of() {
     let mut sheet: Sheet = Sheet::default();
-    Sensors::default().read(&computer().folders, &cards(), &mut sheet);
+    patient().read(&computer().folders, &cards(), &mut sheet);
     assert_eq!(
         titles_of(&sheet),
         [
@@ -114,7 +123,7 @@ fn every_chip_has_graphs_a_person_knows_the_names_of() {
 #[test]
 fn numbers_are_in_the_units_of_their_lines() {
     let mut sheet: Sheet = Sheet::default();
-    Sensors::default().read(&computer().folders, &cards(), &mut sheet);
+    patient().read(&computer().folders, &cards(), &mut sheet);
     let of_card = |sensor: &str| -> Option<f64> {
         return value_of(&sheet, &format!("sensor/amdgpu-{CARD}/{sensor}"));
     };
@@ -132,7 +141,7 @@ fn numbers_are_in_the_units_of_their_lines() {
 #[test]
 fn a_fan_without_a_cable_has_no_line_until_it_turns() {
     let kernel: AKernel = computer();
-    let mut sensors: Sensors = Sensors::default();
+    let mut sensors: Sensors = patient();
     let mut sheet: Sheet = Sheet::default();
     sensors.read(&kernel.folders, &cards(), &mut sheet);
     let key: &str = "sensor/nct6799-nct6775.656/fan1";
@@ -150,7 +159,7 @@ fn a_fan_without_a_cable_has_no_line_until_it_turns() {
 #[test]
 fn a_sensor_that_stops_answering_leaves_a_gap() {
     let kernel: AKernel = computer();
-    let mut sensors: Sensors = Sensors::default();
+    let mut sensors: Sensors = patient();
     let mut sheet: Sheet = Sheet::default();
     sensors.read(&kernel.folders, &cards(), &mut sheet);
     kernel.remove("sys/class/hwmon/hwmon2/temp1_input");
@@ -180,13 +189,51 @@ fn sensors_say_what_they_measure() {
 #[test]
 fn a_graphics_card_nobody_named_is_still_one() {
     let mut sheet: Sheet = Sheet::default();
-    Sensors::default().read(&computer().folders, &CardNames::new(), &mut sheet);
+    patient().read(&computer().folders, &CardNames::new(), &mut sheet);
     assert!(titles_of(&sheet).contains(&"Graphics card temp"));
 }
 
 #[test]
 fn a_computer_without_sensors_has_none() {
     let mut sheet: Sheet = Sheet::default();
-    Sensors::default().read(&AKernel::new().folders, &cards(), &mut sheet);
+    patient().read(&AKernel::new().folders, &cards(), &mut sheet);
     assert!(sheet.lines().is_empty());
+}
+
+/// The disk waits with its answer until the first look is over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a chip that is slow holds up no other, and its answer counts at the next look', () => ...);
+/// ```
+#[test]
+fn a_chip_that_is_slow_holds_up_no_other_and_its_answer_counts_at_the_next_look() {
+    const DISK: &str = "sensor/nvme-nvme0/temp1";
+    const FILE_OF_THE_DISK: &str = "sys/class/hwmon/hwmon2/temp1_input";
+    let wait: Duration = Duration::from_secs(1);
+    let kernel: AKernel = computer();
+    kernel.keep_waiting(FILE_OF_THE_DISK);
+    let mut sensors: Sensors = Sensors {
+        longest_wait: wait,
+        ..Sensors::default()
+    };
+    let mut sheet: Sheet = Sheet::default();
+    let start: Instant = Instant::now();
+    sensors.read(&kernel.folders, &cards(), &mut sheet);
+    // The look waited as long as it may, and then went on without the disk.
+    assert!(start.elapsed() >= wait);
+    assert_eq!(value_of(&sheet, DISK), None);
+    // Chips before and behind the disk have their numbers.
+    assert_eq!(
+        value_of(&sheet, "sensor/k10temp-0000:00:18.3/temp1"),
+        Some(54.5)
+    );
+    assert_eq!(
+        value_of(&sheet, "sensor/nct6799-nct6775.656/fan2"),
+        Some(900.0)
+    );
+    kernel.answer(FILE_OF_THE_DISK, "43850");
+    sheet.start_a_new_moment();
+    sensors.read(&kernel.folders, &cards(), &mut sheet);
+    assert_eq!(value_of(&sheet, DISK), Some(43.85));
 }
