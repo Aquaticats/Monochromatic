@@ -95,8 +95,6 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
     stripped: &StrippedInvocation,
     checks: &mut ShippedChecks<F>,
 ) {
-    // Ask where the repository is when this is the first step of the command, so a command that skips configuration still settles held commits.
-    let _ = checks.facts.location();
     let Some(git_dir) = checks.facts.known_git_dir() else {
         return;
     };
@@ -116,14 +114,10 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
         match outcome {
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed {
                 commit,
-            } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
-                held, commit, false,
-            )),
+            } => lines.extend(held_landed_notice_lines(&context, held, commit, false)),
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits {
                 commit,
-            } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
-                held, commit, true,
-            )),
+            } => lines.extend(held_landed_notice_lines(&context, held, commit, true)),
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::AlreadyThere {
                 commit,
             } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::already_there(
@@ -181,6 +175,65 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
         );
     }
     let _flushed = notes.flush();
+}
+
+/// What:
+///  The lines a command prints when one held commit lands,
+///  with the amend note when that commit was an amend that the moved branch made new.
+/// Why:
+///  "The amend a moved branch makes" promises the line naming the branch,
+///  the commit that landed and that the commits already there were left as they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldLandedNoticeLines(context, held, commit, waits): string[] { const lines = [landed(held, commit, waits)]; if (wasAmend(context, held)) lines.push(amendNote); return lines; }
+/// ```
+pub(crate) fn held_landed_notice_lines(
+    context: &GitContext,
+    held: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held,
+    commit: &str,
+    the_index_waits: bool,
+) -> Vec<String> {
+    let mut lines: Vec<String> = vec![crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
+        held,
+        commit,
+        the_index_waits,
+    )];
+    let new_commit =
+        crate::the_background_commit_helper::landing_commits::service_built_checks::read_commit(
+            context,
+            held.repository.as_path(),
+            held.common_dir.as_path(),
+            held.new.as_str(),
+        );
+    let old_commit =
+        crate::the_background_commit_helper::landing_commits::service_built_checks::read_commit(
+            context,
+            held.repository.as_path(),
+            held.common_dir.as_path(),
+            held.old.as_str(),
+        );
+    if let (Some(new), Some(old)) = (new_commit, old_commit)
+        && !new.parents.contains(&held.old)
+        && new.parents == old.parents
+    {
+        let short = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name(
+            context,
+            held.repository.as_path(),
+            held.common_dir.join("objects").as_path(),
+            None,
+            commit,
+        );
+        let note = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::amend_lands_as_new_note(
+            held.reference.short().spoken().as_str(),
+            short.as_str(),
+        );
+        lines.push(
+            note.trim_start_matches("monochromatic-git-policy-cli: ")
+                .to_owned(),
+        );
+    }
+    return lines;
 }
 
 /// What:

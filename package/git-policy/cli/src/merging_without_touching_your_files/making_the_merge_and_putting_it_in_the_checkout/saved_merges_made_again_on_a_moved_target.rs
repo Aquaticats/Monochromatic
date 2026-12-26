@@ -662,36 +662,95 @@ fn capture_without_head_bytes(
     old: &str,
     head: &str,
 ) -> Result<Option<crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture>, GitStartFailure>{
-    let mut entries: Vec<(Vec<u8>, String, String)> = Vec::new();
+    let mut listings: Vec<Vec<u8>> = Vec::new();
     for commit in [old, head] {
-        let Some(listed): Option<String> =
-            answer(session, &["ls-tree", "-r", "-z", "--full-tree", commit])?
-        else {
+        let output = session
+            .run(&["ls-tree", "-r", "-z", "--full-tree", commit])
+            .map_err(|why| {
+                return GitStartFailure {
+                    why,
+                };
+            })?;
+        if !output.succeeded() {
             return Ok(Some(capture.clone()));
-        };
-        for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listed.as_bytes()) {
-            let text: String = String::from_utf8_lossy(before.as_slice()).into_owned();
-            let mut words = text.split_whitespace();
-            let mode: String = words.next().unwrap_or("").to_owned();
-            let _kind: Option<&str> = words.next();
-            let oid: String = words.next().unwrap_or("").to_owned();
-            entries.push((path, mode, oid));
+        }
+        listings.push(output.stdout);
+    }
+    return Ok(capture_without_entries(
+        capture,
+        listings.first().map(Vec::as_slice).unwrap_or(&[]),
+        listings.get(1).map(Vec::as_slice).unwrap_or(&[]),
+    ));
+}
+
+/// What:
+///  The captured work with every layer equal to an old or new head entry removed,
+///  in one pass over each listing and one map lookup per listing entry.
+/// Why:
+///  A repository has many more entries than a capture has paths,
+///  so looking through every entry for each captured path is quadratic work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const captureWithoutEntries = (capture, oldListing, headListing) => { const byPath = new Map(capture.paths.map((p, i) => [p.path, i])); for (const entry of records(oldListing).concat(records(headListing))) { const at = byPath.get(entry.path); if (at !== undefined) matchLayers(capture.paths[at], entry); } return capture; };
+/// ```
+pub(crate) fn capture_without_entries(
+    capture: &crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture,
+    old_listing: &[u8],
+    head_listing: &[u8],
+) -> Option<crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture>{
+    let mut by_path: std::collections::HashMap<&[u8], usize> = std::collections::HashMap::new();
+    for (at, path) in capture.paths.iter().enumerate() {
+        by_path.insert(path.path.as_slice(), at);
+    }
+    let mut worktree_matches: Vec<bool> = vec![false; capture.paths.len()];
+    let mut index_matches: Vec<bool> = vec![false; capture.paths.len()];
+    for listing in [old_listing, head_listing] {
+        for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listing) {
+            #[cfg(test)]
+            {
+                crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::CAPTURE_LOOKUPS
+                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+            let Some(at): Option<&usize> = by_path.get(path.as_slice()) else {
+                continue;
+            };
+            let mut words = before.split(|byte| return *byte == b' ');
+            let Some(mode): Option<&[u8]> = words.next() else {
+                continue;
+            };
+            let Some(_kind): Option<&[u8]> = words.next() else {
+                continue;
+            };
+            let Some(oid): Option<&[u8]> = words.next() else {
+                continue;
+            };
+            let captured = &capture.paths[*at];
+            if let Some(file) = &captured.worktree
+                && file.mode.as_bytes() == mode
+                && file.blob.as_bytes() == oid
+            {
+                worktree_matches[*at] = true;
+            }
+            if let Some(entry) = &captured.index
+                && entry.mode.as_bytes() == mode
+                && entry.oid.as_bytes() == oid
+            {
+                index_matches[*at] = true;
+            }
         }
     }
-    let matches = |path: &[u8], mode: &str, oid: &str| -> bool {
-        return entries.iter().any(|(entry_path, entry_mode, entry_oid)| {
-            return entry_path == path && entry_mode == mode && entry_oid == oid;
-        });
-    };
     let mut paths = Vec::new();
-    for captured in &capture.paths {
-        let worktree = match &captured.worktree {
-            Some(file) if matches(captured.path.as_slice(), &file.mode, &file.blob) => None,
-            _ => captured.worktree.clone(),
+    for (at, captured) in capture.paths.iter().enumerate() {
+        let worktree = if worktree_matches[at] {
+            None
+        } else {
+            captured.worktree.clone()
         };
-        let index = match &captured.index {
-            Some(entry) if matches(captured.path.as_slice(), &entry.mode, &entry.oid) => None,
-            _ => captured.index.clone(),
+        let index = if index_matches[at] {
+            None
+        } else {
+            captured.index.clone()
         };
         if worktree.is_some() || index.is_some() {
             paths.push(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::CapturedPath {
@@ -702,14 +761,19 @@ fn capture_without_head_bytes(
         }
     }
     if paths.is_empty() {
-        return Ok(None);
+        return None;
     }
-    return Ok(Some(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture {
+    return Some(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture {
         commit: capture.commit.clone(),
         reference: capture.reference.clone(),
         paths,
-    }));
+    });
 }
+
+/// How many listing entries the capture filter looked up in the test build.
+#[cfg(test)]
+pub(crate) static CAPTURE_LOOKUPS: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
 
 /// What:
 ///  The same for a merge command,

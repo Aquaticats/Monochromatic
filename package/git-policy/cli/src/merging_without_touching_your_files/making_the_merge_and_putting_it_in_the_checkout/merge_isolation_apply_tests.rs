@@ -523,3 +523,55 @@ fn a_settlement_place_names_the_repositorys_common_git_directory() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The capture filter reads listings as bytes,
+///  keeps a path that is not UTF-8,
+///  and does one lookup per listing entry rather than a scan per captured path.
+/// Why:
+///  A repository has many more files than a capture has paths,
+///  and a path from the repository is exact bytes.
+#[test]
+fn the_capture_filter_keeps_a_non_utf8_path_in_linear_work() {
+    use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::{
+        Capture,
+        CapturedFile,
+        CapturedPath,
+    };
+    let odd: Vec<u8> = vec![b'f', 0xff, b'.', b't', b'x', b't'];
+    let capture: Capture = Capture {
+        commit: String::from("c"),
+        reference: None,
+        paths: vec![CapturedPath {
+            path: odd.clone(),
+            worktree: Some(CapturedFile {
+                mode: String::from("100644"),
+                raw: String::from("raw"),
+                blob: String::from("blob"),
+                permissions: None,
+            }),
+            index: None,
+        }],
+    };
+    let mut listing: Vec<u8> = Vec::new();
+    for number in 0..2000 {
+        listing
+            .extend_from_slice(format!("100644 blob oid{number:04}	path-{number}.txt ").as_bytes());
+    }
+    listing.extend_from_slice(b"100644 blob blob	");
+    listing.extend_from_slice(odd.as_slice());
+    listing.push(0);
+    crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::CAPTURE_LOOKUPS
+        .store(0, std::sync::atomic::Ordering::SeqCst);
+    let filtered = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::capture_without_entries(&capture, &listing, &[]);
+    let lookups = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::CAPTURE_LOOKUPS
+        .load(std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        filtered.is_none(),
+        "the non-UTF-8 path matched its own head entry and was dropped"
+    );
+    assert!(
+        lookups <= 2002,
+        "one lookup per listing entry, got {lookups}"
+    );
+}

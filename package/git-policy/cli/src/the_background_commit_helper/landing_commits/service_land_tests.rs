@@ -4532,12 +4532,12 @@ fn amend_with_files(
 }
 
 /// Settle every held commit of the worktree.
-fn settle_all(world: &World) {
-    let _settled = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+fn settle_all(world: &World) -> Vec<(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled)>{
+    return crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &world.context.git,
         world.repo.join(".git").as_path(),
         crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
-    );
+    ).0;
 }
 
 /// What:
@@ -4587,7 +4587,31 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
         "the answer says the amend lands after the earlier held commit: {outcomes:?}"
     );
     std::fs::remove_file(lock.as_path()).expect("lock goes");
-    settle_all(&world);
+    let settled = settle_all(&world);
+    let amend_held = settled
+        .iter()
+        .find(|(held, _)| return held.seq == 2)
+        .expect("amend held")
+        .0
+        .clone();
+    let amend_commit = settled.iter().find_map(|(held, outcome)| {
+        if held.seq != 2 {
+            return None;
+        }
+        return match outcome {
+            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { commit } => Some(commit.clone()),
+            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { commit } => Some(commit.clone()),
+            _ => None,
+        };
+    }).expect("amend landed");
+    let notice_lines = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_held_commits::held_landed_notice_lines(&world.context.git, &amend_held, amend_commit.as_str(), false);
+    assert!(
+        notice_lines.iter().any(
+            |line| return line.contains("while this amend was being prepared")
+                && line.contains("commits that were already there were left as they are")
+        ),
+        "the amend note is printed: {notice_lines:?}"
+    );
     assert_eq!(
         git_text(world.repo.as_path(), &["log", "--format=%s"]),
         "message of amended\nmessage of first\nbase\ninitial",
