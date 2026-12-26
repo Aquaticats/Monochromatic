@@ -167,7 +167,9 @@ async function failedStepOf({
    */
   const prerequisiteTasks = prerequisiteTasksOf({
     prerequisite,
-    job: process.env.GITHUB_JOB ?? '',
+    job: process.env
+      .GITHUB_JOB
+      ?? '',
   },);
   /**
    The tasks that build what the crate's own targets need, then what its tests need beyond that.
