@@ -42,9 +42,17 @@ fn a_quit_refuses_every_open_file_read_and_folder_listing() {
     // resetListingCounts();
     // ```
     crate::folder_listing::reset_listing_counts();
-    let before_quit = crate::folder_listing::read_folder_listing(Path::new("fixture"), Path::new("fixture"));
-    assert!(before_quit.folder.is_some(), "the fixture folder lists before the quit");
-    assert_eq!(crate::folder_listing::listed_folders(), 1, "the control listing counted");
+    let before_quit =
+        crate::folder_listing::read_folder_listing(Path::new("fixture"), Path::new("fixture"));
+    assert!(
+        before_quit.folder.is_some(),
+        "the fixture folder lists before the quit"
+    );
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        1,
+        "the control listing counted"
+    );
     let counted_before: u64 = counted_so_far();
     // What: `close` raises the shared quit sign.
     // Why: the checks below all read it.
@@ -56,14 +64,33 @@ fn a_quit_refuses_every_open_file_read_and_folder_listing() {
     crate::sweep_gate::SweepGate::shared().close();
     let opened = Counted::<std::fs::File>::open(Path::new("fixture/tone.flac"));
     assert!(opened.is_err(), "no file opens after the quit");
-    assert_eq!(counted_so_far(), counted_before, "the refused open was counted");
-    let after_quit = crate::folder_listing::read_folder_listing(Path::new("fixture"), Path::new("fixture"));
-    assert!(after_quit.folder.is_none(), "no folder lists after the quit");
-    assert_eq!(after_quit.unanswered, [Path::new("fixture")], "it gave no answer, which is not the same as empty");
-    assert_eq!(crate::folder_listing::listed_folders(), 1, "the refused listing counted");
+    assert_eq!(
+        counted_so_far(),
+        counted_before,
+        "the refused open was counted"
+    );
+    let after_quit =
+        crate::folder_listing::read_folder_listing(Path::new("fixture"), Path::new("fixture"));
+    assert!(
+        after_quit.folder.is_none(),
+        "no folder lists after the quit"
+    );
+    assert_eq!(
+        after_quit.unanswered,
+        [Path::new("fixture")],
+        "it gave no answer, which is not the same as empty"
+    );
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        1,
+        "the refused listing counted"
+    );
     let file = std::fs::File::open("fixture/tone.flac").expect("the fixture opens");
     let mut counted = Counted::new(file);
     let mut buffer = [0_u8; 8];
     let read = std::io::Read::read(&mut counted, &mut buffer);
-    assert!(read.is_err(), "an open file refuses its next piece after the quit");
+    assert!(
+        read.is_err(),
+        "an open file refuses its next piece after the quit"
+    );
 }

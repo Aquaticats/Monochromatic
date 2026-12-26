@@ -26,7 +26,10 @@ impl Controller {
         let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
             None
         } else {
-            Some(wake::PrivateListing::new(self.peaks.clone(), root_path.clone()))
+            Some(wake::PrivateListing::new(
+                self.peaks.clone(),
+                root_path.clone(),
+            ))
         };
         let known = self.known_folders.clone();
         let (listed_in, private_done) = mpsc::channel::<()>();
@@ -49,11 +52,8 @@ impl Controller {
                 unanswered: Vec::new(),
                 denied: Vec::new(),
             };
-            let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(
-                &look_root,
-                usize::MAX,
-                &mut listener,
-            );
+            let tracks: Vec<PathBuf> =
+                crate::scan_stream::scan_streaming(&look_root, usize::MAX, &mut listener);
             // `&listed` lends the shared list: the comparison only reads it.
             let plan = plan_of_a_look(&listed, &tracks, &listener.unanswered);
             // The new list and its pages are made on this thread.
@@ -72,7 +72,11 @@ impl Controller {
                 plan,
                 list,
                 observed: listener.observed,
-                gaps: crate::drive_answer::Gaps::of(&listener.root, &listener.unanswered, &listener.denied),
+                gaps: crate::drive_answer::Gaps::of(
+                    &listener.root,
+                    &listener.unanswered,
+                    &listener.denied,
+                ),
                 unanswered: listener.unanswered,
             };
             if tx.send(event).is_ok() {
@@ -92,5 +96,4 @@ impl Controller {
             events: rx,
         });
     }
-
 }

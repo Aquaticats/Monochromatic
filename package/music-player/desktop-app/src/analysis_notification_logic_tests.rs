@@ -475,7 +475,10 @@ fn a_disabled_machine_opens_again_once_allowed() {
     machine.bus_failed();
     machine.allow_again();
     assert!(!machine.is_disabled());
-    assert!(matches!(machine.progress(origin, 2, 10).as_slice(), [Effect::Open(_)]));
+    assert!(matches!(
+        machine.progress(origin, 2, 10).as_slice(),
+        [Effect::Open(_)]
+    ));
 }
 
 // What: a tick with nothing held, or before the interval, sends nothing.

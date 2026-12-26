@@ -109,7 +109,10 @@ trait FragmentMeasure {
     /// `measure` returns the rounded-up drawn width of `fragment`.
     /// Why:
     /// every fragment width the split compares must match the whole-pixel width Slint gives a no-wrap Text.
-    fn measure(&mut self, fragment: &str) -> f32;
+    fn measure(
+        &mut self,
+        fragment: &str,
+    ) -> f32;
 }
 
 /// What:
@@ -140,7 +143,10 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
     /// `measure` rounds the shaped width up to a whole pixel like Slint’s preferred width.
     /// Why:
     /// every width the split uses comes from the same context that draws the label.
-    fn measure(&mut self, fragment: &str) -> f32 {
+    fn measure(
+        &mut self,
+        fragment: &str,
+    ) -> f32 {
         return layout_text(
             &mut self.font_context.inner,
             self.layout_context,
@@ -653,11 +659,7 @@ fn fit_shuffle_label_with(
         let combined_width = measure.measure(&combined);
         head_combined_widths[head_index] = combined_width;
         let name_width = combined_width - prefix_width;
-        head_name_widths[head_index] = if name_width > 0.0 {
-            name_width
-        } else {
-            0.0
-        };
+        head_name_widths[head_index] = if name_width > 0.0 { name_width } else { 0.0 };
     }
     // What:
     // `tail_widths[m]` is the drawn width of the last `m` clusters of the folder name.
@@ -863,13 +865,7 @@ fn fit_shuffle_label_with(
             // if (better) best = [headIndex, tailCount, smallerSide, difference, total];
             // ```
             if better {
-                best = Some((
-                    head_index,
-                    tail_count,
-                    smaller_side,
-                    difference,
-                    total,
-                ));
+                best = Some((head_index, tail_count, smaller_side, difference, total));
             }
         }
     }

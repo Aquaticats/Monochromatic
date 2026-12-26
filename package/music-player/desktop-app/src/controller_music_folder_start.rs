@@ -51,8 +51,9 @@ impl Controller {
         self.source_root = Some(root.clone());
         self.forget_a_left_drive_if_elsewhere();
         {
-            let mut reported =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            let mut reported = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            );
             reported.clear();
         }
         self.queue.set_display_root(Some(root.clone()));
@@ -98,8 +99,9 @@ impl Controller {
         self.source_root = Some(root.to_path_buf());
         self.forget_a_left_drive_if_elsewhere();
         {
-            let mut reported =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            let mut reported = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            );
             reported.clear();
         }
         self.queue.set_display_root(Some(root.to_path_buf()));
@@ -177,7 +179,10 @@ impl Controller {
                 self.on_music_folder_opened(answer);
             }
             MusicFolderEvent::Opened(Err(error)) => {
-                tracing::warn!(?error, "the music-folder cache could not open; opening as today");
+                tracing::warn!(
+                    ?error,
+                    "the music-folder cache could not open; opening as today"
+                );
                 // What:     Let go of the worker that ended with this error.
                 // Why:      Measuring waits for the first answer about a write while a worker is there.
                 //           This one never gives it, so the tracks would stay without a level for ever.
@@ -256,7 +261,8 @@ impl Controller {
         let list = self.install_library(std::mem::take(&mut answer.library));
         let music_state = answer.last_listening_state.clone();
         if let Some(state) = music_state.as_ref() {
-            self.listening_last_sent = Some((state.path.clone(), state.position_secs.floor().to_bits()));
+            self.listening_last_sent =
+                Some((state.path.clone(), state.position_secs.floor().to_bits()));
             self.listening_last_sent_at_nanos = u64::try_from(state.written_at_nanos).ok();
         }
         match pending.kind {
@@ -268,13 +274,27 @@ impl Controller {
             } => {
                 self.restore_run = None;
                 // A place the session knows only by hash, newer than the folder's, is chosen from the list.
-                if let Some(last_position) = self.await_the_last_place(&pending.root, &answer, &place, false) {
-                    self.install_cached_restore(&pending.root, list, None, last_position, playback_mode);
+                if let Some(last_position) =
+                    self.await_the_last_place(&pending.root, &answer, &place, false)
+                {
+                    self.install_cached_restore(
+                        &pending.root,
+                        list,
+                        None,
+                        last_position,
+                        playback_mode,
+                    );
                     self.choose_the_place_that_awaited_the_walk(&pending.root, false);
                 } else {
-                    let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
-                        self.choose_restored_place(&pending.root, &answer, selected, position, &place);
-                    self.install_cached_restore(&pending.root, list, chosen_selected.clone(), chosen_position, playback_mode);
+                    let (chosen_selected, chosen_position): (Option<PathBuf>, f64) = self
+                        .choose_restored_place(&pending.root, &answer, selected, position, &place);
+                    self.install_cached_restore(
+                        &pending.root,
+                        list,
+                        chosen_selected.clone(),
+                        chosen_position,
+                        playback_mode,
+                    );
                     // A sealed name that counts was written while the folder could not be.
                     if chosen_selected.is_none() && place.holds_sealed_track {
                         self.restore_a_sealed_place(&pending.root, chosen_position);
@@ -287,7 +307,15 @@ impl Controller {
                 place,
                 load_at_once,
             } => {
-                self.install_cached_open(&pending.root, &answer, list, select, play, &place, load_at_once);
+                self.install_cached_open(
+                    &pending.root,
+                    &answer,
+                    list,
+                    select,
+                    play,
+                    &place,
+                    load_at_once,
+                );
             }
         }
         self.begin_look(&pending.root);
