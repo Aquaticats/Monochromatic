@@ -97,7 +97,10 @@ impl NextWork {
             NextWork::WriteBatch(_) | NextWork::RelockUnit(_) => true,
             // A test's flush barrier takes the queued writes with it.
             #[cfg(test)]
-            NextWork::FlushBarrier { pending_writes, .. } => !pending_writes.is_empty(),
+            NextWork::FlushBarrier {
+                pending_writes,
+                ..
+            } => !pending_writes.is_empty(),
             _ => false,
         };
     }
@@ -145,7 +148,10 @@ pub(super) fn next_work(
         // ```
         if let Some(read) = guard.reads.pop_front() {
             #[cfg(test)]
-            if let Read::Flush { reply } = read {
+            if let Read::Flush {
+                reply,
+            } = read
+            {
                 // Drain every queued write before flushing so Flush is a true persistence barrier.
                 let mut pending_writes: Vec<Upsert> = Vec::new();
                 while let Some(front) = guard.writes.front() {
@@ -173,15 +179,26 @@ pub(super) fn next_work(
         // ```
         if let Some(first) = guard.writes.pop_front() {
             match first {
-                Write::RelockUnit { paths } => {
+                Write::RelockUnit {
+                    paths,
+                } => {
                     return NextWork::RelockUnit(paths);
                 }
-                Write::Barrier { save, reply } => {
+                Write::Barrier {
+                    save,
+                    reply,
+                } => {
                     if wants_relock {
-                        guard.writes.push_front(Write::Barrier { save, reply });
+                        guard.writes.push_front(Write::Barrier {
+                            save,
+                            reply,
+                        });
                         return NextWork::RelockSlice;
                     }
-                    return NextWork::WriteBarrier { save, reply };
+                    return NextWork::WriteBarrier {
+                        save,
+                        reply,
+                    };
                 }
                 Write::PutPath(upsert) => {
                     let mut batch: Vec<Upsert> = vec![upsert];

@@ -34,7 +34,10 @@ use std::collections::HashSet;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 ///     `Arc<T>` is a shared pointer that counts its owners and may cross threads;
 ///     its sibling `Rc<T>` must stay on one thread.
@@ -87,7 +90,11 @@ use crate::prepared_track_list::PreparedList;
 /// ```ts
 /// function overANewerList(relisted: Relisted, current: string[], root: string): Relisted
 /// ```
-pub(crate) fn over_a_newer_list(relisted: Relisted, current: Arc<Vec<PathBuf>>, root: &Path) -> Relisted {
+pub(crate) fn over_a_newer_list(
+    relisted: Relisted,
+    current: Arc<Vec<PathBuf>>,
+    root: &Path,
+) -> Relisted {
     // What:     `let Relisted { base, list, .. } = relisted` takes two parts out; `..` leaves the third behind.
     // Why:      the walk's own removals were counted against the older list and are counted again here.
     //
@@ -95,7 +102,11 @@ pub(crate) fn over_a_newer_list(relisted: Relisted, current: Arc<Vec<PathBuf>>, 
     // ```ts
     // const { base, list } = relisted;
     // ```
-    let Relisted { base, list, .. } = relisted;
+    let Relisted {
+        base,
+        list,
+        ..
+    } = relisted;
     // What:     `match` takes the two cases of an optional value apart; `&` lends the list without copying it.
     // Why:      a walk with no new list found exactly the list it was compared with.
     //
@@ -153,7 +164,11 @@ pub(crate) fn over_a_newer_list(relisted: Relisted, current: Arc<Vec<PathBuf>>, 
     }
     // `&mut added` lends the list to be sorted in place; `apply_plan` wants arrivals in walk order.
     crate::walk_order::sort_in_walk_order(root, &mut added);
-    let plan: crate::change_plan::Plan = crate::change_plan::Plan { removed: stretches, added, touched: Vec::new() };
+    let plan: crate::change_plan::Plan = crate::change_plan::Plan {
+        removed: stretches,
+        added,
+        touched: Vec::new(),
+    };
     // `to_vec()` copies the borrowed list, which `apply_plan` takes and edits.
     let merged: Vec<PathBuf> = crate::change_plan::apply_plan(walked.to_vec(), root, &plan);
     if merged == *current {
@@ -165,7 +180,11 @@ pub(crate) fn over_a_newer_list(relisted: Relisted, current: Arc<Vec<PathBuf>>, 
         // return { base: current, list: null, removed };
         // ```
         drop((before, now, found));
-        return Relisted { base: current, list: None, removed };
+        return Relisted {
+            base: current,
+            list: None,
+            removed,
+        };
     }
     let kept: HashSet<&Path> = merged.iter().map(PathBuf::as_path).collect();
     for path in current.iter() {
@@ -175,7 +194,11 @@ pub(crate) fn over_a_newer_list(relisted: Relisted, current: Arc<Vec<PathBuf>>, 
     }
     drop((before, now, found, kept));
     let prepared: PreparedList = PreparedList::prepare(merged, Some(root));
-    return Relisted { base: current, list: Some(prepared), removed };
+    return Relisted {
+        base: current,
+        list: Some(prepared),
+        removed,
+    };
 }
 
 /// What:

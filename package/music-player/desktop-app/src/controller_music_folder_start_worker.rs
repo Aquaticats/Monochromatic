@@ -57,9 +57,7 @@ impl Controller {
     /// ```ts
     /// releaseWorker(): MusicFolderLibrary | undefined
     /// ```
-    pub(crate) fn release_worker(
-        &mut self,
-    ) -> Option<MusicFolderLibrary> {
+    pub(crate) fn release_worker(&mut self) -> Option<MusicFolderLibrary> {
         self.music_folder_start.look = None;
         // `take()` moves the handle out and leaves nothing behind.
         return self.music_folder_start.library.take();

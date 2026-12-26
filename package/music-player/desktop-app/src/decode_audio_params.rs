@@ -1,11 +1,11 @@
 //! Reading the audio codec parameters of a Symphonia track.
 
+/// Import the player's unsupported-track error.
+use crate::error::PlayerError;
 /// Import the audio codec parameters the readers need.
 use symphonia::core::codecs::audio::AudioCodecParameters;
 /// Import the container track type whose parameters are read.
 use symphonia::core::formats::Track;
-/// Import the player's unsupported-track error.
-use crate::error::PlayerError;
 
 /// What:
 /// `audio_params_of` gives the audio codec parameters of a track,

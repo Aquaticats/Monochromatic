@@ -54,7 +54,11 @@ use std::sync::Arc;
 /// ```ts
 /// import { MessageChannel } from "node:worker_threads";
 /// ```
-use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::mpsc::{
+    self,
+    Receiver,
+    TryRecvError,
+};
 
 /// Import the window's requests to the engine.
 /// What:
@@ -166,7 +170,10 @@ impl Controller {
     ///
     /// The walk goes on behind it:
     /// the whole list takes the place of these rows when it arrives.
-    pub(crate) fn press_walked_row(&mut self, row: usize) -> bool {
+    pub(crate) fn press_walked_row(
+        &mut self,
+        row: usize,
+    ) -> bool {
         // `.cloned()` copies the path, so the rows are free to change.
         let Some(path) = self.folder_questions.rows.get(row).cloned() else {
             return false;
@@ -198,7 +205,11 @@ impl Controller {
     /// and hold what only the walk's list can answer.
     /// `in_walked_rows` is its row among the rows the walk showed,
     /// or `None` for a song the walk has not shown yet.
-    fn press_a_song_at_once(&mut self, path: PathBuf, in_walked_rows: Option<usize>) -> bool {
+    fn press_a_song_at_once(
+        &mut self,
+        path: PathBuf,
+        in_walked_rows: Option<usize>,
+    ) -> bool {
         // What:     `Option<PathBuf>` is "a path or nothing"; `.clone()` copies it.
         // Why:      The folder is named again to the thread that makes the list.
         //
@@ -224,7 +235,11 @@ impl Controller {
             None => {
                 // A second press keeps what the window said about its page; the moves made before it are passed by.
                 let held: Held = match self.folder_questions.press_list.take() {
-                    Some(before) => Held { moves: Vec::new(), ended: false, ..before.held },
+                    Some(before) => Held {
+                        moves: Vec::new(),
+                        ended: false,
+                        ..before.held
+                    },
                     None => Held::default(),
                 };
                 // The walk's own list answers this song, so no second list is made.
@@ -253,7 +268,11 @@ impl Controller {
     }
 
     /// Make the list of the rows shown so far on a thread of its own.
-    pub(crate) fn make_the_list_of_the_press(&mut self, row: usize, root: Option<PathBuf>) {
+    pub(crate) fn make_the_list_of_the_press(
+        &mut self,
+        row: usize,
+        root: Option<PathBuf>,
+    ) {
         // A second press keeps what the window said about its page; the moves made before it are passed by.
         // What:     `Held { moves: .., ended: .., ..before.held }` builds a record taking the fields not named from `before.held`.
         // Why:      The page and the rows in view still hold for the new press.
@@ -263,14 +282,23 @@ impl Controller {
         // const held = before ? { ...before.held, moves: [], ended: false } : emptyHeld();
         // ```
         let held: Held = match self.folder_questions.press_list.take() {
-            Some(before) => Held { moves: Vec::new(), ended: false, ..before.held },
+            Some(before) => Held {
+                moves: Vec::new(),
+                ended: false,
+                ..before.held
+            },
             None => Held::default(),
         };
         self.make_the_list_of_the_press_holding(row, root, held);
     }
 
     /// Make the list of the rows shown so far for a press whose held commands go on waiting.
-    pub(crate) fn make_the_list_of_the_press_holding(&mut self, row: usize, root: Option<PathBuf>, held: Held) {
+    pub(crate) fn make_the_list_of_the_press_holding(
+        &mut self,
+        row: usize,
+        root: Option<PathBuf>,
+        held: Held,
+    ) {
         // Copies a pointer for each batch.
         let rows = self.folder_questions.rows.clone();
         // What:     `mpsc::channel` makes a sending end and a receiving end; `::<PreparedList>` names what travels through.
@@ -332,7 +360,9 @@ impl Controller {
         // ```ts
         // return press.standIn === this.queue.tracks && press.root === this.sourceRoot ? press : undefined;
         // ```
-        if Arc::ptr_eq(&press.stand_in, &self.queue.shared_tracks()) && press.root == self.source_root {
+        if Arc::ptr_eq(&press.stand_in, &self.queue.shared_tracks())
+            && press.root == self.source_root
+        {
             // `Some(press)` is "there is one".
             return Some(press);
         }
@@ -369,11 +399,13 @@ impl Controller {
         // ```
         // While the window lists the rows of a walk, only a pressed song has a row there:
         // what still plays from the folder that was left stands in another list.
-        if self.folder_questions.list_of_the_walk.listed && self.folder_questions.pressed.is_none() {
+        if self.folder_questions.list_of_the_walk.listed && self.folder_questions.pressed.is_none()
+        {
             return None;
         }
         // A visit's song loaded before the walk showed it has no row on the window's walked list yet.
-        if self.folder_questions.pressed.is_some() && !self.folder_questions.pressed_in_walked_rows {
+        if self.folder_questions.pressed.is_some() && !self.folder_questions.pressed_in_walked_rows
+        {
             return None;
         }
         let current: usize = self.queue.current_index()?;
@@ -385,7 +417,10 @@ impl Controller {
 
     /// Keep a command that only the whole list can answer until it is there.
     /// A command that need not wait comes back.
-    pub(crate) fn hold_for_the_list(&mut self, command: Command) -> Option<Command> {
+    pub(crate) fn hold_for_the_list(
+        &mut self,
+        command: Command,
+    ) -> Option<Command> {
         if !self.a_press_waits_for_its_list() {
             return Some(command);
         }
@@ -401,7 +436,9 @@ impl Controller {
         // ```
         match command {
             Command::Next | Command::Prev => press.held.moves.push(command),
-            Command::SetPageScope(_) | Command::SelectPage(_) => press.held.page_scope = Some(command),
+            Command::SetPageScope(_) | Command::SelectPage(_) => {
+                press.held.page_scope = Some(command)
+            }
             Command::SetVisibleTracks(_) => press.held.visible = Some(command),
             other => return Some(other),
         }
@@ -476,7 +513,10 @@ impl Controller {
 
     /// Do what waited,
     /// now that the list is there.
-    pub(crate) fn answer_what_was_held(&mut self, held: Held) {
+    pub(crate) fn answer_what_was_held(
+        &mut self,
+        held: Held,
+    ) {
         if let Some(command) = held.page_scope {
             self.handle_command(command);
         }

@@ -36,9 +36,7 @@ use crate::ui_test_support::{
 // ```ts
 // import { press } from "./uiTestShortcuts";
 // ```
-use crate::ui_test_shortcuts::{
-    press,
-};
+use crate::ui_test_shortcuts::press;
 // What:     `use` brings in the action names of the binding table.
 // Why:      The test names what it does, and the table says which keys that is on each system.
 //
@@ -107,7 +105,8 @@ fn element_with_id(
 /// with the caller's step and spoken button descriptions.
 fn memory_stepper() -> NumberStepperWindow {
     init_platform();
-    let stepper = NumberStepperWindow::new().expect("the stepper window builds on the testing backend");
+    let stepper =
+        NumberStepperWindow::new().expect("the stepper window builds on the testing backend");
     stepper.set_label("Memory".into());
     stepper.set_unit("MB".into());
     stepper.set_spoken_unit("megabytes".into());
@@ -116,12 +115,14 @@ fn memory_stepper() -> NumberStepperWindow {
     stepper.set_maximum(SIX_DIGIT_MEGABYTES * 2);
     stepper.set_number_width(MEMORY_CELL_WIDTH);
     stepper.set_step(MEMORY_STEP);
+    stepper.set_decrease_description("Smaller, to 262144 megabytes".into());
+    stepper.set_increase_description("Larger, to 524288 megabytes".into());
     stepper
-        .set_decrease_description("Smaller, to 262144 megabytes".into());
+        .window()
+        .set_size(slint::LogicalSize::new(200.0, 48.0));
     stepper
-        .set_increase_description("Larger, to 524288 megabytes".into());
-    stepper.window().set_size(slint::LogicalSize::new(200.0, 48.0));
-    stepper.show().expect("the stepper shows on the testing backend");
+        .show()
+        .expect("the stepper shows on the testing backend");
     settle();
     return stepper;
 }
@@ -133,14 +134,19 @@ fn memory_stepper() -> NumberStepperWindow {
 /// and an empty description keeps the page's "Smaller Track titles" wording.
 fn text_size_stepper() -> NumberStepperWindow {
     init_platform();
-    let stepper = NumberStepperWindow::new().expect("the stepper window builds on the testing backend");
+    let stepper =
+        NumberStepperWindow::new().expect("the stepper window builds on the testing backend");
     stepper.set_label("Track titles".into());
     stepper.set_value(14);
     stepper.set_minimum(10);
     stepper.set_maximum(32);
     stepper.set_number_width(TEXT_SIZE_CELL_WIDTH);
-    stepper.window().set_size(slint::LogicalSize::new(200.0, 48.0));
-    stepper.show().expect("the stepper shows on the testing backend");
+    stepper
+        .window()
+        .set_size(slint::LogicalSize::new(200.0, 48.0));
+    stepper
+        .show()
+        .expect("the stepper shows on the testing backend");
     settle();
     return stepper;
 }
@@ -186,7 +192,10 @@ fn assert_pair_centred(
 fn the_six_digit_memory_number_and_its_unit_centre_in_the_callers_width() {
     let stepper = memory_stepper();
     let cell = box_of(&element_with_id(&stepper, "NumberStepper::number-cell"));
-    assert_eq!(cell.2, MEMORY_CELL_WIDTH, "the caller's width is the cell width");
+    assert_eq!(
+        cell.2, MEMORY_CELL_WIDTH,
+        "the caller's width is the cell width"
+    );
     assert_pair_centred(&stepper, "NumberStepper::value-text");
 
     let number = ElementHandle::find_by_accessible_label(&stepper, "Memory, 500000 megabytes")
@@ -205,7 +214,10 @@ fn the_six_digit_memory_number_and_its_unit_centre_in_the_callers_width() {
 fn the_text_size_number_and_unit_centre_in_the_page_cell() {
     let stepper = text_size_stepper();
     let cell = box_of(&element_with_id(&stepper, "NumberStepper::number-cell"));
-    assert_eq!(cell.2, TEXT_SIZE_CELL_WIDTH, "the page's width is the cell width");
+    assert_eq!(
+        cell.2, TEXT_SIZE_CELL_WIDTH,
+        "the page's width is the cell width"
+    );
     assert_pair_centred(&stepper, "NumberStepper::value-text");
 }
 
@@ -250,7 +262,11 @@ fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Enter");
     rendered.wait(400);
-    assert_eq!(rendered.app.get_route(), 5, "Enter opened the Text size page");
+    assert_eq!(
+        rendered.app.get_route(),
+        5,
+        "Enter opened the Text size page"
+    );
     // Tab moves the ring to the plus button, so the cell is at rest with no ring around it.
     tap(&rendered.app, "Tab");
     rendered.wait(50);
@@ -262,7 +278,7 @@ fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
     let border_y = (top + (height / 2.0)).round() as usize;
     let mid_x = (left + (width / 2.0)).round() as usize;
     let inside_y = top.round() as usize + 4;
-    for dark in [false, true,] {
+    for dark in [false, true] {
         rendered.set_dark(dark);
         rendered.wait(50);
         let theme = rendered.app.global::<Theme>();
@@ -271,14 +287,38 @@ fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
         let primary = channel_of(theme.get_primary());
         let surface_high = channel_of(theme.get_surface_high());
         let rest = rendered.frame();
-        assert_pixel_is(&rest, border_x, border_y, outline, "the rest outline in the unselected-control role");
-        assert_pixel_is(&rest, mid_x, inside_y, canvas, "the rest cell fill over the canvas");
+        assert_pixel_is(
+            &rest,
+            border_x,
+            border_y,
+            outline,
+            "the rest outline in the unselected-control role",
+        );
+        assert_pixel_is(
+            &rest,
+            mid_x,
+            inside_y,
+            canvas,
+            "the rest cell fill over the canvas",
+        );
 
         chord(&rendered.app, &["Shift"], "Tab");
         rendered.wait(150);
         let typing = rendered.frame();
-        assert_pixel_is(&typing, border_x, border_y, primary, "the typing accent outline");
-        assert_pixel_is(&typing, mid_x, inside_y, surface_high, "the typing cell fill");
+        assert_pixel_is(
+            &typing,
+            border_x,
+            border_y,
+            primary,
+            "the typing accent outline",
+        );
+        assert_pixel_is(
+            &typing,
+            mid_x,
+            inside_y,
+            surface_high,
+            "the typing cell fill",
+        );
         tap(&rendered.app, "Escape");
         tap(&rendered.app, "Tab");
         rendered.wait(50);

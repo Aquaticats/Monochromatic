@@ -310,10 +310,7 @@ fn a_toast_body_swallows_the_click_that_would_reach_the_track_row_under_it() {
     advance(300);
     let (card_x, card_y, card_width, card_height) = box_of(&toast_card(&app));
     // The point sits on the message text, left of the dismiss button, over a track row of the pane.
-    let point = (
-        card_x + card_width / 4.0,
-        card_y + card_height / 2.0,
-    );
+    let point = (card_x + card_width / 4.0, card_y + card_height / 2.0);
     let row_under = elements(&app, "TrackListPane::row-touch")
         .into_iter()
         .map(|row| return box_of(&row))
@@ -1140,16 +1137,26 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
     assert!(app.get_details_open());
     assert!(toast_texts(&app).is_empty());
     // A centered header would draw over the duration row instead of preceding the file name.
-    let header = elements(&app, "FileDetailsDialog::header").pop().expect("heading");
-    let name = elements(&app, "FileDetailsDialog::file-name").pop().expect("name");
+    let header = elements(&app, "FileDetailsDialog::header")
+        .pop()
+        .expect("heading");
+    let name = elements(&app, "FileDetailsDialog::file-name")
+        .pop()
+        .expect("name");
     let (_, top, _, height) = box_of(&header);
     let (_, name_top, _, _) = box_of(&name);
-    assert!(top + height <= name_top, "the heading overlaps the file details");
+    assert!(
+        top + height <= name_top,
+        "the heading overlaps the file details"
+    );
     // The playing track is Fernando. The menu belongs to Waterloo.
     let path = read_state(|state| return state.paths[0].clone());
     let details = app.get_file_details();
     assert_eq!(details.name, "01 Waterloo.mp3");
-    assert_eq!(details.folder, path.parent().expect("a folder").display().to_string());
+    assert_eq!(
+        details.folder,
+        path.parent().expect("a folder").display().to_string()
+    );
     assert_eq!(details.duration, "Unknown");
     assert_eq!(details.peak, "Not measured yet");
     // Feed the same updates as the background analysis, first estimated and then exact.
@@ -1212,10 +1219,23 @@ fn a_move_without_a_way_back_says_it_moved_and_offers_no_undo() {
         .iter()
         .map(|item| return (item.text.to_string(), item.action_label.to_string()))
         .collect();
-    let word = music_player::system_trash_name::trash_name(music_player::system_trash_name::THIS_SYSTEM);
-    assert_eq!(items, [(format!("Moved 01 Waterloo.mp3 to the {word}"), String::new())]);
-    let undone = crate::ui_files::restore_from_trash(path).map_err(|error| return error.to_string());
-    assert_eq!(undone, Err(format!("01 Waterloo.mp3 could not be put back from the {word}.")));
+    let word =
+        music_player::system_trash_name::trash_name(music_player::system_trash_name::THIS_SYSTEM);
+    assert_eq!(
+        items,
+        [(
+            format!("Moved 01 Waterloo.mp3 to the {word}"),
+            String::new()
+        )]
+    );
+    let undone =
+        crate::ui_files::restore_from_trash(path).map_err(|error| return error.to_string());
+    assert_eq!(
+        undone,
+        Err(format!(
+            "01 Waterloo.mp3 could not be put back from the {word}."
+        ))
+    );
 }
 
 #[test]
@@ -1264,7 +1284,9 @@ fn file_details_close_button_and_backdrop_dismiss_without_playing_a_track() {
         // A click within the card must leave it open.
         left_click(&app, 600.0, 400.0);
         assert!(app.get_details_open());
-        let close = elements(&app, "FileDetailsDialog::close-touch").pop().expect("Close");
+        let close = elements(&app, "FileDetailsDialog::close-touch")
+            .pop()
+            .expect("Close");
         let (x, y, width, height) = box_of(&close);
         assert!(width >= 48.0 && height >= 48.0);
         if backdrop {
@@ -1301,10 +1323,9 @@ fn move_pointer(
     app: &AppWindow,
     position: LogicalPosition,
 ) {
-    app.window()
-        .dispatch_event(WindowEvent::PointerMoved {
-            position,
-        });
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position,
+    });
     settle();
 }
 
@@ -1416,7 +1437,10 @@ fn a_pill_under_the_pointer_on_its_own_controls_keeps_its_time() {
     ] {
         let control = elements(&app, id).pop().expect("the control is drawn");
         let (x, y, width, height) = box_of(&control);
-        move_pointer(&app, LogicalPosition::new(x + width / 2.0, y + height / 2.0));
+        move_pointer(
+            &app,
+            LogicalPosition::new(x + width / 2.0, y + height / 2.0),
+        );
         assert_eq!(
             crate::ui_overlays::first_message_expires_in_ms(),
             None,
@@ -1474,7 +1498,8 @@ fn a_projection_does_not_release_a_pill_the_pointer_stays_on() {
 }
 
 #[test]
-fn a_pill_whose_undo_control_holds_focus_is_held_through_a_projection_and_starts_over_when_focus_leaves() {
+fn a_pill_whose_undo_control_holds_focus_is_held_through_a_projection_and_starts_over_when_focus_leaves()
+ {
     let (app, _host) = library_window(443.0, 900.0);
     crate::ui_overlays::wire_pill_hold(&app);
     crate::ui_overlays::show_undo(

@@ -424,7 +424,8 @@ pub(super) fn process_stream_buffer(
                     // const playing = Atomics.load(playingFlag, 0) !== 0;
                     // ```
                     // Silent too while it is in doubt whether the output was pulled out.
-                    let playing = pd.playing.load(Ordering::Relaxed) && !pd.watched.held.load(Ordering::Acquire);
+                    let playing = pd.playing.load(Ordering::Relaxed)
+                        && !pd.watched.held.load(Ordering::Acquire);
 
                     // What:     `let got = if playing { pd.consumer.pop_slice(&mut pd.scratch[..want]) } else { 0 };`.
                     //           When playing, pop up to `want` samples from the
