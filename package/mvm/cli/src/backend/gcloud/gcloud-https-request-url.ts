@@ -46,13 +46,17 @@ import {
  ```
  */
 export async function sendRequest({
+  body,
   context,
   label,
+  method = 'GET',
   token,
   url,
 }: {
+  readonly body?: string;
   readonly context: ReadContext;
   readonly label: string;
+  readonly method?: string;
   readonly token: string;
   readonly url: string;
 },): Promise<{ readonly kind: 'unauthorized'; } | HttpOutcome> {
@@ -70,8 +74,10 @@ export async function sendRequest({
         headers: {
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
+          ...((body === undefined) ? {} : { 'Content-Type': 'application/json', }),
         },
-        method: 'GET',
+        method,
+        ...((body === undefined) ? {} : { body, }),
         ...((signal === NO_REQUEST_SIGNAL) ? {} : { signal, }),
       },
     );
@@ -103,6 +109,12 @@ export async function sendRequest({
           status: response.status,
         },)
           .stderr,
+      };
+    }
+    if (text.trim() === '') {
+      return {
+        kind: 'json',
+        value: null,
       };
     }
     try {
@@ -177,12 +189,16 @@ export async function sendRequest({
  ```
  */
 export async function requestUrl({
+  body,
   context,
   label,
+  method,
   url,
 }: {
+  readonly body?: string;
   readonly context: ReadContext;
   readonly label: string;
+  readonly method?: string;
   readonly url: string;
 },): Promise<HttpOutcome> {
   /**
@@ -194,8 +210,10 @@ export async function requestUrl({
    Outcome of the first attempt.
    */
   const first = await sendRequest({
+    ...((body === undefined) ? {} : { body, }),
     context,
     label,
+    ...((method === undefined) ? {} : { method, }),
     token: firstToken,
     url,
   },);
@@ -210,8 +228,10 @@ export async function requestUrl({
    Outcome of the retry with the renewed token.
    */
   const second = await sendRequest({
+    ...((body === undefined) ? {} : { body, }),
     context,
     label,
+    ...((method === undefined) ? {} : { method, }),
     token: renewedToken,
     url,
   },);
