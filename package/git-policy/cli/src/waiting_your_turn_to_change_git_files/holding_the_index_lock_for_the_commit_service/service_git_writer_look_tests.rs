@@ -65,6 +65,12 @@ fn a_git_in_this_repository_keeps_the_lock_and_one_elsewhere_does_not() {
     );
     let here_process = start_git_named_sleeper(here.as_path());
     std::thread::sleep(Duration::from_millis(50));
+    // The lock of this look is made once the process runs, however long its start and the look before it took:
+    //  a process that starts after a lock was made cannot be the one that holds it.
+    let lock_time: i64 = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_millis() as i64;
     assert!(
         !no_live_git_writer_in_repository(here_index.as_path(), lock_time),
         "the Git working in this repository keeps the lock"
