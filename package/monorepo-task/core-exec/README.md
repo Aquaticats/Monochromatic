@@ -4815,6 +4815,7 @@ A comment never counts.
   - a function over large input (`C`):
     `expectLinearTimeGrowth` or `expectLinearTimeGrowthAsync` in TypeScript,
     the crate `package/time-growth-with-input-size/core-rust` in Rust,
+    `assertTimeGrowsWithInputSize` in a Gradle test package's test sources in Kotlin,
     or `countDiskWork` where disk work is the cost;
   - a window's or page's first picture (`D`):
     `expectWithinTimesOfControl` in TypeScript,

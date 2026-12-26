@@ -187,6 +187,7 @@ const SPEED_HELPER_MARKERS = [
   'liveHeapBytes',
   'liveHeapClasses',
   'allocatedBytes',
+  'assertTimeGrowsWithInputSize',
 ] as const;
 
 /**
@@ -934,6 +935,7 @@ await describe({
               'expectToolListWithinTimesOfAnEmptyServer',
               'expectLinearTimeGrowth',
               'monochromatic-speed-comparison-in-turns',
+              'assertTimeGrowsWithInputSize',
               'liveHeapBytes',
               'package/monorepo-task/core-exec/README.md',
               '"The package test kinds check"',
@@ -1017,6 +1019,19 @@ await describe({
               ],),
               'app/src/main/kotlin/A.kt': 'class A',
               'app/src/test/kotlin/ATest.kt': 'val bytes = liveHeapBytes()\n',
+            },), { coverSpeed: false, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a Kotlin test that uses the growth helper',
+          fn: async () => {
+            expect(await refusedIn(inPackage({
+              'build.gradle.kts': '',
+              BUILD: buildFileOf([
+                { name: 'test', runnable: 'sh', args: ['-c', './gradlew test',], },
+              ],),
+              'src/main/kotlin/A.kt': 'class A',
+              'src/test/kotlin/ATest.kt': 'assertTimeGrowsWithInputSize()\n',
             },), { coverSpeed: false, },),).toEqual([],);
           },
         },),

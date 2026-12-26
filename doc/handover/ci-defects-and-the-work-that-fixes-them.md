@@ -43,41 +43,51 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T18:10-05:00.
+as of 2026-12-25T19:25-05:00.
 
 Being worked on:
 
-- `perf/push-checks-the-plan-is-a-job-of-its-own`:
-  the plan of the push checks as a job of its own,
-  so that the heavy jobs do not wait for the quick checks.
-  Its last run is 51860822145,
-  and it lands by itself when that is green.
 - `perf/push-checks-the-android-checks-run-on-two-machines`:
   the longest job of a whole run,
   28.5 minutes,
   divided in two of 14 and 17 (run 51858691181).
-  It holds the plan job's branch and lands after it.
-  That run was red for `PeakSweepServiceListTest` alone,
-  a test of the music player that is red on `main` too.
-  Run 51861953127 is the first with the Kotlin linter in it:
-  the final check read the linter's outcome from a file nobody wrote,
-  and a new test names every answer a workflow job reads from a job it does not wait for.
+  Both halves,
+  the Kotlin linter and the tests are green in run 51864598199;
+  one finding of style is left,
+  and it lands by itself when Oxlint passes.
+  A new test names every answer a workflow job reads from a job it does not wait for.
+- **Three checks choose every package for files they do not read**,
+  measured in three whole runs of `main` on 2026-12-25.
+  In run 51848198654 a README,
+  a `package.json` and a list for another check,
+  together with `pnpm-lock.yaml`,
+  `sandbox-deps.json` and `speed_test_entries.json`,
+  chose every package for the closure rule (54 machine-minutes),
+  Oxlint (31) and the TypeScript tests (102),
+  of 335 in all.
+  Clippy has a narrow list of its own and took 12.
+  One writer for each gives them such a list:
+  `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
+  `perf/push-checks-oxlint-looks-at-the-packages-a-change-reaches`
+  and `perf/push-checks-the-typescript-tests-look-at-the-packages-a-change-reaches`.
+  At 18:47 that day all 20 machines worked and six jobs waited,
+  so fewer machine-minutes help every session's runs.
 - speed tests,
   one writer for each group:
-  - `ssg/aquati.cat`,
-    whose cost is building the site;
-  - the pages that are one built file:
-    `doodle-widget/app`,
-    `syllable-break-demo/app` and `terminal-recording/player-page`;
-  - the pages a server hands out:
-    `rss/app` and `done/app`,
-    for which the shared helper learns to load from a server;
-  - `linter/kotlin`;
+  - `doodle-widget/app`,
+    `syllable-break-demo/app` and `terminal-recording/player-page` are written and land when their common run is green;
+    the doodle page loads its PDF writer at the first export now,
+    and no longer with each opening;
+  - `done/variant-postcss`,
+    after the model of `done/app`;
   - `zfs/request-to-openzfs-kernel-device`;
   - `electron-infra/app-counter`,
     the model for the Electron windows;
   - `windows-firewall/command-app`,
-    the model for the Windows programs.
+    the model for the Windows programs;
+  - `ide/app`,
+    `plasma/systemtray-two-rows` and `gradle/switch-library-sites`,
+    one writer each.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -165,36 +175,24 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51838050167 (started 2026-12-25T14:41-05:00),
-  each told to the session that owns it:
-  - the lock check:
-    the owner approved the four crates of the secret store whose repository moved
-    (on `main` since 2026-12-25T15:25-05:00),
-    and `js-sys` and the `wasm-bindgen` family were too young until 2026-12-25T16:22-05:00,
-    so the next whole run shows whether it is green;
-  - the music player:
-    one test of its reader for slow drives,
-    one of 2,624 Android tests,
-    and three findings of the linter;
-  - `mvm/cli`:
-    five of its red test files are mended on `main` since 2026-12-25T15:44-05:00;
-    `backend/ovh/exec` and `dev-tools-podman-image` follow,
-    and so does a start that loads one backend,
-    because the suite takes 1,188 of the 1,200 seconds it may;
-  - two files of the Git wrapper over 300 lines of code.
-  Mended on `main` since that run started:
-  the test of the `cargo-shadow` suite's stop signal (15:19),
-  the comparison program of the start-time tests (15:22),
-  the ledger of container starts (15:25),
-  and everything of the browser picker and the hidden KWin session
-  (15:50,
-  green in run 51843168633 before the merge),
-  and since 17:52 three tests that were red for the speed of GitHub's machines,
-  and three of `core-exec` that landings of the same day had broken:
-  a crate the Windows job did not check out,
-  a library `crate-release` no longer uses,
-  and an import of built output that is an exception on purpose.
-  The check before a landing runs those three tests now.
+  by its run 51864025345 (commit of 2026-12-25T18:25-05:00),
+  four jobs of 26 where the run before had nine:
+  - nine committed plugin bundles are not what their sources build;
+    a writer builds them again and names the change that left them behind;
+  - the growth tests of `dom/core` and `dependency-catalog/core-pnpm`,
+    whose sizes were far beyond what is used;
+    `fix/multi-three-growth-tests-measure-sizes-that-are-really-used` measures real ones and lands when green.
+    The second found that the YAML library takes four times as long for twice the entries from about 2,000 on,
+    which no file of ours reaches;
+    a writer records it;
+  - `music-player/truepeak-core`,
+    whose tests did not compile for Windows,
+    and `opened-files/core-rust`,
+    not formatted;
+    both are with the music player's session;
+  - files over 300 lines of code:
+    those of the Git wrapper are with its session,
+    `music-player/desktop-app/src/main.rs` with the music player's.
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
@@ -330,20 +328,18 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **24 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T18:01-05:00.
-  Ten have a writer.
+- **20 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T19:25-05:00.
+  Ten have a writer or wait to land.
   Six belong to work of other sessions:
   both of `browser-selector`,
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.
-  Eight have nobody yet:
-  `done/variant-postcss` and `file-manager/variant-electron` wait for their models,
+  Four wait for the writer of their model:
+  `file-manager/variant-electron`,
   as do the pop-up,
-  the service and `windows-access-rust` of `windows-firewall`;
-  `ide/app`,
-  `plasma/systemtray-two-rows` and `gradle/switch-library-sites` have none.
+  the service and `windows-access-rust` of `windows-firewall`.
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
