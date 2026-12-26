@@ -2650,7 +2650,9 @@ measured from the `unit test file passed` and `unit test file failed` lines a jo
 a file with no measured time counts as the average file of its package,
 the measured package time divided by its file count.
 `ci-push-checks-tested-package-file-times-from-log.ts` renews the table from one job log
-without a person choosing numbers.
+without a person choosing numbers:
+`node package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times-from-log.ts <job log>`
+prints the updated JSON for the data file.
 `ci-push-checks-package-test-parts.ts` hands files out longest first by that time,
 each to the part with the least file time so far,
 and `partitionProblemsOf` checks the parts together:
