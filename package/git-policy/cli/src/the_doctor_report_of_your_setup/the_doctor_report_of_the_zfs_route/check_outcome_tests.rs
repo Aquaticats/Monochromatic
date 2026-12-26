@@ -61,7 +61,7 @@ fn an_unknown_line_carries_the_reason() {
 /// so one report line names one check.
 #[test]
 fn every_check_name_is_unique() {
-    let checks: [Check; 46] = [
+    let checks: [Check; 47] = [
         Check::Device,
         Check::Abi,
         Check::Pool,
@@ -108,6 +108,7 @@ fn every_check_name_is_unique() {
         Check::BackupCoverage,
         Check::Sanoid,
         Check::OriginSnapshotMount,
+        Check::DiffPermission,
     ];
     let names: BTreeSet<&'static str> = checks.iter().map(|check| return check.name()).collect();
     assert_eq!(

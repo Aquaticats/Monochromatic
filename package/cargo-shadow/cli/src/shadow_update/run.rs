@@ -556,6 +556,7 @@ pub(crate) fn run_update(
                 print_findings(
                     "Update refused; every Cargo.lock was restored",
                     &finished.problems,
+                    finished.way_back.as_deref(),
                 );
                 INSTALL_FAILED_EXIT_CODE
             }

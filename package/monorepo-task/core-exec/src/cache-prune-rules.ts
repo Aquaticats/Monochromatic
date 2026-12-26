@@ -25,6 +25,8 @@ export const FAMILIES: readonly RegExp[] = [
   /^(?<family>music-player-notices-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
   /^(?<family>music-player-android-native-v1-.+?)-nightly-/u,
   /^(?<family>mp-win-v1-.+?)-nightly-/u,
+  // The macOS test cache of a tests-only player run: the machine, target, runner label and toolchain are the family.
+  /^(?<family>mp-mac-v1-.+?)-nightly-/u,
   // The Alpine guard: the runner architecture is the family; the toolchain (Alpine rustc) then the hashes follow.
   /^(?<family>music-player-alpine-[A-Za-z0-9]+)-rustc_/u,
   // The Gradle key has no toolchain date: the family is the runner, then a 64-digit hash.

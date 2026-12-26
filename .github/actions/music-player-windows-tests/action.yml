@@ -32,9 +32,9 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/git/db
           package/music-player/desktop-app/target
-        key: mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ inputs.rust }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/music-player/search-core/Cargo.lock', 'package/music-player/truepeak-core/Cargo.lock') }}
+        key: mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ fromJSON(inputs.platform).runner }}-${{ inputs.rust }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/music-player/search-core/Cargo.lock', 'package/music-player/truepeak-core/Cargo.lock') }}
         restore-keys: |
-          mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ inputs.rust }}-
+          mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ fromJSON(inputs.platform).runner }}-${{ inputs.rust }}-
 
     - name: Report the cache restore
       env:

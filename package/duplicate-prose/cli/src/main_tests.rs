@@ -104,6 +104,53 @@ fn the_command_parses_its_score_subcommand_and_options() {
 }
 
 /// What:
+///     Checks that `check` parses its defaults and its options.
+/// Why:
+///     The check subcommand takes `--base` with the plan's default,
+///     `--json` and `--estimate`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the command parses its check subcommand and options', () => { ... });
+/// ```
+#[test]
+fn the_command_parses_its_check_subcommand_and_options() {
+    let plain: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "check"]);
+    assert!(matches!(
+        plain.command,
+        command_line::Command::Check {
+            ref base,
+            json: false,
+            estimate: false,
+            threads: monochromatic_duplicate_prose::DEFAULT_SEARCH_THREADS,
+            requests_at_once: monochromatic_duplicate_prose::DEFAULT_REQUESTS_AT_ONCE,
+        } if base == monochromatic_duplicate_prose::CHECK_DEFAULT_BASE
+    ));
+    let chosen: command_line::Cli = command_line::Cli::parse_from([
+        "duplicate-prose",
+        "check",
+        "--base",
+        "release",
+        "--json",
+        "--estimate",
+        "--threads",
+        "2",
+        "--requests-at-once",
+        "3",
+    ]);
+    assert!(matches!(
+        chosen.command,
+        command_line::Command::Check {
+            ref base,
+            json: true,
+            estimate: true,
+            threads: 2,
+            requests_at_once: 3,
+        } if base == "release"
+    ));
+}
+
+/// What:
 ///     Checks that `report` parses its defaults and its options.
 /// Why:
 ///     The report subcommand takes `--from` with the plan's threshold and `--json`.

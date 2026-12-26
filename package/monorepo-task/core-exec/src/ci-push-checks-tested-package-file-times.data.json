@@ -190,7 +190,6 @@
     "src/prepare-rust-closure-packages.unit.test.ts": 0,
     "src/process-ids-by-cmdline.unit.test.ts": 0,
     "src/processor-allowance.unit.test.ts": 0,
-    "src/product-release-proof.unit.test.ts": 18000,
     "src/push-checks-workflow.unit.test.ts": 1000,
     "src/release-build-check-programs.unit.test.ts": 1000,
     "src/release-build-record-programs.unit.test.ts": 2000,

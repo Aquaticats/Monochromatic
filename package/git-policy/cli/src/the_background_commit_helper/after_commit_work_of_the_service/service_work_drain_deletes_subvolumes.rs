@@ -24,7 +24,12 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HousekeepingOfOneRound;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::worktree_turn::hold_the_worktrees_turn;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
 
 /// What:
 ///  Run the round's subvolume deletions and landed sweeps when the housekeeping slice allows,
@@ -88,6 +93,12 @@ pub(crate) async fn delete_subvolumes_awaiting<H: WorkHandlers + Sync + ?Sized>(
         None => return None,
     };
     for item in deleted {
+        let key: PathBuf = if item.item.branch_ref == WORKTREE_REMOVAL_REFERENCE {
+            PathBuf::from(item.item.parent.as_str())
+        } else {
+            item.item.repository.clone()
+        };
+        let _turn = hold_the_worktrees_turn(key.as_path()).await;
         let verdict: Verdict = handlers.subvolume_delete_awaiting(&item.item).await;
         match settle_with_the_words(held, work_dir, item, verdict, "subvolume delete").await {
             Some(back) => held = back,

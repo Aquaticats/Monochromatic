@@ -1077,7 +1077,10 @@ nothing the user does waits for it.
   DPAPI:
   `CRYPTPROTECT_UI_FORBIDDEN`.
   macOS:
-  the query refuses authentication UI (not measured on macOS).
+  the legacy file-based Keychain ignores `kSecUseAuthenticationUIFail` for an item made by another ad-hoc signature
+  (measured on macOS 26.7.5 and Sequoia,
+  `doc/troubleshooting/macos-legacy-keychain-quiet-read-prompts.md`),
+  so the quiet call holds `SecKeychainSetUserInteractionAllowed(false)` around the read and restores it afterwards.
   Android:
   a key that needs no user authentication shows nothing.
   Every call runs off the UI thread under a time bound,
@@ -1129,12 +1132,15 @@ and Answer.
 - Where:
   macOS
 - Answer:
-  Needs you
+  Lost
 - How it breaks:
   releases are ad-hoc signed (`music-player-release.yml`),
   an ad-hoc signature's designated requirement is "tied to that specific version of the code" (Apple TN3127),
   and a keychain item's access list names the app by that requirement (Apple developer forums,
-  DTS)
+  DTS).
+  The quiet read turns off the legacy Keychain's interaction and gets `errSecAuthFailed`,
+  which is read as Lost,
+  so a new generation measures again silently and no automatic ask follows.
 
 #### No keyring program at all (common on minimal desktops)
 

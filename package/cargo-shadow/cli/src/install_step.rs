@@ -611,16 +611,11 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         // let x = ...;   // plain Rust `let` is TS `const`
         // ```
         // Typed binding: `lines: Vec<String>`.
-        // Macro `vec!`: builds or prints text (or a list) from a template.
-        let mut lines: Vec<String> = vec![format!(
-            "Install refused; no Cargo.lock was left changed: {} finding(s).",
-            finished.problems.len()
-        )];
-        // Borrow `&finished.problems`: lends the value without copying or giving it away.
-        for problem in &finished.problems {
-            // Macro `format!`: builds or prints text (or a list) from a template.
-            lines.push(format!("- {problem}"));
-        }
+        let mut lines: Vec<String> = crate::command_report_printing::finding_lines(
+            "Install refused; no Cargo.lock was left changed",
+            &finished.problems,
+            finished.way_back.as_deref(),
+        );
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
         lines.push(
             "Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md."

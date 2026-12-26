@@ -52,6 +52,7 @@ use super::check_outcome::CheckOutcome;
 use super::check_outcome::CheckReport;
 
 use super::delegation_checks::check_delegation;
+use super::diff_permission_hint::check_diff_permission;
 
 use super::identity_checks::RecordsLeft;
 
@@ -195,6 +196,10 @@ pub(crate) fn route_checks_with_inventory(
     reports.push(CheckReport::new(
         Check::Delegation,
         check_delegation(&facts.delegation),
+    ));
+    reports.push(CheckReport::new(
+        Check::DiffPermission,
+        check_diff_permission(&facts.delegation),
     ));
     reports.push(CheckReport::new(
         Check::HandlerInstallation,

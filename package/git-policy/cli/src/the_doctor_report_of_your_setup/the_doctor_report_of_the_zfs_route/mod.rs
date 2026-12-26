@@ -373,6 +373,9 @@ pub mod delegation_checks_forbidden_grants;
 /// The effective delegation and the lineage-changing grants' absence.
 pub mod delegation_checks;
 
+/// The hint about the optional diff permission a kept-list add asks for.
+pub mod diff_permission_hint;
+
 /// What one look at a path answered,
 /// and the paths,
 /// owners and modes every handler check compares against.

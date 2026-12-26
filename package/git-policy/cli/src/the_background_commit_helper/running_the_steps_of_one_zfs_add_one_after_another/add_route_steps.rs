@@ -173,6 +173,11 @@ pub fn step_fill(
                 overlay: steps.overlay,
                 quiet: steps.quiet,
                 stops: steps.stops,
+                origin_snapshot: record.origin_snapshot.as_str(),
+                origin_snapshot_guid: record.origin_snapshot_guid,
+                origin_snapshot_createtxg: record.origin_snapshot_createtxg,
+                checkout_dataset: steps.route.checkout_dataset.as_str(),
+                device: steps.device,
             },
         ) {
             Ok(filled) => filled,

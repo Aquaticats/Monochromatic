@@ -53,8 +53,9 @@ permissions: {}
 
 # Serialize runs so a second version bump landing while a release is still building does not race
 # the first. cancel-in-progress=false keeps the running release alive; the second run queues.
+# Only main releases, so only its runs share the queue: a dry run from a branch has one of its own and holds up no release.
 concurrency:
-  group: system-monitor-release
+  group: ${{ github.ref == 'refs/heads/main' && 'system-monitor-release' || format('system-monitor-release-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:

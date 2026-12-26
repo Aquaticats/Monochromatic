@@ -47,9 +47,9 @@ import {
 } from './failure.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
-  gcloudQuotaAcceptedLine,
   handleGcloudQuotaRefusal,
   type GcloudQuotaWaitState,
+  sayGcloudQuotaAccepted,
 } from './quota-wait.ts';
 import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
 import {
@@ -178,7 +178,8 @@ export async function tryGcloudCreateOption({
       fullName,
       model,
     },);
-    rl.info(line,);
+    if (quotaWait.startedAt === undefined)
+      rl.info(line,);
     /**
      What this attempt's create command answered.
      */
@@ -197,6 +198,7 @@ export async function tryGcloudCreateOption({
         route,
       },),
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+      quiet: quotaWait.startedAt !== undefined,
       requestId,
       signal: abortSignal,
     },);
@@ -238,13 +240,13 @@ export async function tryGcloudCreateOption({
           },),
         },);
       }
-      if (quotaWait.told) {
-        rl.info(gcloudQuotaAcceptedLine({
-          fullName,
-          model,
-          zone: attempt.zone,
-        },),);
-      }
+      sayGcloudQuotaAccepted({
+        fullName,
+        model,
+        quotaWait,
+        rl,
+        zone: attempt.zone,
+      },);
       return {
         kind: 'made',
         line,
@@ -300,6 +302,7 @@ export async function tryGcloudCreateOption({
         ...((nextOption === undefined) ? {} : { nextOption, }),
         project,
         quota: regionQuota,
+        quiet: quotaWait.startedAt !== undefined,
         refusals,
         rl,
         zones,

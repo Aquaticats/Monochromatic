@@ -11,6 +11,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `worktree_turn.rs`:
+//!   the one turn of each worktree that the service's two slow lanes share,
+//!   and the weak map that lets its entry go when nobody holds or waits for it.
 //! - `work_item_record.rs`:
 //!   the durable work-item record of asynchronous work (review,
 //!   push,
@@ -63,6 +66,10 @@
 //! ```ts
 //! // keeping_the_queue_of_work_a_landed_commit_leaves/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The one turn of each worktree that the service's two slow lanes share,
+/// and the weak map that lets its entry go when nobody holds or waits for it.
+pub mod worktree_turn;
+
 /// The durable work-item record of asynchronous work (review,
 /// push,
 /// maintenance) left for a resident consumer:

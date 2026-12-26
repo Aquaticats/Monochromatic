@@ -30,8 +30,8 @@ import type {
 } from './run-commit-machine-option-types.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
-  gcloudQuotaAcceptedLine,
   type GcloudQuotaWaitState,
+  sayGcloudRunCommitQuotaAccepted,
 } from './quota-wait.ts';
 import {
   recordGcloudRunCommitFamilyQuotaRefusal,
@@ -168,7 +168,8 @@ export async function tryGcloudRunCommitOption({
     fullName: setup.fullName,
     model: option.model,
   },);
-  rl.info(line,);
+  if (quotaWait.startedAt === undefined)
+    rl.info(line,);
   /**
    The create wish this option holds now: replaced once, as a whole, when the
    kept disk turns out to be gone.
@@ -193,6 +194,7 @@ export async function tryGcloudRunCommitOption({
       args: held.wish
         .createArgs,
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+      quiet: quotaWait.startedAt !== undefined,
       requestId: held.wish
         .requestId,
       signal: abort.signal,
@@ -236,14 +238,12 @@ export async function tryGcloudRunCommitOption({
           message: `Google Cloud answered the create of ${setup.fullName} unreadably: ${read.problem}`,
         },);
       }
-      if (quotaWait.told) {
-        rl.info(gcloudQuotaAcceptedLine({
-          fullName: setup.fullName,
-          model: option.model,
-          zone: option.attempt
-            .zone,
-        },),);
-      }
+      sayGcloudRunCommitQuotaAccepted({
+        option,
+        quotaWait,
+        rl,
+        setup,
+      },);
       return {
         kind: 'made',
         line,
@@ -328,6 +328,7 @@ export async function tryGcloudRunCommitOption({
         ...((nextOption === undefined) ? {} : { nextOption, }),
         project: setup.project,
         quota: regionQuota,
+        quiet: quotaWait.startedAt !== undefined,
         refusals: state.refusals,
         rl,
         zones: setup.zones,

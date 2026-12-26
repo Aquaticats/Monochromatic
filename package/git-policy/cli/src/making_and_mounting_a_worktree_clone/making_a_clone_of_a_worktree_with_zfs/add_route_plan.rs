@@ -86,6 +86,8 @@ pub const STOP_STEPS: &[&str] = &[
     "mount-intent",
     "mount",
     "proof",
+    "leave-out-list",
+    "leave-out-list-writing",
     "leave-outs",
     "index",
     "restore",

@@ -1903,12 +1903,12 @@ run the real Git unchanged.
    before it makes any directory there and again before every workspace it fills,
      and settles as skipped when it is not,
      so a worktree a removal took between the queue and the drain does not get its folder put back.
-     A removal that lands inside one workspace's filling is seen only by the next proof,
-     so that workspace's folder can be made and then taken with the worktree;
-     closing that window needs the worktree held open the way the relink holds it
-     (issue 6298;
-     no run has met it,
-     and nothing is lost when one does).
+     The filling also holds its worktree's turn while it runs,
+     and the service's removal items and landed sweeps take the same turn,
+     so a service removal and a filling of one worktree do not overlap,
+     a filling folder is not made in a removed worktree,
+     and a filling's marker or open file does not keep a landed worktree.
+     A removal run by another process still only meets the next registration proof.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -11222,6 +11222,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
+pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- --all --prefix <the round's two letters>
 pants --no-pantsd run //package/git-policy/cli:native.release.host-controls
 pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
@@ -11303,13 +11304,17 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the machine keeps its build folder,
   so a second call compiles only what changed,
   a call refuses to make a second machine beside one of the round's prefix,
-  and `native.rented.destroy` ends every machine of that prefix:
-  it ends one name at a time,
+  and `native.rented.destroy` takes two forms:
+  with a machine's name it ends that machine and `<machine>-checks` and nothing else,
+  says a named machine never made or already gone counts as done and exits zero,
+  and leaves another round of the prefix alone;
+  with `--all --prefix <the round's two letters>` it says first what it ends and whose round still answers,
+  then ends every machine of that prefix one name at a time,
   names the machine a failed step left and goes on to the names after it,
   and reads the listing again before it says nothing of the prefix is left.
   The call's last line is the one a round acts on,
   and every way out of a destroy prints one:
-  nothing of the prefix stands,
+  nothing of the selected machines stands,
   and only a listing that named none may say so;
   the machines that still stand,
   each with the command that ends it;
@@ -12068,6 +12073,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
   --backend beam --prefix sample --keep-machine checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
+# Add --all to end every machine of the prefix, after it says which names it ends.
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy --all
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend auto --prefix sample sample-r1
 ```
@@ -12108,13 +12115,18 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   a word that is not those two lowercase Latin letters,
   with the hyphen after them if the call gives one,
   is refused the same way,
-  because a longer word bounds no machine while its destroy ends every machine of the two letters and the hyphen,
+  because every machine of a round is matched by those two letters and the hyphen after them,
+  and a name outside it belongs to another round,
   and a name outside the prefix the call gave is refused too.
   The word is `mvm`'s own for a listing
   (`launcher exec -- mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
   `destroy <machine>` is the everyday route's own destroy:
-  it ends every machine of the round's prefix through the resolved backend,
+  it ends that machine and `<machine>-checks` and nothing else through the resolved backend,
+  says that a named machine never made or already gone counts as done and exits zero,
+  and leaves every other machine of the prefix standing.
+  `destroy --all` says first what it ends and whose round still answers,
+  ends every machine of the round's prefix through the resolved backend,
   names the provider and each machine it left with the command that ends it,
   and ends zero only once a second listing through that backend named no machine of the prefix.
   Through `auto`,
@@ -12414,7 +12426,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   the tree is replaced whole,
   and the crate's compile output lives outside the tree,
   so replacing it costs the machine no build.
-  `destroy <machine>` takes the machine away.
+  `destroy <machine>` takes that gate machine and `<machine>-checks` away,
+  and `destroy --all` takes every machine of the prefix away after saying first what it ends.
   Each call names the log it streams with a word of its own,
   as `gate_stream_log_of` in `package/git-policy/cli.container-tests/src/remote_machine_log_names.rs` builds it,
   so a `gate` call and a `checks` call of one machine at once never read each other's lines or status line.
@@ -14208,6 +14221,29 @@ so the records a command left for it are found even when no landing of that proc
 A repository that no note of the journal names and no wake ever reached is the one case a running service cannot find,
 and its record waits for the next wake that names it or for a service that starts and reads the notes again.
 
+The slow work is split across two lanes that run beside each other.
+The prewarm lane claims only `prewarm` records,
+and the other slow lane claims `maintenance`,
+`relink`,
+`subvolume delete`,
+`trash`,
+`snapshot ahead`,
+`review` and `landed sweep`;
+together those lists are the slow kinds,
+which a control checks,
+and pushes run on the round that answers a wake.
+One turn per worktree orders the filling with the relink of that worktree,
+its trash emptying,
+its snapshot ahead,
+a landed sweep's look at or removal of it,
+and its subvolume delete,
+while different worktrees run beside each other.
+A landed sweep's record names the main checkout,
+so the sweep takes the candidate worktree's turn before it reads that worktree's creation record or removes it.
+A review reads only the landed commit's objects and writes the repository's one log in the common Git directory,
+so it touches no worktree and needs no worktree turn.
+The turn map removes an entry when the last holder or waiter lets it go.
+
 The repository is the one the command line names.
 `-C` moves the wrapper,
 and `--git-dir`,
@@ -15024,6 +15060,33 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   `object_not_stored` (an object is not in the local LFS storage).
   When one push starts `git-lfs` more than once,
   the first declined scan's reason is kept.
+- `the Cargo build directory of <worktree> ended: published=<n> kept=<n> failed=<n> entries=<n> bytes=<n> waited_ms=<n> worked_ms=<n> source_stale=<true|false>`
+  is written when a decoded filling record with at least one workspace finishes,
+  for every workspace it names.
+  `published` counts workspaces whose cloned copy was renamed to their build directory;
+  `kept` counts workspaces whose build directory already existed,
+  so the build kept what it made;
+  `failed` counts workspaces whose filling failed;
+  `entries` and `bytes` count what the clone placed in its staging copy (directories,
+  files and links for entries;
+  regular-file bytes for bytes);
+  `waited_ms` is the wall clock from the record's creation to the start of the filling loop;
+  `worked_ms` is the monotonic time the filling loop spent over all its workspaces;
+  and `source_stale` is true when any workspace's source build directory's top-level profile lock (`.cargo-build-lock` or `.cargo-lock`) is older than that workspace's `Cargo.lock`,
+  `Cargo.toml` or profile directory.
+  That stale sign reads only those few timestamps,
+  so it misses member manifests,
+  changes inside build scripts,
+  `.cargo/config.toml`,
+  toolchain or environment settings,
+  profiles below a target triple,
+  a source build directory with no top-level profile lock,
+  and a content change that kept a file's time.
+  A record whose payload does not decode,
+  whose cargo program cannot be found,
+  or that names no workspace settles as a failed or skipped item without this line.
+  Read it with `journalctl --identifier=monochromatic-git-policy-cli-service` or in `<instance>.log` in the folder the instance's socket stands in,
+  whose path `git monochromatic-git-policy-cli service status` prints.
 - `automatic maintenance ran maintenance_ms=<n>` and `the review of <oid> is done review_ms=<n>`
   say the other work ran,
   and `settled the batch an earlier service left open in the repository at <worktree root> batch=<n> decision=finish|hold|drop` (a `warning`)

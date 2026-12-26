@@ -252,13 +252,16 @@ pub(crate) fn read_folder_listing_telling(
     // ```ts
     // if (SweepGate.shared().isQuitting()) return { folder: null, unanswered: [dir], denied: [] };
     // ```
-    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+    // What: hold one open count for the whole listing, and name the folder unanswered when it is refused.
+    // Why: a leaving drive must not look like an empty or vanished folder.
+    let Some(_listing_open) = crate::files_on_the_drive::OpenOnTheDrive::unless_held_still(dir)
+    else {
         return FolderRead {
             folder: None,
             unanswered: vec![dir.to_path_buf()],
             denied: Vec::new(),
         };
-    }
+    };
     #[cfg(test)]
     LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // What:     `#[cfg(test)]` compiles the next line into test builds only.
