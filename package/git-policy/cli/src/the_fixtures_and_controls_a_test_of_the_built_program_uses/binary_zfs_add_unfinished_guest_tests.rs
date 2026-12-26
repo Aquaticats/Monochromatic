@@ -280,9 +280,18 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     let asked: Output =
         fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
     assert!(asked.status.success());
-    fixture.serve_the_real_handler_until("the held try", &|| {
+    fixture.wait_without_serving_the_handler("the held try", &|| {
         return release.with_extension("waiting").exists();
     });
+    assert_eq!(
+        fixture
+            .binding(name)
+            .expect("the unfinished record stands")
+            .phase
+            .word(),
+        "cloned",
+        "the try wrote the cloned phase for the unmounted clone"
+    );
     assert!(
         !fixture.mounted_at(slot.as_path()),
         "the clone is unmounted before the typed add starts"

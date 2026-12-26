@@ -107,13 +107,13 @@ fn kill_a_held_copies_fill(
     fixture.clear_the_slot(name);
     fixture.prepare_the_real_handler();
     let release: PathBuf = a_release(HELD_FILL_RELEASE);
-    let mut command: Command = fixture.add_command(name, kill_at);
-    let holds: &str = match kill_at {
-        Some(_later) => "capture,proof",
-        None => "capture,proof,leave-outs",
+    let mut command: Command = fixture.add_command(name, None);
+    let holds: String = match kill_at {
+        Some(later) => format!("capture,proof,{later}"),
+        None => String::from("capture,proof,leave-outs"),
     };
     command
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", holds)
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", holds.as_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
     let mut child: Child = spawn_owned(&mut command).expect("the add starts");
@@ -144,18 +144,18 @@ fn kill_a_held_copies_fill(
         "the holder's namespace copies the clone's mount at the slot"
     );
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof hold");
-    if kill_at.is_some() {
-        fixture.serve_the_real_handler_until_end(&child);
-    } else {
-        let _third: String = fixture.serve_the_real_handler_until_the_next_hold(
-            &child,
-            release.as_path(),
-            second.as_str(),
-        );
-        child
-            .kill()
-            .expect("the held clone's fill is killed at leave-outs");
-    }
+    let third: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &child,
+        release.as_path(),
+        second.as_str(),
+    );
+    assert!(
+        !third.is_empty(),
+        "the held clone's fill reached its next hold after the proof"
+    );
+    child
+        .kill()
+        .expect("the held clone's fill is killed at its hold");
     let killed = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),
@@ -348,9 +348,22 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
     let release: PathBuf = a_release("/root/zfs-claims-cloned-edit-release");
     let asked = fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
     assert!(asked.status.success());
-    fixture.serve_the_real_handler_until("the held try", &|| {
+    fixture.wait_without_serving_the_handler("the held try", &|| {
         return release.with_extension("waiting").exists();
     });
+    assert_eq!(
+        fixture
+            .binding(name)
+            .expect("the unfinished record stands")
+            .phase
+            .word(),
+        "cloned",
+        "the try wrote the cloned phase for the unmounted clone"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone stays unmounted before the resumed add"
+    );
     let resumed = fixture.run_add(name);
     let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
     let clone: String = fixture.clone(name);
@@ -419,11 +432,24 @@ fn a_whole_worktree_recorded_cloned_is_recorded_filled() {
     let release: PathBuf = a_release("/root/zfs-claims-cloned-filled-release");
     let asked = fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
     assert!(asked.status.success());
-    fixture.serve_the_real_handler_until("the held try", &|| {
+    fixture.wait_without_serving_the_handler("the held try", &|| {
         return release.with_extension("waiting").exists();
     });
+    assert_eq!(
+        fixture
+            .binding(name)
+            .expect("the unfinished record stands")
+            .phase
+            .word(),
+        "cloned",
+        "the try wrote the cloned phase for the unmounted clone"
+    );
     let clone: String = fixture.clone(name);
     let slot: PathBuf = fixture.slot(name);
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone stays unmounted until the control mounts it"
+    );
     mount_the_clone(&fixture, slot.as_path(), clone.as_str());
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the held try");
     fixture.serve_the_real_handler_until("the end of the held try", &|| {
