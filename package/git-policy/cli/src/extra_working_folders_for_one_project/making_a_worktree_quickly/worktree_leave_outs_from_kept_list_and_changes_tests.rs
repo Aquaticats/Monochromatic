@@ -575,7 +575,7 @@ fn random_name(
 fn one_change(
     tree: &mut SnapshotTree,
     random: &mut Random,
-    tracked: &mut HashSet<Vec<u8>>,
+    tracked: &HashSet<Vec<u8>>,
 ) {
     let folders: Vec<Vec<u8>> = tree.folders();
     match random.below(10) {
@@ -668,13 +668,8 @@ fn one_change(
         _ => {
             let folders2: Vec<Vec<u8>> = tree.folders();
             let path: Vec<u8> = random.pick(folders2.as_slice()).clone();
-            if path.is_empty() {
-                return;
-            }
-            if tracked.contains(path.as_slice()) {
-                tracked.remove(path.as_slice());
-            } else {
-                tracked.insert(path);
+            if !path.is_empty() {
+                tree.touch(path.as_slice());
             }
         }
     }
@@ -743,7 +738,7 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
         let old_nodes: BTreeMap<Vec<u8>, Node> = tree.nodes.clone();
         let changes_count: usize = 1 + random.below(3);
         for _index in 0..changes_count {
-            one_change(&mut tree, &mut random, &mut tracked);
+            one_change(&mut tree, &mut random, &tracked);
         }
         let changes: Vec<ChangedPath> = tree.changes_from(&old_nodes);
         let next_snapshot: SnapshotIdentity = SnapshotIdentity {
@@ -826,6 +821,7 @@ fn a_renamed_folder_is_walked_whole() {
         from,
         to,
         changes.as_slice(),
+        false,
         &tracked,
         Prune::main_checkout(),
         &mut view,
@@ -874,6 +870,7 @@ fn counts_are_zero_for_no_change_and_the_walk_is_chosen_when_changes_are_many() 
         from,
         to,
         &[],
+        false,
         &tracked,
         Prune::main_checkout(),
         &mut view,
@@ -896,6 +893,7 @@ fn counts_are_zero_for_no_change_and_the_walk_is_chosen_when_changes_are_many() 
         from,
         to,
         changes.as_slice(),
+        false,
         &tracked,
         Prune::main_checkout(),
         &mut view2,
@@ -933,6 +931,7 @@ fn counts_are_zero_for_no_change_and_the_walk_is_chosen_when_changes_are_many() 
         from,
         to,
         many.as_slice(),
+        false,
         &tracked,
         Prune::main_checkout(),
         &mut view3,

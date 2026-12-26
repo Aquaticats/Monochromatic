@@ -306,10 +306,16 @@ pub(crate) fn leave_outs_from_kept_list_and_changes(
     from: SnapshotIdentity,
     to: SnapshotIdentity,
     changes: &[ChangedPath],
+    tracked_changed_since_the_list: bool,
     tracked: &HashSet<Vec<u8>>,
     prune: Prune,
     tree: &mut dyn TreeOfTheSnapshot,
 ) -> LeaveOutAnswer {
+    if tracked_changed_since_the_list {
+        return LeaveOutAnswer::Walk(String::from(
+            "the index-tracked paths changed since the kept list was made",
+        ));
+    }
     if list.rules_version != LEAVE_OUT_RULES_VERSION {
         return LeaveOutAnswer::Walk(format!(
             "the kept list follows rules version {} where this wrapper applies {}",

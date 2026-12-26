@@ -42,6 +42,24 @@ impl ObjectsOfTwoSnapshots for FakeFacts {
         };
         return Ok(table.get(&object).cloned());
     }
+
+    fn next_object(
+        &mut self,
+        later: bool,
+        after: u64,
+    ) -> Result<Option<u64>, String> {
+        let table: &HashMap<u64, PoolObjectFacts> = if later {
+            &self.later
+        } else {
+            &self.earlier
+        };
+        let next: Option<u64> = table
+            .keys()
+            .filter(|object| return **object > after)
+            .min()
+            .copied();
+        return Ok(next);
+    }
 }
 
 /// One record's bytes as the pool writes them.
@@ -220,7 +238,7 @@ fn a_removed_folder_comes_from_its_free_range() {
             assert_eq!(snapshot.changes[0].kind, ChangeKind::Removed);
             assert_eq!(snapshot.changes[0].relative, b"gone".to_vec());
             assert_eq!(snapshot.changes[0].folder, Some(true));
-            assert_eq!(snapshot.work.pool_requests, 1);
+            assert_eq!(snapshot.work.pool_requests, 2);
             assert_eq!(snapshot.work.objects_asked, 1);
         }
     }

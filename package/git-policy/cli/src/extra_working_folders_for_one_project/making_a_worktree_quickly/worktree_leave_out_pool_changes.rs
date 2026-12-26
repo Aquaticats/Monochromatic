@@ -49,6 +49,9 @@ const ZFS_IOC_DIFF: libc::c_ulong = 0x5a36;
 /// mode and change time.
 const ZFS_IOC_OBJ_TO_STATS: libc::c_ulong = 0x5a38;
 
+/// The request that finds the next allocated object after `zc_obj` in a snapshot.
+const ZFS_IOC_NEXT_OBJ: libc::c_ulong = 0x5a35;
+
 /// The kind of a range of objects that are in use,
 /// `DDR_INUSE` in OpenZFS `include/sys/zfs_ioctl.h`.
 const DDR_INUSE: u64 = 0x2;
@@ -107,6 +110,14 @@ pub(crate) trait ObjectsOfTwoSnapshots {
         later: bool,
         object: u64,
     ) -> Result<Option<PoolObjectFacts>, String>;
+
+    /// The next allocated object after `after` in the named snapshot,
+    /// or `None` when none follows.
+    fn next_object(
+        &mut self,
+        later: bool,
+        after: u64,
+    ) -> Result<Option<u64>, String>;
 }
 
 /// The answer the pool's ranges come to.
@@ -193,114 +204,139 @@ pub(crate) fn changes_from_pool_records(
     work_before_objects: DifferenceWork,
     facts: &mut dyn ObjectsOfTwoSnapshots,
 ) -> PoolDifference {
-    let objects: u64 = objects_in_ranges(records);
-    if objects > 0 && objects >= folders_walked.max(1) {
+    let mut work: DifferenceWork = work_before_objects;
+    let mut changes: Vec<ChangedPath> = Vec::new();
+    let mut seen: u64 = 0;
+    let mut in_use_ranges: Vec<DiffRecord> = Vec::new();
+    for record in records {
+        if record.kind != RangeKind::InUse {
+            continue;
+        }
+        if record.first == 0 && record.last == u64::MAX {
+            continue;
+        }
+        in_use_ranges.push(*record);
+    }
+    let in_use_objects: u64 = objects_in_ranges(in_use_ranges.as_slice());
+    if in_use_objects > 0 && in_use_objects >= folders_walked.max(1) {
         return PoolDifference::Walk {
-            work: work_before_objects,
+            work,
             reason: format!(
-                "the pool's ranges name {objects} objects, which is not fewer than the {folders_walked} folders the walk that made the list listed"
+                "the pool's in-use ranges name {in_use_objects} objects, which is not fewer than the {folders_walked} folders the walk that made the list listed"
             ),
         };
     }
-    let mut work: DifferenceWork = work_before_objects;
-    let mut changes: Vec<ChangedPath> = Vec::new();
-    for record in records {
+    for record in &in_use_ranges {
         for object in record.first..=record.last {
-            match record.kind {
-                RangeKind::InUse => {
-                    work.pool_requests += 1;
-                    work.objects_asked += 2;
-                    let later: Option<PoolObjectFacts> = match facts.facts(true, object) {
-                        Ok(found) => found,
-                        Err(reason) => {
-                            return PoolDifference::Walk {
-                                work,
-                                reason,
-                            };
-                        }
-                    };
-                    let Some(later) = later else {
-                        return PoolDifference::Walk {
-                            work,
-                            reason: format!("the pool's in-use range names object {object} it has no facts for"),
-                        };
-                    };
-                    work.path_bytes_read += later.path.len();
-                    let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
-                        Ok(found) => found,
-                        Err(reason) => {
-                            return PoolDifference::Walk {
-                                work,
-                                reason,
-                            };
-                        }
-                    };
-                    if let Some(earlier) = earlier.as_ref() {
-                        work.path_bytes_read += earlier.path.len();
-                        if earlier.path == later.path
-                            && earlier.changed_at == later.changed_at
-                            && earlier.identity == later.identity
-                        {
-                            continue;
-                        }
-                    }
-                    let path: Vec<u8> = match later.path.strip_prefix(b"/") {
-                        Some(stripped) => stripped.to_vec(),
-                        None => later.path.clone(),
-                    };
-                    let kind_and_from: (ChangeKind, Option<Vec<u8>>) = match earlier.as_ref() {
-                        None => (ChangeKind::Created, None),
-                        Some(earlier) => {
-                            let old: Vec<u8> = match earlier.path.strip_prefix(b"/") {
-                                Some(stripped) => stripped.to_vec(),
-                                None => earlier.path.clone(),
-                            };
-                            if old != path {
-                                (ChangeKind::Renamed, Some(old))
-                            } else {
-                                (ChangeKind::Modified, None)
-                            }
-                        }
-                    };
-                    changes.push(ChangedPath::with_mode(
-                        path,
-                        kind_and_from.0,
-                        kind_and_from.1,
-                        later.identity.object,
-                        later.identity.generation,
-                        later.identity.mode,
-                    ));
+            seen += 1;
+            if seen >= folders_walked.max(1) {
+                return PoolDifference::Walk {
+                    work,
+                    reason: String::from("the pool's answer names as many objects as the walk listed folders"),
+                };
+            }
+            work.pool_requests += 1;
+            work.objects_asked += 2;
+            let later: Option<PoolObjectFacts> = match facts.facts(true, object) {
+                Ok(found) => found,
+                Err(reason) => return PoolDifference::Walk { work, reason },
+            };
+            let Some(later) = later else {
+                continue;
+            };
+            work.path_bytes_read += later.path.len();
+            let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
+                Ok(found) => found,
+                Err(reason) => return PoolDifference::Walk { work, reason },
+            };
+            if let Some(earlier) = earlier.as_ref() {
+                work.path_bytes_read += earlier.path.len();
+                if earlier.path == later.path
+                    && earlier.changed_at == later.changed_at
+                    && earlier.identity == later.identity
+                {
+                    continue;
                 }
-                RangeKind::Free => {
-                    work.pool_requests += 1;
-                    work.objects_asked += 1;
-                    let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
-                        Ok(found) => found,
-                        Err(reason) => {
-                            return PoolDifference::Walk {
-                                work,
-                                reason,
-                            };
-                        }
-                    };
-                    let Some(earlier) = earlier else {
-                        continue;
-                    };
-                    work.path_bytes_read += earlier.path.len();
-                    let path: Vec<u8> = match earlier.path.strip_prefix(b"/") {
+            }
+            let path: Vec<u8> = match later.path.strip_prefix(b"/") {
+                Some(stripped) => stripped.to_vec(),
+                None => later.path.clone(),
+            };
+            let kind_and_from: (ChangeKind, Option<Vec<u8>>) = match earlier.as_ref() {
+                None => (ChangeKind::Created, None),
+                Some(earlier) => {
+                    let old: Vec<u8> = match earlier.path.strip_prefix(b"/") {
                         Some(stripped) => stripped.to_vec(),
                         None => earlier.path.clone(),
                     };
-                    changes.push(ChangedPath::with_mode(
-                        path,
-                        ChangeKind::Removed,
-                        None,
-                        earlier.identity.object,
-                        earlier.identity.generation,
-                        earlier.identity.mode,
-                    ));
+                    if old != path {
+                        (ChangeKind::Renamed, Some(old))
+                    } else {
+                        (ChangeKind::Modified, None)
+                    }
                 }
+            };
+            changes.push(ChangedPath::with_mode(
+                path,
+                kind_and_from.0,
+                kind_and_from.1,
+                later.identity.object,
+                later.identity.generation,
+                later.identity.mode,
+            ));
+        }
+    }
+    for record in records {
+        if record.kind != RangeKind::Free {
+            continue;
+        }
+        if record.first == 0 && record.last == u64::MAX {
+            // OpenZFS 2.4 writes this bogus full-space range for a top-level meta-dnode hole (issue 19895);
+            // openzfs's own zfs diff skips it by an unsigned underflow, and no object is free here.
+            continue;
+        }
+        let mut cursor: u64 = record.first.saturating_sub(1);
+        loop {
+            work.pool_requests += 1;
+            let next: Option<u64> = match facts.next_object(false, cursor) {
+                Ok(found) => found,
+                Err(reason) => return PoolDifference::Walk { work, reason },
+            };
+            let Some(object) = next else {
+                break;
+            };
+            if object > record.last {
+                break;
             }
+            cursor = object;
+            seen += 1;
+            if seen >= folders_walked.max(1) {
+                return PoolDifference::Walk {
+                    work,
+                    reason: String::from("the pool's answer names as many objects as the walk listed folders"),
+                };
+            }
+            work.objects_asked += 1;
+            let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
+                Ok(found) => found,
+                Err(reason) => return PoolDifference::Walk { work, reason },
+            };
+            let Some(earlier) = earlier else {
+                continue;
+            };
+            work.path_bytes_read += earlier.path.len();
+            let path: Vec<u8> = match earlier.path.strip_prefix(b"/") {
+                Some(stripped) => stripped.to_vec(),
+                None => earlier.path.clone(),
+            };
+            changes.push(ChangedPath::with_mode(
+                path,
+                ChangeKind::Removed,
+                None,
+                earlier.identity.object,
+                earlier.identity.generation,
+                earlier.identity.mode,
+            ));
         }
     }
     return PoolDifference::Changes {
@@ -421,7 +457,32 @@ impl LiveTwoSnapshots {
     }
 }
 
+impl LiveTwoSnapshots {
+    /// Find the next allocated object after  in the earlier snapshot.
+    pub(crate) fn earlier_next_object(&self, after: u64) -> Result<Option<u64>, String> {
+        let mut command: CommandBuffer = CommandBuffer::new();
+        put_name(&mut command.command_mut().zc_name, self.earlier.as_str())?;
+        command.command_mut().zc_obj = after;
+        return match send(&self.device, ZFS_IOC_NEXT_OBJ, &mut command) {
+            Ok(()) => Ok(Some(command.command().zc_obj)),
+            Err(error) if error.raw_os_error() == Some(libc::ESRCH) => Ok(None),
+            Err(error) => Err(format!("the pool cannot find the next object after {after} ({error})")),
+        };
+    }
+}
+
 impl ObjectsOfTwoSnapshots for LiveTwoSnapshots {
+    fn next_object(
+        &mut self,
+        later: bool,
+        after: u64,
+    ) -> Result<Option<u64>, String> {
+        if later {
+            return Err(String::from("no next-object walk asks the later snapshot"));
+        }
+        return self.earlier_next_object(after);
+    }
+
     fn facts(
         &mut self,
         later: bool,
