@@ -2879,3 +2879,35 @@ the kept base has neither hv_sock nor the integration services' file copy.
   no PowerShell process whose command line named mvm's scripts,
   and its root folders were `base`,
   `notes` and winapp's folder.
+
+## Linux `run-commit` under Hyper-V, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Measured from this worktree on 2026-12-26 against `x13-win`,
+with `MVM_HOSTS_FILE` naming a copy of the owner's hosts file,
+`MVM_HYPER_V_DATA_DIR` pointing into the run's own scratch for the machine keys,
+and `XDG_RUNTIME_DIR` a short path of the run's own.
+
+- `run-commit --prefix hyper-v-run-commit -- 'uname -a; git log -1 --format=%h; ls package | head'`:
+  the worktree preflight and anonymous remote read took 4.0 s;
+  `create` made a differencing child on the read-only Ubuntu base and registered
+  the scheduled deadline task `mvm-deadline-<machine id>` one day ahead
+  13.7 s after the run started (9.8 s after the create call);
+  the machine answered SSH 25.1 s after the run started (21.2 s after the create
+  call);
+  the guest then spent 3 min 37 s fetching the pushed commit,
+  and `git checkout` ended with
+  `fatal: cannot create directory at 'package/git-policy/cli.container-tests/fixtures/split-lifted-path-claims/cases/readings-path-sidecar-elsewhere/files': No space left on device`.
+  The run ended with status 125,
+  destroyed the machine in 3.0 s and removed its note and deadline task.
+  The base's free space could not hold this repository's 904.8 MiB worktree
+  (58124 files) beside the shallow fetch pack in the guest's root filesystem.
+- A first attempt that named no `MVM_HYPER_V_DATA_DIR` failed before making a machine:
+  `ssh-keygen` could not save its key under `~/.local/share/mvm/hyper-v`
+  (`Saving key ... failed: Permission denied`),
+  and the port's failure path read the notes of the host and removed nothing.
+- With the default `XDG_RUNTIME_DIR`,
+  a plain `list` failed with `reading the notes on host x13-win failed with status 1`;
+  pointing `XDG_RUNTIME_DIR` at a short disposable path let `list` answer
+  `no VMs found` and the create commands run.
