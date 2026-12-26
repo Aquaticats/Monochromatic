@@ -169,6 +169,7 @@ fn context_of(
     ));
     return GitContext {
         global_prefix: prefix,
+        common_dir: Some(held.common_dir.clone()),
         ..git.clone()
     };
 }
