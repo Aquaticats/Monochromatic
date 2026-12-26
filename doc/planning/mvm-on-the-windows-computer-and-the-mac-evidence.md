@@ -1898,25 +1898,55 @@ the times below are the 2 GiB run.
   because the cut-off script printed a machine it had found and the caller
   counted any found machine as left.
   The script now prints `MACHINE` only when the machine still stands after
-  removal;
-  that machine-present case was not run again after the change.
-  A create cut off before its note was written was followed by a create that
-  answered in 26.34 s.
+  removal.
+  Rerun after the change:
+  a create cut off with its note present and the
+  machine stopped was cleared by the next create,
+  which answered in 29.38 s
+  and reported its own machine name;
+  destroy took 6.84 s.
 - `--delete-after` registered its task and the task fired while this
   computer's kept connection was closed;
   no `mvm-*` task and no machine of the run stood at the end.
-  Both attempts at the create with `--delete-after` (35 s and 50 s) failed
-  their SSH readiness wait with status 255 after 120 s,
-  so the create returned nonzero while the host task removed the machine.
-  The reason the guest did not answer in those two runs was not found.
+  The earlier two creates with `--delete-after` (35 s and 50 s) failed their
+  SSH readiness wait with status 255 after 120 s because a create took 28 to
+  40 s,
+  the host task removed the machine at its deadline,
+  and the create kept
+  asking for 120 s without seeing the deadline or the gone machine.
+  The deadline now counts from the create start,
+  and a create whose deadline
+  passed or whose machine is gone ends with the time taken and nothing left.
+  Rerun:
+  a create with 20 s ended in 33.15 s with
+  `the time given ran out ... the start had taken 32.2 s so far, and nothing is left`;
+  no machine,
+  folder,
+  task or note remained.
+  A create with 240 s answered in 23.0 s and the host removed it by itself
+  227.3 s later,
+  with no machine,
+  folder,
+  task or note left.
   Reading the task settings through `Format-List` wrapped property names,
   so the settings read now prints the three values as plain lines.
 - The relay program now prints its port and host process number,
   listens on an operating-system-chosen loopback port,
   serves each connection on its own task with a 1.5 s guest connect limit,
   and is ended by the process number it printed when the call ends.
-  An earlier relay left on port 40000 by a previous run was not started by
-  this run and was left untouched.
+  The relay left on port 40000 by an earlier run of this work was stopped by
+  its process number after its decoded command line showed `RELAY_LISTENING`
+  and its listener was on 127.0.0.1:40000;
+  no other process was stopped.
+- The seed asks the Default Switch for DHCP and the host reads the address by
+  the machine's own hardware address into `guest-ip.txt`;
+  two machines made
+  together from two names whose characters sum alike answered in 22.85 s and
+  33.47 s,
+  both reported their own machine name,
+  and their addresses differed.
+  A tested static picker walks the whole subnet by a hash of the name and
+  skips occupied addresses.
 - At the end the host had no machine in `C:\ProgramData\mvm`,
   no `mvm-*` scheduled task,
   and the run's files and relays were gone;

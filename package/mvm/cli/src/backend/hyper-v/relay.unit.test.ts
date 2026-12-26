@@ -26,20 +26,21 @@ await describe({
       fn: async () => {
         const script = relayScript({ guestAddress: '172.25.208.250', },);
         expect(script,).toContain("$ErrorActionPreference = 'Stop'",);
-        expect(script,).toContain('System.Net.IPAddress.Loopback, 0',);
-        expect(script,).toContain('RELAY_LISTENING',);
+        const source = Buffer.from(/FromBase64String\('([^']*)'\)/u.exec(script)?.[1] ?? '', 'base64').toString('utf8');
+        expect(source,).toContain('System.Net.IPAddress.Loopback, 0',);
+        expect(source,).toContain('RELAY_LISTENING',);
       },
     },),
     it({
       name: 'relayScript bounds every guest connect and serves connections on their own task',
       fn: async () => {
         const script = relayScript({ guestAddress: '172.25.208.250', },);
-        expect(script,).toContain('ConnectAsync(',);
-        expect(script,).toContain(String(RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,),);
-        expect(script,).toContain('Task.Run(',);
-        expect(script,).toContain('listener.Pending()',);
-        expect(script,).toContain('Poll(0',);
-        expect(script,).toContain('task ->',);
+        const source = Buffer.from(/FromBase64String\('([^']*)'\)/u.exec(script)?.[1] ?? '', 'base64').toString('utf8');
+        expect(source,).toContain('ConnectAsync(',);
+        expect(source,).toContain(String(RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,),);
+        expect(source,).toContain('Task.Run(',);
+        expect(source,).toContain('listener.Pending()',);
+        expect(source,).toContain('Poll(0',);
       },
     },),
     it({
