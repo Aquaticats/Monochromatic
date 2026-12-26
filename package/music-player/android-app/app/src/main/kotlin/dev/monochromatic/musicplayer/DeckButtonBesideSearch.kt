@@ -53,7 +53,8 @@ internal fun deckBesideSearch(
         deckStage(
             state = state,
             dockShare = 0.5f,
-            between = 0.dp,
+            // The same 16 dp canvas gap as the player's unfolded left pane above its docked deck.
+            between = SECTION_GAP,
             face = deckFaceOf(deck = model, failed = failed),
             modeText = modeLabelFor(model.mode, model.shuffleFolderLabel),
             onOccupied = { },
