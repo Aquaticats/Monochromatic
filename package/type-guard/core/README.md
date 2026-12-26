@@ -4,9 +4,9 @@ Ready to publish.
 
 Runtime type guards for values that arrive as `unknown`.
 
-`@sindresorhus/is` supplies the primitive predicates;
-this package owns the guards the library does not hold,
-so a shape the repository narrows on has one body instead of one per module.
+The checks use the language's own predicates,
+so loading a guard loads no library;
+a shape the repository narrows on has one body instead of one per module.
 `isRecord` was copied into dozens of files,
 `isErrnoException` into six modules that disagreed about what they accept,
 the ENOENT-style guards into modules that narrowed the caught value in different ways,
@@ -44,17 +44,16 @@ isRecord([]); // false
 ```
 
 The function exclusion is deliberate:
-`@sindresorhus/is`'s `object` predicate counts functions as objects,
-while the copies this package replaces tested `typeof value === 'object'`,
-which never matches a function.
+the check is `typeof value === 'object'`,
+which never matches a function,
+as the copies this package replaces tested.
 
 ## `isUnknownArray`
 
 Returns whether a value is an array,
 narrowing to `readonly unknown[]`.
-The check is `@sindresorhus/is`'s `array` predicate,
-which accepts exactly what `Array.isArray` accepts;
-the library predicate narrows to the mutable `unknown[]`,
+The check is `Array.isArray`,
+which narrows to the mutable `unknown[]`,
 so this guard keeps the read-only view.
 `null`,
 records,
