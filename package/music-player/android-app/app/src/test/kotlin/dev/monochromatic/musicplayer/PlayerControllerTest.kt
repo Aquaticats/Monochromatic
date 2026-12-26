@@ -786,7 +786,7 @@ class PlayerControllerTest {
         controller.setPlaybackMode(PlaybackMode.REPEAT)
         assertEquals(loadsBeforeModeChange, engine.loadCount)
         assertEquals("u-a", engine.loadedUri)
-        assertEquals(37.5, controller.positionSec(), 0.0)
+        assertNull("changing page or mode must not seek the engine", engine.lastSeek)
         assertEquals(true, engine.playWhenReady())
         assertEquals(PlaybackMode.REPEAT, controller.uiState.playbackMode)
     }
