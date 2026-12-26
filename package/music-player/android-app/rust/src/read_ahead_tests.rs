@@ -61,7 +61,9 @@ fn until(
 /// Whether any of this process's open files is `path`.
 fn is_open(path: &std::path::Path) -> bool {
     let open = std::fs::read_dir("/proc/self/fd").expect("the open files are listed");
-    return open.flatten().any(|entry| return std::fs::read_link(entry.path()).is_ok_and(|target| return target == path));
+    return open.flatten().any(|entry| {
+        return std::fs::read_link(entry.path()).is_ok_and(|target| return target == path);
+    });
 }
 
 /// A WAV file of about `bytes` bytes,
@@ -137,7 +139,8 @@ impl Drive for HeldBack {
             let mut released = lock.lock().expect("gate");
             let end = Instant::now() + PATIENCE;
             while !*released && Instant::now() < end {
-                let wait = Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
+                let wait =
+                    Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
                 released = signalled.wait_timeout(released, wait).expect("gate").0;
             }
             if !*released {
@@ -184,7 +187,8 @@ impl Drive for HalfRead {
             let mut released = lock.lock().expect("gate");
             let end = Instant::now() + PATIENCE;
             while !*released && Instant::now() < end {
-                let wait = Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
+                let wait =
+                    Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
                 released = signalled.wait_timeout(released, wait).expect("gate").0;
             }
             if !*released {
@@ -206,17 +210,25 @@ impl Drop for HalfRead {
 #[test]
 fn a_track_being_measured_is_closed_once_it_is_in_memory_whole() {
     let track = wav_track(&vec![1000_i16; 500_000]);
-    let path = std::fs::read_link(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&track)))
-        .expect("the track is open");
+    let path = std::fs::read_link(format!(
+        "/proc/self/fd/{}",
+        std::os::fd::AsRawFd::as_raw_fd(&track)
+    ))
+    .expect("the track is open");
     let length = track.metadata().expect("its length").len();
     let mut source = for_measuring(track);
     let start = Instant::now();
     while is_open(&path) {
-        assert!(start.elapsed() < Duration::from_secs(30), "the file stayed open");
+        assert!(
+            start.elapsed() < Duration::from_secs(30),
+            "the file stayed open"
+        );
         std::thread::sleep(Duration::from_millis(2));
     }
     let mut bytes = Vec::new();
-    source.read_to_end(&mut bytes).expect("all of it is in memory");
+    source
+        .read_to_end(&mut bytes)
+        .expect("all of it is in memory");
     assert_eq!(bytes.len() as u64, length);
 }
 
@@ -241,7 +253,9 @@ fn the_next_is_held_only_once_the_playing_one_is_whole() {
         }),
         Some(playing_length),
     );
-    until("the playing file waiting for its second piece", || return playing_entered.load(Ordering::SeqCst));
+    until("the playing file waiting for its second piece", || {
+        return playing_entered.load(Ordering::SeqCst);
+    });
     let early_reads = Arc::new(AtomicUsize::new(0));
     let early_file = wav_holding(2 * PIECE_BYTES);
     let next_length = early_file.metadata().expect("its length").len();
@@ -256,12 +270,18 @@ fn the_next_is_held_only_once_the_playing_one_is_whole() {
         ),
         "the next track is refused while the playing one is not whole",
     );
-    assert_eq!(early_reads.load(Ordering::SeqCst), 0, "nothing of the next is read while the playing one is open");
+    assert_eq!(
+        early_reads.load(Ordering::SeqCst),
+        0,
+        "nothing of the next is read while the playing one is open"
+    );
     assert!(player.held()[1].is_none());
     let (lock, signalled) = &*playing_gate;
     *lock.lock().expect("gate") = true;
     signalled.notify_all();
-    until("the playing file whole", || return player.playing_is_whole());
+    until("the playing file whole", || {
+        return player.playing_is_whole();
+    });
     let next_reads = Arc::new(AtomicUsize::new(0));
     let next_file = wav_holding(2 * PIECE_BYTES);
     assert!(player.hold_next(
@@ -272,8 +292,15 @@ fn the_next_is_held_only_once_the_playing_one_is_whole() {
         }),
         Some(next_length),
     ));
-    until("the next track whole", || return player.held()[1].as_ref().is_some_and(|kept| return kept.1.is_whole()));
-    assert!(next_reads.load(Ordering::SeqCst) > 0, "the next track is read once the playing one is whole");
+    until("the next track whole", || {
+        return player.held()[1]
+            .as_ref()
+            .is_some_and(|kept| return kept.1.is_whole());
+    });
+    assert!(
+        next_reads.load(Ordering::SeqCst) > 0,
+        "the next track is read once the playing one is whole"
+    );
 }
 
 // A skip during the fetch reuses what is already held of the next track,
@@ -294,7 +321,9 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || return player.playing_is_whole());
+    until("the playing track whole", || {
+        return player.playing_is_whole();
+    });
 
     let next_reads = Arc::new(AtomicUsize::new(0));
     let next_offsets = Arc::new(Mutex::new(Vec::new()));
@@ -314,7 +343,9 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         }),
         Some(next_length),
     ));
-    until("the next track waiting for its second piece", || return next_entered.load(Ordering::SeqCst));
+    until("the next track waiting for its second piece", || {
+        return next_entered.load(Ordering::SeqCst);
+    });
     assert_eq!(player.held()[1].as_ref().map(|kept| return kept.0), Some(2));
 
     let new_reads = Arc::new(AtomicUsize::new(0));
@@ -327,11 +358,20 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         }),
         Some(next_length),
     );
-    assert_eq!(new_reads.load(Ordering::SeqCst), 0, "the new descriptor is asked for nothing");
+    assert_eq!(
+        new_reads.load(Ordering::SeqCst),
+        0,
+        "the new descriptor is asked for nothing"
+    );
     let started = Instant::now();
     let mut first = vec![0_u8; PIECE_BYTES];
-    source.read_exact(&mut first).expect("the first piece is already in memory");
-    assert!(started.elapsed() < Duration::from_secs(5), "the held piece waited for the drive");
+    source
+        .read_exact(&mut first)
+        .expect("the first piece is already in memory");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "the held piece waited for the drive"
+    );
     let [playing, next] = player.held();
     assert_eq!(playing.expect("the next track now plays").0, 2);
     assert!(next.is_none(), "the track that played before is let go");
@@ -340,7 +380,9 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
     *lock.lock().expect("gate") = true;
     signalled.notify_all();
     let mut rest = Vec::new();
-    source.read_to_end(&mut rest).expect("the rest of the track arrives");
+    source
+        .read_to_end(&mut rest)
+        .expect("the rest of the track arrives");
     assert_eq!(rest.len() as u64 + PIECE_BYTES as u64, next_length);
     until("the next track whole", || return player.playing_is_whole());
     let offsets = next_offsets.lock().expect("offsets").clone();
@@ -349,7 +391,11 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         1,
         "the first piece is not read twice",
     );
-    assert_eq!(offsets.len(), 4, "every piece of the next track is read once");
+    assert_eq!(
+        offsets.len(),
+        4,
+        "every piece of the next track is read once"
+    );
 }
 
 // A skip to another track lets the wrong next go,
@@ -369,7 +415,9 @@ fn a_repeat_holds_one_copy_and_a_skip_lets_the_wrong_next_go() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || return player.playing_is_whole());
+    until("the playing track whole", || {
+        return player.playing_is_whole();
+    });
 
     let next_reads = Arc::new(AtomicUsize::new(0));
     let next_file = wav_holding(2 * PIECE_BYTES);
@@ -398,15 +446,28 @@ fn a_repeat_holds_one_copy_and_a_skip_lets_the_wrong_next_go() {
         }),
         Some(playing_length),
     ));
-    assert_eq!(repeat_reads.load(Ordering::SeqCst), 0, "no second copy is read");
-    assert!(player.held()[1].is_none(), "nothing else follows, and no second copy is kept");
+    assert_eq!(
+        repeat_reads.load(Ordering::SeqCst),
+        0,
+        "no second copy is read"
+    );
+    assert!(
+        player.held()[1].is_none(),
+        "nothing else follows, and no second copy is kept"
+    );
 
     let reads_before = playing_reads.load(Ordering::SeqCst);
     let mut again = player.play_again().expect("the held bytes play again");
     let mut heard = Vec::new();
-    again.read_to_end(&mut heard).expect("all of it comes from memory");
+    again
+        .read_to_end(&mut heard)
+        .expect("all of it comes from memory");
     assert_eq!(heard.len() as u64, playing_length);
-    assert_eq!(playing_reads.load(Ordering::SeqCst), reads_before, "the drive is not read again");
+    assert_eq!(
+        playing_reads.load(Ordering::SeqCst),
+        reads_before,
+        "the drive is not read again"
+    );
 
     let second_reads = Arc::new(AtomicUsize::new(0));
     let second_file = wav_holding(2 * PIECE_BYTES);
@@ -419,9 +480,19 @@ fn a_repeat_holds_one_copy_and_a_skip_lets_the_wrong_next_go() {
         Some(playing_length),
     );
     let mut again_heard = Vec::new();
-    second_again.read_to_end(&mut again_heard).expect("all of it comes from memory");
-    assert_eq!(second_reads.load(Ordering::SeqCst), 0, "the new descriptor is asked for nothing");
-    assert_eq!(playing_reads.load(Ordering::SeqCst), reads_before, "the playing drive is not read again");
+    second_again
+        .read_to_end(&mut again_heard)
+        .expect("all of it comes from memory");
+    assert_eq!(
+        second_reads.load(Ordering::SeqCst),
+        0,
+        "the new descriptor is asked for nothing"
+    );
+    assert_eq!(
+        playing_reads.load(Ordering::SeqCst),
+        reads_before,
+        "the playing drive is not read again"
+    );
 
     // A skip to another track lets the wrong next go.
     let other_file = wav_holding(2 * PIECE_BYTES);
@@ -436,7 +507,9 @@ fn a_repeat_holds_one_copy_and_a_skip_lets_the_wrong_next_go() {
         }),
         Some(wrong_length),
     ));
-    until("the next track held again", || return player.held()[1].is_some());
+    until("the next track held again", || {
+        return player.held()[1].is_some();
+    });
     let other_reads = Arc::new(AtomicUsize::new(0));
     let _other_source = player.play(
         4,
@@ -467,7 +540,9 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || return player.playing_is_whole());
+    until("the playing track whole", || {
+        return player.playing_is_whole();
+    });
 
     let big_reads = Arc::new(AtomicUsize::new(0));
     let big_file = wav_holding(10 * PIECE_BYTES);
@@ -481,7 +556,9 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         Some(big_length),
     ));
     until("the next track held", || return player.held()[1].is_some());
-    until("the next track reading", || return big_reads.load(Ordering::SeqCst) > 0);
+    until("the next track reading", || {
+        return big_reads.load(Ordering::SeqCst) > 0;
+    });
     let mut last = big_reads.load(Ordering::SeqCst);
     loop {
         std::thread::sleep(Duration::from_millis(50));
@@ -492,9 +569,15 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         last = now;
     }
     let [playing_kept, next_kept] = player.held();
-    let playing_bytes = playing_kept.expect("the playing track is held").1.held_bytes();
+    let playing_bytes = playing_kept
+        .expect("the playing track is held")
+        .1
+        .held_bytes();
     let held_next = next_kept.expect("the next track is held");
-    assert!(!held_next.1.is_whole(), "ten pieces do not fit beside the playing track");
+    assert!(
+        !held_next.1.is_whole(),
+        "ten pieces do not fit beside the playing track"
+    );
     assert!(
         playing_bytes + held_next.1.held_bytes() <= 8 * PIECE_BYTES,
         "the room holds the playing track and the next track together",
@@ -515,9 +598,19 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         Some(small_length),
     ));
     std::thread::sleep(Duration::from_millis(50));
-    assert!(player.held()[1].is_none(), "short memory starts no next track");
-    assert_eq!(small_reads.load(Ordering::SeqCst), 0, "the next track was never read");
-    assert!(player.playing_is_whole(), "the playing track keeps its room");
+    assert!(
+        player.held()[1].is_none(),
+        "short memory starts no next track"
+    );
+    assert_eq!(
+        small_reads.load(Ordering::SeqCst),
+        0,
+        "the next track was never read"
+    );
+    assert!(
+        player.playing_is_whole(),
+        "the playing track keeps its room"
+    );
 }
 
 // A card that leaves lets a next track that is only half read go and closes its file.
@@ -535,7 +628,9 @@ fn a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || return player.playing_is_whole());
+    until("the playing track whole", || {
+        return player.playing_is_whole();
+    });
     let next_reads = Arc::new(AtomicUsize::new(0));
     let next_entered = Arc::new(AtomicBool::new(false));
     let next_gate: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
@@ -553,14 +648,25 @@ fn a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file() {
         }),
         Some(next_length),
     ));
-    until("the next track waiting for its second piece", || return next_entered.load(Ordering::SeqCst));
+    until("the next track waiting for its second piece", || {
+        return next_entered.load(Ordering::SeqCst);
+    });
     assert!(!player.let_go_of_unfinished_next(), "nothing whole remains");
-    assert!(player.held()[1].is_none(), "the half-read next track is let go");
+    assert!(
+        player.held()[1].is_none(),
+        "the half-read next track is let go"
+    );
     let (lock, signalled) = &*next_gate;
     *lock.lock().expect("gate") = true;
     signalled.notify_all();
-    until("the next track's file closed", || return next_closed.load(Ordering::SeqCst));
-    assert_eq!(next_reads.load(Ordering::SeqCst), 2, "no piece is read after it was let go");
+    until("the next track's file closed", || {
+        return next_closed.load(Ordering::SeqCst);
+    });
+    assert_eq!(
+        next_reads.load(Ordering::SeqCst),
+        2,
+        "no piece is read after it was let go"
+    );
 }
 
 // A whole next track holds no file and stays when its card leaves.
@@ -578,7 +684,9 @@ fn a_whole_next_stays_when_its_volume_leaves() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || return player.playing_is_whole());
+    until("the playing track whole", || {
+        return player.playing_is_whole();
+    });
     let next_reads = Arc::new(AtomicUsize::new(0));
     let next_file = wav_holding(2 * PIECE_BYTES);
     let next_length = next_file.metadata().expect("its length").len();
@@ -590,15 +698,33 @@ fn a_whole_next_stays_when_its_volume_leaves() {
         }),
         Some(next_length),
     ));
-    until("the next track whole", || return player.held()[1].as_ref().is_some_and(|kept| return kept.1.is_whole()));
+    until("the next track whole", || {
+        return player.held()[1]
+            .as_ref()
+            .is_some_and(|kept| return kept.1.is_whole());
+    });
     let reads_before = next_reads.load(Ordering::SeqCst);
-    assert!(player.let_go_of_unfinished_next(), "the whole next track stays");
-    assert!(player.whole_next_file(2).is_some(), "the whole next track is still held");
-    let mut source = player.play_held_next(2).expect("the whole next track plays");
+    assert!(
+        player.let_go_of_unfinished_next(),
+        "the whole next track stays"
+    );
+    assert!(
+        player.whole_next_file(2).is_some(),
+        "the whole next track is still held"
+    );
+    let mut source = player
+        .play_held_next(2)
+        .expect("the whole next track plays");
     let mut bytes = Vec::new();
-    source.read_to_end(&mut bytes).expect("all of it comes from memory");
+    source
+        .read_to_end(&mut bytes)
+        .expect("all of it comes from memory");
     assert_eq!(bytes.len() as u64, next_length);
-    assert_eq!(next_reads.load(Ordering::SeqCst), reads_before, "the drive is not read again");
+    assert_eq!(
+        next_reads.load(Ordering::SeqCst),
+        reads_before,
+        "the drive is not read again"
+    );
 }
 
 /// Repeat one:
@@ -610,7 +736,9 @@ fn the_track_held_next_stays_while_the_playing_one_repeats() {
     let playing_file = wav_holding(2 * PIECE_BYTES);
     let playing_length = playing_file.metadata().expect("its length").len();
     let _first_round = player.play(1, Box::new(playing_file), Some(playing_length));
-    until("the playing track whole", || return player.playing_is_whole());
+    until("the playing track whole", || {
+        return player.playing_is_whole();
+    });
     let next_reads = Arc::new(AtomicUsize::new(0));
     let next_file = wav_holding(2 * PIECE_BYTES);
     let next_length = next_file.metadata().expect("its length").len();
@@ -622,12 +750,24 @@ fn the_track_held_next_stays_while_the_playing_one_repeats() {
         }),
         Some(next_length),
     ));
-    until("the next track whole", || return player.whole_next_file(2).is_some());
+    until("the next track whole", || {
+        return player.whole_next_file(2).is_some();
+    });
     let reads_before = next_reads.load(Ordering::SeqCst);
     for _round in 0..2 {
         assert!(player.play_again().is_some(), "the held bytes play again");
-        assert!(player.whole_next_file(2).is_some(), "a repeat leaves the next track held");
+        assert!(
+            player.whole_next_file(2).is_some(),
+            "a repeat leaves the next track held"
+        );
     }
-    assert!(player.play_held_next(2).is_some(), "Next plays it from memory");
-    assert_eq!(next_reads.load(Ordering::SeqCst), reads_before, "its drive is not read again");
+    assert!(
+        player.play_held_next(2).is_some(),
+        "Next plays it from memory"
+    );
+    assert_eq!(
+        next_reads.load(Ordering::SeqCst),
+        reads_before,
+        "its drive is not read again"
+    );
 }

@@ -15,6 +15,17 @@
 //! It also cannot send the signal:
 //! `kwriteconfig6 --notify` lost it in 16 of 120 tries on Plasma 6.8.4.
 
+/// A map from a key to a value.
+/// What:
+///     `HashMap` is the standard library's map (TypeScript's `Map`).
+/// Why:
+///     The signal carries one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map`.
+/// ```
+use std::collections::HashMap;
 /// Folders and files.
 /// What:
 ///     `std::fs` is the standard library's file module.
@@ -50,17 +61,6 @@ use std::io;
 /// // Built in: `stat.mode`.
 /// ```
 use std::os::unix::fs::PermissionsExt;
-/// A map from a key to a value.
-/// What:
-///     `HashMap` is the standard library's map (TypeScript's `Map`).
-/// Why:
-///     The signal carries one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `Map`.
-/// ```
-use std::collections::HashMap;
 /// A path.
 /// What:
 ///     `Path` borrows a path and `PathBuf` owns one.
@@ -195,7 +195,9 @@ fn write_the_entry(
                     return Ok(());
                 }
             }
-            Err(error) => tracing::debug!(%error, "a system's notification settings could not be read"),
+            Err(error) => {
+                tracing::debug!(%error, "a system's notification settings could not be read")
+            }
         }
     }
     // What:     `symlink_metadata` describes the path itself and not what a link leads to.
@@ -322,7 +324,10 @@ fn has_the_entry(
         // const key = trimmed.split('=')[0].split('[')[0].trim();
         // ```
         let before_the_value: &[u8] = trimmed.split(is_an_equals_sign).next().unwrap_or_default();
-        let key: &[u8] = before_the_value.split(is_an_opening_bracket).next().unwrap_or_default();
+        let key: &[u8] = before_the_value
+            .split(is_an_opening_bracket)
+            .next()
+            .unwrap_or_default();
         if key.trim_ascii() == KEY.as_bytes() {
             return true;
         }
@@ -428,8 +433,10 @@ fn tell_plasma(
     // ```ts
     // const changes = new Map([[`Services\u001d${name}`, [bytes('ShowPopups')]]]);
     // ```
-    let changes: HashMap<String, Vec<Vec<u8>>> =
-        HashMap::from([(format!("Services\u{1d}{name}"), vec![KEY.as_bytes().to_vec()])]);
+    let changes: HashMap<String, Vec<Vec<u8>>> = HashMap::from([(
+        format!("Services\u{1d}{name}"),
+        vec![KEY.as_bytes().to_vec()],
+    )]);
     // What:     `emit_signal` sends a message nobody answers; `None::<&str>` sends it to whoever listens.
     //           `within` ends the wait after the time left, and `block_on` runs it on this thread.
     // Why:      A bus that takes no bytes must not hold the program.

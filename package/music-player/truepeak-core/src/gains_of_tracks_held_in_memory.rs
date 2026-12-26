@@ -114,8 +114,7 @@ use twox_hash::XxHash3_64;
 /// ```ts
 /// const TRACK_GAIN_KEY_DOMAIN_TAG = new TextEncoder().encode("monochromatic.music-player.gain-table-key.v1");
 /// ```
-pub const TRACK_GAIN_KEY_DOMAIN_TAG: &[u8] =
-    b"monochromatic.music-player.gain-table-key.v1";
+pub const TRACK_GAIN_KEY_DOMAIN_TAG: &[u8] = b"monochromatic.music-player.gain-table-key.v1";
 
 /// What:
 ///     `pub type TrackGainKey = [u8; 8];` names the fixed eight-byte key under which one track's gain is held.
@@ -166,6 +165,17 @@ mod batch;
 /// ```
 mod ranked;
 
+/// What:
+///     `mod eviction;` attaches `eviction.rs` under `gains_of_tracks_held_in_memory/`.
+/// Why:
+///     Shrinking the table to a lowered bound lives apart from the storage parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Implementation detail module imported by gains_of_tracks_held_in_memory.ts.
+/// ```
+mod eviction;
+
 /// Import the helpers that split a stored key and the sorted-part builder a clear uses.
 use self::parts::{
     append_balanced_parts,
@@ -211,9 +221,9 @@ use self::batch::batch_snapshot;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { evictSnapshotToBound } from "./parts.ts";
+/// import { evictSnapshotToBound } from "./eviction.ts";
 /// ```
-use self::parts::evict_snapshot_to_bound;
+use self::eviction::evict_snapshot_to_bound;
 
 /// Import the one stored key-and-gain entry type.
 /// What:
@@ -377,9 +387,8 @@ pub fn track_gain_key_from_bytes(bytes: &[u8]) -> TrackGainKey {
     // ```ts
     // const material: number[] = [];
     // ```
-    let mut material: Vec<u8> = Vec::with_capacity(
-        TRACK_GAIN_KEY_DOMAIN_TAG.len() + size_of::<u64>() + text.len(),
-    );
+    let mut material: Vec<u8> =
+        Vec::with_capacity(TRACK_GAIN_KEY_DOMAIN_TAG.len() + size_of::<u64>() + text.len());
     // What:     `material.extend_from_slice(TRACK_GAIN_KEY_DOMAIN_TAG);` appends the domain tag bytes.
     // Why:      Every key starts with the same domain separator.
     //
@@ -620,7 +629,10 @@ impl GainsOfTracksHeldInMemory {
     ///   this.startableKeys = Array.from(new Set(keys)).sort(compareBytes);
     /// }
     /// ```
-    pub fn set_startable_keys(&mut self, keys: &[TrackGainKey]) {
+    pub fn set_startable_keys(
+        &mut self,
+        keys: &[TrackGainKey],
+    ) {
         // What:     Clear the previous startable list before taking the caller's current view.
         // Why:      Keys the app can no longer start next must stop being preferred at the bound.
         //
@@ -637,7 +649,8 @@ impl GainsOfTracksHeldInMemory {
         // this.startableKeys.push(...keys);
         // ```
         // What:     `.iter().map(..)` copies each key with its state bits cleared, as stored keys are compared.
-        self.startable_keys.extend(keys.iter().map(|key| return bare_key(*key)));
+        self.startable_keys
+            .extend(keys.iter().map(|key| return bare_key(*key)));
         // What:     Sort the keys so membership tests can use binary search.
         // Why:      The eviction scan tests many entries against this list.
         //
@@ -842,8 +855,7 @@ impl GainsOfTracksHeldInMemory {
                     // ```ts
                     // const removed = removeEntryAt(parts, partIndex, entryIndex);
                     // ```
-                    let removed: bool =
-                        remove_entry_at(&mut parts, part_index, entry_index);
+                    let removed: bool = remove_entry_at(&mut parts, part_index, entry_index);
                     // What:     Return without changing anything if the victim was somehow absent.
                     // Why:      Never publish an over-bound table on an impossible inconsistent state.
                     //
@@ -1077,11 +1089,8 @@ impl GainsOfTracksHeldInMemory {
         for (key, _gain) in &bare_measurements {
             self.folder_levels_behind.remove(key);
         }
-        let next: Option<TableSnapshot> = batch_snapshot(
-            &read,
-            &self.startable_keys,
-            &bare_measurements,
-        );
+        let next: Option<TableSnapshot> =
+            batch_snapshot(&read, &self.startable_keys, &bare_measurements);
         // What:     Extract the present next snapshot and publish it; absent leaves the old snapshot.
         //           `if let Some(...) = ...` is a pattern test that runs its body only for a present `Option`.
         // Why:      The absent result leaves the current snapshot unchanged while a changed batch is published atomically.
@@ -1119,7 +1128,10 @@ impl GainsOfTracksHeldInMemory {
     ///   this.shared.snapshot.store({ parts, entryCount: read.entryCount - 1 });
     /// }
     /// ```
-    pub fn remove(&mut self, key: TrackGainKey) {
+    pub fn remove(
+        &mut self,
+        key: TrackGainKey,
+    ) {
         // Everything known of the track leaves with its entry.
         let bare: TrackGainKey = bare_key(key);
         self.folder_levels_behind.remove(&bare);
@@ -1575,8 +1587,7 @@ impl GainsOfTracksReader {
         // ```ts
         // const found = findExistingEntry(snapshot.parts, key);
         // ```
-        let found: Option<(usize, usize)> =
-            find_existing_entry(&snapshot.parts, bare_key(key));
+        let found: Option<(usize, usize)> = find_existing_entry(&snapshot.parts, bare_key(key));
         // What:     Return the stored gain for a found entry and the absent option for a missing key.
         //           This is a two-arm `match` extracting the optional pair.
         // Why:      The reader answers "gain known" or "not known" with no stored unknown value.

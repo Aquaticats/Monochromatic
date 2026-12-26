@@ -36,10 +36,10 @@ use std::path::{
     PathBuf,
 };
 
-/// Unlock across generations and the `chain` blob bridging them.
-mod unlock;
 /// Page operations delegated to the active generation.
 mod lookup;
+/// Unlock across generations and the `chain` blob bridging them.
+mod unlock;
 
 /// Normalized answer returned by each platform's OS keystore.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,11 +141,7 @@ impl Library {
         let (cur_cap, prev_cap) = generation_caps(cap, numbers.len() > 1);
         let mut gens: Vec<(u64, Cache)> = Vec::with_capacity(numbers.len());
         for (idx, num) in numbers.iter().enumerate() {
-            let gen_cap = if idx == 0 {
-                cur_cap
-            } else {
-                prev_cap
-            };
+            let gen_cap = if idx == 0 { cur_cap } else { prev_cap };
             let mut cache = Cache::open(&gen_dir(root, *num), identity, gen_cap, transient)?;
             cache.set_read_size(DEFAULT_READ_SIZE);
             gens.push((*num, cache));

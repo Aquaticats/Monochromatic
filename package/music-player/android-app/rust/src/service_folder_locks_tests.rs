@@ -11,13 +11,13 @@
 
 /// Import the actor state and shared types from the parent module.
 use super::*;
-/// Import the Android cache identity used to seed and reopen test stores.
-use crate::service_run::android_identity;
 /// Import the quiet keystore source and no-worker sink for the locked test actor.
 use crate::service_keystore::{
     KeystoreSource,
     noop_answer_sink,
 };
+/// Import the Android cache identity used to seed and reopen test stores.
+use crate::service_run::android_identity;
 /// Import the Android view payload type used to register an index-listed view.
 use crate::service_views::ViewPayload;
 /// Import filesystem and path types for the throwaway cache folder.
@@ -78,7 +78,10 @@ impl Scratch {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("target")
             .join("test-scratch")
-            .join(format!("service-folder-locks-{label}-{}", std::process::id()));
+            .join(format!(
+                "service-folder-locks-{label}-{}",
+                std::process::id()
+            ));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("scratch folder created");
         return Scratch(dir);
@@ -146,19 +149,14 @@ fn seed_cache(
     let mut library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
         .expect("seeded cache opens");
     let unlocked = library
-        .unlock(rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| return None)
+        .unlock(rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| {
+            return None;
+        })
         .expect("seeded cache unlocks");
     assert_eq!(unlocked.opened, PrivacyCacheOpened::Keystore);
     let measured: [PrivacyCacheListed; 1] = [rows[MEASURED_ROW].clone()];
     let clusters = library.clusters(&measured);
-    library.put_measurement(
-        &measured,
-        &clusters,
-        0,
-        0x4242_u128,
-        TEST_DECISION,
-        0,
-    );
+    library.put_measurement(&measured, &clusters, 0, 0x4242_u128, TEST_DECISION, 0);
     let fresh = vec![true; rows.len()];
     let contents = vec![None; rows.len()];
     library
@@ -262,7 +260,10 @@ fn a_locked_keystore_opens_on_the_first_folder_carrying_a_lock_before_the_last_i
         })
         .collect();
     actor.try_folder_locks_report(&["Album 0".to_owned()], &stale);
-    assert!(!actor.unlocked, "a folder whose files changed opens nothing");
+    assert!(
+        !actor.unlocked,
+        "a folder whose files changed opens nothing"
+    );
 
     // What:     The second album's lock opens the store while later folders are still unlisted.
     // Why:      The cache opens during the listing instead of after its last folder.
@@ -273,7 +274,10 @@ fn a_locked_keystore_opens_on_the_first_folder_carrying_a_lock_before_the_last_i
     // assert(actor.unlocked && actor.opened === "timeLock");
     // ```
     actor.try_folder_locks_report(&["Album 1".to_owned()], &albums[1]);
-    assert!(actor.unlocked, "the first matching folder lock opens the store");
+    assert!(
+        actor.unlocked,
+        "the first matching folder lock opens the store"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
     assert_eq!(
         actor.pending_reseal,
@@ -329,8 +333,14 @@ fn a_folder_with_too_few_files_opens_nothing_and_does_no_harm() {
     assert_eq!(actor.pending_reseal, None);
     assert_eq!(actor.folder_lock_attempts, 1, "the folder was asked once");
     actor.try_folder_locks_report(&["Album 0".to_owned()], &too_small);
-    assert!(!actor.unlocked, "a repeated small folder still opens nothing");
-    assert_eq!(actor.folder_lock_attempts, 2, "the repeated ask was counted and did no harm");
+    assert!(
+        !actor.unlocked,
+        "a repeated small folder still opens nothing"
+    );
+    assert_eq!(
+        actor.folder_lock_attempts, 2,
+        "the repeated ask was counted and did no harm"
+    );
 }
 
 /// A cache that is open is not asked again.
@@ -386,13 +396,30 @@ fn an_index_listing_with_whole_seconds_then_the_walk_with_milliseconds_opens_wit
         opener: None,
         walk_follows: false,
     };
-    assert!(!actor.register_view(payload), "the whole-second index view opens no lock");
-    assert_eq!(generation_count(&cache_root), 1, "no new generation starts on the index listing");
-    assert!(!actor.unlocked, "the cache stays closed while the index listing is alone");
+    assert!(
+        !actor.register_view(payload),
+        "the whole-second index view opens no lock"
+    );
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation starts on the index listing"
+    );
+    assert!(
+        !actor.unlocked,
+        "the cache stays closed while the index listing is alone"
+    );
     actor.try_folder_locks_report(&["Album 1".to_owned()], &albums_ms[1]);
-    assert!(actor.unlocked, "the walk's millisecond folder times open the old store");
+    assert!(
+        actor.unlocked,
+        "the walk's millisecond folder times open the old store"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
-    assert_eq!(generation_count(&cache_root), 1, "the walk opened the existing generation");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "the walk opened the existing generation"
+    );
     assert_eq!(
         actor.get(UNIT, &albums_ms[1][0]),
         Some(TEST_DECISION),
@@ -452,20 +479,37 @@ fn an_index_listing_with_lost_keystore_keeps_both_generations_until_the_walk_ope
         opener: None,
         walk_follows: true,
     };
-    assert!(!actor.register_view(payload), "the whole-second index view opens nothing");
+    assert!(
+        !actor.register_view(payload),
+        "the whole-second index view opens nothing"
+    );
     assert_eq!(generation_count(&cache_root), 2, "both generations stay");
     let _ = actor.get(UNIT, &index_rows[MEASURED_ROW]);
-    assert_eq!(generation_count(&cache_root), 2, "asking for levels rolls and deletes nothing");
+    assert_eq!(
+        generation_count(&cache_root),
+        2,
+        "asking for levels rolls and deletes nothing"
+    );
     assert_eq!(
         generation_names(&cache_root),
         generations_before,
         "both generations are still there after asking for levels"
     );
-    assert!(!actor.unlocked, "the cache stays closed until the walk reports");
+    assert!(
+        !actor.unlocked,
+        "the cache stays closed until the walk reports"
+    );
     actor.try_folder_locks_report(&["Album 1".to_owned()], &albums_ms[1]);
-    assert!(actor.unlocked, "the walk's millisecond folder opens the old store");
+    assert!(
+        actor.unlocked,
+        "the walk's millisecond folder opens the old store"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
-    assert_eq!(generation_count(&cache_root), 2, "the opened old generation keeps both");
+    assert_eq!(
+        generation_count(&cache_root),
+        2,
+        "the opened old generation keeps both"
+    );
     assert_eq!(generation_names(&cache_root), generations_before);
     assert_eq!(
         actor.get(UNIT, &albums_ms[1][0]),
@@ -524,7 +568,11 @@ fn a_walk_that_ends_without_a_fitting_lock_starts_a_new_generation_then() {
         })
         .collect();
     actor.try_folder_locks_report(&["Album 0".to_owned()], &stale);
-    assert_eq!(generation_count(&cache_root), 1, "no new generation during the walk");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation during the walk"
+    );
     assert!(!actor.unlocked);
     actor.walk_ended(UNIT);
     assert_eq!(
@@ -636,7 +684,10 @@ fn a_walk_ends_with_the_whole_listing_root_lock_tried_with_exact_times() {
     assert!(!actor.unlocked, "no folder lock opens a four-file album");
     assert_eq!(generation_count(&cache_root), 1);
     actor.walk_ended(UNIT);
-    assert!(actor.unlocked, "the root lock opens from the whole exact listing at walk end");
+    assert!(
+        actor.unlocked,
+        "the root lock opens from the whole exact listing at walk end"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
     assert_eq!(generation_count(&cache_root), 1);
 }
@@ -681,7 +732,10 @@ fn two_folders_of_the_same_name_queued_together_are_both_tried() {
     while !service.is_cache_open() && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    assert!(service.is_cache_open(), "both same-name folder reports were tried in order");
+    assert!(
+        service.is_cache_open(),
+        "both same-name folder reports were tried in order"
+    );
 }
 
 /// Every album's rows with a fraction of a second in their times,
@@ -806,10 +860,20 @@ fn a_newer_listing_of_the_same_folder_keeps_the_old_cache_waiting() {
     let mut actor = actor_without_a_key(&cache_root);
     assert!(!actor.register_view(index_view(UNIT, &all_rows, true)));
     actor.try_folder_locks_report(&["Album 0".to_owned()], &a_minute_later(&albums[0]));
-    assert!(!actor.register_view(index_view(UNIT, &all_rows, true)), "the second listing waits as well");
+    assert!(
+        !actor.register_view(index_view(UNIT, &all_rows, true)),
+        "the second listing waits as well"
+    );
     assert_eq!(generation_count(&cache_root), 1, "no new cache was started");
-    let reported: usize = actor.take_walk_of(UNIT).expect("the walk is still awaited").len();
-    assert_eq!(reported, albums[0].len(), "what the first walk reported is kept");
+    let reported: usize = actor
+        .take_walk_of(UNIT)
+        .expect("the walk is still awaited")
+        .len();
+    assert_eq!(
+        reported,
+        albums[0].len(),
+        "what the first walk reported is kept"
+    );
 }
 
 /// Opening another folder ends the wait for a walk that was cancelled for it.
@@ -823,7 +887,10 @@ fn another_folder_ends_the_wait_for_a_cancelled_walk() {
     let mut actor = actor_without_a_key(&cache_root);
     assert!(!actor.register_view(index_view(UNIT, &all_rows, true)));
     let other: Vec<PrivacyCacheListed> = a_minute_later(&all_rows);
-    assert!(actor.register_view(index_view("another folder", &other, false)), "the cache is usable again");
+    assert!(
+        actor.register_view(index_view("another folder", &other, false)),
+        "the cache is usable again"
+    );
     assert_eq!(actor.opened, Some(PrivacyCacheOpened::New));
 }
 

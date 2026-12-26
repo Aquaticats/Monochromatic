@@ -3,6 +3,10 @@
  The package's command: `library`, `capture`, `capture-android` or `avif`, run through Pants as the package's own
  tasks do.
 
+ Each command's code is imported only when that command is asked for, so the message naming the words, an unknown
+ word and a refused option load none of it. The logger is shared by every call; its entry loads the four default
+ sinks (console, file and the two web storages) with their helpers.
+
  @example
  ```ts
  // pants --no-pantsd run //package/music-player/readme-gallery:capture.android
@@ -27,18 +31,6 @@ import {
   PROGRAMS,
 } from './programs.ts';
 import { galleryPaths, } from './gallery-paths.ts';
-import { runAvif, } from './avif-run.ts';
-import {
-  runAndroidCapture,
-  runCapture,
-  runLibrary,
-} from './gallery-run.ts';
-import {
-  missingAndroidCaptures,
-  missingCaptures,
-} from './missing.ts';
-import { PNG_DIRECTORY, } from './capture-run.ts';
-import { ANDROID_PNG_DIRECTORY, } from './android/paths.ts';
 import { join, } from 'node:path';
 
 /**
@@ -147,16 +139,34 @@ async function runCommandByName(
       }[command]}`,
     );
 
-  if (command === 'library')
-    {  await runLibrary();
-    return; }
-  if (command === 'capture')
-    {  await runCapture({ only, },);
-    return; }
+  if (command === 'library') {
+    /**
+     The library command's runner, imported only when the library command is asked for.
+     */
+    const { runLibrary, } = await import('./library.ts');
+    await runLibrary();
+    return;
+  }
+  if (command === 'capture') {
+    /**
+     The desktop capture command's runner, imported only when the capture command is asked for.
+     */
+    const { runCapture, } = await import('./capture-command.ts');
+    await runCapture({ only, },);
+    return;
+  }
   if (command === 'capture-android') {
+    /**
+     The Android capture command's runner, imported only when the capture-android command is asked for.
+     */
+    const { runAndroidCapture, } = await import('./android/capture-command.ts');
     await runAndroidCapture({ only, },);
     return;
   }
+  /**
+   The AVIF command's runner, imported only when the AVIF command is asked for.
+   */
+  const { runAvif, } = await import('./avif-run.ts');
   await runAvif({ only, },);
 }
 
@@ -217,6 +227,22 @@ export async function main({ argv, }: { readonly argv: readonly string[] },): Pr
         `${paths.capturesRecord} is not there; run the capture before the AVIF search`,
       );
     if (word === 'avif') {
+      /**
+       The AVIF command's missing-image check and the two directory names it reads, imported only when that command
+       is asked for.
+       */
+      const [
+        {
+          missingAndroidCaptures,
+          missingCaptures,
+        },
+        { PNG_DIRECTORY, },
+        { ANDROID_PNG_DIRECTORY, },
+      ] = await Promise.all([
+        import('./missing.ts'),
+        import('./capture-run.ts'),
+        import('./android/paths.ts'),
+      ],);
       /**
        The promised PNGs of each half that are missing, which make the search report a hole instead of a settings
        answer.

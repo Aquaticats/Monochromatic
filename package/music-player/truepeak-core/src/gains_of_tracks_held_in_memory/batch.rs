@@ -736,7 +736,10 @@ fn merge_changes(
                 // ```ts
                 // entries.push({ key, gain });
                 // ```
-                entries.push(GainEntry { tagged_key: key, gain });
+                entries.push(GainEntry {
+                    tagged_key: key,
+                    gain,
+                });
             }
         }
         // What:     Allocate the new part list for the split entries.
@@ -982,7 +985,10 @@ fn merge_changes(
                     // ```ts
                     // merged.push({ key, gain });
                     // ```
-                    merged.push(GainEntry { tagged_key: key, gain });
+                    merged.push(GainEntry {
+                        tagged_key: key,
+                        gain,
+                    });
                 }
                 // What:     Advance the local change pointer.
                 // Why:      This change has been consumed.

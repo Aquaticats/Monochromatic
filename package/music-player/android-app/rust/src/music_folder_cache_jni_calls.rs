@@ -6,14 +6,10 @@
 //! Why:
 //! splitting the Kotlin calls keeps each source file under the repository code-line budget.
 
-/// Import raw-descriptor ownership conversion for the descriptor Kotlin detaches.
-use std::os::fd::{
-    FromRawFd,
-    OwnedFd,
-    RawFd,
-};
-/// Import the I/O result and error kinds.
-use std::io;
+/// Import the Kotlin store whose fields these calls use.
+use crate::music_folder_cache_jni_store::JniKotlinStore;
+/// Import the convenience value type for reading result fields.
+use jni::objects::JValueOwned;
 /// Import the JNI types used by these calls.
 use jni::{
     JValue,
@@ -29,20 +25,30 @@ use jni::{
         jlong,
     },
 };
-/// Import the convenience value type for reading result fields.
-use jni::objects::JValueOwned;
-/// Import the Kotlin store whose fields these calls use.
-use crate::music_folder_cache_jni_store::JniKotlinStore;
+/// Import the I/O result and error kinds.
+use std::io;
+/// Import raw-descriptor ownership conversion for the descriptor Kotlin detaches.
+use std::os::fd::{
+    FromRawFd,
+    OwnedFd,
+    RawFd,
+};
 
 /// Methods that open descriptors and exchange notes and writer numbers.
 impl JniKotlinStore {
     /// Call the Kotlin open-for-read method and take ownership of the detached descriptor.
-    pub(crate) fn open_read(&self, name: &str) -> io::Result<OwnedFd> {
+    pub(crate) fn open_read(
+        &self,
+        name: &str,
+    ) -> io::Result<OwnedFd> {
         return self.open_descriptor("openRead", name);
     }
 
     /// Call the Kotlin open-for-append method and take ownership of the detached descriptor.
-    pub(crate) fn open_append(&self, name: &str) -> io::Result<OwnedFd> {
+    pub(crate) fn open_append(
+        &self,
+        name: &str,
+    ) -> io::Result<OwnedFd> {
         return self.open_descriptor("openAppend", name);
     }
 
@@ -83,7 +89,10 @@ impl JniKotlinStore {
     }
 
     /// Call the Kotlin create-file method and take ownership of the detached descriptor.
-    pub(crate) fn create_file(&self, name: &str) -> io::Result<OwnedFd> {
+    pub(crate) fn create_file(
+        &self,
+        name: &str,
+    ) -> io::Result<OwnedFd> {
         let own_name: String = name.to_owned();
         let fd: jlong = self.with_env("createFile", |env| -> jni::errors::Result<jlong> {
             let argument: JString = env.new_string(&own_name)?;
@@ -130,7 +139,10 @@ impl JniKotlinStore {
     }
 
     /// Call the Kotlin delete method and convert its result code.
-    pub(crate) fn delete(&self, name: &str) -> io::Result<()> {
+    pub(crate) fn delete(
+        &self,
+        name: &str,
+    ) -> io::Result<()> {
         let own_name: String = name.to_owned();
         let code: jint = self.with_env("deleteFile", |env| -> jni::errors::Result<jint> {
             let argument: JString = env.new_string(&own_name)?;
@@ -149,28 +161,40 @@ impl JniKotlinStore {
     }
 
     /// Call the Kotlin note-read method and read its bytes or absence.
-    pub(crate) fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>> {
+    pub(crate) fn read_note(
+        &self,
+        key: &str,
+    ) -> io::Result<Option<Vec<u8>>> {
         let own_key: String = key.to_owned();
-        let outcome = self.with_env("readNote", |env| -> jni::errors::Result<Result<Option<Vec<u8>>, i32>> {
-            let argument: JString = env.new_string(&own_key)?;
-            let result_value: JValueOwned = env.call_method(
-                self.store.as_obj(),
-                jni_str!("readNote"),
-                jni_sig!("(Ljava/lang/String;)Ldev/monochromatic/musicplayer/MusicFolderBytesResult;"),
-                &[JValue::Object(&argument)],
-            )?;
-            let result: JObject = result_value.l()?;
-            let code: jint = env.get_field(&result, jni_str!("errorCode"), jni_sig!("I"))?.i()?;
-            if code != 0 {
-                return Ok(Err(i32::from(code)));
-            }
-            let bytes_box: JObject = env.get_field(&result, jni_str!("bytes"), jni_sig!("[B"))?.l()?;
-            if bytes_box.is_null() {
-                return Ok(Ok(None));
-            }
-            let array: JByteArray = JByteArray::cast_local(env, bytes_box)?;
-            return Ok(Ok(Some(env.convert_byte_array(&array)?)));
-        });
+        let outcome = self.with_env(
+            "readNote",
+            |env| -> jni::errors::Result<Result<Option<Vec<u8>>, i32>> {
+                let argument: JString = env.new_string(&own_key)?;
+                let result_value: JValueOwned = env.call_method(
+                    self.store.as_obj(),
+                    jni_str!("readNote"),
+                    jni_sig!(
+                        "(Ljava/lang/String;)Ldev/monochromatic/musicplayer/MusicFolderBytesResult;"
+                    ),
+                    &[JValue::Object(&argument)],
+                )?;
+                let result: JObject = result_value.l()?;
+                let code: jint = env
+                    .get_field(&result, jni_str!("errorCode"), jni_sig!("I"))?
+                    .i()?;
+                if code != 0 {
+                    return Ok(Err(i32::from(code)));
+                }
+                let bytes_box: JObject = env
+                    .get_field(&result, jni_str!("bytes"), jni_sig!("[B"))?
+                    .l()?;
+                if bytes_box.is_null() {
+                    return Ok(Ok(None));
+                }
+                let array: JByteArray = JByteArray::cast_local(env, bytes_box)?;
+                return Ok(Ok(Some(env.convert_byte_array(&array)?)));
+            },
+        );
         return match outcome {
             Ok(Ok(bytes)) => Ok(bytes),
             Ok(Err(code)) => Err(self.failed(code)),
@@ -204,7 +228,10 @@ impl JniKotlinStore {
     }
 
     /// Call the Kotlin note-delete method and convert its result code.
-    pub(crate) fn delete_note(&self, key: &str) -> io::Result<()> {
+    pub(crate) fn delete_note(
+        &self,
+        key: &str,
+    ) -> io::Result<()> {
         let own_key: String = key.to_owned();
         let code: jint = self.with_env("deleteNote", |env| -> jni::errors::Result<jint> {
             let argument: JString = env.new_string(&own_key)?;
@@ -223,31 +250,41 @@ impl JniKotlinStore {
     }
 
     /// Call one Kotlin writer-number method and read its result.
-    pub(crate) fn writer_number_call(&self, take_new: bool) -> io::Result<u64> {
-        let outcome = self.with_env("writerNumber", |env| -> jni::errors::Result<Result<u64, i32>> {
-            let result_value: JValueOwned = if take_new {
-                env.call_method(
-                    self.store.as_obj(),
-                    jni_str!("takeNewWriterNumber"),
-                    jni_sig!("()Ldev/monochromatic/musicplayer/MusicFolderLongResult;"),
-                    &[],
-                )?
-            } else {
-                env.call_method(
-                    self.store.as_obj(),
-                    jni_str!("writerNumber"),
-                    jni_sig!("()Ldev/monochromatic/musicplayer/MusicFolderLongResult;"),
-                    &[],
-                )?
-            };
-            let result: JObject = result_value.l()?;
-            let code: jint = env.get_field(&result, jni_str!("errorCode"), jni_sig!("I"))?.i()?;
-            if code != 0 {
-                return Ok(Err(i32::from(code)));
-            }
-            let value: jlong = env.get_field(&result, jni_str!("value"), jni_sig!("J"))?.j()?;
-            return Ok(Ok(u64::from_ne_bytes((value as i64).to_ne_bytes())));
-        });
+    pub(crate) fn writer_number_call(
+        &self,
+        take_new: bool,
+    ) -> io::Result<u64> {
+        let outcome = self.with_env(
+            "writerNumber",
+            |env| -> jni::errors::Result<Result<u64, i32>> {
+                let result_value: JValueOwned = if take_new {
+                    env.call_method(
+                        self.store.as_obj(),
+                        jni_str!("takeNewWriterNumber"),
+                        jni_sig!("()Ldev/monochromatic/musicplayer/MusicFolderLongResult;"),
+                        &[],
+                    )?
+                } else {
+                    env.call_method(
+                        self.store.as_obj(),
+                        jni_str!("writerNumber"),
+                        jni_sig!("()Ldev/monochromatic/musicplayer/MusicFolderLongResult;"),
+                        &[],
+                    )?
+                };
+                let result: JObject = result_value.l()?;
+                let code: jint = env
+                    .get_field(&result, jni_str!("errorCode"), jni_sig!("I"))?
+                    .i()?;
+                if code != 0 {
+                    return Ok(Err(i32::from(code)));
+                }
+                let value: jlong = env
+                    .get_field(&result, jni_str!("value"), jni_sig!("J"))?
+                    .j()?;
+                return Ok(Ok(u64::from_ne_bytes((value as i64).to_ne_bytes())));
+            },
+        );
         return match outcome {
             Ok(Ok(number)) => Ok(number),
             Ok(Err(code)) => Err(self.failed(code)),
