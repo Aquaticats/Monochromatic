@@ -954,9 +954,16 @@ mod linked_worktree_note_tests {
             if !keep_branch && typed_branch != "detached" {
                 git(main.as_path(), &["branch", "-D", typed_branch.as_str()]);
             }
-            let mut suggested_args: Vec<OsString> =
-                vec![OsString::from("worktree"), OsString::from("add")];
-            suggested_args.extend(command_words.iter().cloned());
+            let suggested_words: Vec<String> = std::iter::once(String::from("worktree"))
+                .chain(std::iter::once(String::from("add")))
+                .chain(
+                    command_words
+                        .iter()
+                        .map(|word| return word.to_string_lossy().into_owned()),
+                )
+                .collect();
+            let suggested_args: Vec<&str> =
+                suggested_words.iter().map(String::as_str).collect();
             let suggested = git_status(main.as_path(), suggested_args.as_slice());
             assert!(
                 suggested.status.success(),
