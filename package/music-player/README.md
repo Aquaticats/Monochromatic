@@ -5,13 +5,13 @@ Music Player uses your folder names and filenames as the library.
 It needs no tags,
 server or import step.
 
-[Download Music Player 0.1.21][release] for Windows,
+[Download Music Player 0.2.0][release] for Windows,
 macOS,
 Linux or Android.
 The app is under active development and the downloads are pre-releases.
 See [which file to install](#install) or [build from source](#build-from-source).
 
-[release]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.21
+[release]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/65b7f142a27c095ad8be27484e06872c58d251481151b73dafe3828c8e489756/package/music-player/asset/readme/desktop-library-two-pane-dark.avif">
@@ -47,8 +47,6 @@ Jump to [desktop](#the-desktop-app),
 [settings](#settings) or [installation](#install).
 
 These screenshots show Music Player on Linux and on Android emulators.
-The **File details** popup is in the source builds.
-The linked `0.1.21` downloads still show a timed message.
 The music library uses generated audio and invented names,
 including Japanese,
 Chinese and Korean titles,

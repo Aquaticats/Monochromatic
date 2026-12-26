@@ -29,6 +29,7 @@ import {
   desktopHosts,
   PLATFORMS,
 } from '../dist/final/node/testing-music-player-release.mjs';
+import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region The step every Windows checkout needs
 
@@ -464,6 +465,11 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     'needs.plan.outputs.check-music-player-android-app-matrix',
     [{ shard: 1, shards: 1, linter: false, tools: '', },],
   ],
+  // The Android host checks of music-player-release.yml run on fixed Linux runners; only the job's matrix is read here.
+  [
+    'needs.detect.outputs.android_checks_matrix',
+    [],
+  ],
 ]);
 
 /**
@@ -634,6 +640,9 @@ function windowsRunKindOf({
   const matrixLines = matrixLinesOf(job.lines,);
   const matrixRows = dynamicRowsOf({ workflowPath, job, matrixLines, },);
   for (const value of runsOn) {
+    const chosen = machinesChosenBy(value,);
+    if (chosen.some(isWindowsRunner,)) return 'runs-on';
+    if (chosen.length > 0) continue;
     const reference = matrixReferenceOf(value,);
     if (reference === UNRESOLVED_RUNS_ON) {
       if (value.includes('${{',)) {

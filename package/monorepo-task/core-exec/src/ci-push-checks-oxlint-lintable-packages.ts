@@ -6,6 +6,7 @@
 
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
 import { OXLINT_ALL_PACKAGES, } from './ci-push-checks-oxlint-record-state.ts';
+import type { SampleProfile, } from './ci-push-checks-package-tests-sample.ts';
 
 //region The folders and kept red packages
 
@@ -21,6 +22,7 @@ export type LintableFolders = {
    The folders the commit holds a package in.
    */
   readonly present: ReadonlySet<string>;
+  readonly sample?: SampleProfile;
 };
 
 /**

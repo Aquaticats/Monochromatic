@@ -27,10 +27,10 @@ import {
   CRATE_WINDOW_TEST_TARGET_NAME,
   WINDOW_COMPOSITOR_CRATE,
 } from './ci-push-checks-rust-tests-other-checks.ts';
+import type { NeededStepRunner, } from './ci-push-checks-needed-steps-met-once.ts';
 import {
   fetchCrate,
   type CrateFetcher,
-  type NeededStepRunner,
 } from './ci-push-checks-rust-tests-run.ts';
 import { crateFailingLinesOf, } from './ci-push-checks-rust-tests-task.ts';
 import {
@@ -346,7 +346,6 @@ export async function testCrateWindows({
      Why the run is red, or nothing.
      */
     const reason = unusable === '' ? windowRedReasonOf({ run, },) : unusable;
-    print(`rust-window-test-time ${folder} ${String(milliseconds,)}`,);
     /**
      The time in seconds, for the run's line.
      */

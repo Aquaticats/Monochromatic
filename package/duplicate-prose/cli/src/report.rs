@@ -216,7 +216,7 @@ pub fn report_passages<W: Write>(
     // `Vec::new()` keeps unmatched dismissal identifiers in file order.
     let mut unmatched: Vec<String> = Vec::new();
     for identifier in dismissals.iter() {
-        if found_ids.contains(identifier) {
+        if found_ids.contains(identifier) || found.check_pair_ids.contains(identifier) {
             continue;
         }
         if reported_unmatched.insert(identifier.as_str()) {

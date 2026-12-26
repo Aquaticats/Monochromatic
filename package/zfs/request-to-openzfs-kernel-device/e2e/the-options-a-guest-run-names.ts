@@ -13,6 +13,9 @@ import {
   type GuestBackend,
   resolveGuestBackend,
 } from './guest-backend.ts';
+import {
+  MAX_ADD_SUITE_GUESTS,
+} from './the-add-suite-split-across-guests.ts';
 
 //region The options a run names
 
@@ -31,6 +34,10 @@ export type Options = {
    route that builds inside the guest.
    */
   readonly addTestsBuildDir?: string;
+  /**
+   How many guests the `zfs-add-suite` step shares the add tests over, or `undefined` for its own default of two.
+   */
+  readonly suiteGuests?: number;
   /**
    The `mvm` custom template the guest is made from,
    or `undefined` for the Ubuntu 24.04 image the recipe prepares itself.
@@ -69,6 +76,48 @@ export type Options = {
    */
   readonly backend: GuestBackend;
 };
+
+/**
+ Read the guest count `--suite-guests` names, refusing a word that is no whole number or a count out of range.
+
+ This runs while the options are read, before any step rents or builds anything.
+
+ @param value - the option's text
+
+ @returns the whole guest count between one and the most the split supports
+
+ @throws Error when the text is not a whole number in the supported range
+
+ @example
+ ```ts
+ parseSuiteGuestCount('2'); // 2
+ ```
+ */
+export function parseSuiteGuestCount(value: string,): number {
+  /**
+   The number the option's text parses to, which is NaN for a word that is no number.
+   */
+  const count = Number(value,);
+  /**
+   Whether the option parsed to a whole number.
+   */
+  const wholeNumber = Number.isInteger(count,);
+  /**
+   Whether the whole number is below the supported range.
+   */
+  const belowRange = count < 1;
+  /**
+   Whether the whole number is above the most the split supports.
+   */
+  const aboveRange = count > MAX_ADD_SUITE_GUESTS;
+  if (
+    (!wholeNumber)
+      || belowRange
+      || aboveRange
+  )
+    throw new Error(`--suite-guests must be a whole number from 1 to ${MAX_ADD_SUITE_GUESTS}, and '${value}' was named`,);
+  return count;
+}
 
 /**
  The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest.
@@ -112,6 +161,7 @@ export function parseFixtureOptions(): Options {
         type: 'string',
         multiple: true,
       },
+      'suite-guests': { type: 'string', },
       vcpus: { type: 'string', },
       'wrapper-repository': { type: 'string', },
     },
@@ -147,6 +197,9 @@ export function parseFixtureOptions(): Options {
     ),
     keepGuest: values['keep-guest'] ?? false,
     ...((addTestsBuildDir === undefined) ? {} : { addTestsBuildDir: resolve(addTestsBuildDir,), }),
+    ...((values['suite-guests'] === undefined) ? {} : {
+      suiteGuests: parseSuiteGuestCount(values['suite-guests'],),
+    }),
     ...((values.image === undefined) ? {} : { image: values.image, }),
     ...((values['guest-image'] === undefined) ? {} : { guestImage: values['guest-image'], }),
     ...((values.vcpus === undefined) ? {} : { vcpus: values.vcpus, }),

@@ -92,7 +92,6 @@ use truepeak_core::{
     TruePeakSource,
     default_policy,
     probe_inputs_from_bytes,
-    probe_inputs_from_file,
     resolve_for_playback,
     resolve_full_scan,
 };
@@ -359,6 +358,64 @@ fn inputs_from_held(
     return probe_inputs_from_bytes(&bytes, policy);
 }
 
+/// What:
+///     `fn read_a_drive_file_whole(path)` reads every byte of a file,
+///     counted as open from its opening to its end;
+///     `?` hands an error on to the caller,
+///     and `Vec<u8>` is a growable list of bytes.
+/// Why:
+///     An eject waits for what is counted,
+///     and refuses what would open while the drive is leaving,
+///     which `std::fs::read` knows nothing of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readADriveFileWhole(path: string): Uint8Array {
+///   using file = Counted.open(path); // throws while the drive is leaving
+///   return file.readToEnd();
+/// }
+/// ```
+fn read_a_drive_file_whole(path: &Path) -> std::io::Result<Vec<u8>> {
+    let mut file = crate::files_on_the_drive::Counted::<std::fs::File>::open(path)?;
+    let mut bytes: Vec<u8> = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    return Ok(bytes);
+}
+
+/// Read the probe inputs of a file on the drive while its open is counted and refused.
+/// What:
+/// `path` is the file to read and `policy` the probe policy;
+/// the answer is the provenance and optional bones seeds,
+/// or the uninformed provenance when the file cannot be read.
+/// Why:
+/// the selected track is measured on a thread of its own,
+/// so its whole-file read must be counted as an open file and refused while the drive is leaving.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function probeInputsFromADriveFile(path: string, policy: Policy): [TrackProvenance, number[] | undefined] {
+///   let bytes = readFileSync(path); // counted and refused while the drive is leaving
+///   return probeInputsFromBytes(bytes, policy);
+/// }
+/// ```
+fn probe_inputs_from_a_drive_file(
+    path: &Path,
+    policy: &truepeak_core::Policy,
+) -> (truepeak_core::TrackProvenance, Option<Vec<usize>>) {
+    let bytes: Vec<u8> = match read_a_drive_file_whole(path) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            tracing::warn!(
+                path = %path.display(),
+                cause = %error,
+                "could not read file for probe inputs; using the bare bucket"
+            );
+            return (truepeak_core::TrackProvenance::unknown(), None);
+        }
+    };
+    return probe_inputs_from_bytes(&bytes, policy);
+}
+
 /// Repeatedly restarting a decoder for individual windows can cost more than reading the entire
 /// track.
 /// A pipe delivers the same samples for an exact,
@@ -375,7 +432,7 @@ fn measure_selected(
     // A held file is looked at in memory, so it is not read from the drive a second time.
     let (provenance, bones) = match crate::read_ahead::join(path) {
         Some(held) => inputs_from_held(held.reader(), &policy),
-        None => probe_inputs_from_file(path, &policy),
+        None => probe_inputs_from_a_drive_file(path, &policy),
     };
     return resolve_for_playback(
         &policy,

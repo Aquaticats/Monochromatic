@@ -20,6 +20,10 @@ import {
   prerequisiteTasksOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
+  neededStepsMetOnce,
+  type NeededStepRunner,
+} from './ci-push-checks-needed-steps-met-once.ts';
+import {
   stepsNeededBy,
   type NeededStep,
   type PackageRunnerNeed,
@@ -45,6 +49,8 @@ import {
   type Absence,
 } from './ci-push-checks-types.ts';
 import type { ProgramResult, } from './github-actions-step-support-program.ts';
+import * as measuredTime from './ci-push-checks-measured-time.ts';
+import * as rustTimes from './ci-push-checks-rust-tests-times.data.ts';
 import {
   runProgram,
   say,
@@ -52,11 +58,6 @@ import {
 } from './github-actions-step-support.ts';
 
 //region Constants
-
-/**
- How many milliseconds one second holds.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
 
 //endregion Constants
 
@@ -75,15 +76,6 @@ export type CrateFetcher = (request: {
   readonly folder: string;
   readonly cwd: string;
 },) => Promise<ProgramResult>;
-
-/**
- Meets one step a crate's tests need before they start.
- */
-export type NeededStepRunner = (request: {
-  readonly step: NeededStep;
-  readonly cwd: string;
-  readonly limitMilliseconds?: number;
-},) => Promise<PackageTestRun>;
 
 /**
  Runs one crate's test task.
@@ -436,51 +428,9 @@ export async function testCrates({
    */
   const outcomes: CrateTestOutcome[] = [];
   /**
-   The steps already met, so a step two crates need runs once.
+   Meets a step two crates need once.
    */
-  const met = new Map<string, Promise<PackageTestRun>>();
-  /**
-   Meets one step, or answers with what meeting it left before.
-
-   @param request - the step and the checkout root
-
-   @returns what it left
-
-   @example
-   ```ts
-   await runOnce({ step: { kind: 'task', target: '//package/a/core:build' }, cwd: process.cwd() });
-   ```
-   */
-  function runOnce(request: {
-    readonly step: NeededStep;
-    readonly cwd: string;
-  },): Promise<PackageTestRun> {
-    /**
-     The step's kind and target, which name it.
-     */
-    const {
-      kind,
-      target,
-    } = request.step;
-    /**
-     What names the step.
-     */
-    const key = `${kind}:${target}`;
-    /**
-     The run an earlier crate asked for.
-     */
-    const held = met.get(key,);
-    if (held !== undefined) return held;
-    /**
-     This step's own run.
-     */
-    const run = runNeeded(request,);
-    met.set(
-      key,
-      run,
-    );
-    return run;
-  }
+  const runOnce = neededStepsMetOnce(runNeeded,);
   /* oxlint-disable eslint/no-await-in-loop -- the crates share the runner's processors and disk, so they are tested one after another. */
   for (const [at, folder,] of folders.entries()) {
     if (now() >= deadline) {
@@ -524,13 +474,16 @@ export async function testCrates({
      How long it took.
      */
     const milliseconds = now() - startedAt;
-    /**
-     The time in seconds, for the run's line.
-     */
-    const seconds = (milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,);
-    print(`rust-test-time ${folder} ${String(milliseconds,)}`,);
-    if (outcome.verdict === 'passed') print(`Passed ${folder} in ${seconds} s`,);
-    else printError(`::error::${folder} is red: ${outcome.reason} (after ${seconds} s)`,);
+    measuredTime.reportMeasuredTime({
+      list: measuredTime.MEASURED_TIME_LISTS
+        .rustTests,
+      item: folder,
+      milliseconds,
+      listedMilliseconds: rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS,
+      passed: outcome.verdict === 'passed',
+    },);
+    if (outcome.verdict === 'passed') print(`Passed ${folder} in ${measuredTime.secondsTextOf(milliseconds,)}`,);
+    else printError(`::error::${folder} is red: ${outcome.reason} (after ${measuredTime.secondsTextOf(milliseconds,)})`,);
     outcomes.push({
       ...outcome,
       milliseconds,

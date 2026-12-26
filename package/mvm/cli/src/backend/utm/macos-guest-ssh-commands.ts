@@ -12,15 +12,12 @@ import { readFile, } from 'node:fs/promises';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import type { ExecResult, } from '../../exec.ts';
-import { isMissingExecutable, } from '../../spawn-errors.ts';
-import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { MACOS_GUEST_USER, } from './macos-guest-secrets.ts';
+import { runMacGuestSsh, } from './mac-guest-ssh-transport.ts';
 import {
   utmPullFile,
   utmPushFile,
 } from './utm-ssh-files.ts';
-import { utmSshCommand, } from './utm-ssh-keys.ts';
 import { posixQuote, } from './utmctl.ts';
 
 //region Constants
@@ -30,73 +27,32 @@ import { posixQuote, } from './utmctl.ts';
  */
 const SSH_PROBE_PAUSE_MS = 1_000;
 
+/**
+ Milliseconds a guest shutdown call may take before it is abandoned; the
+ starter process bound follows.
+ */
+const SHUTDOWN_CALL_BOUND_MS = 30_000;
+
 //endregion Constants
 
 //region Guest commands
 
 /**
- Builds ssh's arguments for one command in a macOS guest through the Mac's
- alias, quiet on success so no address is printed.
- 
- @param alias - SSH alias of the Mac
- 
- @param address - guest address
- 
- @param keyPath - machine's private key
- 
- @param command - line the guest shell reads
- 
- @returns arguments after ssh's own
- */
-function macosGuestSshArgs({
-  address,
-  alias,
-  command,
-  keyPath,
-}: {
-  readonly alias: string;
-  readonly address: string;
-  readonly command: string;
-  readonly keyPath: string;
-},): readonly string[] {
-  return [
-    '-i',
-    keyPath,
-    '-J',
-    alias,
-    '-o',
-    'BatchMode=yes',
-    '-o',
-    'StrictHostKeyChecking=no',
-    '-o',
-    'UserKnownHostsFile=/dev/null',
-    '-o',
-    'LogLevel=ERROR',
-    '-o',
-    'ConnectTimeout=10',
-    '-l',
-    MACOS_GUEST_USER,
-    address,
-    command,
-  ];
-}
-
-/**
  Runs a command in a macOS guest by SSH with the given key, its words becoming
  the line the guest shell reads, and an optional input text on standard input.
- 
+
  @param alias - SSH alias of the Mac
- 
+
  @param address - guest address
- 
+
  @param keyPath - machine's or base's private key
- 
+
  @param input - text handed to standard input, absent for none
- 
+
  @param standardInput - `end` gives an input already at its end, `forward` hands this process's own in
- 
+
  @param words - words the caller gave
- 
+
  @returns captured stdout, stderr and exit code
 
  @example
@@ -119,66 +75,35 @@ export async function macosGuestExec({
   readonly standardInput?: 'end' | 'forward';
   readonly words: readonly string[];
 },): Promise<ExecResult> {
-  /**
-   Program and leading words of ssh.
-   */
-  const [program, ...leading] = utmSshCommand();
-  /**
-   Arguments of ssh.
-   */
-  const args = macosGuestSshArgs({
-    address,
-    alias,
+  return await runMacGuestSsh({
     command: shellLineFromWords({
       osFamily: 'linux',
       words,
     },),
-    keyPath,
+    ...(input === undefined ? {} : { input, }),
+    standardInput,
+    target: {
+      address,
+      alias,
+      keyPath,
+      kind: 'macos',
+    },
   },);
-  try {
-    /**
-     What ssh answered, with both streams kept byte for byte.
-     */
-    const answer = await runCommandKeepingItsOutput({
-      args: [
-        ...leading,
-        ...args,
-      ],
-      executable: program,
-      forwardStdin: standardInput === 'forward',
-      ...(input === undefined ? {} : { input, }),
-    },);
-    return {
-      exitCode: answer.status ?? 255,
-      stderr: answer.stderr,
-      stdout: answer.stdout,
-    };
-  }
-  catch (error: unknown) {
-    if (isMissingExecutable(error,)) {
-      return {
-        exitCode: 255,
-        stderr: '',
-        stdout: '',
-      };
-    }
-    throw error;
-  }
 }
 
 /**
  Installs the machine's own public key in the guest's authorized keys through
  SSH with the base key, so every machine reaches its guest with a key of its
  own.
- 
+
  @param alias - SSH alias of the Mac
- 
+
  @param address - guest address read from the Mac's leases
- 
+
  @param baseKeyPath - the base key on this computer
- 
+
  @param publicKey - the machine's own public key line
- 
+
  @returns the public key line once installed
 
  @example
@@ -228,13 +153,13 @@ export async function installMacosMachineKey({
 /**
  Waits until SSH with a key answers inside a freshly booted macOS guest,
  bounded.
- 
+
  @param alias - SSH alias of the Mac
- 
+
  @param address - guest address
- 
+
  @param keyPath - key to reach the guest
- 
+
  @param deadlineMs - longest the wait may last
 
  @example
@@ -278,17 +203,17 @@ export async function waitForMacosGuestSsh({
 
 /**
  Pushes bytes into a macOS guest file with the given key.
- 
+
  @param alias - SSH alias of the Mac
- 
+
  @param address - guest address
- 
+
  @param keyPath - key to reach the guest
- 
+
  @param guestPath - file to write in the guest
- 
+
  @param content - bytes to write
- 
+
  @returns the guest path
 
  @example
@@ -320,15 +245,15 @@ export async function macosGuestPushFile({
 
 /**
  Pulls a macOS guest file out with the given key.
- 
+
  @param alias - SSH alias of the Mac
- 
+
  @param address - guest address
- 
+
  @param keyPath - key to reach the guest
- 
+
  @param guestPath - file to read in the guest
- 
+
  @returns its bytes
 
  @example
@@ -359,13 +284,13 @@ export async function macosGuestPullFile({
  Asks the macOS guest to shut down through SSH with its key and the base's
  password, as the trial did with `sudo shutdown -h now`. The password is handed
  on standard input and never printed.
- 
+
  @param alias - SSH alias of the Mac
- 
+
  @param address - guest address
- 
+
  @param keyPath - key to reach the guest
- 
+
  @param passwordPath - file holding the base's password on this computer
 
  @example
@@ -391,16 +316,23 @@ export async function shutdownMacosGuest({
     passwordPath,
     'utf8',
   )).trim();
-  await macosGuestExec({
-    address,
-    alias,
+  await runMacGuestSsh({
+    command: shellLineFromWords({
+      osFamily: 'linux',
+      words: [
+        'sh',
+        '-c',
+        'sudo -S -p "" shutdown -h now',
+      ],
+    },),
+    deadlineMs: SHUTDOWN_CALL_BOUND_MS,
     input: `${password}\n`,
-    keyPath,
-    words: [
-      'sh',
-      '-c',
-      'sudo -S -p "" shutdown -h now',
-    ],
+    target: {
+      address,
+      alias,
+      keyPath,
+      kind: 'macos',
+    },
   },);
 }
 

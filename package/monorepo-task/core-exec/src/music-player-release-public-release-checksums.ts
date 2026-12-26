@@ -117,7 +117,7 @@ export function parseChecksumLine(line: string,): {
  const digest = await sha256File('assets/a');
  ```
  */
-async function sha256File(path: string,): Promise<string> {
+export async function sha256File(path: string,): Promise<string> {
   return createHash('sha256',)
     .update(await readFile(path,),)
     .digest('hex',);

@@ -15,6 +15,42 @@
 //! // export { embedPassages, listPassages, passagesOfMarkdown, MINIMUM_PASSAGE_WORDS } from './scan.ts';
 //! ```
 
+/// Declare the module that runs the check command.
+/// What:
+///     `mod check;` links `src/check.rs` into this crate as a private module.
+/// Why:
+///     The binary calls its entry point for the `check` subcommand.
+mod check;
+/// Declare the module that finds touched passages against a base revision.
+/// What:
+///     `mod check_change;` links `src/check_change.rs` into this crate as a private module.
+/// Why:
+///     The check command compares changed files with the merge base through it.
+mod check_change;
+/// Declare the module that prints the check estimate.
+/// What:
+///     `mod check_estimate;` links `src/check_estimate.rs` into this crate as a private module.
+/// Why:
+///     `check --estimate` prints its counts and costs through it without a key or write.
+mod check_estimate;
+/// Declare the module that formats check pairs.
+/// What:
+///     `mod check_output;` links `src/check_output.rs` into this crate as a private module.
+/// Why:
+///     Plain text and JSON lines of the check share one formatter.
+mod check_output;
+/// Declare the module that filters shown check pairs.
+/// What:
+///     `mod check_pairs;` links `src/check_pairs.rs` into this crate as a private module.
+/// Why:
+///     The check command applies the showing cut-off and dismissals through it.
+mod check_pairs;
+/// Declare the module that holds the check command's named settings.
+/// What:
+///     `mod check_settings;` links `src/check_settings.rs` into this crate as a private module.
+/// Why:
+///     Every check number and the default base revision live in one named place.
+mod check_settings;
 /// Declare the module that writes command summary lines.
 /// What:
 ///     `mod command_output;` links `src/command_output.rs` into this crate as a private module.
@@ -126,6 +162,12 @@ mod rerank_api;
 /// Why:
 ///     The binary calls its entry point for the `score` subcommand.
 mod scoring;
+/// Declare the module that searches candidate passage pairs.
+/// What:
+///     `mod scoring_candidates;` links `src/scoring_candidates.rs` into this crate as a private module.
+/// Why:
+///     The score and check commands search vectors for pairs through it.
+mod scoring_candidates;
 /// Declare the module that builds the passage index and candidate pairs.
 /// What:
 ///     `mod scoring_index;` links `src/scoring_index.rs` into this crate as a private module.
@@ -215,6 +257,22 @@ mod voyage_prices;
 ///     Embedding and reranking share too-large classification and retry waits.
 mod voyage_refusals;
 
+/// Re-export the check command entry point.
+/// What:
+///     `pub use` exposes `check_passages` from the private check module at the crate root.
+/// Why:
+///     The binary and integration tests can run the check without process startup.
+pub use check::check_passages;
+/// Re-export the named check settings.
+/// What:
+///     The default base revision and both check thresholds are public constants.
+/// Why:
+///     Tests and callers use the named settings instead of repeating the plan's numbers.
+pub use check_settings::{
+    CHECK_DEFAULT_BASE,
+    CHECK_SECOND_MODEL_THRESHOLD,
+    CHECK_SHOW_THRESHOLD,
+};
 /// Re-export the embedding command entry point.
 /// What:
 ///     `pub use` exposes the function from the private embeddings module at the crate root.

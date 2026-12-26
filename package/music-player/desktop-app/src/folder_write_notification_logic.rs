@@ -412,6 +412,23 @@ impl Ledger {
     }
 
     /// What:
+    /// `restore_if_present` reads the delivered history only when a history file exists.
+    /// Why:
+    /// a write that worked before any report still clears the entry from an on-disk list,
+    /// while no list on disk means nothing to read and no keystore call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static restoreIfPresent(): Ledger | undefined { return history.exists() ? Ledger.restore() : undefined; }
+    /// ```
+    pub(crate) fn restore_if_present() -> Option<Self> {
+        if !history::exists() {
+            return None;
+        }
+        return Some(Self::restore());
+    }
+
+    /// What:
     /// `admit` applies the once-per-folder-and-situation rule in memory.
     /// Why:
     /// the pure tests and a caller without a delivery service need the same suppression without disk or bus.

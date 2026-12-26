@@ -3,6 +3,9 @@
 // What:  destroys the pool, records what remains below the checkout, writes the versions the add route used and pulls
 //        the guest's own logs into the run's log directory.
 
+import {
+  readFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -25,6 +28,58 @@ import {
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
 
 //region The step 10 teardown and record
+
+/**
+ The manifest file inside the backend's pushed folder that names which guest logs the record step found.
+ */
+const PRESENT_LOGS_MANIFEST = 'step10-present-logs.txt';
+
+/**
+ Split a manifest of present log names into present and missing names.
+
+ @param logNames - every log name the record step looks for
+
+ @param manifestText - the manifest's text, one present name per line
+
+ @returns the names that exist and the names that do not
+
+ @example
+ ```ts
+ presentAndMissingLogs({ logNames: ['a', 'b'], manifestText: 'a\n' });
+ ```
+ */
+export function presentAndMissingLogs({
+  logNames,
+  manifestText,
+}: {
+  readonly logNames: readonly string[];
+  readonly manifestText: string;
+}): {
+  readonly present: readonly string[];
+  readonly missing: readonly string[];
+} {
+  /**
+   Every name the manifest lists, with blank lines and surrounding whitespace dropped.
+   */
+  const present = new Set(
+    manifestText
+      .split('\n',)
+      .map(function trimmed(line: string,): string {
+        return line.trim();
+      },)
+      .filter(function hasName(name: string,): boolean {
+        return name.length > 0;
+      },),
+  );
+  return {
+    present: logNames.filter(function isPresent(name: string,): boolean {
+      return present.has(name,);
+    },),
+    missing: logNames.filter(function isMissing(name: string,): boolean {
+      return !present.has(name,);
+    },),
+  };
+}
 
 /**
  Take down every mount the arms left, destroy the pool, and record what remains.
@@ -141,16 +196,21 @@ export async function step10Record({
     timeout: RECORD_TIMEOUT_MS,
   },);
   /**
-   The script that copies the guest's own logs into the backend's pushed folder.
+   The backend's pushed folder, where guest logs and their manifest are copied before pulling.
+   */
+  const { pushedFolder } = options.backend;
+  /**
+   The log names joined for the guest's shell loop.
+   */
+  const logNameList = logNames.join(' ',);
+  /**
+   The script that copies the guest's own logs into the backend's pushed folder and writes their names to a manifest.
    */
   const share = [
     'set -eu',
-    `test -d ${options.backend
-      .pushedFolder}`,
-    `for name in ${logNames.join(
-      ' ',
-    )}; do if test -f /root/$name.log; then cp /root/$name.log ${options.backend
-      .pushedFolder}/; fi; done`,
+    `test -d ${pushedFolder}`,
+    `: > ${pushedFolder}/${PRESENT_LOGS_MANIFEST}`,
+    String.raw`for name in ${logNameList}; do if test -f /root/$name.log; then cp /root/$name.log ${pushedFolder}/; printf '%s\n' "$name" >> ${pushedFolder}/${PRESENT_LOGS_MANIFEST}; fi; done`,
   ].join('\n');
   await guest({
     options,
@@ -158,7 +218,37 @@ export async function step10Record({
     log: 'step10-guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
-  for (const name of logNames) {
+  /**
+   The manifest's path in the run's log directory.
+   */
+  const manifestPath = join(
+    options.logDir,
+    PRESENT_LOGS_MANIFEST,
+  );
+  host({
+    options,
+    command: 'mvm',
+    args: [
+      ...options.backend
+        .mvmArgumentWords,
+      'pull',
+      options.name,
+      `${pushedFolder}/${PRESENT_LOGS_MANIFEST}`,
+      manifestPath,
+    ],
+    log: 'step10-host-pull-present-logs.log',
+  },);
+  /**
+   The log names that exist and those that do not, read from the manifest.
+   */
+  const named = presentAndMissingLogs({
+    logNames,
+    manifestText: await readFile(
+      manifestPath,
+      'utf8',
+    ),
+  },);
+  for (const name of named.present) {
     host({
       options,
       command: 'mvm',
@@ -167,8 +257,7 @@ export async function step10Record({
           .mvmArgumentWords,
         'pull',
         options.name,
-        `${options.backend
-          .pushedFolder}/${name}.log`,
+        `${pushedFolder}/${name}.log`,
         join(
           options.logDir,
           `${name}.log`,
@@ -177,6 +266,8 @@ export async function step10Record({
       log: `step10-host-pull-${name}.log`,
     },);
   }
+  for (const name of named.missing)
+    console.log(`zfs add record: no ${name}.log on guest '${options.name}', not pulled`,);
 }
 
 //endregion The step 10 teardown and record

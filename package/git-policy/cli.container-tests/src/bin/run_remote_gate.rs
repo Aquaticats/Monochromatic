@@ -216,6 +216,10 @@ struct RunRemoteGateCommand {
     /// for a caller that will use it again at once.
     #[arg(long = "keep-machine", action = ArgAction::SetTrue)]
     keep_machine: bool,
+    /// End every machine of the round's prefix for destroy,
+    /// instead of only the named round.
+    #[arg(long = "all", action = ArgAction::SetTrue)]
+    all: bool,
     /// Step word and machine name words.
     /// The three words a gate gives its own checks call:
     /// the gate machine it runs beside,
@@ -279,6 +283,7 @@ fn run_command_line(raw_args: &[String]) -> Result<i32, RemoteVerdictError> {
         parsed.flavor.len(),
         parsed.checks_deadline_seconds.len(),
         parsed.keep_machine,
+        parsed.all,
         parsed.words.len(),
     );
     let call = RemoteGateCall {

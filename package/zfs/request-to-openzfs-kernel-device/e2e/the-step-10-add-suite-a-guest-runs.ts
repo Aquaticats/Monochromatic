@@ -40,6 +40,34 @@ import { detachedGuest, } from './running-a-detached-step-on-the-guest.ts';
 //region The step 10 pool and add suite
 
 /**
+ The guest script that refuses a delegated account step on a guest another add arm already used.
+
+ It checks for worktrees left under the checkout and for the root slot identity store before any install or test, so
+ a used guest is named at the first step instead of failing far inside ownership changes.
+
+ @returns the shell script text
+
+ @example
+ ```ts
+ accountGuestCheckScript();
+ ```
+ */
+export function accountGuestCheckScript(): string {
+  return [
+    'set -eu',
+    `checkout=${STEP10_CHECKOUT_PATH}`,
+    'used=0',
+    'if test -d "$checkout/.claude/worktrees"; then',
+    '  entries="$(ls -A "$checkout/.claude/worktrees" 2>/dev/null || true)"',
+    String.raw`  if test -n "$entries"; then echo "zfs add account: this guest was already used by another add arm: the checkout holds these worktrees:" >&2; printf "%s\n" "$entries" >&2; used=1; fi`,
+    'fi',
+    'store=/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities',
+    'if test -s "$store"; then echo "zfs add account: this guest was already used by another add arm: the clone slot store holds root records:" >&2; cat "$store" >&2; used=1; fi',
+    'if test "$used" -ne 0; then echo "zfs add account: run this arm on a fresh guest prepared by the recipe, before any other add arm" >&2; exit 1; fi',
+  ].join('\n',);
+}
+
+/**
  Make the step 10 pool and the design's layout:
  a 1 GiB encrypted image,
  the checkout dataset whose leaf name the route reads,
@@ -315,6 +343,12 @@ export async function step10Account({
   readonly guest: GuestRunner;
   readonly guestCapture: GuestCaptureRunner;
 },): Promise<void> {
+  await guest({
+    options,
+    script: accountGuestCheckScript(),
+    log: 'step10-account-guest-check.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
   if (options.addTestsBuildDir !== undefined) {
     await installZfsAddTestsBuild({
       options,
