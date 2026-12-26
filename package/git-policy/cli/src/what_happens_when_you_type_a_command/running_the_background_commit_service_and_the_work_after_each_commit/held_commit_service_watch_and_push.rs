@@ -210,9 +210,10 @@ pub(super) fn locks_match(
     seen: Option<&WaitingSeen>,
     state: &WaitingState,
 ) -> bool {
-    return seen.is_some_and(|found| {
-        return found.state.files == state.files && found.state.pid_holder == state.pid_holder;
-    });
+    let Some(found) = seen else {
+        return false;
+    };
+    return found.state.files == state.files && found.state.pid_holder == state.pid_holder;
 }
 
 /// What one look at the held commits found.

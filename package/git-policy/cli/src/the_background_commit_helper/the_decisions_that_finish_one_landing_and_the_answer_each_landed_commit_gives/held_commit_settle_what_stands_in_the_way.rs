@@ -45,8 +45,6 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::live_git_writer_in_repository;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::pid_file_beside;
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::branch_value_now;
-use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -161,8 +159,6 @@ pub(crate) struct HolderIdentity {
 /// What a look at a waiting held commit sees without running a settlement.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct WaitingState {
-    /// The branch value read from the ref files.
-    pub(crate) branch: Option<String>,
     /// The locks that stand now.
     pub(crate) locks: Vec<PathBuf>,
     /// The locks and their pid files,
@@ -280,10 +276,7 @@ pub(crate) fn live_git_holder(held: &Held) -> Option<HolderIdentity> {
 /// The cheap state of a waiting held commit:
 /// its refs,
 /// its locks and their PID files.
-pub(crate) fn waiting_state_now(
-    context: &LandContext,
-    held: &Held,
-) -> WaitingState {
+pub(crate) fn waiting_state_now(held: &Held) -> WaitingState {
     let files: Vec<(PathBuf, Option<FileIdentity>)> = watched_paths_of(held)
         .into_iter()
         .map(|path| {
@@ -292,7 +285,6 @@ pub(crate) fn waiting_state_now(
         })
         .collect();
     return WaitingState {
-        branch: branch_value_now(&context.git, held),
         locks: locks_now(held),
         files,
         pid_holder: pid_holder_of(held),

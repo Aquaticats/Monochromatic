@@ -243,7 +243,7 @@ impl HeldService {
         for held in &records {
             let key: (PathBuf, u64) = (held.git_dir.clone(), held.seq);
             present.insert(key.clone());
-            let cheap: WaitingState = waiting_state_now(context, held);
+            let cheap: WaitingState = waiting_state_now(held);
             let seen: Option<WaitingSeen> = self.waiting_seen.get(&key).cloned();
             let same_locks: bool = locks_match(seen.as_ref(), &cheap);
             let fingerprint: Fingerprint = fingerprint_of(context, held);
@@ -317,7 +317,7 @@ impl HeldService {
                     }
                 }
                 Settled::WaitsForLocks(_) => {
-                    let now: WaitingState = waiting_state_now(context, held);
+                    let now: WaitingState = waiting_state_now(held);
                     let live_holder: Option<HolderIdentity> = if now.pid_holder.is_none() {
                         live_scans
                             .entry(held.index.clone())
