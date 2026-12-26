@@ -139,6 +139,7 @@ const STORAGE_CALLS: &[&str] = &["write", "pwrite64", "fsync", "rename", "rename
 /// `openat` counts every open,
 /// reads included,
 /// because `strace --inject` names a call and an ordinal over all of them.
+/// `copy_file_range`,
 /// `fsync`,
 /// `fdatasync`,
 /// `mkdirat` and `vfork` are not listed:
@@ -148,7 +149,6 @@ const KILL_CALLS: &[&str] = &[
     "write",
     "pwrite64",
     "ftruncate",
-    "copy_file_range",
     "openat",
     "rename",
     "renameat2",
@@ -830,19 +830,6 @@ fn a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository() {
 #[test]
 fn a_service_killed_at_each_ftruncate_leaves_a_recoverable_repository() {
     sweep_service_call("service-kill", "ftruncate", recovers_after_service_death);
-}
-
-/// The service is killed at each `copy_file_range` it makes in a commit:
-/// the manager starts a new service,
-/// the client's request is answered or fails plainly,
-/// and no commit is lost or doubled.
-#[test]
-fn a_service_killed_at_each_copy_file_range_leaves_a_recoverable_repository() {
-    sweep_service_call(
-        "service-kill",
-        "copy_file_range",
-        recovers_after_service_death,
-    );
 }
 
 /// The service is killed at each `openat` it makes in a commit:

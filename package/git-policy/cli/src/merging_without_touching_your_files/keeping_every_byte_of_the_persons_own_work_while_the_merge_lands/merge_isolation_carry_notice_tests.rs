@@ -40,6 +40,7 @@ fn a_kept_line_names_the_file_its_reason_and_the_way_back() {
         worktree: Holds::File,
         merge: MergeHolds::Nothing,
         staged: Staged::Nothing,
+        stale_commit: None,
     };
     let report: Report = Report {
         kept: vec![kept],
@@ -151,6 +152,7 @@ fn a_path_a_write_left_alone_keeps_one_line() {
         worktree: Holds::Nothing,
         merge: MergeHolds::Version,
         staged: Staged::Nothing,
+        stale_commit: None,
     };
     let mut report: Report = Report {
         kept: vec![kept],

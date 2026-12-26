@@ -56,6 +56,16 @@ use super::worktree_removal_what_a_record_holds::{
     read_a_record_or_nothing,
     refusal_words,
 };
+// What:     `use super::worktree_removal_the_objects_a_fetch_head_names::fetch_head_without_network_remotes;`
+//           imports the filter of lines proven to come from a network remote.
+// Why:      a line fetched from a network remote is no reason to keep a landed worktree, and every other byte reaches
+//           the same object-name question as before.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { fetchHeadWithoutNetworkRemotes } from './worktree_removal_the_objects_a_fetch_head_names';
+// ```
+use super::worktree_removal_the_objects_a_fetch_head_names::fetch_head_without_network_remotes;
 // What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      The references Git keeps for one worktree are named only by Git, because it alone knows which namespaces those
@@ -123,14 +133,11 @@ use std::path::{
 ///  `MERGE_AUTOSTASH` of a merge whose autostash waits,
 ///  `BISECT_LOG`,
 /// `BISECT_EXPECTED_REV` and `BISECT_START` of a bisect,
-///  and `FETCH_HEAD`,
-/// which `git-fetch(1)` writes for what it brought here.
-///  A commit made here and fetched by its object name is named by nothing else,
-///  so a question that left `FETCH_HEAD` out let a collection take it.
+///  and `FETCH_HEAD` is read on its own for the address each line came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NAMING_RECORDS = ['ORIG_HEAD', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'MERGE_AUTOSTASH', 'BISECT_LOG', 'BISECT_EXPECTED_REV', 'BISECT_START', 'FETCH_HEAD'];
+/// const NAMING_RECORDS = ['ORIG_HEAD', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'MERGE_AUTOSTASH', 'BISECT_LOG', 'BISECT_EXPECTED_REV', 'BISECT_START'];
 /// ```
 const NAMING_RECORDS: &[&str] = &[
     "ORIG_HEAD",
@@ -142,7 +149,6 @@ const NAMING_RECORDS: &[&str] = &[
     "BISECT_LOG",
     "BISECT_EXPECTED_REV",
     "BISECT_START",
-    "FETCH_HEAD",
 ];
 
 /// The records inside the directories an operation in progress keeps,
@@ -262,6 +268,7 @@ pub(super) fn names_that_die_with_the_worktree(
     context: &GitContext,
     root: &Path,
     admin: &Path,
+    remote_fetch_is_no_reason: bool,
 ) -> Result<Vec<(String, String)>, String> {
     let mut held: Vec<(String, String)> = Vec::new();
     let logs = match files_beneath(admin.join("logs").as_path()) {
@@ -317,6 +324,22 @@ pub(super) fn names_that_die_with_the_worktree(
         let text: Vec<u8> = read_a_record_or_nothing(admin.join(name).as_path(), holder.as_str())?;
         push_object_names(&mut held, text.as_slice(), holder);
     }
+    // What:     the objects the remaining `FETCH_HEAD` bytes name, in the order Git wrote them.
+    // Why:      a landed removal drops only lines proven to come from a network remote; every other byte reaches
+    //           the same object-name question as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fetchHolder = 'the record `FETCH_HEAD`';
+    // const fetchText = readARecordOrNothing(admin.join('FETCH_HEAD'), fetchHolder);
+    // pushObjectNames(held, fetchHeadWithoutNetworkRemotes(fetchText, remoteFetchIsNoReason), fetchHolder);
+    // ```
+    let fetch_holder: String = String::from("the record `FETCH_HEAD`");
+    let fetch_text: Vec<u8> =
+        read_a_record_or_nothing(admin.join("FETCH_HEAD").as_path(), fetch_holder.as_str())?;
+    let fetch_bytes: Vec<u8> =
+        fetch_head_without_network_remotes(fetch_text.as_slice(), remote_fetch_is_no_reason);
+    push_object_names(&mut held, fetch_bytes.as_slice(), fetch_holder);
     for &(directory, name) in NAMING_RECORD_FILES {
         let holder: String = format!("the record `{directory}/{name}`");
         let text: Vec<u8> =

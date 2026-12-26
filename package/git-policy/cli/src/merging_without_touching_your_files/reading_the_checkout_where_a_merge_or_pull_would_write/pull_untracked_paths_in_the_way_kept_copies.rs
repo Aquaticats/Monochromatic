@@ -140,7 +140,7 @@ fn copy_plain_file(
             ));
         }
     };
-    if let Err(error) = std::io::copy(&mut source, &mut destination) {
+    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_open_bytes_by_reading_and_writing(&mut source, &mut destination) {
         return Err(format!(
             "its copy at {} could not be written: {error}",
             to.display()

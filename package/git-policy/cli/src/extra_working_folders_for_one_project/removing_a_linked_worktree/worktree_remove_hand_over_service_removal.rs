@@ -21,21 +21,12 @@
 //! removeTheWorktreeOf(given, item, procRoot): Verdict
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{Creation, UNVERIFIED_CREATION, creation_for_removal};
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_finished_removal::finished_removing;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::{
-    a_recorded_holder_keeps_this_removal,
-    forget_a_gone_worktrees_held_record,
-    held_after_an_attempt,
-};
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::{
-    KeptCommits,
-    keep_held_commits,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::held_after_an_attempt;
 /// Import the question every removal the service makes by itself asks first.
 /// What:
 ///  `sight_of_every_program` answers a `SightOfEveryProgram` or the reason there is none.
@@ -50,10 +41,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     SightOfEveryProgram,
     sight_of_every_program,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look::{
-    SecondLook,
-    why_the_worktree_stays,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look::SecondLook;
 /// What:
 ///  `OwnedLanding` is the branch a landing named and the commit that landed,
 ///  as owned text.
@@ -75,8 +63,8 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // import { removeAroundWhatIsNotThisRemovals } from './worktree_remove_hand_over_around_a_foreign_volume';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::forget_begun;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_reasons_to_keep_after_the_look::keep_the_worktree_for_a_reason_after_the_look;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
 /// Import the reference that marks a leftover folder lookup and its handler.
 /// Why:
@@ -90,19 +78,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::LEFTOVER_WORKTREE_REFERENCE;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder::delete_the_leftover_folder_with;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::{
-    compared_with_of,
-    why_this_is_another_worktree,
-};
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_git_and_pool::{
-    the_pool_of,
-    the_service_git,
-};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_subvolume_delete::destroy_the_subvolume_of;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::{
-    Registration,
-    registered_worktree,
-};
 /// A managed clone must never reach the ordinary Git or subvolume removal paths.
 /// Import the finish of a removal a kill cut short.
 /// What:
@@ -120,17 +96,21 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     a_late_finish_is_owed,
     finish_the_cut_short_removal,
 };
-/// Import the rewriting of a `.git` file a killed removal deleted.
+/// Import the worktree a service removal goes on with to its second look.
 /// What:
-///     `put_back_the_pointer_git_deleted` writes it only for the removal that began here.
+///     `the_worktree_a_second_look_judges` answers the facts of that worktree or the verdict that ends the removal.
 /// Why:
-///     The removal can then go on.
+///     The path checks,
+/// registration and kept commits are read in their fixed order in that step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { putBackThePointerGitDeleted } from './putsBackThePointer';
+/// import { theWorktreeASecondLookJudges, type AWorktreeForTheSecondLook } from './worktree_remove_hand_over_the_worktree_a_second_look_judges';
 /// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_puts_back_the_pointer_git_deleted::put_back_the_pointer_git_deleted;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_the_worktree_a_second_look_judges::{
+    AWorktreeForTheSecondLook,
+    the_worktree_a_second_look_judges,
+};
 #[cfg(target_os = "linux")]
 #[path = "worktree_remove_hand_over_managed_clone.rs"]
 pub(crate) mod managed_clone;
@@ -138,10 +118,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Import the tag every log line of this subject carries.
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::TAG;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What:
 ///  The service's own delete of one handed-over record:
@@ -278,144 +254,42 @@ pub(crate) fn remove_the_worktree_of(
     item: &WorkItem,
     sight: &SightOfEveryProgram,
 ) -> Verdict {
-    let target: PathBuf = PathBuf::from(item.parent.as_str());
-    if !target.is_absolute() {
-        return Verdict::Failed(format!(
-            "the record names no absolute path to remove: {}",
-            item.parent
-        ));
-    }
-    if !target.exists() {
-        debug(
-            TAG,
-            format!("{} is gone already; nothing to remove", target.display()).as_str(),
-        );
-        forget_begun(item.git_dir.as_path(), item.id().as_str());
-        forget_a_gone_worktrees_held_record(item.git_dir.as_path(), target.as_path());
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept(
-            item.git_dir.as_path(),
-            target.as_path(),
-        );
-        return Verdict::Done;
-    }
-    // A worktree whose earlier removal found its clone held is not tried again while a recorded holder still runs,
-    // and is tried once every one of them is gone.
-    if let Some(reason) =
-        a_recorded_holder_keeps_this_removal(item.git_dir.as_path(), target.as_path())
-    {
-        return Verdict::Skipped(reason);
-    }
-    // The instant this removal's record is claimed and nothing of the worktree has been read yet: a control that holds
-    // this point measures the wait for a hand-over, never a proof of this removal's.
-    // A release build reads neither stall variable (`service_fault.rs`).
-    // A removal killed after Git ended the registration is finished before the registration is asked for again.
-    if let Some(ending) =
-        finish_the_cut_short_removal(item.git_dir.as_path(), target.as_path(), sight)
-    {
-        return match ending {
-            Verdict::Done => finished_removing(item, None, "a head with no branch"),
-            other => other,
-        };
-    }
-    // A removal killed inside Git's own deletion may have lost the worktree's `.git` file, without which the checks below
-    // cannot ask Git about the worktree.
-    // A pointer that could not be written, as on a full disk, leaves the removal to be tried again.
-    if let Err(reason) = put_back_the_pointer_git_deleted(
-        item.git_dir.as_path(),
-        item.id().as_str(),
-        target.as_path(),
-    ) {
-        return Verdict::Retry(reason);
-    }
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_CLAIMED);
-    let registration: Registration =
-        match registered_worktree(item.git_dir.as_path(), target.as_path()) {
-            Ok(found) => found,
-            // A directory the repository does not register under that path is no worktree this record may remove, and Git
-            // would refuse to remove it too. The directory stands, so the person reads why on their next command as they read
-            // it for every other worktree this service keeps, and the registration that would say which branch it held is
-            // the reading that failed.
-            Err(reason) => {
-                return keep_the_worktree(item, target.as_path(), None, reason.as_str(), &[]);
-            }
-        };
-    // A path names whatever stands there when this service runs, so the worktree in front of this removal has to be the
-    // one the proof was made for: the hand-over wrote that worktree's identity beside the registration, and a worktree a
-    // person added at the same path since is another directory with another identity.
-    if let Some(why) =
-        why_this_is_another_worktree(item, target.as_path(), registration.admin.as_path())
-    {
-        debug(TAG, format!("{why}").as_str());
-        // A read failure can be temporary. Only a sweep that can prove
-        // the registration changed may retire its retry.
-        return Verdict::Skipped(why);
-    }
-    let branch: String = match crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::branch_of_registration(
-        registration.admin.as_path(),
-    ) {
-        Some(branch) => branch,
-        None => String::from("a head with no branch"),
-    };
-    // Read before Git deletes the worktree: the registration names the pool this worktree's shadow lives in, and a path
-    //  that is gone names nothing.
-    let pool: Option<(PathBuf, PathBuf)> = the_pool_of(target.as_path());
-    let context: GitContext = match the_service_git(given, item) {
-        Ok(found) => found,
-        Err(reason) => return Verdict::Retry(reason),
-    };
-    // A commit a reference lock holds lives on the worktree's own reference and in its own Git directory, and the removal
-    // deletes both. The sweep kept what was held when it ran; a batch that met a reference lock afterwards is held since.
-    // A commit no reference can keep stops the removal, because nothing else would name it once the directory is gone.
-    let kept: KeptCommits = keep_held_commits(item.git_dir.as_path(), &context);
-    for line in &kept.said {
-        log(format!("{line}").as_str());
-    }
-    if !kept.refused.is_empty() {
-        return keep_the_worktree(
-            item,
-            target.as_path(),
-            Some(registration.admin.as_path()),
-            kept.refused.join("\n").as_str(),
-            kept.said.as_slice(),
-        );
-    }
-    let Some(creation) = creation_for_removal(&item.git_dir, &registration.admin, &target) else {
-        return keep_the_worktree(
-            item,
-            target.as_path(),
-            Some(registration.admin.as_path()),
-            UNVERIFIED_CREATION,
-            kept.said.as_slice(),
-        );
-    };
-    if !creation.matches_request(&item.oid) {
-        return Verdict::Skipped(String::from(
-            "the queued removal belongs to a different worktree creation, so this registration stays",
-        ));
-    }
-    let source: Option<PathBuf> = compared_with_of(registration.admin.as_path());
-    // What: `match` takes the branch and commit, or the failure; a failure keeps the worktree.
-    // Why:  they say which checkout the ignored files are compared with, whatever folder the hand-over wrote.
+    // What:     the worktree this service removal goes on with to its second look, or the verdict that ends it.
+    // Why:      the path checks, registration, branch, pool, Git setup, held commits, creation and queued
+    //           landing are read in their fixed order in one step.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const landedOn = queuedLanding(target, admin); // throws, then keep
+    // const worktree = theWorktreeASecondLookJudges(given, item, sight); // throws an ending
     // ```
-    let landed_on: Option<OwnedLanding> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::queued_landing(
-        target.as_path(),
-        registration.admin.as_path(),
-    ) {
-        Ok(found) => found,
-        Err(reason) => {
-            return keep_the_worktree(
-                item,
-                target.as_path(),
-                Some(registration.admin.as_path()),
-                reason.as_str(),
-                kept.said.as_slice(),
-            );
-        }
-    };
+    let worktree: AWorktreeForTheSecondLook =
+        match the_worktree_a_second_look_judges(given, item, sight) {
+            // What:     `Ok(found)` is the worktree the step answered.
+            // Why:      the second look is built from these facts.
+            Ok(found) => found,
+            // What:     `Err(ending)` is the verdict that stops the removal before the look.
+            // Why:      the caller answers it unchanged.
+            Err(ending) => return ending,
+        };
+    // What:     the fields of the worktree the step answered, taken out of the record.
+    // Why:      the rest of this removal reads each fact by its own name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { target, registration, branch, pool, context, kept, creation, source, landedOn, remoteFetchIsNoReason } = worktree;
+    // ```
+    let AWorktreeForTheSecondLook {
+        target,
+        registration,
+        branch,
+        pool,
+        context,
+        kept,
+        creation,
+        source,
+        landed_on,
+        remote_fetch_is_no_reason,
+    } = worktree;
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: item.git_dir.as_path(),
@@ -451,66 +325,25 @@ pub(crate) fn remove_the_worktree_of(
             },
         };
     }
-    // What: the complete list of processes that keep this worktree, when processes kept it.
-    // Why:  the person's message names only a few, and the service's log keeps every process once.
+    // What:     `if let Some(kept_here) = ..` checks the second look and the queued landing, and runs the
+    //           block only when one of them keeps the worktree.
+    // Why:      both reasons make the repository's kept-worktree notice, and the removal stops before anything
+    //           of the worktree is destroyed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let complete: string | undefined;
+    // const keptHere = keepTheWorktreeForAReasonAfterTheLook(item, target, registration, creation, look, kept.said);
+    // if (keptHere !== undefined) return keptHere;
     // ```
-    let mut complete: Option<String> = None;
-    if let Some(why) = why_the_worktree_stays(
-        &look,
+    if let Some(kept_here) = keep_the_worktree_for_a_reason_after_the_look(
+        item,
         target.as_path(),
-        registration.admin.as_path(),
+        &registration,
         &creation,
-        &mut complete,
+        &look,
+        kept.said.as_slice(),
     ) {
-        // What: `if let Some(lost)` runs when the walk could not read the process table.
-        // Why:  that is no answer about this worktree, so no kept notice settles the record.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (sight.lost() !== undefined) return leftForAServiceThatSees(sight.lost());
-        // ```
-        if let Some(lost) = sight.lost() {
-            return Verdict::LeftForAServiceThatSees(lost);
-        }
-        // What: the complete list written once to the service's log.
-        // Why:  a person reading the journal still finds every process the message counted but did not name.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (complete !== undefined) log(`the complete list of processes keeping ${target}: ${complete}`);
-        // ```
-        if let Some(every) = complete {
-            log(format!(
-                "the complete list of processes keeping the worktree {}: {every}",
-                target.display()
-            )
-            .as_str());
-        }
-        return keep_the_worktree(
-            item,
-            target.as_path(),
-            Some(registration.admin.as_path()),
-            why.as_str(),
-            kept.said.as_slice(),
-        );
-    }
-    if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::check_queued_landing(
-        &context,
-        &item.git_dir,
-        &target,
-        &registration.admin,
-    ) {
-        return keep_the_worktree(
-            item,
-            &target,
-            Some(&registration.admin),
-            &reason,
-            &kept.said,
-        );
+        return kept_here;
     }
     // A subvolume or mount point that is not this removal's is removed around on this route too, and for the same reason as on
     // the person's: Git's own removal would delete what is mounted at a mount point and unlink the files of a nested worktree,
@@ -547,6 +380,7 @@ pub(crate) fn remove_the_worktree_of(
             item,
             target.as_path(),
             &registration,
+            remote_fetch_is_no_reason,
         );
     }
     return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_git_or_cut_off_add_removal::remove_the_worktree_with_git_or_as_a_cut_off_add(
@@ -558,6 +392,7 @@ pub(crate) fn remove_the_worktree_of(
             pool,
             branch: branch.as_str(),
             kept_said: kept.said.as_slice(),
+            remote_fetch_is_no_reason,
         },
     );
 }

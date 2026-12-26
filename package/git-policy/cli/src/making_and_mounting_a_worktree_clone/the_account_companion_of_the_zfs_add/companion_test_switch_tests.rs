@@ -1,7 +1,6 @@
-//! Controls of the test-only switch and of the shipped deadline:
+//! Controls of the test-only switch:
 //!  every value the controls use parses to what it asks for,
-//!  a value this build does not know is no switch,
-//!  and the deadline ships with its margin over the measured run.
+//!  and a value this build does not know is no switch.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,16 +13,11 @@ use super::{
     parse,
 };
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_buffers::Fixture;
-use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::{
-    COMPANION_DEADLINE,
-    COMPANION_DEADLINE_MARGIN,
-    the_deadline,
-};
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_steps::CompanionStep;
 
 /// What:
 ///  The control arm,
-/// the deadline arm and the two arms that end before any record all parse to what they ask for.
+/// the hold arm and the two arms that end before any record all parse to what they ask for.
 #[test]
 fn each_value_the_controls_use_parses_to_what_it_asks_for() {
     assert_eq!(parse(None), Switch::None);
@@ -91,21 +85,4 @@ fn a_value_this_build_does_not_know_is_no_switch() {
             "{word} must not be read as a switch"
         );
     }
-}
-
-/// What:
-///  A shipped run waits the shipped deadline,
-///  which sits above the margin over the measured run.
-#[test]
-fn the_shipped_deadline_sits_above_its_margin() {
-    assert!(the_deadline(false) == COMPANION_DEADLINE);
-    assert!(
-        COMPANION_DEADLINE > COMPANION_DEADLINE_MARGIN,
-        "the bound must be larger than the margin it carries"
-    );
-    assert!(
-        !Switch::None.is_set(),
-        "a shipped run sets no switch, so no test deadline is read"
-    );
-    assert!(Switch::Disabled.is_set());
 }

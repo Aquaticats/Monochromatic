@@ -122,6 +122,10 @@
 //!   the flushed replacing write,
 //!   the write-once inventories and the reading that refuses a foreign file.
 //!
+//! - `given_up_clone_records.rs`:
+//!   where the records of a clone an add gave up are kept,
+//!   and whether a dataset is one of those clones.
+//!
 //! - `settling_clone_notices.rs`:
 //!   the notice the commit service leaves for a clone it could not settle,
 //!   and the marker that keeps it said once.
@@ -221,6 +225,9 @@ pub mod lock_words;
 pub mod plan_folder_read;
 
 pub mod record_publication;
+
+/// Where the records of a clone an add gave up are kept.
+pub(crate) mod given_up_clone_records;
 
 /// The notice the commit service leaves for a clone it could not settle.
 pub mod settling_clone_notices;

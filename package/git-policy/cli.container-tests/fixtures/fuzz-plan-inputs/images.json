@@ -54,10 +54,10 @@
   ],
   "constants": {
     "maxInputBytes": 4096,
-    "buildMemory": "8g",
+    "buildMemory": "13g",
     "buildContainerLimits": {
-      "memory": "8g",
-      "cpus": 2,
+      "memory": "13g",
+      "cpus": 4,
       "pidsLimit": 512
     },
     "limitsOff": [
@@ -70,8 +70,8 @@
     "buildLimitsOff": [
       "--init",
       "--network=none",
-      "--memory=8g",
-      "--cpus=2",
+      "--memory=13g",
+      "--cpus=4",
       "--pids-limit=512"
     ]
   },
@@ -91,8 +91,8 @@
   "buildLimitsWithObservedWeights": [
     "--init",
     "--network=none",
-    "--memory=8g",
-    "--cpus=2",
+    "--memory=13g",
+    "--cpus=4",
     "--pids-limit=512",
     "--blkio-weight=10",
     "--cgroup-conf=io.weight=10"

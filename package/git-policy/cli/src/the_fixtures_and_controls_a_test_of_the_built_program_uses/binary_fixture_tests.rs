@@ -725,7 +725,7 @@ while True:
 ///  with the start counting a listener,
 ///  this control failed in one run of one in 10.70 s,
 ///  and the process-limit control failed in three runs of three,
-///  the service saying `cannot start the acceptor of connections: this process has no worker thread to run it on`
+///  the service saying `cannot start the tasks of this service: this process has no worker thread to run it on`
 ///  and later commits finding no service at its socket;
 ///  with the greeting required,
 ///  the start spent the stand-in's own wait and this control passed in 3.79 s,

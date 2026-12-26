@@ -194,6 +194,20 @@ fn a_push_that_adds_one_pointer_names_that_object() {
     remove(root.as_path());
 }
 
+/// A pushed commit named by its full object name reads like a branch name:
+/// the service pushes later commits that way,
+/// and the scan names only what that commit adds.
+#[test]
+fn a_commit_named_by_its_full_object_name_is_read_the_same() {
+    let root = fixture("lfs-object-plan-full-name");
+    let (repo, _known, _tip, with_pointer) = world(root.as_path());
+    store(repo.as_path(), 2);
+    let narrowed: UploadPlan = narrow(repo.as_path(), plan(&[with_pointer.as_str()], false, false))
+        .expect("something to upload");
+    assert_eq!(narrowed.objects, Some(vec![oid(2)]));
+    remove(root.as_path());
+}
+
 /// When the tracking refs cannot be trusted the whole history of the pushed refs is read,
 /// so the older pointer is named too.
 #[test]

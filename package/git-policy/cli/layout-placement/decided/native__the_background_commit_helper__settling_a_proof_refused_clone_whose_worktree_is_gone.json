@@ -52,5 +52,17 @@
     "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
     "file": "putting_the_private_proof_slot_away",
     "why": "It unmounts and removes the private slot a proof used."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_given_up_clones_notes.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_given_up_clones_notes",
+    "why": "It notes beside a set-aside clone what its look came to and answers what a later pass asks of that note."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_given_up_clones.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_given_up_clones",
+    "why": "It looks through the clones adds set aside with the same pool questions and proof as the settle of a gone clone."
   }
 }

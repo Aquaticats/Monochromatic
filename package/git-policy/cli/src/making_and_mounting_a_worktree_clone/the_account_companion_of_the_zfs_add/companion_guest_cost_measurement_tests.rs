@@ -62,7 +62,6 @@
 //! ```
 
 use super::run_under;
-use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::COMPANION_DEADLINE;
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_scratch::RuntimeFolder;
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_test_switch::Switch;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -264,8 +263,8 @@ fn open_the_log(log: &Path) -> File {
 ///  timed with the monotonic clock around the probe alone,
 ///  which is the call the add makes before its first write.
 /// Why:
-///  The deadline bounds exactly this call,
-///  so a sample that timed anything else would size a different bound;
+///  The add waits for exactly this call,
+///  so a sample that timed anything else would say nothing about that wait;
 ///  the run must also pass,
 ///  because a guest that skips the companion (a profile that denies the
 ///  namespace) would otherwise report the cost of a run that did no work.
@@ -274,7 +273,7 @@ fn open_the_log(log: &Path) -> File {
 /// ```ts
 /// function timeTheCompanion(runtime: RuntimeFolder): Duration {
 ///   const began = performance.now();
-///   const verdict = runUnder(runtime, Switch.None, COMPANION_DEADLINE);
+///   const verdict = runUnder(runtime, Switch.None);
 ///   const taken = performance.now() - began;
 ///   if (!verdict.goesAhead) throw new Error(verdict.lines());
 ///   return taken;
@@ -291,15 +290,15 @@ fn time_the_companion(runtime: &RuntimeFolder) -> Duration {
     let began: Instant = Instant::now();
     // What:     `Switch::None` is the arm a shipped run takes: no test-only switch at all, so the companion runs every
     //           step.
-    // Why:      the deadline bounds the shipped preflight, and a run a switch disabled costs nothing to time.
+    // Why:      the add waits for the shipped preflight, and a run a switch disabled costs nothing to time.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const verdict = runUnder(runtime, { kind: 'none' }, COMPANION_DEADLINE);
+    // const verdict = runUnder(runtime, { kind: 'none' });
     // ```
-    let verdict = run_under(runtime, Switch::None, COMPANION_DEADLINE);
+    let verdict = run_under(runtime, Switch::None);
     // What:     `elapsed()` is the monotonic clock's difference from that reading to now.
-    // Why:      it is the span the deadline is compared against, and nothing else is timed.
+    // Why:      it is the span an add waits, and nothing else is timed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
