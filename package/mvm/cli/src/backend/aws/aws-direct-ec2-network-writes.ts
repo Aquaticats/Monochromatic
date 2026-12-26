@@ -5,7 +5,10 @@
  */
 
 
-import { ec2Change, } from './aws-direct-ec2-write-request.ts';
+import {
+  ec2Change,
+  ec2LookAfterUncertain,
+} from './aws-direct-ec2-write-request.ts';
 import {
   describeAwsSecurityGroups,
   describeAwsVpcs,
@@ -74,13 +77,19 @@ export async function createAwsSecurityGroup(options: ChangeBounds & {
     /**
      What the listing says stands now.
      */
-    const answer = await describeAwsSecurityGroups({
-      filters: [{
-        name: 'group-name',
-        values: [options.groupName,],
-      },],
-      region: options.region,
-      ...((options.signal === undefined) ? {} : { signal: options.signal, }),
+    const answer = await ec2LookAfterUncertain({
+      look: async function lookSecurityGroups(): Promise<unknown> {
+        return await describeAwsSecurityGroups({
+          filters: [{
+            name: 'group-name',
+            values: [options.groupName,],
+          },],
+          region: options.region,
+          ...((options.signal === undefined) ? {} : { signal: options.signal, }),
+        },);
+      },
+      originalError: error,
+      what: `ec2 create-security-group in ${options.region}`,
     },);
     /**
      First group of the name.
@@ -135,13 +144,19 @@ export async function createAwsDefaultVpc(options: ChangeBounds,): Promise<unkno
     /**
      What the listing says stands now.
      */
-    const answer = await describeAwsVpcs({
-      filters: [{
-        name: 'is-default',
-        values: ['true',],
-      },],
-      region: options.region,
-      ...((options.signal === undefined) ? {} : { signal: options.signal, }),
+    const answer = await ec2LookAfterUncertain({
+      look: async function lookVpcs(): Promise<unknown> {
+        return await describeAwsVpcs({
+          filters: [{
+            name: 'is-default',
+            values: ['true',],
+          },],
+          region: options.region,
+          ...((options.signal === undefined) ? {} : { signal: options.signal, }),
+        },);
+      },
+      originalError: error,
+      what: `ec2 create-default-vpc in ${options.region}`,
     },);
     /**
      Default networks.

@@ -35,6 +35,7 @@ import {
   checkedSandboxEnvironment,
   CLI_PATH,
   createSandbox,
+  type CliResult,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
@@ -405,6 +406,21 @@ async function steadyAccount(state: string,): Promise<void> {
   ],);
 }
 
+/**
+ Fails with the child's own output when it did not exit with the expected status.
+
+ @param result - run's status and streams
+
+ @param expected - status the run must have
+
+ @throws Error naming the status and both streams when it differs
+ */
+function expectExit(result: CliResult, expected = 0,): void {
+  if (result.exitCode !== expected) {
+    throw new Error(`mvm exited ${String(result.exitCode,)} instead of ${String(expected,)}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`,);
+  }
+}
+
 //endregion Helpers
 
 await describe({
@@ -435,7 +451,7 @@ await describe({
           '--',
           'true',
         ],);
-        expect(result.exitCode,).toBe(0,);
+        expectExit(result,);
         const programs = await made.programs();
         expect(programs.map(function head(args,) {
           return args[0];
@@ -474,11 +490,11 @@ await describe({
           '--location',
           'us-east-1',
         ],);
-        expect(created.exitCode,).toBe(0,);
+        expectExit(created,);
         expect(await runningMachinesOf(made,),).toHaveLength(1,);
         expect(await standInMachines(made.state,),).toHaveLength(1,);
         const destroyed = await made.mvm(['destroy', 'dev',],);
-        expect(destroyed.exitCode,).toBe(0,);
+        expectExit(destroyed,);
         expect(await runningMachinesOf(made,),).toEqual([],);
       },
     },),
@@ -508,7 +524,7 @@ await describe({
           '--',
           'true',
         ],);
-        expect(result.exitCode,).toBe(0,);
+        expectExit(result,);
         expect(await standInMachines(made.state,),).toHaveLength(1,);
         expect(made.server?.requests.filter(function isFleet(request,) {
           return request.action === 'CreateFleet';
@@ -534,7 +550,7 @@ await describe({
           '--',
           'true',
         ],);
-        expect(result.exitCode,).toBe(0,);
+        expectExit(result,);
         expect((await made.programs()).some(function isWait(args,) {
           return (args[0] === 'ec2') && (args[1] === 'wait');
         },),).toBe(false,);

@@ -956,16 +956,27 @@ unapproved and non-final.
   The control group's peak memory was not measured in this run
   (the shell had no `/usr/bin/time`);
   the printed run report's per-machine peak was 1.65 GiB.
-- **Still red in the direct fixture**:
-  the four new run-commit controls with `fixture.aws-direct-server.ts`
-  (`a whole run-commit over HTTPS starts aws only for the keys and IAM`,
-  `ends a machine by asking its state over HTTPS without aws ec2 wait`,
-  `finds the one machine a fleet request made when its answer is cut off after Amazon accepted it`,
-  `asks a throttled create again with the same token and makes one machine`)
-  exited with status 1 at their `expect(...).toBe(0)` lines (474 ms to 1.5 s),
-  without the test printing the child's stderr;
-  the remaining run-commit controls did not finish before the hour ended,
-  and the red cause was not diagnosed in the hour.
+- **Direct fixture scheduler action**:
+  the four direct run-commit controls failed because the fixture's
+  `schedulerActionOf` read any path with a schedule name as `GetSchedule`,
+  including `POST /schedules/<name>`;
+  the program was right and the fixture wrong.
+  The action now follows the method,
+  and the controls print the child's stderr when their exit status differs.
+  Those four controls were not yet rerun to green after that fixture fix.
+- **One change,
+  one send**:
+  `write-aws.unit.test.ts` now counts the distinct changes received by the
+  local server plus the stand-in `aws` program in four cases:
+  a 5xx with no code on a fleet create,
+  a lost answer before a failed credential refresh,
+  a failed look after an uncertain image create,
+  and an unexpected error after Amazon answered.
+  All four read `2` on the old code and `1` after the fix,
+  with the direct path falling back only for `AwsNotSentError`.
+  Full suite,
+  `lint.types` and a further real Amazon run were not finished
+  before this turn ended.
 
 ## What is open
 

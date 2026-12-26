@@ -1,6 +1,26 @@
 /**
  Direct EC2 launch template and fleet changes over HTTPS.
 
+ Both operations take one client token across every attempt. Amazon's EC2 API
+ reference for `CreateLaunchTemplate` says of `ClientToken`: "Unique,
+ case-sensitive identifier you provide to ensure the idempotency of the request.
+ If a client token isn't specified, a randomly generated token is used in the
+ request to ensure idempotency."
+ (https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateLaunchTemplate.html).
+ Its `CreateFleet` reference says of `ClientToken`: "Unique, case-sensitive
+ identifier that you provide to ensure the idempotency of the request. If you
+ do not specify a client token, a randomly generated token is used for the
+ request to ensure idempotency."
+ (https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateFleet.html).
+ Both point to Ensuring idempotency
+ (https://docs.aws.amazon.com/AWSEC2/latest/APIReference/Run_Instance_Idempotency.html):
+ "If you retry a request that completed successfully using the same client
+ token and the same parameters, the retry succeeds without performing any
+ further actions. If you retry a successful request using the same client
+ token, but one or more of the parameters are different, other than the Region
+ or Availability Zone, the retry fails with an `IdempotentParameterMismatch`
+ error."
+
  @module
  */
 
@@ -16,7 +36,11 @@ import {
 } from './aws-direct-ec2-write-params.ts';
 
 /**
- Creates one launch template, carrying one client token across every attempt.
+ Creates one launch template, carrying one client token across every attempt:
+ the `CreateLaunchTemplate` API reference says `ClientToken` is a "Unique,
+ case-sensitive identifier you provide to ensure the idempotency of the request.
+ If a client token isn't specified, a randomly generated token is used in the
+ request to ensure idempotency."
 
  @param options - template name, data, tags and bounds
 
@@ -37,6 +61,7 @@ export async function createAwsLaunchTemplate(options: ChangeBounds & {
     bounds: options,
     operation: 'CreateLaunchTemplate',
     params: [
+      // API reference: "Unique, case-sensitive identifier you provide to ensure the idempotency of the request."
       [
         'ClientToken',
         randomUUID(),
@@ -88,7 +113,11 @@ export async function deleteAwsLaunchTemplate(options: ChangeBounds & {
 
 
 /**
- Asks for one instant fleet, carrying one client token across every attempt.
+ Asks for one instant fleet, carrying one client token across every attempt:
+ the `CreateFleet` API reference says `ClientToken` is a "Unique,
+ case-sensitive identifier that you provide to ensure the idempotency of the
+ request. If you do not specify a client token, a randomly generated token is
+ used for the request to ensure idempotency."
 
  @param options - template, types, market and bounds
 
@@ -121,6 +150,7 @@ export async function createAwsFleet(options: ChangeBounds & {
     bounds: options,
     operation: 'CreateFleet',
     params: [
+      // API reference: "Unique, case-sensitive identifier that you provide to ensure the idempotency of the request."
       [
         'ClientToken',
         randomUUID(),

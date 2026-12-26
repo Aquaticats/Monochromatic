@@ -11,7 +11,7 @@
  @module
  */
 
-/* oxlint-disable no-restricted-syntax/no-regex, no-restricted-syntax/no-nullish-union, eslint/prefer-named-capture-group, eslint/require-unicode-regexp, eslint/prefer-destructuring, eslint/init-declarations, typescript/no-base-to-string, typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access, test-import/require-eventual-artifact, tsdoc/check-param-names -- the local Amazon stand-in parses fixed query keys and error lines, mirrors the EC2 answer model table and serves test-only XML/JSON */
+/* oxlint-disable no-restricted-syntax/no-regex, no-restricted-syntax/no-nullish-union, eslint/prefer-named-capture-group, eslint/require-unicode-regexp, eslint/prefer-destructuring, eslint/init-declarations, typescript/no-base-to-string, typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access, test-import/require-eventual-artifact -- the local Amazon stand-in parses fixed query keys and error lines, mirrors the EC2 answer model table and serves test-only XML/JSON */
 
 
 import {
@@ -1160,12 +1160,13 @@ async function machineAnswer({
 }
 
 /**
- Whether one request concerns machines, schedules or standing things the machine
- stand-in answers.
+ Action name of one scheduler request, from its method and path.
 
- @param request - recorded request
+ @param method - HTTP method
 
- @returns whether it is such a request
+ @param parts - path parts after the host
+
+ @returns the action, or empty text when the path is not a scheduler path
  */
 function schedulerActionOf({
   method,
@@ -1176,9 +1177,13 @@ function schedulerActionOf({
 },): string {
   if ((parts[0] !== 'scheduler') || (parts[2] !== 'schedules'))
     return '';
+  if (method === 'POST')
+    return 'CreateSchedule';
+  if (method === 'DELETE')
+    return 'DeleteSchedule';
   if (parts.length >= 4)
-    return (method === 'DELETE') ? 'DeleteSchedule' : 'GetSchedule';
-  return (method === 'GET') ? 'ListSchedules' : 'CreateSchedule';
+    return 'GetSchedule';
+  return 'ListSchedules';
 }
 
 /**

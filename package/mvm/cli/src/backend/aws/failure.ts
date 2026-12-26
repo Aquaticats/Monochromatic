@@ -60,6 +60,25 @@ export class AwsCallError extends Error {
 }
 
 /**
+ A change whose request provably never reached Amazon: no attempt called
+ `fetch`, so the `aws` program may send it instead.
+
+ @example
+ ```ts
+ if (error instanceof AwsNotSentError) await runAws(write);
+ ```
+ */
+export class AwsNotSentError extends AwsCallError {
+  /**
+   @param message - the call and why it was not sent, identifiers masked
+   */
+  constructor(message: string,) {
+    super(message,);
+    this.name = 'AwsNotSentError';
+  }
+}
+
+/**
  A change whose request may have reached Amazon and whose answer was lost,
  timed out or could not be read. Nothing may send it again unless Amazon takes
  one idempotency token, or the caller first asks what stands.

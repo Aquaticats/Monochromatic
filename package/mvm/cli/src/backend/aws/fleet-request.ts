@@ -7,7 +7,10 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
-import { AwsCallError, } from './failure.ts';
+import {
+  AwsCallError,
+  AwsUncertainError,
+} from './failure.ts';
 import { noteAwsFleetRefusals, } from './forget-aws-kept-offers.ts';
 import {
   fleetOutcomeOf,
@@ -24,7 +27,10 @@ import {
   AWS_REQUEST_TAG,
 } from './machine-settings.ts';
 import { amazonCodeOf, } from './refusal-kinds.ts';
-import { tellWriteAws, writeAws, } from './write-aws.ts';
+import {
+  tellWriteAws,
+  writeAws,
+} from './write-aws.ts';
 import { readAws, } from './read-aws.ts';
 import type { AwsMarket, } from './sizes-candidates.ts';
 
@@ -339,7 +345,7 @@ async function askedFleetOutcome({
     return outcome;
   }
   catch (error: unknown) {
-    if (error instanceof AwsCallError) {
+    if ((error instanceof AwsCallError) && (!(error instanceof AwsUncertainError))) {
       /**
        Amazon's code, when it refused the whole call.
        */

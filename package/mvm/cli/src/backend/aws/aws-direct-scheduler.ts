@@ -11,6 +11,7 @@
 import { randomUUID, } from 'node:crypto';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type { AwsDirectReadOptions, } from './aws-direct-read-types.ts';
@@ -22,11 +23,17 @@ import { AWS_CALL_ATTEMPTS, } from './config.ts';
 import {
   awsRetryPauseMs,
   sendAwsRequest,
+  type AwsChangeSendState,
 } from './aws-request.ts';
 import {
   AwsCallError,
   AwsUncertainError,
 } from './failure.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Helpers
 
@@ -54,10 +61,8 @@ function parseAccepted({
     return JSON.parse(text,);
   }
   catch (error: unknown) {
-    // The parser quotes the body; only the call is logged.
-    if (Error.isError(error,)) {
-      // The parse failure class is kept, not the body.
-    }
+    // The parser's words quote the body, which may hold identifiers; only the class is logged.
+    l.debug(`aws ${what}: accepted answer is not JSON: ${Error.isError(error,) ? error.name : 'parse failure'}`,);
     throw new AwsUncertainError(`aws ${what} accepted the request and answered something that is not JSON`,);
   }
 }
@@ -156,6 +161,11 @@ export async function createAwsSchedule(options: {
    */
   const clientToken = randomUUID();
   /**
+   Whether any attempt of this schedule has called `fetch`, kept across every
+   send of this body.
+   */
+  const sendState: AwsChangeSendState = { sent: false, };
+  /**
    Body sent unchanged while the token stands.
    */
   const body = JSON.stringify({
@@ -180,6 +190,7 @@ export async function createAwsSchedule(options: {
       read: false,
       region: options.region,
       retryWrite: true,
+      sendState,
       service: 'scheduler',
       ...((options.signal === undefined) ? {} : { signal: options.signal, }),
       what,
@@ -239,6 +250,11 @@ export async function deleteAwsSchedule(options: {
   const query = new URLSearchParams({
     clientToken: randomUUID(),
   },);
+  /**
+   Whether any attempt of this removal has called `fetch`, kept across every
+   send of this query.
+   */
+  const sendState: AwsChangeSendState = { sent: false, };
   for (let attempt = 1; attempt <= AWS_CALL_ATTEMPTS; attempt += 1) {
     /**
      Amazon's accepted answer.
@@ -254,6 +270,7 @@ export async function deleteAwsSchedule(options: {
       read: false,
       region: options.region,
       retryWrite: true,
+      sendState,
       service: 'scheduler',
       ...((options.signal === undefined) ? {} : { signal: options.signal, }),
       what,

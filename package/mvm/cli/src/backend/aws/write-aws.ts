@@ -5,8 +5,11 @@
  A change that may have reached Amazon is never sent a second time to make a
  second machine, image or schedule: an operation Amazon gives a `ClientToken`
  keeps one token across every attempt, one whose repeat is harmless says why,
- and one without either asks what stands after an uncertain answer. A timeout,
- cut connection or unreadable answer is never sent to the `aws` program.
+ and one without either asks what stands after an uncertain answer. The `aws`
+ program runs only when no attempt of the change called `fetch`, when its
+ arguments are not understood, or when `MVM_AWS_COMMAND` names it: the direct
+ path marks such a pre-send failure with `AwsNotSentError` and every refusal,
+ uncertain outcome or unexpected error after a send is thrown unchanged.
 
  @module
  */
@@ -18,12 +21,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { AWS_COMMAND_ENV, } from './config.ts';
 import {
   AwsCallError,
-  AwsSignInError,
-  AwsUncertainError,
+  AwsNotSentError,
 } from './failure.ts';
 import { maskAwsText, } from './masking.ts';
 import type { AwsRead, } from './read-aws-options.ts';
-import { amazonCodeOf, } from './refusal-kinds.ts';
 import {
   runAws,
   tellAws,
@@ -110,22 +111,6 @@ function directWriteOf(write: AwsWrite,): DirectWrite {
 //endregion Translation
 
 //region Doing
-
-/**
- Whether a refusal or an ended sign-in is Amazon's answer itself.
-
- @param error - what the direct path threw
-
- @returns whether it is thrown unchanged
- */
-function isTheAnswer(error: unknown,): boolean {
-  if (error instanceof AwsSignInError)
-    return true;
-  if (error instanceof AwsUncertainError)
-    return true;
-  return (error instanceof AwsCallError)
-    && (amazonCodeOf(error.message,) !== '');
-}
 
 /**
  The words of a fallback line.
@@ -241,7 +226,7 @@ async function performWrite({
     return await direct.run();
   }
   catch (error: unknown) {
-    if (isTheAnswer(error,))
+    if (!(error instanceof AwsNotSentError))
       throw error;
     l.warn(`the Amazon change ${what} cannot go over HTTPS (${fallbackReason(error,)}), so aws runs it`,);
     return await throughProgram();

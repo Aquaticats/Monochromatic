@@ -20,6 +20,14 @@ export type AwsDirectService = 'ec2' | 'pricing' | 'scheduler' | 'servicequotas'
 export type AwsAnswerProtocol = 'json' | 'query' | 'rest-json';
 
 /**
+ Whether any attempt of one change has called `fetch`, shared by every call
+ that sends the same body or token.
+ */
+export type AwsChangeSendState = {
+  sent: boolean;
+};
+
+/**
  What one signed request needs.
 
  @example
@@ -55,6 +63,7 @@ export type AwsRequestOptions = {
    token across every attempt, or repeating it can change nothing else.
    */
   readonly retryWrite?: boolean;
+  readonly sendState?: AwsChangeSendState;
   readonly service: AwsDirectService;
   readonly signal?: AbortSignal;
   /**

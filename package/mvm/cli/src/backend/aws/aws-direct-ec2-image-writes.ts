@@ -7,7 +7,10 @@
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import { ec2Change, } from './aws-direct-ec2-write-request.ts';
+import {
+  ec2Change,
+  ec2LookAfterUncertain,
+} from './aws-direct-ec2-write-request.ts';
 import { describeAwsImages, } from './aws-direct-ec2-reads.ts';
 import {
   tagSpecificationParams,
@@ -83,19 +86,25 @@ export async function createAwsImage(options: ChangeBounds & {
  answer of this change.
  */
       // oxlint-disable-next-line no-await-in-loop -- one look at a time, a pause apart
-      const answer = await describeAwsImages({
-        filters: [
-          {
-            name: 'name',
-            values: [options.imageName,],
-          },
-          {
-            name: 'tag:mvm',
-            values: ['true',],
-          },
-        ],
-        region: options.region,
-        ...((options.signal === undefined) ? {} : { signal: options.signal, }),
+      const answer = await ec2LookAfterUncertain({
+        look: async function lookImage(): Promise<unknown> {
+          return await describeAwsImages({
+            filters: [
+              {
+                name: 'name',
+                values: [options.imageName,],
+              },
+              {
+                name: 'tag:mvm',
+                values: ['true',],
+              },
+            ],
+            region: options.region,
+            ...((options.signal === undefined) ? {} : { signal: options.signal, }),
+          },);
+        },
+        originalError: error,
+        what: `ec2 create-image in ${options.region}`,
       },);
       /**
        Images the listing holds.
