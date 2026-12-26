@@ -32,3 +32,30 @@ export {
   buildsAffectedByChangedPaths,
   trackedManifestsOf,
 } from './ci-push-checks-plugin-bundles-range.ts';
+export {
+  artifactFilesOf,
+  artifactRootOf,
+} from './plugin-bundles-artifact-files.ts';
+export {
+  builtFilesToKeep,
+  bundleFilePathWithinFolder,
+  bundleFilePathWithinFolders,
+  clearPluginBundleArtifact,
+  keepBuiltBundleFiles,
+  PLUGIN_BUNDLES_ARTIFACT_FOLDER,
+  PLUGIN_BUNDLES_ARTIFACT_NAME,
+  PLUGIN_BUNDLES_TAKE_COMMAND,
+  PLUGIN_BUNDLES_TAKE_TARGET,
+} from './plugin-bundles-built-artifact.ts';
+export {
+  takePluginBundles,
+  type TakePluginBundlesOptions,
+  type TakePluginBundlesProgramAnswer,
+  type TakePluginBundlesProgramRequest,
+  type TakePluginBundlesProgramRunner,
+} from './take-plugin-bundles-logic.ts';
+export {
+  isRunIdentifier,
+  runMetadataOf,
+} from './take-plugin-bundles-programs.ts';
+export { newestFailedRunOf, } from './take-plugin-bundles-failed-run.ts';

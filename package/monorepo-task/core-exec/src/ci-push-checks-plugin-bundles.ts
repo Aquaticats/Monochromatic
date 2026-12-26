@@ -81,6 +81,16 @@ export type PluginBundleCheckOptions = {
    Prints a line of the check's failures.
    */
   readonly printError: (line: string,) => void;
+  /**
+   Keeps the built files of one differing bundle, when the caller wants them for the run's artifact.
+   */
+  readonly keepBuilt?: (request: {
+    readonly bundle: CommittedPluginBundle;
+    readonly entries: readonly {
+      readonly status: string;
+      readonly path: string;
+    }[];
+  },) => Promise<void>;
 };
 
 /**
@@ -172,6 +182,7 @@ export async function checkCommittedPluginBundles({
   runBuild,
   print,
   printError,
+  keepBuilt,
 }: PluginBundleCheckOptionsWithRange,): Promise<number> {
   /**
    What `git ls-files` answered.
@@ -283,15 +294,23 @@ export async function checkCommittedPluginBundles({
       continue;
     }
     /**
+     The files the build changed under this bundle's built folder.
+     */
+    const entries = statusEntriesOf({ text: status.stdout, },);
+    /**
      Whether the build changed any tracked or untracked file under the bundle's built folder.
      */
     const differed = reportChangedFiles({
       bundle,
-      entries: statusEntriesOf({ text: status.stdout, },),
+      entries,
       command,
       printError,
     },);
     if (differed) {
+      if (keepBuilt !== undefined) await keepBuilt({
+        bundle,
+        entries,
+      },);
       failedBundles.push(bundle.plugin,);
       continue;
     }
