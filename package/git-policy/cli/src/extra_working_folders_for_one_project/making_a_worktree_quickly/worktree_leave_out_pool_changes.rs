@@ -236,7 +236,7 @@ pub fn changes_from_pool_records(
                 };
             }
             work.pool_requests += 1;
-            work.objects_asked += 2;
+            work.objects_asked += 1;
             let later: Option<PoolObjectFacts> = match facts.facts(true, object) {
                 Ok(found) => found,
                 Err(reason) => return PoolDifference::Walk { work, reason },
@@ -245,6 +245,9 @@ pub fn changes_from_pool_records(
                 continue;
             };
             work.path_bytes_read += later_facts.path.len();
+            work.pool_requests += 1;
+            work.pool_requests += 1;
+            work.objects_asked += 1;
             let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
                 Ok(found) => found,
                 Err(reason) => return PoolDifference::Walk { work, reason },
@@ -316,6 +319,7 @@ pub fn changes_from_pool_records(
                     reason: String::from("the pool's answer names as many objects as the walk listed folders"),
                 };
             }
+            work.pool_requests += 1;
             work.objects_asked += 1;
             let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
                 Ok(found) => found,

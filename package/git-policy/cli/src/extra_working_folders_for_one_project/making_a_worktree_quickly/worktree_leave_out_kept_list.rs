@@ -12,6 +12,7 @@
 //! writeAtomically(path, encode(list));
 //! ```
 
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use std::io::Write as _;
@@ -388,7 +389,7 @@ pub fn read_kept_list(path: &Path) -> Result<KeptList, String> {
     if metadata.len() > MAXIMUM_LIST_BYTES as u64 {
         return Err(String::from("the kept list is larger than the size it may take"));
     }
-    let bytes: Vec<u8> = match std::fs::read(path) {
+    let bytes: Vec<u8> = match read_plain_file(path, MAXIMUM_LIST_BYTES as u64) {
         Ok(found) => found,
         Err(error) => return Err(format!("the kept list cannot be read ({error})")),
     };

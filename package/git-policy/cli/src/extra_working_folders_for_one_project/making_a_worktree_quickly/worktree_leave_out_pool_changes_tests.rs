@@ -228,7 +228,12 @@ fn a_removed_folder_comes_from_its_free_range() {
     let answer: PoolDifference = changes_from_pool_records(
         records.as_slice(),
         66_052,
-        DifferenceWork::default(),
+        DifferenceWork {
+            pool_requests: 1,
+            bytes_read: 24,
+            path_bytes_read: 0,
+            objects_asked: 0,
+        },
         &mut fake,
     );
     match answer {
@@ -238,7 +243,7 @@ fn a_removed_folder_comes_from_its_free_range() {
             assert_eq!(snapshot.changes[0].kind, ChangeKind::Removed);
             assert_eq!(snapshot.changes[0].relative, b"gone".to_vec());
             assert_eq!(snapshot.changes[0].folder, Some(true));
-            assert_eq!(snapshot.work.pool_requests, 2);
+            assert_eq!(snapshot.work.pool_requests, 3);
             assert_eq!(snapshot.work.objects_asked, 1);
         }
     }
