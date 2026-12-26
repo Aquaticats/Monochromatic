@@ -274,7 +274,8 @@ async function main(): Promise<void> {
     if (wrongPublish.status === 0) throw new Error('publish with the wrong key succeeded',);
     assertContains(wrongPublish.out + wrongPublish.err, `Renew ${PUBLIC_KEY_PATH}`, 'wrong-key refusal',);
     assertContains(wrongPublish.out + wrongPublish.err, 'Nothing was uploaded.', 'wrong-key refusal',);
-    if (existsSync(join(WWW, 'repo',),),) throw new Error('wrong-key publish wrote repository files',);
+    const wrongKeyRepositoryDirectory = join(WWW, 'repo',);
+    if (existsSync(wrongKeyRepositoryDirectory,)) throw new Error('wrong-key publish wrote repository files',);
     report(`wrong-key status=${String(wrongPublish.status,)} message=${(wrongPublish.out + wrongPublish.err).trim().split('\n').at(-1) ?? ''}`);
 
     step('publish-v1');
