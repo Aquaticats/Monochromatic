@@ -1027,9 +1027,9 @@ class MusicFolderCacheTest {
         assertEquals(1, provider.childQueryCallCount)
     }
 
-    /** A remembered id that the provider no longer has is forgotten, so the next call looks again. */
+    /** A file that somebody removed is told as missing at once, not as a folder that refuses to be written. */
     @Test(timeout = TEST_TIMEOUT_MILLIS)
-    fun aRememberedFileIdIsForgottenWhenTheProviderNoLongerHasTheFile() {
+    fun aFileRemovedBehindARememberedIdIsMissing() {
         addCacheFolder("primary:Music")
         /** Store over the hidden cache. */
         val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
@@ -1038,10 +1038,26 @@ class MusicFolderCacheTest {
         val doc: FakeDocument = provider.documents.values.single { it.name == "a.tmp" }
         provider.documents.remove(doc.id)
         provider.childQueryCallCount = 0
-        assertEquals(-MUSIC_FOLDER_ERROR_REFUSED_WRITE.toLong(), opened.openRead("a.tmp"))
-        assertEquals(0, provider.childQueryCallCount)
-        assertEquals(-MUSIC_FOLDER_ERROR_MISSING_FILE.toLong(), opened.openRead("a.tmp"))
-        assertEquals(1, provider.childQueryCallCount)
+        assertEquals(-MUSIC_FOLDER_ERROR_MISSING_FILE.toLong(), opened.openAppend("a.tmp"))
+        assertEquals("the folder was asked once", 1, provider.childQueryCallCount)
+    }
+
+    /** A file that was removed and made again under another id is found at the first call. */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun aFileReplacedBehindARememberedIdIsOpenedAtOnce() {
+        addCacheFolder("primary:Music")
+        /** Store over the hidden cache, which remembers the first file. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(opened, "a.tmp")
+        /** The first file, which disappears behind the store's back. */
+        val doc: FakeDocument = provider.documents.values.single { it.name == "a.tmp" }
+        provider.documents.remove(doc.id)
+        doc.id = "${doc.id}-again"
+        provider.documents[doc.id] = doc
+        /** Descriptor of the file that stands there now. */
+        val appendFd: Long = opened.openAppend("a.tmp")
+        assertTrue("the replaced file opens", appendFd >= 0)
+        ParcelFileDescriptor.adoptFd(appendFd.toInt()).close()
     }
 
     /** Opening without a cache or file answers the missing-file code. */
