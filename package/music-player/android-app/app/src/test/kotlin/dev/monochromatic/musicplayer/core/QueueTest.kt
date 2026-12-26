@@ -145,7 +145,6 @@ class QueueTest {
     // ```ts
     // test("empty queue has no current and advance is none", () => {
     // ```
-    @Test
     // What:     `fun emptyQueueHasNoCurrentAndAdvanceIsNone() { ... }` declares a no-parameter
     //           test method returning `Unit` (Kotlin's "void"), block body.
     // Why:      Pins that a brand-new (empty) queue reports no current track, returns `null` from
@@ -156,6 +155,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun emptyQueueHasNoCurrentAndAdvanceIsNone() {
         // What:     `val q = Queue.withRngSeed(1)` declares a read-only local `q` and constructs a
         //           `Queue` via its COMPANION factory `withRngSeed`. `Queue.withRngSeed(...)` is a
@@ -210,7 +210,6 @@ class QueueTest {
     // ```ts
     // test("set tracks starts at first", () => {
     // ```
-    @Test
     // What:     `fun setTracksStartsAtFirst() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that loading tracks anchors the cursor on the FIRST track (index 0) and sets
@@ -220,6 +219,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun setTracksStartsAtFirst() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue (companion
         //           factory, literal `1` typed as `Long`; see the first such block).
@@ -266,7 +266,6 @@ class QueueTest {
     // ```ts
     // test("advance loops within scope when repeat track off", () => {
     // ```
-    @Test
     // What:     `fun advanceLoopsWithinScopeWhenRepeatTrackOff() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that, with repeat-track OFF and shuffle OFF, `advance` steps 0 -> 1 -> 2 then
@@ -276,6 +275,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun advanceLoopsWithinScopeWhenRepeatTrackOff() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue to load and advance.
@@ -338,7 +338,6 @@ class QueueTest {
     // ```ts
     // test("repeat track replays on natural end only", () => {
     // ```
-    @Test
     // What:     `fun repeatTrackReplaysOnNaturalEndOnly() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that with repeat-track ON, a NATURAL end (`advance(true)`) replays the SAME
@@ -349,6 +348,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun repeatTrackReplaysOnNaturalEndOnly() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue for the repeat-track checks.
@@ -407,7 +407,6 @@ class QueueTest {
     // ```ts
     // test("prev steps back then wraps to last", () => {
     // ```
-    @Test
     // What:     `fun prevStepsBackThenWrapsToLast() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins that `prev` steps backward and, from the scope's start, WRAPS to the last
@@ -417,6 +416,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun prevStepsBackThenWrapsToLast() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue to walk backward.
@@ -469,7 +469,6 @@ class QueueTest {
     // ```ts
     // test("play index selects track", () => {
     // ```
-    @Test
     // What:     `fun playIndexSelectsTrack() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that `playIndex` selects a valid track (returns its index and moves the
@@ -479,6 +478,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun playIndexSelectsTrack() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue to click into.
@@ -541,7 +541,6 @@ class QueueTest {
     // ```ts
     // test("shuffle all keeps current track and covers all", () => {
     // ```
-    @Test
     // What:     `fun shuffleAllKeepsCurrentTrackAndCoversAll() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that switching to `PlaybackMode.SHUFFLE_ALL` KEEPS the currently-playing track current
@@ -552,6 +551,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shuffleAllKeepsCurrentTrackAndCoversAll() {
         // What:     `val q = Queue.withRngSeed(12345)` constructs a queue seeded with `12345` (a
         //           `Long` literal). A fixed seed makes the shuffle reproducible.
@@ -683,7 +683,6 @@ class QueueTest {
     // ```ts
     // test("turning shuffle off restores load order", () => {
     // ```
-    @Test
     // What:     `fun turningShuffleOffRestoresLoadOrder() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that after shuffling ALL and then turning shuffle OFF, the queue returns to
@@ -694,6 +693,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun turningShuffleOffRestoresLoadOrder() {
         // What:     `val q = Queue.withRngSeed(999)` constructs a queue seeded with `999`.
         // Why:      A deterministic queue to shuffle then un-shuffle.
@@ -769,7 +769,6 @@ class QueueTest {
     // ```ts
     // test("shuffle off confines to top folder page", () => {
     // ```
-    @Test
     // What:     `fun shuffleOffConfinesToTopFolderPage() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that with shuffle OFF, playback is CONFINED to the current track's top-folder
@@ -780,6 +779,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shuffleOffConfinesToTopFolderPage() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue for the page-confinement check.
@@ -843,7 +843,6 @@ class QueueTest {
     // ```ts
     // test("shuffle within page covers only current page", () => {
     // ```
-    @Test
     // What:     `fun shuffleWithinPageCoversOnlyCurrentPage() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that `PlaybackMode.SHUFFLE_PAGE` shuffles ONLY the current page's tracks and
@@ -854,6 +853,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shuffleWithinPageCoversOnlyCurrentPage() {
         // What:     `val q = Queue.withRngSeed(777)` constructs a queue seeded with `777`.
         // Why:      A deterministic within-page shuffle.
@@ -969,7 +969,6 @@ class QueueTest {
     // ```ts
     // test("shuffle all crosses pages", () => {
     // ```
-    @Test
     // What:     `fun shuffleAllCrossesPages() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that `PlaybackMode.SHUFFLE_ALL` scopes playback to the WHOLE queue, so it DOES reach a
@@ -980,6 +979,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shuffleAllCrossesPages() {
         // What:     `val q = Queue.withRngSeed(55)` constructs a queue seeded with `55`.
         // Why:      A deterministic whole-queue shuffle.
@@ -1078,7 +1078,6 @@ class QueueTest {
     // ```ts
     // test("play index switches page scope", () => {
     // ```
-    @Test
     // What:     `fun playIndexSwitchesPageScope() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that clicking a track on ANOTHER page (`playIndex(2)`, page `B`) switches the
@@ -1089,6 +1088,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun playIndexSwitchesPageScope() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue for the page-switch check.
@@ -1150,7 +1150,6 @@ class QueueTest {
     // ```ts
     // test("playback order and cursor track the timeline window", () => {
     // ```
-    @Test
     // What:     `fun playbackOrderAndCursorTrackTheTimelineWindow() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins the MediaSession-oriented accessors: `playbackOrder()` reports the scope's
@@ -1161,6 +1160,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun playbackOrderAndCursorTrackTheTimelineWindow() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue for the timeline-window checks.
@@ -1242,7 +1242,6 @@ class QueueTest {
     // ```ts
     // test("empty queue has no cursor", () => {
     // ```
-    @Test
     // What:     `fun emptyQueueHasNoCursor() { ... }` declares a no-arg `Unit`-returning test
     //           method, block body.
     // Why:      Pins that an empty queue reports an empty playback order and a `null` cursor
@@ -1252,6 +1251,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun emptyQueueHasNoCursor() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue (never loaded).
         // Why:      An empty queue to inspect.
@@ -1289,7 +1289,6 @@ class QueueTest {
     // ```ts
     // test("move cursor to jumps to scope position and rejects out of range", () => {
     // ```
-    @Test
     // What:     `fun moveCursorToJumpsToScopePositionAndRejectsOutOfRange() { ... }` declares a
     //           no-arg `Unit`-returning test method, block body.
     // Why:      Pins that `moveCursorTo` jumps the cursor to a valid scope position (returning the
@@ -1300,6 +1299,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun moveCursorToJumpsToScopePositionAndRejectsOutOfRange() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue for the cursor-jump check.
@@ -1379,7 +1379,6 @@ class QueueTest {
     // ```ts
     // test("move cursor to follows scope order under shuffle", () => {
     // ```
-    @Test
     // What:     `fun moveCursorToFollowsScopeOrderUnderShuffle() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that under JUST-IN-TIME shuffle, `moveCursorTo(i)` resolves to the track at
@@ -1392,6 +1391,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun moveCursorToFollowsScopeOrderUnderShuffle() {
         // What:     `val q = Queue.withRngSeed(31)` constructs a queue seeded with `31`.
         // Why:      A deterministic shuffle to resolve positions against.
@@ -1475,7 +1475,6 @@ class QueueTest {
     // ```ts
     // test("display paths strips common prefix", () => {
     // ```
-    @Test
     // What:     `fun displayPathsStripsCommonPrefix() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins that `displayPaths` strips the queue's common root prefix (`/music/`), so the
@@ -1485,6 +1484,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertion below... *\/ }
     // ```
+    @Test
     fun displayPathsStripsCommonPrefix() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue to load full paths into.
@@ -1533,7 +1533,6 @@ class QueueTest {
     // ```ts
     // test("shuffle all scope is permutation of whole queue", () => {
     // ```
-    @Test
     // What:     `fun shuffleAllScopeIsPermutationOfWholeQueue() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that an ALL-shuffled scope is a PERMUTATION of exactly the in-scope tracks:
@@ -1544,6 +1543,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertion below... *\/ }
     // ```
+    @Test
     fun shuffleAllScopeIsPermutationOfWholeQueue() {
         // What:     `val q = Queue.withRngSeed(2024)` constructs a queue seeded with `2024`.
         // Why:      A deterministic whole-queue shuffle to check for permutation completeness.
@@ -1634,7 +1634,6 @@ class QueueTest {
     // ```ts
     // test("same seed yields same shuffle order", () => {
     // ```
-    @Test
     // What:     `fun sameSeedYieldsSameShuffleOrder() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins the determinism guarantee the RNG caveat relies on: two queues built with the
@@ -1645,6 +1644,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertion below... *\/ }
     // ```
+    @Test
     fun sameSeedYieldsSameShuffleOrder() {
         // What:     `val first = Queue.withRngSeed(424242)` constructs the FIRST queue seeded with
         //           `424242`.
@@ -1742,7 +1742,6 @@ class QueueTest {
     // ```ts
     // test("clear selection deselects but keeps tracks", () => {
     // ```
-    @Test
     // What:     `fun clearSelectionDeselectsButKeepsTracks() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that `clearSelection` drops the current track (so a fresh open
@@ -1753,6 +1752,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun clearSelectionDeselectsButKeepsTracks() {
         // What:     `val q = Queue.withRngSeed(1)` constructs a seeded empty queue.
         // Why:      A deterministic queue to load and clear.
@@ -1837,7 +1837,6 @@ class QueueTest {
     // ```ts
     // test("shuffle plays each track once before repeating", () => {
     // ```
-    @Test
     // What:     `fun shufflePlaysEachTrackOnceBeforeRepeating() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins the without-replacement guarantee of just-in-time shuffle: one full cycle of a
@@ -1848,6 +1847,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shufflePlaysEachTrackOnceBeforeRepeating() {
         // What:     `val q = Queue.withRngSeed(42)` constructs a deterministically-seeded queue.
         // Why:      A fixed seed makes the cycle reproducible.
@@ -1930,7 +1930,6 @@ class QueueTest {
     // ```ts
     // test("shuffle prev then next retraces history", () => {
     // ```
-    @Test
     // What:     `fun shufflePrevThenNextRetracesHistory() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that under shuffle `prev`/`next` act as a back/forward cursor over the play
@@ -1942,6 +1941,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shufflePrevThenNextRetracesHistory() {
         // What:     `val q = Queue.withRngSeed(7)` constructs a deterministically-seeded queue.
         // Why:      Reproducible history.
@@ -2002,7 +2002,6 @@ class QueueTest {
     // ```ts
     // test("shuffle prev at history start stays", () => {
     // ```
-    @Test
     // What:     `fun shufflePrevAtHistoryStartStays() { ... }` declares a no-arg `Unit`-returning
     //           test method, block body.
     // Why:      Pins that under shuffle, `prev` at the OLDEST history entry stays put (no wrap to a
@@ -2012,6 +2011,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shufflePrevAtHistoryStartStays() {
         // What:     `val q = Queue.withRngSeed(3)` then `q.setTracks(paths(4))` then
         //           `q.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)` builds a four-track shuffled queue at its anchor.
@@ -2058,7 +2058,6 @@ class QueueTest {
     // ```ts
     // test("shuffle new cycle avoids immediate repeat", () => {
     // ```
-    @Test
     // What:     `fun shuffleNewCycleAvoidsImmediateRepeat() { ... }` declares a no-arg
     //           `Unit`-returning test method, block body.
     // Why:      Pins that the FIRST pick of a fresh cycle is not the same track that ended the
@@ -2069,6 +2068,7 @@ class QueueTest {
     // ```ts
     // () => { /* ...arrange + assertions below... *\/ }
     // ```
+    @Test
     fun shuffleNewCycleAvoidsImmediateRepeat() {
         // What:     `val q = Queue.withRngSeed(99)` then `q.setTracks(paths(4))` then
         //           `q.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)` builds a four-track shuffled queue.

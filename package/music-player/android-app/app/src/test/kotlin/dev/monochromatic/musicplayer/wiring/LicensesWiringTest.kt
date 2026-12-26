@@ -8,7 +8,6 @@ package dev.monochromatic.musicplayer.wiring
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -62,21 +61,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-/** The folded cover in light: 411 dp wide, 3 px per dp. */
-private const val COVER_LIGHT = "w411dp-h891dp-xxhdpi"
-
-/** The folded cover in dark. */
-private const val COVER_DARK = "w411dp-h891dp-night-xxhdpi"
-
-/** The unfolded inner panel, where Settings shows two panes. */
-private const val INNER_PANEL = "w851dp-h700dp-xxhdpi"
-
-/** Pixels per dp of the qualifiers above. */
-private const val PIXELS_PER_DP: Int = 3
-
-/** Spoken label of the top bar's Settings button. */
-private const val SETTINGS_BUTTON_LABEL = "Settings"
 
 /** Bound on the Tab walk from the Appearance switch to the Licenses row. */
 private const val MAX_TABS_TO_LICENSES: Int = 8
@@ -171,12 +155,6 @@ class LicensesWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Opens the Settings page from the top bar. */
-    private fun openSettings() {
-        composeTestRule.onNodeWithContentDescription(SETTINGS_BUTTON_LABEL).performClick()
-        composeTestRule.waitForIdle()
-    }
-
     /** The Licenses row of Settings: the clickable node that carries the title and the supporting line. */
     private fun licensesRow(): SemanticsNodeInteraction =
         composeTestRule.onNode(hasText(LICENSES_TITLE) and hasText(LICENSES_ROW_SUPPORTING_TEXT) and hasClickAction())
@@ -194,12 +172,6 @@ class LicensesWiringTest {
         }
     }
 
-    /** Switches the composition to keyboard input, where the ring shows. */
-    private fun useKeyboard() {
-        composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
-        composeTestRule.waitForIdle()
-    }
-
     /** True when a node with exactly [text] is on screen. */
     private fun hasNodeWithText(text: String): Boolean =
         composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -210,7 +182,7 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theRowSitsInAnAboutGroupAfterAppearance() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         composeTestRule.onNodeWithText("About").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         val aboutTop = composeTestRule.onNodeWithText("About").getUnclippedBoundsInRoot().top
@@ -224,17 +196,17 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theRowIsAsTallAsTheOtherRows() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         val bounds = licensesRow().getUnclippedBoundsInRoot()
-        assertEquals("one line each keeps the 72 dp row", 72f, bounds.bottom.value - bounds.top.value, 0.5f)
+        assertOneLineRowHeight(bounds.bottom.value - bounds.top.value)
     }
 
     /** Tab walks from the Appearance switch through the Memory controls to the row, and Enter opens the page. */
     @Test(timeout = CASE_LIMIT_MS)
     fun tabReachesTheRowAfterTheSwitchAndEnterOpensThePage() {
         showHost()
-        openSettings()
-        useKeyboard()
+        composeTestRule.openSettings()
+        composeTestRule.useKeyboard(inputModes)
         composeTestRule.onNode(isToggleable() and hasText("Invert theme")).requestFocus()
         var tabs = 0
         while (tabs < MAX_TABS_TO_LICENSES && !hasFocusedLicensesRow()) {
@@ -266,7 +238,7 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun aTapOpensThePageWithTheNotices() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertExists()
@@ -284,7 +256,7 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theBackButtonReturnsToSettings() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).performClick()
@@ -298,7 +270,7 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theSystemBackReturnsToSettingsThenToThePlayer() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
@@ -316,7 +288,7 @@ class LicensesWiringTest {
         /** Text that arrives when the test releases it. */
         val gate = CompletableDeferred<String>()
         showHost(notices = { gate.await() })
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         composeTestRule.onNodeWithText(LICENSES_LOADING_TEXT).assertExists()
         gate.complete(FIXTURE_NOTICES)
@@ -328,7 +300,7 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun anUnreadableFileShowsTheFailureMessage() {
         showHost(notices = { throw IOException("invented failure") })
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { hasNodeWithText(LICENSES_FAILED_TEXT) }
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).performClick()
@@ -340,7 +312,7 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theListIsLazy() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
         assertTrue("the last entry is not composed", !hasNodeWithText(LAST_ENTRY))
@@ -350,10 +322,10 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun endAndHomeScrollTheFocusedList() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).requestFocus()
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).assertIsFocused()
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).performKeyInput { pressKey(Key.MoveEnd) }
@@ -368,10 +340,10 @@ class LicensesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun pageDownMovesTheListByAScreen() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).requestFocus()
         repeat(times = 3) {
             composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).performKeyInput { pressKey(Key.PageDown) }
@@ -385,11 +357,11 @@ class LicensesWiringTest {
     @Config(qualifiers = COVER_DARK)
     fun theDarkPageIsTrueBlack() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
         val image = composeTestRule.onRoot().captureToImage().toPixelMap()
-        assertEquals("the page is pure black", 0xFF000000.toInt(), image[4, 40 * PIXELS_PER_DP].toArgb())
+        assertEquals("the page is pure black", 0xFF000000.toInt(), image[4, (40 * PIXELS_PER_DP).toInt()].toArgb())
     }
 
     /** Licenses replaces the detail only. Both the list and the selected row remain available. */
@@ -397,7 +369,7 @@ class LicensesWiringTest {
     @Config(qualifiers = INNER_PANEL)
     fun unfoldedLicensesSharesTheWindowWithTheSettingsList() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
@@ -416,7 +388,7 @@ class LicensesWiringTest {
     @Config(qualifiers = INNER_PANEL)
     fun systemBackClosesWideSettingsWithLicensesSelected() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
@@ -430,10 +402,10 @@ class LicensesWiringTest {
     @Config(qualifiers = INNER_PANEL)
     fun escapeClosesWideSettingsWithLicensesSelected() {
         showHost()
-        openSettings()
+        composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
-        useKeyboard()
+        composeTestRule.useKeyboard(inputModes)
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).requestFocus()
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).performKeyInput { pressKey(Key.Escape) }
         composeTestRule.waitForIdle()
