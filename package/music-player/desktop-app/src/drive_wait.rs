@@ -14,11 +14,6 @@
 
 /// Import the held file whose wait is ended.
 use monochromatic_file_read_ahead::HeldFile;
-/// Import the channel that carries one answer back to the waiting engine thread.
-use std::sync::mpsc::{
-    self,
-    TryRecvError,
-};
 /// Import the sharing,
 /// locking and signaling types.
 use std::sync::{
@@ -27,11 +22,15 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
-/// Import the thread of a background answer.
-use std::thread;
 /// Import the clock.
 use std::time::Instant;
 
+/// Waiting for an answer on a thread of its own.
+#[path = "drive_wait_answers.rs"]
+mod answers;
+/// Counting sent commands and taking them.
+#[path = "drive_wait_commands.rs"]
+mod commands;
 /// Reporting and the given-up error.
 #[path = "drive_wait_noticing.rs"]
 mod noticing;
@@ -43,6 +42,10 @@ pub(crate) use self::noticing::{
     callback_and_delivery,
     is_wait_ended,
     wait_ended_error,
+};
+pub(crate) use self::watching::{
+    CommandEnds,
+    what_a_command_ends,
 };
 
 /// Identifies one wait so an old finish cannot clear a newer wait.
@@ -82,10 +85,42 @@ struct State {
     next_ticket: u64,
     /// The one wait in progress.
     active: Option<Active>,
+    /// Commands that end an opening were sent and not yet taken by the engine.
+    newer_wishes: u32,
     /// Whether the watchdog thread was started.
     watchdog_started: bool,
     /// Set when the owning `DriveWait` is dropped.
     stopping: bool,
+}
+
+/// Ending the active wait,
+/// if one runs.
+impl State {
+    /// Mark the active wait cancelled and tell what must be woken outside the lock.
+    fn end_active(&mut self) -> Option<(HeldFile, bool)> {
+        let active = self.active.as_mut()?;
+        if active.cancelled {
+            return None;
+        }
+        active.cancelled = true;
+        return match &active.kind {
+            WaitKind::Preparing(Some(held)) => Some((held.clone(), false)),
+            WaitKind::Seeking(Some(held)) => Some((held.clone(), true)),
+            WaitKind::Preparing(None) | WaitKind::Seeking(None) => None,
+        };
+    }
+}
+
+/// Wake what ended wait `action` names.
+pub(super) fn wake_ended(action: Option<(HeldFile, bool)>) {
+    let Some((held, seeking)) = action else {
+        return;
+    };
+    if seeking {
+        held.interrupt_waiting_readers();
+    } else {
+        held.let_go();
+    }
 }
 
 /// The record and its signal.
@@ -127,6 +162,7 @@ impl DriveWait {
                 state: Mutex::new(State {
                     next_ticket: 0,
                     active: None,
+                    newer_wishes: 0,
                     watchdog_started: false,
                     stopping: false,
                 }),
@@ -243,32 +279,22 @@ impl DriveWait {
     /// End the active wait,
     /// if any,
     /// without reporting the song broken.
+    #[cfg(test)]
     pub(crate) fn cancel(&self) -> bool {
         let mut state = self
             .inner
             .state
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let Some(active) = state.active.as_mut() else {
+        let Some(active) = state.active.as_ref() else {
             return false;
         };
         if active.cancelled {
             return false;
         }
-        active.cancelled = true;
-        let action: Option<(HeldFile, bool)> = match &active.kind {
-            WaitKind::Preparing(Some(held)) => Some((held.clone(), false)),
-            WaitKind::Seeking(Some(held)) => Some((held.clone(), true)),
-            WaitKind::Preparing(None) | WaitKind::Seeking(None) => None,
-        };
+        let action = state.end_active();
         drop(state);
-        if let Some((held, seeking)) = action {
-            if seeking {
-                held.interrupt_waiting_readers();
-            } else {
-                held.let_go();
-            }
-        }
+        wake_ended(action);
         self.inner.bell.notify_all();
         return true;
     }
@@ -287,59 +313,6 @@ impl DriveWait {
             return false;
         };
         return active.ticket == ticket && !active.cancelled;
-    }
-
-    /// Run `work` on a background thread and wait for its answer unless `ticket` is cancelled.
-    /// `None` means the wait was ended or no thread could answer.
-    pub(crate) fn drive_call<T: Send + 'static>(
-        &self,
-        ticket: WaitTicket,
-        work: impl FnOnce() -> T + Send + 'static,
-    ) -> Option<T> {
-        if !self.still_wanted(ticket) {
-            return None;
-        }
-        let (answers_out, answers) = mpsc::channel::<T>();
-        let inner_for_worker = Arc::clone(&self.inner);
-        let spawned = thread::Builder::new()
-            .name("drive-answer".to_owned())
-            .spawn(move || {
-                let answer = work();
-                let _ = answers_out.send(answer);
-                let _guard = inner_for_worker
-                    .state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                inner_for_worker.bell.notify_all();
-            });
-        if let Err(error) = spawned {
-            tracing::warn!(%error, "no thread to ask the drive");
-            return None;
-        }
-        let mut state = self
-            .inner
-            .state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        loop {
-            match answers.try_recv() {
-                Ok(answer) => return Some(answer),
-                Err(TryRecvError::Empty) => {}
-                Err(TryRecvError::Disconnected) => return None,
-            }
-            let wanted: bool = match state.active.as_ref() {
-                Some(active) => active.ticket == ticket && !active.cancelled,
-                None => false,
-            };
-            if !wanted {
-                return None;
-            }
-            state = self
-                .inner
-                .bell
-                .wait(state)
-                .unwrap_or_else(PoisonError::into_inner);
-        }
     }
 
     /// Put one wait in place and start the watchdog when it has somewhere to report.

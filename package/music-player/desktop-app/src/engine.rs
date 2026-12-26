@@ -671,32 +671,6 @@ impl Engine {
     }
 
     /// What:
-    ///     `pub fn set_memory_limit(&self, chosen)` asks the peak-cache actor to take a chosen whole-MB limit,
-    ///     or Automatic when `chosen` is `None`.
-    /// Why:
-    ///     The Settings page sends the limit straight to the cache actor without waiting for the worker thread.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setMemoryLimit(chosen: number | null): void { this.cache.setMemoryLimit(chosen); }
-    /// ```
-    pub fn set_memory_limit(
-        &self,
-        chosen: Option<usize>,
-    ) {
-        // What:     Forward the limit through the engine's clone of the cache handle.
-        // Why:      The handle queues one fire-and-forget actor message.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.cache.setMemoryLimit(chosen);
-        // ```
-        // The held files take their room from the same setting.
-        crate::read_ahead::note_memory_setting(chosen);
-        self.cache.set_memory_limit(chosen);
-    }
-
-    /// What:
     ///      `pub fn sender(&self) -> CommandSender`.
     ///  Hand out a `CommandSender` (a CLONE of the channel's send end bundled with the worker `Thread` handle).
     ///           Both inner parts are `Send`,
@@ -948,6 +922,7 @@ fn run(
                 // case Quit: quitting = true; break;
                 // ```
                 Ok(Command::Quit) => {
+                    drive_wait.note_a_command_taken(crate::drive_wait::CommandEnds::Opening);
                     quitting = true;
                     break;
                 }
@@ -960,6 +935,8 @@ fn run(
                 // default: controller.handleCommand(command);
                 // ```
                 Ok(command) => {
+                    drive_wait
+                        .note_a_command_taken(crate::drive_wait::what_a_command_ends(&command));
                     controller.handle_command(command);
                     // The next command of the same turn may be held by a drive.
                     publish_place(&controller, &known_place);

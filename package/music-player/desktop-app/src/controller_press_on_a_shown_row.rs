@@ -38,6 +38,9 @@ impl Controller {
             tracing::info!(path = %path.display(), row, "the pressed song is no longer in the list; the press does nothing");
             return;
         }
+        if self.open_given_up {
+            return;
+        }
         if activation != RowActivation::SelectOnly {
             self.handle_command(Command::Play);
         }

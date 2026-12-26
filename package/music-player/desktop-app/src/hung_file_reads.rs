@@ -32,6 +32,8 @@ pub(crate) struct State {
     bell: Condvar,
     /// How many reads reached the drive.
     arrivals: Mutex<usize>,
+    /// Offset from which reads hang.
+    hang_from: u64,
 }
 
 /// The hung files.
@@ -50,7 +52,18 @@ pub(crate) struct HungFileRead {
 impl HungFileRead {
     /// Stop answering reads of `path`.
     pub(crate) fn hang(path: &Path) -> HungFileRead {
-        let state: Arc<State> = Arc::new(State::default());
+        return Self::hang_from(path, 0);
+    }
+
+    /// Stop answering reads of `path` at `offset` and beyond.
+    pub(crate) fn hang_from(
+        path: &Path,
+        offset: u64,
+    ) -> HungFileRead {
+        let state: Arc<State> = Arc::new(State {
+            hang_from: offset,
+            ..State::default()
+        });
         let mut hung = crate::mutex_poison_recovery::lock_recovering_from_poison(&HUNG);
         hung.get_or_insert_with(HashMap::new)
             .insert(path.to_path_buf(), Arc::clone(&state));
@@ -140,9 +153,11 @@ impl monochromatic_file_read_ahead::Drive for HungReadDrive {
         offset: u64,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        self.state.wait_for_the_read();
-        if !*crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released) {
-            return Err(Error::other("the read was never let go"));
+        if offset >= self.state.hang_from {
+            self.state.wait_for_the_read();
+            if !*crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released) {
+                return Err(Error::other("the read was never let go"));
+            }
         }
         return monochromatic_file_read_ahead::Drive::read_at(&mut self.inner, offset, into);
     }

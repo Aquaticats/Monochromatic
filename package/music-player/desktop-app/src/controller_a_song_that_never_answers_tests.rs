@@ -9,6 +9,7 @@ use crate::engine::Engine;
 use crate::hung_file_reads::HungFileRead;
 use crate::peakcache::CacheHandle;
 use crate::row_activation::RowActivation;
+use monochromatic_file_read_ahead::PIECE_BYTES;
 use ringbuf::HeapRb;
 use ringbuf::traits::Split;
 use std::path::{
@@ -373,4 +374,281 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
     hung.release();
     drop(controller);
     std::fs::remove_dir_all(&folder).ok();
+}
+
+/// Waits for `done` without sleeping.
+fn until_yielding(
+    what: &str,
+    limit: Duration,
+    mut done: impl FnMut() -> bool,
+) {
+    let end = Instant::now() + limit;
+    while !done() {
+        assert!(Instant::now() < end, "waited too long for {what}");
+        std::thread::yield_now();
+    }
+}
+
+/// Writes a 16-bit stereo WAV of `seconds` of silence.
+fn write_silent_wav(
+    path: &Path,
+    seconds: u32,
+) {
+    let data: u32 = 44_100 * 4 * seconds;
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + data).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    for field in [16_u32, 0x0002_0001, 44_100, 176_400, 0x0010_0004] {
+        bytes.extend_from_slice(&field.to_le_bytes());
+    }
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data.to_le_bytes());
+    bytes.resize(bytes.len() + data as usize, 0);
+    std::fs::write(path, bytes).expect("write wav");
+}
+
+/// A frame waits for a seek's target piece;
+/// a newer command answers at once.
+#[test]
+fn a_hung_seek_is_ended_by_pause_and_the_engine_answers() {
+    crate::session::disposable_session_path();
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-never-answers-{}-seek", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("scratch folder");
+    let song = folder.join("long.wav");
+    write_silent_wav(&song, 6);
+    let hung = HungFileRead::hang_from(&song, 3 * PIECE_BYTES as u64);
+    let (updates_out, updates) = mpsc::channel();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = updates_out.send(update);
+        },
+        CacheHandle::open_degraded(),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
+    );
+    engine.send(Command::OpenRoot {
+        root: folder.clone(),
+        select: Some(song.clone()),
+        play: true,
+    });
+    let mut updates = updates;
+    until_yielding("the song plays", Duration::from_secs(5), || {
+        return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
+            return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("long.wav"));
+        });
+    });
+    until(
+        "the read ahead reaches the hung piece",
+        Duration::from_secs(5),
+        || {
+            return hung.arrivals() >= 1;
+        },
+    );
+    engine.send(Command::Seek(4.0));
+    until_yielding(
+        "the seek waits for the drive",
+        Duration::from_secs(5),
+        || {
+            return engine.wait_kind_in_a_test() == Some(true);
+        },
+    );
+    let began = Instant::now();
+    engine.send(Command::Pause);
+    let end = began + Duration::from_secs(2);
+    loop {
+        let left = end.saturating_duration_since(Instant::now());
+        let answered = updates
+            .recv_timeout(left)
+            .expect("Pause is answered while the seek hangs");
+        if matches!(answered, Update::Playing(false)) {
+            break;
+        }
+    }
+    assert!(
+        began.elapsed() < Duration::from_secs(1),
+        "Pause took {:?}",
+        began.elapsed()
+    );
+    hung.release();
+    drop(engine);
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+/// A newer wish sent before the engine begins opening it still wins.
+#[test]
+fn open_b_then_next_sent_together_plays_the_next_song() {
+    crate::session::disposable_session_path();
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-never-answers-{}-wishes", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("scratch folder");
+    let b = copy_fixture(&folder, "b-hung.flac", "tone.flac");
+    let c = copy_fixture(&folder, "c-good.wav", "tone.wav");
+    let hung = HungFileRead::hang(&b);
+    let (updates_out, mut updates) = mpsc::channel();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = updates_out.send(update);
+        },
+        CacheHandle::open_degraded(),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
+    );
+    engine.send(Command::OpenRoot {
+        root: folder.clone(),
+        select: None,
+        play: false,
+    });
+    let mut told_notice = false;
+    let end = Instant::now() + Duration::from_secs(5);
+    loop {
+        let left = end.saturating_duration_since(Instant::now());
+        let ready = updates.recv_timeout(left).expect("the list arrives");
+        if matches!(ready, Update::Queue(_) | Update::Library(_)) {
+            break;
+        }
+    }
+    engine.send(Command::PressRow {
+        row: 0,
+        path: b.clone(),
+        activation: RowActivation::SelectAndPlay,
+    });
+    engine.send(Command::Next);
+    let end = Instant::now() + Duration::from_secs(6);
+    loop {
+        let left = end.saturating_duration_since(Instant::now());
+        let update = updates
+            .recv_timeout(left)
+            .expect("the next song plays after b hangs");
+        if matches!(update, Update::DriveNotAnswering { .. }) {
+            told_notice = true;
+        }
+        if matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("c-good.wav")) {
+            break;
+        }
+    }
+    assert!(
+        !told_notice,
+        "a newer wish waiting ends the wait without the notice"
+    );
+    assert!(c.exists());
+    hung.release();
+    drop(engine);
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+/// Next pressed a thousand times on an awake engine opens the asked song every time.
+#[test]
+fn a_thousand_next_presses_each_open_the_asked_song() {
+    crate::session::disposable_session_path();
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-never-answers-{}-nexts", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("scratch folder");
+    let a = copy_fixture(&folder, "a.wav", "tone.wav");
+    let b = copy_fixture(&folder, "b.wav", "tone.wav");
+    let mut hung = HungFileRead::hang(&a);
+    let (updates_out, mut updates) = mpsc::channel();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = updates_out.send(update);
+        },
+        CacheHandle::open_degraded(),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
+    );
+    engine.send(Command::OpenRoot {
+        root: folder.clone(),
+        select: Some(a.clone()),
+        play: true,
+    });
+    until_yielding("the first song opens", Duration::from_secs(5), || {
+        return hung.arrivals() >= 1;
+    });
+    hung.release();
+    until_yielding("the first song plays", Duration::from_secs(5), || {
+        return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
+            return matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("a.wav"));
+        });
+    });
+    for round in 0..1000 {
+        let next = if round % 2 == 0 { &b } else { &a };
+        let wanted = next
+            .file_name()
+            .expect("name")
+            .to_string_lossy()
+            .into_owned();
+        drop(hung);
+        let now_hung = HungFileRead::hang(next);
+        engine.send(Command::Next);
+        until_yielding(
+            "the next song's read reaches the drive",
+            Duration::from_secs(5),
+            || {
+                return now_hung.arrivals() >= 1;
+            },
+        );
+        now_hung.release();
+        let end = Instant::now() + Duration::from_secs(5);
+        loop {
+            let left = end.saturating_duration_since(Instant::now());
+            let update = updates
+                .recv_timeout(left)
+                .expect("the asked song is opened");
+            if let Update::NowPlaying {
+                name,
+                ..
+            } = update
+            {
+                assert!(
+                    name.ends_with(&wanted),
+                    "round {round}: opened {name}, asked {wanted}"
+                );
+                break;
+            }
+        }
+        hung = now_hung;
+    }
+    hung.release();
+    drop(engine);
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+/// Pause or TogglePlay ends the opening of b,
+/// b stays selected paused,
+/// and Play opens it.
+#[test]
+fn pause_or_toggle_leaves_the_hung_song_selected_paused_and_play_opens_it() {
+    for use_toggle in [false, true] {
+        let tag = if use_toggle { "toggle" } else { "pause-sel" };
+        let (mut rig, hung) = Rig::hung_first(tag);
+        until(
+            "the first read reaches the drive",
+            Duration::from_secs(5),
+            || return hung.arrivals() >= 1,
+        );
+        rig.drain();
+        if use_toggle {
+            rig.engine.send(Command::TogglePlay);
+        } else {
+            rig.engine.send(Command::Pause);
+        }
+        rig.wait_for(Duration::from_secs(2), |update| {
+            return matches!(update, Update::Playing(false));
+        });
+        hung.release();
+        rig.engine.send(Command::Play);
+        rig.wait_for(Duration::from_secs(5), |update| {
+            return matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("a-hung.flac"));
+        });
+    }
 }

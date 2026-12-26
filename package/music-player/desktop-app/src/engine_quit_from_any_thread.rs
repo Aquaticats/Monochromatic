@@ -251,10 +251,11 @@ impl EngineQuit {
         if let Some(holder) = self.name_holder.as_ref() {
             holder.release_name();
         }
+        // End an opening that still waits for its drive before the quit is queued.
+        self.drive_wait
+            .note_a_command_sent(crate::drive_wait::CommandEnds::Opening);
         // `let _ =` drops the answer: a worker that has ended needs no quit.
         let _ = self.tx.send(Command::Quit);
-        // End an opening that still waits for its drive, so the engine thread can take the quit.
-        self.drive_wait.cancel();
         self.worker.unpark();
         // What:     The lock gives turns on the shared slot; `clone()` copies the place out and frees the lock at once.
         // Why:      The worker may be held by a drive while it is not holding this lock.

@@ -315,21 +315,31 @@ A folder that has not answered for two seconds gets "The folder “Music” is n
 It opens by itself when its drive answers."
 A song whose file does not answer is waited for on the player's thread,
 and a newer command that changes what is to be heard or a quit ends that wait at once (`src/drive_wait.rs`).
-The commands that end a wait are `OpenRoot`,
+The one table is `what_a_command_ends` in `src/drive_wait_watching.rs`:
+an opening is ended by `OpenRoot`,
+`OpenNamed`,
+`OpenNamedWithSavedSettings`,
 `Restore`,
 `RestoreWhenThere`,
 `RestoreDefault`,
-`OpenNamed`,
-`OpenNamedWithSavedSettings`,
-`TogglePlay`,
-`Play`,
-`Pause`,
 `Next`,
 `Prev`,
 `SelectIndex`,
 `PressRow`,
-`Seek` and `Quit`.
-A song given up that way is dropped without a message and is never marked unplayable.
+`TogglePlay`,
+`Pause` and `Quit`;
+a seek is ended by all of these and `Seek`;
+`Play` ends nothing,
+and `Seek` does not end an opening.
+The wait is ended and the wish counted before the command is queued,
+so an awake engine cannot take the new command first and have it cancelled afterwards.
+The count of such sent wishes lets the two-second watchdog end a wait the engine has not yet begun when a newer wish is already queued silently,
+without telling the window;
+an opening that hangs with no newer wish still gets the notice.
+A song given up that way is dropped without a message and is never marked unplayable;
+after `Pause` or `TogglePlay` ended the opening,
+the song stays selected and paused,
+and `Play` opens it again.
 Playback mode,
 page,
 page scope,
@@ -337,7 +347,7 @@ visible tracks,
 rescans,
 source changes,
 a lost front window,
-sweep reports and keystore retries wait their turn and do not end an opening;
+sweep reports and keystore retries wait their turn and do not end a wait;
 when the opening is quick they apply after it.
 A slow drive has no time limit:
 when nothing newer is asked,
@@ -1062,7 +1072,8 @@ What still waits for the drive:
   silently,
   and the held file lets go after its one unanswered read returns.
 - A seek to a place that is not in memory yet waits for that place,
-  and the same newer commands end that wait with an `Interrupted` read and leave the file usable.
+  and the same newer commands end that wait with a `WouldBlock` read and leave the file usable;
+  `Interrupted` would make symphonia's `read_exact` retry in a loop at once.
 - A freshness question about an already held file runs on a helper thread,
   so the same newer commands end its wait too.
 - Staging the next song waits on nothing:

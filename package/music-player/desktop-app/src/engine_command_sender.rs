@@ -7,6 +7,7 @@ use super::{
     Thread,
     UpdateRelay,
 };
+use crate::drive_wait::what_a_command_ends;
 
 /// Queue `command` on the channel,
 /// end a wait that the command overrides,
@@ -19,12 +20,10 @@ pub(super) fn send_and_wake(
     updates: &UpdateRelay,
     drive_wait: &crate::drive_wait::DriveWait,
 ) {
-    let ends_wait: bool = command.ends_a_waiting_open();
+    let ends = what_a_command_ends(&command);
+    drive_wait.note_a_command_sent(ends);
     if tx.send(command).is_err() {
         updates.report_worker_stopped();
-    }
-    if ends_wait {
-        drive_wait.cancel();
     }
     worker.unpark();
 }
@@ -45,5 +44,28 @@ impl CommandSender {
             &self.updates,
             &self.drive_wait,
         );
+    }
+}
+
+/// Engine settings that do not wait for the worker.
+impl super::Engine {
+    /// Ask the peak-cache actor to take a chosen whole-MB limit,
+    /// or Automatic when `chosen` is `None`.
+    pub fn set_memory_limit(
+        &self,
+        chosen: Option<usize>,
+    ) {
+        crate::read_ahead::note_memory_setting(chosen);
+        self.cache.set_memory_limit(chosen);
+    }
+}
+
+/// Test access to the wait the engine thread is in.
+#[cfg(test)]
+impl super::Engine {
+    /// Which wait the engine thread has in progress,
+    /// for tests.
+    pub(crate) fn wait_kind_in_a_test(&self) -> Option<bool> {
+        return self.drive_wait.wait_kind_in_a_test();
     }
 }

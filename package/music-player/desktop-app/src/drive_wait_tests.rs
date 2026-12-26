@@ -105,37 +105,73 @@ fn blocking_held() -> (
     return (held, entered, state);
 }
 
+/// A folder finder that gives nothing.
+fn no_folder() -> Option<std::path::PathBuf> {
+    return None;
+}
+
 #[test]
-fn only_commands_that_change_what_is_heard_or_quit_end_a_wait() {
-    for command in [
-        Command::Pause,
-        Command::Play,
-        Command::TogglePlay,
-        Command::Next,
-        Command::Prev,
-        Command::Quit,
-        Command::Seek(1.0),
+fn the_command_table_says_which_wait_each_command_ends() {
+    let root = std::path::PathBuf::from("/m");
+    let opening = [
         Command::OpenRoot {
-            root: std::path::PathBuf::from("/m"),
+            root: root.clone(),
             select: None,
             play: false,
         },
-    ] {
-        assert!(
-            command.ends_a_waiting_open(),
-            "a command that changes what is heard ends a wait"
-        );
+        Command::OpenNamed {
+            paths: vec![root.clone()],
+            start_playing: false,
+            auto_play: false,
+            playback_mode: crate::command::PlaybackMode::InOrder,
+        },
+        Command::OpenNamedWithSavedSettings {
+            paths: vec![root.clone()],
+            start_playing: false,
+        },
+        Command::Restore {
+            root: root.clone(),
+            selected: None,
+            position: 0.0,
+            playback_mode: crate::command::PlaybackMode::InOrder,
+        },
+        Command::RestoreWhenThere {
+            root: root.clone(),
+            position: 0.0,
+            playback_mode: crate::command::PlaybackMode::InOrder,
+        },
+        Command::RestoreDefault {
+            find: no_folder,
+            playback_mode: crate::command::PlaybackMode::InOrder,
+        },
+        Command::Next,
+        Command::Prev,
+        Command::SelectIndex(0),
+        Command::PressRow {
+            row: 0,
+            path: root.clone(),
+            activation: crate::row_activation::RowActivation::SelectOnly,
+        },
+        Command::TogglePlay,
+        Command::Pause,
+        Command::Quit,
+    ];
+    for command in &opening {
+        assert_eq!(what_a_command_ends(command), CommandEnds::Opening);
     }
+    assert_eq!(what_a_command_ends(&Command::Seek(1.0)), CommandEnds::Seek);
     for command in [
+        Command::Play,
         Command::SetPlaybackMode(crate::command::PlaybackMode::Repeat),
+        Command::SelectPage("page".to_owned()),
+        Command::SetPageScope(vec![0]),
+        Command::SetVisibleTracks(vec![0]),
         Command::Rescan,
+        Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Everything),
         Command::WindowLostFront,
         Command::RetryKeystoreUnlock,
     ] {
-        assert!(
-            !command.ends_a_waiting_open(),
-            "a command that waits its turn does not end one"
-        );
+        assert_eq!(what_a_command_ends(&command), CommandEnds::Nothing);
     }
 }
 
@@ -187,7 +223,7 @@ fn cancelling_a_seek_interrupts_the_reader_and_finish_lets_it_wait_again() {
         .recv_timeout(Duration::from_secs(2))
         .expect("the reader woke")
         .expect_err("the seek wait ended");
-    assert_eq!(failure.kind(), ErrorKind::Interrupted);
+    assert_eq!(failure.kind(), ErrorKind::WouldBlock);
     assert!(wait.finish(ticket));
     state.release();
     assert_eq!(

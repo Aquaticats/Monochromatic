@@ -211,7 +211,8 @@ impl Controller {
     /// togglePlaying(): void { if (this.playing) this.setPlaying(false); else this.startPlaying(); }
     /// ```
     pub(crate) fn toggle_playing(&mut self) {
-        if self.audio.is_playing() {
+        if self.audio.is_playing() || (self.open_given_up && self.source.is_none()) {
+            self.open_given_up = false;
             self.set_playing(false);
             return;
         }
