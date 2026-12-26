@@ -195,12 +195,12 @@ async function firstUseForFixture({ homePath, }: { readonly homePath: string; },
 
 /**
  Most the app's processor time until its window has drawn and answered its first input may take, as a multiple of an
- empty Electron window's: one and a half times the highest ratio of five measured runs of unchanged code.
+ empty Electron window's: one and a half times the highest ratio of five measured runs of unchanged code (1.21).
 
- Measured 2026-12-26 on Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB) in asia-south2-a: ratios 1.18, 1.20, 1.20, 1.20
- and 1.20; rounds within runs from 1.07 to 1.37 times; fastest turns 332.3 to 346.3 ms against 276.5 to 288.4 ms.
+ Measured 2026-12-26 on Google Cloud c3-highcpu-4 (4 vCPUs, 8 GiB) in asia-south2-a: ratios 1.21, 1.20, 1.21, 1.18
+ and 1.20; rounds within runs from 1.13 to 1.26 times; fastest turns 435.7 to 462.5 ms against 368.5 to 380.8 ms.
  */
-const MOST_TIMES_AN_EMPTY_WINDOW = 1.8;
+const MOST_TIMES_AN_EMPTY_WINDOW = 1.815;
 
 /**
  Runs the complete pure-Wayland interaction test.

@@ -87,14 +87,14 @@ in turns,
 through `expectFirstUseWithinTimesOfAnEmptyWindow` of `@monochromatic-dev/electron-infra-core`.
 Processor time is the scheduler count of every live thread of every process in the app's process group,
 so the clock's waiting on a loaded runner does not stretch it.
-Five runs on unchanged code on Google Cloud n4-highcpu-4 (4 vCPUs,
+Five runs on unchanged code on Google Cloud c3-highcpu-4 (4 vCPUs,
 8 GiB) in asia-south2-a on 2026-12-26
-took 1.18,
+took 1.21,
 1.20,
-1.20,
-1.20 and 1.20 times the empty window,
-with rounds from 1.07 to 1.37 times and fastest turns from 332.3 to 346.3 ms against 276.5 to 288.4 ms.
-`test.wayland` fails when the app takes more than 1.8 times.
+1.21,
+1.18 and 1.20 times the empty window,
+with rounds from 1.13 to 1.26 times and fastest turns from 435.7 to 462.5 ms against 368.5 to 380.8 ms.
+`test.wayland` fails when the app takes more than 1.815 times.
 
 ## Environment variables
 
