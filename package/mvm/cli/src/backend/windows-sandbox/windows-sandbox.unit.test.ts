@@ -429,7 +429,7 @@ await describe({
           },);
           const afterCreate = await readHostNotes({ alias: 'win-host', os: 'windows', },);
           expect(afterCreate,).toHaveLength(1,);
-          const ownNote = afterCreate[0];
+          const [ownNote,] = afterCreate;
           expect(ownNote?.state,).toBe('ready',);
           const ownId = ownNote?.state === 'ready' ? ownNote.machineId : '';
           /**
