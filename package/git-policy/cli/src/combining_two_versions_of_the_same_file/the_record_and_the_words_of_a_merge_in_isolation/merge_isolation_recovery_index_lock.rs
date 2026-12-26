@@ -23,8 +23,8 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::{
     CLEARS_A_DEAD_OWNERS_LOCK,
     IndexLook,
+    look_at_the_index_lock_again_within,
     look_at_the_index_lock_once,
-    look_at_the_index_lock_once_after_a_live_git_command_releases,
 };
 use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
@@ -40,7 +40,7 @@ use std::time::Duration;
 ///  The measured holds of Git's own short commands in this repository were 15 to 100 ms (2026-11-03,
 ///  measured beside `POLL_PAUSE` in `watching_the_lock_folder.rs`),
 ///  so this bound covers one such hold and is still a short bound a lock that stays ends at.
-const LIVE_GIT_LOCK_LOOK_AGAIN_BOUND: Duration = Duration::from_millis(100);
+pub const LIVE_GIT_LOCK_LOOK_AGAIN_BOUND: Duration = Duration::from_millis(100);
 
 /// What:
 ///  Whether the recovery may write the index of `git_dir` now,
@@ -119,65 +119,74 @@ pub fn may_install<W: Write + ?Sized>(
 }
 
 /// What:
+///  Tell the person the lock a gone process left is cleared and clear it,
+///  and answer whether it still stands.
+/// Why:
+///  Both the first look and the one bounded second look meet a dead owner's lock the same way,
+///  so the line and the removal live here once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cleared = (index, pid, stderr) => { stderr.write(deadOwnerDiagnostic(...)); return !removeADeadLockAndSaySo(index, stderr); };
+/// ```
+fn clear_the_lock_a_gone_process_left<W: Write + ?Sized>(
+    index: &Path,
+    pid: i64,
+    out: &mut W,
+) -> bool {
+    // This path clears the lock next, so its ending states that and the line does not first say the merge waits.
+    let _noted = out.write_all(
+        dead_owner_diagnostic(
+            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(index).as_path(),
+            pid,
+            THE_ENDING_SAYS_IT,
+            CLEARS_A_DEAD_OWNERS_LOCK,
+        )
+        .as_bytes(),
+    );
+    return !remove_a_dead_lock_and_say_so(index, out);
+}
+
+/// What:
 ///  Whether the index lock stands in the way of a merge that has nothing of itself in the checkout,
 ///  clearing it when a process that no longer runs left it.
 /// Why:
 ///  Nothing of such a merge is installed,
 /// so a lock cannot be in its way,
 /// and a lock a gone process left is cleared on the commit service's proof of disuse.
+/// A live Git command's lock,
+///  or one whose holder nothing proved while the file still stands,
+/// is given the one bounded second look before the merge is left for the next command;
+/// a live holder that is not Git's still leaves it at once.
 /// The first line names the lock and what clears it,
 /// and the removal says that it is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stands = (index, stderr) => match (lookAtTheIndexLockOnce(index)) {
-///   case 'free': return false;
-///   case 'left-by-a-gone-process': stderr.write(deadOwnerDiagnostic(...)); return !removeADeadLockAndSaySo(index, stderr);
-///   case 'held': return true;
-/// };
+/// const stands = (index, stderr) => { const look = lookAtTheIndexLockOnce(index); if (look.kind === 'free') return false; if (look.kind === 'left-by-a-gone-process') return clearTheLockAGoneProcessLeft(index, look.pid, stderr); if (look.kind === 'held-by-a-live-holder-other-than-git') return true; const again = lookAtTheIndexLockAgainWithin(index, LIVE_GIT_LOCK_LOOK_AGAIN_BOUND); return again.kind === 'free' ? false : again.kind === 'left-by-a-gone-process' ? clearTheLockAGoneProcessLeft(index, again.pid, stderr) : true; };
 /// ```
 fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Sized>(
     index: &Path,
     out: &mut W,
 ) -> bool {
-    return match look_at_the_index_lock_once(index) {
+    let looked: IndexLook = look_at_the_index_lock_once(index);
+    return match looked {
         IndexLook::Free => false,
-        IndexLook::LeftByAGoneProcess(pid) => {
-            // This path clears the lock next, so its ending states that and the line does not first say the merge waits.
-            let _noted = out.write_all(
-                dead_owner_diagnostic(
-                    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(index).as_path(),
-                    pid,
-                    THE_ENDING_SAYS_IT,
-                    CLEARS_A_DEAD_OWNERS_LOCK,
-                )
-                .as_bytes(),
-            );
-            !remove_a_dead_lock_and_say_so(index, out)
-        }
-        IndexLook::Held => true,
-        IndexLook::HeldByALiveGitCommand => {
+        IndexLook::LeftByAGoneProcess(pid) => clear_the_lock_a_gone_process_left(index, pid, out),
+        IndexLook::HeldByALiveHolderOtherThanGit => true,
+        IndexLook::HeldByALiveGitCommand | IndexLook::HeldByAnUnprovenHolder => {
             if reach_transaction_phase(Phase::MergeRecoveryLockSeen, None).is_err() {
                 return true;
             }
-            return match look_at_the_index_lock_once_after_a_live_git_command_releases(
-                index,
-                LIVE_GIT_LOCK_LOOK_AGAIN_BOUND,
-            ) {
+            return match look_at_the_index_lock_again_within(index, LIVE_GIT_LOCK_LOOK_AGAIN_BOUND)
+            {
                 IndexLook::Free => false,
                 IndexLook::LeftByAGoneProcess(pid) => {
-                    let _noted = out.write_all(
-                        dead_owner_diagnostic(
-                            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(index).as_path(),
-                            pid,
-                            THE_ENDING_SAYS_IT,
-                            CLEARS_A_DEAD_OWNERS_LOCK,
-                        )
-                        .as_bytes(),
-                    );
-                    !remove_a_dead_lock_and_say_so(index, out)
+                    clear_the_lock_a_gone_process_left(index, pid, out)
                 }
-                IndexLook::Held | IndexLook::HeldByALiveGitCommand => true,
+                IndexLook::HeldByALiveHolderOtherThanGit
+                | IndexLook::HeldByALiveGitCommand
+                | IndexLook::HeldByAnUnprovenHolder => true,
             };
         }
     };

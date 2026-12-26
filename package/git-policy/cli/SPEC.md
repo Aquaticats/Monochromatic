@@ -28867,14 +28867,16 @@ because a command that went on would read the half-installed merge as another se
 A merge that installed nothing is settled from one look at the lock instead
 (`merge_isolation_recovery_index_lock.rs`):
 nothing of it is in the checkout,
-so a command says where the merge is saved and goes on at once;
-a lock held by a live Git command is looked at once more within a short bound (100 ms,
-the measured upper end of Git's own short holds,
+so a command says where the merge is saved and goes on at once.
+A lock a live Git command holds,
+or one whose holder nothing proved while the file still stood,
+is looked at once more within `LIVE_GIT_LOCK_LOOK_AGAIN_BOUND` in `merge_isolation_recovery_index_lock.rs`
+(the measured upper end of Git's own short holds,
 cited beside `POLL_PAUSE`),
 because two commands that meet one saved merge together must finish it,
 and a lock that outlasts the bound still leaves it for the next command,
-so no command waits for a lock that stays,
-a path that already holds the person's captured file and index entry is not written again
+so no command waits for a lock that stays.
+A path that already holds the person's captured file and index entry is not written again
 (`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`),
 so putting back what never left asks for no lock,
 and the next command finishes the merge once the lock is free,

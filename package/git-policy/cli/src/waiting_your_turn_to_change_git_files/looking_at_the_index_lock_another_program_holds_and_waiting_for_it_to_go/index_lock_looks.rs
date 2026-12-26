@@ -118,20 +118,25 @@ pub(crate) fn write_then_flush<W: Write + ?Sized>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type IndexLook = { kind: 'free' } | { kind: 'held' } | { kind: 'left-by-a-gone-process'; pid: number };
+/// type IndexLook = { kind: 'free' } | { kind: 'held-by-a-live-holder-other-than-git' } | { kind: 'held-by-a-live-git-command' } | { kind: 'held-by-an-unproven-holder' } | { kind: 'left-by-a-gone-process'; pid: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum IndexLook {
     /// Nobody holds it.
     Free,
-    /// A program holds it,
-    /// or nothing proves which:
-    /// either way a merge with nothing of itself in the checkout does not wait.
-    Held,
+    /// A live program that is not Git holds it:
+    /// waiting gains nothing,
+    /// so a merge with nothing of itself in the checkout leaves it to the next command.
+    HeldByALiveHolderOtherThanGit,
     /// A live Git command holds it:
     /// a short hold of Git's own reads or writes can go in a moment,
     /// so a merge with nothing installed looks again within a short bound.
     HeldByALiveGitCommand,
+    /// The lock still stands and nothing proved who holds it:
+    /// the file may have gone and come back while the holder was read,
+    /// or a Git may have closed its descriptor before renaming the file,
+    /// so it gets the same single bounded look again as a live Git command.
+    HeldByAnUnprovenHolder,
     /// The PID file names a process that no longer runs,
     /// so nothing will release it.
     LeftByAGoneProcess(
@@ -154,25 +159,45 @@ pub enum IndexLook {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const look = lookAtTheIndexLockOnce(realIndex); // 'free' | 'held' | 'held-by-a-live-git-command' | { leftByAGoneProcess: pid }
+/// const look = lookAtTheIndexLockOnce(realIndex); // 'free' | 'held-by-a-live-holder-other-than-git' | 'held-by-a-live-git-command' | 'held-by-an-unproven-holder' | { leftByAGoneProcess: pid }
 /// ```
 pub fn look_at_the_index_lock_once(real_index: &Path) -> IndexLook {
+    return look_at_the_index_lock_once_with(real_index, &gather_here);
+}
+
+/// What:
+///  `look_at_the_index_lock_once` with the evidence gatherer a control hands in.
+/// Why:
+///  The control of a lock that goes while its holder is read needs a gatherer that removes the lock and
+///  answers as the production gatherer does when it finds none,
+///  without racing a real file system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const look = lookAtTheIndexLockOnceWith(realIndex, gather);
+/// ```
+pub(crate) fn look_at_the_index_lock_once_with(
+    real_index: &Path,
+    gather: &dyn Fn(&Path) -> std::io::Result<Option<Evidence>>,
+) -> IndexLook {
     if std::fs::symlink_metadata(lock_path_of(real_index)).is_err() {
         return IndexLook::Free;
     }
-    return match look_at(real_index, &gather_here) {
+    return match look_at(real_index, gather) {
         Proof::Dead(pid) => IndexLook::LeftByAGoneProcess(pid),
-        // A holder whose command is Git's can release the lock in a moment, which the caller may look again for; any other
-        //  live holder or an unproven one is left for the next command at once.
+        // A holder whose command is Git's can release the lock in a moment, which the caller may look again for.
         Proof::Alive(_, _, _, Some(command)) if names_git_command(command.as_str()) => {
             IndexLook::HeldByALiveGitCommand
         }
-        Proof::Alive(..) | Proof::Nothing(_) => IndexLook::Held,
+        // A live holder that is not Git's is another program's command, and waiting on it gains nothing.
+        Proof::Alive(..) => IndexLook::HeldByALiveHolderOtherThanGit,
+        // Nothing proved a holder: this red-proof commit has no second look at the lock file yet.
+        Proof::Nothing(_) => IndexLook::HeldByAnUnprovenHolder,
     };
 }
 
 /// What:
-///  The index lock after a live Git command was given up to `bound` to release it,
+///  The index lock after a live Git command or an unproven holder was given up to `bound` to release it,
 ///  watching the lock's folder so a release wakes the look at once.
 /// Why:
 ///  A live Git command's own short lock holds `index.lock` for a few milliseconds,
@@ -182,11 +207,30 @@ pub fn look_at_the_index_lock_once(real_index: &Path) -> IndexLook {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const look = lookAtTheIndexLockOnceAfterALiveGitCommandReleases(index, ms(100));
+/// const look = lookAtTheIndexLockAgainWithin(index, bound);
 /// ```
-pub fn look_at_the_index_lock_once_after_a_live_git_command_releases(
+pub fn look_at_the_index_lock_again_within(
     real_index: &Path,
     bound: Duration,
+) -> IndexLook {
+    return look_at_the_index_lock_again_within_watching(real_index, bound, &|| {});
+}
+
+/// What:
+///  `look_at_the_index_lock_again_within` with a callback run after the watch is set and the lock is still there,
+///  before the wait blocks.
+/// Why:
+///  The control of a release during the wait removes the lock in that callback,
+///  so the wait is woken by the removal event and not by the bound or by the host's timing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const look = lookAtTheIndexLockAgainWithinWatching(index, bound, beforeWait);
+/// ```
+pub(crate) fn look_at_the_index_lock_again_within_watching(
+    real_index: &Path,
+    bound: Duration,
+    before_wait: &dyn Fn(),
 ) -> IndexLook {
     let lock: std::path::PathBuf = lock_path_of(real_index);
     let lock_name: std::ffi::OsString = lock
@@ -198,6 +242,7 @@ pub fn look_at_the_index_lock_once_after_a_live_git_command_releases(
     if !lock.exists() {
         return IndexLook::Free;
     }
+    before_wait();
     match watch.as_ref() {
         Some(active) => {
             let _still_watching: bool = active.wait(bound, lock_name.as_os_str());
