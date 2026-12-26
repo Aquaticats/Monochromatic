@@ -132,6 +132,22 @@ fn elements(
 }
 
 /// What:
+/// `bars_on_screen` lists the scrollbars that are drawn,
+/// as `(left edge, width, height)`.
+/// Why:
+/// a scrollbar of a list that fits is not visible,
+/// and the element lookup lists visible elements only.
+fn bars_on_screen(app: &AppWindow) -> Vec<(f32, f32, f32)> {
+    return ElementHandle::find_by_element_type_name(app, "Scrollbar")
+        .map(|bar| {
+            let (x, _y, width, height) = box_of(&bar);
+            return (x, width, height);
+        })
+        .filter(|(_x, width, _height)| return *width > 0.0)
+        .collect();
+}
+
+/// What:
 /// `track_scroll` reads where the track list on screen is scrolled to.
 fn track_scroll(app: &AppWindow) -> f32 {
     return app.global::<TrackLayout>().get_scroll_y();
@@ -1109,22 +1125,6 @@ fn every_cut_shuffle_name_takes_the_same_width_and_a_short_one_less() {
 }
 
 // ---- VD1 and OV1 on the other lists: Settings, the editor page and Search ----
-
-/// What:
-/// `bars_on_screen` lists the scrollbars that are drawn,
-/// as `(left edge, width, height)`.
-/// Why:
-/// a scrollbar of a list that fits is not visible,
-/// and the element lookup lists visible elements only.
-fn bars_on_screen(app: &AppWindow) -> Vec<(f32, f32, f32)> {
-    return ElementHandle::find_by_element_type_name(app, "Scrollbar")
-        .map(|bar| {
-            let (x, _y, width, height) = box_of(&bar);
-            return (x, width, height);
-        })
-        .filter(|(_x, width, _height)| return *width > 0.0)
-        .collect();
-}
 
 #[test]
 fn the_settings_list_has_a_scrollbar_when_its_rows_do_not_fit() {
