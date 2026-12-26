@@ -614,5 +614,15 @@ await describe({
         expect(summary,).toContain('rejected volume slider',);
       },
     },),
+    it({
+      name: 'the music-player asset package has a README naming its licence and capture record',
+      fn: async () => {
+        const readme = await repositoryText('package/music-player/asset/README.md',);
+        expect(readme,).toContain('CC-BY-SA-4.0',);
+        expect(readme,).toContain('readme-gallery/README.md',);
+        expect(readme,).toContain('readme-gallery/doc/captures.md',);
+        expect(readme,).toContain('readme/',);
+      },
+    },),
   ],
 },);
