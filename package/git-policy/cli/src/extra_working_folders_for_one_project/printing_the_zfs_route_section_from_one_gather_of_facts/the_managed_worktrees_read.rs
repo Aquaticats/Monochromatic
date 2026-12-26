@@ -260,17 +260,26 @@ fn the_records_left(
     // const left = { finishedRemovals: new Set<string>(), cutOffAdds: new Set<string>() };
     // ```
     let mut left: RecordsLeft = RecordsLeft::default();
-    // `union` walks each name that is in either set, once.
-    for slot in slots.captured.union(&slots.retired) {
-        if slots.bindings.contains(slot)
+    // `union` walks captured and swept names once, and `chain` then adds the receipts.
+    for slot in slots
+        .captured
+        .union(&slots.swept_cut_off_adds)
+        .chain(slots.retired.iter())
+    {
+        if left.finished_removals.contains(slot)
+            || left.cut_off_adds.contains(slot)
+            || left.swept_cut_off_adds.contains(slot)
+            || slots.bindings.contains(slot)
             || slots.claimed.contains(slot)
             || !nothing_stands(&common.join("worktrees").join(slot))
         {
             continue;
         }
-        // A capture outlasts an earlier receipt: the name was added again and that add was cut off.
+        // A capture outlasts an earlier swept mark or receipt: the name was added again and that add was cut off.
         if slots.captured.contains(slot) {
             left.cut_off_adds.insert(slot.clone());
+        } else if slots.swept_cut_off_adds.contains(slot) {
+            left.swept_cut_off_adds.insert(slot.clone());
         } else {
             left.finished_removals.insert(slot.clone());
         }

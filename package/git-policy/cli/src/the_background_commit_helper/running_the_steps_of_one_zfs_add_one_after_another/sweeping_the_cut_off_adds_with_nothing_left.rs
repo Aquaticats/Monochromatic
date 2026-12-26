@@ -391,6 +391,20 @@ fn leave_the_mark_and_remove_the_records(
     // ```ts
     // const mark = join(home, `${slot}${SWEPT_CUT_OFF_ADD_SUFFIX}`);
     // ```
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    // What: `replace_private_file` publishes the mark whole in one rename.
+    // Why:  a kill leaves either no mark with the records still standing or the whole mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // replacePrivateFile(mark, 'swept\n');
+    // ```
+    if let Err(error) = replace_private_file(mark.as_path(), b"swept\n") {
+        return Err(format!(
+            "the mark of the swept cut-off add `{slot}` cannot be written at {} ({error}), so its records stay",
+            mark.display()
+        ));
+    }
     remove_capture(home, slot);
     for name in add_record_names(slot) {
         let path: PathBuf = home.join(name.as_str());
