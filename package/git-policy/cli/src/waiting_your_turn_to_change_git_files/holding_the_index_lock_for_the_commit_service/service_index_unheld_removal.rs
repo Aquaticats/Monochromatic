@@ -349,7 +349,7 @@ fn remove_when(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(_) => return Unheld::Kept,
     };
-    if !still_the_judged_file_on(&on_path_now, &opened) {
+    if !still_the_judged_file_on(&on_path, &opened) {
         return Unheld::Kept;
     }
     // A control reaches a kill between the last look and the rename.
@@ -390,22 +390,22 @@ fn remove_when(
             //  unlinked only after the same check that it still names the judged file.
             match (platform.link)(lock.as_path(), lock_aside.as_path()) {
                 Ok(()) => {
-                    let on_path: std::fs::Metadata = match std::fs::symlink_metadata(lock.as_path())
-                    {
-                        Ok(found) => found,
-                        Err(metadata_error)
-                            if metadata_error.kind() == std::io::ErrorKind::NotFound =>
-                        {
-                            let _removed = std::fs::remove_file(lock_aside.as_path());
-                            remove_empty_set_aside_folder(folder.as_path());
-                            return Unheld::Changed;
-                        }
-                        Err(_) => {
-                            let _removed = std::fs::remove_file(lock_aside.as_path());
-                            remove_empty_set_aside_folder(folder.as_path());
-                            return Unheld::Kept;
-                        }
-                    };
+                    let on_path_now: std::fs::Metadata =
+                        match std::fs::symlink_metadata(lock.as_path()) {
+                            Ok(found) => found,
+                            Err(metadata_error)
+                                if metadata_error.kind() == std::io::ErrorKind::NotFound =>
+                            {
+                                let _removed = std::fs::remove_file(lock_aside.as_path());
+                                remove_empty_set_aside_folder(folder.as_path());
+                                return Unheld::Changed;
+                            }
+                            Err(_) => {
+                                let _removed = std::fs::remove_file(lock_aside.as_path());
+                                remove_empty_set_aside_folder(folder.as_path());
+                                return Unheld::Kept;
+                            }
+                        };
                     if !still_the_judged_file_on(&on_path_now, &opened) {
                         let _removed = std::fs::remove_file(lock_aside.as_path());
                         remove_empty_set_aside_folder(folder.as_path());
