@@ -155,6 +155,7 @@ const THE_SECTION: &str = concat!(
     "    No pass-budget window is recorded.\n",
     "    This build allows 1000 ms of completed sweep time per 60 s window. An unanswered request can still run. A running pass finishes.\n",
     "zfs: unresolved-requests: pass: 0 clone request(s) are each answered by a receipt of this boot\n",
+    "zfs: origin-snapshot-mount: pass: no origin snapshot mount stands\n",
     "zfs: staging-folder: pass: no staging folder stands under <the fixture>/home/.cache\n",
     "zfs: staging-bind-propagation: pass: no staging bind is live\n",
     "zfs: staging-claims: pass: no staging claim stands under <the fixture>/checkout/.git/monochromatic-git-policy-cli-worktree-copy/staging\n",

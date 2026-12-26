@@ -105,6 +105,7 @@ fn every_check_appears_exactly_once() {
             "key",
             "managed-lock",
             "nested-reachability",
+            "origin-snapshot-mount",
             "parent-identity",
             "pool",
             "readiness",
