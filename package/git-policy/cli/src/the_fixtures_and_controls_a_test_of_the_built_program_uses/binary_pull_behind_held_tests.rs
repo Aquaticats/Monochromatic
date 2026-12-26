@@ -286,6 +286,13 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         format!("merge-push-owed:pause:{}", markers_owed.display()).as_str(),
     );
     let repo: PathBuf = diverged_with_remote(&fixture);
+    // The held commit must not trigger an automatic merge of the old branch and the remote:
+    // this control is about the pull's saved merge being the one that lands and owes the push.
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "."],
+    );
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
     let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
@@ -307,6 +314,11 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "origin"],
+    );
     let markers: PathBuf = fixture.root.join("markers-intent");
     std::fs::create_dir(&markers).expect("marker directory");
     let mut pull = wrapped_commit(
