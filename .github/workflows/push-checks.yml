@@ -1902,6 +1902,19 @@ jobs:
           key: music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/android-app/**/*.gradle.kts', 'package/music-player/android-app/gradle.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.jar', 'package/music-player/android-app/gradle/libs.versions.toml', 'package/music-player/android-app/**/gradle.lockfile') }}
           restore-keys: |
             music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-
+# The Android app's Gradle build cache: the Rust codegen tasks and the other cacheable tasks store their outputs here,
+# named by Gradle's cache key, and the key is the family, the runner and a digest of the entry names the build leaves
+# (doc/decision/ci-caching.md, "Android app Gradle build cache"). The restore prefix takes the newest entry of this runner.
+      - name: Restore the Gradle build cache
+        id: gradle-build-cache-restore
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
+          restore-keys: |
+            music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up node and Pants
         uses: ./.github/actions/pants-setup
         with:
@@ -1941,6 +1954,11 @@ jobs:
           path: linter-kotlin-outcome.txt
           if-no-files-found: error
           retention-days: 1
+# Gradle logs the cache entries it loads and stores at info level; the check step reads those names to keep only what
+# this build used or wrote in the folder before the save.
+      - name: Turn on Gradle build cache entry logging
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' && matrix.savesGradleBuildCache == true }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts prepare
       - name: Check the Android music player
         id: music-player-android-app
         if: ${{ needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
@@ -1952,6 +1970,22 @@ jobs:
         # step, and the step that states the failure would be missing.
         timeout-minutes: 35
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
+# Only a run of main saves, and only the leg whose tasks fill the folder with both Rust codegen entries: the leg that
+# runs test.unit.app. The key step leaves the entries this build loaded or stored, and the save step runs only when the
+# folder differs from the restored entry.
+      - name: Keep the Gradle build cache entries this build used and name its key
+        id: gradle-build-cache-key
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.savesGradleBuildCache == true && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          RESTORED_KEY: ${{ steps.gradle-build-cache-restore.outputs.cache-matched-key }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts
+      - name: Save the Gradle build cache
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.savesGradleBuildCache == true && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.gradle-build-cache-key.outcome == 'success' && steps.gradle-build-cache-key.outputs.changed == 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ${{ steps.gradle-build-cache-key.outputs.key }}
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 part=${{ matrix.shard }}/${{ matrix.shards }} state=0
         if: ${{ !cancelled() && (needs.plan.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit

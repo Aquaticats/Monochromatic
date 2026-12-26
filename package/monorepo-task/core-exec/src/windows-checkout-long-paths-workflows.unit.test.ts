@@ -463,7 +463,7 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
   ],
   [
     'needs.plan.outputs.check-music-player-android-app-matrix',
-    [{ shard: 1, shards: 1, linter: false, tools: '', },],
+    [{ shard: 1, shards: 1, linter: false, tools: '', savesGradleBuildCache: false, },],
   ],
   // The Android host checks of music-player-release.yml run on fixed Linux runners; only the job's matrix is read here.
   [
