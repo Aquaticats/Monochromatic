@@ -65,7 +65,7 @@ const NO_GRAPH = {
 
  @returns the check
 
- @throws When the catalogue holds no such check
+ @throws {@link Error} When the catalogue holds no such check
 
  @example
  ```ts
@@ -83,11 +83,17 @@ function desktopTestsCheck(): PushCheck {
 /**
  One nightly decision for the desktop tests check.
 
- @param options - the record, the head and the changed paths
+ @param record - the record store's answer
+
+ @param head - the commit under test
+
+ @param changed - the changed paths since the anchor
+
+ @param kind - the kind of run
 
  @returns the decision and the anchor starts the plan asked about
 
-@example
+ @example
  ```ts
  await decide({ record: { kind: 'absent' }, head: HEAD, changed: [] });
  ```

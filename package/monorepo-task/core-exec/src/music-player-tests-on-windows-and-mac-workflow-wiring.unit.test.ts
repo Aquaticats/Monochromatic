@@ -383,7 +383,7 @@ await describe({
                 const handed = JSON.parse(template.replace(
                   `${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
                   runner,
-                ,),) as Readonly<Record<string, string>>;
+                ),) as Readonly<Record<string, string>>;
                 expect(handed.runner,).toBe(runner,);
                 expect(released.map(withoutRunner,),).toContainEqual(withoutRunner(handed,),);
               }

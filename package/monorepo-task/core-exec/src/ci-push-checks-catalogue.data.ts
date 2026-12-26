@@ -1124,6 +1124,7 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
  */
 const MUSIC_PLAYER_DESKTOP_TESTS_READS: readonly string[] = [
   ...DESKTOP_INPUTS,
+  'package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts',
   '.github/workflows/push-checks.yml',
   '.github/workflows/music-player-tests-on-windows-and-mac.yml',
   '.github/actions/music-player-desktop/',
