@@ -853,7 +853,7 @@ internal class MusicFolderOwner(
             heldNow = folder to kept
             kept
         }
-        /** The digest of the walk's list. */
+        /** The digest of the walk's list, taken before anything is written: most starts find nothing changed. */
         val after: String = digestOf(sorted)
         if (after == before?.digest && sealed == before.sealed) {
             return
