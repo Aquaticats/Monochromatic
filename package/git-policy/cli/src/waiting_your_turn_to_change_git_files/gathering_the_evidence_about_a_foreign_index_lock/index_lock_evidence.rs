@@ -540,7 +540,7 @@ pub const RESTART_MANAGER_TARGET_VARIABLE: &str = "CLI_GIT_RM_TARGET";
 /// Why:
 ///  A scan travels as a function value (`gather_with`,
 ///  `Platform::scan`,
-///  `remove_if_unheld`),
+///  `remove_if_unowned`),
 ///  and the name of the variable the Windows route reads is the program's,
 ///  so one named function here carries it and every value use names this function.
 ///

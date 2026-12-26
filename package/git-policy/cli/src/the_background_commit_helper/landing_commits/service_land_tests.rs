@@ -1475,7 +1475,6 @@ fn a_foreign_index_lock_at_the_ceiling_withdraws_the_commit_and_keeps_it_on_a_si
         .filter_map(|note| {
             return match note {
                 Announce::Waiting(text) | Announce::Holder(text) => Some(text.clone()),
-                _ => None,
             };
         })
         .collect();
@@ -1537,7 +1536,6 @@ fn a_proven_holder_at_the_ceiling_is_named_in_the_withdrawal() {
         .filter_map(|note| {
             return match note {
                 Announce::Waiting(text) | Announce::Holder(text) => Some(text.clone()),
-                _ => None,
             };
         })
         .collect();

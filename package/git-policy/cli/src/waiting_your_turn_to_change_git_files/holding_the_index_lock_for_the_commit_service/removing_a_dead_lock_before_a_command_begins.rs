@@ -32,7 +32,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! removeADeadLockInTheWay(index, stderr) // first process and user namespace? removeIfUnheld, and tell the person when it removed
+//! removeADeadLockInTheWay(index, stderr) // first process and user namespace? removeIfUnowned, and tell the person when it removed
 //! ```
 
 /// Import the real filesystem steps of the index lock.
@@ -65,14 +65,14 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
 /// Import the proof and the removal.
 /// What:
-///     `remove_if_unheld` removes the empty lock only when no PID file and no process stands behind it.
+///     `remove_if_unowned` removes the empty lock only when no living record or live Git using this index stands behind it.
 /// Why:
 ///     This is the proof a landing commit asks,
 ///     so there is no second one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { removeIfUnheld } from './service_index_unheld_removal';
+/// import { removeIfUnowned } from './service_index_unheld_removal';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unowned;
 /// Import the words that tell the person about a removal.
@@ -235,7 +235,7 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const outcome = removeIfUnheld(SYSTEM, realIndex, theBoundedHolderScan);
+    // const outcome = removeIfUnowned(SYSTEM, realIndex, theBoundedHolderScan);
     // if (outcome.kind === 'removed') { out.write(toldWords(outcome.proof)); }
     // ```
     if let Unheld::Removed(proof) = remove_if_unowned(&SYSTEM, real_index, &the_bounded_holder_scan)
