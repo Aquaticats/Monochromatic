@@ -132,13 +132,11 @@ pub(crate) fn metadata_while_the_drive_stays(path: &Path) -> Option<std::fs::Met
     return metadata;
 }
 
-/// Read size,
-/// mtime,
-/// and optional btime (`created()`) for one file in a single metadata call.
-pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
-    #[cfg(all(test, target_os = "linux"))]
-    LISTED_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let meta = metadata_while_the_drive_stays(path)?;
+/// Build one listing from metadata already read.
+fn listed_from_metadata(
+    path: &Path,
+    meta: &std::fs::Metadata,
+) -> Option<PrivacyCacheListed> {
     let modified = meta.modified().ok()?;
     let mtime_ns = system_time_ns(modified);
     let btime_ns = meta.created().ok().map(system_time_ns);
@@ -157,6 +155,28 @@ pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
         mtime_ns,
         btime_ns,
     });
+}
+
+/// Read size,
+/// mtime,
+/// and optional btime (`created()`) for one file in a single metadata call.
+pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
+    #[cfg(all(test, target_os = "linux"))]
+    LISTED_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let meta = metadata_while_the_drive_stays(path)?;
+    return listed_from_metadata(path, &meta);
+}
+
+/// Read one listing while the caller already holds an open count for the whole operation.
+/// Why:
+/// a called-off eject must not turn a refused look into a vanished file.
+pub(crate) fn listed_from_path_while_the_drive_is_counted(
+    path: &Path,
+) -> Option<PrivacyCacheListed> {
+    #[cfg(all(test, target_os = "linux"))]
+    LISTED_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let meta = std::fs::metadata(path).ok()?;
+    return listed_from_metadata(path, &meta);
 }
 
 /// Convert a duration into nanoseconds.
@@ -188,6 +208,20 @@ pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
         Some(pair) => Some(pair.0),
         None => None,
     };
+}
+
+/// Compute one in-memory version token while the caller already holds an open count for the whole operation.
+/// Why:
+/// a called-off eject must not turn a refused look into a vanished file.
+pub(crate) fn fingerprint_while_the_drive_is_counted(path: &Path) -> Option<u64> {
+    let meta = std::fs::metadata(path).ok()?;
+    let modified = meta.modified().ok()?;
+    let mtime_nanos: u128 = modified
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .map_or(0, duration_nanos);
+    let path_text = path.to_string_lossy();
+    return Some(track_fingerprint(&path_text, meta.len(), mtime_nanos));
 }
 
 /// Version token from the stamp the held file already took,

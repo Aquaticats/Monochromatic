@@ -219,6 +219,11 @@ pub(crate) struct OpenedSongsRefresh {
 /// }
 /// ```
 fn opened_song_presence(path: &Path) -> OpenedSongPresence {
+    // What: count these looks and answer no answer while the drive is leaving.
+    // Why: a refused look is not a vanished song and the look must not race an eject.
+    let Ok(_open_while_looking) = crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() else {
+        return OpenedSongPresence::NoAnswer;
+    };
     // `match` reads the `Result` of one metadata call.
     let missing: std::io::Error = match std::fs::metadata(path) {
         Ok(_metadata) => return OpenedSongPresence::There,

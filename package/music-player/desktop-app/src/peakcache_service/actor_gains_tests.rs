@@ -225,6 +225,96 @@ fn fixture_with_count(
     };
 }
 
+/// A write while the drive is leaving keeps every gain and stores nothing.
+/// What:
+/// `a_write_while_the_drive_is_leaving_keeps_the_gain_and_stores_nothing` parks a batch during a leaving drive.
+/// Why:
+/// a refused look is not a vanished file;
+/// those few levels are measured again at the next start.
+#[test]
+fn a_write_while_the_drive_is_leaving_keeps_the_gain_and_stores_nothing() {
+    let mut fixture = fixture("leaving-write", DEFAULT_FIXTURE_TRACKS);
+    let path = fixture.paths[0].clone();
+    let key = key_of_path(&path);
+    fixture.actor.record_measured_gain(&path, 0.5);
+    let decision = Decision {
+        gain: 0.9,
+        kind: DecisionKind::FullScanExact,
+        measured_peak: 0.5,
+        duration_secs: 1.0,
+    };
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(true);
+    fixture.actor.put_batch(vec![super::queues::Upsert {
+        path: path.clone(),
+        decision,
+    }]);
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(false);
+    assert_eq!(
+        fixture.actor.gains.reader().gain(key),
+        Some(0.5),
+        "a write while the drive is leaving kept the old gain"
+    );
+    assert!(
+        !fixture.actor.dirty.contains_key(&path),
+        "a write while the drive is leaving stored nothing"
+    );
+    assert!(
+        fixture.actor.relock_changed.is_empty(),
+        "a write while the drive is leaving touched no lock"
+    );
+}
+
+/// A called-off eject keeps the old gains and goes on storing new measurements.
+/// What:
+/// `a_called_off_eject_goes_on_storing_its_measured_levels` parks a batch,
+/// clears the leaving flag,
+/// then stores again.
+/// Why:
+/// an eject that is called off must lose no gain and must accept later measurements.
+#[test]
+fn a_called_off_eject_goes_on_storing_its_measured_levels() {
+    let mut fixture = fixture("called-off-write", DEFAULT_FIXTURE_TRACKS);
+    let path = fixture.paths[0].clone();
+    let key = key_of_path(&path);
+    fixture.actor.record_measured_gain(&path, 0.5);
+    let parked = Decision {
+        gain: 0.9,
+        kind: DecisionKind::FullScanExact,
+        measured_peak: 0.5,
+        duration_secs: 1.0,
+    };
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(true);
+    fixture.actor.put_batch(vec![super::queues::Upsert {
+        path: path.clone(),
+        decision: parked,
+    }]);
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(false);
+    assert_eq!(
+        fixture.actor.gains.reader().gain(key),
+        Some(0.5),
+        "the called-off eject lost the gain kept through it"
+    );
+    let next = Decision {
+        gain: 0.7,
+        kind: DecisionKind::FullScanExact,
+        measured_peak: 0.5,
+        duration_secs: 1.0,
+    };
+    fixture.actor.put_batch(vec![super::queues::Upsert {
+        path: path.clone(),
+        decision: next,
+    }]);
+    assert_eq!(
+        fixture.actor.gains.reader().gain(key),
+        Some(0.7),
+        "storing went on after the eject was called off"
+    );
+    assert!(
+        fixture.actor.dirty.contains_key(&path),
+        "the measurement after the called-off eject was stored"
+    );
+}
+
 /// The priority fill starts with the current track and page rows,
 /// then stops the library walk at the full table.
 /// What:

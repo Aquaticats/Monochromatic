@@ -422,7 +422,7 @@ fn probe_inputs_from_a_drive_file(
 /// Repeatedly restarting a decoder for individual windows can cost more than reading the entire
 /// track.
 /// A pipe delivers the same samples for an exact,
-///  streaming scan with no intermediate file.
+/// streaming scan with no intermediate file.
 fn measure_selected(
     path: &Path,
     source: &mut DesktopSource,
