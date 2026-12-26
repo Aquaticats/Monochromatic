@@ -280,8 +280,15 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
     /**
      Refusal's words, masked.
      */
-    void error;
-    throw error;
+    /**
+     Refusal's words, masked.
+     */
+    const said = maskGcloudText({
+      project: request.project,
+      text: caughtValueText(error,),
+    },);
+    sayFallback(tokens.redact(said,),);
+    return await runGcloudTunnel(request,);
   }
   /**
    Promise of the failure watch, ending on the tunnel's failure.
