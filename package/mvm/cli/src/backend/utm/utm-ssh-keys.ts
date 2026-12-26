@@ -52,7 +52,7 @@ const KEY_FOLDER_GRACE_MINUTES = 15;
  names is cleared only once it is older than this, because create makes the
  key before the note.
  */
-export const MACHINE_KEY_FOLDER_GRACE_MS = KEY_FOLDER_GRACE_MINUTES
+export const MACHINE_KEY_FOLDER_GRACE_MS: number = KEY_FOLDER_GRACE_MINUTES
   * MILLISECONDS_PER_MINUTE;
 
 /**

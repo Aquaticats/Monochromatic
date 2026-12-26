@@ -217,7 +217,7 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
   /**
    Rows of the Mac after stale notes were cleared.
    */
-  const rows = await listMachinesOnHost({
+  const listedRows = await listMachinesOnHost({
     askStates: askUtmMachineStates,
     backend: 'utm',
     entry,
@@ -226,7 +226,7 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
     machineIds: notes.flatMap(function idOf(note,) {
       return (note.machineId === undefined) ? [] : [note.machineId,];
     },),
-    rows,
+    rows: listedRows,
   };
 }
 
