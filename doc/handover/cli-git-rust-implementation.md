@@ -68,7 +68,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.67` is installed,
+  **`cargo-shadow`** `0.1.5-alpha.68` is installed,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
   `0.1.5-alpha.68` is being released (task 278);
