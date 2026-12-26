@@ -2769,7 +2769,7 @@ never from a fixed count or a list of packages,
 and no part holds more file time than the target or the slowest file,
 whichever is more.
 `ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
-measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
+measured from the `measured-time package-test-files` line the discovery program prints for a passed file;
 a file with no measured time counts as the average of its package's measured files.
 `ci-push-checks-package-test-parts.ts` reckons a part's time on the clock as the greater of its slowest file
 and its file sum divided by how many files `root-unit-test-discovery.ts` runs at a time on the job's machine
@@ -2786,7 +2786,6 @@ finished scheduled runs of `main` (at most three),
 taking the middle measurement and writing a number only when it moved
 past the spread among those runs;
 an unmeasured item keeps its number and a gone package leaves the list.
-`--dry-run` prints what it would write,
 and the daily update runs it each night as a step of its own that commits the
 changed lists with explicit paths and never blocks the update.
 `ci-push-checks-package-test-parts.ts` hands files out longest first by that time,
