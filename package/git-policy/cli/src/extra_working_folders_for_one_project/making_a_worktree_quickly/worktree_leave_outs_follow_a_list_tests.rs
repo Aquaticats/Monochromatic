@@ -61,6 +61,10 @@ struct FakePool {
     refusal: Option<DifferenceRefusal>,
     /// The records the difference answers with.
     records: Vec<DiffRecord>,
+    /// How often the pool was asked whether a snapshot still stands.
+    snapshot_questions: usize,
+    /// How often the pool was asked for the difference.
+    difference_questions: usize,
 }
 
 impl FakePool {
@@ -70,6 +74,8 @@ impl FakePool {
             standing: HashMap::new(),
             refusal: None,
             records: Vec::new(),
+            snapshot_questions: 0,
+            difference_questions: 0,
         };
     }
 
@@ -111,6 +117,7 @@ impl EarlierListPool for FakePool {
         slot: &str,
         snapshot: SnapshotIdentity,
     ) -> Result<Option<String>, String> {
+        self.snapshot_questions += 1;
         return Ok(self
             .standing
             .get(&(String::from(slot), snapshot.guid, snapshot.creation_txg))
@@ -122,6 +129,7 @@ impl EarlierListPool for FakePool {
         _earlier: &str,
         _later: &str,
     ) -> Result<(Vec<DiffRecord>, DifferenceWork), DifferenceRefusal> {
+        self.difference_questions += 1;
         if let Some(refusal) = self.refusal.take() {
             return Err(refusal);
         }
@@ -255,7 +263,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         return value;
     };
     let mut tree: FakeTree = tree();
-    let followed: Followed = follow_an_earlier_list(
+    let first_followed: Followed = follow_an_earlier_list(
         home.as_path(),
         to,
         "pool/checkout@to",
@@ -266,9 +274,9 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         &mut clock,
         200,
     );
-    assert_eq!(followed.way, "list", "{:?}", followed.answer);
-    assert_eq!(followed.list_slot.as_deref(), Some("mid"));
-    assert_eq!(followed.list_age_ms, Some(100_000));
+    assert_eq!(first_followed.way, "list", "{:?}", first_followed.answer);
+    assert_eq!(first_followed.list_slot.as_deref(), Some("mid"));
+    assert_eq!(first_followed.list_age_ms, Some(100_000));
     let damaged: SnapshotIdentity = snapshot(3, 30);
     std::fs::write(
         home.join(leave_out_list_file_name("damaged", damaged))
@@ -277,7 +285,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
     )
     .expect("damaged newest");
     pool.stand("damaged", damaged, "pool/checkout@damaged");
-    let followed: Followed = follow_an_earlier_list(
+    let after_damaged: Followed = follow_an_earlier_list(
         home.as_path(),
         to,
         "pool/checkout@to",
@@ -288,14 +296,14 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         &mut clock,
         200,
     );
-    assert_eq!(followed.list_slot.as_deref(), Some("mid"));
+    assert_eq!(after_damaged.list_slot.as_deref(), Some("mid"));
     let gone: SnapshotIdentity = snapshot(4, 40);
     write_kept_list_atomically(
         home.join(leave_out_list_file_name("gone", gone)).as_path(),
         &list_of(gone, 500, 100, &tracked),
     )
     .expect("gone list");
-    let followed: Followed = follow_an_earlier_list(
+    let after_gone: Followed = follow_an_earlier_list(
         home.as_path(),
         to,
         "pool/checkout@to",
@@ -306,7 +314,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         &mut clock,
         200,
     );
-    assert_eq!(followed.list_slot.as_deref(), Some("mid"));
+    assert_eq!(after_gone.list_slot.as_deref(), Some("mid"));
     let other_rules: SnapshotIdentity = snapshot(5, 50);
     let mut foreign_list: KeptList = list_of(other_rules, 500, 100, &tracked);
     foreign_list.rules_version = LEAVE_OUT_RULES_VERSION + 1;
@@ -317,7 +325,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
     )
     .expect("other rules");
     pool.stand("other", other_rules, "pool/checkout@other");
-    let followed: Followed = follow_an_earlier_list(
+    let after_other_rules: Followed = follow_an_earlier_list(
         home.as_path(),
         to,
         "pool/checkout@to",
@@ -328,8 +336,8 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         &mut clock,
         200,
     );
-    assert_eq!(followed.list_slot.as_deref(), None);
-    assert_eq!(followed.way, "walk");
+    assert_eq!(after_other_rules.list_slot.as_deref(), Some("mid"));
+    assert_eq!(after_other_rules.way, "list");
     remove(root.as_path());
 }
 
@@ -553,6 +561,149 @@ fn the_doctor_hints_the_missing_diff_permission_with_its_command() {
         check_diff_permission(&facts),
         CheckOutcome::Pass { .. }
     ));
+}
+
+/// A newest list with another tracked-folder digest is skipped for an older list that fits,
+/// and the pool is asked once.
+#[test]
+fn a_list_with_another_digest_is_skipped_for_an_older_one_that_fits() {
+    let root: PathBuf = fixture("follow-list-digest");
+    let home: PathBuf = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
+    let mut other_tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
+    other_tracked.insert(b"src/tracked.rs".to_vec());
+    let older: SnapshotIdentity = snapshot(1, 10);
+    let newer: SnapshotIdentity = snapshot(2, 20);
+    write_kept_list_atomically(
+        home.join(leave_out_list_file_name("older", older))
+            .as_path(),
+        &list_of(older, 500, 100, &tracked),
+    )
+    .expect("older list");
+    write_kept_list_atomically(
+        home.join(leave_out_list_file_name("newer", newer))
+            .as_path(),
+        &list_of(newer, 500, 100, &other_tracked),
+    )
+    .expect("newer list");
+    let mut pool: FakePool = FakePool::empty();
+    pool.stand("older", older, "pool/checkout@older");
+    pool.stand("newer", newer, "pool/checkout@newer");
+    let to: SnapshotIdentity = snapshot(9, 90);
+    let mut clock = || return 0u64;
+    let mut tree: FakeTree = tree();
+    let followed: Followed = follow_an_earlier_list(
+        home.as_path(),
+        to,
+        "pool/checkout@to",
+        &tracked,
+        Prune::main_checkout(),
+        &mut tree,
+        &mut pool,
+        &mut clock,
+        200,
+    );
+    assert_eq!(followed.way, "list", "{:?}", followed.answer);
+    assert_eq!(followed.list_slot.as_deref(), Some("older"));
+    assert_eq!(pool.snapshot_questions, 1);
+    assert_eq!(pool.difference_questions, 1);
+    assert_eq!(followed.pool_work.pool_requests, 1);
+    remove(root.as_path());
+}
+
+/// No list with this add's rules and tracked-folder digest asks the pool nothing.
+#[test]
+fn no_pool_question_runs_when_no_list_fits() {
+    let root: PathBuf = fixture("follow-list-no-fit");
+    let home: PathBuf = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
+    let mut other_tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
+    other_tracked.insert(b"other.rs".to_vec());
+    let digest_mismatch: SnapshotIdentity = snapshot(1, 10);
+    write_kept_list_atomically(
+        home.join(leave_out_list_file_name("digest", digest_mismatch))
+            .as_path(),
+        &list_of(digest_mismatch, 500, 100, &other_tracked),
+    )
+    .expect("digest mismatch list");
+    let rules_mismatch: SnapshotIdentity = snapshot(2, 20);
+    let mut wrong_rules: KeptList = list_of(rules_mismatch, 500, 100, &tracked);
+    wrong_rules.rules_version = LEAVE_OUT_RULES_VERSION + 1;
+    write_kept_list_atomically(
+        home.join(leave_out_list_file_name("rules", rules_mismatch))
+            .as_path(),
+        &wrong_rules,
+    )
+    .expect("rules mismatch list");
+    let mut pool: FakePool = FakePool::empty();
+    pool.stand("digest", digest_mismatch, "pool/checkout@digest");
+    pool.stand("rules", rules_mismatch, "pool/checkout@rules");
+    let to: SnapshotIdentity = snapshot(9, 90);
+    let mut clock = || return 0u64;
+    let mut tree: FakeTree = tree();
+    let followed: Followed = follow_an_earlier_list(
+        home.as_path(),
+        to,
+        "pool/checkout@to",
+        &tracked,
+        Prune::main_checkout(),
+        &mut tree,
+        &mut pool,
+        &mut clock,
+        200,
+    );
+    assert_eq!(followed.way, "walk");
+    assert_eq!(followed.list_slot.as_deref(), None);
+    assert_eq!(pool.snapshot_questions, 0);
+    assert_eq!(pool.difference_questions, 0);
+    assert_eq!(followed.pool_work.pool_requests, 0);
+    remove(root.as_path());
+}
+
+/// An identity that cannot be read leaves the add without a list to write.
+#[test]
+fn an_identity_that_cannot_be_read_writes_no_list() {
+    let root: PathBuf = fixture("follow-list-identity");
+    let home: PathBuf = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
+    let identity: SnapshotIdentity = snapshot(5, 6);
+    let mut pool: FakePool = FakePool::empty();
+    let mut clock = || return 0u64;
+    let route: ZfsLeaveOutRoute<'_> = ZfsLeaveOutRoute {
+        home: home.as_path(),
+        slot: "topic",
+        origin_snapshot: "pool/checkout@to",
+        origin_identity: identity,
+        pool: &mut pool,
+        clock: &mut clock,
+    };
+    let mut tree: FakeTree = tree();
+    let left_out: Vec<(Vec<u8>, bool)> = vec![(b"node_modules".to_vec(), true)];
+    let list: Option<KeptList> = list_from_whole_walk(
+        &route,
+        left_out.as_slice(),
+        100,
+        500,
+        200,
+        &tracked,
+        &mut tree,
+    );
+    assert!(
+        list.is_none(),
+        "no list is made without the folder's identity"
+    );
+    note_the_walked_list(Some(&route), list.as_ref());
+    assert_eq!(
+        std::fs::read_dir(home.as_path())
+            .expect("the record home")
+            .count(),
+        0,
+        "no list is written"
+    );
+    remove(root.as_path());
 }
 
 /// A list encoded with no valid checksum is refused whole.

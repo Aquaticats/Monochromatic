@@ -271,7 +271,7 @@ fn asking_past_the_share_of_the_walk_time_chooses_the_walk_without_asking_one_ob
         later: HashMap::new(),
         asked: 0,
     };
-    let mut elapsed = || 250u64;
+    let mut elapsed = || return 250u64;
     let answer: PoolDifference = changes_from_pool_records_until(
         records.as_slice(),
         DifferenceWork {

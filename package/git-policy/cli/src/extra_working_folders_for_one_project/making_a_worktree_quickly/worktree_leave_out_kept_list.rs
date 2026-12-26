@@ -49,8 +49,8 @@ pub(crate) fn leave_out_list_file_name(
 /// or nothing when the name is not one this wrapper writes.
 pub(crate) fn list_file_owner(name: &str) -> Option<(String, SnapshotIdentity)> {
     let (slot, rest) = name.split_once(LEAVE_OUT_LIST_SUFFIX)?;
-    let rest: &str = rest.strip_prefix('.')?;
-    let (guid_text, txg_text) = rest.split_once('.')?;
+    let after_suffix: &str = rest.strip_prefix('.')?;
+    let (guid_text, txg_text) = after_suffix.split_once('.')?;
     if slot.is_empty() || txg_text.contains('.') {
         return None;
     }

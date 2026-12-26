@@ -236,7 +236,7 @@ pub fn changes_from_pool_records(
     facts: &mut dyn ObjectsOfTwoSnapshots,
 ) -> PoolDifference {
     let _ = folders_walked;
-    let mut elapsed = || 0u64;
+    let mut elapsed = || return 0u64;
     return changes_from_pool_records_until(
         records,
         work_before_objects,
@@ -270,13 +270,13 @@ pub(crate) fn changes_from_pool_records_until(
         }
         in_use_ranges.push(*record);
     }
-    let over_budget = |work: DifferenceWork,
-                       elapsed_ms: &mut dyn FnMut() -> u64|
+    let over_budget = |current_work: DifferenceWork,
+                       elapsed_now: &mut dyn FnMut() -> u64|
      -> Option<PoolDifference> {
         let limit: u64 = allowed_ms?;
-        if elapsed_ms() >= limit {
+        if elapsed_now() >= limit {
             return Some(PoolDifference::Walk {
-                work,
+                work: current_work,
                 reason: format!(
                     "the time spent asking the pool passed {limit} ms, the {ASKING_SHARE_NUMERATOR}/{ASKING_SHARE_DENOMINATOR} share of the walk's time allowed before walking"
                 ),

@@ -78,10 +78,12 @@ pub struct FillInput<'a> {
     pub stops: &'a crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops,
     /// This add's origin snapshot name.
     pub(crate) origin_snapshot: &'a str,
-    /// This add's origin snapshot GUID.
-    pub(crate) origin_snapshot_guid: DatasetGuid,
-    /// This add's origin snapshot creation transaction group.
-    pub(crate) origin_snapshot_createtxg: u64,
+    /// This add's origin snapshot GUID,
+    /// when the record names one.
+    pub(crate) origin_snapshot_guid: Option<DatasetGuid>,
+    /// This add's origin snapshot creation transaction group,
+    /// when the record names one.
+    pub(crate) origin_snapshot_createtxg: Option<u64>,
     /// The checkout dataset the earlier snapshot must belong to.
     pub(crate) checkout_dataset: &'a str,
     /// The pool device the add already opened behind its gate.

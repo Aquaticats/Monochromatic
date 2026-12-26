@@ -352,16 +352,6 @@ pub fn step_fill(
             "the record holds no pointer, so the fill cannot exchange it",
         )));
     };
-    let Some(origin_snapshot_guid) = record.origin_snapshot_guid else {
-        return Err(StepRefusal::refused(String::from(
-            "the record names no origin snapshot GUID, so the leave-out list cannot be keyed to it",
-        )));
-    };
-    let Some(origin_snapshot_createtxg) = record.origin_snapshot_createtxg else {
-        return Err(StepRefusal::refused(String::from(
-            "the record names no origin snapshot transaction group, so the leave-out list cannot be keyed to it",
-        )));
-    };
     let filled: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled =
         match super::add_fill::fill_the_clone_telling_a_proof_refusal(
             &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput {
@@ -382,8 +372,8 @@ pub fn step_fill(
                 quiet: steps.quiet,
                 stops: steps.stops,
                 origin_snapshot: record.origin_snapshot.as_str(),
-                origin_snapshot_guid,
-                origin_snapshot_createtxg,
+                origin_snapshot_guid: record.origin_snapshot_guid,
+                origin_snapshot_createtxg: record.origin_snapshot_createtxg,
                 checkout_dataset: steps.route.checkout_dataset.as_str(),
                 device: steps.device,
             },

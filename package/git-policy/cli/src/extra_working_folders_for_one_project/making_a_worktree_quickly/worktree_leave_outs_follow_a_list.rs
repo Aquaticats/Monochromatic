@@ -24,6 +24,7 @@
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::DifferenceWork;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+    KeptLeftOut,
     KeptList,
     LEAVE_OUT_RULES_VERSION,
     SnapshotIdentity,
@@ -104,6 +105,51 @@ pub(crate) struct ZfsLeaveOutRoute<'a> {
     pub(crate) clock: &'a mut dyn FnMut() -> u64,
 }
 
+/// Turn a whole walk's left-out folders into a list for this add,
+/// or answer nothing and log why when any folder's identity cannot be read.
+pub(crate) fn list_from_whole_walk(
+    route: &ZfsLeaveOutRoute<'_>,
+    left_out: &[(Vec<u8>, bool)],
+    folders_walked: u64,
+    walk_ms: u64,
+    walked_at_seconds: u64,
+    tracked: &HashSet<Vec<u8>>,
+    tree: &mut dyn TreeOfTheSnapshot,
+) -> Option<KeptList> {
+    let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(left_out.len());
+    for (relative, checkout) in left_out {
+        let identity = match tree.identity_of(relative.as_slice()) {
+            Ok(found) => found,
+            Err(reason) => {
+                debug(
+                    "worktreeLeaveOutsFollowAList",
+                    format!(
+                        "the leave-out list for {} is not written because the identity of {} cannot be read ({reason})",
+                        route.slot,
+                        String::from_utf8_lossy(relative.as_slice())
+                    )
+                    .as_str(),
+                );
+                return None;
+            }
+        };
+        entries.push(KeptLeftOut {
+            relative: relative.clone(),
+            checkout: *checkout,
+            identity,
+        });
+    }
+    return Some(KeptList {
+        snapshot: route.origin_identity,
+        rules_version: LEAVE_OUT_RULES_VERSION,
+        folders_walked,
+        walk_ms,
+        walked_at_seconds,
+        tracked_dirs_digest: tracked_dirs_digest(tracked),
+        entries,
+    });
+}
+
 /// Write the route's notes into the add's timing record.
 pub(crate) fn note_the_list_route(followed: &Followed) {
     note("leaveOutWay", followed.way);
@@ -133,6 +179,13 @@ pub(crate) fn note_the_list_route(followed: &Followed) {
 ///  every record;
 /// three covers the latest lists of the usual slots.
 const LISTS_TRIED_AT_MOST: usize = 3;
+
+/// How many list files an add reads before it walks.
+/// Why:
+///  a list passed over for its rules version or tracked-folder digest costs one small read,
+///  and an upgrade or a changed tracked set can leave many such lists beside earlier slots;
+/// sixty-four covers the latest lists of a usual record folder without scanning every record.
+const LISTS_READ_AT_MOST: usize = 64;
 
 /// The pool questions the kept-list route asks.
 pub(crate) trait EarlierListPool: ObjectsOfTwoSnapshots {
@@ -250,17 +303,19 @@ pub(crate) fn follow_an_earlier_list(
             };
         }
     };
+    let add_digest: u64 = tracked_dirs_digest(tracked);
+    let mut read: usize = 0;
     let mut tried: usize = 0;
     let mut last_reason: String =
         String::from("no kept leave-out list stands in the record folder");
     for candidate in candidates {
-        if tried >= LISTS_TRIED_AT_MOST {
+        if read >= LISTS_READ_AT_MOST {
             last_reason = format!(
-                "the first {tried} kept leave-out lists could not serve this add: {last_reason}"
+                "the first {read} kept leave-out lists could not serve this add: {last_reason}"
             );
             break;
         }
-        tried += 1;
+        read += 1;
         let list: KeptList = match read_kept_list(candidate.path.as_path()) {
             Ok(read) => read,
             Err(reason) => {
@@ -289,6 +344,20 @@ pub(crate) fn follow_an_earlier_list(
             );
             continue;
         }
+        if list.tracked_dirs_digest != add_digest {
+            last_reason = format!(
+                "the kept list in {} was made with a different set of tracked folders",
+                candidate.path.display()
+            );
+            continue;
+        }
+        if tried >= LISTS_TRIED_AT_MOST {
+            last_reason = format!(
+                "the first {tried} kept leave-out lists could not serve this add: {last_reason}"
+            );
+            break;
+        }
+        tried += 1;
         let earlier_name: String = match pool
             .snapshot_that_stands(candidate.slot.as_str(), list.snapshot)
         {
@@ -364,7 +433,7 @@ pub(crate) fn follow_an_earlier_list(
                 };
             }
         };
-        let difference: PoolDifference = changes_from_pool_records_until(
+        let pool_difference: PoolDifference = changes_from_pool_records_until(
             records.as_slice(),
             work,
             Some(allowed_ms),
@@ -372,7 +441,7 @@ pub(crate) fn follow_an_earlier_list(
             pool,
         );
         let asking_ms: u64 = elapsed_ms();
-        match difference {
+        match pool_difference {
             PoolDifference::Walk {
                 work: walk_work,
                 reason,
@@ -391,14 +460,12 @@ pub(crate) fn follow_an_earlier_list(
                 snapshot: difference,
             } => {
                 let pool_work: DifferenceWork = difference.work;
-                let tracked_changed: bool =
-                    tracked_dirs_digest(tracked) != list.tracked_dirs_digest;
                 let answer: LeaveOutAnswer = leave_outs_from_kept_list_and_changes(
                     &list,
                     list.snapshot,
                     to,
                     difference.changes.as_slice(),
-                    tracked_changed,
+                    false,
                     tracked,
                     prune,
                     tree,

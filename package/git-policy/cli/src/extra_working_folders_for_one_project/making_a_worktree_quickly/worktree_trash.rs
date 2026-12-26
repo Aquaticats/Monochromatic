@@ -58,16 +58,12 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import type { WalkWork } from './worktreeTrashLeaveOutCounts';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
-    KeptLeftOut,
-    KeptList,
-    LEAVE_OUT_RULES_VERSION,
-    tracked_dirs_digest,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::KeptList;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::{
     Followed,
     ZfsLeaveOutRoute,
     follow_an_earlier_list,
+    list_from_whole_walk,
     note_the_list_route,
     note_the_walked_list,
 };
@@ -316,21 +312,21 @@ fn prune_snapshot_with(
         u64,
         Option<KeptList>,
     ) = if let Some(route_ref) = route.as_mut() {
-        let route: &mut ZfsLeaveOutRoute<'_> = &mut **route_ref;
-        let mut tree = MountedSnapshotTree::new(stage, route.origin_snapshot);
+        let active_route: &mut ZfsLeaveOutRoute<'_> = &mut **route_ref;
+        let mut tree = MountedSnapshotTree::new(stage, active_route.origin_snapshot);
         let now_seconds: u64 = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
         let followed: Followed = follow_an_earlier_list(
-            route.home,
-            route.origin_identity,
-            route.origin_snapshot,
+            active_route.home,
+            active_route.origin_identity,
+            active_route.origin_snapshot,
             &tracked,
             prune,
             &mut tree,
-            route.pool,
-            route.clock,
+            active_route.pool,
+            active_route.clock,
             now_seconds,
         );
         note_the_list_route(&followed);
@@ -359,25 +355,21 @@ fn prune_snapshot_with(
                 let walk_began: std::time::Instant = std::time::Instant::now();
                 let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
                 let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;
-                let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(found.left_out.len());
-                for left in &found.left_out {
-                    let identity = tree.identity_of(left.relative.as_slice())?;
-                    entries.push(KeptLeftOut {
-                        relative: left.relative.clone(),
-                        checkout: left.checkout,
-                        identity,
-                    });
-                }
-                let list: KeptList = KeptList {
-                    snapshot: route.origin_identity,
-                    rules_version: LEAVE_OUT_RULES_VERSION,
-                    folders_walked: found.work.folders_listed as u64,
+                let pairs: Vec<(Vec<u8>, bool)> = found
+                    .left_out
+                    .iter()
+                    .map(|left| return (left.relative.clone(), left.checkout))
+                    .collect();
+                let list: Option<KeptList> = list_from_whole_walk(
+                    active_route,
+                    pairs.as_slice(),
+                    found.work.folders_listed as u64,
                     walk_ms,
-                    walked_at_seconds: now_seconds,
-                    tracked_dirs_digest: tracked_dirs_digest(&tracked),
-                    entries,
-                };
-                (found.left_out, found.work, walk_ms, Some(list))
+                    now_seconds,
+                    &tracked,
+                    &mut tree,
+                );
+                (found.left_out, found.work, walk_ms, list)
             }
         }
     } else {
