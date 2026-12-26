@@ -23,12 +23,12 @@ import {
   utmPushFile,
 } from './utm-ssh-files.ts';
 import { machineKeyDir, } from './utm-ssh-keys.ts';
-import { isMacosNote, } from './utm-macos-machine.ts';
+import { isMacStarterNote, } from './mac-guest-note-kind.ts';
 import {
-  execMacosNote,
-  pullMacosNote,
-  pushMacosNote,
-} from './utm-macos-use.ts';
+  execMacNote,
+  pullMacNote,
+  pushMacNote,
+} from './utm-mac-use.ts';
 
 //region Guest commands
 
@@ -58,8 +58,8 @@ export async function exec(args: Parameters<Backend['exec']>[0],): Promise<ExecR
     alias,
     name: args.name,
   },);
-  if (isMacosNote(note,)) {
-    return await execMacosNote({
+  if (isMacStarterNote(note,)) {
+    return await execMacNote({
       alias,
       note,
       ...(args.standardInput === undefined ? {} : { standardInput: args.standardInput, }),
@@ -115,8 +115,8 @@ export async function pullFile(args: Parameters<Backend['pullFile']>[0],): Promi
     alias,
     name: args.name,
   },);
-  if (isMacosNote(note,)) {
-    return await pullMacosNote({
+  if (isMacStarterNote(note,)) {
+    return await pullMacNote({
       alias,
       guestPath: args.guestPath,
       note,
@@ -170,8 +170,8 @@ export async function pushFile(args: Parameters<Backend['pushFile']>[0],): Promi
     alias,
     name: args.name,
   },);
-  if (isMacosNote(note,)) {
-    return await pushMacosNote({
+  if (isMacStarterNote(note,)) {
+    return await pushMacNote({
       alias,
       guestPath: args.guestPath,
       hostPath: args.hostPath,

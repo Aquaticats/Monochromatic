@@ -156,6 +156,11 @@ impl Ledger {
         for path in paths {
             let key = entry_id(path, self.entry_key);
             let version = crate::peakcache::fingerprint(path);
+            // What: do not remember or announce a file whose look was refused by a leaving drive.
+            // Why: that refusal is not a vanished or broken file; a later report asks again.
+            if version.is_none() && crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+                continue;
+            }
             if self.attempted.insert(key, version) == Some(version) {
                 continue;
             }

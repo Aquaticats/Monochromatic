@@ -155,23 +155,103 @@ pub(crate) struct OpenOnTheDrive {
 
 /// Counting in.
 impl OpenOnTheDrive {
+    /// Count one more open thing on the drive,
+    /// with `file` saying whether it is a file being read or a look at the drive's metadata.
+    /// The drive is looked at while the count is held,
+    /// so no answer can be given between the look and the count,
+    /// and a refused opening is never counted.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function countOpen(file: boolean): OpenOnTheDrive // throws when the drive is leaving
+    /// ```
+    fn count_open(file: bool) -> std::io::Result<OpenOnTheDrive> {
+        // What: the guard `open` keeps every other reader and changer of the number out until it is dropped.
+        let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+        // What: `?` returns the refusal; the number is then unchanged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (SweepGate.shared().isDriveLeaving()) throw new Error("the drive is being ejected");
+        // ```
+        refuse_while_the_drive_leaves()?;
+        open.open += 1;
+        // What: `if file` counts one more open file, and `#[cfg(test)]` also raises the test's ever-counted total.
+        // Why:      a file being read and a metadata look are both open work, but only a file is a song being read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (file) { open.files += 1; if (isTest) countedSoFar += 1; }
+        // ```
+        if file {
+            open.files += 1;
+            #[cfg(test)]
+            COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
+        }
+        // What: `Ok(OpenOnTheDrive { file })` wraps the count guard in the success case of `Result`.
+        // Why:      the caller holds it until its work ends, and dropping it counts the open thing out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { file };
+        // ```
+        return Ok(OpenOnTheDrive {
+            file,
+        });
+    }
+
     /// Count one more open file,
     /// unless the drive is leaving.
     /// The drive is looked at while the count is held,
     /// so no answer can be given between the look and the count,
     /// and a refused opening is never counted.
     pub(crate) fn unless_the_drive_leaves() -> std::io::Result<OpenOnTheDrive> {
-        // What: the guard `open` keeps every other reader and changer of the number out until it is dropped.
+        // What: `count_open(true)` locks the count, refuses a leaving drive and counts this one as a file.
+        // Why:      every open of a track counts here as a file, while metadata looks count only as open work.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return countOpen(true);
+        // ```
+        return OpenOnTheDrive::count_open(true);
+    }
+
+    /// Count one whole write while the drive stays,
+    /// and refuse it only while the drive is leaving,
+    /// not when the player is quitting:
+    /// a quit still saves the levels it measured.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static unlessTheDriveIsLeavingForWholeWork(): OpenOnTheDrive // throws while the drive is leaving
+    /// ```
+    pub(crate) fn unless_the_drive_is_leaving_for_whole_work() -> std::io::Result<OpenOnTheDrive> {
         let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
-        // What: `?` returns the refusal; the number is then unchanged.
-        refuse_while_the_drive_leaves()?;
+        if crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+            note_a_refusal();
+            return Err(std::io::Error::other("the drive is being ejected"));
+        }
         open.open += 1;
-        open.files += 1;
-        #[cfg(test)]
-        COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
         return Ok(OpenOnTheDrive {
-            file: true,
+            file: false,
         });
+    }
+
+    /// Count a metadata look on the drive until it ends,
+    /// unless the drive is leaving.
+    /// It counts as open so the answer waits for it,
+    /// and not as a file,
+    /// because no song is being read.
+    pub(crate) fn unless_the_drive_leaves_for_a_stamp() -> std::io::Result<OpenOnTheDrive> {
+        // What: `count_open(false)` locks the count, refuses a leaving drive and counts this look as open,
+        //       leaving the number of open files unchanged.
+        // Why:      an eject must wait for a metadata look, but no song is being read during it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return countOpen(false);
+        // ```
+        return OpenOnTheDrive::count_open(false);
     }
 
     /// Count a folder listing of `folder`,
