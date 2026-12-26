@@ -230,7 +230,6 @@ await describe({
               expect(folded.startsWith('hello-world-',),).toBe(true,);
               expect(isTemplateNameOf({ head: 'hello-world', name: folded, },),).toBe(true,);
               const branchOnly = await worktreeMachineNameOf({
-                branch: 'fix-worktree',
                 root: await worktreeNamed({ branch: 'fix-worktree', folderName: '日本語', parent, },),
               },);
               expect(branchOnly.startsWith('fix-worktree-',),).toBe(true,);

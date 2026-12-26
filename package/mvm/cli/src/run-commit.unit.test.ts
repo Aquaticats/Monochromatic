@@ -2093,11 +2093,11 @@ await describe({
             const templates = Object.keys(world.templates ?? {},);
             expect(templates,).toHaveLength(3,);
             expect(templates.filter(function isDefaultTemplate(template: string,): boolean {
-              return isWorktreeTemplateName(template,);
+              return isWorktreeTemplateName(template,) && (!template.startsWith('qk-',));
             },),).toHaveLength(2,);
-            expect(templates.some(function isPrefixed(template: string,): boolean {
+            expect(templates.filter(function isPrefixed(template: string,): boolean {
               return isWorktreeTemplateName(template, 'qk-',);
-            },),).toBe(true,);
+            },),).toHaveLength(1,);
             /**
              The machine names of the three runs.
              */
@@ -2111,11 +2111,11 @@ await describe({
               },);
             expect(machineNames,).toHaveLength(3,);
             expect(machineNames.filter(function isDefaultMachine(name: string,): boolean {
-              return isEphemeralMachineName(name,);
+              return isEphemeralMachineName(name,) && (!name.startsWith('mvm-qk-',));
             },),).toHaveLength(2,);
-            expect(machineNames.some(function isPrefixed(name: string,): boolean {
+            expect(machineNames.filter(function isPrefixed(name: string,): boolean {
               return isEphemeralMachineName(name, 'mvm-qk-e',);
-            },),).toBe(true,);
+            },),).toHaveLength(1,);
             /**
              Invalid prefix refuses before any Beam call.
              */
@@ -2935,7 +2935,7 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stderr,).toContain('waiting for Google Cloud machine mvm-wt-',);
+            expect(result.stderr,).toContain('waiting for Google Cloud machine mvm-work-',);
             expect(result.stderr,).toContain('warning for st...',);
             expect(result.stderr,).not.toContain('stand-in-project',);
             const world = await readGcloudWorld({ state, },);
@@ -3772,7 +3772,7 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stderr,).toContain('not keeping the new run-commit disk mvm-wt-');
+            expect(result.stderr,).toContain('not keeping the new run-commit disk mvm-work-');
             expect(result.stderr,).toContain('so this run goes on without keeping one and its disk is removed with its machine',);
             const world = await readGcloudWorld({ state, },);
             expect(world.instances ?? [],).toEqual([],);
@@ -4177,8 +4177,8 @@ await describe({
             expect(creates.length,).toBeGreaterThanOrEqual(2,);
             expect(creates[0]?.join(' ',),).toContain('--provisioning-model=SPOT',);
             expect(creates[1]?.join(' ',),).toContain('--provisioning-model=STANDARD',);
-            expect(creates[0]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
-            expect(creates[1]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
+            expect(creates[0]?.join(' ',),).toContain('--disk=name=mvm-work-',);
+            expect(creates[1]?.join(' ',),).toContain('--disk=name=mvm-work-',);
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },),)
               .toHaveLength(1,);
             const world = await readGcloudWorld({ state, },);
