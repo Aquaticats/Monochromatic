@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T23:27-05:00.
+as of 2026-12-25T23:52-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -56,14 +56,18 @@ Being worked on:
   For the range of run 51848198654 they choose 4 of 75 crates,
   116 of 227 packages for Oxlint and 121 of 233 for the tests,
   where each chose everything.
-  The first whole run of `main` with them is to show what that saves;
-  the runs before spent 91 of 309 machine-minutes on the first two.
+  No whole run of `main` has shown yet what that saves:
+  each of the three since then held a change of the programs that choose the tests,
+  and so went over everything.
+  The runs before spent 91 of 309 machine-minutes on the first two.
 - `feat/monorepo-task-core-exec-the-daily-update-takes-the-bundles-github-built`:
   the daily update moves the bundler and builds nothing on the owner's computer,
   so it left nine committed plugin bundles behind on 2026-12-25.
   Since 21:57 that day a red check of the bundles keeps the files it built and `task-take-plugin-bundles` takes them,
   only from runs a writer of this repository started.
-  A writer lets the update call it.
+  The update calls it on this branch,
+  leaves a plugin with newer or uncommitted changes alone,
+  and is at its check on GitHub.
 - `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
   the tests of `mvm/cli` take 15 to 20 minutes in one go.
   Its files are divided over machines by their measured times,
@@ -106,16 +110,19 @@ Being worked on:
   and lists with one entry for each package count as a whole;
   the check catalogue alone changed in 116 commits in seven days.
   A writer mends both.
-- `perf/push-checks-a-change-to-another-jobs-lines-chooses-no-package`:
-  a change of `push-checks.yml` counts for a check only when it touches the check's own job
-  or a setting at the top that reaches every job.
-  At its last check on GitHub.
-- `fix/desktop-notification-core-the-bus-goes-only-after-the-last-post-was-answered`:
-  one test took the bus away when the service had recorded the last post,
-  which is before the program that posted has its answer;
-  it waits for the answer now.
-  At its last check on GitHub.
+- `fix/monorepo-task-core-exec-the-bundles-command-finds-the-checkout-from-pants`:
+  the command that takes the bundles GitHub built failed at its first real use,
+  because Pants starts it in the package's folder and our Git answers from the root alone;
+  its test used a Git that answers anywhere.
+  The branch also brings the bundles of four plugins up to date.
+  At its check on GitHub.
+- `feat/push-checks-the-plan-names-the-file-that-chose-every-package`:
+  a run that goes over every package says which files made it do so,
+  where finding that out took a comparison by hand each time.
+  With a writer.
 
+Since 2026-12-25T23:46-05:00 a change of `push-checks.yml` counts for a check only when it touches the check's own job
+or a setting at the top that reaches every job.
 Since 2026-12-25T23:12-05:00 a `package.json` that changed only its version chooses no package for Oxlint.
 Alone that narrows little:
 in nine of ten recorded ranges that chose more than a few packages something else chose them too.
@@ -206,30 +213,35 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51891607757 (commit of 2026-12-25T22:39-05:00),
-  in which the quick checks passed for the first time since that afternoon:
-  - two lock files held `proc-macro2` 1.0.108,
-    which was some hours old where a day is asked for;
-    both hold 1.0.107 again since 22:46;
+  by its run 51895578045 (commit of 2026-12-25T23:17-05:00),
+  which two causes turned red:
+  - the committed bundles of four plugins,
+    left behind when `type-guard-core` dropped its library;
+    in the branch named under "Where the work stands";
   - `monorepo-task/core-exec`:
-    a test held a recorded range of commits to the crates that use the changed ones today,
-    and a new user of one turned it red;
-    mended at 23:19;
-  - `desktop-notification/core`:
-    the test named under "Where the work stands";
-  - `mvm/cli`,
-    at its limit of time in some runs,
-    until its test files run on several machines.
-- **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
-  where the one before it took 52 (51858781061),
+    a test held a recorded range of commits to the crates that use the changed ones today;
+    mended at 23:19,
+    after that commit.
+
+  `desktop-notification/core`,
+  red in the run before,
+  waits for its last answer since 23:43.
+  `mvm/cli` passed,
+  with tests made faster at 22:45,
+  and was at its limit of time in the run before;
+  its test files are to run on several machines.
+- **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
+  (25 in run 51895578045 with 269 machine-minutes,
+  30 in 51872324308),
+  where the one before those took 52 (51858781061),
   the others of that day 35 to 50,
   and those of the night before 60 to 80.
-  It is the first with the plan as a job of its own:
+  Run 51872324308 is the first with the plan as a job of its own:
   21 of its 25 jobs started within a minute and all within seven,
   where jobs of the run before waited up to 18.
   How long a run waits also hangs on what else runs:
   all sessions share the account's 20 machines.
-  What it spends,
+  What that run spent,
   309 machine-minutes in all:
   - the TypeScript tests,
     107 in six jobs,
