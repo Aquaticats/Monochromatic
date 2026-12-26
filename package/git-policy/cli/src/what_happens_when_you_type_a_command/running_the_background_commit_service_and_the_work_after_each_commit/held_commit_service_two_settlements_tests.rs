@@ -152,7 +152,7 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
         service_side.join().expect("the service side");
         command_side.join().expect("the command side");
     });
-    assert_eq!(subjects(repo.as_path()), "base\nheld one\n");
+    assert_eq!(subjects(repo.as_path()), "base\nheld one");
     remove(root.as_path());
 }
 

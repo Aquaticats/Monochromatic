@@ -221,7 +221,7 @@ fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order()
     std::fs::remove_file(lock.as_path()).expect("the lock goes");
     let (settled, mut receiver) = look(&mut service, &context, repo.as_path());
     assert!(!settled.has_held, "nothing is held once both landed");
-    assert_eq!(subjects(repo.as_path()), "base\nheld one\nheld two\n");
+    assert_eq!(subjects(repo.as_path()), "base\nheld one\nheld two");
     let queued: crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake =
         receiver.try_recv().expect("the service is woken for the landed commit's push");
     assert_eq!(queued.0, first.git_dir);
@@ -301,7 +301,7 @@ fn a_record_a_kill_left_after_the_branch_moved_lands_once() {
     let mut service: HeldService = HeldService::at_start(&[]);
     let (looked, _receiver) = look(&mut service, &context, repo.as_path());
     assert!(!looked.has_held);
-    assert_eq!(subjects(repo.as_path()), "base\nheld one\n");
+    assert_eq!(subjects(repo.as_path()), "base\nheld one");
     assert!(
         !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::path_of(
             held.git_dir.as_path(),
