@@ -2060,6 +2060,33 @@ after 1df12fa7eb5:
   macos-helper,
   windows-starter and notes.json under `/Volumes/MacData/mvm`.
 
+## After the per-attempt note files, 2026-12-26
+
+- The cut-off create control writes per-attempt note files (`notes/<attempt>.json`) instead of `notes.json`.
+- Red proof at 98c750b4ae6:
+  `[FAIL] AssertionError: expected true to equal false @utm-windows.unit.test.ts:442 expect(await pathStands(oldFolder,),).toBe(false,)`;
+  restored in 178898e581d.
+- Rented-machine run at 178898e581d:
+  build BUILD=0,
+  lint.types TYPES=0,
+  lint LINT=0 (0 warnings,
+  0 errors),
+  tests on backend/utm and backend/hosts TESTS=0 (utm-windows 10,
+  utm-macos 4,
+  utm 26,
+  utm-base 11,
+  plus the seven host test files).
+- Mac run at 178898e581d:
+  create win-notes 32.1 s,
+  exec `Write-Output "notes-out ü"` 2.1 s printing the text,
+  destroy 6.4 s,
+  list `no VMs found`.
+  Afterwards /Volumes/MacData/mvm held base,
+  macos-helper,
+  an empty notes folder,
+  windows-starter;
+  no process of ours ran.
+
 ## Real run of the Hyper-V backend on 2026-12-26
 
 **Written by Claude**,
