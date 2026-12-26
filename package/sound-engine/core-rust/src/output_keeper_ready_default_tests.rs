@@ -53,8 +53,8 @@ fn a_ready_default_is_tried_at_once_and_waits_begin_when_it_fails() {
         held.default_ready = true;
     }
     let lost_at = now + Duration::from_secs(10);
-    let notices = keeper.tend_output(lost_at, true, false, PausedOutput::KeepTrying);
-    assert!(notices.contains(&OutputNotice::Lost));
+    let lost_notices = keeper.tend_output(lost_at, true, false, PausedOutput::KeepTrying);
+    assert!(lost_notices.contains(&OutputNotice::Lost));
     let back = turn_until(
         &mut keeper,
         lost_at,
@@ -79,12 +79,12 @@ fn a_ready_default_is_tried_at_once_and_waits_begin_when_it_fails() {
         held.default_ready = true;
     }
     let failed_at = now + Duration::from_secs(20);
-    let notices = keeper.tend_output(failed_at, true, false, PausedOutput::KeepTrying);
-    assert!(notices.contains(&OutputNotice::Lost));
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let failed_notices = keeper.tend_output(failed_at, true, false, PausedOutput::KeepTrying);
+    assert!(failed_notices.contains(&OutputNotice::Lost));
+    let refusal_deadline = Instant::now() + Duration::from_secs(10);
     while keeper.is_opening() {
         assert!(
-            Instant::now() < deadline,
+            Instant::now() < refusal_deadline,
             "the ready output was tried and refused"
         );
         keeper.tend_output(failed_at, true, false, PausedOutput::KeepTrying);
@@ -103,10 +103,10 @@ fn a_ready_default_is_tried_at_once_and_waits_begin_when_it_fails() {
         "the waits begin after the refusal"
     );
     let next = failed_at + sound_output_recovery::FIRST_RETRY_WAIT;
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let retry_deadline = Instant::now() + Duration::from_secs(10);
     while calls.load(Ordering::Acquire) < 4 {
         assert!(
-            Instant::now() < deadline,
+            Instant::now() < retry_deadline,
             "the first retry wait was honoured"
         );
         keeper.tend_output(next, true, false, PausedOutput::KeepTrying);
