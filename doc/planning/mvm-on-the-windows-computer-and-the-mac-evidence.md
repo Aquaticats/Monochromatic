@@ -1978,6 +1978,112 @@ no starter or
 QEMU process ran,
 and `notes.json` was empty.
 
+## Real run of the Hyper-V backend on 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run from the worktree through `node package/mvm/cli/src/cli.ts` on `x13-win`
+with two vCPUs and 2 GiB per machine,
+using the read-only base already on the host.
+A first create at the default 8 GiB was destroyed at once and remade at 2 GiB;
+the times below are the 2 GiB run.
+
+- create `hvr1`:
+  27.96 s,
+  including clean-up of an earlier cut-off note;
+  the next create `hvr2` beside it:
+  39.50 s;
+  list showing both:
+  2.28 s.
+- exec with exit status 7 and both streams apart:
+  4.85 s;
+  stdout held `stdout-line` only and stderr held `stderr-line` only.
+- push of 131072 random bytes:
+  3.63 s;
+  pull back:
+  3.98 s;
+  SHA-256 of local and pulled bytes were equal.
+- destroy `hvr1`:
+  4.71 s and 5.10 s on two runs;
+  destroy `hvr2`:
+  6.75 s;
+  destroy of the cut-off machine:
+  3.21 s;
+  list after each showed no machine.
+- A create cut off during its maker left a machine still standing;
+  the next create of that name refused with the machine identifier,
+  because the cut-off script printed a machine it had found and the caller
+  counted any found machine as left.
+  The script now prints `MACHINE` only when the machine still stands after
+  removal.
+  Rerun after the change:
+  a create cut off with its note present and the
+  machine stopped was cleared by the next create,
+  which answered in 29.38 s
+  and reported its own machine name;
+  destroy took 6.84 s.
+- `--delete-after` registered its task and the task fired while this
+  computer's kept connection was closed;
+  no `mvm-*` task and no machine of the run stood at the end.
+  The earlier two creates with `--delete-after` (35 s and 50 s) failed their
+  SSH readiness wait with status 255 after 120 s because a create took 28 to
+  40 s,
+  the host task removed the machine at its deadline,
+  and the create kept
+  asking for 120 s without seeing the deadline or the gone machine.
+  The deadline now counts from the create start,
+  and a create whose deadline
+  passed or whose machine is gone ends with the time taken and nothing left.
+  Rerun:
+  a create with 20 s ended in 33.15 s with
+  `the time given ran out ... the start had taken 32.2 s so far, and nothing is left`;
+  no machine,
+  folder or task remained.
+  A create with 240 s answered in 23.0 s and the host removed it by itself
+  227.3 s later,
+  with no machine,
+  folder or task left.
+  The deadline task no longer writes `notes.json` at all:
+  `mvm` owns that file.
+  In the last run the timed machine's `destroy.ps1` named neither `notes.json`
+  nor `mvmNotes`;
+  after the host removed the machine,
+  folder and task,
+  its ready note still stood until the next `list`,
+  which cleared it and left `notes.json` empty.
+  The same run created a machine in 20.59 s,
+  ran a command in it in 2.66 s (it reported its own machine name),
+  listed it,
+  destroyed it in 4.07 s,
+  and created a timed machine in 22.12 s;
+  the timed machine was gone 32.25 s after its deadline,
+  and after the next `list` the host held only the base,
+  `notes.json` and another run's `winapp` folder.
+  A listing or the next create of that name clears a ready note whose machine
+  the host no longer lists.
+  Reading the task settings through `Format-List` wrapped property names,
+  so the settings read now prints the three values as plain lines.
+- The relay program now prints its port and host process number,
+  listens on an operating-system-chosen loopback port,
+  serves each connection on its own task with a 1.5 s guest connect limit,
+  and is ended by the process number it printed when the call ends.
+  The relay left on port 40000 by an earlier run of this work was stopped by
+  its process number after its decoded command line showed `RELAY_LISTENING`
+  and its listener was on 127.0.0.1:40000;
+  no other process was stopped.
+- The seed asks the Default Switch for DHCP and the host reads the address by
+  the machine's own hardware address into `guest-ip.txt`;
+  two machines made
+  together from two names whose characters sum alike answered in 22.85 s and
+  33.47 s,
+  both reported their own machine name,
+  and their addresses differed.
+- At the end the host had no machine in `C:\ProgramData\mvm`,
+  no `mvm-*` scheduled task,
+  and the run's files and relays were gone;
+  the base,
+  `notes.json` and another run's `winapp` folder stood.
+
 ## One real run of the Windows Sandbox backend through mvm
 
 **Written by Claude**,

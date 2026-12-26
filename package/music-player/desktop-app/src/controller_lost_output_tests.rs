@@ -298,7 +298,7 @@ impl Rig {
     ) {
         self.wait_for_the_close();
         self.controller.tend_sound_output(now);
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while self.controller.keeper.is_opening() {
             assert!(Instant::now() < deadline, "the attempt answers");
             std::thread::sleep(Duration::from_millis(1));
@@ -313,7 +313,7 @@ impl Rig {
         if self.controller.keeper.output().is_some() {
             return;
         }
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         loop {
             let room = self.room.lock().expect("the room is not poisoned");
             let closing = room
@@ -335,7 +335,7 @@ impl Rig {
         if !self.controller.audio.is_playing() {
             self.controller.handle_command(Command::Play);
         }
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while self.controller.pump_audio()
             || self.controller.unheard_frames_for_current_track() == 0
         {
@@ -668,7 +668,7 @@ fn a_lost_output_that_is_slow_to_close_lengthens_no_wait() {
     }
     assert_eq!(rig.told(), ["lost"]);
     release.send(()).expect("the output is closing");
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while rig
         .room
         .lock()

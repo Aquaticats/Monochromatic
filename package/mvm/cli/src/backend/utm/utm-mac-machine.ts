@@ -17,6 +17,7 @@ import {
   hostsForBackend,
   readHostText,
   runOnHost,
+  type HostAskMachineStates,
   type HostMadeMachine,
   type HostNoteMaking,
 } from '../hosts/index.ts';
@@ -99,6 +100,8 @@ const GUEST_WAIT_MS = 120_000;
  Makes one macOS or Windows for Arm machine on the Mac and answers what it
  made.
 
+ @param askStates - optional ask of the host for machine states to clear gone notes
+
  @param deleteAfter - optional duration after which the starter ends the machine
 
  @param host - optional Mac host alias
@@ -123,6 +126,7 @@ const GUEST_WAIT_MS = 120_000;
  ```
  */
 export async function createMacMachine({
+  askStates,
   deleteAfter,
   host,
   kind,
@@ -131,6 +135,7 @@ export async function createMacMachine({
   network,
   vcpus,
 }: {
+  readonly askStates?: HostAskMachineStates;
   readonly deleteAfter?: string;
   readonly host?: string;
   readonly kind: MacGuestKind;
@@ -242,6 +247,7 @@ export async function createMacMachine({
    What the create made.
    */
   const made: HostMadeMachine = await beginHostMachine({
+    ...(askStates === undefined ? {} : { askStates, }),
     backend: 'utm',
     endMachine: endMacMachine,
     folder,

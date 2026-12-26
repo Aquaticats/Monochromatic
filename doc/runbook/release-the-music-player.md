@@ -652,6 +652,33 @@ so what had changed since then showed there first
   as the containers of the desktop app do,
   and `music-player-alpine-action.unit.test.ts` looks at every container.
 
+The second run,
+51922051945 of 2026-12-26,
+published nothing either
+(**Written by Claude**):
+
+- The push checks at the released commit and the Mac met three more tests that fail when a busy machine delays one thread:
+  the search beside a merge,
+  the folders asked while a song file is open,
+  and a second start while the first one still ends.
+  Each is proven red with a late thread and green with its mend,
+  but for the last,
+  which could not be made red again;
+  its failure now says which place and which levels are there.
+  To find what was left of this kind,
+  the whole suite ran with eight tests at once on two processors:
+  two of 2,521 failed,
+  both by giving up too early.
+- Times decide nothing in the ordinary suite any more
+  ([D184](../../package/music-player/design/decisions.md)).
+- The trial start on Alpine waited for the log line of a list that comes as one piece.
+  Started with one song,
+  the player puts the list together from batches and writes another line.
+- The license notices had moved into `package/third-party-notices/core`,
+  and the Flatpak build takes only the folders it knows.
+  A folder that the player's tests read and no `Cargo.toml` names belongs into `sourceFolders`
+  in `bin/build-flatpak-from-the-commit.ts`.
+
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 
 The owner requested "Publish 0.1.16 after the checks pass".

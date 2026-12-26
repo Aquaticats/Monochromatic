@@ -12,6 +12,7 @@
 //! - `whether_sudo_asks.rs`
 //! - `certificates_on_disk.rs`
 //! - `files_of_a_person.rs`
+//! - `master_keys_on_this_computer.rs`
 //! - `install.rs`
 //! - `uninstall.rs`
 //!
@@ -23,6 +24,7 @@
 //! export * from './whether_sudo_asks';
 //! export * from './certificates_on_disk';
 //! export * from './files_of_a_person';
+//! export * from './master_keys_on_this_computer';
 //! export * from './install';
 //! export * from './uninstall';
 //! ```
@@ -42,6 +44,9 @@ pub mod certificates_on_disk;
 
 /// The folder of a person and what the administrator keeps about it.
 pub mod files_of_a_person;
+
+/// Makes master keys and locks some of them to this computer.
+pub mod master_keys_on_this_computer;
 
 /// `secret install`.
 pub mod install;

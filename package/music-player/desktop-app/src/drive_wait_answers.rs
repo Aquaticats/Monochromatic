@@ -1,17 +1,67 @@
 //! Waiting for an answer of the drive without blocking a newer command.
 
+/// What:
+///     `DriveWait` is the wait register whose lock and condition variable this file uses,
+///     and `WaitTicket` is the number that names one wait.
+/// Why:
+///     `drive_call` checks the register before starting work and compares the ticket with the
+///     active wait before each wait for the background thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DriveWait, WaitTicket } from './drive_wait';
+/// ```
 use super::{
     DriveWait,
     WaitTicket,
 };
+/// What:
+///     `mpsc` is Rust's multi-producer single-consumer channel module,
+///     used here for its
+///     `channel` constructor;
+///     `TryRecvError` is the failure type of a non-blocking receive,
+///     telling an empty channel
+///     from one whose sender was dropped.
+/// Why:
+///     The background thread sends one answer back,
+///     and the waiting loop polls with `try_recv`
+///     while holding the lock so it can wait on the condition variable between polls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { channel, TryRecvError } from './mpsc';
+/// ```
 use std::sync::mpsc::{
     self,
     TryRecvError,
 };
+/// What:
+///     `Arc` is an atomically reference-counted pointer that shares one `Inner` between the
+///     caller and the answer thread (sibling `Rc` is single-threaded only);
+///     `PoisonError` is what a mutex lock returns when a thread panicked while holding it.
+/// Why:
+///     The answer thread needs the shared wait register after the caller may have left,
+///     and
+///     `PoisonError::into_inner` lets this code keep using the lock after such a panic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared object reference; JS has no poisoned-lock error.
+/// ```
 use std::sync::{
     Arc,
     PoisonError,
 };
+/// What:
+///     `std::thread` is the standard library module for starting and naming OS threads.
+/// Why:
+///     The drive call runs on a thread of its own so a hung drive cannot block the engine
+///     thread while it waits for the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worker } from 'node:worker_threads';
+/// ```
 use std::thread;
 
 /// Running a drive call on its own thread and waiting for its answer.

@@ -380,7 +380,21 @@ The owner rejected that:
 "Do not disable secure-boot + TPM by default - that could be considered very,
 very,
 very bad."
-So the key is bound to the chip and to the state of Secure Boot (PCR 7).
+So by default the key is bound to the chip and to the state of Secure Boot (PCR 7).
+
+They then asked for a question at the installation,
+"with implications",
+which "must be sound to someone who doesn't know what either is",
+and for a graceful fallback with a warning "on no TPM and the like".
+A first draft also offered a lock to the disk alone.
+The owner rejected that as
+"invalid except for a really barebones machine"
+and wanted more steps for the lock to the computer.
+The steps are now the chip,
+the chip with Secure Boot,
+and the chip with Secure Boot and the BIOS (PCR 0).
+The lock to the disk is only what is left without a usable chip.
+
 Updates of the lists of Secure Boot,
 which `fwupd` installs,
 change that state as well and need the same command first.

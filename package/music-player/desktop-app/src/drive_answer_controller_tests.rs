@@ -475,7 +475,7 @@ fn a_restore_lists_the_silent_saved_track_without_the_controller_preparing_the_l
         0.0,
         crate::command::PlaybackMode::InOrder,
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while rig.controller.restore_run.is_some() {
         assert!(
             std::time::Instant::now() < deadline,

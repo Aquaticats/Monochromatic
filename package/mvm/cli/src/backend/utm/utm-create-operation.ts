@@ -42,6 +42,7 @@ import {
 import { endUtmMachine, } from './utm-end.ts';
 import { utmAliasOf, } from './utm-host-lookup.ts';
 import { createMacMachine, } from './utm-mac-machine.ts';
+import { askUtmAndMacosMachineStates, } from './utm-mac-listing-states.ts';
 import {
   ensureKeypair,
   machineKeyDir,
@@ -126,6 +127,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
   validateName(args.name,);
   if ((args.image === 'macos') || (args.image === 'windows')) {
     return await createMacMachine({
+      askStates: askUtmAndMacosMachineStates,
       ...(args.deleteAfter === undefined ? {} : { deleteAfter: args.deleteAfter, }),
       ...(args.host === undefined ? {} : { host: args.host, }),
       kind: args.image,
@@ -197,6 +199,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    A note written before anything starts: `machineId` is already the UUID.
    */
   const made = await beginHostMachine({
+    askStates: askUtmAndMacosMachineStates,
     backend: 'utm',
     endMachine: endUtmMachine,
     folder,

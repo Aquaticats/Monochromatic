@@ -57,11 +57,14 @@ use crate::telling_the_person::lines_for_a_person::say;
 /// import { MARK } from './starting_a_shell.ts';
 /// ```
 use crate::doing_what_is_asked::{
+    asking_the_service::ask_the_service,
     becoming_the_administrator::is_the_administrator,
     looking_at_the_store::{
         Store,
         look,
+        master_keys_of_the_person,
         rule_for,
+        whose_secrets,
     },
     starting_a_shell::{
         MARK,
@@ -79,9 +82,15 @@ use crate::doing_what_is_asked::{
 /// ```ts
 /// import { IT_NEVER_ASKS, sudoNeverAsks } from '../installing/whether_sudo_asks.ts';
 /// ```
-use crate::installing::whether_sudo_asks::{
-    IT_NEVER_ASKS,
-    sudo_never_asks,
+use crate::installing::{
+    master_keys_on_this_computer::{
+        Locked,
+        cannot_be_opened,
+    },
+    whether_sudo_asks::{
+        IT_NEVER_ASKS,
+        sudo_never_asks,
+    },
 };
 
 /// What:
@@ -93,7 +102,11 @@ use crate::installing::whether_sudo_asks::{
 /// ```ts
 /// import { COMMAND } from '../places_on_this_computer/where_everything_is.ts';
 /// ```
-use crate::places_on_this_computer::where_everything_is::COMMAND;
+use crate::places_on_this_computer::where_everything_is::{
+    COMMAND,
+    folder_files,
+    folder_of,
+};
 
 /// What:
 /// The checked name of a secret.
@@ -104,7 +117,24 @@ use crate::places_on_this_computer::where_everything_is::COMMAND;
 /// ```ts
 /// import type { SecretName } from '../keeping_secrets_in_files/names_of_secrets.ts';
 /// ```
-use crate::keeping_secrets_in_files::names_of_secrets::SecretName;
+use crate::keeping_secrets_in_files::{
+    names_of_secrets::SecretName,
+    the_folder_of_master_keys::Kind,
+};
+
+/// What:
+/// What the service is asked and what it answers.
+/// Why:
+/// Only the service knows which master keys could be opened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Answer, Question } from '../speaking_with_the_service/questions_and_answers.ts';
+/// ```
+use crate::speaking_with_the_service::questions_and_answers::{
+    Answer,
+    Question,
+};
 
 /// What:
 /// How every stand-in begins.
@@ -173,6 +203,7 @@ pub fn check() -> Result<i32, String> {
         let shell = std::env::var_os("SHELL").unwrap_or_default();
         findings.extend(wrong_order(&search_path, &shell));
     }
+    findings.extend(problems_with_master_keys(&store)?);
     for file in &store.found.other_files {
         findings.push(format!("{file} is among the secrets and is none"));
     }
@@ -228,6 +259,55 @@ pub fn check() -> Result<i32, String> {
         say(finding);
     }
     return Ok(1);
+}
+
+/// What:
+/// What is wrong with the master keys,
+/// and what to do about it.
+/// Why:
+/// A master key that this computer cannot open any more closes all of its secrets,
+/// and a program that fails would not say why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function problemsWithMasterKeys(store: Store): string[]
+/// ```
+fn problems_with_master_keys(store: &Store) -> Result<Vec<String>, String> {
+    let mut findings: Vec<String> = Vec::new();
+    let keys = master_keys_of_the_person()?;
+    let folder = folder_of(&whose_secrets()?);
+    if let Some(warning) =
+        Locked::read(&folder.join(folder_files::HOW_LOCKED)).and_then(Locked::warning)
+    {
+        findings.push(format!("master keys: {warning}"));
+    }
+    if folder.join(folder_files::CHIP_LEFT_OUT).exists() {
+        findings.push(String::from(
+            "master keys: the security chip is left out of the lock for a BIOS update; it comes back by itself after the next start of this computer",
+        ));
+    }
+    match ask_the_service(&Question::Status {}) {
+        Ok(Answer::Status {
+            master_keys,
+            ..
+        }) => {
+            for name in keys.of_kind(Kind::OnlyHere)? {
+                if !master_keys.contains(&name.to_string()) {
+                    findings.push(cannot_be_opened(&name));
+                }
+            }
+        }
+        Ok(_) => {}
+        Err(problem) => findings.push(problem),
+    }
+    for (name, master) in &store.found.locked_with {
+        if matches!(keys.kind_of(master)?, None | Some(Kind::Lost)) {
+            findings.push(format!(
+                "{name}: its master key {master} is lost, so it needs a new value; type: secret set {name}"
+            ));
+        }
+    }
+    return Ok(findings);
 }
 
 /// What:

@@ -7,8 +7,6 @@
 use std::os::unix::net::UnixStream;
 /// Where the answers are collected.
 use std::sync::mpsc;
-/// How long an answer may take before the test gives up.
-use std::time::Duration;
 
 /// A D-Bus value of any type.
 use zbus::Variant;
@@ -101,7 +99,7 @@ fn what_the_portal_says_is_told_at_once_and_at_every_change() {
         return outcome;
     });
     let serving = server.join().expect("the server thread");
-    let wait = Duration::from_secs(10);
+    let wait = crate::time_limits_for_tests::A_HANG;
     assert_eq!(heard.recv_timeout(wait), Ok(true), "read at the start");
     for (namespace, value, expected) in [
         (APPEARANCE, 0_u32, Some(false)),
