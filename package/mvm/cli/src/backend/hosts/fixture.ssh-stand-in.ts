@@ -2183,6 +2183,14 @@ async function runPowerShellScript({
      */
     const id = randomUUID();
     /**
+     Whether the script attached the Default Switch adapter.
+     */
+    const switchesToDefault = script.includes("-SwitchName 'Default Switch'",);
+    /**
+     Whether the script removed the default adapter.
+     */
+    const removesAdapter = script.includes('Remove-VMNetworkAdapter',);
+    /**
      Machine records of this alias.
      */
     const vms = await readHyperVVms(alias,);
@@ -2211,14 +2219,6 @@ async function runPowerShellScript({
       alias,
       root: state,
     },);
-    /**
-     Whether the script attached the Default Switch adapter.
-     */
-    const switchesToDefault = script.includes("-SwitchName 'Default Switch'",);
-    /**
-     Whether the script removed the default adapter.
-     */
-    const removesAdapter = script.includes('Remove-VMNetworkAdapter',);
     if (world.cutOffOnStart === true)
       return {
         status: 0,

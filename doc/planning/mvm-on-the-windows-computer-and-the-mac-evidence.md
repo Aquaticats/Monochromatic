@@ -2710,6 +2710,19 @@ All commands ran through
 `node package/mvm/cli/src/cli.ts --backend hyper-v ...`
 with a short `XDG_RUNTIME_DIR`:
 
+What used the network before `--network none` worked:
+on a Windows machine,
+create attached the Default Switch adapter;
+its PowerShell Direct wait,
+rename and restart used Hyper-V's VMBus;
+exec ran through PowerShell Direct;
+and push and pull copied through PowerShell Direct from a temporary file
+in the attempt folder written over SSH to the host.
+On a Linux machine,
+create waited for DHCP on the Default Switch and the guest address,
+and exec and copy went through the host relay and SSH to that address;
+the kept base has neither hv_sock nor the integration services' file copy.
+
 - `create win-screen-no-net-wn --image windows --network none --vcpus 4 --memory 4`:
   32 s from the existing base;
   `Get-VMNetworkAdapter` named no adapter on the machine,
