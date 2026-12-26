@@ -62,9 +62,13 @@ impl Controller {
     /// ```
     pub(crate) fn start_playing(&mut self) {
         if self.source.is_some() {
+            // A move in the song that was ended before the drive answered is made up for.
+            self.go_to_the_place_to_reach();
             self.set_playing(true);
             return;
         }
+        // Loading the song forgets the place, so it is put back for the song once that is open.
+        let place: Option<(PathBuf, f64)> = self.place_to_reach.clone();
         let selected: Option<usize> = self.queue.current_index();
         let first: Option<usize> = match selected {
             Some(index) => Some(index),
@@ -93,6 +97,10 @@ impl Controller {
         };
         if self.open_given_up {
             return;
+        }
+        if loaded {
+            self.place_to_reach = place;
+            self.go_to_the_place_to_reach();
         }
         self.set_playing(loaded);
     }

@@ -215,6 +215,8 @@ impl Controller {
             let Some(path) = self.queue.current_path().cloned() else {
                 return;
             };
+            // Kept until the song stands there, so a wait that is ended loses no place.
+            self.note_the_place_to_reach(secs);
             // What:     `let mut source = match self.open_heard(&path) { ... };` opens the audible
             //           track again into a fresh decoder, or logs and returns on failure.
             // Why:      The current decoder is the staged next track; the audible one needs its own decoder
@@ -246,6 +248,7 @@ impl Controller {
                 }
                 Err(e) => {
                     tracing::warn!(path = %path.display(), error = %e, "cannot reopen the audible track to seek in it");
+                    self.place_to_reach = None;
                     return;
                 }
             };
@@ -275,6 +278,7 @@ impl Controller {
             }
             if let Err(e) = seek_result {
                 tracing::warn!(error = %e, "seek failed");
+                self.place_to_reach = None;
                 return;
             }
             // What:     `let Some(staged) = self.staged.take() else { return; };` removes the staged track
@@ -347,6 +351,7 @@ impl Controller {
             if self.source.is_none() {
                 return;
             }
+            self.note_the_place_to_reach(secs);
             let path = self.queue.current_path().cloned();
             let ticket = match path.as_ref() {
                 Some(at) => Some(self.drive_wait.begin_seeking(at)),
@@ -370,6 +375,8 @@ impl Controller {
             if let Err(e) = seek_result {
                 if !cancelled {
                     tracing::warn!(error = %e, "seek failed");
+                    // The drive answered, and the song stays where it was.
+                    self.place_to_reach = None;
                 }
                 return;
             }
@@ -435,6 +442,8 @@ impl Controller {
         // this.clock.restart(Math.floor(secs * spec.rate));
         // ```
         self.clock.restart((secs * spec.rate as f64) as u64);
+        // The song stands at the place now, so the clock alone says where it is.
+        self.place_to_reach = None;
         // What:     `self.emit(Update::Position(secs));`. Snap the UI seek bar.
         // Why:      Reflect the jump immediately.
         //

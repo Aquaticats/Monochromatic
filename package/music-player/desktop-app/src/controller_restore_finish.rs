@@ -443,6 +443,7 @@ impl Controller {
             return;
         };
         self.queue.play_index(index);
+        self.note_the_place_to_reach(position);
         let loaded: bool = self.load_current();
         if self.open_given_up {
             return;

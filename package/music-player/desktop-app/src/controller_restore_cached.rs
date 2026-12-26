@@ -142,6 +142,7 @@ impl Controller {
             Some(index) => {
                 self.queue.restore_index_preserving_page(index);
                 self.audio.set_playing(false);
+                self.note_the_place_to_reach(position);
                 let loaded: bool = self.load_current();
                 if self.open_given_up {
                     return;

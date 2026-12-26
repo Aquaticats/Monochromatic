@@ -495,6 +495,8 @@ impl Controller {
         self.audio.clear_staged();
         self.staged_path = None;
         self.waiting_for_next = false;
+        // The song is open and stands at its start; who wants another place in it asks for that after this.
+        self.place_to_reach = None;
 
         // What:     `self.loaded_file = Some((path, fingerprint))`. Remember which file the decoder was opened on.
         // Why:      A rescan compares it with the file on disk, so a paused track whose file was replaced is loaded again (D113).

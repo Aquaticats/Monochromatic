@@ -488,6 +488,9 @@ pub(crate) struct Controller {
     /// Set when the last open or move was ended by a newer command,
     /// so its caller changes nothing more.
     pub(crate) open_given_up: bool,
+    /// The song and the place in it that was asked for and is not reached yet,
+    /// because its drive has not answered.
+    pub(crate) place_to_reach: Option<(PathBuf, f64)>,
     /// At most one refresh sweep runs;
     /// requests that arrive meanwhile become one follow-up (D113).
     pub(crate) refresh: crate::refresh_coalescer::RefreshCoalescer,
@@ -665,6 +668,7 @@ impl Controller {
             drive_wait,
             waiting_for_next: false,
             open_given_up: false,
+            place_to_reach: None,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             restore_run: None,
             restore_notice_wait: None,

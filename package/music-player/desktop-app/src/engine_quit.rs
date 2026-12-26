@@ -115,7 +115,7 @@ impl Controller {
         return PlaceAtQuit {
             root: self.source_root.clone(),
             track,
-            position_secs: self.audible_secs(),
+            position_secs: self.place_to_save(),
             written_at_nanos: self.time_of_the_present_place(),
             playback_mode: self.queue.playback_mode(),
             away: self.music_folder_start.away_from_the_chosen_folder,
