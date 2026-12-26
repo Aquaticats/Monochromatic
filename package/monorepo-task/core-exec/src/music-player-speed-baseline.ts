@@ -59,6 +59,7 @@ import {
 } from './music-player-release-platforms.ts';
 import {
   DESKTOP_MANIFEST,
+  isAlphaProductVersion,
   isProductVersion,
   packageVersion,
 } from './music-player-release-version-rules.ts';
@@ -135,7 +136,7 @@ export function plainVersionOfTag(tag: string,): string | undefined {
    The text after the product's tag prefix.
    */
   const version = tag.slice(TAG_PREFIX.length,);
-  return isProductVersion(version,) ? version : undefined;
+  return (isProductVersion(version,) && !isAlphaProductVersion(version,)) ? version : undefined;
 }
 
 /**
