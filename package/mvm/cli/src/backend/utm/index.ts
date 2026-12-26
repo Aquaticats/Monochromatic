@@ -225,10 +225,14 @@ cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
 printf %s ${posixQuote(encodedPlist,)} | base64 -d > ${posixQuote(`${bundle}/config.plist`,)}
 printf %s ${posixQuote(encodedUserData,)} | base64 -d > "$folder/user-data"
 printf 'instance-id: ${utmDisplayName(name,)}\nlocal-hostname: ${utmDisplayName(name,)}\n' > "$folder/meta-data"
+rm -f -- ${posixQuote(`${bundle}/Data/seed.iso`,)}
 hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${posixQuote(`${bundle}/Data/seed.iso`,)} "$folder"
 open -g -a /Applications/UTM.app ${posixQuote(bundle,)}
 `;
-  await runOnHost({
+  /**
+   What the maker script answered.
+   */
+  const made = await runOnHost({
     alias,
     deadlineMs: 120_000,
     words: [
@@ -237,6 +241,9 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}
       posixQuote(script,),
     ],
   },);
+  if (made.status !== 0) {
+    throw new Error(`making the bundle of ${name} on host ${alias} failed with status ${String(made.status,)}: ${(made.stderr.trim() || made.stdout.trim() || 'no output')}`,);
+  }
   /**
    Start answer from UTM.
    */

@@ -372,7 +372,7 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
    When the address wait started.
    */
   const addressStarted = Date.now();
-  while ((address === '') && ((Date.now() - addressStarted) < 120_000)) {
+  while ((address === '') && ((Date.now() - addressStarted) < 300_000)) {
     // oxlint-disable-next-line no-await-in-loop -- one address question at a time until it answers
     const answer = await runUtmctl({
       alias,
@@ -418,7 +418,7 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
    Guest command that removes netplan's hardware-address match and set-name
    lines so a copy gets an address of its own, then applies netplan.
    */
-  const prepareCommand = `sudo sed -i '' '/match:/d;/set-name:/d' /etc/netplan/50-cloud-init.yaml && sudo netplan apply && echo PREPARED`;
+  const prepareCommand = `sudo sed -i -e /match:/d -e /macaddress:/d -e /set-name:/d /etc/netplan/50-cloud-init.yaml && sudo netplan apply && echo PREPARED`;
   /**
    Command and leading words of the ssh program.
    */
