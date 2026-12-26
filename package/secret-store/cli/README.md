@@ -21,7 +21,9 @@ gh pr list               # works as usual in a new terminal
 ```
 
 - `secret list` shows the names of your secrets and where each may go.
-- `secret check` looks for mistakes in the rules and for secrets that are of no use.
+- `secret doctor` says what is not in order,
+  such as a mistake in the rules or a master key that does not open,
+  and what to do about it.
 - `secret status` says how the service is doing.
 - `secret show NAME`,
   `secret set NAME`,
@@ -36,6 +38,107 @@ gh pr list               # works as usual in a new terminal
   A question without such a line does not come from `secret`.
 - For a value with several lines,
   type `secret set NAME < file`.
+- `secret before-bios-update` belongs before every BIOS update,
+  as [its own section](#before-a-bios-update) explains.
+
+## Two master keys
+
+Every secret is locked with a master key,
+and the installation makes two of them.
+For a new secret,
+`secret set` asks whether you could simply get it again if this computer were gone.
+
+- Yes,
+  such as an API key from a website:
+  the master key `this-computer` locks it.
+  It opens only on this computer,
+  so a stolen disk or a copy of your backup is useless for it.
+  You have nothing to keep.
+- No,
+  such as the password of your backup:
+  the master key `with-a-copy` locks it.
+  `secret key` shows that master key,
+  and you keep a copy of it elsewhere,
+  such as in a password manager.
+  Without the copy these secrets are lost with this computer.
+
+`secret list` says which master key a secret has.
+It keeps that one until you remove the secret.
+In a script,
+`secret set --master-key this-computer NAME` answers the question in advance.
+`secret new-master-key NAME` makes another master key,
+if you want to keep more things apart.
+
+### How tightly `this-computer` is locked
+
+The installation asks this if your computer offers a choice.
+
+1.  To this computer,
+    with its security chip (TPM).
+    Somebody who has the whole computer and starts it with a system of their own could still open these secrets.
+2.  Also to its startup check as it is now (Secure Boot).
+    This stops somebody who turns the check off to do that,
+    and it is what the installation recommends.
+3.  Also to its BIOS as it is now.
+    This stops somebody who replaces the BIOS with a manipulated one.
+
+`secret install --lock-to chip`,
+`secure-boot` or `bios` changes it later.
+
+Without a chip,
+or when the chip does not work,
+the master key is locked to this disk.
+Everything works then,
+but whoever gets a copy of the whole disk can open the secrets of `this-computer`.
+With Secure Boot turned off,
+it is locked to the chip alone.
+The installation and `secret doctor` tell you when it is so.
+If you turn Secure Boot on later,
+type `secret install` afterwards,
+and it asks how tightly.
+
+## Before a BIOS update
+
+Type this first:
+
+```sh
+# in any folder
+secret before-bios-update
+```
+
+Then do the update.
+After the next start of the computer there is nothing left to do:
+`secret` locks its master keys to the computer again by itself.
+Until that start,
+whoever gets a copy of the whole disk could open the secrets of `this-computer`.
+
+Type it as well before you
+
+- change settings of the BIOS,
+  above all those of Secure Boot and of the security chip (TPM),
+- install an update for `UEFI dbx`,
+  which `fwupdmgr` offers and which changes the lists of Secure Boot.
+
+If you start the computer for something else in between,
+type it again.
+
+### If you forgot it
+
+Some updates change nothing that matters,
+and then everything works as before.
+Otherwise the secrets of `this-computer` do not open any more.
+`secret doctor` says so.
+
+- If you changed a setting,
+  change it back and start the computer again.
+  Everything is as before.
+- If not,
+  type `secret after-bios-update`.
+  It makes a new master key and names the secrets that need a new value.
+  The old master key is kept,
+  in case it opens again one day.
+
+Secrets that are locked with `with-a-copy` are never affected.
 
 ## In every terminal
 
@@ -225,16 +328,16 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   It is 0 on Ubuntu 24.04.
   A thief got a key that way in a trial,
   and did not with the setting at 1.
-  `secret check` tells you when your rules depend on it.
+  `secret doctor` tells you when your rules depend on it.
 - With SELinux the whole label is compared,
   such as `unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?`.
 
-## When `secret check` says something about PATH
+## When `secret doctor` says something about PATH
 
 A shell starts the first `secret` that it finds along the folders in `PATH`.
 If a folder comes first in which your programs can write,
 one of them could put a false `secret` there and get what you type.
-`secret check` names the folder,
+`secret doctor` names the folder,
 and the line that puts `/usr/local/bin` in front.
 In a terminal that `secret init` prepared this cannot happen,
 so nothing is said there.
@@ -266,11 +369,11 @@ That line has to stay below every other line that changes `PATH`.
   as with every `ssh-agent`.
 - Your own programs,
   if `sudo` never asks for your password.
-  Any of them can then become the administrator and read the key.
-  `secret check` tells you when that is so.
+  Any of them can then become the administrator and read the master keys.
+  `secret doctor` tells you when that is so.
 - The minutes after you confirmed something else with `sudo`.
   In most setups it does not ask again in that terminal for a while,
-  and any program running there can then read the key.
+  and any program running there can then read the master keys.
   Only `secret` itself asks every time.
   `sudo --reset-timestamp` ends that time at once.
 - A program that changes the settings of your shell.
@@ -290,14 +393,13 @@ secret uninstall         # takes everything away but your secrets, also from the
 ```
 
 - `~/.config/secret/` belongs to the administrator.
-  It has the key,
+  It has the master keys,
   the secrets,
   the rules and a folder for app passwords in it.
-  A backup of your home folder copies all of it but the key.
-  `secret key` shows the key,
-  so that you can keep a copy elsewhere.
+  A backup that runs as yourself copies all of it but the master keys.
 - The secrets are in the format of [age](https://age-encryption.org/v1).
-  `age --decrypt --identity key secrets/NAME.age` opens one without this program.
+  With the line from `secret key` in a file called `key`,
+  `age --decrypt --identity key NAME.with-a-copy.age` opens one without this program.
   It takes a recent `age`:
   1.3.1 can do it and 1.1.1 cannot.
 - `/usr/local/bin/secret` has a group of its own.

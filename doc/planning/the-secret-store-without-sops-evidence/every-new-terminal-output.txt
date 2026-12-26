@@ -2,8 +2,8 @@
 /usr/sbin/bash
 /usr/sbin/fish
 
-### install: every shell is ticked, Enter
-$ /trial/secret install
+### the version with one key: install
+$ /trial/secret-with-one-key install
     Next, sudo asks whether it is you. With that you allow: secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret.
     We trust you have received the usual lecture from the local System
     Administrator. It usually boils down to these three things:
@@ -20,7 +20,7 @@ $ /trial/secret install
     secret check      says what is not in order
     Your backup copies the secrets, but it cannot copy the key that opens them.
     Without the key they are lost. To see it and keep a copy elsewhere, type:
-    sudo cat ~/.config/secret/key
+    secret key
     Every new terminal can have stand-ins, so that you type programs as usual.
     In a terminal that has one, programs reach websites through the service of secret.
     Tick the shells that should do this:
@@ -32,6 +32,59 @@ $ /trial/secret install
     ~/.bashrc: new terminals have stand-ins.
     ~/.zshrc: new terminals have stand-ins.
     Terminals that are open now stay as they are.
+    (exit code 0)
+### the version with one key: a secret
+$ /usr/local/bin/secret set OLD_KEY
+    New value for OLD_KEY, which is not shown: (9 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret OLD_KEY gets the value you just entered.
+    [sudo] password for you:
+    OLD_KEY was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+key -rw------- root:root
+rules.jsonc -rw-r--r-- root:root
+secrets/OLD_KEY.age -rw-r----- root:you
+
+### install: every shell is ticked, Enter
+$ /trial/secret install
+    Next, sudo asks whether it is you. With that you allow: this version of secret takes the place of the installed one; your secrets and the rules stay as they are.
+    [sudo] password for you:
+    secret: the security chip refused: Failed to create TPM2 context: State not recoverable
+    Please note: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    secret is installed for you.
+    secret set NAME   adds a secret
+    secret rules      says which programs and sites get it
+    secret init       gives every new terminal stand-ins
+    secret shell      starts one shell with stand-ins
+    secret doctor     says what is not in order
+    Each secret is locked with one of two master keys, and secret set asks which:
+    this-computer  for what you could simply get again; it opens only here
+    with-a-copy    for everything else; you keep a copy of this master key
+    Every new terminal can have stand-ins, so that you type programs as usual.
+    In a terminal that has one, programs reach websites through the service of secret.
+    Tick the shells that should do this:
+    > [x] fish  ~/.config/fish/config.fish
+    [x] bash  ~/.bashrc
+    [x] zsh   ~/.zshrc
+    Up and Down move, Space ticks, Enter saves, Ctrl+C changes nothing.
+    Nothing was changed.
+    (exit code 0)
+ drwxr-x--- root:you
+app-passwords drwxr-s--- root:you
+master-keys drwxr-x--- root:you
+master-keys/how-they-are-locked -rw-r--r-- root:root
+master-keys/this-computer.sealed -rw------- root:root
+master-keys/with-a-copy.key -rw------- root:root
+rules.jsonc -rw-r--r-- root:root
+secrets drwxr-s--- root:you
+secrets/OLD_KEY.this-computer.age -rw-r----- root:you
+chip-failed
+
+### the old secret opens with the new version
+$ secret show OLD_KEY
+    Next, sudo asks whether it is you. With that you allow: OLD_KEY is shown in this terminal.
+    [sudo] password for you:
+    old-value
     (exit code 0)
 /home/you/.config/fish/config.fish:2
 /home/you/.bashrc:2
@@ -59,17 +112,19 @@ $ secret init
     (exit code 0)
 ### install again: bash stays unticked, Ctrl+C
 $ secret install
-    Next, sudo asks whether it is you. With that you allow: this version of secret takes the place of the installed one; your secrets, the rules and the key stay as they are.
+    Next, sudo asks whether it is you. With that you allow: this version of secret takes the place of the installed one; your secrets and the rules stay as they are.
     [sudo] password for you:
+    secret: the security chip refused: Failed to create TPM2 context: State not recoverable
+    Please note: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
     secret is installed for you.
     secret set NAME   adds a secret
     secret rules      says which programs and sites get it
     secret init       gives every new terminal stand-ins
     secret shell      starts one shell with stand-ins
-    secret check      says what is not in order
-    Your backup copies the secrets, but it cannot copy the key that opens them.
-    Without the key they are lost. To see it and keep a copy elsewhere, type:
-    sudo cat ~/.config/secret/key
+    secret doctor     says what is not in order
+    Each secret is locked with one of two master keys, and secret set asks which:
+    this-computer  for what you could simply get again; it opens only here
+    with-a-copy    for everything else; you keep a copy of this master key
     Every new terminal can have stand-ins, so that you type programs as usual.
     In a terminal that has one, programs reach websites through the service of secret.
     Tick the shells that should do this:
@@ -118,20 +173,59 @@ $ secret set TRIAL_KEY=hunter2; secret set TRIAL_KEY hunter2
 $ secret shell
     No rule gives a shell a stand-in, so there is nothing to start. To write one, type: secret rules
     (exit code 0)
-### set: what is missing
+### set: a new secret, y
 $ secret set TRIAL_KEY
+    If this computer were gone, could you simply get a new TRIAL_KEY? (y or n) y
+    Then it opens only on this computer.
     New value for TRIAL_KEY, which is not shown: (13 characters)
     Next, sudo asks whether it is you. With that you allow: a new secret TRIAL_KEY gets the value you just entered.
     [sudo] password for you:
     TRIAL_KEY was added.
     No rule names it yet, so no program gets it. To write one, type: secret rules
     (exit code 0)
-### set from a pipe
+### set from a pipe: nobody to ask
 $ echo piped-value | secret set CUSTOMER_KEY
+    secret: CUSTOMER_KEY is new, so say how to keep it. If you could simply get a new one, type: secret set --master-key this-computer CUSTOMER_KEY. If not, type: secret set --master-key with-a-copy CUSTOMER_KEY
+    (exit code 1)
+### set from a pipe
+$ echo piped-value | secret set --master-key with-a-copy CUSTOMER_KEY
     Next, sudo asks whether it is you. With that you allow: a new secret CUSTOMER_KEY gets the value you just entered.
     [sudo] password for you:
     CUSTOMER_KEY was added.
     (exit code 0)
+### set: a new secret, n
+$ secret set PASSPHRASE
+    If this computer were gone, could you simply get a new PASSPHRASE? (y or n) n
+    Then you need a copy of its master key, which you keep elsewhere. To see it, type: secret key
+    New value for PASSPHRASE, which is not shown: (10 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret PASSPHRASE gets the value you just entered.
+    [sudo] password for you:
+    PASSPHRASE was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### set: another master key than it has
+$ echo other | secret set --master-key with-a-copy TRIAL_KEY
+    secret: TRIAL_KEY is locked with the master key this-computer and stays with it; to lock it with another one, type: secret remove TRIAL_KEY, and then: secret set TRIAL_KEY
+    (exit code 1)
+### list
+$ secret list
+    CUSTOMER_KEY  goes to postman-echo[.]com; /usr/bin/printenv gets the real value without limits; also called KEY; only in ~/work/customer; master key: with-a-copy
+    OLD_KEY       no program gets it; master key: this-computer
+    PASSPHRASE    no program gets it; master key: with-a-copy
+    TRIAL_KEY     goes to postman-echo[.]com; master key: this-computer
+    (exit code 0)
+### status
+$ secret status
+    The service works. It is version 0.1.0-alpha.1.
+    A secret shell gets stand-ins for TRIAL_KEY, CUSTOMER_KEY.
+    (exit code 0)
+### check
+$ secret doctor
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of ~/.config/fish/config.fish: fish_add_path --path --prepend --move /usr/local/bin
+    master keys: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    OLD_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
 ### set again
 $ secret set TRIAL_KEY
     New value for TRIAL_KEY, which is not shown: (13 characters)
@@ -160,6 +254,72 @@ $ sudo --non-interactive true; echo "sudo without asking: exit $?"
     sudo: a password is required
     sudo without asking: exit 1
     (exit code 0)
+### the key, on the screen
+$ secret key
+    Next, sudo asks whether it is you. With that you allow: the master key with-a-copy is shown in this terminal.
+    [sudo] password for you:
+    This is the master key with-a-copy. Whoever has this master key and your encrypted secrets can open every secret that it locks.
+    Keep it where you would find it without this computer, such as in a password manager.
+    AGE-SECRET-KEY-(left out)
+    (exit code 0)
+### the key that stays here
+$ secret key this-computer
+    secret: this-computer stays on this computer and is not shown, because its secrets can simply be got again; the master key to keep a copy of is shown by: secret key
+    (exit code 1)
+### another master key
+$ secret new-master-key family
+    Should family open only on this computer? Then nobody can use it from a backup, and you cannot either. (y or n) n
+    Next, sudo asks whether it is you. With that you allow: a new master key family is made.
+    [sudo] password for you:
+    The master key family is there, and secret set offers it for new secrets.
+    Keep a copy of it elsewhere. To see it, type: secret key family
+    (exit code 0)
+### set: two master keys to pick from
+$ secret set FAMILY_KEY
+    If this computer were gone, could you simply get a new FAMILY_KEY? (y or n) n
+    1  family
+    2  with-a-copy
+    Which master key? (1 to 2, Enter takes 1) 1
+    Then you need a copy of its master key, which you keep elsewhere. To see it, type: secret key family
+    New value for FAMILY_KEY, which is not shown: (12 characters)
+    Next, sudo asks whether it is you. With that you allow: a new secret FAMILY_KEY gets the value you just entered.
+    [sudo] password for you:
+    FAMILY_KEY was added.
+    No rule names it yet, so no program gets it. To write one, type: secret rules
+    (exit code 0)
+### before a BIOS update
+$ secret before-bios-update
+    Next, sudo asks whether it is you. With that you allow: your master keys open without the security chip until the next start of this computer.
+    [sudo] password for you:
+    Go ahead. Your master keys are not tied to the security chip, so the update cannot close them.
+    (exit code 0)
+### after a BIOS update: all is well
+$ secret after-bios-update
+    Next, sudo asks whether it is you. With that you allow: secret tries your master keys, and asks you before it changes anything.
+    [sudo] password for you:
+    Everything is in order. All master keys open.
+    secret: the security chip refused: Failed to create TPM2 context: State not recoverable
+    Please note: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    (exit code 0)
+### the key, into a file: only the key gets there
+$ secret key > /tmp/the-key; grep --count . /tmp/the-key; cut -c1-15 /tmp/the-key; cat /tmp/the-key > /tmp/copy; echo same as in the store:; head -c 20 /tmp/copy | wc -c
+    Next, sudo asks whether it is you. With that you allow: the master key with-a-copy is written to where the output of this command goes.
+    [sudo] password for you:
+    This is the master key with-a-copy. Whoever has this master key and your encrypted secrets can open every secret that it locks.
+    Keep it where you would find it without this computer, such as in a password manager.
+    1
+    AGE-SECRET-KEY-
+    same as in the store:
+    20
+    (exit code 0)
+### check by name, a folder of their own first
+$ PATH=/home/you/.local/bin:/usr/local/bin:/usr/bin secret doctor
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of ~/.config/fish/config.fish: fish_add_path --path --prepend --move /usr/local/bin
+    master keys: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    FAMILY_KEY: no rule names it, so no program gets it
+    OLD_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
 ### app password
 $ secret app-password nightly
     Next, sudo asks whether it is you. With that you allow: a new app password nightly is made and shown once, and an old one stops working.
@@ -169,11 +329,16 @@ $ secret app-password nightly
     app-(left out)
     (exit code 0)
 ### bash
-$ the prompt came after 28 ms
+$ the prompt came after 304 ms
 $ echo "[$TRIAL_KEY]" | cut -c1-19
     [standin-TRIAL_KEY-
 $ secret shell
     This terminal already has stand-ins for TRIAL_KEY. Type your programs as usual, there is nothing to start.
+$ PATH=/home/you/.local/bin:$PATH secret doctor
+    master keys: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    FAMILY_KEY: no rule names it, so no program gets it
+    OLD_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
 $ cd ~/work/customer
 $ echo "$KEY" | cut -c1-20
     standin-CUSTOMER_KEY
@@ -190,7 +355,7 @@ $ echo "ended with $?"
 $ curl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers | grep --only-matching "Bearer [a-z-]*"
     Bearer made-up-value
 ### zsh
-$ the prompt came after 49 ms
+$ the prompt came after 293 ms
     %
 $ echo "[$TRIAL_KEY]" | cut -c1-19
     eecho "[$TRIAL_KEY]" | cut -c1-19
@@ -199,6 +364,13 @@ $ echo "[$TRIAL_KEY]" | cut -c1-19
 $ secret shell
     ssecret shell
     This terminal already has stand-ins for TRIAL_KEY. Type your programs as usual, there is nothing to start.
+    %
+$ PATH=/home/you/.local/bin:$PATH secret doctor
+    PPATH=/home/you/.local/bin:$PATH secret doctor
+    master keys: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    FAMILY_KEY: no rule names it, so no program gets it
+    OLD_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
     %
 $ cd ~/work/customer
     ccd ~/work/customer
@@ -234,11 +406,16 @@ $ curl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" https:
     Bearer made-up-value
     %
 ### fish
-$ the prompt came after 102 ms
+$ the prompt came after 401 ms
 $ echo "[$TRIAL_KEY]" | cut -c1-19
     [standin-TRIAL_KEY-
 $ secret shell
     This terminal already has stand-ins for TRIAL_KEY. Type your programs as usual, there is nothing to start.
+$ PATH=/home/you/.local/bin:$PATH secret doctor
+    master keys: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    FAMILY_KEY: no rule names it, so no program gets it
+    OLD_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
 $ cd ~/work/customer
 $ echo "$KEY" | cut -c1-20
     standin-CUSTOMER_KEY
@@ -255,7 +432,7 @@ $ echo "ended with $status"
 $ curl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers | grep --only-matching "Bearer [a-z-]*"
     Bearer made-up-value
 ### bash opened from fish
-$ the prompt came after 24 ms
+$ the prompt came after 49 ms
 $ bash
 $ echo "[$TRIAL_KEY]" | cut -c1-19; echo $__secret_names
     [standin-TRIAL_KEY-
@@ -270,13 +447,101 @@ $ EDITOR='sed --in-place s/TRIAL_KEY/OTHER_KEY/' secret rules
     Saved. The new rules count from now on.
     There is no secret OTHER_KEY yet. To add it, type: secret set OTHER_KEY
     (exit code 0)
+
+### a master key that does not open: check
+$ secret doctor
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of ~/.config/fish/config.fish: fish_add_path --path --prepend --move /usr/local/bin
+    this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    master keys: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    secrets.OTHER_KEY: there is no such secret; to add it, type: secret set OTHER_KEY
+    FAMILY_KEY: no rule names it, so no program gets it
+    OLD_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    TRIAL_KEY: no rule names it, so no program gets it
+    (exit code 1)
+### a master key that does not open: a program
+$ the prompt came after 44 ms
+$ curl --silent --max-time 20 --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers
+    secret: the request to postman-echo.com was not answered: TRIAL_KEY is locked with the master key this-computer, which this computer cannot open now; to see what to do, type: secret doctor
+### a master key that does not open: show
+$ secret show TRIAL_KEY
+    Next, sudo asks whether it is you. With that you allow: TRIAL_KEY is shown in this terminal.
+    [sudo] password for you:
+    secret: this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    (this failed: systemd-creds --name=secret-store-master-key decrypt - -: Unknown encryption format, or corrupted data.)
+    (exit code 1)
+### a master key that does not open: the other one still works
+$ secret show PASSPHRASE
+    Next, sudo asks whether it is you. With that you allow: PASSPHRASE is shown in this terminal.
+    [sudo] password for you:
+    long-lived
+    (exit code 0)
+### after a BIOS update: a new master key
+$ secret after-bios-update
+    Next, sudo asks whether it is you. With that you allow: secret tries your master keys, and asks you before it changes anything.
+    [sudo] password for you:
+    this computer cannot open the master key this-computer any more. That happens after a BIOS update, or when a setting of the BIOS or of Secure Boot was changed. If you changed a setting, change it back and start the computer again, and everything is as before. Otherwise type: secret after-bios-update
+    (this failed: systemd-creds --name=secret-store-master-key decrypt - -: Unknown encryption format, or corrupted data.)
+    Make a new master key this-computer? Its secrets then need new values. (y or n) y
+    secret: the security chip refused: Failed to create TPM2 context: State not recoverable
+    These secrets need a new value, because their master key is lost. Type for each:
+    secret set OLD_KEY
+    secret set TRIAL_KEY
+    secret: the security chip refused: Failed to create TPM2 context: State not recoverable
+    Please note: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    (exit code 0)
+### check afterwards
+$ secret doctor
+    PATH: /home/you/.local/bin comes before /usr/local/bin, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of ~/.config/fish/config.fish: fish_add_path --path --prepend --move /usr/local/bin
+    OLD_KEY: its master key this-computer-lost-1 is lost, so it needs a new value; type: secret set OLD_KEY
+    TRIAL_KEY: its master key this-computer-lost-1 is lost, so it needs a new value; type: secret set TRIAL_KEY
+    master keys: the security chip (TPM) of this computer could not be used. Everything works, but whoever gets a copy of the whole disk, such as a full backup, can open the secrets of the master key this-computer. To try the chip again, type: secret install
+    CUSTOMER_KEY: no rule names it, so no program gets it
+    FAMILY_KEY: no rule names it, so no program gets it
+    OLD_KEY: no rule names it, so no program gets it
+    PASSPHRASE: no rule names it, so no program gets it
+    (exit code 1)
+### a new value afterwards
+$ secret set TRIAL_KEY
+    If this computer were gone, could you simply get a new TRIAL_KEY? (y or n) y
+    Then it opens only on this computer.
+    New value for TRIAL_KEY, which is not shown: (11 characters)
+    Next, sudo asks whether it is you. With that you allow: TRIAL_KEY gets the value you just entered, in place of its old one.
+    [sudo] password for you:
+    TRIAL_KEY was changed. The old value was not opened.
+    (exit code 0)
+### it is there
+$ secret show TRIAL_KEY
+    Next, sudo asks whether it is you. With that you allow: TRIAL_KEY is shown in this terminal.
+    [sudo] password for you:
+    newer-value
+    (exit code 0)
+app-passwords/nightly.sha256
+master-keys/family.key
+master-keys/how-they-are-locked
+master-keys/this-computer-lost-1.lost
+master-keys/this-computer.sealed
+master-keys/with-a-copy.key
+rules.jsonc
+secrets/CUSTOMER_KEY.with-a-copy.age
+secrets/FAMILY_KEY.family.age
+secrets/OLD_KEY.this-computer-lost-1.age
+secrets/PASSPHRASE.with-a-copy.age
+secrets/TRIAL_KEY.this-computer.age
+
+### the setting is changed back: the lost one opens again
+$ secret show OLD_KEY
+    Next, sudo asks whether it is you. With that you allow: OLD_KEY is shown in this terminal.
+    [sudo] password for you:
+    old-value
+    (exit code 0)
 ### uninstall
 $ secret uninstall
-    Next, sudo asks whether it is you. With that you allow: secret is taken off this computer; your secrets, the rules and the key stay in ~/.config/secret.
+    Next, sudo asks whether it is you. With that you allow: secret is taken off this computer; your secrets, the rules and the master keys stay in ~/.config/secret.
     [sudo] password for you:
     secret: the group secret-store is left over: this failed: groupdel secret-store: groupdel: failure while writing changes to /etc/group
     secret is uninstalled for you.
-    Your secrets, the rules and the key are still in /home/you/.config/secret.
+    Your secrets, the rules and the master keys are still in /home/you/.config/secret.
     The line in ~/.config/fish/config.fish is gone.
     The line in ~/.bashrc is gone.
     The line in ~/.zshrc is gone.

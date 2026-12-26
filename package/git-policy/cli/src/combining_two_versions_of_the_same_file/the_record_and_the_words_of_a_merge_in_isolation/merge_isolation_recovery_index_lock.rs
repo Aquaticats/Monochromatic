@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(wait(gitDir)) : !lockStands(gitDir);
+//! const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(wait(gitDir)) : !lockStands(gitDir + '/index');
 //! ```
 
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_dead_lock_before_a_command_begins::remove_a_dead_lock_and_say_so;
@@ -54,7 +54,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(gitDir, wait(gitDir, stderr)) : lockOfANothingInstalledMergeStands(gitDir, stderr) === false;
+/// const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(gitDir, wait(gitDir, stderr)) : lockOfANothingInstalledMergeStands(gitDir + '/index', stderr) === false;
 /// ```
 pub fn may_write<W: Write + ?Sized>(
     git_dir: &Path,
@@ -117,7 +117,7 @@ pub fn may_install<W: Write + ?Sized>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stands = (gitDir, index, stderr) => match (lookAtTheIndexLockOnce(index)) {
+/// const stands = (index, stderr) => match (lookAtTheIndexLockOnce(index)) {
 ///   case 'free': return false;
 ///   case 'left-by-a-gone-process': stderr.write(deadOwnerDiagnostic(...)); return !removeADeadLockAndSaySo(index, stderr);
 ///   case 'held': return true;

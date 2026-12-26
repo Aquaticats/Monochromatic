@@ -69,18 +69,8 @@ use std::collections::HashSet;
 /// // Built in: const queue: Array<Range> = []; queue.unshift(...).
 /// ```
 use std::collections::VecDeque;
-/// Import the environment lookup for the key and the endpoint override.
-/// What:
-///     `std::env::var` reads one named environment variable into an owned `String`;
-///     its sibling `var_os` keeps non-UTF-8 values.
-/// Why:
-///     The key arrives as `DUPLICATE_PROSE_VOYAGE_API_KEY` and tests override the endpoint through another variable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env.NAME.
-/// ```
-use std::env;
+/// Import the environment lookup is now owned by the shared connection module,
+/// so this file imports no environment reader directly.
 /// Import the writer trait so the command can write its summary to standard output or a test buffer.
 /// What:
 ///     `Write` is the trait of anything that accepts bytes and reports write failures;
@@ -93,19 +83,49 @@ use std::env;
 /// // Built in: NodeJS.WritableStream.
 /// ```
 use std::io::Write;
-/// Import the owned path type for the database file.
+/// Import the two path types for the database file.
 /// What:
-///     `PathBuf` owns a file-system path;
-///     its sibling `Path` borrows one and `String` is text rather than an OS path.
+///     `PathBuf` owns a file-system path and `Path` borrows one;
+///     their sibling `String` is text rather than an OS path.
 /// Why:
-///     The database path is built once and lent to the read-only and writing open calls.
+///     The database path is built once as a `PathBuf`,
+///     and the functions that open the file borrow it as a `Path`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: string paths.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
+/// Import the shared summary writers.
+/// What:
+///     `write_summary_line` writes one line with the embed write-failure message,
+///     and `flush_summary` flushes before paid work.
+/// Why:
+///     The scoring command uses the same writers with its own command name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { flushSummary, writeSummaryLine } from './command_output.ts';
+/// ```
+use crate::command_output::{
+    flush_summary,
+    write_summary_line,
+};
+/// Import the embeddings endpoint client.
+/// What:
+///     `EmbeddingsClient` builds the embedding request and validates the answer.
+/// Why:
+///     The embed command sends each batch through this one client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EmbeddingsClient } from './embedding_api.ts';
+/// ```
+use crate::embedding_api::EmbeddingsClient;
 /// Import the passage visitor from the listing module.
 /// What:
 ///     `visit_passages` runs the tracked-file scan and calls its closure once per passage;
@@ -147,35 +167,45 @@ use crate::vector_store::{
     VectorStore,
     database_path,
 };
-/// Import the Voyage client and its constants.
+/// Import the Voyage client constants and helpers.
 /// What:
-///     `VoyageClient` sends one batch with retries,
-///     `VoyageFailure` separates a too-large refusal from a final stop,
-///     and the constants name the model,
+///     The model,
 /// width,
 /// limits,
-/// key variable,
-/// endpoint and price rule.
+/// failure type and price rules name every Voyage value the embed command reads.
 /// Why:
-///     The command needs each of those values without repeating any Voyage number or variable name.
+///     The embed command needs each of those values without repeating any Voyage number or variable name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { costUsDollars, estimatedTokensForText, priceFor, VoyageClient, VoyageFailure, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL, VOYAGE_MODEL, VOYAGE_VECTOR_WIDTH, MAX_TEXTS_PER_REQUEST, MAX_TOKENS_PER_REQUEST } from './voyage_api.ts';
+/// import { costUsDollars, estimatedTokensForText, priceFor, VoyageFailure, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL, VOYAGE_MODEL, VOYAGE_VECTOR_WIDTH, MAX_TEXTS_PER_REQUEST, MAX_TOKENS_PER_REQUEST } from './voyage_api.ts';
 /// ```
 use crate::voyage_api::{
     MAX_TEXTS_PER_REQUEST,
     MAX_TOKENS_PER_REQUEST,
-    VOYAGE_API_KEY_ENV,
     VOYAGE_EMBEDDINGS_URL,
     VOYAGE_ENDPOINT_ENV,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
-    VoyageClient,
     VoyageFailure,
     cost_us_dollars,
     estimated_tokens_for_text,
     price_for,
+};
+/// Import the shared key and endpoint readers.
+/// What:
+///     `read_api_key` reports both ways to start the tool when the key is absent,
+///     and `read_endpoint` applies the endpoint override.
+/// Why:
+///     Both commands use the same two readers with their own endpoint variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readApiKey, readEndpoint } from './voyage_connection.ts';
+/// ```
+use crate::voyage_connection::{
+    read_api_key,
+    read_endpoint,
 };
 
 /// What:
@@ -189,14 +219,14 @@ use crate::voyage_api::{
 /// ```ts
 /// type MissingText = { hash: Uint8Array; text: string; estimatedTokens: number };
 /// ```
-struct MissingText {
+pub(crate) struct MissingText {
     /// The SHA-256 digest of the passage text,
     /// which keys the vector row.
-    hash: [u8; 32],
+    pub(crate) hash: [u8; 32],
     /// The normalized passage text sent to Voyage.
-    text: String,
+    pub(crate) text: String,
     /// The estimated token count used for batching and the printed estimate.
-    estimated_tokens: usize,
+    pub(crate) estimated_tokens: usize,
 }
 
 /// What:
@@ -330,100 +360,40 @@ fn request_ranges(items: &[MissingText]) -> Vec<(usize, usize)> {
 }
 
 /// What:
-///     Writes one summary line to the command's output writer.
+///     Prints how many texts have no vector and what embedding them costs by the estimate.
 /// Why:
-///     Every summary line shares the same failure message when standard output is closed or full.
+///     `embed` and `score` both embed what is missing,
+///     and a reader sees the cost in the same words from both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeLine(output: Writable, line: string): void {
-///   output.write(line + '\n');
-/// }
+/// function writeMissingEstimate(output: Writable, missing: MissingText[], command: string): void
 /// ```
-fn write_line<W: Write>(
+pub(crate) fn write_missing_estimate<W: Write>(
     output: &mut W,
-    line: &str,
+    missing: &[MissingText],
+    command: &'static str,
 ) -> Result<(), String> {
-    // `writeln!` writes the line and its line break and reports a closed or full stream.
-    writeln!(output, "{line}").map_err(|error| {
-        return format!(
-            "standard output: cannot write the embed summary: {error}; check that standard output is open and writable, then run duplicate-prose embed again"
-        );
-    })?;
-    return Ok(());
-}
-
-/// What:
-///     Flushes the summary writer before requests begin or the command ends.
-/// Why:
-///     A reader must see the estimate before a long paid request starts,
-///     and a closed pipe must fail before finishing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function flushOutput(output: Writable): void {
-///   output.flush();
-/// }
-/// ```
-fn flush_output<W: Write>(output: &mut W) -> Result<(), String> {
-    // `flush` pushes buffered bytes to the underlying stream.
-    output.flush().map_err(|error| {
-        return format!(
-            "standard output: cannot flush the embed summary: {error}; check that standard output is open and writable, then run duplicate-prose embed again"
-        );
-    })?;
-    return Ok(());
-}
-
-/// What:
-///     Runs `duplicate-prose embed`,
-///     printing the missing count and cost estimate,
-///     then asking Voyage only for texts without a stored vector.
-/// Why:
-///     This is the one library entry point behind the command,
-///     and it holds one response's vectors at a time rather than every passage's.
-///
-/// # Errors
-///
-/// Returns a message naming the file,
-/// command,
-/// status or setting and what to do on any failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function embedPassages(output: Writable, estimateOnly: boolean): void
-/// ```
-pub fn embed_passages<W: Write>(
-    output: &mut W,
-    estimate_only: bool,
-) -> Result<(), String> {
-    // Look up the model price first so a model without a price stops before scanning.
-    let price = price_for(VOYAGE_MODEL)?;
-    let database_file: PathBuf = database_path()?;
-    // A missing database file means no stored hashes; an existing newer one is refused here.
-    let stored_hashes: HashSet<[u8; 32]> =
-        match VectorStore::open_existing_read_only(database_file.as_path())? {
-            Some(store) => store.stored_hashes(VOYAGE_MODEL)?,
-            // `HashSet::new()` supplies the empty set for a first run.
-            None => HashSet::new(),
-        };
-    let missing: Vec<MissingText> = collect_missing_texts(&stored_hashes)?;
+    let price = price_for(VOYAGE_MODEL, command)?;
     // `sum` adds each unique missing text's estimated tokens into one total.
     let estimated_tokens: u64 = missing
         .iter()
         .map(|item| return item.estimated_tokens as u64)
         .sum();
     let estimated_dollars: f64 = cost_us_dollars(estimated_tokens, price);
-    write_line(
+    write_summary_line(
         output,
+        command,
         format!("texts without a vector: {}", missing.len()).as_str(),
     )?;
-    write_line(
+    write_summary_line(
         output,
+        command,
         format!("estimated tokens: {estimated_tokens}").as_str(),
     )?;
-    write_line(
+    write_summary_line(
         output,
+        command,
         format!(
             "estimated US dollars: {estimated_dollars:.8} ({} at {} US dollars per million tokens, {}, read on {})",
             price.model,
@@ -433,37 +403,56 @@ pub fn embed_passages<W: Write>(
         )
         .as_str(),
     )?;
-    flush_output(output)?;
-    if estimate_only {
-        return Ok(());
-    }
-    if missing.is_empty() {
-        write_line(output, "tokens spent: 0")?;
-        write_line(output, "US dollars spent: 0.00000000")?;
-        flush_output(output)?;
-        return Ok(());
-    }
-    // `env::var` reads the stand-in key the owner's `secret run` provides; its form is never checked.
-    let key: String = env::var(VOYAGE_API_KEY_ENV).map_err(|error| {
-        return format!(
-            "{VOYAGE_API_KEY_ENV}: cannot read the Voyage API key: {error}; start the tool with `duplicate-prose embed` in a new terminal or `secret run -- duplicate-prose embed` in an older terminal or from an agent, then run it again"
-        );
-    })?;
-    let endpoint: String = match env::var(VOYAGE_ENDPOINT_ENV) {
-        Ok(value) => value,
-        // `VarError::NotPresent` means the override is unset, so the real Voyage address is used.
-        Err(env::VarError::NotPresent) => VOYAGE_EMBEDDINGS_URL.to_string(),
-        Err(env::VarError::NotUnicode(_)) => {
-            return Err(format!(
-                "{VOYAGE_ENDPOINT_ENV}: the endpoint is not UTF-8 text; remove it or set it to a UTF-8 URL, then run duplicate-prose embed again"
-            ));
-        }
-    };
-    let client: VoyageClient = VoyageClient::new(endpoint);
-    let mut store: VectorStore = VectorStore::open_for_writing(database_file.as_path())?;
+    return Ok(());
+}
+
+/// What:
+///     What the embedding requests of one run cost.
+/// Why:
+///     Both callers print it,
+///     each at its own place in its output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EmbeddingCost = { tokens: number; usDollars: number };
+/// ```
+pub(crate) struct EmbeddingCost {
+    /// The tokens Voyage counted in all answers.
+    pub(crate) tokens: u64,
+    /// The list price of those tokens.
+    pub(crate) us_dollars: f64,
+}
+
+/// What:
+///     Asks Voyage for the vectors of the missing texts and stores each answer with its cost.
+/// Why:
+///     `score` has to embed the texts of its own list of passages.
+///     Other sessions edit documents all the time,
+///     so an `embed` run before it knows another list,
+///     and the first real run ended over one paragraph changed between the two.
+///
+/// # Errors
+///
+/// Returns a message naming the file,
+/// status or setting and what to do on any failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeMissingVectors(missing: MissingText[], databaseFile: string, command: string): EmbeddingCost
+/// ```
+pub(crate) fn store_missing_vectors(
+    missing: &[MissingText],
+    database_file: &Path,
+    command: &'static str,
+) -> Result<EmbeddingCost, String> {
+    let price = price_for(VOYAGE_MODEL, command)?;
+    // `read_api_key` reads the stand-in key and names both ways to start the tool.
+    let key: String = read_api_key(command)?;
+    let endpoint: String = read_endpoint(command, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL)?;
+    let client: EmbeddingsClient = EmbeddingsClient::new(endpoint, command);
+    let mut store: VectorStore = VectorStore::open_for_writing(database_file, command)?;
     // `collect` turns the initial request ranges into a queue whose front is the next request.
-    let mut pending: VecDeque<(usize, usize)> =
-        request_ranges(missing.as_slice()).into_iter().collect();
+    let mut pending: VecDeque<(usize, usize)> = request_ranges(missing).into_iter().collect();
     let mut spent_tokens: u64 = 0;
     let mut spent_dollars: f64 = 0.0;
     while let Some((start, end)) = pending.pop_front() {
@@ -483,7 +472,7 @@ pub fn embed_passages<W: Write>(
                     Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, answer.vectors.len()).map_err(
                         |error| {
                             return format!(
-                                "cannot build the vector collection for this answer: {error}; report this defect, then run duplicate-prose embed again"
+                                "cannot build the vector collection for this answer: {error}; report this defect, then run duplicate-prose {command} again"
                             );
                         },
                     )?;
@@ -491,7 +480,7 @@ pub fn embed_passages<W: Write>(
                     // `add_f32` divides by the largest absolute number, multiplies by 127 and rounds half away from zero.
                     vectors.add_f32(embedding.as_slice()).map_err(|error| {
                         return format!(
-                            "Voyage API returned an unusable vector at index {position}: {error}; check the model and report this defect, then run duplicate-prose embed again"
+                            "Voyage API returned an unusable vector at index {position}: {error}; check the model and report this defect, then run duplicate-prose {command} again"
                         );
                     })?;
                 }
@@ -500,7 +489,7 @@ pub fn embed_passages<W: Write>(
                 for (position, item) in request_items.iter().enumerate() {
                     let bytes: &[i8] = vectors.bytes_of(position).ok_or_else(|| {
                         return format!(
-                            "the vector collection has no row {position} for this answer; report this defect, then run duplicate-prose embed again"
+                            "the vector collection has no row {position} for this answer; report this defect, then run duplicate-prose {command} again"
                         );
                     })?;
                     // `map` casts each signed byte to the unsigned byte value SQLite stores in a blob.
@@ -526,7 +515,7 @@ pub fn embed_passages<W: Write>(
             Err(VoyageFailure::TooLarge) => {
                 if end - start <= 1 {
                     return Err(format!(
-                        "Voyage API refused the passage at index {start} as too large even alone; shorten that passage or raise its model's request limit, then run duplicate-prose embed again"
+                        "Voyage API refused the passage at index {start} as too large even alone; shorten that passage or raise its model's request limit, then run duplicate-prose {command} again"
                     ));
                 }
                 // `middle` splits the refused range into two halves, the first half sent first.
@@ -534,17 +523,75 @@ pub fn embed_passages<W: Write>(
                 pending.push_front((middle, end));
                 pending.push_front((start, middle));
             }
-            Err(VoyageFailure::Stop(message)) => {
+            Err(VoyageFailure::Stop {
+                message,
+            }) => {
                 return Err(message);
             }
         }
     }
-    write_line(output, format!("tokens spent: {spent_tokens}").as_str())?;
-    write_line(
+    return Ok(EmbeddingCost {
+        tokens: spent_tokens,
+        us_dollars: spent_dollars,
+    });
+}
+
+/// What:
+///     Runs `duplicate-prose embed`,
+///     printing the missing count and cost estimate,
+///     then asking Voyage only for texts without a stored vector.
+/// Why:
+///     This is the one library entry point behind the command,
+///     and it holds one response's vectors at a time rather than every passage's.
+///
+/// # Errors
+///
+/// Returns a message naming the file,
+/// command,
+/// status or setting and what to do on any failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function embedPassages(output: Writable, estimateOnly: boolean): void
+/// ```
+pub fn embed_passages<W: Write>(
+    output: &mut W,
+    estimate_only: bool,
+) -> Result<(), String> {
+    let database_file: PathBuf = database_path()?;
+    // A missing database file means no stored hashes; an existing newer one is refused here.
+    let stored_hashes: HashSet<[u8; 32]> =
+        match VectorStore::open_existing_read_only(database_file.as_path(), "embed")? {
+            Some(store) => store.stored_hashes(VOYAGE_MODEL)?,
+            // `HashSet::new()` supplies the empty set for a first run.
+            None => HashSet::new(),
+        };
+    let missing: Vec<MissingText> = collect_missing_texts(&stored_hashes)?;
+    write_missing_estimate(output, missing.as_slice(), "embed")?;
+    flush_summary(output, "embed")?;
+    if estimate_only {
+        return Ok(());
+    }
+    if missing.is_empty() {
+        write_summary_line(output, "embed", "tokens spent: 0")?;
+        write_summary_line(output, "embed", "US dollars spent: 0.00000000")?;
+        flush_summary(output, "embed")?;
+        return Ok(());
+    }
+    // `.as_slice()` and `.as_path()` lend the list and the path, because the requests only read them.
+    let cost: EmbeddingCost =
+        store_missing_vectors(missing.as_slice(), database_file.as_path(), "embed")?;
+    write_summary_line(
         output,
-        format!("US dollars spent: {spent_dollars:.8}").as_str(),
+        "embed",
+        format!("tokens spent: {}", cost.tokens).as_str(),
     )?;
-    flush_output(output)?;
+    write_summary_line(
+        output,
+        "embed",
+        format!("US dollars spent: {:.8}", cost.us_dollars).as_str(),
+    )?;
+    flush_summary(output, "embed")?;
     return Ok(());
 }
 
