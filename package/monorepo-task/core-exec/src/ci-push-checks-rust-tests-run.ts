@@ -126,6 +126,43 @@ export async function fetchCrate({
 //region Testing the crates of one shard
 
 /**
+ Whether one crate's prerequisite names the job in which its tests run on the runner.
+
+ @param prerequisite - the crate's prerequisite
+
+ @returns whether the job matches its host-build job and one is named
+
+ @internal
+ */
+function hostBuildInThisJob(prerequisite: RustJobPrerequisite,): boolean {
+  if (prerequisite.hostBuildJob === undefined) return false;
+  return process.env.GITHUB_JOB === prerequisite.hostBuildJob;
+}
+
+/**
+ The prerequisite tasks to run, none when the crate has no prerequisite or its tests run on the runner.
+
+ @param prerequisite - the crate's prerequisite, when it has one
+
+ @param hostBuild - whether the tests run on the runner in this job
+
+ @returns the task targets in order
+
+ @internal
+ */
+function prerequisiteTasksOf({
+  prerequisite,
+  hostBuild,
+}: {
+  readonly prerequisite: Absence<RustJobPrerequisite>;
+  readonly hostBuild: boolean;
+},): readonly string[] {
+  if (!prerequisite.present) return [];
+  if (hostBuild) return [];
+  return prerequisite.value.tasks;
+}
+
+/**
  The first step one crate needs before its tests that failed, or nothing when each of them ended well.
 
  @param folder - the crate folder
@@ -164,16 +201,14 @@ async function failedStepOf({
   /**
    Whether the crate's tests run on the runner in this job, which leaves its container-only prerequisite tasks out.
    */
-  const hostBuild = prerequisite.present
-    && (prerequisite.value.hostBuildJob !== undefined)
-    && process.env.GITHUB_JOB === prerequisite.value.hostBuildJob;
+  const hostBuild = prerequisite.present && hostBuildInThisJob(prerequisite.value);
   /**
    The tasks the crate's prerequisite names, none for a crate without one or one whose tests run on the runner.
    */
-  const prerequisiteTasks: readonly string[] = (prerequisite.present && !hostBuild)
-    ? prerequisite.value
-      .tasks
-    : [];
+  const prerequisiteTasks = prerequisiteTasksOf({
+    prerequisite,
+    hostBuild,
+  },);
   /**
    The tasks that build what the crate's own targets need, then what its tests need beyond that.
    */
