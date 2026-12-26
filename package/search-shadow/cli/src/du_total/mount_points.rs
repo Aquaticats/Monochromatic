@@ -456,9 +456,6 @@ pub(crate) fn foreign_mount_points(
     mounts: &[MountEntry],
     one_file_system: bool,
 ) -> io::Result<Vec<PathBuf>> {
-    if one_file_system {
-        return Ok(Vec::new());
-    }
     let counted_devices: HashSet<u64> = counted_devices_below(place, mounts)?;
     let covered: HashSet<PathBuf> = covered_mount_points(place, mounts)?;
     let mut seen: HashSet<PathBuf> = HashSet::new();
