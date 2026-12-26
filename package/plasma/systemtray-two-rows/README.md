@@ -37,6 +37,42 @@ same horizontal panel as `org.kde.plasma.systemtray`:
 - Restores the tray's original `constraintHints` and stock `rowsOrColumns`
   bindings when removed (`Component.onDestruction`).
 
+## What it costs
+
+Status:
+unapproved and non-final.
+Written by Claude on 2026-12-26;
+no review by another vendor has read it.
+
+Measured by the package's speed test on 2026-12-26 on a rented Google Cloud machine
+(4 vCPUs,
+8 GiB) with stand-in Plasma QML modules and a stand-in panel,
+so the figures measure the helper's own code rather than plasmashell.
+
+- The helper runs its code once when the panel loads:
+the startup retry timer is stopped and no retry runs while the panel stands still.
+Over 2000 ms after the tray had two rows,
+a copy of the helper instrumented by the measurement run reported one run and zero retries.
+- One fresh run of `applyTwoRowOverrides()` takes about 0.009 ms.
+40000 repeated fresh runs took 354 to 360 ms of QML wall time in two measurement runs.
+- Starting the QML runtime,
+  loading the helper and reaching two rows took 25.3 to 31.1 ms of processor time,
+1.03 to 1.07 times the same panel without the helper over five measured runs and the test runs.
+The speed test holds that ratio to 2.
+- The installer is a manual command,
+  not part of the panel's startup:
+its first install call took 2.6 ms of process CPU time and an idempotent repeat took 0.074 ms,
+and a Node start of the built installer with one install call took 73 ms on the wall clock,
+  the median of five runs.
+Those figures used a stand-in for the `qdbus6` call to a running plasmashell;
+the round trip to a real Plasma session was not measured.
+
+Run the speed test with:
+
+```sh
+pants --no-pantsd export-codegen //package/plasma/systemtray-two-rows:test.unit
+```
+
 ## Limits
 
 - Depends on Plasma 6.8's internal panel layout (`child.applet`) and System Tray (`visibleLayout`,
