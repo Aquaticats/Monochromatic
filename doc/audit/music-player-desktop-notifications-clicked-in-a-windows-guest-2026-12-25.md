@@ -175,3 +175,58 @@ notifications switched off while one stands,
 a click after quit,
 the progress Pause button,
 and the final Windows runner checks were unfinished when the hour ended.
+
+## Round 5: scheme handed over by the app (2026-12-26)
+
+**Written by Claude**:
+`AppIdentity` now carries an optional `windows_toast_body_scheme`.
+The notification crate names no app:
+it builds `<scheme>:bring-to-front` from the field and writes the scheme under `HKCU\Software\Classes`.
+The player keeps `WINDOWS_TOAST_BODY_SCHEME` in `identity.rs`,
+passes it in `AppIdentity`,
+and `identity_tests` holds `music-player.iss` to that constant.
+
+In guest `mp-notif-win-r5` a click on a toast body started `music-player.exe` with `arguments=0` (logged by a WMI process watcher,
+no text logged).
+Both argument-reading helpers and their tests were deleted;
+a click is a plain later start.
+
+Pause button on the real analysis progress toast:
+hidden in the collapsed card,
+shown after the card small arrow expands it.
+Both XML orders were tried with the probe and the real toast;
+both showed Pause after expanding,
+and Pause switched the button to Resume,
+and Resume back to Pause.
+So the order was not the reason and `<actions>` was put back after `<audio silent="true"/>`.
+
+Guest cases looked at:
+- click after the player quit:
+  started the player empty,
+  plays nothing (`quit-after.png`,
+  `arguments=0`).
+- Clear all:
+  notification center showed `No new notifications` (`clear-all.png`).
+- closing with the cross:
+  banner disappeared (`cross2-before.png`,
+  `cross2-after.png`);
+  the center still showed the toast afterwards,
+  so this was not proven as a dismissal (`cross2-center.png`).
+- notifications switched off while the progress toast stood:
+  Windows settings showed Music Player Off (`win-notifs-off.png`),
+  the center was empty afterwards (`center-after-off.png`),
+  the player logged `the notification permission changed now=Refused`,
+  and its Permissions page showed `Not allowed` (`app-permissions-after-off.png`).
+- covered and minimized body clicks:
+  the running player logged `a later start asked the window to come forward raised=false` and `the running window could not be brought forward; asked for taskbar attention`.
+  Minimized was restored above the cover window in the picture (`min-after.png`);
+  covered stayed behind the cover window (`cov4-after.png`).
+  This foreground refusal is unfinished.
+
+Windows workflow run 51903603057:
+desktop Clippy and build passed;
+its summary named notification Clippy,
+notification tests and desktop tests as failures,
+whose logs were not read before the hour ended.
+Linux whole check was not run;
+the session runs the whole check after this run ends.
