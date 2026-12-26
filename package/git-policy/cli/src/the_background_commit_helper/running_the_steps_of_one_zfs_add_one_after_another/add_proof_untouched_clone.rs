@@ -71,6 +71,7 @@ use super::add_proof_unmounted_clone::{
     refuse_a_slot_that_holds_other_entries,
     the_clone_is_mounted,
     the_clone_stands,
+    the_record_names_an_unmounted_clone,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
@@ -79,6 +80,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
@@ -322,6 +324,18 @@ fn ask_and_unmount(
         if answer == AddedCloneUnmount::Held {
             return Ok((AsItWasMade::Held, lines));
         }
+    }
+    if record.phase == Phase::Mounted {
+        // A command that asked may take the claim at the next stop, and the add resumes from the phase
+        // the record names, so the record says `cloned` once the clone no longer stands at its slot.
+        let mut unmounted_record: BindingRecord = record.clone();
+        the_record_names_an_unmounted_clone(
+            place.common_dir,
+            place.home,
+            place.slot,
+            &mut unmounted_record,
+        )
+        .map_err(StepRefusal::refused)?;
     }
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
     // The written space a later ask for the destroy compares with is read before the last proof that follows: a

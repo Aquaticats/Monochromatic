@@ -29,13 +29,67 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     listed_slot_entries_text,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    home_folder,
+    open_or_create_home,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::time::Duration;
+
+/// What:
+///  Mark a `mounted` record as `cloned` once its clone no longer stands at its slot.
+/// Why:
+///  A rollback unmounts a mounted clone before it may give way before the destroy;
+///  the add that takes the claim resumes from the phase the record names,
+///  and `cloned` lets it mount the clone again where `mounted` would refuse because no mount stands.
+///
+/// # Errors
+/// The mount table cannot be read,
+/// the record folder cannot be opened,
+/// or the binding cannot be written.
+pub(super) fn the_record_names_an_unmounted_clone(
+    common_dir: &Path,
+    home_path: &Path,
+    slot: &str,
+    record: &mut BindingRecord,
+) -> Result<(), String> {
+    if record.phase != Phase::Mounted {
+        return Ok(());
+    }
+    let Some(slot_path) = record.slot_path() else {
+        return Ok(());
+    };
+    let mounted: bool = match the_mount_at(slot_path.as_path(), record.clone_dataset.as_str()) {
+        Ok(Some(_)) => true,
+        Ok(None) => false,
+        Err(reason) => return Err(reason),
+    };
+    if mounted {
+        return Ok(());
+    }
+    record.phase = Phase::Cloned;
+    let home: std::fs::File = match open_or_create_home(common_dir) {
+        Ok(home) => home,
+        Err(error) => {
+            return Err(format!(
+                "the wrapper's record folder {} cannot be opened ({error})",
+                home_path.display()
+            ));
+        }
+    };
+    return match write_binding(&home, slot, record) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!(
+            "the add's record cannot be written with the unmounted clone ({error})"
+        )),
+    };
+}
 
 /// One unmounted clone proof's two steps,
 /// named so a control can drive each answer without a pool.

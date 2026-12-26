@@ -597,9 +597,8 @@ fn a_try_waits_while_an_add_holds_the_claim_and_leaves_its_record_alone() {
     let (root, common, _slot) =
         a_repository_beside_an_add_that_cannot_finish("try-waits-while-add-holds");
     let home: PathBuf = home_folder(common.as_path());
-    let mut add_claim =
-        super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
-            .expect("the add takes the claim");
+    let mut add_claim = super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+        .expect("the add takes the claim");
     let done = Attempt {
         state: AttemptState::Done,
         pid: 1,
@@ -618,7 +617,10 @@ fn a_try_waits_while_an_add_holds_the_claim_and_leaves_its_record_alone() {
         },
     );
     assert_eq!(lines, Vec::<String>::new(), "no try runs beside the add");
-    assert!(nudges.is_empty(), "the add's live claim is not nudged: {nudges:?}");
+    assert!(
+        nudges.is_empty(),
+        "the add's live claim is not nudged: {nudges:?}"
+    );
     assert_eq!(
         read_attempt(home.as_path(), "topic", Some(NONCE)),
         Some(done),

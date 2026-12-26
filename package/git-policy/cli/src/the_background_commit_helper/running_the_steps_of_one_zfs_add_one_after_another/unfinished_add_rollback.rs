@@ -49,6 +49,7 @@ use super::add_proof_keep_tree_after_a_late_write::{
 };
 use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
 use super::clearing_the_registration_and_underlay_an_unfinished_add_leaves::clear_what_is_left;
+use super::add_proof_unmounted_clone::the_record_names_an_unmounted_clone;
 use super::unfinished_add_rollback_checks::{
     record_the_live_clones_identity,
     the_origin_snapshot_is_the_records,
@@ -186,6 +187,9 @@ pub(super) fn roll_back_the_unfinished_add(
                 return Err(held_by_another_namespace(&record));
             }
         }
+        // The record names the unmounted clone before the proof may stop, so an add that takes the
+        // claim mounts the clone again from the `cloned` phase it resumes from.
+        the_record_names_an_unmounted_clone(common_dir, home_path, slot.as_str(), &mut record)?;
     }
     let clone_guid_for_proof: Option<DatasetGuid> = loop {
         if live_clone.is_some() && !tree_proved {
@@ -199,7 +203,10 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             tree_proved = true;
         }
-        // `?` returns before anything is unmounted or destroyed when a removal asked this try to let go.
+        // The record names the unmounted clone before a command that asked can take the claim,
+        // so the add mounts the clone again from the `cloned` phase it resumes from.
+        the_record_names_an_unmounted_clone(common_dir, home_path, slot.as_str(), &mut record)?;
+        // `?` returns before anything is unmounted or destroyed when a command asked this try to let go.
         give_way_if_asked()?;
         if live_clone.is_some() {
             cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
@@ -240,6 +247,8 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             late_checked = true;
         }
+        // The record names the unmounted clone before a command that asked can take the claim.
+        the_record_names_an_unmounted_clone(common_dir, home_path, slot.as_str(), &mut record)?;
         // The last place a try may let go: after the destroy it finishes.
         give_way_if_asked()?;
         match device.destroy_the_clone_with_or_without_recorded_identity(

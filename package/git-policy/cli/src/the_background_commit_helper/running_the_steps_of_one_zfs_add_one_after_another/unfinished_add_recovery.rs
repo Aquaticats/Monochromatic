@@ -56,7 +56,11 @@ use super::unfinished_add_notices::{
 /// ```ts
 /// import { giveWayIfAsked } from './unfinished_add_attempt_record';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    GAVE_WAY,
+    SERVICE_STOPPED,
+    give_way_if_asked,
+};
 use super::unfinished_add_finish::{
     fill_is_ready_to_exchange,
     finish_the_unfinished_add,
@@ -71,6 +75,7 @@ use super::unfinished_add_recovery_slots::{
     the_slot_path,
     the_slot_stood_in,
 };
+use super::add_proof_unmounted_clone::the_record_names_an_unmounted_clone;
 use super::unfinished_add_rollback::roll_back_the_unfinished_add;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
@@ -173,7 +178,7 @@ pub(super) fn settle_one(
             return Ok(None);
         }
     };
-    let record: BindingRecord = match read_binding(home_path.as_path(), meeting.slot) {
+    let mut record: BindingRecord = match read_binding(home_path.as_path(), meeting.slot) {
         Ok(record) => record,
         Err(RecordRefusalAtTheFile::Missing) => {
             let _released: Result<(), _> = claim.release();
@@ -198,7 +203,18 @@ pub(super) fn settle_one(
         let _released: Result<(), _> = claim.release();
         return Ok(None);
     }
-    // A removal that asked while this try took the claim gets it at once.
+    // The phase follows the clone out of its slot before a stop can hand the claim to an add,
+    // so the add resumes from the phase the record names.
+    if let Err(reason) = the_record_names_an_unmounted_clone(
+        meeting.common_dir,
+        home_path.as_path(),
+        meeting.slot,
+        &mut record,
+    ) {
+        let _released: Result<(), _> = claim.release();
+        return Err(reason);
+    }
+    // A command that asked while this try took the claim gets it at once.
     if let Err(word) = give_way_if_asked() {
         let _released: Result<(), _> = claim.release();
         return Err(word);
@@ -230,6 +246,9 @@ pub(super) fn settle_one(
         Ok(end) => end,
         Err(reason) => {
             let _released: Result<(), _> = claim.release();
+            if reason == GAVE_WAY || reason == SERVICE_STOPPED {
+                return Err(reason);
+            }
             return Err(format!(
                 "the unfinished ZFS add at `{}` cannot be settled ({reason})",
                 meeting.slot
