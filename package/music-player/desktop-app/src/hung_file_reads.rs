@@ -177,8 +177,8 @@ pub(crate) fn state_of(path: &Path) -> Option<Arc<State>> {
 impl State {
     /// Count one arrival and wait until the test releases the file.
     fn wait_for_the_read(&self) {
-        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.arrivals) += 1;
         *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.waiting) += 1;
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.arrivals) += 1;
         let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.released);
         let _waited = self
             .bell

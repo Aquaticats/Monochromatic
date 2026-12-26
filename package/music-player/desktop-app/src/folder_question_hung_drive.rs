@@ -124,8 +124,8 @@ pub(crate) fn wait_for(root: &Path) {
     let Some(state) = state_of(root) else {
         return;
     };
-    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.arrivals) += 1;
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) += 1;
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.arrivals) += 1;
     sleep_until_released(&state);
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) -= 1;
 }
@@ -135,8 +135,8 @@ pub(crate) fn wait_for_listing(folder: &Path) {
     let Some(state) = state_of(folder) else {
         return;
     };
-    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.listing_reads) += 1;
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) += 1;
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.listing_reads) += 1;
     sleep_until_released(&state);
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) -= 1;
 }
