@@ -218,7 +218,7 @@ fn the_look_at_a_changed_folder_takes_nothing_out_of_a_trash_folder() {
 }
 
 /// How long a test waits for one change before it fails.
-const PATIENCE: Duration = Duration::from_secs(10);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 
 /// Read changes until one names `awaited`,
 /// and answer every path named until then.

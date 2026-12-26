@@ -1,10 +1,10 @@
 /**
  Host commands the Hyper-V base image uses on a Windows host: inspecting base
- candidates, removing one, reading child disks' parent paths, and copying the
- converted VHDX there over `scp`.
+ candidates, removing one, and reading child disks' parent paths.
 
  @module
  */
+
 
 import { listHostFolder, } from '../hosts/host-files.ts';
 import { runOnHost, } from '../hosts/ssh-command-run.ts';
@@ -31,15 +31,6 @@ import {
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
 
-//region Constants
-
-/**
- Longest an upload of the base to a host may take before it is ended.
- */
-const UPLOAD_TIMEOUT_MS = 1_800_000;
-
-//endregion Constants
-
 //region Host commands
 
 /**
@@ -53,7 +44,10 @@ const UPLOAD_TIMEOUT_MS = 1_800_000;
 
  @example
  ```ts
- runPowerShell();
+ const answer = await runPowerShell({
+   alias: 'x13-win',
+   script: "Write-Output 'ready'",
+ });
  ```
  */
 export async function runPowerShell({
@@ -95,7 +89,11 @@ export async function runPowerShell({
 
  @example
  ```ts
- inspectCandidate();
+ const found = await inspectCandidate({
+   alias: 'x13-win',
+   fileName: 'ubuntu-24.04-amd64-20260102T030405Z.vhdx',
+   folder: 'C:\\ProgramData\\mvm\\base',
+ });
  ```
  */
 export async function inspectCandidate({
@@ -178,7 +176,12 @@ export async function inspectCandidate({
 
  @example
  ```ts
- isWholeBase();
+ isWholeBase({
+   fileName: 'ubuntu-24.04-amd64.vhdx',
+   path: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+   recordPath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx.json',
+   size: 4096,
+ }); // false without a matching record
  ```
  */
 export function isWholeBase(found: FoundBase,): boolean {
@@ -207,7 +210,15 @@ export function isWholeBase(found: FoundBase,): boolean {
 
  @example
  ```ts
- isStaleBase();
+ isStaleBase({
+   now: new Date('2026-03-01T00:00:00Z'),
+   record: {
+     fileName: 'ubuntu-24.04-amd64.vhdx',
+     madeAt: '2026-01-01T00:00:00.000Z',
+     sha256: 'abc123',
+     size: 4096,
+   },
+ }); // true after 30 days
  ```
  */
 export function isStaleBase({
@@ -232,7 +243,10 @@ export function isStaleBase({
 
  @example
  ```ts
- listBaseCandidates();
+ const bases = await listBaseCandidates({
+   alias: 'x13-win',
+   folder: 'C:\\ProgramData\\mvm\\base',
+ });
  ```
  */
 export async function listBaseCandidates({
@@ -256,13 +270,21 @@ export async function listBaseCandidates({
   const files = entries.filter(function isDisk(entry,) {
     return entry.endsWith(HYPERV_BASE_FILE_SUFFIX,);
   },);
-  return await Promise.all(files.map(async function inspectOne(fileName,) {
-    return await inspectCandidate({
-      alias,
-      fileName,
-      folder,
-    },);
-  },),);
+  /**
+   Candidates inspected on the host.
+   */
+  const candidates: FoundBase[] = [];
+  for (const fileName of files) {
+    candidates.push(
+      // oxlint-disable-next-line no-await-in-loop -- one candidate inspected at a time
+      await inspectCandidate({
+        alias,
+        fileName,
+        folder,
+      },),
+    );
+  }
+  return candidates;
 }
 
 /**
@@ -274,7 +296,14 @@ export async function listBaseCandidates({
 
  @example
  ```ts
- removeBase();
+ await removeBase({
+   alias: 'x13-win',
+   found: {
+     fileName: 'old.vhdx',
+     path: 'C:\\ProgramData\\mvm\\base\\old.vhdx',
+     recordPath: 'C:\\ProgramData\\mvm\\base\\old.vhdx.json',
+   },
+ });
  ```
  */
 export async function removeBase({
@@ -313,7 +342,10 @@ export async function removeBase({
 
  @example
  ```ts
- childParentPaths();
+ const parents = await childParentPaths({
+   alias: 'x13-win',
+   root: 'C:\\ProgramData\\mvm',
+ });
  ```
  */
 export async function childParentPaths({
@@ -359,7 +391,10 @@ export async function childParentPaths({
 
  @example
  ```ts
- hashBaseOnHost();
+ const sha256 = await hashBaseOnHost({
+   alias: 'x13-win',
+   file: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+ });
  ```
  */
 export async function hashBaseOnHost({
@@ -393,7 +428,10 @@ export async function hashBaseOnHost({
 
  @example
  ```ts
- markReadOnlyOnHost();
+ await markReadOnlyOnHost({
+   alias: 'x13-win',
+   file: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+ });
  ```
  */
 export async function markReadOnlyOnHost({
@@ -410,3 +448,5 @@ export async function markReadOnlyOnHost({
 }
 
 //endregion Host commands
+
+export { uploadBaseFile, } from './base-image-upload.ts';

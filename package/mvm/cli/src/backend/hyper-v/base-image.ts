@@ -192,7 +192,7 @@ export async function hyperVBaseOf({
   /**
    SSH alias of the host.
    */
-  const { alias, } = host;
+  const {alias} = host;
   /**
    Host operating system, Windows for the hyper-v backend.
    */

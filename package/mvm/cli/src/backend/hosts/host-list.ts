@@ -26,10 +26,12 @@ import {
 } from './host-files.ts';
 import {
   readHostNotes,
+  removeHostNote,
   type HostNote,
 } from './host-note.ts';
 import type {
   HostAskMachineStates,
+  HostEndMachine,
   HostMachineStateAnswer,
 } from './host-machine.ts';
 
@@ -39,6 +41,67 @@ import type {
 const l = tagged({ tag: 'mvm', },);
 
 //region One host
+
+/**
+ Clears ready notes whose machine the host no longer lists, ending each noted
+ identity and removing its note only once nothing remains.
+
+ @param endMachine - callback ending one noted machine whose machine is gone
+
+ @param entry - host entry to ask
+
+ @param notes - notes standing on the host
+
+ @param os - host operating system
+
+ @param states - state answers keyed by attempt identifier
+
+ @returns notes that stay
+ */
+async function clearGoneNotes({
+  endMachine,
+  entry,
+  notes,
+  os,
+  states,
+}: {
+  readonly endMachine: HostEndMachine;
+  readonly entry: HostEntry;
+  readonly notes: readonly HostNote[];
+  readonly os: ReturnType<typeof hostOsFor>;
+  readonly states: ReadonlyMap<string, HostMachineStateAnswer['state']>;
+},): Promise<readonly HostNote[]> {
+  /**
+   Attempt identifiers whose notes are gone.
+   */
+  const removed = new Set<string>();
+  for (const note of notes) {
+    if ((note.state !== 'ready') || (states.get(note.attempt,) !== 'ended'))
+      continue;
+    /**
+     What ending the machine proved.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one ended machine cleared at a time
+    const outcome = await endMachine({
+      alias: entry.alias,
+      note,
+      os,
+    },);
+    if (!outcome.gone)
+      continue;
+    // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
+    await removeHostNote({
+      alias: entry.alias,
+      attempt: note.attempt,
+      name: note.name,
+      os,
+    },);
+    removed.add(note.attempt,);
+  }
+  return notes.filter(function stays(note,) {
+    return !removed.has(note.attempt,);
+  },);
+}
 
 /**
  Lists the machines recorded by notes on one host.
@@ -58,9 +121,11 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function listMachinesOnHost({
   askStates,
+  endMachine,
   entry,
   backend,
 }: {
+  readonly endMachine?: HostEndMachine;
   readonly entry: HostEntry;
   readonly backend: HostBackendKind;
   readonly askStates?: HostAskMachineStates;
@@ -95,7 +160,19 @@ export async function listMachinesOnHost({
       answer.state,
     ] as const;
   },),);
-  return notes.map(function row(note,) {
+  /**
+   Notes staying after ready notes whose machine the host no longer lists go.
+   */
+  const keptNotes = (endMachine === undefined)
+    ? notes
+    : await clearGoneNotes({
+      endMachine,
+      entry,
+      notes,
+      os,
+      states,
+    },);
+  return keptNotes.map(function row(note,) {
     return {
       name: note.name,
       owner: note.computer,
@@ -292,9 +369,11 @@ export async function askEveryHost<T>({
 export async function listOnHosts({
   askStates,
   backend,
+  endMachine,
   host,
 }: {
   readonly backend: HostBackendKind;
+  readonly endMachine?: HostEndMachine;
   readonly host?: string;
   readonly askStates?: HostAskMachineStates;
 },): Promise<readonly VmInfo[]> {
@@ -307,6 +386,7 @@ export async function listOnHosts({
         backend,
         entry,
         ...(askStates === undefined ? {} : { askStates, }),
+        ...(endMachine === undefined ? {} : { endMachine, }),
       },);
     },
     backend,

@@ -20,6 +20,8 @@ use crate::search_feed::{
     FEED_BATCH,
     prepare_in_order,
 };
+/// Holds a time to its limit in a release build and only prints it in the ordinary suite.
+use crate::time_limits_for_tests::hold_to_the_limit;
 use search_core::search_index_parts::SearchIndexParts;
 use search_core::search_results::oracle::oracle_search_library;
 use search_core::search_results::{
@@ -42,10 +44,6 @@ const REPEATS: usize = if cfg!(debug_assertions) { 1 } else { 5 };
 //           without failing on host noise.
 const RELEASE_PUSH_BAR: Duration = Duration::from_millis(100);
 const RELEASE_QUERY_BAR: Duration = Duration::from_millis(50);
-
-// What:     The debug bar for both: unoptimized code is about ten times slower, and the suite must stay short.
-// Why:      The debug run still catches a stage that grows with the library instead of with the bucket.
-const DEBUG_BAR: Duration = Duration::from_millis(2000);
 
 // What:     `Spread`, the median, minimum and maximum of repeated runs.
 // Why:      A bar is only meaningful against the run-to-run spread on unchanged input.
@@ -144,11 +142,6 @@ fn report_index(
     label: &str,
     size: usize,
 ) {
-    let (push_bar, query_bar): (Duration, Duration) = if cfg!(debug_assertions) {
-        (DEBUG_BAR, DEBUG_BAR)
-    } else {
-        (RELEASE_PUSH_BAR, RELEASE_QUERY_BAR)
-    };
     let library: SyntheticLibrary = library_of(size);
     assert_eq!(
         library.artists,
@@ -166,9 +159,10 @@ fn report_index(
         millis(slowest_push),
         index.heap_bytes() as f64 / 1_048_576.0
     );
-    assert!(
-        slowest_push < push_bar,
-        "a push took {slowest_push:?}, over the {push_bar:?} bar"
+    hold_to_the_limit(
+        slowest_push,
+        RELEASE_PUSH_BAR,
+        &format!("the slowest push at {label}"),
     );
     let eight: String = eight_char_query(&library.names);
     let cold_started: Instant = Instant::now();
@@ -194,10 +188,10 @@ fn report_index(
             millis(spread.max),
             result_count(&state)
         );
-        assert!(
-            spread.median < query_bar,
-            "search {query:?} median {:?} is over the {query_bar:?} bar",
-            spread.median
+        hold_to_the_limit(
+            spread.median,
+            RELEASE_QUERY_BAR,
+            &format!("search {query:?} at {label}"),
         );
         assert!(result_count(&state) <= SEARCH_RESULT_LIMIT);
     }

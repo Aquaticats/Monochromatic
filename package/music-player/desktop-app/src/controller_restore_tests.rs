@@ -127,7 +127,7 @@ fn a_restore_loads_the_saved_track_before_the_rest_of_the_tree_is_walked() {
         position: 0.2,
         playback_mode: PlaybackMode::InOrder,
     });
-    let deadline: Instant = started + Duration::from_secs(10);
+    let deadline: Instant = started + crate::time_limits_for_tests::A_HANG;
     let mut paused: bool = false;
     let mut ready_at: Option<Duration> = None;
     while Instant::now() < deadline {
@@ -190,7 +190,7 @@ fn recording_controller(cache: CacheHandle) -> (Controller, mpsc::Receiver<Strin
 /// Polls until the background restore finishes.
 /// The wait is bounded by a deadline.
 fn wait_for_restore(controller: &mut Controller) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     // The walk can end before the keystore answers; the first album's notice then waits for that answer.
     while (controller.restore_run.is_some() || controller.restore_notice_wait.is_some())
         && Instant::now() < deadline
@@ -214,7 +214,7 @@ fn wait_for_restore(controller: &mut Controller) {
 /// and the engine then takes the answer on a later turn.
 /// The wait is bounded by a deadline.
 fn wait_for_sealed_selection(controller: &mut Controller) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while (controller.selection_open.is_some() || controller.folder_questions.sealed_ask.is_some())
         && Instant::now() < deadline
     {
@@ -486,7 +486,7 @@ fn a_restore_without_a_keystore_loads_the_saved_track_when_a_listed_folders_lock
         position: 0.2,
         playback_mode: PlaybackMode::InOrder,
     });
-    let deadline: Instant = started + Duration::from_secs(10);
+    let deadline: Instant = started + crate::time_limits_for_tests::A_HANG;
     let mut paused: bool = false;
     let mut ready_at: Option<Duration> = None;
     while Instant::now() < deadline {
@@ -601,7 +601,7 @@ fn replay_restore_with_walk_done_before_keystore(
     // ```
     let (events_tx, events_rx) = mpsc::channel::<RestoreEvent>();
     run.events = events_rx;
-    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    let deadline: Instant = Instant::now() + crate::time_limits_for_tests::A_HANG;
     let mut collected: Vec<RestoreEvent> = Vec::new();
     let mut saw_walk_done: bool = false;
     let mut saw_keystore: bool = false;
@@ -711,7 +711,7 @@ fn observe_notice_events(
     let mut arrived: Vec<Update> = Vec::new();
     loop {
         let update: Update = updates
-            .recv_timeout(Duration::from_secs(10))
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
             .expect("the keystore's answer arrives");
         let is_answer: bool = matches!(
             update,
@@ -1044,7 +1044,7 @@ fn restore_time_to_ready_measurement() {
                 position: 0.2,
                 playback_mode: PlaybackMode::InOrder,
             });
-            let deadline = started + Duration::from_secs(30);
+            let deadline = started + crate::time_limits_for_tests::A_HANG;
             let mut ready = None;
             while Instant::now() < deadline {
                 controller.poll_restore_events();

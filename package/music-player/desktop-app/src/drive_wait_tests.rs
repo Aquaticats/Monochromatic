@@ -189,7 +189,7 @@ fn cancelling_an_opening_lets_go_of_the_held_file_and_wakes_its_reader() {
         let _ = answer_out.send(reader.read(&mut into));
     });
     entered
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the read began");
     let began = Instant::now();
     assert!(wait.cancel());
@@ -216,7 +216,7 @@ fn cancelling_a_seek_interrupts_the_reader_and_finish_lets_it_wait_again() {
         let _ = answer_out.send(reader.read(&mut into));
     });
     entered
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the read began");
     assert!(wait.cancel());
     let failure = answer

@@ -156,7 +156,7 @@ pub fn for_an_app(
     if !any_fits(&rule.read, secret.as_text()) {
         return Err(format!("the app password {name} is not good for {secret}"));
     }
-    let bytes: Zeroizing<Vec<u8>> = match held.secrets.read(&secret, &held.key) {
+    let bytes: Zeroizing<Vec<u8>> = match held.secrets.read(&secret, &held.keys) {
         Ok(bytes) => bytes,
         Err(problem) => return Err(problem.to_string()),
     };

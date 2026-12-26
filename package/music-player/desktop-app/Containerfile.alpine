@@ -94,7 +94,7 @@ RUN apk add --no-cache \
 #   no-audio   no sound server, no ALSA device: the app must start and tell the person (never crash)
 #   alsa       an ALSA PCM that discards audio: the ALSA fallback must open it
 #   pipewire   a real PipeWire daemon with a null sink: the app must play into it
-# Each scenario asserts the app drew its first screen (the "queue projected" log line), logged no panic, and
+# Each scenario asserts the app drew its first screen (the log line of a list put into the window), logged no panic, and
 # produced a screenshot that is not blank. A scenario failure prints its log and exits non-zero.
 RUN printf '%s\n' \
       '#!/bin/sh' \
@@ -149,7 +149,8 @@ RUN printf '%s\n' \
       '  echo "== scenario $name"' \
       '  "$nws" --headless --gpu software --size 1280x720 --socket "$socket" -- "$app" "$@" "$opened" > "$log" 2>&1 &' \
       '  nws_pid=$!' \
-      '  wait_for "queue projected" "$log" 90 || { cat "$log"; fail "$name: the app never drew its first screen"; }' \
+      '  # A folder comes as one list; the songs around an opened file come in batches, and the list is then reconciled.' \
+      '  wait_for "queue projected|the library list was reconciled in the window" "$log" 90 || { cat "$log"; fail "$name: the app never drew its first screen"; }' \
       '  wait_for "$expected" "$log" 30 || { cat "$log"; fail "$name: expected the log line: $expected"; }' \
       '  sleep 2' \
       '  if grep -q "panicked at" "$log"; then' \
