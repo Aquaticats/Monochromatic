@@ -520,11 +520,28 @@ so the linter prints its skip for this package as it does for every package.
 
 ### The control that the image serves an offline check
 
-`e2e/the-gate-image-serves-an-offline-check.check.ts` holds the image to the data,
-and the package's `test:tooling` task runs it last.
-The task builds the image first,
-which is its own `depends = ["build:gate-image"]` line,
+`e2e/the-gate-image-serves-an-offline-check.check.ts` holds the image to the data.
+The package's `test:gate-image` task runs it alone:
+its `_dependency_build.gate-image` dependency builds the image first,
 and the check starts that image with `--network none`.
+The `test:tooling` task runs every other host-side check and neither the gate-image check nor the image build,
+so a `test` or `test:tooling` run that changed no image input builds no image.
+Because `test:gate-image` needs `podman`,
+it is one of the container test tasks
+(`ci-push-checks-container-tests-targets.ts`,
+which takes a `test` word and a `//:podman` step).
+The nightly `container-tests` job of `.github/workflows/push-checks.yml` runs it when a changed path reaches it
+(`ci-push-checks-container-tests-selection.ts`):
+any path under this package,
+which includes `gate.Containerfile`,
+`build-gate-image.ts` and `gate-image-tag.ts`,
+the fuzz sidecar it copies,
+the wrapper base image files it builds on,
+the two lock rows of the image tools,
+and its declared invalidation sources.
+`ci-push-checks-container-tests-times.data.ts` sizes its shard,
+using the default until a run on GitHub measures it.
+A manual push-checks run that names `container-tests` runs every such task at once.
 Each arm gets a fixture tree of its own holding the repository's own `browserslist` rule,
 copied byte for byte out of `file-enforcer.config.jsonc`,
 beside `.browserslistrc` and `browserslist-data.lock.json`.
@@ -539,9 +556,10 @@ an image that cannot serve the check fails the first arm,
 and the second shows that the same command does fail when the data is absent.
 A third reading lists `/root/.cache/browserslist` inside the image,
 and holds that it names each tarball after the digest the lock pins.
-Because the task builds the image,
-a `test:tooling` run needs `podman`.
-It also needs the network when the base image or this recipe is new to the host.
+Because the `test:gate-image` task builds the image,
+that task needs `podman`
+and `test:tooling` does not.
+The image build needs the network when the base image or this recipe is new to the host.
 A run that already built the image starts that copy instead,
 by running the check itself with `--image <reference>`.
 The round that ran those checks records their summaries,
@@ -577,6 +595,7 @@ A crate that only builds requests calls `snapshot`,
 `clone` and the other constructors and reads the same fields without a device,
 which is what the device-free tests do.
 
-The device-free tests run through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test` on the host,
-while this step's gate runs the same commands inside the wrapper's gate container image,
+The device-free tests and the host-side tooling checks run through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test` on the host,
+the gate image and its offline check through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.gate-image`,
+while this step's gate runs the crate checks inside the wrapper's gate container image,
 and the bounded fuzz smoke through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device.fuzz:smoke`.

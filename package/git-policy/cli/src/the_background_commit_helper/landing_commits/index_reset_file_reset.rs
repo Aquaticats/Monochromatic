@@ -63,7 +63,7 @@ use crate::the_background_commit_helper::landing_commits::index_reset_worktree_s
 use crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_landing::LandingStat;
 use crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_source::WorktreeStat;
 /// The index paths a caller hands the landing.
-use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths;
 /// The length of one object name in the repository's hash.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The object hash the file is written in.

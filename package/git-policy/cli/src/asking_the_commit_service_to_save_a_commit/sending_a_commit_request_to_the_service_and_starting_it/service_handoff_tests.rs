@@ -722,6 +722,12 @@ fn a_queued_push_the_remote_already_holds_is_settled_and_not_said() {
         done.exists(),
         "and is known to the queue as a push that was made"
     );
+    let settled_text: String =
+        std::fs::read_to_string(done.as_path()).expect("the settled push record");
+    assert!(
+        WorkItem::settled_at_of(settled_text.as_str()).is_some(),
+        "a push settled from pending carries the reading it was settled by"
+    );
     assert_eq!(
         queued_push_notices(
             handoff.git_dir.as_path(),
@@ -809,6 +815,12 @@ fn a_held_push_the_remote_already_holds_is_settled_and_not_said() {
     assert!(
         done.exists(),
         "and is known to the queue as a push that was made"
+    );
+    let settled_text: String =
+        std::fs::read_to_string(done.as_path()).expect("the settled push record");
+    assert!(
+        WorkItem::settled_at_of(settled_text.as_str()).is_some(),
+        "a push settled from held carries the reading it was settled by"
     );
     assert_eq!(
         settling.1.borrow().len(),

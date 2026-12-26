@@ -146,6 +146,22 @@ pub const MAX_RERANK_DOCUMENTS_PER_REQUEST: usize = 1000;
 pub const MAX_RERANK_TOKENS_PER_REQUEST: usize = 600_000;
 
 /// What:
+///     The most tokens Voyage's rerankers read of one query.
+/// Why:
+///     A longer query is refused with "has too many tokens and does not fit into the model's context window of 8000
+///     tokens",
+///     which the first run over this repository met on 2026-12-26 with two paragraphs of more than 37000 characters.
+///     The number is in Voyage's documentation too
+///     (<https://docs.voyageai.com/docs/reranker>,
+///     read on 2026-12-26).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_RERANK_QUERY_TOKENS = 8_000;
+/// ```
+pub const MAX_RERANK_QUERY_TOKENS: usize = 8_000;
+
+/// What:
 ///     One request body sent to Voyage's rerank endpoint.
 /// Why:
 ///     The JSON names `model`,
@@ -166,6 +182,7 @@ struct RerankRequest<'a> {
     /// in the order the answer's indexes refer to.
     documents: &'a [&'a str],
     /// False asks Voyage to refuse an over-long input rather than silently cut it.
+    /// True is sent only for a query that is known to be longer than Voyage reads.
     truncation: bool,
 }
 
@@ -336,6 +353,7 @@ impl RerankClient {
     /// Why:
     ///     One rerank request scores every document against one query;
     ///     the command sends several requests at once through this client.
+    ///     `shorten` lets Voyage read only the first part of an over-long query instead of refusing it.
     ///
     /// # Errors
     ///
@@ -344,7 +362,7 @@ impl RerankClient {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// rerank(query: string, documents: string[], model: string, instruction?: string, key: string): ParsedRerank
+    /// rerank(query: string, documents: string[], model: string, instruction: string | undefined, shorten: boolean, key: string): ParsedRerank
     /// ```
     pub(crate) fn rerank(
         &self,
@@ -352,6 +370,7 @@ impl RerankClient {
         documents: &[&str],
         model: &'static str,
         instruction: Option<&'static str>,
+        shorten: bool,
         key: &str,
     ) -> Result<ParsedRerank, VoyageFailure> {
         // `map_or_else` builds the instructed query when the plan names an instruction and borrows the plain query otherwise.
@@ -363,7 +382,7 @@ impl RerankClient {
             model,
             query: query_text.as_str(),
             documents,
-            truncation: false,
+            truncation: shorten,
         };
         // `serde_json::to_string` builds the JSON body once for this attempt.
         let body: String = match serde_json::to_string(&request) {

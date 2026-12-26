@@ -978,7 +978,10 @@ fn restored_place(
             && rig.controller.queue.current_path() == Some(wanted)
             && rig.controller.source.is_some();
         if restored {
-            return (rig.controller.audio.is_playing(), rig.controller.audible_secs());
+            return (
+                rig.controller.audio.is_playing(),
+                rig.controller.audible_secs(),
+            );
         }
         assert!(
             Instant::now() < deadline,

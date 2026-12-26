@@ -311,6 +311,9 @@ function crateTargetOf({
     // A crate's test runs Cargo, so it has no TypeScript unit test, type check or tsconfig of the package kind.
     unitTestTask: '',
     typeCheckTask: '',
+    windowTestTask: targets.has(CRATE_WINDOW_TEST_TARGET_NAME,)
+      ? `//${folder}:${CRATE_WINDOW_TEST_TARGET_NAME}`
+      : '',
     testTasks: [],
     tsconfigFolders: [],
     taskDependencyFolders: [...new Set(dependencyFolders,),],

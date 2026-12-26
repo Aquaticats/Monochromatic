@@ -21,15 +21,19 @@
 /// ```
 use super::*;
 /// What:
-///     `repository_root_above` walks up from a given folder to the checkout root.
+///     `repository_root_above` walks up from a given folder to the checkout root,
+///     and `main_checkout_of` leads from a linked worktree to its main checkout.
 /// Why:
-///     The root-walk test starts it in a made-up folder.
+///     The tests of both start in made-up folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { repositoryRootAbove } from './tracked_files.ts';
+/// import { mainCheckoutOf, repositoryRootAbove } from './tracked_files.ts';
 /// ```
-use crate::tracked_files::repository_root_above;
+use crate::tracked_files::{
+    main_checkout_of,
+    repository_root_above,
+};
 /// Import the file-system helpers for the repository-root walk test.
 /// What:
 ///     `std::fs::create_dir_all` makes the fixture folders and `std::fs::write` makes the `.git` file.
@@ -130,6 +134,56 @@ fn the_root_walk_stops_at_the_nearest_git_entry() {
     let found_file: PathBuf =
         repository_root_above(nested.as_path()).expect("the .git file is found");
     assert_eq!(found_file, repo);
+}
+
+/// What:
+///     Checks a linked worktree finds its main checkout,
+///     and that a main checkout and a submodule find themselves.
+/// Why:
+///     All worktrees share the database of the main checkout,
+///     so a text paid for in one costs nothing in the others.
+///     The files are written the way `git worktree add` and `git submodule add` write them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a linked worktree finds its main checkout', () => { ... });
+/// ```
+#[test]
+fn a_linked_worktree_finds_its_main_checkout() {
+    let build_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+    fs::create_dir_all(&build_folder).expect("make the build folder");
+    let folder: TempDir = Builder::new()
+        .prefix("duplicate-prose-main-checkout-")
+        .tempdir_in(&build_folder)
+        .expect("make the main-checkout fixture folder");
+    // `canonicalize` resolves links in the build folder's own path, as the lookup does.
+    let base: PathBuf = fs::canonicalize(folder.path()).expect("resolve the fixture folder");
+    let main: PathBuf = base.join("main");
+    let worktree: PathBuf = base.join("worktree");
+    let submodule: PathBuf = main.join("submodule");
+    let worktree_git: PathBuf = main.join(".git/worktrees/worktree");
+    let submodule_git: PathBuf = main.join(".git/modules/submodule");
+    for made in [&worktree, &submodule, &worktree_git, &submodule_git] {
+        fs::create_dir_all(made).expect("make a fixture folder");
+    }
+    fs::write(worktree_git.join("commondir"), "../..\n").expect("name the shared Git folder");
+    fs::write(
+        worktree.join(".git"),
+        format!("gitdir: {}\n", worktree_git.display()),
+    )
+    .expect("make the worktree's .git file");
+    fs::write(
+        submodule.join(".git"),
+        "gitdir: ../.git/modules/submodule\n",
+    )
+    .expect("make the submodule's .git file");
+    assert_eq!(main_checkout_of(worktree.as_path()), Ok(main.clone()));
+    assert_eq!(main_checkout_of(main.as_path()), Ok(main.clone()));
+    assert_eq!(main_checkout_of(submodule.as_path()), Ok(submodule.clone()));
+    fs::write(worktree.join(".git"), "something else\n").expect("break the worktree's .git file");
+    let error: String =
+        main_checkout_of(worktree.as_path()).expect_err("a broken .git file is refused");
+    assert!(error.contains("git worktree repair"), "error: {error}");
 }
 
 /// What:

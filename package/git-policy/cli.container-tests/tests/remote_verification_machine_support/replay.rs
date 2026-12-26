@@ -289,23 +289,23 @@ pub fn replay_case(case: &Value) {
     let normalizer = Normalizer::new(paths.root.path(), snapshot.path(), token.as_deref());
     // The expected side takes the same placeholder masking as the observation,
     // so a script built from the lock's pins compares equal while a wrong pin stays visible.
-    let expected: Value = normalizer.value(&recorded_here);
-    match (expected["kind"].as_str(), observation.result) {
+    let masked_expected: Value = normalizer.value(&recorded_here);
+    match (masked_expected["kind"].as_str(), observation.result) {
         (Some("ok"), Ok(value)) => {
             assert_eq!(
                 normalizer.value(&value),
-                expected["value"],
+                masked_expected["value"],
                 "case {id} value"
             );
         }
         (Some("error"), Err((name, message))) => {
             assert_eq!(
-                expected["name"].as_str(),
+                masked_expected["name"].as_str(),
                 Some(name.as_str()),
                 "case {id} error name"
             );
             assert_eq!(
-                expected["message"].as_str(),
+                masked_expected["message"].as_str(),
                 Some(normalizer.text(message.as_str()).as_str()),
                 "case {id} error message"
             );
@@ -314,16 +314,16 @@ pub fn replay_case(case: &Value) {
     }
     assert_eq!(
         normalizer.text(observation.stdout.as_str()),
-        expected["stdout"].as_str().unwrap_or_default(),
+        masked_expected["stdout"].as_str().unwrap_or_default(),
         "case {id} stdout"
     );
     assert_eq!(
         normalizer.text(observation.stderr.as_str()),
-        expected["stderr"].as_str().unwrap_or_default(),
+        masked_expected["stderr"].as_str().unwrap_or_default(),
         "case {id} stderr"
     );
     let calls: Value = read_calls(paths.root.path(), &normalizer);
-    assert_eq!(calls, expected["calls"], "case {id} calls");
+    assert_eq!(calls, masked_expected["calls"], "case {id} calls");
     let files: Value = read_files(paths.logs.as_path(), &normalizer);
-    assert_eq!(files, expected["files"], "case {id} files");
+    assert_eq!(files, masked_expected["files"], "case {id} files");
 }

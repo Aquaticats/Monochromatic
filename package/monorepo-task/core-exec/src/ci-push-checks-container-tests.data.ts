@@ -154,12 +154,12 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
     reason: 'its container tasks fetch the Ghostty inputs with zig before Cargo runs in the container',
   },
   {
-    of: 'package/zfs/request-to-openzfs-kernel-device',
+    of: '//package/zfs/request-to-openzfs-kernel-device:test.gate-image',
     needs: [
       'tool:cargo-shadow',
       'crates:package/git-policy/cli.container-tests',
     ],
-    reason: 'its tooling checks build the gate image through a task of package/git-policy/cli',
+    reason: 'its gate-image check builds the gate image through a task of package/git-policy/cli, and the tooling checks build no image',
   },
 ];
 
@@ -186,6 +186,10 @@ export const TOOLS_EVERY_CONTAINER_TEST_RUNS_WITH: readonly string[] = [
 export const TOOLS_OF_CONTAINER_TEST_FOLDER: Readonly<Record<string, readonly string[]>> = {
   'package/ide/app': ['cargo-about',],
   'package/terminal/app': ['zig',],
+  'package/zfs/request-to-openzfs-kernel-device': [
+    'monochromatic-file-enforcer-cli',
+    'monochromatic-lint',
+  ],
 };
 
 //endregion What of the tool lock the tasks run with

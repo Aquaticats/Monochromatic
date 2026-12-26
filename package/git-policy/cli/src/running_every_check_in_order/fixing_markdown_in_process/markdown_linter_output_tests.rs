@@ -17,11 +17,12 @@ use super::{
     INCOMPLETE_STATUS,
     LintRun,
     MAX_FINDINGS_BYTES,
-    MAX_FIXED_BYTES,
     RemainingFinding,
     explanation,
     interpret_embedded_run,
 };
+/// The largest fixed file one lint fix may return.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     MarkdownRule,
     markdown_rule_name,

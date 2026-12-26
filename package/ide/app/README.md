@@ -5210,7 +5210,11 @@ so the image build is not covered.
 No CPU count or memory size is written in the repository.
 The owner decided on 2026-10-18 that the containers use 75 percent of the host,
 and on 2026-10-22 raised it to 90 percent ("Use my system (almost) fully");
-the share is the constant `hostShare` in the module.
+the share of a shared machine is the constant `hostShare` in the module.
+A GitHub Actions or other `CI=true` machine runs nothing else,
+so the module gives its containers the whole host through `dedicatedHostShare`:
+four CPUs and their memory on a four-CPU runner,
+where the shared-host share had given three CPUs and three cargo jobs.
 
 A caller on a loaded host,
 or one that wants another bound,
@@ -5360,6 +5364,23 @@ pants --no-pantsd run //package/ide/app:test -- 'not test(/every_row_of_real_sou
 With a filter the run does not stop at the first failure.
 Without one the task runs what it always ran.
 
+On the `rust-tests` job of the push checks (`GITHUB_JOB=rust-tests`),
+`fetch`,
+`runtime`,
+`notices` and `test` run on the runner itself without the container image.
+`runtime` and `notices` write the same `target` files,
+and `test` runs the release profile with `cpu-vulkan-for-tests` (whose default `gui` feature is on)
+in the package's `target` folder.
+That is the profile,
+the features and the place of `test.wayland`,
+so the window test reuses the dependencies,
+the library and the `monochromatic-ide` binary the tests built.
+`test` leaves out `tests/cli_process.rs`,
+whose `gui`-gated tests run in `test.cli`,
+and runs every other test file and the library tests,
+the same 832 tests the no-default-features run runs.
+Other jobs and a developer's machine keep the container path and the dev profile described here.
+
 The real-source wrap check is six tests,
 one per scale (1 and 2) and width (600,
 900 and 1400),
@@ -5410,6 +5431,10 @@ The task depends on `runtime` and `notices`,
 and keeps Cargo's build dir at the package's `target` folder,
 so the build script finds `target/release/runtime` and `target/crate-licenses.json` there
 even where a machine or runner sets a shared Cargo build dir.
+On the `rust-tests` job of the push checks,
+the `test` task builds the same release profile,
+features and `target/release` folder first,
+so this task links no dependency again and starts the program the tests built.
 The language worker starts on the first tick after the first frame is drawn,
 and each reload worker builds its syntax engine at its first request,
 so neither registry nor highlighting startup work runs before the first picture.

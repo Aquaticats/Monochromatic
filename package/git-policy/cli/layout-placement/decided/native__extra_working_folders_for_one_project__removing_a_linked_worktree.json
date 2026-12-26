@@ -1,4 +1,10 @@
 {
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_of_a_plain_worktree",
+    "why": "It removes a clean plain worktree entry by entry after writing down the clean judgment, finishes a recorded removal a kill cut short, and words the report of an older half-removed worktree."
+  },
   "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_the_objects_a_fetch_head_names.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",

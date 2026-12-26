@@ -16,7 +16,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 // Copies bytes by reading and writing so no block clone waits for a write round.
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
-use crate::the_background_commit_helper::landing_commits::owed_index_entries::{
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::{
     Entry,
     head_entries,
     specs_of,
@@ -95,7 +95,7 @@ pub(super) fn set_to_head_unchecked(
         Ok(output) if output.succeeded() => {}
         _ => return Err(FailureCode::Unavailable),
     }
-    if crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::reset_entries(
+    if crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::reset_entries(
         git,
         repository,
         Some(index),

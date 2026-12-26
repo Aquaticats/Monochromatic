@@ -82,6 +82,16 @@ where only one host offers the backend,
 A host that does not answer names that host within a bounded moment and lets the other places list.
 `list` names only machines whose note stands in `mvm`'s own folder on the host,
 with the computer that wrote the note;
+each note is a file of its own in the `notes/` folder there,
+named after its attempt,
+written whole by a rename from a temporary file beside it,
+and removed by that file name alone;
+reading every note is one command on the host;
+a damaged,
+empty or unparsable note file is named in a warning and hides no other note;
+an old single `notes.json` file is read once,
+its notes moved to files of their own,
+and removed;
 a note carries the attempt identifier and the folder mvm chose for the attempt;
 the maker's script on the host writes its own process number and start time into
 that folder as its first act,
@@ -93,6 +103,8 @@ a note stays for the machine's whole life,
 and goes only after a backend proves nothing of that identity remains.
 The next `create` of a name first ends what an unfinished note names and removes the note only on proof nothing is left;
 a ready note of that name refuses as a name in use.
+The hold on the host still lets only one create run there at a time,
+so two creates of one name cannot both pass that check.
 `list` asks the backend once per host for the state of the machines its notes name.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,

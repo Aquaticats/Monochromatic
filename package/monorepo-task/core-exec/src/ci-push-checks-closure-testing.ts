@@ -65,3 +65,8 @@ export {
 export {
   CLOSURE_LIBRARY_PATH,
 } from './lint-monochromatic-lint-warm.ts';
+export {
+  closureSampleOf,
+  preparedClosureCratesOf,
+  preparedClosureFoldersOf,
+} from './ci-push-checks-rust-sample.ts';

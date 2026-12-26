@@ -4367,9 +4367,7 @@ adhoc_tool(
     name="bundle.macos",
     runnable="//:node",
     args=[
-        "--input-type=module-typescript",
-        "-e",
-        "\nconst { existsSync, rmSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, chmodSync } = await import('node:fs')\nconst bin = process.env.MP_MACOS_BINARY ?? 'dist/music-player'\nif (!existsSync(bin)) { throw new Error(`macOS binary not found at ${bin}. Build on the Mac then copy target/release/music-player to ${bin}. Build task: //package/music-player/desktop-app:build`) }\nconst versionLine = readFileSync('Cargo.toml', 'utf8').split('\\n').find((line) => line.trimStart().startsWith('version'))\nconst ver = versionLine.slice(versionLine.indexOf('\"') + 1, versionLine.lastIndexOf('\"'))\nconst app = 'dist/Music Player.app'\nrmSync(app, { recursive: true, force: true })\nmkdirSync(`${app}/Contents/MacOS`, { recursive: true })\nmkdirSync(`${app}/Contents/Resources`, { recursive: true })\ncopyFileSync(bin, `${app}/Contents/MacOS/music-player`)\nchmodSync(`${app}/Contents/MacOS/music-player`, 0o755)\nconst plist = readFileSync('macos/Info.plist', 'utf8').split('__MP_VERSION__').join(ver)\nwriteFileSync(`${app}/Contents/Info.plist`, plist)\ncopyFileSync('asset/music-player.icns', `${app}/Contents/Resources/music-player.icns`)\nconsole.log(`assembled ${app} version ${ver}`)",
+        "bin/assemble-macos-bundle.ts",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
