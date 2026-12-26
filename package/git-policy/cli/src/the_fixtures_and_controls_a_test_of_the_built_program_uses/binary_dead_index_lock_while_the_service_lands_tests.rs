@@ -86,6 +86,43 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// so only a missing settlement reaches it.
 const SETTLED_PATIENCE: Duration = Duration::from_secs(20);
 
+/// What:
+///  Waits at a start line of `parties` callers,
+///  giving the wait a bound of its own.
+/// Why:
+///  A barrier wait that a panicking thread never reaches would hold the control for ever,
+///  so the wait ends at PATIENCE and says how many arrived.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitAtTheStart(parties, arrived, ready) { count += 1; if (count >= parties) notifyAll(); else while (count < parties) waitTimeout(ready, PATIENCE); }
+/// ```
+fn wait_at_the_start(
+    parties: usize,
+    arrived: &std::sync::Mutex<usize>,
+    ready: &std::sync::Condvar,
+) {
+    let deadline: std::time::Instant = std::time::Instant::now() + PATIENCE;
+    let mut count = arrived.lock().expect("the start count");
+    *count += 1;
+    if *count >= parties {
+        ready.notify_all();
+        return;
+    }
+    while *count < parties {
+        let remaining: Duration = deadline.saturating_duration_since(std::time::Instant::now());
+        let (guard, timed_out) = ready
+            .wait_timeout(count, remaining)
+            .expect("the start wait");
+        count = guard;
+        assert!(
+            !(timed_out.timed_out() && *count < parties),
+            "the start line ended at its bound with {} of {parties} arrived",
+            *count
+        );
+    }
+}
+
 /// The service's lock ceiling in the controls whose commit is held behind a living Git:
 /// short,
 /// so the held state is reached in seconds.
@@ -1076,10 +1113,12 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
         &["--lock-ceiling-millis", LOCK_CEILING_MILLIS],
         &[],
     );
-    let barrier: std::sync::Barrier = std::sync::Barrier::new(3);
+    let arrived: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
+    let ready: std::sync::Condvar = std::sync::Condvar::new();
+    let wait_at_start = || return wait_at_the_start(3, &arrived, &ready);
     let results: Vec<Observed> = std::thread::scope(|scope| {
         let first = scope.spawn(|| {
-            barrier.wait();
+            wait_at_start();
             return observe(
                 &mut wrapped_on(
                     &fixture,
@@ -1091,7 +1130,7 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
             );
         });
         let second = scope.spawn(|| {
-            barrier.wait();
+            wait_at_start();
             return observe(
                 &mut wrapped_on(
                     &fixture,
@@ -1102,7 +1141,7 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
                 b"",
             );
         });
-        barrier.wait();
+        wait_at_start();
         return vec![
             first.join().expect("the first commit"),
             second.join().expect("the second commit"),
