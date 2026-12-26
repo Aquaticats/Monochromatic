@@ -240,7 +240,8 @@ upstream's own tests were not run.
 - The project's own tests were run in a `node:24` container with and without the change.
   Some of them time out there on their own limit,
   another set each time.
-  `with tsconfig declaration=false` failed once with the change and once without;
+  `with tsconfig declaration=false` failed in some of these runs,
+  with the change and without it;
   run by themselves,
   those tests passed in every one of the alternating rounds of both.
 - The project's rules that day:
