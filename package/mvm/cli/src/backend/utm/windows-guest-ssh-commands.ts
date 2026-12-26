@@ -10,6 +10,9 @@
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import type { ExecResult, } from '../../exec.ts';
 import { runMacGuestSsh, } from './mac-guest-ssh-transport.ts';
 import { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
@@ -27,6 +30,11 @@ const SSH_PROBE_PAUSE_MS = 1_000;
  OpenSSH timeout's own words instead of being cut off with no output.
  */
 const SSH_PROBE_BOUND_MS = 12_000;
+
+/**
+ Logger for the Windows SSH commands.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 /**
  Milliseconds a guest shutdown call may take before it is abandoned; the
@@ -348,6 +356,36 @@ Write-Output 'KEY_INSTALLED'`;
 }
 
 /**
+ Takes the timeout picture when the attempt folder is known, logging a failed
+ picture call instead of replacing the SSH failure.
+
+ @param args - Mac alias and optional attempt folder
+
+ @returns picture path on the Mac, or empty when no picture could be taken
+ */
+async function timeoutScreenshotPath(args: {
+  readonly alias: string;
+  readonly folder?: string;
+},): Promise<string> {
+  if (args.folder === undefined)
+    return '';
+  try {
+    return await captureWindowsGuestScreen({
+      alias: args.alias,
+      folder: args.folder,
+    },);
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: waitForWindowsGuestSsh.name,
+      l,
+    },)
+      .debug(`taking the timeout picture failed: ${caughtValueText(error,)}`,);
+    return '';
+  }
+}
+
+/**
  Waits until SSH with a key answers inside a freshly booted Windows guest,
  bounded.
 
@@ -355,9 +393,11 @@ Write-Output 'KEY_INSTALLED'`;
 
  @param address - guest loopback address
 
- @param keyPath - key to reach the guest
-
  @param deadlineMs - longest the wait may last
+
+ @param folder - attempt folder for a timeout picture, when known
+
+ @param keyPath - key to reach the guest
 
  @param port - loopback port QEMU forwards to the guest's SSH
 
@@ -431,12 +471,10 @@ export async function waitForWindowsGuestSsh({
   /**
    Picture path taken at the moment of the timeout, when the attempt folder is known.
    */
-  const screenshotPath = (folder === undefined)
-    ? ''
-    : await captureWindowsGuestScreen({
-      alias,
-      folder,
-    },);
+  const screenshotPath = await timeoutScreenshotPath({
+    alias,
+    ...(folder === undefined ? {} : { folder, }),
+  },);
   throw new Error(`Windows guest on host ${alias} did not answer by SSH within ${String(deadlineMs,)} ms: ${describeWindowsGuestSshFailure({
     result: state.probe,
     ...(screenshotPath === '' ? {} : { screenshotPath, }),
