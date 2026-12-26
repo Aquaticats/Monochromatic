@@ -55,7 +55,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 /// The result and state types of one completion.
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::InstallResult;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileIdentity;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::WorktreeFileIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileState;
 /// The inspection that accepts the original input and a retry's proven winning bytes.
 ///

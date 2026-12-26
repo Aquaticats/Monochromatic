@@ -30,7 +30,7 @@ use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_
     merge_by_word,
 };
 /// Reading the entries a tree holds at named paths.
-use crate::the_background_commit_helper::landing_commits::owed_index_entries::tree_entries;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
 /// The Git runner.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// The request and its answer.
@@ -219,7 +219,7 @@ fn disk_entry(
         )
     } else if metadata.is_file() {
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(location.as_path(), crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::MAX_FIXED_BYTES as u64).ok()?,
+            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(location.as_path(), crate::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES as u64).ok()?,
             if metadata.permissions().mode() & 0o111 != 0 {
                 "100755"
             } else {
@@ -229,7 +229,11 @@ fn disk_entry(
     } else {
         return None;
     };
-    let digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(bytes.as_slice(), format);
+    let digest: Vec<u8> =
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::blob_name::blob_name(
+            bytes.as_slice(),
+            format,
+        );
     let oid: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
     return Some((String::from(mode), oid));
 }

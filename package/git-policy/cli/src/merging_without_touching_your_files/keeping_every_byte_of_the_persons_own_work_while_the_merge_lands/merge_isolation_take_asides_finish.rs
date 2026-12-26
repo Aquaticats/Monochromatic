@@ -38,7 +38,7 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
 };
 /// Scanning every readable process for a descriptor on the file about to lose its name.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_any_open_descriptor_counts;
 /// The identity of a file the take read after the rename.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::FileIdentity;
 /// Where a command's recovery runs Git,
@@ -257,7 +257,8 @@ pub(crate) async fn may_remove_the_aside_awaiting(
     //  and then the proof is taken: a writer that still holds the file keeps the kernel from granting a lease to it, a writer
     //  that let go has already written so the bytes then show it, and the identity is read because a clean filter can hide
     //  changed bytes: an appended line that the filter drops leaves the object as it was and the size changed.
-    let scanned: HolderEvidence = the_bounded_holder_scan(aside, taken.device, taken.inode);
+    let scanned: HolderEvidence =
+        the_bounded_holder_scan_where_any_open_descriptor_counts(aside, taken.device, taken.inode);
     if !scanned.holders.is_empty() {
         return None;
     }

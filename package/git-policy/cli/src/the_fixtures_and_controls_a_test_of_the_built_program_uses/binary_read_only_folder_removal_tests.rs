@@ -71,12 +71,13 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::ho
     FAULT_VARIABLE,
     WORKTREE_REMOVAL_GIT_ENDED,
 };
-/// The mode bits of a folder.
+/// The mode bits of a folder and a fixture file aged past the racy rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: fs.chmod
 /// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age;
 use std::os::unix::fs::PermissionsExt;
 /// Paths.
 ///
@@ -119,6 +120,112 @@ fn read_only(
         )
         .expect("a folder without the write bit");
     }
+}
+
+/// A repository with one clean plain linked worktree `../linked`,
+/// whose files have unique names so a control can kill the removal at each one.
+fn a_clean_plain_worktree_for_a_killed_removal(name: &str) -> (Fixture, PathBuf, PathBuf) {
+    let fixture: Fixture = fixture(name);
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    std::fs::write(repo.join("root-file.txt"), b"root\n").expect("a root file");
+    std::fs::create_dir(repo.join("kept")).expect("a tracked folder");
+    std::fs::write(repo.join("kept/nested-file.txt"), b"nested\n").expect("a nested file");
+    git(
+        &fixture,
+        &repo,
+        &["add", "--", "root-file.txt", "kept/nested-file.txt"],
+    );
+    git(&fixture, &repo, &["commit", "--quiet", "--message=files"]);
+    git(
+        &fixture,
+        &repo,
+        &["worktree", "add", "--quiet", "-b", BRANCH, "../linked"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    age(linked.join("root-file.txt").as_path());
+    age(linked.join("kept/nested-file.txt").as_path());
+    git(&fixture, linked.as_path(), &["update-index", "--refresh"]);
+    return (fixture, repo, linked);
+}
+
+/// A kill at every file entry of a clean plain removal leaves a record the next unforced removal finishes,
+/// and an edit between the tries keeps the worktree.
+#[test]
+fn a_plain_removal_killed_at_every_entry_is_finished_by_the_next_removal() {
+    for killed_at in [".git", "root-file.txt", "nested-file.txt"] {
+        let (fixture, repo, linked) =
+            a_clean_plain_worktree_for_a_killed_removal("plain-killed-entry");
+        let killed: Observed = observe_without_waiting_for_the_after_commit_work(
+            crate::support::wrapped(&fixture)
+                .current_dir(&repo)
+                .env(DIES_AT_ENTRY, killed_at)
+                .args(["worktree", "remove", "../linked"]),
+            b"",
+        );
+        assert_ne!(
+            killed.code,
+            Some(0),
+            "the removal was killed at {killed_at}: {}",
+            stderr_of(&killed)
+        );
+        assert!(
+            linked.exists(),
+            "the worktree stays after the kill at {killed_at}"
+        );
+        let next: Observed = run_wrapped(
+            &fixture,
+            repo.as_path(),
+            &["worktree", "remove", "../linked"],
+        );
+        assert_eq!(
+            next.code,
+            Some(0),
+            "the next unforced removal after the kill at {killed_at}: {}",
+            stderr_of(&next)
+        );
+        assert!(
+            !linked.exists(),
+            "the worktree is gone after the next removal at {killed_at}"
+        );
+        assert!(
+            !repo.join(".git/worktrees/linked").exists(),
+            "its registration is gone after the next removal at {killed_at}"
+        );
+        remove(&fixture);
+    }
+    let (fixture, repo, linked) =
+        a_clean_plain_worktree_for_a_killed_removal("plain-killed-then-edited");
+    let killed: Observed = observe_without_waiting_for_the_after_commit_work(
+        crate::support::wrapped(&fixture)
+            .current_dir(&repo)
+            .env(DIES_AT_ENTRY, "nested-file.txt")
+            .args(["worktree", "remove", "../linked"]),
+        b"",
+    );
+    assert_ne!(
+        killed.code,
+        Some(0),
+        "the removal was killed: {}",
+        stderr_of(&killed)
+    );
+    assert!(linked.exists(), "the worktree stays after the kill");
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    std::fs::write(linked.join("root-file.txt"), b"edited after the kill\n")
+        .expect("an edit after the kill");
+    let kept: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "remove", "../linked"],
+    );
+    let said: String = stderr_of(&kept);
+    assert_ne!(kept.code, Some(0), "the edited worktree is kept: {said}");
+    assert!(
+        said.contains("a file was added or changed after the removal began")
+            || said.contains("is newer than it"),
+        "the refusal names the edit: {said}"
+    );
+    assert!(linked.exists(), "the worktree with the edit stays: {said}");
+    remove(&fixture);
 }
 
 /// A repository with one linked worktree made by plain Git,
@@ -512,7 +619,8 @@ fn wait_for_the_service_to_end_at_its_fault(
     );
     assert!(
         matches!(ended, crate::support_fixture_service::ServiceEnd::Ended(_)),
-        "the service ended at the armed point"
+        "the service ended at the armed point; the services said: {}",
+        crate::support_fixture_service_log::service_log(fixture.root.as_path())
     );
 }
 

@@ -81,14 +81,13 @@ pub(crate) fn earlier_commit_line(earlier_seconds: u64) -> String {
     );
 }
 
-/// What the ceiling's line says becomes of the commit that waited for a held lock,
-/// which is withdrawn rather than run into Git's refusal the way a merge is.
-pub(crate) const COMMIT_NOT_MADE: &str = "this commit was not made";
-
-/// What the notice of a wait for a held lock says becomes of the commit when the wait reaches its ceiling,
-/// where the commit is withdrawn rather than run into Git's refusal the way a merge is:
-/// the ceiling's own line (`ceiling_line`) gives the full account.
-pub const COMMIT_WITHDRAWN: &str = "this commit is withdrawn and its change stays uncommitted";
+/// What the wait's notices say becomes of this wait when it reaches its ceiling:
+/// only the wait ends,
+/// and the landing's own answer says what becomes of the commit.
+/// Why:
+///  A wait cannot know whether the landing that called it keeps the commit or not,
+///  so it promises no landing that may not come.
+pub const THE_WAIT_ENDS: &str = "this wait ends";
 
 /// What one look at a held lock proved.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -171,7 +170,7 @@ pub(crate) fn look_at_holder(
         Err(_) => {
             let end: WaitEnd<'_> = WaitEnd {
                 within: ceiling,
-                ending: COMMIT_WITHDRAWN,
+                ending: THE_WAIT_ENDS,
             };
             return Looked {
                 blocker: String::from("an owner whose evidence could not be read"),
@@ -185,7 +184,7 @@ pub(crate) fn look_at_holder(
     };
     let end: WaitEnd<'_> = WaitEnd {
         within: ceiling,
-        ending: COMMIT_WITHDRAWN,
+        ending: THE_WAIT_ENDS,
     };
     // The processes the scan saw with the lock open are the one source of `open_by`: the scan is made once, and bounded in time.
     let open: Option<String> = open_by_text(evidence.holders.as_ref());

@@ -33,7 +33,7 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
-use crate::the_background_commit_helper::landing_commits::owed_index_update::DeliveredRecord;
+use crate::what_a_landed_commit_owes_the_index::owed_index_update::DeliveredRecord;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
 /// Finishes the open batches this instance owns:
 /// those of its worktree when it serves one,
@@ -73,7 +73,7 @@ pub(crate) fn settle_open_batches(
     //       written down after it: what removing the record forgot is exactly what the line says.
     if let Some(git_dir) = own_git_dir {
         let settled: Vec<DeliveredRecord> =
-            crate::the_background_commit_helper::landing_commits::owed_index_update::settle_delivered_orphaned_records(
+            crate::what_a_landed_commit_owes_the_index::owed_index_update::settle_delivered_orphaned_records(
                 &context.git,
                 git_dir,
             );
