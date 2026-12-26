@@ -261,13 +261,33 @@ fn a_file_given_a_second_name_is_named() {
     });
 }
 
+/// What:
+///  A cloned file moved along with a folder onto the ignored path keeps nothing.
+/// Why:
+///  Its birth time is before the clone's snapshot and its own change time is before that snapshot,
+///  so the file came with the clone;
+///  moving it about inside the clone changed only its folders.
 #[test]
-fn a_file_of_a_folder_put_in_place_of_its_folder_is_named() {
-    named_after("unchanged-folder-swapped", |worktree: &Path| {
-        std::fs::rename(worktree.join("local"), worktree.join("aside")).expect("the folder moves");
-        std::fs::rename(worktree.join("other"), worktree.join("local"))
-            .expect("another folder takes its name");
+fn a_file_of_a_folder_put_in_place_of_its_folder_in_a_clone_keeps_nothing() {
+    let scene: Scene = scene("unchanged-folder-swapped", |worktree: &Path| {
+        keep_the_folder_listed(worktree);
+        write(
+            worktree.join("other/draft.secret").as_path(),
+            "another file
+",
+        );
+        write(
+            worktree.join("other/tracked.txt").as_path(),
+            "tracked
+",
+        );
     });
+    std::fs::rename(scene.worktree.join("local"), scene.worktree.join("aside"))
+        .expect("the folder moves");
+    std::fs::rename(scene.worktree.join("other"), scene.worktree.join("local"))
+        .expect("another folder takes its name");
+    let found: AloneHere = alone(&scene);
+    assert!(found.is_empty(), "{found:?}");
 }
 
 /// What:
