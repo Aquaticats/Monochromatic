@@ -355,17 +355,6 @@ impl Controller {
         self.emit(Update::TapUnplayable(path.to_path_buf()));
     }
 
-    /// What:
-    ///      `pub(crate) fn emit_unplayable(&self, failed: Vec<PathBuf>)`.
-    ///  Sends one update that names the files that could not be played.
-    /// Why:
-    ///       The window marks the rows and the desktop gets one notification for the whole list (D122);
-    /// callers have already left out the files the person was told about.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// emitUnplayable(failed: string[]): void { if (failed.length) this.emit({ kind: "unplayable", paths: failed }); }
-    /// ```
     /// The version token of a held file from its stamp,
     /// or of the file on disk otherwise.
     pub(crate) fn fingerprint_of_held_or_file(
@@ -378,6 +367,17 @@ impl Controller {
         return Some(crate::peakcache::fingerprint_from_stamp(path, stamp));
     }
 
+    /// What:
+    ///      `pub(crate) fn emit_unplayable(&self, failed: Vec<PathBuf>)`.
+    ///  Sends one update that names the files that could not be played.
+    /// Why:
+    ///       The window marks the rows and the desktop gets one notification for the whole list (D122);
+    /// callers have already left out the files the person was told about.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitUnplayable(failed: string[]): void { if (failed.length) this.emit({ kind: "unplayable", paths: failed }); }
+    /// ```
     pub(crate) fn emit_unplayable(
         &self,
         failed: Vec<PathBuf>,
