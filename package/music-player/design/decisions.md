@@ -6509,8 +6509,21 @@ the file people download is then built on the machine of a second company,
 one job of 13 minutes takes about 780 of the plan's 250,000 units a month,
 and 0.2.0 stays as it is.
 
+At 06:24,
+while the third try of 0.2.0 waited for a Mac of GitHub's,
+the owner went further:
+"Don't bother with getting a mac on gh for music player releases ever,
+and not even now."
+So 0.2.0 is built on a Namespace Mac too,
+and no release waits for one of GitHub's again.
+
 **Written by Claude:**
-the machine has the same macOS as before (15),
+the run of 0.2.0 that waited was stopped;
+it had published nothing.
+A run keeps the workflow it was started with,
+so 0.2.0 comes from a new run,
+and with everything that is on main by then.
+The machine has the same macOS as before (15),
 so the file stays what it was;
 everything else of a release stays on GitHub.
-It lands once a trial has built the file there and its tests are green.
+The new run starts once a trial has built the file there and its tests are green.

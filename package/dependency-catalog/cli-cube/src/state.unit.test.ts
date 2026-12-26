@@ -4,10 +4,7 @@
  
  Covers the round-trip path, fallback-on-corrupt-hash behaviour,
  and indirectly exercises the same `extractDim`-based extent
- computation used by `computeSceneBounds` in `deck-config.ts`,
- which cannot be imported here because of the upstream
- `@loaders.gl/schema-utils` → `@math.gl/types` runtime resolver
- bug (see `deck-config.unit.test.ts`).
+ computation used by `computeSceneBounds` in `deck-config.ts`.
  
  @module
  */

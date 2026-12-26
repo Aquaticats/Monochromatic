@@ -298,10 +298,15 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the closure rule with 65 and Oxlint with 34 still went over everything.
   Run 51918901939 is the cheapest so far:
   34 minutes and 242 machine-minutes.
-- **The test of the ZFS request crate builds an image for seven minutes that its tests do not use**
-  (run 51904811099).
-  Its session makes the one check that starts the image a target of its own;
-  then `ci-push-checks-container-tests.data.ts` names `test.gate-image` in place of `test.tooling`.
+- **Two container tests have no measured time**:
+  `test.gate-image` of the ZFS request crate,
+  a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
+  and its `test.tooling`,
+  which holds the time from before.
+  The first run on GitHub that has them gives both
+  (`ci-push-checks-container-tests-times.data.ts`).
+  The crate's own tests no longer build that image,
+  which took about seven minutes.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,

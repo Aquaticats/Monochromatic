@@ -25,6 +25,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+  PROVIDER_RECORDS_DIR_ENV,
+} from '../../../dist/final/node/index.mjs';
+
+import {
   createSandbox,
   runCli,
   type Sandbox,
@@ -143,6 +148,25 @@ async function standInCase(world: GcloudWorld,): Promise<{
     },
   },);
   /**
+   Folder holding provider records, whose fresh sweep stamp keeps the detached
+   once-in-ten-minutes sweep out of this case's call count.
+   */
+  const records = join(
+    sandbox.home,
+    'provider-records',
+  );
+  await mkdir(
+    records,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      records,
+      GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+    ),
+    '',
+  );
+  /**
    Directory holding a stand-in host keypair, so no `ssh-keygen` runs.
    */
   const keys = join(
@@ -173,6 +197,7 @@ async function standInCase(world: GcloudWorld,): Promise<{
    */
   const env = {
     ...gcloudEnv({ state, }),
+    [PROVIDER_RECORDS_DIR_ENV]: records,
     MVM_GCLOUD_DATA_DIR: keys,
   };
   return {
