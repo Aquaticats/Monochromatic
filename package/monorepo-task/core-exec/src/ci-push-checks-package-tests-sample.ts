@@ -270,6 +270,42 @@ export function sampleTestRunWaysOf({
 }
 
 /**
+ The changed files of a job: its job files and, when the job's workflow lines changed, the workflow itself.
+
+ @param paths - the changed paths of the range
+
+ @param jobFiles - the files the job runs, when they were read
+
+ @param workflowJobChanged - whether the workflow's part for this job changed
+
+ @returns the changed job files, ordered
+
+ @example
+ ```ts
+ changedJobFilesOf({ paths: ['package/a/b/src/run.ts'], jobFiles: ['package/a/b/src/run.ts'], workflowJobChanged: false });
+ ```
+ */
+export function changedJobFilesOf({
+  paths,
+  jobFiles,
+  workflowJobChanged = false,
+}: {
+  readonly paths: readonly string[];
+  readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
+},): readonly string[] {
+  if (jobFiles === undefined) return [];
+  /**
+   The job's files.
+   */
+  const jobSet = new Set(jobFiles,);
+  return orderedFoldersOf(paths.filter(function isJobFile(path: string,): boolean {
+    return jobSet.has(path,)
+      || ((path === '.github/workflows/push-checks.yml') && workflowJobChanged);
+  },),);
+}
+
+/**
  The packages a check selects when its job's files changed: what the push reaches, the packages every run needs and the
  sample, with the note a reason line carries.
 
@@ -347,13 +383,19 @@ export function selectionWithSampleOf(request: {
     ?? request.profile
       ?.runs
     ?? 'tests';
+  /**
+   What the note calls one item of the sample.
+   */
+  const counted = request.profile
+    ?.counted
+    ?? 'package';
   return {
     all: false,
     packages: orderedFoldersOf([
       ...beforeSample,
       ...sample.sample,
     ],),
-    note: `a program that runs the ${runs} changed: ${namedListOf(changedJobFiles,)}; the sample adds ${String(added.length,)} package(s)`,
+    note: `a program that runs the ${runs} changed: ${namedListOf(changedJobFiles,)}; the sample adds ${String(added.length,)} ${counted}(s)`,
   };
 }
 

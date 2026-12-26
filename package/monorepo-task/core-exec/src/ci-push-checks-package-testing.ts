@@ -141,9 +141,11 @@ export {
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
+  changedJobFilesOf,
   CORE_EXEC_PACKAGE_FOLDER,
   sampleTestRunWaysOf,
   selectionWithSampleOf,
+  type SampleProfile,
   type TestRunSample,
 } from './ci-push-checks-package-tests-sample.ts';
 export {

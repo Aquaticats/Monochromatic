@@ -311,6 +311,10 @@ export type SampleProfile = {
   readonly costOf?: (folder: string,) => number;
   readonly candidates?: Iterable<string>;
   readonly runs?: string;
+  /**
+   What a sample item is called in a reason line, `package` unless the check samples crates.
+   */
+  readonly counted?: string;
 };
 
 /**

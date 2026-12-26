@@ -89,7 +89,7 @@ export async function jobFilesOfRange({
 },): Promise<{ readonly jobFiles?: readonly string[]; }> {
   if ((jobFilesFrom === undefined) || (changed.start === WHOLE_TREE_START)) return {};
   if (![...changed.paths,].some(function isOfTasks(path: string,): boolean {
-    return path.startsWith(MONOREPO_TASK_FOLDER,);
+    return path.startsWith(MONOREPO_TASK_FOLDER,) || path.startsWith('.github/',);
   },)) return {};
   return { jobFiles: await jobFilesFrom(), };
 }

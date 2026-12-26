@@ -19,10 +19,6 @@ import {
   readersOf,
 } from './ci-push-checks-package-tests-readers.ts';
 import {
-  decidePackageCheck,
-  type PackageDecision,
-} from './ci-push-checks-per-package-decision.ts';
-import {
   changedFoldersOf,
   orderedFoldersOf,
   sharedPathsAmong,
@@ -38,9 +34,20 @@ import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts'
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import {
+  sharedPatternsWithJobFiles,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
+import {
+  changedJobFilesOf,
+  selectionWithSampleOf,
+  type SampleProfile,
+} from './ci-push-checks-package-tests-sample.ts';
+import {
+  packageListChangesAmongShared,
+} from './ci-push-checks-package-list-changes.ts';
+import { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
+import {
   WHOLE_TREE_START,
   type ChangedPaths,
-  type RecordState,
 } from './ci-push-checks-types.ts';
 
 //region Constants
@@ -57,6 +64,8 @@ export const RUST_TESTS_CHECK_ID = 'rust-tests';
 export const RUST_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   '.cargo/',
   'pants.toml',
+  '.github/actions/rust-toolchain-setup/',
+  'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
 ];
 
 /**
@@ -225,6 +234,12 @@ async function toolLockImpactOf({
 
  @param needs - the runner needs data
 
+ @param jobFiles - the files the job runs, when they were read
+
+ @param workflowJobChanged - whether the workflow's part for this job changed
+
+ @param sampleProfile - the check's sample profile
+
  @returns every crate, or the selected crate folders ordered
 
  @example
@@ -239,6 +254,9 @@ export async function selectTestedCrates({
   headCommit,
   textAt,
   needs = CRATE_TEST_RUNNER_NEEDS,
+  jobFiles,
+  workflowJobChanged,
+  sampleProfile,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -246,6 +264,9 @@ export async function selectTestedCrates({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
   readonly needs?: readonly PackageRunnerNeed[];
+  readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
+  readonly sampleProfile?: SampleProfile;
 },): Promise<PackageSelection> {
   if (changed.start === WHOLE_TREE_START) {
     return {
@@ -268,12 +289,34 @@ export async function selectTestedCrates({
     return !ignored.has(path,);
   },);
   /**
+   The inputs that select every crate.
+   */
+  const shared = sharedPatternsWithJobFiles({
+    patterns: RUST_TESTS_SHARED_INPUT_PATTERNS,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+    includeJobFiles: false,
+  },);
+  /**
+   The changed lists of this range, read by their entries.
+   */
+  const listChanges = await packageListChangesAmongShared({
+    paths,
+    sharedPatterns: shared,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+    start: changed.start,
+    headCommit,
+    textAt,
+  },);
+  /**
    The changed paths that matched the shared inputs of every crate's tests.
    */
   const sharedChanged = sharedPathsAmong({
     paths,
-    patterns: RUST_TESTS_SHARED_INPUT_PATTERNS,
-  },);
+    patterns: shared,
+  },)
+    .filter(function isStillShared(path: string,): boolean {
+      return !listChanges.readPaths.has(path,);
+    },);
   if (sharedChanged.length > 0) {
     return {
       all: true,
@@ -317,117 +360,46 @@ export async function selectTestedCrates({
       tested: testable.tested,
     },),
   },);
-  return {
-    all: false,
-    packages: orderedFoldersOf([
-      ...[
-        ...reached,
-        ...readersOf({
-          paths,
-          tested: testable.tested,
-        },),
-      ].filter(function isTested(folder: string,): boolean {
-        return testable.tested
-          .has(folder,);
+  /**
+   The crates selected before the sample.
+   */
+  const selected = orderedFoldersOf([
+    ...[
+      ...reached,
+      ...readersOf({
+        paths,
+        tested: testable.tested,
       },),
-      ...keptRedPackagesOf({
-        redPackages,
-        testable,
-        graph: testable.cargoGraph,
-      },),
-    ],),
-  };
-}
-
-//endregion Selecting the crates one range tests
-
-//region The plan's decision for this check
-
-/**
- The plan's decision for the Rust tests check on one run.
-
- The check is heavy, so a record store that cannot be read fails it without running anything.
-
- @param record - what the record store answered for this check
-
- @param kind - the kind of run being decided
-
- @param requestChanged - the request's cumulative range, or no range when it has none
-
- @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
-
- @param testable - what can be tested
-
- @param headCommit - the commit under test
-
- @param textAt - reads one file at one commit
-
- @returns the check's decision, with its crate list when it runs
-
- @example
- ```ts
- await decideRustTestsCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, testable, headCommit, textAt });
- ```
- */
-export async function decideRustTestsCheck({
-  record,
-  kind,
-  requestChanged,
-  changedPathsFrom,
-  testable,
-  headCommit,
-  textAt,
-}: {
-  readonly record: RecordState;
-  readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
-  readonly requestChanged: ChangedPaths;
-  readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
-  readonly testable: TestableCrates;
-  readonly headCommit: string;
-  readonly textAt: CommitTextReader;
-},): Promise<PackageDecision> {
-  return await decidePackageCheck({
-    check: {
-      id: RUST_TESTS_CHECK_ID,
-      words: {
-        does: 'tests',
-        reads: 'tests read',
-        subjects: 'Rust crates',
-      },
-      everyPackage: function everyTestedCrate(redPackages: readonly string[],): string {
-        return orderedFoldersOf([
-          ...testable.tested
-            .keys(),
-          ...keptRedPackagesOf({
-            redPackages,
-            testable,
-            graph: testable.cargoGraph,
-          },),
-        ],)
-          .join(' ',);
-      },
-      unreadableStore: 'fails',
-      select: async function selectForTests({
-        changed,
-        redPackages,
-      }: {
-        readonly changed: ChangedPaths;
-        readonly redPackages: readonly string[];
-      },): Promise<PackageSelection> {
-        return await selectTestedCrates({
-          changed,
-          redPackages,
-          testable,
-          headCommit,
-          textAt,
-        },);
-      },
-    },
-    record,
-    kind,
-    requestChanged,
-    changedPathsFrom,
+      ...listChanges.listed,
+    ].filter(function isTested(folder: string,): boolean {
+      return testable.tested
+        .has(folder,);
+    },),
+    ...keptRedPackagesOf({
+      redPackages,
+      testable,
+      graph: testable.cargoGraph,
+    },),
+  ],);
+  /**
+   The changed job files that are no list read by its entries.
+   */
+  const changedJobFiles = changedJobFilesOf({
+    paths,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+  },)
+    .filter(function isNoList(path: string,): boolean {
+      return !listChanges.readPaths.has(path,);
+    },);
+  return selectionWithSampleOf({
+    reachedPackages: selected,
+    changedJobFiles,
+    profile: sampleProfile ?? rustTestsSampleOf({
+      tested: testable.tested,
+      needs,
+    },),
   },);
 }
 
-//endregion The plan's decision for this check
+//endregion Selecting the crates one range tests

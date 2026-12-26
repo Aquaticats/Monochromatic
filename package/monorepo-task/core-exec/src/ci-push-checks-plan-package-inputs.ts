@@ -169,6 +169,7 @@ export async function packageInputsOf({
   readonly lintedFolders: ReadonlySet<string>;
   readonly rootImpactReaders: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders: ReadonlyMap<string, JobFilesReader>;
+  readonly buildTextOf: (folder: string,) => string;
   readonly oxlintSample: SampleProfile;
 }> {
   /**
@@ -389,6 +390,7 @@ export async function packageInputsOf({
     testablePackages,
     textAt,
     textsAt,
+    buildTextOf,
     jobFilesReaders: jobFilesReadersOf({
       lintedFolders: [...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
         return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
