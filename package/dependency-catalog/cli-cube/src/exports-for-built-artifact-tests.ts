@@ -197,6 +197,16 @@ export {
 } from './deck-layers.ts';
 
 /**
+ Scene assembly and channel bounds exercised by the display-toggle test.
+
+ @internal
+ */
+export {
+  buildLayers,
+  computeSceneBounds,
+} from './deck-config.ts';
+
+/**
  Texture factory and cache controls exercised by the texture tests.
 
  @internal
