@@ -2670,9 +2670,12 @@ and scroll when the space above the keyboard is short.
 The exact specification that the desktop page copies is in `package/music-player/design/decisions.md` (D126).
 
 `./gradlew :app:testDebugUnitTest` includes the 1,000,000-track cases,
-so its test JVM runs with a 3 GiB heap and the serial collector (`app/build.gradle.kts`):
-G1's loop strip mining made short counted loops about twenty times slower on the development host,
-which made timings measure the collector.
+so its test JVM runs with a 1 GiB heap and the serial collector (`app/build.gradle.kts`).
+On a rented 4-processor,
+16 GB machine on 2026-12-26,
+the highest heap in use by a test class was 729 MiB in `KnownLevelsAnswerRunsHeapTest`.
+G1's loop strip mining still makes the timed short-loop tests measure the collector,
+so the serial collector stays.
 
 ## Test documents provider
 

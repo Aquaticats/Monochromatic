@@ -185,24 +185,23 @@ android {
     }
 }
 
-// The 1,000,000-track Search and scale tests (D112) hold a whole synthetic library, its index and the old matcher's
-// oracle copy in one JVM, which does not fit Gradle's default 512 MiB test heap.
-// The serial collector is also chosen on purpose: with the default G1 collector, HotSpot's loop strip mining made every
-// short counted loop (a 24-character name scan) cost about 240 ns instead of 12 ns on the development host, which made
-// the timings of the index tests measure the collector, not the index.
+// On a rented 4-processor, 16 GB machine on 2026-12-26, with 4 processes and the old 3 GiB heap, sampling heap use
+// every 20 ms put the highest peak by test class at 763,992,576 bytes (729 MiB) in KnownLevelsAnswerRunsHeapTest;
+// all processes together peaked at 7,056 MB of RSS (6,690 MB used by the system). 1 GiB leaves about 260 MiB above
+// that class peak, and the 1 GiB arm peaked at 6,459 MB of RSS with all processes together.
+// The serial collector stays because the timed tests (PackedTracksBuildSpeedTest, FolderNameRowsGrowthTest,
+// PackedTracksCostTest) still time short counted loops, which G1's loop strip mining slowed about twentyfold on the
+// development host. The heap tests count live bytes from the class histogram, which holds no dead room, so
+// -XX:MarkSweepDeadRatio=0 is gone.
 tasks.withType<Test>().configureEach {
-    maxHeapSize = "3g"
-    // The heap tests read the heap in use before and after letting something go. By default a full collection of the
-    // serial collector may leave a share of the old generation uncompacted, dead objects and all, and late in a whole
-    // run that share was 10 MB: a walk's answer read as 186 bytes a song where it holds 87, and a queue as 61 bytes a
-    // track where it holds 4 (2026-12-24, FolderWalkPackedListTest and QueueNumbersTest).
-    jvmArgs("-XX:+UseSerialGC", "-XX:MarkSweepDeadRatio=0")
-    // Test classes run side by side, each process with a heap of its own. Rented machines, 8 processors, in turns on
-    // one machine (2026-12-26): the suite took 419 s and 306 s with 4 processes, and 299 s and 260 s with 8, with
-    // 20 GB of 32 free at the lowest. On 4 processors 2 processes were best (185 s against 191 s with 4, 2026-12-25).
-    // So 8 processes from 8 processors on, and half the processors below that.
+    maxHeapSize = "1g"
+    jvmArgs("-XX:+UseSerialGC")
+    // Test classes run side by side, each process with a heap of its own. Rented 4-processor, 16 GB machine, in turns
+    // on one machine (2026-12-26): the test task took 435.5 s and 430.2 s with 3 g and 2 processes, and 343.8 s and
+    // 344.4 s with 1 g and 4 processes, a ratio of 0.789 to 0.801. So 4 processors give 4 processes, fewer than 4 give
+    // half, and 8 processors on still give 8; more than 8 was not measured.
     val processors: Int = Runtime.getRuntime().availableProcessors()
-    maxParallelForks = if (processors >= 8) 8 else (processors / 2).coerceAtLeast(1)
+    maxParallelForks = if (processors >= 8) 8 else if (processors >= 4) processors else (processors / 2).coerceAtLeast(1)
 }
 
 // Robolectric runs each wiring test on a real Android framework jar for API 36. By default it downloads that jar
