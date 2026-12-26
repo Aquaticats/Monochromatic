@@ -928,8 +928,27 @@ fn a_frozen_install_reports_the_refused_entry_and_changes_nothing() {
     let report: InstallReport =
         install(root.path(), &dirs, &runner, &registry, true).expect("reports");
 
-    // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
+    // What:     `.iter().filter(...).count()` walks the messages by reference and counts those that name the entry.
+    // Why:      The refused entry is one finding, and the way back that follows it is advice and no second finding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(report.problems.filter(problem => problem.includes('dep@1.0.1')).length).toBe(1);
+    // ```
+    let findings: usize = report
+        .problems
+        .iter()
+        .filter(|problem| return problem.contains("dep@1.0.1"))
+        .count();
+    assert_eq!(findings, 1, "{:?}", report.problems);
+    // `.is_some_and`: true only when there is a last message and the test on it holds.
+    assert!(
+        report.problems.last().is_some_and(|last| {
+            return last.starts_with("To go back to an older release instead");
+        }),
+        "{:?}",
+        report.problems
+    );
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(lock_text(root.path()), lock_with("1.0.1"));
     // Closure `|command|`: an anonymous function, like a TS arrow function.
