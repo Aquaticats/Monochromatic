@@ -609,7 +609,10 @@ fn a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file() {
     let slot: PathBuf = fixture.slot(name);
     let written: PathBuf = slot.join("kept-work.txt");
     std::fs::write(written.as_path(), b"written after the exchange\n").expect("work file");
-    let unmount: Output = output_of_command(Command::new("/usr/bin/umount").arg(slot.as_path()));
+    let mut unmount_command: Command = Command::new("/usr/bin/umount");
+    unmount_command.arg(slot.as_path());
+    let unmount: Output = output_of_within_bound(&mut unmount_command, super::COMMAND_CEILING)
+        .expect("the clone unmount runs and answers within the arm's ceiling");
     assert!(
         unmount.status.success(),
         "the clone is unmounted before the resumed add: {}",
