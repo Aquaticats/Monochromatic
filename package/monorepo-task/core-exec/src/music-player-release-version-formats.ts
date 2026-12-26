@@ -21,7 +21,7 @@ export const STABLE_VERSION_SUFFIX: number = 99;
 export const MAXIMUM_ALPHA_NUMBER: number = STABLE_VERSION_SUFFIX - 1;
 
 /**
- The weight of one patch version before the alpha suffix is added.
+ How many dot-separated numbers a version has before its suffix: major, minor and patch.
  */
 export const VERSION_CORE_PART_COUNT = 3;
 
