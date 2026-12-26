@@ -212,7 +212,10 @@ export function parseCutOffCreateOutcome(stdout: string,): CutOffCreateOutcome {
 export function cutOffCreateCleared(outcome: CutOffCreateOutcome,): boolean {
   if (!outcome.makerGone)
     return false;
-  const machines = outcome.machines;
+  /**
+   Machines clean-up still found, any one of which means something remains.
+   */
+  const { machines, } = outcome;
   if (machines.length > 0)
     return false;
   return true;

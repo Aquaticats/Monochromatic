@@ -1,0 +1,279 @@
+/**
+ The one read-only base disk Linux machines under Hyper-V on a host stand on:
+ an Ubuntu 24.04 amd64 cloud image, checked against Canonical's checksum,
+ converted here to a dynamic VHDX, uploaded once, and never started itself.
+
+ One caller makes it while others wait and are told in one line; a maker that
+ dies leaves a making record and an incomplete base the next caller names and
+ clears; a base older than {@link HYPERV_BASE_MAX_AGE_DAYS} is renewed, and the
+ old one goes only once no child disk in mvm's folder names it through
+ `Get-VHD`'s `ParentPath`.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import type { HostEntry, } from '../hosts/config.ts';
+import { hostOsFor, } from '../hosts/config.ts';
+import { hostRootFolder, } from '../hosts/host-files.ts';
+import {
+  acquireHostHold,
+  releaseHostHold,
+} from '../hosts/host-hold.ts';
+import { baseFolderOf, } from './base-image-facts.ts';
+import {
+  isStaleBase,
+  isWholeBase,
+  listBaseCandidates,
+} from './base-image-host.ts';
+import { cloudImageUrl, } from './base-image-conversion.ts';
+import {
+  clearHalfMade,
+  makeBase,
+  removeOldBases,
+} from './base-image-making.ts';
+import type { FoundBase, } from './base-image-facts.ts';
+import { HYPERV_BASE_MAX_AGE_DAYS, } from './base-image-facts.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+//region Constants
+
+/**
+ Longest wait of one immediate look at the host's hold before the caller tells
+ that it waits.
+ */
+const HOLD_LOOK_WAIT_MS = 1;
+
+//endregion Constants
+
+//region One caller makes a base
+
+/**
+ Whole bases sorted newest record first.
+
+ @param bases - bases found on the host
+
+ @returns whole bases, newest first
+ */
+function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBase[] {
+  return bases
+    .filter(function wholeOnly(candidate,) {
+      return isWholeBase(candidate,);
+    },)
+    .toSorted(function newestFirst(left, right,) {
+      /**
+       Moment the left base was made.
+       */
+      const leftAt = Date.parse(
+        left.record?.madeAt ?? '',
+      );
+      /**
+       Moment the right base was made.
+       */
+      const rightAt = Date.parse(
+        right.record?.madeAt ?? '',
+      );
+      return rightAt - leftAt;
+    },);
+}
+
+/**
+ Tries to take the host's hold with one immediate look, answering whether it
+ was free.
+
+ @param alias - SSH alias of the host
+
+ @returns whether the hold was taken at once
+ */
+async function holdAtOnce({ alias, }: { readonly alias: string; },): Promise<boolean> {
+  try {
+    await acquireHostHold({
+      alias,
+      os: 'windows',
+      waitMs: HOLD_LOOK_WAIT_MS,
+    },);
+    return true;
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: holdAtOnce.name,
+      l,
+    },)
+      .debug(`the host hold was not free at once: ${caughtValueText(error,)}`,);
+    return false;
+  }
+}
+
+/**
+ Holds the host for one maker's whole work, releasing it when the work ends,
+ and tells in one line when the caller has to wait.
+
+ @param alias - SSH alias of the host
+
+ @param onLine - one-line progress sink
+
+ @param work - work that runs under the hold
+
+ @returns what the work answered
+ */
+async function whileHoldingHost<T>({
+  alias,
+  onLine,
+  work,
+}: {
+  readonly alias: string;
+  readonly onLine: (line: string,) => void;
+  readonly work: () => Promise<T>;
+},): Promise<T> {
+  if (!await holdAtOnce({ alias, },)) {
+    onLine(`waiting for the Hyper-V base on host ${alias}: another maker holds the host`,);
+    await acquireHostHold({
+      alias,
+      os: 'windows',
+    },);
+  }
+  /**
+   Releases the hold when this scope ends.
+   */
+  await using released = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await releaseHostHold({
+        alias,
+        os: 'windows',
+      },);
+    },
+  };
+  return await work();
+}
+
+/**
+ Answers the path of the read-only Hyper-V base disk on a host that is there and
+ whole, making it when none stands, clearing what a maker that died left,
+ waiting in one line while another maker holds the host, and renewing it once
+ it is older than {@link HYPERV_BASE_MAX_AGE_DAYS}.
+
+ @param host - host entry whose alias reaches the Windows computer
+
+ @param onLine - sink for one-line progress and waiting messages
+
+ @returns path of the base disk on the host
+
+ @throws Error when the host refuses the copy, the checksum differs, or the host cannot be held or read
+
+ @example
+ ```ts
+ const path = await hyperVBaseOf({ host: entry, onLine: function say(line) { console.log(line); } });
+ ```
+ */
+export async function hyperVBaseOf({
+  host,
+  onLine,
+}: {
+  readonly host: HostEntry;
+  readonly onLine: (line: string,) => void;
+},): Promise<string> {
+  /**
+   SSH alias of the host.
+   */
+  const alias = host.alias;
+  /**
+   Host operating system, Windows for the hyper-v backend.
+   */
+  const os = hostOsFor('hyper-v',);
+  /**
+   Root folder mvm keeps its own files in on the host.
+   */
+  const root = hostRootFolder(os,);
+  /**
+   Folder holding the bases and their records.
+   */
+  const folder = baseFolderOf(root,);
+  /**
+   Moment this call judges age at.
+   */
+  const now = Date.now();
+  /**
+   Whole bases standing before this call, newest first.
+   */
+  const whole = newestWholeFirst(await listBaseCandidates({
+    alias,
+    folder,
+  },),);
+  /**
+   Newest whole base, when one stands.
+   */
+  const newest = whole.at(0,);
+  if ((newest?.record !== undefined)
+    && (!isStaleBase({
+      now,
+      record: newest.record,
+    },))) {
+    return newest.path;
+  }
+  return await whileHoldingHost({
+    alias,
+    onLine,
+    work: async function underHold(): Promise<string> {
+      /**
+       Whole bases still standing once the hold is held, after any half-made
+       state is cleared.
+       */
+      const remaining = await clearHalfMade({
+        alias,
+        folder,
+        onLine,
+      },);
+      /**
+       Newest whole base after clearing.
+       */
+      const fresh = newestWholeFirst(remaining,)
+        .at(0,);
+      if ((fresh?.record !== undefined)
+        && (!isStaleBase({
+          now,
+          record: fresh.record,
+        },))) {
+        return fresh.path;
+      }
+      /**
+       Address of the cloud image to make from.
+       */
+      const cloudImage = cloudImageUrl();
+      /**
+       Path of the base this call made.
+       */
+      const madePath = await makeBase({
+        alias,
+        cloudImage,
+        folder,
+        now,
+        onLine,
+      },);
+      /**
+       File name of the base this call made.
+       */
+      const madeName = madePath.slice(
+        Math.max(
+          madePath.lastIndexOf('/',),
+          madePath.lastIndexOf('\\',),
+        ) + 1,
+      );
+      await removeOldBases({
+        alias,
+        fresh: madeName,
+        older: remaining,
+        onLine,
+        root,
+      },);
+      return madePath;
+    },
+  },);
+}
+
+//endregion One caller makes a base

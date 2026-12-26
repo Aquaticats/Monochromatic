@@ -10,11 +10,15 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { createHash, } from 'node:crypto';
 import {
   appendFile,
+  chmod,
+  copyFile,
   mkdir,
   readFile,
   readdir,
+  stat,
   unlink,
   writeFile,
 } from 'node:fs/promises';
@@ -389,6 +393,175 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  if (script.includes('# mvm-base-inspect',)) {
+    /**
+     Base disk path the script names.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    /**
+     Record path the script names.
+     */
+    const recordPath = quotedAfter({
+      marker: '$mvmBaseMeta = ',
+      script,
+    },);
+    /**
+     Whether the base disk stands.
+     */
+    const fileStands = await pathStands(file,);
+    /**
+     Whether the record stands.
+     */
+    const recordStands = await pathStands(recordPath,);
+    if (fileStands && recordStands) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `LENGTH ${String((await stat(file,)).size,)}\n${await readFile(
+          recordPath,
+          'utf8',
+        )}`,
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: fileStands ? 'BASE_WITHOUT_META\n' : 'ABSENT\n',
+    };
+  }
+  if (script.includes('# mvm-base-hash',)) {
+    /**
+     Base disk path the script names.
+     */
+     const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    /**
+     World the call runs in, whose mode may make the hash differ.
+     */
+    const world = await readWorld({
+      alias: process.env.MVM_FAKE_HOST_ALIAS ?? '',
+      root: state,
+    },);
+    if (world.mode === 'wrong-hash') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'F'.repeat(64,),
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `${createHash('sha256',).update(await readFile(file,)).digest('hex',).toUpperCase()}\n`,
+    };
+  }
+  if (script.includes('# mvm-base-readonly',)) {
+    /**
+     Base disk path the script names.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    await chmod(file, 0o444,);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
+  if (script.includes('# mvm-base-remove',)) {
+    /**
+     Base disk path the script names.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    /**
+     Record path the script names.
+     */
+    const recordPath = quotedAfter({
+      marker: '$mvmBaseMeta = ',
+      script,
+    },);
+    for (const path of [file, recordPath,]) {
+      try {
+        await chmod(path, 0o644,);
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+      try {
+        await unlink(path,);
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `${(await pathStands(file,)) ? 'BASE_LEFT' : 'BASE_GONE'}\n`,
+    };
+  }
+  if (script.includes('# mvm-base-child-parents',)) {
+    /**
+     Root folder the script walks.
+     */
+    const root = quotedAfter({
+      marker: '$mvmBaseRoot = ',
+      script,
+    },);
+    /**
+     Lines the script prints, one per child disk whose stand-in sidecar
+     names a parent.
+     */
+    const lines: string[] = [];
+    /**
+     Every entry below the root, when the root stands.
+     */
+    const entries = (await pathStands(root,))
+      ? await readdir(
+        root,
+        { recursive: true, },
+      )
+      : [];
+    for (const entry of entries) {
+      if (!entry.endsWith('.vhdx',))
+        continue;
+      /**
+       Path of the child disk.
+       */
+      const disk = join(
+        root,
+        entry,
+      );
+      /**
+       Stand-in sidecar naming the disk's parent, since this stand-in has no
+       Hyper-V to ask `Get-VHD`.
+       */
+      const sidecar = `${disk}.parent`;
+      if (!await pathStands(sidecar,))
+        continue;
+      lines.push(`PARENT ${(await readFile(
+        sidecar,
+        'utf8',
+      )).trim()}`,);
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+    };
+  }
   if (script.includes('Get-CimInstance Win32_OperatingSystem',)) {
     return {
       status: 0,
@@ -649,6 +822,14 @@ async function runPowerShellScript({
     catch (error: unknown) {
       if (!Error.isError(error,))
         throw error;
+      try {
+        await chmod(path, 0o644,);
+        await unlink(path,);
+      }
+      catch (secondError: unknown) {
+        if (!Error.isError(secondError,))
+          throw secondError;
+      }
     }
     return {
       status: 0,
@@ -824,6 +1005,76 @@ async function runShellScript({
  ```
  */
 async function main(): Promise<number> {
+  if (process.argv[2] === '--scp') {
+    /**
+     Arguments after the stand-in's own marker.
+     */
+    const scpArgs = process.argv.slice(3,);
+    /**
+     Words that are not the value of a preceding option.
+     */
+    const positionals: string[] = [];
+    for (let index = 0; index < scpArgs.length; index += 1) {
+      /**
+       Current word.
+       */
+      const word = scpArgs[index] ?? '';
+      if (word === '-o' || word === '-i' || word === '-F' || word === '-l'
+        || word === '-P' || word === '-S' || word === '-c' || word === '-J') {
+        index += 1;
+        continue;
+      }
+      if (word.startsWith('-',))
+        continue;
+      positionals.push(word,);
+    }
+    /**
+     Local file copied in.
+     */
+    const local = positionals[positionals.length - 2] ?? '';
+    /**
+     Remote word alias:path.
+     */
+    const remoteWord = positionals[positionals.length - 1] ?? '';
+    /**
+     Path the copy lands at on the stand-in host.
+     */
+    const remote = remoteWord.slice(remoteWord.indexOf(':',) + 1,);
+    /**
+     Delay in milliseconds the stand-in scp waits before copying, when set.
+     */
+    const delayMs = Number(process.env.MVM_FAKE_SCP_DELAY_MS ?? '0',);
+    if (delayMs > 0)
+      await delay(delayMs,);
+    /**
+     Folder the copy lands in.
+     */
+    const folder = remote.slice(
+      0,
+      Math.max(
+        remote.lastIndexOf('/',),
+        remote.lastIndexOf('\\',),
+      ),
+    );
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await copyFile(
+      local,
+      remote,
+    );
+    /**
+     Log file naming every copy, when the test names one.
+     */
+    const log = process.env.MVM_FAKE_SCP_LOG ?? '';
+    if (log !== '')
+      await appendFile(
+        log,
+        `${remote}\n`,
+      );
+    return 0;
+  }
   /**
    Parsed arguments.
    */
