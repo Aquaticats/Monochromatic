@@ -280,6 +280,7 @@ export function runCommitSetupScriptOf({
       names: exportedNamesOf(preparation,),
       path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
     },),
+    'sync',
     '',
   ].join('\n',);
 }
@@ -368,6 +369,7 @@ export function runCommitCommandScriptOf({
         'fi',
       ]
       : []),
+    'sync || true',
     'exit "$run_commit_status"',
     '',
   ].join('\n',);
