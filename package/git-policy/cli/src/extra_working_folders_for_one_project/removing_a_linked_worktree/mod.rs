@@ -262,6 +262,14 @@
 //! - `worktree_removal_an_untold_registration_a_pointer_below_names.rs`:
 //!   the same question for a worktree whose registration names no folder,
 //!   asked of the `.git` files below the one that is to go.
+//! - `worktree_removal_of_a_plain_worktree.rs`:
+//!   the clean plain worktree removal record written before the first deletion,
+//!   the removal that deletes its entries and finishes its registration,
+//!   and the read and write of that record.
+//! - `worktree_removal_of_a_plain_worktree_resume.rs`:
+//!   the resume of a recorded plain removal and the finish of its registration when the folder is gone.
+//! - `worktree_removal_of_a_plain_worktree_old.rs`:
+//!   the words for an older half-removed plain worktree and the question that finds it.
 //! - `worktree_removal_git_work_it_would_destroy.rs`:
 //!   the one question a removal asks about the Git work its destroy would destroy,
 //!   in the words a person reads,
@@ -285,14 +293,6 @@
 //!   the snapshots ahead of an add cleared out of the registration,
 //!   the registration emptied through the descriptors the removal holds,
 //!   and the words for what still stands when it cannot go.
-//! - `worktree_removal_of_a_plain_worktree.rs`:
-//!   the clean plain worktree removal record written before the first deletion,
-//!   the removal that deletes its entries and finishes its registration,
-//!   and the read and write of that record.
-//! - `worktree_removal_of_a_plain_worktree_old.rs`:
-//!   the words for an older half-removed plain worktree and the question that finds it.
-//! - `worktree_removal_of_a_plain_worktree_resume.rs`:
-//!   the resume of a recorded plain removal and the finish of its registration when the folder is gone.
 //! - `worktree_removal_cut_off_add_folder.rs`:
 //!   the removal of the folder of a worktree whose add was cut off before its index,
 //!   file by file through the descriptors the removal holds.
