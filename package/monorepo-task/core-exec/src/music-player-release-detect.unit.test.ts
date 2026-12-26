@@ -558,7 +558,7 @@ await describe({
         it({
           name: 'computes the same Android versionCode as app/build.gradle.kts, and versionName is the whole version',
           fn: async function androidAgrees() {
-            const script = await readFile(new URL('../../../../music-player/android-app/app/build.gradle.kts', import.meta.url), 'utf8',);
+            const script = await readFile(new URL('../../../music-player/android-app/app/build.gradle.kts', import.meta.url), 'utf8',);
             const regexText = /Regex\("""(.*?)"""\)/u.exec(script,)?.[1];
             expect(regexText,).toBeDefined();
             const versionPattern = new RegExp((regexText ?? '').replace('(?m)', ''), 'mu',);

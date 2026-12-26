@@ -13,12 +13,12 @@
 /**
  The suffix a plain version takes in a numeric version field, which leaves 0 through 98 for alphas.
  */
-export const STABLE_VERSION_SUFFIX = 99;
+export const STABLE_VERSION_SUFFIX: number = 99;
 
 /**
  The largest alpha number a version may carry, below {@link STABLE_VERSION_SUFFIX}.
  */
-export const MAXIMUM_ALPHA_NUMBER = STABLE_VERSION_SUFFIX - 1;
+export const MAXIMUM_ALPHA_NUMBER: number = STABLE_VERSION_SUFFIX - 1;
 
 /**
  The weight of one patch version before the alpha suffix is added.
