@@ -158,8 +158,29 @@ A first run over all 104969 live passages costs about 3 US dollars at
 scaled up from the test.
 Every request's tokens and cost are written down.
 
+## Accepted, and what the build adds
+
+The owner chose "A:
+Build it (Recommended)" on 2026-12-26,
+for a new package that only reports and never blocks a commit.
+
+**Written by Claude**,
+decided while starting the build:
+
+- The package is `package/duplicate-prose/cli`,
+  in TypeScript,
+  and its command is `duplicate-prose`.
+  The owner reads TypeScript,
+  and it is fast enough:
+  comparing all 104969 passages by whole vectors on one thread would take about two hours,
+  and by the first 256 numbers of each vector on twelve threads about 3.5 minutes.
+  The forty nearest by those 256 numbers held 98 percent of the true five nearest,
+  which the whole vectors then pick out.
+- `file-enforcer` gets a command that lists every path it generates.
+  Asking `file-enforcer explain` took about 0.2 seconds for each file with twelve calls at once,
+  which is eight minutes for the live Markdown.
+
 ## Open
 
 - The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
 - `rerank-2.5` is listed by Voyage as an older model.
-- The owner has not accepted this design.
