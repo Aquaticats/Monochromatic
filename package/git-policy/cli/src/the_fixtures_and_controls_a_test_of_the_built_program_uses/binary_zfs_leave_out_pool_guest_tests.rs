@@ -21,6 +21,12 @@ use super::{
     spawn_owned,
 };
 use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
+use git_policy_cli::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::{
+    MANIFEST_FILE_NAME,
+    TRASH_PARENT,
+};
+use git_policy_cli::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::is_trash_name;
+use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::left_out_changes_name;
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::{
     ChangedPath,
     DifferenceWork,
@@ -864,10 +870,19 @@ enum AddCase {
     ListCutInHalf,
     /// The earlier list names other leave-out rules.
     ListNamesOtherRules,
-    /// The second add is killed after its search and before its list is written.
-    KillBeforeListWrite,
-    /// The second add is killed after writing its temporary list and before the rename.
-    KillDuringListWrite,
+    /// The first add is killed after its search and before its list is written.
+    FirstKillBeforeListWrite,
+    /// The first add is killed after writing its temporary list and before the rename.
+    FirstKillDuringListWrite,
+    /// The first add stands;
+    /// the second add is killed after its search and before its list is written;
+    /// then the same command runs again.
+    SecondKillBeforeListWrite,
+    /// The first add stands;
+    /// the second add is killed after writing its temporary list and before
+    /// the rename;
+    /// then the same command runs again.
+    SecondKillDuringListWrite,
 }
 
 impl AddCase {
@@ -886,8 +901,10 @@ impl AddCase {
             AddCase::EarlierGone => "earlier-gone",
             AddCase::ListCutInHalf => "list-cut-in-half",
             AddCase::ListNamesOtherRules => "list-names-other-rules",
-            AddCase::KillBeforeListWrite => "kill-before-list-write",
-            AddCase::KillDuringListWrite => "kill-during-list-write",
+            AddCase::FirstKillBeforeListWrite => "first-kill-before-list-write",
+            AddCase::FirstKillDuringListWrite => "first-kill-during-list-write",
+            AddCase::SecondKillBeforeListWrite => "second-kill-before-list-write",
+            AddCase::SecondKillDuringListWrite => "second-kill-during-list-write",
         };
     }
 
@@ -908,8 +925,11 @@ impl AddCase {
             | AddCase::EarlierGone
             | AddCase::ListCutInHalf
             | AddCase::ListNamesOtherRules
-            | AddCase::KillBeforeListWrite
-            | AddCase::KillDuringListWrite => Some("walk"),
+            | AddCase::FirstKillBeforeListWrite
+            | AddCase::FirstKillDuringListWrite => Some("walk"),
+            AddCase::SecondKillBeforeListWrite | AddCase::SecondKillDuringListWrite => {
+                Some("list")
+            }
         };
     }
 }
@@ -950,6 +970,64 @@ fn list_files_of(
                 .is_some_and(|name| return name.to_string_lossy().starts_with(prefix.as_str()));
         })
         .collect();
+}
+
+/// Print what the killed add left in its clone and its records,
+/// so a run shows who made the trash and which record explains it.
+fn report_the_killed_adds_trash(
+    fixture: &Fixture,
+    slot: &str,
+    label: &str,
+    step: &str,
+) {
+    let slot_path: PathBuf = fixture.slot(slot);
+    let trash_parent: PathBuf = slot_path.join(TRASH_PARENT);
+    let mut trashes: usize = 0;
+    let mut manifests: usize = 0;
+    let mut entries: usize = 0;
+    if let Ok(listing) = std::fs::read_dir(trash_parent.as_path()) {
+        for entry in listing.flatten() {
+            let Some(name) = entry.file_name().to_str().map(String::from) else {
+                continue;
+            };
+            if !entry.file_type().is_ok_and(|kind| return kind.is_dir()) {
+                continue;
+            }
+            if !is_trash_name(name.as_str()) {
+                continue;
+            }
+            trashes += 1;
+            if entry.path().join(MANIFEST_FILE_NAME).is_file() {
+                manifests += 1;
+            }
+            if let Ok(inside) = std::fs::read_dir(entry.path().as_path()) {
+                for item in inside.flatten() {
+                    if item.file_name().to_str() != Some(MANIFEST_FILE_NAME) {
+                        entries += 1;
+                    }
+                }
+            }
+        }
+    }
+    let left_out_record: PathBuf = fixture.home().join(left_out_changes_name(slot));
+    let temp_lists: usize = std::fs::read_dir(fixture.home().as_path())
+        .map(|listing| {
+            return listing
+                .flatten()
+                .filter(|entry| {
+                    return entry
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with(".cli-git-leave-out-list-");
+                })
+                .count();
+        })
+        .unwrap_or(0);
+    println!(
+        "LEAVE_OUT_POOL_KILL case={label} slot={slot} step={step} trash_parent_exists={} trashes={trashes} manifests={manifests} trash_entries={entries} left_out_record={} temp_lists={temp_lists}",
+        trash_parent.is_dir(),
+        left_out_record.is_file(),
+    );
 }
 
 /// Make one relative folder tree under the source.
@@ -1182,23 +1260,27 @@ fn run_add_pair_case_inner(
         AddCase::EarlierGone
         | AddCase::ListCutInHalf
         | AddCase::ListNamesOtherRules
-        | AddCase::KillBeforeListWrite
-        | AddCase::KillDuringListWrite => {
+        | AddCase::FirstKillBeforeListWrite
+        | AddCase::FirstKillDuringListWrite
+        | AddCase::SecondKillBeforeListWrite
+        | AddCase::SecondKillDuringListWrite => {
             make_in_source(fixture, "lo-case-base/.gradle");
             std::fs::write(fixture.root.join("lo-case-base/.gradle/one.txt"), b"one\n")
                 .expect("the folder's file");
         }
         _ => {}
     }
-    if matches!(
-        case,
-        AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite
-    ) {
-        let step: &str = match case {
-            AddCase::KillBeforeListWrite => "leave-out-list",
-            AddCase::KillDuringListWrite => "leave-out-list-writing",
-            _ => "leave-out-list",
-        };
+    let first_kill_step: Option<&str> = match case {
+        AddCase::FirstKillBeforeListWrite => Some("leave-out-list"),
+        AddCase::FirstKillDuringListWrite => Some("leave-out-list-writing"),
+        _ => None,
+    };
+    let second_kill_step: Option<&str> = match case {
+        AddCase::SecondKillBeforeListWrite => Some("leave-out-list"),
+        AddCase::SecondKillDuringListWrite => Some("leave-out-list-writing"),
+        _ => None,
+    };
+    if let Some(step) = first_kill_step {
         let mut command: Command = fixture.add_command(FIRST_SLOT, Some(step));
         let child: Child = spawn_owned(&mut command).expect("the killed add starts");
         fixture.serve_the_real_handler_until_end(&child);
@@ -1227,13 +1309,14 @@ fn run_add_pair_case_inner(
             .collect();
         assert_eq!(
             temp.len(),
-            if matches!(case, AddCase::KillDuringListWrite) {
+            if matches!(case, AddCase::FirstKillDuringListWrite) {
                 1
             } else {
                 0
             },
             "case {label}: the temporary list count after the kill at {step}"
         );
+        report_the_killed_adds_trash(fixture, FIRST_SLOT, label, step);
     } else {
         let first: Output = fixture.run_add(FIRST_SLOT);
         assert!(
@@ -1354,10 +1437,45 @@ fn run_add_pair_case_inner(
         }
     }
     let nested_before: Vec<Vec<u8>> = registered_inside_source(fixture);
-    let second: Output = if matches!(
-        case,
-        AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite
-    ) {
+    if let Some(step) = second_kill_step {
+        let mut command: Command = fixture.add_command(SECOND_SLOT, Some(step));
+        let child: Child = spawn_owned(&mut command).expect("the killed second add starts");
+        fixture.serve_the_real_handler_until_end(&child);
+        let killed: Output = output_of_the_started_child(child);
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "case {label}: the stop switch killed the second add at {step}: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        assert!(
+            list_files_of(fixture, SECOND_SLOT).is_empty(),
+            "case {label}: the killed second add left no complete kept list"
+        );
+        let temp: Vec<PathBuf> = std::fs::read_dir(fixture.home().as_path())
+            .expect("the record home")
+            .flatten()
+            .map(|entry| return entry.path())
+            .filter(|path| {
+                return path.file_name().is_some_and(|name| {
+                    return name
+                        .to_string_lossy()
+                        .starts_with(".cli-git-leave-out-list-");
+                });
+            })
+            .collect();
+        assert_eq!(
+            temp.len(),
+            if matches!(case, AddCase::SecondKillDuringListWrite) {
+                1
+            } else {
+                0
+            },
+            "case {label}: the temporary list count after the kill at {step}"
+        );
+        report_the_killed_adds_trash(fixture, SECOND_SLOT, label, step);
+    }
+    let second: Output = if first_kill_step.is_some() || second_kill_step.is_some() {
         fixture.run_add_with_the_real_handler(SECOND_SLOT)
     } else {
         fixture.run_add(SECOND_SLOT)
@@ -1548,8 +1666,10 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
         AddCase::EarlierGone,
         AddCase::ListCutInHalf,
         AddCase::ListNamesOtherRules,
-        AddCase::KillBeforeListWrite,
-        AddCase::KillDuringListWrite,
+        AddCase::FirstKillBeforeListWrite,
+        AddCase::FirstKillDuringListWrite,
+        AddCase::SecondKillBeforeListWrite,
+        AddCase::SecondKillDuringListWrite,
     ] {
         if let Err(message) = run_add_pair_case(&fixture, base.as_str(), case) {
             failures.push(message);
