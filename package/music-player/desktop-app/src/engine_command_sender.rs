@@ -1,5 +1,22 @@
 //! Sending a command to the engine and waking its worker.
 
+/// What:
+///     `Command` is the enum queued for the engine worker;
+///     `CommandSender` is the off-UI-thread handle whose `send` wraps this helper;
+///     `Sender` is the channel's writing end;
+///     `Thread` is the worker thread handle whose `unpark` wakes it;
+///     `UpdateRelay` is the shared callback that reports a stopped worker.
+/// Why:
+///     `send_and_wake` queues one command,
+///     ends the wait it overrides,
+///     and wakes that worker,
+///     and `CommandSender::send` hands its stored channel,
+///     worker and relay to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Command, CommandSender, Sender, Thread, UpdateRelay } from './engine';
+/// ```
 use super::{
     Command,
     CommandSender,
@@ -7,6 +24,19 @@ use super::{
     Thread,
     UpdateRelay,
 };
+/// What:
+///     `what_a_command_ends` reads one `Command` and returns the `CommandEnds` value that says
+///     whether it leaves a wait alone,
+///     ends an opening,
+///     or ends a seek.
+/// Why:
+///     `send_and_wake` calls it before queueing the command so the wait register can end or
+///     count the wait the command overrides before the worker takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { whatACommandEnds } from './drive_wait';
+/// ```
 use crate::drive_wait::what_a_command_ends;
 
 /// Queue `command` on the channel,
