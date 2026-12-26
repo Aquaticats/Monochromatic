@@ -641,7 +641,7 @@ pub struct CacheIdentity {
     ///      `pub meter_id: u64`.
     ///  Hash of the meter behavior description.
     /// Why:
-    ///       Catmull-Rom behavior including chunk-seam and end-of-track rules.
+    ///       The eight-phase true-peak meter behavior including chunk-seam and end-of-track rules.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
