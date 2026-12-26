@@ -74,29 +74,6 @@ pub struct Passage {
 }
 
 /// What:
-///     Which block a passage describes.
-///     The siblings are headings,
-///     code,
-///     HTML and metadata blocks,
-///     which are never passages.
-/// Why:
-///     A paragraph inside a list item must belong to that item,
-///     while a nested list item needs a passage of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PassageKind = 'paragraph' | 'listItem';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum PassageKind {
-    /// A Markdown paragraph that is not inside a list item.
-    Paragraph,
-    /// A Markdown list item,
-    /// excluding its nested list items.
-    ListItem,
-}
-
-/// What:
 ///     One passage that is still being read.
 /// Why:
 ///     A block's text arrives in several events before its end event gives the final line,
@@ -104,11 +81,9 @@ enum PassageKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OpenPassage = { kind: PassageKind; startOffset: number; lastContentEnd: number; text: string };
+/// type OpenPassage = { startOffset: number; lastContentEnd: number; text: string };
 /// ```
 struct OpenPassage {
-    /// Whether this block is a paragraph or a list item.
-    kind: PassageKind,
     /// Byte offset of the block's opening token in the source.
     start_offset: usize,
     /// Byte offset just past the last accepted text or line-break event.
@@ -122,8 +97,8 @@ struct OpenPassage {
 ///     One open parser tag on the stack.
 ///     Its siblings are open passages and tags such as emphasis and links that hold no passage of their own.
 /// Why:
-///     We need to know whether an outer block is ignored or a list item,
-///     and where text events should be appended.
+///     We need to know whether an outer block is ignored,
+///     and which open passage should collect text events.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,31 +170,6 @@ fn tag_is_ignored(tag: &Tag<'_>) -> bool {
             | Tag::TableRow
             | Tag::TableCell
     );
-}
-
-/// What:
-///     Whether any frame on the stack is a list item passage.
-/// Why:
-///     A paragraph inside a list item is part of that item's passage,
-///     not a second passage.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hasOpenListItem(frames: Frame[]): boolean
-/// ```
-fn has_open_list_item(frames: &[Frame]) -> bool {
-    // `iter()` walks the frames from the oldest to the newest.
-    for frame in frames {
-        // `if let` opens only the passage variant and reads its kind.
-        if let Frame::Passage {
-            passage,
-        } = frame
-            && passage.kind == PassageKind::ListItem
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// What:
@@ -382,9 +332,10 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
                 // `match` on the tag decides whether this block opens a passage.
                 match tag {
                     Tag::Item => {
+                        // A tight list item's text stands in no paragraph,
+                        // so the item itself collects that text as one passage.
                         frames.push(Frame::Passage {
                             passage: OpenPassage {
-                                kind: PassageKind::ListItem,
                                 start_offset: range.start,
                                 last_content_end: range.start,
                                 // `String::new()` creates empty owned text for this passage.
@@ -393,19 +344,17 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
                         });
                     }
                     Tag::Paragraph => {
-                        if has_open_list_item(frames.as_slice()) {
-                            frames.push(Frame::Other);
-                        } else {
-                            frames.push(Frame::Passage {
-                                passage: OpenPassage {
-                                    kind: PassageKind::Paragraph,
-                                    start_offset: range.start,
-                                    last_content_end: range.start,
-                                    // `String::new()` gives this paragraph its own text buffer.
-                                    text: String::new(),
-                                },
-                            });
-                        }
+                        // Every paragraph is its own passage,
+                        // whether it stands inside a list item or not,
+                        // so two paragraphs of one item never glue their text together.
+                        frames.push(Frame::Passage {
+                            passage: OpenPassage {
+                                start_offset: range.start,
+                                last_content_end: range.start,
+                                // `String::new()` gives this paragraph its own text buffer.
+                                text: String::new(),
+                            },
+                        });
                     }
                     _ => frames.push(Frame::Other),
                 }

@@ -16,12 +16,6 @@
     "package-paused/**",
     // Deprecated packages are kept only as records of removed tools.
     "package-deprecated/**",
-    // The tool mirrors skills and rules from .agents/skills and AGENTS.md, so these copies repeat their sources.
-    ".agents/**",
-    // Claude Code reads a generated mirror of .agents/skills.
-    ".claude/**",
-    // Factory reads a generated mirror of .agents/skills.
-    ".factory/**",
     // Fixture READMEs and REPRODUCE files describe test data, not live prose of the package.
     "**/fixtures/**",
     // Sidecar fixture packages such as package/mutation-test/cli.fixture hold test data only.

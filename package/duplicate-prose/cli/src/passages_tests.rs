@@ -273,9 +273,8 @@ fn code_between_two_paragraphs_of_an_item_keeps_them_separate() {
     let code_text: String = enough_words("code");
     let second_paragraph: String = enough_words("after");
     // Lines 3 to 5 hold the fenced code block between the two item paragraphs.
-    let source: String = format!(
-        "- {first_paragraph}\n\n  ```text\n  {code_text}\n  ```\n\n  {second_paragraph}\n"
-    );
+    let source: String =
+        format!("- {first_paragraph}\n\n  ```text\n  {code_text}\n  ```\n\n  {second_paragraph}\n");
     let found: Vec<Passage> = passages_of_markdown(source.as_str());
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].text, first_paragraph);
@@ -303,9 +302,8 @@ fn a_nested_list_between_two_paragraphs_keeps_each_passage_separate() {
     let nested_item: String = enough_words("inneritem");
     let second_paragraph: String = enough_words("outersecond");
     // Lines 1, 3 and 5 hold the parent first paragraph, nested item and parent second paragraph.
-    let source: String = format!(
-        "- {first_paragraph}\n\n  - {nested_item}\n\n  {second_paragraph}\n"
-    );
+    let source: String =
+        format!("- {first_paragraph}\n\n  - {nested_item}\n\n  {second_paragraph}\n");
     let found: Vec<Passage> = passages_of_markdown(source.as_str());
     assert_eq!(found.len(), 3);
     assert_eq!(found[0].text, first_paragraph);

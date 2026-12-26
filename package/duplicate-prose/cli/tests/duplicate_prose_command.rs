@@ -583,6 +583,8 @@ fn a_broken_settings_file_is_reported_with_the_file_and_what_to_do() {
         "{ \"excludedPatterns\": [\n",
     );
     fixture.stand_in(EMPTY_OUTPUTS);
+    // The checkout root comes from Git before the settings file is read.
+    fixture.git(&["init", "--quiet"]);
     let path: OsString = fixture.path_with_stand_in();
     let output: Output = fixture.run(path.as_os_str());
     assert!(!output.status.success());
@@ -770,6 +772,9 @@ fn agent_skills_are_scanned_and_generated_copies_are_left_to_the_generated_list(
         ".factory/skills/css/SKILL.md",
         format!("{}\n", enough_words("factory")).as_str(),
     );
+    // The repository settings pair these two files, so the fixture tracks them as empty Markdown.
+    fixture.write("AGENTS.md", "");
+    fixture.write("doc/philosophy/agents.md", "");
     fixture.stand_in(
         "printf '%s\\n' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".claude/skills/css/SKILL.md\",\"wholeFile\":true}' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".factory/skills/css/SKILL.md\",\"wholeFile\":true}'",
     );
@@ -780,6 +785,8 @@ fn agent_skills_are_scanned_and_generated_copies_are_left_to_the_generated_list(
         ".agents/skills/css/SKILL.md",
         ".claude/skills/css/SKILL.md",
         ".factory/skills/css/SKILL.md",
+        "AGENTS.md",
+        "doc/philosophy/agents.md",
     ]);
     let path: OsString = fixture.path_with_stand_in();
     let output: Output = fixture.run(path.as_os_str());
