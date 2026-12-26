@@ -1706,7 +1706,7 @@ impl Fixture {
             std::thread::sleep(std::time::Duration::from_millis(50));
             destroyed = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
         }
-        let _gone: std::io::Result<()> = std::fs::remove_file(give_way.as_path());
+        let _removed_word: std::io::Result<()> = std::fs::remove_file(give_way.as_path());
         let snapshots: Output = self.zfs(&[
             "list",
             "-H",
