@@ -11,11 +11,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import { writeFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
 import {
@@ -23,6 +20,7 @@ import {
   type StepFixture,
   type StepRun,
 } from './github-actions-step-fixture.ts';
+import { readTextIfPresent, } from './github-actions-step-support.ts';
 
 /**
  The helper under test.
@@ -122,83 +120,84 @@ async function runHelper({
  ```
  */
 async function sudoCalls(fixture: StepFixture,): Promise<readonly (readonly string[])[]> {
-  try {
-    return (await readFile(
-      join(
-        fixture.records,
-        SUDO_CALLS_FILE,
-      ),
-      'utf8',
-    ))
-      .split('\n',)
-      .filter(function isLine(line: string,): boolean {
-        return line !== '';
-      },)
-      .map(function parse(line: string,): readonly string[] {
-        return JSON.parse(line,) as readonly string[];
-      },);
-  }
-  catch (error) {
-    if (((typeof error) === 'object') && (error !== null) && ('code' in error) && (error.code === 'ENOENT')) return [];
-    throw error;
-  }
+  return (await readTextIfPresent(join(
+    fixture.records,
+    SUDO_CALLS_FILE,
+  ),))
+    .split('\n',)
+    .filter(function isLine(line: string,): boolean {
+      return line !== '';
+    },)
+    .map(function parse(line: string,): readonly string[] {
+      return JSON.parse(line,) as readonly string[];
+    },);
 }
 
-describe('allow-unprivileged-user-namespaces', () => {
-  it('does nothing on a kernel without the AppArmor setting and says why', async () => {
-    const fixture = await createStepFixture({ cwdName: 'checkout', },);
-    const run = await runHelper({
-      fixture,
-      settingPath: join(
-        fixture.root,
-        'missing-apparmor-setting',
-      ),
-    },);
-    expect(run.stderr,).toBe('',);
-    expect(run.status,).toBe(0,);
-    expect(run.stdout,).toContain('so AppArmor does not restrict unprivileged user namespaces',);
-    expect(await sudoCalls(fixture,),).toEqual([],);
-  },);
-
-  it('lifts the restriction when the kernel has the AppArmor setting', async () => {
-    const fixture = await createStepFixture({ cwdName: 'checkout', },);
-    const settingPath = join(
-      dirname(fixture.records,),
-      'apparmor_restrict_unprivileged_userns',
-    );
-    await writeFile(
-      settingPath,
-      '1\n',
-    );
-    const run = await runHelper({ fixture, settingPath, },);
-    expect(run.stderr,).toBe('',);
-    expect(run.status,).toBe(0,);
-    expect(run.stdout,).toBe('',);
-    expect(await sudoCalls(fixture,),).toEqual([
-      [
-        'sysctl',
-        '--write',
-        'kernel.apparmor_restrict_unprivileged_userns=0',
-      ],
-    ],);
-  },);
-
-  it('ends with the status sudo gave when the write fails', async () => {
-    const fixture = await createStepFixture({ cwdName: 'checkout', },);
-    const settingPath = join(
-      dirname(fixture.records,),
-      'apparmor_restrict_unprivileged_userns',
-    );
-    await writeFile(
-      settingPath,
-      '1\n',
-    );
-    const run = await runHelper({
-      fixture,
-      settingPath,
-      extra: { FAKE_SUDO_STATUS: '7', },
-    },);
-    expect(run.stderr,).toBe('',);
-    expect(run.status,).toBe(7,);
-  },);
+await describe({
+  name: 'allow-unprivileged-user-namespaces',
+  children: [
+    it({
+      name: 'does nothing on a kernel without the AppArmor setting and says why',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        const run = await runHelper({
+          fixture,
+          settingPath: join(
+            fixture.root,
+            'missing-apparmor-setting',
+          ),
+        },);
+        expect(run.stderr,).toBe('',);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('so AppArmor does not restrict unprivileged user namespaces',);
+        expect(await sudoCalls(fixture,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'lifts the restriction when the kernel has the AppArmor setting',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        const settingPath = join(
+          fixture.root,
+          'apparmor_restrict_unprivileged_userns',
+        );
+        await writeFile(
+          settingPath,
+          '1\n',
+        );
+        const run = await runHelper({ fixture, settingPath, },);
+        expect(run.stderr,).toBe('',);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toBe('',);
+        expect(await sudoCalls(fixture,),).toEqual([
+          [
+            'sysctl',
+            '--write',
+            'kernel.apparmor_restrict_unprivileged_userns=0',
+          ],
+        ],);
+      },
+    },),
+    it({
+      name: 'ends with the status sudo gave when the write fails',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        const settingPath = join(
+          fixture.root,
+          'apparmor_restrict_unprivileged_userns',
+        );
+        await writeFile(
+          settingPath,
+          '1\n',
+        );
+        const run = await runHelper({
+          fixture,
+          settingPath,
+          extra: { FAKE_SUDO_STATUS: '7', },
+        },);
+        expect(run.stderr,).toBe('',);
+        expect(run.status,).toBe(7,);
+      },
+    },),
+  ],
 },);
