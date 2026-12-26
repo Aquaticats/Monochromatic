@@ -865,6 +865,8 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   or after a cut-off add that left no clone bound (`<slot>.capture`),
   where no binding,
   no live claim and no Git registration holds the name;
+  and a slot whose cut-off add sweep left its `<slot>.swept` mark,
+  which passes with what the sweep proved:
   records of a cut-off add with no slot folder;
   ordinary Git worktrees,
   live claims and the clone record folder's tally;
@@ -7078,7 +7080,9 @@ Before those tries it sweeps every cut-off add record of the repository whose cl
 whose Git registration stands not,
 whose slot shows no mount and no folder,
 and whose slot claim no living command holds:
-those records go with one line each saying so,
+it publishes `<slot>.swept` in place of the records it takes,
+then those records go with one line each saying so,
+so `doctor` tells the slot apart from a folder a person deleted by hand,
 and any other record gets its reason written once into its attempt record for `doctor` to show.
 An add at `snapshotted`,
 `cloned`,

@@ -7,6 +7,7 @@ use crate::converting_the_main_checkout::single_owner_claim::{
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::common_directory_in;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    SWEPT_CUT_OFF_ADD_SUFFIX,
     binding_name,
     claim_prefix,
     clone_inventory_name,
@@ -194,6 +195,7 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
         format!("one{COMPARE_CLONE_SUFFIX}"),
         capture_name("two"),
         String::from("three.retired"),
+        format!("four{SWEPT_CUT_OFF_ADD_SUFFIX}"),
         String::from("stranger.txt"),
     ] {
         std::fs::write(home.join(name), []).expect("plant an entry");
@@ -216,6 +218,13 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
     );
     assert!(listed.captured.iter().map(String::as_str).eq(["two"]));
     assert!(listed.retired.iter().map(String::as_str).eq(["three"]));
+    assert!(
+        listed
+            .swept_cut_off_adds
+            .iter()
+            .map(String::as_str)
+            .eq(["four"])
+    );
 }
 
 /// The folder of the copies adds set aside holds no slot's record:
