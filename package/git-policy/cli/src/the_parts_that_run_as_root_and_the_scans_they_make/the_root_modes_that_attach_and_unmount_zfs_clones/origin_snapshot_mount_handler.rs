@@ -33,6 +33,8 @@ use super::origin_snapshot_mount_folders::owner_still_runs;
 use super::origin_snapshot_mount_calls::OriginSnapshotMountCalls;
 use super::origin_snapshot_mount_answers::take_record_away;
 use super::per_slot_root_claim::SlotClaimDirectory;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase;
 
 /// Reconcile records left by an add killed,
 /// a handler killed or an earlier sweep before anything asks.
@@ -75,7 +77,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
         else {
             continue;
         };
-        let record: OriginSnapshotMountRecord = match read_record(places, dataset) {
+        let record_before_claim: OriginSnapshotMountRecord = match read_record(places, dataset) {
             Ok(Some(record)) => record,
             Ok(None) => continue,
             Err(said) => {
@@ -87,14 +89,32 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
         // Why:  a boot pass and an event pass run the same sweep under the same root SlotClaimDirectory,
         //  which the event answer takes too in sweep_one_clone; this one claim is what keeps the two passes
         //  from meeting on one request, so no second claim is written.
-        let slot: &str = record
-            .clone
-            .rsplit('/')
-            .next()
-            .unwrap_or(record.clone.as_str());
-        let Ok(_claim) = claims.claim(slot) else {
+        let initial_slot: String = record_before_claim.slot.clone();
+        if let Err(error) = reach_transaction_phase(Phase::OriginSnapshotBeforeClaim, None) {
+            warn(TAG, format!("the origin snapshot record of `{}` was left for the next sweep: the before-claim marker failed: {error}", record_before_claim.clone).as_str());
+            continue;
+        }
+        let Ok(_claim) = claims.claim(initial_slot.as_str()) else {
             continue;
         };
+        let record: OriginSnapshotMountRecord = match read_record(places, dataset) {
+            Ok(Some(reread)) => reread,
+            Ok(None) => continue,
+            Err(said) => {
+                warn(TAG, said.as_str());
+                continue;
+            }
+        };
+        if record.slot != initial_slot {
+            warn(TAG, format!("the origin snapshot record of `{}` changed its slot while its claim was awaited, so the sweep leaves it for the next pass", record.clone).as_str());
+            drop(_claim);
+            continue;
+        }
+        if let Err(error) = reach_transaction_phase(Phase::OriginSnapshotBeforeAct, None) {
+            warn(TAG, format!("the origin snapshot record of `{}` was left for the next sweep: the before-act marker failed: {error}", record.clone).as_str());
+            drop(_claim);
+            continue;
+        }
         let live: bool = owner_still_runs(record.owner_pid, record.owner_birth.as_str());
         if !live {
             lines.push(format!(
