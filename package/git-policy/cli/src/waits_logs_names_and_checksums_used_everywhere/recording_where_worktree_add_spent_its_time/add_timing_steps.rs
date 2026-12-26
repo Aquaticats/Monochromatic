@@ -86,8 +86,12 @@ pub fn take_no_clone_reason() -> Option<String> {
 ///  without carrying a filesystem path into the record.
 pub fn typed_from_of(identity: &WorktreeIdentity) -> &'static str {
     return match identity {
-        WorktreeIdentity::MainWorktree { .. } => "main checkout",
-        WorktreeIdentity::LinkedWorktree { .. } => "linked worktree",
+        WorktreeIdentity::MainWorktree {
+            ..
+        } => "main checkout",
+        WorktreeIdentity::LinkedWorktree {
+            ..
+        } => "linked worktree",
         _ => "outside a worktree",
     };
 }

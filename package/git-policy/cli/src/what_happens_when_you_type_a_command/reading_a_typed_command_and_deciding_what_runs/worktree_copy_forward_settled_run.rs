@@ -425,7 +425,10 @@ mod linked_worktree_note_tests {
         };
     }
 
-    fn arguments_for(linked: &Path, destination_word: &str) -> Vec<OsString> {
+    fn arguments_for(
+        linked: &Path,
+        destination_word: &str,
+    ) -> Vec<OsString> {
         return vec![
             OsString::from("-C"),
             linked.as_os_str().to_os_string(),
@@ -444,8 +447,7 @@ mod linked_worktree_note_tests {
         let linked: PathBuf = main.join(".claude/worktrees/here");
         let destination: PathBuf = main.join(".claude/worktrees/next");
         let invocation: Invocation = invocation_for(&main, &linked, &destination, false);
-        let arguments: Vec<OsString> =
-            arguments_for(&linked, "../../.claude/worktrees/next");
+        let arguments: Vec<OsString> = arguments_for(&linked, "../../.claude/worktrees/next");
         let rendered: Option<String> =
             linked_worktree_note_when_main_served(&invocation, &arguments, true);
         let line: String = rendered.expect("a served add writes the linked-worktree note");
@@ -490,8 +492,7 @@ mod linked_worktree_note_tests {
         let main: PathBuf = PathBuf::from("/virtual/main checkout");
         let linked: PathBuf = main.join(".claude/worktrees/here");
         let destination: PathBuf = main.join(".claude/worktrees/next");
-        let arguments: Vec<OsString> =
-            arguments_for(&linked, "../../.claude/worktrees/next");
+        let arguments: Vec<OsString> = arguments_for(&linked, "../../.claude/worktrees/next");
         let invocation: Invocation = invocation_for(&main, &linked, &destination, false);
         assert_eq!(
             linked_worktree_note_when_main_served(&invocation, &arguments, false),

@@ -152,7 +152,9 @@ pub fn run_a_zfs_add(
         return None;
     };
     let Some(plan) = facts.add_plan.as_ref() else {
-        set_no_clone_reason(String::from("the form of the add is not one this route reads"));
+        set_no_clone_reason(String::from(
+            "the form of the add is not one this route reads",
+        ));
         return None;
     };
     let route: RouteFacts = match the_routes_add(&facts.identity, destination, &LiveMountedDatasets)
