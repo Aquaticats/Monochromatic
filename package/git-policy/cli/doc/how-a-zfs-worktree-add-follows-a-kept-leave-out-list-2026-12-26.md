@@ -7,6 +7,8 @@ the kept list,
 the pool's difference as changed paths,
 and the function that produces the new list or answers walk.
 It is not wired into the add yet.
+The real checkout measurement is blocked by the missing `diff` permission on its dataset;
+the real OpenZFS 2.4.4 guest request counts and the last twenty add timing records stand beside it.
 
 ## The kept list
 
@@ -83,19 +85,123 @@ The measured counts in `worktree_leave_out_pool_changes_tests.rs`:
   then walk,
   with no `OBJ_TO_STATS` requests for the removed objects.
 
-The guest measured one real pair with one new file and one renamed folder.
-`ZFS_IOC_DIFF` wrote seven records in 168 bytes:
-`INUSE 1..4`,
-`INUSE 128..130`,
-the bogus full-space free record and three hole ranges.
-Two of the seven in-use objects were changed;
-the other five shared a rewritten meta-dnode block and matched in both snapshots' path,
-time and identity.
-So the add asks one diff request and fourteen object requests for that pair.
-On the real checkout the block neighbours add at most the other dnode slots of a rewritten meta-dnode block.
-A snapshot pair whose earlier snapshot was older than the last write wrote no records at all.
-The bogus full-space free record from OpenZFS 2.4 is skipped;
-the quirk is in [the troubleshooting note](../../../../doc/troubleshooting/zfs-ioc-diff-free-records-name-holes-and-removed-objects.md).
+The real OpenZFS 2.4.4 guest controls in `binary_zfs_leave_out_pool_guest_tests.rs` measured one
+changed file at 64 pool requests:
+a rewritten meta-dnode block reports its unchanged neighbours in the in-use ranges,
+so each reported neighbour costs its two `ZFS_IOC_OBJ_TO_STATS` requests beside the changed object's two.
+Two snapshots far apart,
+whose in-use ranges named 183 objects against 108 folders of the kept list,
+chose the walk after the one diff request and asked no object.
+A non-bogus free range with no removed object costs one `ZFS_IOC_NEXT_OBJ` request and no `ZFS_IOC_OBJ_TO_STATS`;
+the bogus full-space free record from OpenZFS 2.4 is skipped and costs no request.
+The quirk is in [the troubleshooting note](../../../../doc/troubleshooting/zfs-ioc-diff-free-records-name-holes-and-removed-objects.md).
+
+## Measured cost on the real checkout
+
+**Written by Claude**.
+Unapproved and non-final.
+The probe was built on a rented machine and attempted on the real checkout;
+the host refused the direct request at the ZFS permission check.
+
+### The probe and where it ran
+
+A scratch Cargo project outside the package depends on the branch's `git_policy_cli` library and
+calls `LiveTwoSnapshots::open`,
+`difference_records` and `changes_from_pool_records`.
+It prints the snapshots,
+each diff record,
+the in-use ranges and the object numbers they name,
+the counts of the object phase in requests and milliseconds,
+the changes,
+the bytes read,
+and which answer the threshold gives.
+The probe was built in release mode on a rented Beam machine from the branch's pushed commit
+between 2026-12-26T04:28Z and 2026-12-26T04:32Z
+(8 vCPUs,
+7.25 GiB peak memory,
+2m17s compile),
+and the binary was pulled back.
+Nothing was compiled on this computer.
+
+### The direct request is refused here
+
+The probe ran here as the account in a `systemd-run --user --scope` with `MemoryMax=1G`,
+`CPUQuota=100%`,
+`TasksMax=64` and `RuntimeMaxSec=120` at 2026-12-26T04:32Z and again at 2026-12-26T04:35Z,
+on a pair of snapshots of the checkout dataset about five minutes apart.
+Both runs ended at the first `ZFS_IOC_DIFF` request with
+`DIFF_ERROR the pool cannot say what changed between the snapshots (Operation not permitted (os error 1))`.
+
+`zfs allow` on the checkout dataset lists local `snapshot` and descendent `clone`,
+`destroy` and `mount`,
+and names no `diff`;
+a separate clone-datasets parent lists descendent `diff`.
+`zfs diff -H` on the same pair fails with `Cannot stat <checkout>/.zfs/shares/: unable to generate diffs`
+and exit status 1.
+The host module is OpenZFS `2.4.5-1` on kernel `7.3.9-2-cachyos`.
+The host listed 66 snapshots of the checkout dataset named `git-worktree-clone-origin-` at 2026-12-26T04:33Z;
+no snapshot was made,
+held or destroyed here.
+Because the first request is refused,
+there are no real checkout figures for in-use ranges,
+objects,
+records,
+changes,
+requests,
+bytes read or milliseconds,
+and no pair at any gap was measured.
+
+### The present walk cost in the last twenty adds
+
+From `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`,
+the last twenty records with route `zfs` and `leaveOutFoldersListed` notes,
+all release `0.6.1-alpha.146` and timed between 2026-12-26T03:31:34Z and 2026-12-26T04:29:00Z:
+
+- `zfsLeaveOuts`:
+  median 6,412.675 ms,
+  range 1,987.962 to 38,661.415 ms.
+- `leaveOutWalkMs`:
+  median 5,881 ms,
+  range 1,793 to 37,061 ms.
+- `leaveOutFoldersListed`:
+  median 65,357,
+  range 65,355 to 65,359.
+- `leaveOutEntryLookups`:
+  median 65,784,
+  range 65,782 to 65,786.
+- `leaveOutMoves`:
+  median 536,
+  range 529 to 540.
+- `leaveOutMoveMs`:
+  median 198 ms,
+  range 36 to 1,468 ms.
+
+The median walk is 90 microseconds per folder;
+the range's endpoints are 27 microseconds and 567 microseconds per folder.
+The brief's 65,268 folders falls in this range.
+
+### Verdict and the threshold
+
+The threshold in `worktree_leave_out_pool_changes.rs` compares the count of in-use objects with `folders_walked`.
+That compares one object request against one folder listing;
+the guest shows one changed file costs 64 pool requests in a rewritten dnode block,
+and each in-use object asks two `ZFS_IOC_OBJ_TO_STATS` requests.
+If one folder listing costs `c_folder` and one pool request costs `c_request`,
+the walk is cheaper when `c_folder * folders_walked <= diff_cost + 2 * c_request * objects + c_request * free_ranges`.
+The object count where the walk becomes cheaper is `(walk_ms - diff_ms - c_request * free_ranges) / (2 * c_request)`,
+not `folders_walked`.
+The walk cost measured here is 5.881 s at median for 65,357 folders,
+90 microseconds per folder;
+the per-request cost was not measured on this host because the first `ZFS_IOC_DIFF` request was refused.
+The plain verdict is therefore:
+the kept list with the pool's difference pays when `c_request` stays under the walk's per-folder cost,
+but the gap from which the walk is cheaper and the replacement object threshold need the measured `c_request`,
+so they remain open.
+The threshold's one-object-per-folder number is not derived from the measured costs and should be
+replaced by the cost formula in this section.
+Free-range requests where nothing was removed cost one `ZFS_IOC_NEXT_OBJ` per non-bogus free range,
+no `ZFS_IOC_OBJ_TO_STATS`,
+and none for the skipped bogus full-space range.
 
 ## The new list from the kept list and the changes
 
