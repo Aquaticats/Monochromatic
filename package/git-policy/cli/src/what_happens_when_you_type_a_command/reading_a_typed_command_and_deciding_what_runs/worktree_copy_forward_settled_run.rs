@@ -49,9 +49,17 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks::size_in_words;
 /// Import the quoting of a path in a line.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::io::Write;
 use std::path::Path;
+#[cfg(unix)]
+use std::os::unix::ffi::{
+    OsStrExt,
+    OsStringExt,
+};
 
 /// What:
 ///  Say,
@@ -195,28 +203,214 @@ fn linked_worktree_add_note(
 }
 
 /// What:
-///  Build the linked-worktree note for a known answer of the main checkout's route gate.
+///  Run real Git in the typed worktree and answer its standard output without the final line ending.
 /// Why:
-///  The route gate reads the machine's pool and mount table;
-///  keeping its answer an input lets controls prove the note's words and its three silences without a pool.
+///  Resolving a commit-ish or the worktree's branch needs the typed worktree's own Git answers,
+///  and no answer means no command can be written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = linkedWorktreeNoteWhenMainServed(invocation, args, mainServed);
+/// const out = gitOutput(invocation, cwd, args);
 /// ```
 #[cfg(unix)]
-fn linked_worktree_note_when_main_served(
+fn git_output(
+    invocation: &Invocation,
+    cwd: &Path,
+    arguments: &[OsString],
+) -> Option<Vec<u8>> {
+    let output = std::process::Command::new(&invocation.context.real_git)
+        .current_dir(cwd)
+        .args(arguments)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let mut bytes: Vec<u8> = output.stdout;
+    while matches!(bytes.last().copied(), Some(b'\n' | b'\r')) {
+        bytes.pop();
+    }
+    if bytes.is_empty() {
+        return None;
+    }
+    return Some(bytes);
+}
+
+/// What:
+///  Resolve one local commit-ish in the typed worktree to the commit it names.
+/// Why:
+///  HEAD-based and worktree-only names would otherwise resolve against the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commit = commitOf(invocation, linkedRoot, word);
+/// ```
+#[cfg(unix)]
+fn commit_of(
+    invocation: &Invocation,
+    linked_root: &Path,
+    word: &OsStr,
+) -> Option<Vec<u8>> {
+    let mut spec: Vec<u8> = word.as_encoded_bytes().to_vec();
+    spec.extend_from_slice(b"^{commit}");
+    return git_output(
+        invocation,
+        linked_root,
+        &[
+            OsString::from("rev-parse"),
+            OsString::from("--verify"),
+            OsString::from("--quiet"),
+            OsString::from_vec(spec),
+        ],
+    );
+}
+
+/// What:
+///  Whether a word is a branch,
+///  tag,
+///  remote or commit id that names the same commit everywhere.
+/// Why:
+///  Such words stay as written;
+///  other names are resolved in the typed worktree before the command moves to the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shared = namesSameEverywhere(invocation, linkedRoot, word);
+/// ```
+#[cfg(unix)]
+fn names_same_everywhere(
+    invocation: &Invocation,
+    linked_root: &Path,
+    word: &[u8],
+) -> bool {
+    if word.len() >= 4
+        && word.len() <= 64
+        && word.iter().all(|byte| return byte.is_ascii_hexdigit())
+    {
+        return true;
+    }
+    if word.starts_with(b"refs/heads/")
+        || word.starts_with(b"refs/tags/")
+        || word.starts_with(b"refs/remotes/")
+    {
+        return true;
+    }
+    for prefix in ["refs/heads/", "refs/tags/", "refs/remotes/"] {
+        let mut full: Vec<u8> = prefix.as_bytes().to_vec();
+        full.extend_from_slice(word);
+        let found = git_output(
+            invocation,
+            linked_root,
+            &[
+                OsString::from("rev-parse"),
+                OsString::from("--verify"),
+                OsString::from("--quiet"),
+                OsString::from_vec(full),
+            ],
+        );
+        if found.is_some() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  Whether a word names something only this worktree's Git state can resolve.
+/// Why:
+///  HEAD, @, -,
+///  worktree-only pseudo refs and Git-folder files name different commits in the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const local = namesLinkedWorktreeOnly(invocation, identity, word);
+/// ```
+#[cfg(unix)]
+fn names_only_this_worktree(
+    invocation: &Invocation,
+    linked_root: &Path,
+    git_dir: &Path,
+    common_dir: &Path,
+    word: &[u8],
+) -> bool {
+    if names_same_everywhere(invocation, linked_root, word) {
+        return false;
+    }
+    if word == b"-"
+        || word == b"@"
+        || word.starts_with(b"@")
+        || word == b"HEAD"
+        || (word.starts_with(b"HEAD")
+            && matches!(word.get(4).copied(), Some(b'^' | b'~' | b':' | b'@')))
+        || word.starts_with(b"refs/worktree/")
+        || word.starts_with(b"refs/bisect/")
+    {
+        return true;
+    }
+    if !word.contains(&b'/') && word.iter().any(|byte| return byte.is_ascii_uppercase()) {
+        if word.iter().all(|byte| {
+            return byte.is_ascii_uppercase() || byte.is_ascii_digit() || *byte == b'_';
+        }) {
+            return true;
+        }
+    }
+    let relative = Path::new(OsStr::from_bytes(word));
+    return !relative.is_absolute()
+        && (git_dir.join(relative).exists() || common_dir.join(relative).exists());
+}
+
+/// What:
+///  The branch the typed worktree is on,
+///  or its commit when detached.
+/// Why:
+///  An add without a commit-ish starts at this worktree's HEAD,
+///  which the main checkout does not share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const start = linkedHeadStart(invocation, linkedRoot);
+/// ```
+#[cfg(unix)]
+fn linked_head_start(invocation: &Invocation, linked_root: &Path) -> Option<Vec<u8>> {
+    if let Some(branch) = git_output(
+        invocation,
+        linked_root,
+        &[
+            OsString::from("symbolic-ref"),
+            OsString::from("--short"),
+            OsString::from("--quiet"),
+            OsString::from("HEAD"),
+        ],
+    ) {
+        return Some(branch);
+    }
+    return commit_of(invocation, linked_root, OsStr::new("HEAD"));
+}
+
+/// What:
+///  The words after `add` for a command run from the main checkout that makes the same worktree.
+///  `None` outside the command means the note is silent;
+///  `Some(None)` means the note has only its sentence because no command means the same worktree.
+/// Why:
+///  The command must make the same commit and the same kind of branch as the typed add in the linked worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = linkedWorktreeCommandWhenMainServed(invocation, args, mainServed);
+/// ```
+#[cfg(unix)]
+fn linked_worktree_command_when_main_served(
     invocation: &Invocation,
     arguments: &[OsString],
     main_served: bool,
-) -> Option<String> {
+) -> Option<Option<Vec<Vec<u8>>>> {
     if invocation.quiet || !invocation.creates || !main_served {
         return None;
     }
     let WorktreeIdentity::LinkedWorktree {
         common_dir,
+        git_dir,
         worktree_root,
-        ..
     } = &invocation.identity
     else {
         return None;
@@ -231,23 +425,93 @@ fn linked_worktree_note_when_main_served(
     let Some(AddRequest::Create(parsed)) = read_add_request(words) else {
         return None;
     };
-    let operand_at: usize = *parsed.operand_positions.first()?;
-    let mut quoted_words: Vec<String> = Vec::new();
-    for (at, word) in words.iter().enumerate() {
-        let written: &[u8] = if at == operand_at {
-            destination.as_os_str().as_encoded_bytes()
-        } else {
-            word.as_os_str().as_encoded_bytes()
-        };
-        quoted_words.push(
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(written),
-        );
+    let destination_at: usize = *parsed.operand_positions.first()?;
+    let mut rewritten: Vec<Vec<u8>> = words
+        .iter()
+        .map(|word| return word.as_os_str().as_encoded_bytes().to_vec())
+        .collect();
+    rewritten[destination_at] = destination.as_os_str().as_encoded_bytes().to_vec();
+    if let Some(target_at) = parsed.operand_positions.get(1).copied() {
+        let word: &[u8] = words[target_at].as_os_str().as_encoded_bytes();
+        if names_only_this_worktree(
+            invocation,
+            worktree_root.as_path(),
+            git_dir.as_path(),
+            common_dir.as_path(),
+            word,
+        ) {
+            let Some(commit) = commit_of(
+                invocation,
+                worktree_root.as_path(),
+                words[target_at].as_os_str(),
+            ) else {
+                return Some(None);
+            };
+            rewritten[target_at] = commit;
+        }
+        return Some(Some(rewritten));
     }
+    let Some(start) = linked_head_start(invocation, worktree_root.as_path()) else {
+        return Some(None);
+    };
+    if parsed.new_branch.is_none() && !parsed.detach {
+        let Some(name) = destination.file_name() else {
+            return Some(None);
+        };
+        let mut with_branch: Vec<Vec<u8>> =
+            vec![b"-b".to_vec(), name.as_encoded_bytes().to_vec()];
+        with_branch.extend(rewritten);
+        with_branch.push(start);
+        return Some(Some(with_branch));
+    }
+    rewritten.push(start);
+    return Some(Some(rewritten));
+}
+
+/// What:
+///  Build the linked-worktree note for a known answer of the main checkout's route gate.
+/// Why:
+///  The route gate reads the machine's pool and mount table;
+///  keeping its answer an input lets controls prove the note's words and its silences without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = linkedWorktreeNoteWhenMainServed(invocation, args, mainServed);
+/// ```
+#[cfg(unix)]
+fn linked_worktree_note_when_main_served(
+    invocation: &Invocation,
+    arguments: &[OsString],
+    main_served: bool,
+) -> Option<String> {
+    let command: Option<Vec<Vec<u8>>> =
+        linked_worktree_command_when_main_served(invocation, arguments, main_served)?;
+    let WorktreeIdentity::LinkedWorktree {
+        common_dir,
+        worktree_root,
+        ..
+    } = &invocation.identity
+    else {
+        return None;
+    };
+    let main_root: &Path = common_dir.parent()?;
     let quoted_linked: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(worktree_root.as_os_str().as_encoded_bytes());
     let quoted_main: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(main_root.as_os_str().as_encoded_bytes());
-    let command: String = quoted_words.join(" ");
+    let sentence: String = format!(
+        "monochromatic-git-policy-cli: this add copies the ignored files of {quoted_linked} one by one; the same command for the main checkout clones in seconds with the main checkout's ignored files and build folders"
+    );
+    let Some(words) = command else {
+        return Some(format!("{sentence}."));
+    };
+    let quoted_words: Vec<String> = words
+        .iter()
+        .map(|word| {
+            return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word);
+        })
+        .collect();
     return Some(format!(
-        "monochromatic-git-policy-cli: this add copies the ignored files of {quoted_linked} one by one; the same command for the main checkout clones in seconds with the main checkout's ignored files and build folders: `git -C {quoted_main} worktree add {command}`"
+        "{sentence}: `git -C {quoted_main} worktree add {}`",
+        quoted_words.join(" ")
     ));
 }
 
@@ -374,18 +638,33 @@ pub(super) fn run_settled(
 mod linked_worktree_note_tests {
     use super::{
         Invocation,
+        linked_worktree_command_when_main_served,
         linked_worktree_note_when_main_served,
     };
     use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+    use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
+        fixture,
+        git,
+        git_status,
+    };
+    use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
+        AddRequest,
+        read_add_request,
+    };
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
     use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
     use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
     use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
     use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
     use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
     use std::path::{
         Path,
         PathBuf,
     };
+
+    const FIXED_COMMIT: &str = "0000000000000000000000000000000000000000";
 
     fn invocation_for(
         main: &Path,
@@ -437,7 +716,7 @@ mod linked_worktree_note_tests {
             OsString::from("-b"),
             OsString::from("topic"),
             OsString::from(destination_word),
-            OsString::from("HEAD"),
+            OsString::from(FIXED_COMMIT),
         ];
     }
 
@@ -452,7 +731,7 @@ mod linked_worktree_note_tests {
             linked_worktree_note_when_main_served(&invocation, &arguments, true);
         let line: String = rendered.expect("a served add writes the linked-worktree note");
         let expected: String = format!(
-            "git -C {} worktree add -b topic {} HEAD",
+            "git -C {} worktree add -b topic {} {FIXED_COMMIT}",
             shell_quote(main.as_os_str().as_encoded_bytes()),
             shell_quote(destination.as_os_str().as_encoded_bytes()),
         );
@@ -485,6 +764,219 @@ mod linked_worktree_note_tests {
             line.contains("'/virtual/main checkout/.claude/worktrees/with space'"),
             "{line}"
         );
+    }
+
+    fn repository(label: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
+        let root: PathBuf = fixture(label);
+        let main: PathBuf = root.join("main");
+        std::fs::create_dir_all(main.as_path()).expect("main folder");
+        git(main.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+        std::fs::write(main.join("one.txt"), "one").expect("first file");
+        git(main.as_path(), &["add", "one.txt"]);
+        git(main.as_path(), &["commit", "--quiet", "--message", "one", "--", "one.txt"]);
+        let first: String = String::from_utf8_lossy(
+            git(main.as_path(), &["rev-parse", "HEAD"]).stdout.as_slice(),
+        )
+        .trim()
+        .to_string();
+        git(main.as_path(), &["branch", "side-two", first.as_str()]);
+        std::fs::write(main.join("two.txt"), "two").expect("second file");
+        git(main.as_path(), &["add", "two.txt"]);
+        git(main.as_path(), &["commit", "--quiet", "--message", "two", "--", "two.txt"]);
+        let linked: PathBuf = main.join(".claude/worktrees/here");
+        let linked_text: String = linked.to_str().expect("path text").to_string();
+        git(
+            main.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "-b",
+                "linked-branch",
+                linked_text.as_str(),
+                "HEAD",
+            ],
+        );
+        std::fs::write(main.join("three.txt"), "three").expect("third file");
+        git(main.as_path(), &["add", "three.txt"]);
+        git(main.as_path(), &["commit", "--quiet", "--message", "three", "--", "three.txt"]);
+        let destination: PathBuf = main.join(".claude/worktrees/next");
+        return (root, main, linked, destination);
+    }
+
+    fn form_invocation(
+        main: &Path,
+        linked: &Path,
+        destination: &Path,
+    ) -> Invocation {
+        let common_dir: PathBuf = main.join(".git");
+        return Invocation {
+            identity: WorktreeIdentity::LinkedWorktree {
+                common_dir: common_dir.clone(),
+                git_dir: common_dir.join("worktrees/here"),
+                worktree_root: linked.to_path_buf(),
+            },
+            effective_cwd: linked.to_path_buf(),
+            creates: true,
+            destination: Some(destination.to_path_buf()),
+            opted_out: false,
+            short_circuit: false,
+            context: GitContext {
+                real_git: PathBuf::from(REAL_GIT),
+                overlay: Vec::new(),
+                global_prefix: Vec::new(),
+                common_dir: Some(common_dir),
+                step_record: CurrentStepRecord::nothing(),
+            },
+            add_plan: Some(AddPlan {
+                destination: destination.to_path_buf(),
+                insert_at: 4,
+                quiet: false,
+                target: None,
+                checks_out_a_branch: true,
+            }),
+            quiet: false,
+            #[cfg(target_os = "linux")]
+            repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
+        };
+    }
+
+    fn head_state(repository: &Path) -> (String, String) {
+        let commit: String = String::from_utf8_lossy(
+            git(repository, &["rev-parse", "HEAD"]).stdout.as_slice(),
+        )
+        .trim()
+        .to_string();
+        let symbolic = git_status(
+            repository,
+            &["symbolic-ref", "--short", "--quiet", "HEAD"],
+        );
+        let named: String = if symbolic.status.success() {
+            String::from_utf8_lossy(symbolic.stdout.as_slice()).trim().to_string()
+        } else {
+            String::from("detached")
+        };
+        return (commit, named);
+    }
+
+    #[test]
+    fn the_suggested_command_makes_the_same_worktree_for_each_form() {
+        for (label, words, keep_branch) in [
+            ("with-branch", vec!["-b", "topic", "DEST"], false),
+            ("plain", vec!["DEST"], false),
+            ("head", vec!["DEST", "HEAD"], false),
+            ("parent", vec!["DEST", "HEAD~1"], false),
+            ("at", vec!["DEST", "@"], false),
+            ("branch", vec!["DEST", "side-two"], true),
+            ("detach", vec!["--detach", "DEST"], false),
+        ] {
+            let (root, main, linked, destination) = repository(label);
+            let mut invocation: Invocation = form_invocation(&main, &linked, &destination);
+            let destination_text: String = destination.to_str().expect("path text").to_string();
+            let second: PathBuf = main.join(".claude/worktrees/next-two");
+            let second_text: String = second.to_str().expect("path text").to_string();
+            let mut typed_tail: Vec<OsString> = Vec::new();
+            for word in &words {
+                if *word == "DEST" {
+                    typed_tail.push(OsString::from(destination_text.as_str()));
+                } else {
+                    typed_tail.push(OsString::from(*word));
+                }
+            }
+            let mut arguments: Vec<OsString> = vec![
+                OsString::from("-C"),
+                linked.as_os_str().to_os_string(),
+                OsString::from("worktree"),
+                OsString::from("add"),
+            ];
+            arguments.extend(typed_tail.iter().cloned());
+            let parsed = match read_add_request(typed_tail.as_slice()) {
+                Some(AddRequest::Create(parsed)) => parsed,
+                _ => panic!("fixture add is a creation"),
+            };
+            invocation.add_plan = Some(AddPlan {
+                destination: destination.clone(),
+                insert_at: 4,
+                quiet: false,
+                target: match parsed.operands.get(1) {
+                    Some(word) => Some((*word).clone()),
+                    None => None,
+                },
+                checks_out_a_branch: parsed.new_branch.is_none() && !parsed.detach,
+            });
+            let mut typed_args: Vec<&str> = vec!["worktree", "add"];
+            for word in &words {
+                if *word == "DEST" {
+                    typed_args.push(destination_text.as_str());
+                } else {
+                    typed_args.push(*word);
+                }
+            }
+            let typed = git_status(linked.as_path(), typed_args.as_slice());
+            assert!(
+                typed.status.success(),
+                "typed add works for {label}: {}",
+                String::from_utf8_lossy(typed.stderr.as_slice())
+            );
+            let typed_state = head_state(destination.as_path());
+            let typed_branch: String = typed_state.1.clone();
+            let note: String = linked_worktree_note_when_main_served(&invocation, &arguments, true)
+                .expect("the note is written");
+            let command: Vec<Vec<u8>> = linked_worktree_command_when_main_served(&invocation, &arguments, true)
+                .expect("the note is not silent")
+                .expect("the note can write a command");
+            let mut command_words: Vec<OsString> = command
+                .into_iter()
+                .map(OsString::from_vec)
+                .collect();
+            let command_destination: usize = match read_add_request(command_words.as_slice()) {
+                Some(AddRequest::Create(parsed)) => parsed.operand_positions[0],
+                _ => panic!("the suggested command is a creation"),
+            };
+            command_words[command_destination] = OsString::from(second_text.as_str());
+            git(main.as_path(), &["worktree", "remove", "--force", destination_text.as_str()]);
+            if !keep_branch && typed_branch != "detached" {
+                git(main.as_path(), &["branch", "-D", typed_branch.as_str()]);
+            }
+            let mut suggested_args: Vec<OsString> = vec![
+                OsString::from("worktree"),
+                OsString::from("add"),
+            ];
+            suggested_args.extend(command_words.iter().cloned());
+            let suggested = git_status(main.as_path(), suggested_args.as_slice());
+            assert!(
+                suggested.status.success(),
+                "suggested command works for {label}: {note}: {}",
+                String::from_utf8_lossy(suggested.stderr.as_slice())
+            );
+            let suggested_state = head_state(second.as_path());
+            assert_eq!(
+                suggested_state, typed_state,
+                "the suggested command makes the same commit and branch for {label}: {note}"
+            );
+            git(main.as_path(), &["worktree", "remove", "--force", second_text.as_str()]);
+            remove(root.as_path());
+        }
+    }
+
+    #[test]
+    fn a_local_target_that_cannot_be_resolved_leaves_the_command_away() {
+        let main: PathBuf = PathBuf::from("/virtual/main checkout");
+        let linked: PathBuf = main.join(".claude/worktrees/here");
+        let destination: PathBuf = main.join(".claude/worktrees/next");
+        let invocation: Invocation = invocation_for(&main, &linked, &destination, false);
+        let arguments: Vec<OsString> = vec![
+            OsString::from("-C"),
+            linked.as_os_str().to_os_string(),
+            OsString::from("worktree"),
+            OsString::from("add"),
+            destination.as_os_str().to_os_string(),
+            OsString::from("HEAD"),
+        ];
+        let line: String = linked_worktree_note_when_main_served(&invocation, &arguments, true)
+            .expect("the sentence is still written");
+        assert!(line.ends_with("build folders."), "{line}");
+        assert!(!line.contains("`git "), "{line}");
     }
 
     #[test]
