@@ -165,11 +165,7 @@ fn finish(planted: &Planted) -> Late {
     let table: PathBuf = planted.root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
     let records = records_a_kill_left(planted.common.as_path());
-    return finish_one_late(
-        planted.common.as_path(),
-        &records[0],
-        table.as_path(),
-    );
+    return finish_one_late(planted.common.as_path(), &records[0], table.as_path());
 }
 
 #[test]
@@ -314,8 +310,7 @@ fn the_services_own_removal_finishes_what_a_kill_left() {
     );
     let table: PathBuf = planted.root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
-    let verdict: Verdict =
-        remove_the_worktree_of(None, &item, table.as_path());
+    let verdict: Verdict = remove_the_worktree_of(None, &item, table.as_path());
     assert!(matches!(verdict, Verdict::Done), "{verdict:?}");
     assert!(!planted.target.exists(), "the folder is gone");
     remove(planted.root.as_path());

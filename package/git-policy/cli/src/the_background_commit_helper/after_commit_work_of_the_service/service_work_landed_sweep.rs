@@ -71,9 +71,7 @@ use std::path::{
 ///  and the next service begins it rather than waiting a whole lease.
 ///  Only the landed-sweep kind is taken back here,
 ///  so another instance's claim of other work is untouched.
-pub(crate) fn requeue_landed_sweeps_at_start(
-    watched: &[PathBuf],
-) {
+pub(crate) fn requeue_landed_sweeps_at_start(watched: &[PathBuf]) {
     let prefix: String = format!(
         "{}-",
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::LandedSweep.name()

@@ -228,8 +228,9 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_a_visible_process_and_nam
     );
     let kept: Vec<String> = kept_texts(merged.common.as_path());
     assert!(
-        kept.iter().any(|text| return text.contains(pid.to_string().as_str())
-            && text.contains("is working in it")),
+        kept.iter()
+            .any(|text| return text.contains(pid.to_string().as_str())
+                && text.contains("is working in it")),
         "the kept notice names process {pid}: {kept:?}"
     );
     remove(merged.root.as_path());
@@ -244,6 +245,7 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_an_edit() {
     std::fs::write(merged.worktree.join("base.txt"), b"changed\n").expect("an edit");
     let verdict: Verdict =
         handle_landed_sweep(Some(&git_context()), &merged.sweep, Path::new("/proc"));
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
     // The sweep hands the worktree over, and the service's own removal is refused by Git.
     if verdict == Verdict::Done && merged.worktree.exists() {
         let item = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item(
@@ -283,7 +285,8 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_an_unproven_ignored_file(
     );
     let kept: Vec<String> = kept_texts(merged.common.as_path());
     assert!(
-        kept.iter().any(|text| return text.contains("ignored files")),
+        kept.iter()
+            .any(|text| return text.contains("ignored files")),
         "the kept notice names the ignored file: {kept:?}"
     );
     remove(merged.root.as_path());
@@ -400,7 +403,9 @@ fn a_record_an_older_release_put_back_is_taken_up() {
     one_round(merged.common.as_path(), &handlers);
     one_round(merged.common.as_path(), &handlers);
     assert_eq!(
-        state_directory(work_directory(merged.common.as_path()).as_path(), DONE).join(id.as_str()).is_file(),
+        state_directory(work_directory(merged.common.as_path()).as_path(), DONE)
+            .join(id.as_str())
+            .is_file(),
         true,
         "the next round took the record up"
     );

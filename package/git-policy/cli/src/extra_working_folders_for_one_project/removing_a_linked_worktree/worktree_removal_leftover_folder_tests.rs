@@ -688,8 +688,11 @@ fn a_table_that_cannot_be_listed_keeps_the_leftover_folder_and_records_the_look(
 fn a_table_lost_before_the_first_look_keeps_the_leftover_folder() {
     let left: Leftover = a_leftover("leftover-table-lost-first");
     std::fs::remove_dir_all(left.proc.as_path()).expect("the table goes before the look");
-    let verdict: Verdict =
-        super::delete_the_leftover_folder_with(Some(&git_context()), &the_item_of(&left), left.proc.as_path());
+    let verdict: Verdict = super::delete_the_leftover_folder_with(
+        Some(&git_context()),
+        &the_item_of(&left),
+        left.proc.as_path(),
+    );
     assert_left_kept(&left, &verdict);
 }
 
