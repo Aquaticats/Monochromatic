@@ -576,6 +576,7 @@ export async function makeWindowsBase({
    */
   const stored = await runHostPowerShell({
     alias,
+    deadlineMs: 120_000,
     input: `${password}\n`,
     script: storeWindowsBaseCredentialsScript({
       path: windowsCredentialsPathOf(folder,),
@@ -588,6 +589,7 @@ export async function makeWindowsBase({
   }
   await markReadOnlyOnHost({
     alias,
+    deadlineMs: 120_000,
     file: finalPath,
   },);
   /**
@@ -595,6 +597,7 @@ export async function makeWindowsBase({
    */
   const hostSha = await hashBaseOnHost({
     alias,
+    deadlineMs: 1_800_000,
     file: finalPath,
   },);
   /**
