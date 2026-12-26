@@ -51,7 +51,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     set_no_clone_reason,
-    typed_from_of,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::{
     AddNames,
@@ -200,7 +199,15 @@ pub fn run_a_zfs_add(
     return report_zfs_attempt(
         common_dir,
         facts.quiet,
-        typed_from_of(&facts.identity),
+        match &facts.identity {
+            WorktreeIdentity::LinkedWorktree {
+                ..
+            } => "linked worktree",
+            WorktreeIdentity::MainWorktree {
+                ..
+            } => "main checkout",
+            _ => "outside a worktree",
+        },
         RunTheChosenRoute {
             route: &route,
             plan,

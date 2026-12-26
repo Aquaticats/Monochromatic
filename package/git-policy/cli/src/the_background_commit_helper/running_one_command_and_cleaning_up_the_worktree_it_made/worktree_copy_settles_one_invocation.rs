@@ -29,13 +29,13 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::NoChildRecorded;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish as finish_timing;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_on_route as begin_timing_on_route,
     begin_step,
     end_step,
-    typed_from_of,
 };
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::{
     GitRunner,
@@ -146,7 +146,15 @@ fn settle_invocation(
             observation.common_dir.clone(),
             invocation.quiet,
             plain,
-            typed_from_of(&invocation.identity),
+            match &invocation.identity {
+                WorktreeIdentity::LinkedWorktree {
+                    ..
+                } => "linked worktree",
+                WorktreeIdentity::MainWorktree {
+                    ..
+                } => "main checkout",
+                _ => "outside a worktree",
+            },
         );
     }
     let settled: Result<Settlement, WorktreeCopyError> =

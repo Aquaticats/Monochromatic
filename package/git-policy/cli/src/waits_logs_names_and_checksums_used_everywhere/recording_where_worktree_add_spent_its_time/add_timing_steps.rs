@@ -23,7 +23,6 @@
 //! endStep(entered);
 //! ```
 
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
 use std::cell::RefCell;
 use std::ffi::{
@@ -76,24 +75,6 @@ pub(crate) fn set_no_clone_reason(reason: String) {
 ///  so a later add never inherits it.
 pub(crate) fn take_no_clone_reason() -> Option<String> {
     return PENDING_NO_CLONE_REASON.take();
-}
-
-/// What:
-///  Name the place the add was typed from,
-///  naming no path.
-/// Why:
-///  The record says whether the person typed the add in the main checkout or in a linked worktree,
-///  without carrying a filesystem path into the record.
-pub(crate) fn typed_from_of(identity: &WorktreeIdentity) -> &'static str {
-    return match identity {
-        WorktreeIdentity::MainWorktree {
-            ..
-        } => "main checkout",
-        WorktreeIdentity::LinkedWorktree {
-            ..
-        } => "linked worktree",
-        _ => "outside a worktree",
-    };
 }
 
 /// Begin recording the add of the repository whose common Git directory is `common_dir`,
@@ -152,9 +133,10 @@ pub fn begin_on_route(
         crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::the_plain_add_began(clause.as_str(), began);
     } else {
         note("cloneMade", "no");
-        let why: String = pending_reason.unwrap_or_else(|| {
-            return String::from("the clone route did not serve this add");
-        });
+        let why: String = match pending_reason {
+            Some(reason) => reason,
+            None => String::from("the clone route did not serve this add"),
+        };
         note("whyNoClone", why.as_str());
     }
 }
