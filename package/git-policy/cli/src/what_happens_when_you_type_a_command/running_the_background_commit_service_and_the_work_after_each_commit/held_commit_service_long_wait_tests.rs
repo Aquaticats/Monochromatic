@@ -17,7 +17,7 @@ fn start_git_sleeper(
 ) -> Child {
     let program: PathBuf = root.join("git-sleeper");
     std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
-    let mut child: Child = Command::new(program.as_path())
+    let child: Child = Command::new(program.as_path())
         .arg("300")
         .current_dir(repo)
         .stdin(Stdio::null())
@@ -171,5 +171,98 @@ fn the_death_of_a_holder_without_removing_its_lock_is_met_within_the_pause() {
     }
     assert!(landed, "the death of the holder is met within the pause");
     assert!(!lock.exists(), "the dead lock is gone");
+    remove(root.as_path());
+}
+
+/// What:
+///  Measures one look at a waiting record while about 2,000 sleeping processes run.
+/// Why:
+///  The pause cost of a long wait must be known beside its constants;
+///  the control is ignored and runs when a measurement asks for it,
+///  with `LOOK_COST_LOOKS` the number of looks whose time and CPU it prints.
+#[test]
+#[ignore = "measurement control, run with LOOK_COST_LOOKS"]
+fn look_cost_measurement() {
+    let (root, repo, context) = world("held-service-cost");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let mut sleeper: Child = start_git_sleeper(root.as_path(), repo.as_path());
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(lock.as_path(), b"").expect("the lock");
+    let mut sleeping: Vec<Child> = Vec::new();
+    for _ in 0..2000 {
+        if let Ok(child) = Command::new("/bin/sleep")
+            .arg("120")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            sleeping.push(child);
+        }
+    }
+    let (sender, _receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let mut service: HeldService = HeldService::at_start(&[]);
+    let first: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert!(first.has_waiting);
+    let looks: usize = std::env::var("LOOK_COST_LOOKS")
+        .ok()
+        .and_then(|text| return text.parse().ok())
+        .unwrap_or(0);
+    let _ = hooks::take_events();
+    // SAFETY: getrusage reads into a zeroed struct this process owns.
+    let mut before: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: the struct is valid for the call.
+    let _ = unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut before) };
+    let began: Instant = Instant::now();
+    for _ in 0..looks {
+        service.grow(true);
+        service.pause_due();
+        let looked: HeldWait = service.look(
+            &context,
+            None,
+            Some(repo.join(".git").as_path()),
+            &sender,
+            &busy,
+            &mut counted,
+        );
+        assert!(looked.has_waiting);
+    }
+    let elapsed: Duration = began.elapsed();
+    // SAFETY: the struct is valid for the call.
+    let mut after: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: the struct is valid for the call.
+    let _ = unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut after) };
+    let user_us: i64 = (after.ru_utime.tv_sec - before.ru_utime.tv_sec) * 1_000_000
+        + (after.ru_utime.tv_usec - before.ru_utime.tv_usec);
+    let sys_us: i64 = (after.ru_stime.tv_sec - before.ru_stime.tv_sec) * 1_000_000
+        + (after.ru_stime.tv_usec - before.ru_stime.tv_usec);
+    println!(
+        "LOOK_COST looks={looks} processes={} elapsed_us={} user_us={} sys_us={} settlements={}",
+        sleeping.len(),
+        elapsed.as_micros(),
+        user_us,
+        sys_us,
+        started_settlements()
+    );
+    assert_eq!(
+        started_settlements(),
+        0,
+        "the same lock and holder start nothing"
+    );
+    for child in &mut sleeping {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    end_sleeper(&mut sleeper);
     remove(root.as_path());
 }

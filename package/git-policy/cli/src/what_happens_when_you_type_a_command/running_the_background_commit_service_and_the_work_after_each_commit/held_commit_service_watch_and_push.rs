@@ -187,6 +187,7 @@ pub(super) fn promote_push_of(
 }
 
 /// What a waiting held commit looked like at its last look.
+#[derive(Clone)]
 pub(super) struct WaitingSeen {
     /// The branch,
     /// lock files and PID-file holder seen at that look.

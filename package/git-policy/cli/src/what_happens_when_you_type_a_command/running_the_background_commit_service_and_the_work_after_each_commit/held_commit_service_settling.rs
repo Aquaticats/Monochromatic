@@ -260,10 +260,12 @@ impl HeldService {
                 continue;
             }
             let was_waiting: bool = self.waiting.contains(&key);
+            let fingerprint: Fingerprint = fingerprint_of(context, held);
+            let same: bool = self.last.get(&key) == Some(&fingerprint);
+            if !was_waiting && same {
+                continue;
+            }
             if same_cheap {
-                if !was_waiting {
-                    continue;
-                }
                 if !pause {
                     continue;
                 }
@@ -276,12 +278,6 @@ impl HeldService {
                 {
                     continue;
                 }
-            }
-            let fingerprint: Fingerprint = fingerprint_of(context, held);
-            let same: bool = self.last.get(&key) == Some(&fingerprint);
-            let holder_ended: bool = same_cheap && was_waiting && pause;
-            if same_cheap && same && !holder_ended && !(pause && was_waiting) {
-                continue;
             }
             let settled: Settled = one(&context.git, held, Clearing::Proved);
             if !same {
