@@ -246,12 +246,12 @@ export async function gcloudDestroy({
     project,
     zones,
   },);
-  await refuseGcloudTemplateNameAsMachine({
-    project,
-    word,
-    zones,
-  },);
   if (found.length === 0) {
+    await refuseGcloudTemplateNameAsMachine({
+      project,
+      word,
+      zones,
+    },);
     rl.info(`no Google Cloud machine is named ${fullName} any more`,);
   }
   else {
