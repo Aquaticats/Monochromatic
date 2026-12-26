@@ -376,7 +376,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'proof', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak',],);
+        },),).toEqual(['detect', 'proof', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
       },
     },),
 
@@ -548,5 +548,41 @@ await describe({
     },),
 
     //endregion The two jobs that decide whether a release happens
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
   ],
 },);
