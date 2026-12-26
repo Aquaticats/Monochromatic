@@ -827,7 +827,7 @@ export async function createHyperVMachine({
         deadlineIso,
         destroyScriptPath,
         machineId: made.machineId,
-        workingFolder: folder,
+        workingFolder: folder.slice(0, folder.lastIndexOf('\\',)),
       },),
     },);
     if ((registered.status !== 0) || (!registered.stdout.includes('REGISTERED',))) {
