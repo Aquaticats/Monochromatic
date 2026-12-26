@@ -239,7 +239,7 @@ export async function writeFileTimes({
    The entries as an object with sorted keys.
    */
   const object: Record<string, FileTimeEntry> = {};
-  for (const path of [...entries.keys(),].toSorted(),) {
+  for (const path of [...entries.keys(),].toSorted()) {
     /**
      The entry under that path.
      */
