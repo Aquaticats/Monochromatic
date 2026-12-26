@@ -63,7 +63,6 @@ use std::path::{
     PathBuf,
 };
 use std::pin::Pin;
-use std::sync::Arc;
 
 /// The most items of one batch of slow work that run at once in one work directory:
 /// 4,
@@ -633,34 +632,6 @@ where
 }
 
 /// Controls for the items of one work directory run beside each other stay out of the release executable.
-
-/// The one turn of each worktree:
-/// a prewarm of a worktree and its relink,
-/// trash,
-/// snapshot ahead or subvolume delete
-/// never run beside each other,
-/// while different worktrees run beside each other.
-static WORKTREE_TURNS: std::sync::OnceLock<
-    std::sync::Mutex<HashMap<PathBuf, Arc<tokio::sync::Mutex<()>>>>,
-> = std::sync::OnceLock::new();
-
-/// What:
-///  Hold the worktree's turn for as long as the guard lives.
-/// Why:
-///   Two lanes of one service run beside each other;
-///  the queue is keyed by worktree in one drain but not across lanes.
-pub(crate) async fn hold_the_worktrees_turn(repository: &Path) -> tokio::sync::OwnedMutexGuard<()> {
-    let turn: Arc<tokio::sync::Mutex<()>> = {
-        let turns = WORKTREE_TURNS.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
-        let mut map = turns.lock().unwrap_or_else(|poison| poison.into_inner());
-        Arc::clone(
-            map.entry(repository.to_path_buf())
-                .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))),
-        )
-    };
-    return turn.lock_owned().await;
-}
-
 #[cfg(test)]
 #[path = "service_work_items_side_by_side_tests.rs"]
 mod tests;

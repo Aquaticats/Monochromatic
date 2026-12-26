@@ -26,7 +26,6 @@ use std::future::Future;
 use std::pin::Pin;
 use std::time::Instant;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::hold_the_worktrees_turn;
 
 /// What:
 ///  Ask the relink of one item and say how long it took,
@@ -45,7 +44,6 @@ pub(super) fn ask_relink<'lent, H: WorkHandlers + Sync + ?Sized>(
     item: &'lent WorkItem,
 ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'lent>> {
     return Box::pin(async move {
-        let _turn = hold_the_worktrees_turn(item.repository.as_path()).await;
         let relinking: Instant = Instant::now();
         let verdict: Verdict = handlers.relink_awaiting(item).await;
         // What: one line on the service's standard error when the relink finished,
@@ -79,7 +77,6 @@ pub(super) fn ask_prewarm<'lent, H: WorkHandlers + Sync + ?Sized>(
     item: &'lent WorkItem,
 ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'lent>> {
     return Box::pin(async move {
-        let _turn = hold_the_worktrees_turn(item.repository.as_path()).await;
         return handlers.prewarm_awaiting(item).await;
     });
 }
@@ -91,7 +88,6 @@ pub(super) fn ask_trash<'lent, H: WorkHandlers + Sync + ?Sized>(
     item: &'lent WorkItem,
 ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'lent>> {
     return Box::pin(async move {
-        let _turn = hold_the_worktrees_turn(item.repository.as_path()).await;
         return handlers.trash_awaiting(item).await;
     });
 }
