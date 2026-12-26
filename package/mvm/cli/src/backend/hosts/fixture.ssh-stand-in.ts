@@ -51,6 +51,18 @@ const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
 const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
 
 /**
+ Environment variable a test sets to put its own program folder first on the
+ stand-in host's shell path.
+ */
+const HOST_PATH_PREFIX_ENV = 'MVM_FAKE_HOST_PATH_PREFIX';
+
+/**
+ Environment variable a test sets to remove one note, or the legacy notes file,
+ just before the Windows stand-in reads it.
+ */
+const WINDOWS_VANISH_NOTE_ENV = 'MVM_FAKE_HOST_VANISH_WINDOWS_NOTE';
+
+/**
  Every option that takes the following word as its value.
  */
 const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
@@ -1717,6 +1729,20 @@ async function runPowerShellScript({
      Lines this read answers.
      */
     const lines: string[] = [];
+    /**
+     Note file name this call removes just before reading it, when the test asks.
+     */
+    const vanishName = process.env[WINDOWS_VANISH_NOTE_ENV] ?? '';
+    /**
+     Whether the script catches a read failure and rethrows only while the file stands.
+     */
+    const catchesGone = script.includes('catch { if (Test-Path -LiteralPath $f.FullName -PathType Leaf) { throw } }',);
+    /**
+     Whether the legacy read catches a failure and rethrows only while the file stands.
+     */
+    const legacyCatchesGone = script.includes(
+      `catch { if (Test-Path -LiteralPath ${powerShellQuote(legacy,)} -PathType Leaf) { throw } }`,
+    );
     try {
       /**
        Entry names of the notes folder.
@@ -1725,6 +1751,24 @@ async function runPowerShellScript({
       for (const name of entries) {
         if (!name.endsWith('.json',))
           continue;
+        /**
+         Whether this note was removed just before its read.
+         */
+        let vanished = false;
+        if ((vanishName !== '') && (name === vanishName)) {
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- remove the one note this call models vanishing
+            await unlink(join(
+              folder,
+              name,
+            ),);
+            vanished = true;
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
         try {
           /* oxlint-disable no-await-in-loop -- one note file read at a time */
           /**
@@ -1742,12 +1786,36 @@ async function runPowerShellScript({
         catch (error: unknown) {
           if (!Error.isError(error,))
             throw error;
+          if (vanished && !catchesGone) {
+            return {
+              status: 1,
+              stderr: `Exception calling "ReadAllBytes" with "1" argument(s): "Could not find file '${join(
+                folder,
+                name,
+              )}'."`,
+              stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+            };
+          }
         }
       }
     }
     catch (error: unknown) {
       if (!Error.isError(error,))
         throw error;
+    }
+    /**
+     Whether the legacy file was removed just before its read.
+     */
+    let legacyVanished = false;
+    if ((vanishName !== '') && (legacy.endsWith(`/${vanishName}`,) || legacy.endsWith(`\\${vanishName}`,))) {
+      try {
+        await unlink(legacy,);
+        legacyVanished = true;
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
     }
     try {
       /**
@@ -1759,6 +1827,13 @@ async function runPowerShellScript({
     catch (error: unknown) {
       if (!Error.isError(error,))
         throw error;
+      if (legacyVanished && !legacyCatchesGone) {
+        return {
+          status: 1,
+          stderr: `Exception calling "ReadAllBytes" with "1" argument(s): "Could not find file '${legacy}'."`,
+          stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+        };
+      }
     }
     return {
       status: 0,
@@ -2178,6 +2253,10 @@ async function runShellScript({
   readonly stdout: string;
 }> {
   /**
+   Program folder a test puts ahead of the stand-in host's usual path.
+   */
+  const pathPrefix = process.env[HOST_PATH_PREFIX_ENV] ?? '';
+  /**
    Child running the script.
    */
   const child = spawn(
@@ -2189,7 +2268,7 @@ async function runShellScript({
     {
       env: {
         HOME: home,
-        PATH: `/usr/bin:/bin:${process.env
+        PATH: `${pathPrefix === '' ? '' : `${pathPrefix}:`}/usr/bin:/bin:${process.env
           .PATH
           ?? ''}`,
       },
