@@ -157,10 +157,11 @@ pub fn leave_outs_from_kept_list_and_changes(
         Ok(found) => found,
         Err(reason) => return LeaveOutAnswer::Walk(reason),
     };
-    let dropped_subtrees: Vec<Vec<u8>> = match drop_removed_subtrees(&mut reconciler, relevant.as_slice()) {
-        Ok(found) => found,
-        Err(reason) => return LeaveOutAnswer::Walk(reason),
-    };
+    let dropped_subtrees: Vec<Vec<u8>> =
+        match drop_removed_subtrees(&mut reconciler, relevant.as_slice()) {
+            Ok(found) => found,
+            Err(reason) => return LeaveOutAnswer::Walk(reason),
+        };
     let mut rescan_whole: Vec<Vec<u8>> = rescan_new_folder;
     for entry in &list.entries {
         if !reconciler.left_out.contains_key(&entry.relative) {

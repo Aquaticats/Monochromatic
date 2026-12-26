@@ -77,9 +77,7 @@ fn what_the_service_did(
             {
                 log.push_str(
                     String::from_utf8_lossy(
-                        std::fs::read(entry.path())
-                            .unwrap_or_default()
-                            .as_slice(),
+                        std::fs::read(entry.path()).unwrap_or_default().as_slice(),
                     )
                     .as_ref(),
                 );
@@ -87,8 +85,8 @@ fn what_the_service_did(
         }
     }
     let attempt: String = fixture.the_try_of(name);
-    let record: String = std::fs::read_to_string(fixture.home().join(format!("{name}.binding")))
-        .unwrap_or_default();
+    let record: String =
+        std::fs::read_to_string(fixture.home().join(format!("{name}.binding"))).unwrap_or_default();
     let timing: String = std::fs::read_to_string(
         fixture
             .common()
@@ -152,9 +150,10 @@ fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {
     an_add_killed_after(&fixture, name, "index");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
-    // Held inside the comparison, where the try holds the slot's claim.
+    // Held while the try proves an untouched copy, where it holds the slot's claim
+    // whether or not a comparison follows.
     let asked: Output =
-        fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
+        fixture.a_command_that_wakes_the_service("untouched-before-unmount", release.as_path());
     assert!(asked.status.success());
     let started: Instant = Instant::now();
     while !release.with_extension("waiting").exists() {

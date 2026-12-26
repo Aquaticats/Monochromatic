@@ -766,7 +766,8 @@ fn tracked_dirs_of(fixture: &Fixture) -> HashSet<Vec<u8>> {
         .env("HOME", fixture.home_folder())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .args(["ls-files", "-z"]);
-    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING).expect("git ls-files runs");
+    let output: Output =
+        output_of_within_bound(&mut command, COMMAND_CEILING).expect("git ls-files runs");
     assert!(
         output.status.success(),
         "git ls-files failed: {}",
@@ -1065,7 +1066,8 @@ impl Drop for SnapshotMount {
     fn drop(&mut self) {
         let mut unmount: Command = Command::new("/usr/bin/umount");
         unmount.arg(self.mount.as_path());
-        let _unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING).expect("umount runs");
+        let _unmounted: Output =
+            output_of_within_bound(&mut unmount, COMMAND_CEILING).expect("umount runs");
     }
 }
 
@@ -1079,7 +1081,8 @@ fn mount_snapshot(snapshot: &str) -> SnapshotMount {
         .args(["-t", "zfs", "-o", "ro,nosuid,nodev"])
         .arg(snapshot)
         .arg(mount.as_path());
-    let mounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING).expect("mount runs");
+    let mounted: Output =
+        output_of_within_bound(&mut command, COMMAND_CEILING).expect("mount runs");
     assert!(
         mounted.status.success(),
         "the snapshot {snapshot} cannot be mounted: {}",
@@ -1108,7 +1111,8 @@ fn forget_the_earlier_add(
         }
         let mut unmount: Command = Command::new("/usr/bin/umount");
         unmount.arg(point);
-        let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING).expect("umount runs");
+        let unmounted: Output =
+            output_of_within_bound(&mut unmount, COMMAND_CEILING).expect("umount runs");
         assert!(
             unmounted.status.success(),
             "the earlier add's mount at {point} cannot be unmounted: {}",
@@ -1152,7 +1156,8 @@ fn forget_the_earlier_add(
             "--force",
             path.to_str().expect("a text path"),
         ]);
-    let removed: Output = output_of_within_bound(&mut remove, COMMAND_CEILING).expect("git worktree remove runs");
+    let removed: Output =
+        output_of_within_bound(&mut remove, COMMAND_CEILING).expect("git worktree remove runs");
     assert!(
         removed.status.success(),
         "the earlier worktree {slot} cannot be removed: {}",
@@ -1174,7 +1179,8 @@ fn reset_source(
         .env("HOME", fixture.home_folder())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .args(["reset", "--hard", base]);
-    let output: Output = output_of_within_bound(&mut reset, COMMAND_CEILING).expect("git reset runs");
+    let output: Output =
+        output_of_within_bound(&mut reset, COMMAND_CEILING).expect("git reset runs");
     assert!(
         output.status.success(),
         "the source cannot be reset: {}",
