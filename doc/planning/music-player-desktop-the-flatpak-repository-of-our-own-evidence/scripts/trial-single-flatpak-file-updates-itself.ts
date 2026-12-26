@@ -24,7 +24,7 @@ import {
 } from 'node:fs';
 import { join, } from 'node:path';
 
-const ROOT = '/root/flatpak-single-file-trial';
+const ROOT = '/var/tmp/flatpak-single-file-trial';
 const WWW = join(ROOT, 'www',);
 const BASE_URL = 'http://127.0.0.1:8788';
 const TOKEN = 'trial-write-token';
