@@ -402,8 +402,8 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
       backend,
       kind,
     },);
-  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler.
-  return ((kind === 'gcloud') || (kind === 'aws'))
+  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler; the utm backend leaves two launch agents of the signed-in user on the Mac.
+  return ((kind === 'gcloud') || (kind === 'aws') || (kind === 'utm'))
     ? rented
     : refusingDeleteAfter({
       backend: rented,
