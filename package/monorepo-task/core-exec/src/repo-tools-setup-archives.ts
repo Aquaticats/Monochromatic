@@ -72,6 +72,7 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'dprint',
   'nested-wayland-session',
   'ripgrep',
+  'pwsh',
 ]);
 
 /**
@@ -132,6 +133,10 @@ const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
   [
     'ripgrep',
     'ripgrep',
+  ],
+  [
+    'pwsh',
+    'pwsh',
   ],
 ],);
 
@@ -274,9 +279,13 @@ export async function unpack(
   if (listing.status !== 0)
     throw new StepExitError(listing.status,);
   /**
-   The member's path segments, whose count tells how deep the program sits.
+   The member's path segments, without a leading `.` that some archives write before the first folder, whose count tells
+   how deep the program sits.
    */
-  const segments = member.split('/',);
+  const segments = member.split('/',)
+    .filter(function withoutLeadingDot(segment: string, index: number,): boolean {
+      return !((index === 0) && (segment === '.'));
+    },);
   /**
    How many folders stand above the member, which is how many `tar` must strip for the program to land in
    `binDirectory`.
