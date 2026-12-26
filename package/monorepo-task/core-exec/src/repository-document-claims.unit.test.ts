@@ -600,5 +600,19 @@ await describe({
         expect(violations.join('\n',),).toBe('',);
       },
     },),
+    it({
+      name: 'the md3-tokens application summary names the adaptive mode control and the removed volume control',
+      fn: async () => {
+        const tokens = await repositoryText('package/music-player/design/md3-tokens.md',);
+        const summary = sectionUnder({ text: tokens, heading: '## How this project applies the tokens', },);
+        expect(summary,).not.toContain('outlined segmented button, 40px visual / 48px target, one row',);
+        expect(summary,).not.toContain('seek + volume sliders',);
+        expect(summary,).toContain('one content-sized row at 85%, 2×2 from 100% through 130%,',);
+        expect(summary,).toContain('four rows from 150% through 200% (D1)',);
+        expect(summary,).toContain('no volume icon, slider or popover (D43)',);
+        expect(summary,).toContain('rejected mode control',);
+        expect(summary,).toContain('rejected volume slider',);
+      },
+    },),
   ],
 },);
