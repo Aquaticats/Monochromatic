@@ -34,7 +34,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Current state at 2026-12-25
 
 - **Git wrapper.**
-  Release `0.6.1-alpha.145` is installed for the account and as root handler.
+  Release `0.6.1-alpha.146` is installed for the account and as root handler,
+  both since 2026-12-25 21:35.
   `MINIMUM_GIT_VERSION` is 2.56.0;
   this computer has Git 2.56.1,
   while Arch has 2.98.0 since 2026-12-22.
@@ -67,9 +68,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.66`,
-  without its Podman part and with the working `cargo fetch` of issue 7213,
-  is installed since 2026-12-24 at 21:10.
+  **`cargo-shadow`** `0.1.5-alpha.67` is installed,
+  without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
@@ -112,50 +112,75 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The items of the wrapper's releases and of `mvm` hold the state of 2026-12-25 21:00,
+The items of the wrapper's releases and of `mvm` hold the state of 2026-12-25 22:10,
 the others that of 13:20.
 
 ### Git wrapper and its gate
 
-- **Release and install `0.6.1-alpha.146`** (task 250).
-  Gate and ZFS suite were green on `1eb80e4346f`,
-  which is on `main` since 20:38 as `f8ea7775052`.
-  `main` also brought a changed ZFS request crate,
-  so the ZFS suite runs again on the merge itself;
-  the unit `release-146-chain-6360` publishes when it is green,
-  and `install-146-6360` then installs for the account.
+- **Release and install `0.6.1-alpha.147`.**
+  A new integration branch,
+  named for what it bundles,
+  joins these branches from `main`,
+  each read by the session first.
+  Then gate,
+  ZFS suite,
+  a read by Sonnet,
+  publishing and the install for the account.
   The root handler needs one touch of the owner's security key:
   ask first,
-  then start `root-146.sh.txt` of the session's scratch folder
-  ([the runbook][sudo-touch]).
-  Afterwards run `doctor`,
-  look at real adds and pushes,
-  and update the issues.
-- **The release after it** joins these branches,
-  each read by the session first,
-  in a new integration branch named for what it bundles:
-  - `feat/mvm-cli-the-new-git-stands-where-programs-look-for-it` (`7d34026f0a1`,
-    task 244):
-    an untouched copied file holds no landed worktree;
-    ready.
-  - `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited` (task 213):
-    the root half mounts the add's snapshot read-only,
-    so a changed index no longer refuses the copy;
-    guest tests run.
-    Then the add takes its capture from that snapshot.
-  - `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use` (task 246,
-    issue 7289):
-    a dead empty index lock holds no commit.
-    Only a living Git that works in this repository keeps one;
-    a process that cannot be read keeps nothing.
+  then start one script ([the runbook][sudo-touch]).
+  Afterwards run `doctor` and look at real adds,
+  removals and pushes.
+- **What the next release joins:**
+  - `feat/mvm-cli-the-new-git-stands-where-programs-look-for-it` (task 244):
+    an untouched copied file holds no landed worktree.
+    Ready.
+    Met again with alpha.146:
+    two landed worktrees stay only for one generated file that `main` has made anew since.
   - `fix/git-policy-cli-fuzz-the-smoke-check-fits-sixteen-gibibytes` (task 248):
     finished work records go;
-    56,879 lie in the main checkout since 2026-11-01.
-  - `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files` (task 251):
-    the cleanup in a container goes by evidence too.
-  - `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon` (task 252):
-    a branch that others only build on is not landed.
-- **What real use still has to show of `0.6.1-alpha.145`**
+    56,879 lay in the main checkout.
+    Ready.
+    Its whole suite found that a settlement racing a renewal of the claim brought the record back,
+    because its clock reading was written before the move;
+    now the move comes first.
+  - `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files`:
+    the cleanup in a container goes by evidence too (task 251),
+    read and accepted.
+    On top of it is being written:
+    the record of a cut-off add goes when nothing of that add is left (task 223).
+  - `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon` (task 252),
+    being written:
+    a branch that others only build on is not landed;
+    only another branch that contains its tip is evidence.
+  - `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use` (task 246,
+    issue 7289),
+    being written:
+    a dead empty index lock holds no commit.
+    Only a living Git that uses this very index keeps one;
+    a process that cannot be read keeps nothing.
+    It compiles and passes Clippy,
+    and twelve tests were red at 22:07,
+    among them the merge that meets such a lock.
+  - `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited` (task 213),
+    being proven on a real pool:
+    the root half mounts the add's snapshot read-only.
+  - `perf/git-policy-cli-an-add-reads-its-facts-from-its-own-snapshot` (task 213),
+    being proven on a real pool:
+    the add takes the snapshot first and reads index,
+    `HEAD` and files from it,
+    so another session's commit no longer refuses the copy.
+    An older root half gets today's order.
+  - `perf/git-policy-cli-leave-outs-follow-what-changed-since-a-snapshot` (task 254):
+    the kept list and the function are written,
+    and nothing calls them yet.
+    Left:
+    the suite's result,
+    a red proof,
+    the Rust part against a real pool,
+    the call from the add and the service,
+    and a bound for the snapshot it keeps.
+- **What real use still has to show of the installed release**
   (tasks 95,
   97,
   113,
@@ -171,7 +196,7 @@ the others that of 13:20.
   168,
   179,
   186,
-  205 and 223).
+  205 and 241).
   Issues 7290,
   7294,
   7298,
@@ -187,6 +212,10 @@ the others that of 13:20.
   all adds ended well,
   no push started `git-lfs` without need,
   and landed sweeps ended at the first try.
+  With alpha.146,
+  21:37 to 21:46:
+  five adds of 31 to 86 s,
+  each at its first try.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
@@ -196,7 +225,12 @@ the others that of 13:20.
   The test task of `package/mvm/cli` passes its limit of 1,200 s on GitHub.
   The session "CI setup coverage and rule enforcement" splits one package's files over several machines
   on `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`;
-  `perf/mvm-cli-the-longest-test-files-take-less-time` shortens the longest files.
+  On `perf/mvm-cli-the-longest-test-files-take-less-time` a command of `mvm` loads 43 source files instead of 161;
+  its 213 test files are green,
+  and its author mends the linter's findings.
+  The eight errors of `monochromatic-lint` in `package/git-policy/cli.e2e` are mended
+  on `perf/git-policy-cli-the-gate-reaches-its-first-stage-sooner`,
+  which lands when its tests are green.
   The wrapper's two `rust/file-order-in-folder` findings are mended in `627f8ceb399`;
   its long files stay exempted until the crate split.
 - **Shorten what the gate does before its first stage** (task 92).
@@ -235,29 +269,21 @@ the others that of 13:20.
   its clone and `cli-git-recovery-5971d18fc3d6ed46` still stand;
   the session tries and removes them.
 - **Ordinary add and its measurements** (tasks 114 and 121).
-  With alpha.143 on 2026-12-25:
-  11 adds,
-  median 171 s;
-  the leave-outs fell from 52 to 15 s;
-  `git checkout-index`,
-  `git ls-files`,
-  `zfsFinish`
-  and `git ls-tree` are now the largest steps ([what each step costs][add-cost]).
-  Investigation on Pi runs `pi-what-the-git-steps-of-a-worktree-add-cost-6360`.
-  After alpha.143 is installed,
+  With alpha.143,
+  11 adds had a median of 171 s ([what each step costs][add-cost]);
+  with alpha.146,
+  five took 31 to 86 s,
+  and `git checkout-index` fell from 5 to 27 s to at most 0.08 s.
+  Left:
   measure the write cycles and `index_before_lock_ms` again,
-  and how often the source folder of a filling is stale.
-  Two are being written:
-  1,845 LFS images no longer written again (about 30 s),
-  and Git asked once for the untracked files (about 11 s);
-  next is an early `git ls-tree` size read (about 10 s).
+  and how often the source folder of a filling is stale;
+  an early `git ls-tree` size read (about 10 s).
   Not taken up:
   the package repair after the add has returned.
-- **Leave folders out of a new worktree by the snapshot's difference** (tasks 114 and 121).
+- **Leave folders out of a new worktree by the snapshot's difference** (task 254).
   An add lists 65,268 folders each time to find what to leave out.
-  The design stands on the branch of task 213;
-  the owner gave the ZFS permission for it on 2026-12-25.
-  Starts when the add takes its capture from the snapshot.
+  The owner gave the ZFS permission for it on 2026-12-25.
+  The branch stands in the list of the next release.
 - **Two small leftovers of issue 7138:**
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record takes 30 seconds when the root store cannot be read.
@@ -340,45 +366,51 @@ the others that of 13:20.
   one real run with card and `/dev/kvm` together,
   which waits until the account's only card is free.
 - **Reach and change Google's machines without `gcloud`** (task 247).
-  `fix/mvm-cli-a-late-answer-here-ends-no-machine-at-google`:
+  On `main` since 2026-12-25 22:07:
   `mvm`'s own tunnel gave its first answer in 6.8 to 8.2 s at the real Google,
   `gcloud`'s in 12.3 to 16.7,
-  three each in turns.
-  Left:
-  a red test of the kept connection,
-  the linter,
-  and 100 MB each way.
-  `fix/mvm-cli-a-run-keeps-its-own-time-marks`:
+  three each in turns;
   creating,
-  labelling and deleting over HTTPS.
+  labelling and deleting go over HTTPS.
+  Left:
+  a test that counts the programs one whole `run-commit` starts.
 - **Give rented machines names that say what they are for** (task 245) on
   `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
   The owner on 2026-12-25:
   "And make rented machines have more descriptive ids from now on."
-  The first rule cut every name to Beam's 24 characters;
-  the second goes by each provider's own limit.
+  The rule goes by each provider's own limit;
+  today `run-commit --name` names only the kept template,
+  and Beam refuses to keep one with a long name,
+  so such a run pays its setup of about 150 s each time.
+  Both are being mended.
 - **Build machines on the Windows computer** (task 170) on `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
   Hosts,
   the kept connection,
   the hold,
-  `list` and `leftovers` are written.
-  The note of a machine has to stay until its end,
-  which its author repairs;
-  nothing is made on a host before that.
-  Then Hyper-V with Windows machines,
+  `list` and `leftovers` are written,
+  and the note of a machine stays until the machine is proven gone.
+  Linux machines under Hyper-V are being written.
+  Next:
+  Windows machines under Hyper-V,
+  the end by a timer,
+  Windows Sandbox,
+  the dev tools with `run-commit`,
+  and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
   It lands with the first machine that works,
   because until then every other operation only refuses.
   The owner answered on 2026-12-25:
   `auto` picks these computers for special jobs and overflow,
   and `wfwc` over SSH may allow what `winapp` needs.
-- **Build machines on the Mac** (task 171).
-  Linux and macOS work,
-  Windows for Arm was tried.
+- **Build machines on the Mac** (task 171) on `feat/mvm-cli-linux-machines-on-the-mac-through-utm`.
   The owner on 2026-12-25:
   "UTM plus ours,
   and I just clicked allows."
-  First check that `osascript` can control UTM now.
+  Since the owner's click at 21:32,
+  UTM obeys commands over SSH.
+  Linux machines through UTM are being written;
+  macOS and Windows for Arm follow.
+  UTM may be closed and opened again when it hangs and no machine runs.
 
 ### Old issues open to work
 
