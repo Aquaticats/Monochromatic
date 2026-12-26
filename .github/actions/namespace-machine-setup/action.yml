@@ -1,0 +1,48 @@
+name: Namespace machine setup
+description: >
+  Gives a job on a Namespace machine what a GitHub machine has and what the Namespace cache volume keeps, and does
+  nothing on any other machine. On a runner whose name starts with `nsc-` it binds the cache folders below `/cache`
+  into the runner's home folder (`~/.cargo/registry`, `~/.cargo/git`, `~/.cargo/build` and `~/.local/share/pnpm`),
+  writes `$RUNNER_WORKSPACE/.cargo/config.toml` so every Pants task's Cargo builds in `~/.cargo/build/{workspace-path-hash}`
+  with checksum freshness, keeps only the build cache of the Rust toolchain `chromapm.lock.json` records, gives the job
+  an `XDG_RUNTIME_DIR`, installs the Ubuntu packages a GitHub machine has that the Namespace image lacks (`strace`, and
+  with `containers` `podman`, `crun`, `fuse-overlayfs`, `uidmap` and `passt`), and with `containers` makes `/dev/net/tun`
+  ready and names the `namespace-features:container.privileged=true` label a machine without it lacks. A missing or
+  almost full `/cache` volume is one line and never a failure. The work is one Node command,
+  `package/monorepo-task/core-exec/src/namespace-machine-setup.ts` (tested by
+  `namespace-machine-setup.unit.test.ts` beside it), which imports only `node:` modules and sibling files that do, so it
+  runs from source on the Node already on `PATH` with no dependency installed and adds no external action to the
+  repository's allow-list.
+
+inputs:
+  caches:
+    description: >
+      Whether the job wants the cache volume's kept folders, the Cargo build folder and the locked toolchain's build
+      cache. `true` checks `/cache` and binds the four cache folders into the runner's home folder when it has room;
+      `false` skips the cache volume, while the Cargo configuration above the checkout and the rest of the preparation
+      still run. A machine without a cache, or one with less than the minimum free space, prints one line and continues
+      without it.
+    required: false
+    default: 'true'
+
+  containers:
+    description: >
+      Whether the job builds or runs containers, as a bubblewrap sandbox or a Podman build does. `true` installs Podman
+      and its helpers, creates `/dev/net/tun` as character device 10:200 with mode 0666, and prints one line naming
+      `namespace-features:container.privileged=true` when the machine lacks the feature label that lets either work.
+      `false` installs only the base Ubuntu package and leaves the TUN device alone.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare this Namespace machine
+      shell: bash
+      # One command: the workflow shell rules of monochromatic-lint
+      # (`.github/actions/monochromatic-lint.config.jsonc`) allow a step two code lines and no shell construct, and the
+      # program appends XDG_RUNTIME_DIR to GITHUB_ENV, which the later steps of the calling job read.
+      env:
+        CACHES: ${{ inputs.caches }}
+        CONTAINERS: ${{ inputs.containers }}
+      run: node package/monorepo-task/core-exec/src/namespace-machine-setup.ts
