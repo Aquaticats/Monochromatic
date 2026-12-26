@@ -82,17 +82,6 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<Vec<String>, StepRefusal> {
-    // What: a registration with its index names a slot whose checkout already ended.
-    // Why:  only the add's records are still owed, and running the checkout again would overwrite a person's work.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (registrationHoldsGitIndex(record)) { removeTheAddsRecords(steps); return []; }
-    // ```
-    if registration_holds_git_index(record) {
-        remove_the_adds_records(steps)?;
-        return Ok(Vec::new());
-    }
     // What: the record says the add is settling before the clone is set aside.
     // Why:  a kill after the set-aside leaves a settling record whose recovery finishes the checkout
     //  instead of rolling back and trying to mount the clone over the checkout's files.
@@ -160,17 +149,6 @@ pub(crate) fn finish_with_gits_own_checkout(
     record: &mut BindingRecord,
     reason: &str,
 ) -> Result<FallbackEnd, StepRefusal> {
-    // What: a registration with its index names a slot whose checkout already ended.
-    // Why:  only the add's records are still owed, and running the checkout again would overwrite a person's work.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (registrationHoldsGitIndex(record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
-    // ```
-    if registration_holds_git_index(record) {
-        remove_the_adds_records(steps)?;
-        return Ok(FallbackEnd::FellBack(Vec::new()));
-    }
     if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
         record.phase = Phase::Settling;
         record.settle_reason = Some(SettleReason::Proof);

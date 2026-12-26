@@ -211,17 +211,6 @@ fn run_the_retry_settle(
     reason: &str,
     attempt: u32,
 ) -> Result<RetrySettleEnd, StepRefusal> {
-    // What: a registration with its index names a slot whose checkout already ended.
-    // Why:  only the add's records are still owed, and rerunning the settle must not touch the person's work.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (registrationHoldsGitIndex(record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
-    // ```
-    if registration_holds_git_index(record) {
-        remove_the_adds_records(steps)?;
-        return Ok(RetrySettleEnd::FellBack(Vec::new()));
-    }
     let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
     // What: the origin snapshot mount is asked to go before the clone that carries its request is destroyed.
     // Why:  the request property lives on the clone, and a still-mounted snapshot makes its destroy refuse busy.

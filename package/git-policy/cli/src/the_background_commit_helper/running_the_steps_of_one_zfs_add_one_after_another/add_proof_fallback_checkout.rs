@@ -193,19 +193,6 @@ pub(super) fn release_and_checkout_with_git(
     record: &BindingRecord,
     fate: TheClonesFate,
 ) -> Result<Vec<String>, StepRefusal> {
-    // What: a registration with its index already names a slot whose checkout ended.
-    // Why:  the managed lock was released before that checkout,
-    //  and only the add's records still need removing; running the checkout again would reset a person's work.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (registrationHoldsGitIndex(record)) return [];
-    // ```
-    if registration_holds_git_index(record) {
-        return Ok(Vec::new());
-    }
-    // `?` stops before the lock is released when the slot holds work a checkout would overwrite.
-    refuse_a_slot_holding_work_before_checkout(steps, record)?;
     let mut lines: Vec<String> = Vec::new();
     let home_path: PathBuf = home_folder(steps.route.common_dir.as_path());
     let facts = match read_the_recorded_facts(
