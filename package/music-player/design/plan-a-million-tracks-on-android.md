@@ -1685,3 +1685,35 @@ Seen in the same trial and not good yet:
   which the levels of the music folder ask for anyway,
   and about 171 to 575 ns a song on the rented machine.
   Not measured in the app yet.
+
+### In the running app again: three restarts with every mend of the trial before, 2026-12-26T06:24:09+00:00
+
+The same rented machine size,
+emulator,
+256 MB heap limit and 1,000,000 invented songs as in the trial before,
+with a release build of `main` that holds the mends its list of "not good yet" led to.
+The app was killed with `kill -9` before each start.
+Nothing ran out of memory and nothing crashed.
+
+- The window is drawn after 0.80 s to 0.96 s,
+  the first songs stand after 0.3 s to 1.4 s,
+  the whole list after 4.3 s to 5.2 s.
+- The last song and its place come back 23.7 s to 25.9 s after the start
+  (60 s to 61 s before).
+  On a Pixel 6 with an ordinary library it is about 0.85 s.
+  Why it still comes long after the whole list is not known.
+- The folder is read to its end after 242 s to 248 s,
+  the measuring service is asked for about 9 s after that (38 s before)
+  and begins about 5.5 s later (61 s before).
+- A tapped song sounds after 204 ms to 222 ms while songs are measured,
+  and after 83 ms to 244 ms while the folder is looked through at the same time (4.3 s before).
+  No frame was late after any of those taps (89 frames before).
+- Ten seconds of measuring caused no read of the shown page.
+- The longest standstill of a start is 30 to 34 frames,
+  about half a second,
+  as in the trial before.
+- The Java heap holds at most 158 MB to 161 MB after a collection.
+- The kept list was written 309 s after the first start began.
+
+The first try of the first start ended because the trial's own hand did not get the folder picker open;
+the second try is the one that counts.
