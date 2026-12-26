@@ -171,9 +171,9 @@ the others that of 2026-12-25 13:20.
     their searches took 29,347 s together,
     18.3 s at the median.
     On a real pool the search takes 33 to 34 ms with the list and 874 to 905 ms without.
-    Open:
-    a second add killed while it writes its list leaves `.claude/cli-git-trash`,
-    which its own restart does not explain.
+    Joined.
+    A try of the commit service to settle a cut-off add held a snapshot of the clone for 131 s;
+    now it lets go between groups of objects.
     It needs the ZFS permission `diff` on the dataset of the main checkout.
     The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
     ask with the next install.
@@ -193,8 +193,15 @@ the others that of 2026-12-25 13:20.
     No real case is known.
     Joined.
 
+  - `fix/git-policy-cli-an-add-takes-its-claim-from-the-service` (task 282):
+    an add typed again after a kill is refused while the commit service tries to settle the first one,
+    although `README.md` names that add as the way to finish.
+    A removal already gets the claim from the service;
+    an author gives the add the same way.
+
   When all are joined,
-  one whole ZFS suite runs over them together.
+  the linter's findings of the joined branch are cleared
+  and one whole ZFS suite runs over them together.
 - **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
   268 s for 80,462 files on 2026-12-26,
   where an add from the main checkout took 16 to 38 s while the disk was free.
