@@ -8,8 +8,9 @@
  not pass. A check that ended because a repository did not serve a download is printed apart from a failing one. It runs
  no test on a device: the instrumented APKs are built and named as built.
 
- Reads `ANDROID_HOME` (set by the job's toolchain step) and `GITHUB_STEP_SUMMARY`. Imports only `node:` modules and sibling
- files that do, because the job runs it with the runner's Node and no dependency installed.
+ Reads `ANDROID_HOME` (set by the job's toolchain step), `SHARD` (the matrix leg, `1/2`; empty means the only leg) and
+ `GITHUB_STEP_SUMMARY`. Imports only `node:` modules and sibling files that do, because the job runs it with the
+ runner's Node and no dependency installed.
 
  @example
  ```bash
@@ -30,6 +31,8 @@ import {
   watchedRun,
   type WatchedRun,
 } from './ci-push-checks-android-app-run.ts';
+import { androidAppShardTasksOf, } from './ci-push-checks-android-app-shards.ts';
+import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   appendToRunnerFile,
   readJsonFile,
@@ -202,6 +205,20 @@ await runStep(async function androidAppChecks(): Promise<void> {
     run,
   },);
   /**
+   This job's matrix leg.
+   */
+  const shard = parsePackageShard({ text: process.env
+    .SHARD
+    ?? '', },);
+  /**
+   The tasks this leg runs.
+   */
+  const tasks = androidAppShardTasksOf({ shard, },);
+  say(`Android app checks shard ${String(shard.index,)}/${String(shard.total,)}: ${tasks.map(function addressOf({ task, },): string {
+    return task;
+  },)
+    .join(', ',)}`,);
+  /**
    Every task's result.
    */
   const results = await checkAndroidApp({
@@ -213,6 +230,7 @@ await runStep(async function androidAppChecks(): Promise<void> {
     run,
     runTask: runTaskThroughPants,
     say,
+    tasks,
   },);
   /**
    The closing summary.
@@ -221,7 +239,7 @@ await runStep(async function androidAppChecks(): Promise<void> {
   for (const line of summary) say(line,);
   await appendToRunnerFile({
     variable: 'GITHUB_STEP_SUMMARY',
-    text: `### Android music player checks\n\n\`\`\`text\n${summary.join('\n',)}\n\`\`\`\n`,
+    text: `### Android music player checks (shard ${String(shard.index,)}/${String(shard.total,)})\n\n\`\`\`text\n${summary.join('\n',)}\n\`\`\`\n`,
   },);
   /**
    The tasks that did not pass.
