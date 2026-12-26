@@ -962,8 +962,7 @@ mod linked_worktree_note_tests {
                         .map(|word| return word.to_string_lossy().into_owned()),
                 )
                 .collect();
-            let suggested_args: Vec<&str> =
-                suggested_words.iter().map(String::as_str).collect();
+            let suggested_args: Vec<&str> = suggested_words.iter().map(String::as_str).collect();
             let suggested = git_status(main.as_path(), suggested_args.as_slice());
             assert!(
                 suggested.status.success(),
