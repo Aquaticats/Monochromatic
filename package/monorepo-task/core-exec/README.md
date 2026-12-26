@@ -2928,7 +2928,7 @@ check and verify task the package declares,
 one after another,
 after the unit tests
 (what a test task is:
-["Test tasks no job runs"](#test-tasks-no-job-runs)).
+["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)).
 A task added later runs with nothing else changed.
 Not run here:
 a task that does any of its work with `cargo`;
@@ -5457,8 +5457,9 @@ for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
 for a Rust crate without a format check,
-for a test task no job runs that no list names
-(["Test tasks no job runs"](#test-tasks-no-job-runs)),
+for a test,
+lint or inspection task no job runs that no list names
+(["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)),
 and for `BUILD` files Pants cannot read
 (["BUILD files Pants cannot read"](#build-files-pants-cannot-read)).
 Its program is `src/package-test-kinds.ts`,
@@ -5713,14 +5714,15 @@ The browser and hostile-input rules have planted cases and were not broken on pu
 The speed-test rule was:
 a planted package without a speed test and without an entry ended the check red.
 
-#### Test tasks no job runs
+#### Test, lint and inspection tasks no job runs
 
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-25,
 no review by another vendor has read it.
 
-A test task is a task of a `BUILD` file whose name has
+The check accounts for three kinds of task of a `BUILD` file.
+A test task's name has
 `test`,
 `check`,
 `verify`,
@@ -5728,21 +5730,24 @@ A test task is a task of a `BUILD` file whose name has
 `fuzz`,
 `mutation`,
 `conformance` or `e2e` among its dot-separated words.
-Tasks of the `lint`,
-`format`,
-`build` and `watch` families and the measurements (`inspect`,
-`bench`,
+A lint task's first word is `lint`,
+and an inspection's first word is `inspect`;
+a fixer (`lint.oxlint.fix`) and a fixture (`lint-fixture*`) are none.
+Tasks of the `format`,
+`build` and `watch` families and the other measurements (`bench`,
 `audit`) are none,
 and neither is a wrapper with an empty body:
 what it runs after counts by its own name.
+A composite task named `lint` whose own body is empty counts by its members,
+so it is none itself.
 
 The check fails for:
 
-- a test task that no job runs and no entry names;
+- a task that no job runs and no entry names;
 - a member of the list that names a task a job runs;
 - a member,
   or a program entry,
-  that names no test task any more,
+  that names no task any more,
   or whose program is no longer in the file it names.
 
 What a job runs is worked out from the same places the jobs take their tasks from,
@@ -5750,23 +5755,39 @@ and everything those run after:
 the addresses written in the workflow and action files,
 comments aside;
 the catalogue,
-the Android app's host checks,
+the Android app's host checks (Clippy,
+Detekt and Android Lint),
 the Playwright tasks of the browser tests job and the drift checks' tasks;
-and what the package tests job,
-the Rust tests job and the container tests job would choose from the `BUILD` files,
+the type checks of the package tests job;
+the Oxlint tasks of each package whose `BUILD` file declares `lint.oxlint`;
+the Rust lint job's Clippy tasks (`lint.clippy`,
+`lint.clippy.windows`,
+or `lint.types` where it runs Clippy),
+and every other lint task of such a crate that does nothing but `cargo check` or Clippy,
+which that Clippy covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
+its Clippy runs for the Windows and macOS code
+and its `format.rust.check` checks;
+the repository linter tasks whose name is `lint.monochromatic-lint`;
+and what the Rust tests job and the container tests job would choose from the `BUILD` files,
 window tests included and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.
 
-`src/ci-push-checks-test-tasks-no-job-runs.data.ts` holds the list,
-one group for each thing that keeps tasks out,
+`src/ci-push-checks-test-tasks-no-job-runs.data.ts` spreads the list over sibling data files:
+`ci-push-checks-test-tasks-no-job-runs-groups.data.ts` holds the test task groups,
+`ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts` the lint and inspection groups,
+and `ci-push-checks-test-tasks-run-as-program.data.ts` the tasks a job runs as a program without naming them,
+each with the file and the text that runs it.
+One group stands for each thing that keeps tasks out,
 with its reason.
 A member is a Pants address or a glob over addresses
 (`*` does not cross a `/`,
 `{a,b}` is either),
 so a group found by name or folder takes a new task of the same kind without an edit.
-It also holds the tasks a job runs as a program without naming them,
-each with the file and the text that runs it.
+The group `no job runs it yet` keeps a `needs` entry for each member saying what it would need to run in a job:
+its tools,
+and its time where a record gives one.
 The crate test tasks `ci-push-checks-rust-tests-exemptions.data.ts` leaves out count as listed.
-The list names the test tasks no job runs;
+The list names the test,
+lint and inspection tasks no job runs;
 the package tests job also leaves out the tasks the container tests job runs.
 
 What it cannot see:
@@ -5777,7 +5798,10 @@ Seen red on planted checkouts with the rule broken:
 the list not applied to the job's choice,
 what a task runs after not followed,
 an unrun task not reported,
+an unrun lint task not reported,
+an unrun inspection not reported,
 a wrapper taken for a task,
+a composite `lint` with an empty body taken for a task,
 the job running what a crate's `test` runs,
 the browser job's task not read,
 the plan's reading of the root `BUILD` leaving a package's other test tasks out,

@@ -110,7 +110,8 @@ pub struct Bounds {
     /// The control's arms run one and the same program,
     /// and may differ by at most this factor;
     /// when they differ by more,
-    /// the run says nothing.
+    /// the run speaks only if the subject is within its bound against each of them,
+    /// or over it against each.
     pub most_control_spread: f64,
 }
 
@@ -121,7 +122,7 @@ pub enum Verdict {
     Within,
     /// The subject took more than its bound allows.
     Over,
-    /// The control differed from itself by more than it may,
+    /// The control differed from itself by more than it may and the bound lies between what its arms say,
     /// or a turn took no measurable time:
     /// the run says nothing about the subject,
     /// and a test must neither pass nor fail it on that.
@@ -210,7 +211,7 @@ impl Judgement {
         // ```
         assert!(
             self.verdict != Verdict::SaysNothing,
-            "{what}: this run says nothing about it, because the control differs from itself or a turn took no time; run it again\n{line}"
+            "{what}: this run says nothing about it, because the bound lies between what the control's arms say or a turn took no time; run it again\n{line}"
         );
         assert!(
             self.verdict == Verdict::Within,
@@ -308,19 +309,33 @@ pub fn judge(
     let control_spread: f64 = slowest / quickest;
     // A time of nothing would make the ratios infinite or not numbers, and "not a number" is over no bound.
     let measured: bool = quickest > 0.0 && subject_milliseconds > 0.0;
+    // The subject against the quickest arm of the control and against the slowest: the truth lies between the two.
+    let largest_ratio: f64 = subject_milliseconds / quickest;
+    let smallest_ratio: f64 = subject_milliseconds / slowest;
+    let control_is_steady: bool = control_spread <= bounds.most_control_spread;
     // What:     An `if` chain that gives a value; the last line of a branch without `;` is its value.
-    // Why:      A control that differs from itself decides first: then neither other verdict may be given.
+    // Why:      A control that differs from itself leaves the verdict open only when the bound lies between the two
+    //           ratios: a subject within its bound against the quickest arm is within it against every arm.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const verdict = !measured || spread > allowed ? 'says nothing' : ratio > most ? 'over' : 'within';
+    // const verdict = !measured ? 'says nothing' : steady ? (ratio > most ? 'over' : 'within')
+    //   : largest <= most ? 'within' : smallest > most ? 'over' : 'says nothing';
     // ```
-    let verdict: Verdict = if !measured || control_spread > bounds.most_control_spread {
+    let verdict: Verdict = if !measured {
         Verdict::SaysNothing
-    } else if ratio > bounds.most_times {
+    } else if control_is_steady {
+        if ratio > bounds.most_times {
+            Verdict::Over
+        } else {
+            Verdict::Within
+        }
+    } else if largest_ratio <= bounds.most_times {
+        Verdict::Within
+    } else if smallest_ratio > bounds.most_times {
         Verdict::Over
     } else {
-        Verdict::Within
+        Verdict::SaysNothing
     };
     // What:     `{:?}` writes the inner form of a value, here the case of an `enum`.
     // Why:      A passing run leaves its numbers in the log, so a bound can be set again from them.

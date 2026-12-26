@@ -310,8 +310,10 @@ the others that of 2026-12-25 13:20.
   its branch is on `main`.
   Remove it with `git worktree remove` after the install of the next release and record what happens (tasks 223 and 262).
 - **A Beam run loses its exit status when its command prints more than Beam's client accepts** (task 296),
-  met twice on 2026-12-26 with whole test suites;
-  `fix/mvm-cli-a-long-output-at-beam-keeps-its-result`.
+  met twice on 2026-12-26 with whole test suites.
+  The command's status now stands in a file of the machine and is read from there;
+  a real run that printed 22.9 MB ended with its own status 7 and brought its file back (15:56).
+  The landing runs since 15:57 from `fix/mvm-cli-a-long-output-at-beam-keeps-its-result`.
 - **The linter's findings of the next release** (task 285) are cleared on the joined branch
   (337 changed files,
   2026-12-26 at 15:37);
@@ -544,7 +546,7 @@ the others that of 2026-12-25 13:20.
   most of it the download of the checkout;
   files come back,
   and Ctrl-C leaves nothing);
-  its landing runs since 15:48 from `feat/mvm-cli-run-commit-on-the-windows-computer`.
+  it is on `main` since 2026-12-26 15:56 (`c1bbb2714fe`).
   Next:
   the dev tools in the bases,
   `run-commit` in a Windows machine,
