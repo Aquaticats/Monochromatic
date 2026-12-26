@@ -36,17 +36,6 @@ use crate::check_guest_zfs_step_21_constants::{
     SBIN_VARIABLE,
     STAMP_NAME,
 };
-/// Import the shared swap-file size word.
-/// What:
-///  `SWAP_GIBIBYTES` is the captured `6G` shell word (sibling `String` would allocate).
-/// Why:
-///  The build script creates a swap file of that size.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SWAP_GIBIBYTES } from './mvm-guest-bounds.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 /// Import the shell words that set a guest build's jobs and codegen units.
 /// What:
 ///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
@@ -59,6 +48,17 @@ use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 /// import { guestBuildWords } from './guest-build-shell-words.ts';
 /// ```
 use crate::guest_build_shell_words::guest_build_words;
+/// Import the shared swap-file size word.
+/// What:
+///  `SWAP_GIBIBYTES` is the captured `6G` shell word (sibling `String` would allocate).
+/// Why:
+///  The build script creates a swap file of that size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SWAP_GIBIBYTES } from './mvm-guest-bounds.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 
 /// The guest tool install script.
 /// What:

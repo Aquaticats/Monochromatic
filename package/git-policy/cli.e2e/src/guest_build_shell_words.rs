@@ -155,29 +155,19 @@ mod tests {
         let bin = folder.path().join("bin");
         fs::create_dir_all(bin.as_path()).expect("bin folder");
         let nproc = bin.join("nproc");
-        fs::write(
-            nproc.as_path(),
-            format!("#!/bin/sh\necho {processors}\n"),
-        )
-        .expect("fake nproc");
+        fs::write(nproc.as_path(), format!("#!/bin/sh\necho {processors}\n")).expect("fake nproc");
         fs::set_permissions(nproc.as_path(), fs::Permissions::from_mode(0o755))
             .expect("fake nproc executable");
         let meminfo = folder.path().join("meminfo");
-        fs::write(
-            meminfo.as_path(),
-            format!("MemTotal: {mem_total_kib} kB\n"),
-        )
-        .expect("fake meminfo");
+        fs::write(meminfo.as_path(), format!("MemTotal: {mem_total_kib} kB\n"))
+            .expect("fake meminfo");
         // Build one shell script that applies the words to a printer.
         // Why: The words are assignments before a command, and the child shell prints what cargo sees.
         let script: String = format!(
             "{} sh -c 'printf \"%s %s\" \"$CARGO_BUILD_JOBS\" \"$CARGO_PROFILE_RELEASE_CODEGEN_UNITS\"'",
             guest_build_words()
         );
-        let path_value: String = format!(
-            "{}:/usr/bin:/bin",
-            bin.to_string_lossy()
-        );
+        let path_value: String = format!("{}:/usr/bin:/bin", bin.to_string_lossy());
         let output = Command::new("sh")
             .arg("-c")
             .arg(script.as_str())
@@ -190,8 +180,7 @@ mod tests {
             "the words run: {}",
             String::from_utf8_lossy(output.stderr.as_slice())
         );
-        return String::from_utf8(output.stdout)
-            .expect("the words print UTF-8");
+        return String::from_utf8(output.stdout).expect("the words print UTF-8");
     }
 
     /// A small guest gets one job and one codegen unit so its memory is not exceeded.
@@ -216,8 +205,6 @@ mod tests {
         let lines: Vec<String> = guest_build_export_lines();
         assert_eq!(lines.len(), 2);
         assert!(lines[0].starts_with("export CARGO_BUILD_JOBS=$("));
-        assert!(
-            lines[1].starts_with("export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(")
-        );
+        assert!(lines[1].starts_with("export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$("));
     }
 }

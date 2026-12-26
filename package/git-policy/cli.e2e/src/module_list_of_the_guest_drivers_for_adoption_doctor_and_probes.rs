@@ -794,7 +794,6 @@ pub mod check_guest_checkout_boot_all_run;
 #[path = "check_guest_checkout_boot_driver.rs"]
 pub mod check_guest_checkout_boot_driver;
 
-
 /// The shell words every guest build prefixes to its compiler command.
 #[path = "guest_build_shell_words.rs"]
 pub mod guest_build_shell_words;

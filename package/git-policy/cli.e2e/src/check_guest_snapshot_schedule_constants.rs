@@ -320,10 +320,14 @@ pub fn build_script() -> String {
     // ```
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
-        String::from("if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi"),
+        String::from(
+            "if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi",
+        ),
         String::from("rm --recursive --force /opt/git-policy-cli-sanoid-coverage"),
         String::from("mkdir --parents /opt/git-policy-cli-sanoid-coverage"),
-        String::from("tar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage"),
+        String::from(
+            "tar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage",
+        ),
         String::from("cd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli"),
         String::from("export PATH=/root/.cargo/bin:$PATH"),
     ];

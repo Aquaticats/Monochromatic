@@ -172,16 +172,6 @@ use crate::measure_guest_zfs_step_22_detached_step::{
     readers_of_one_run,
 };
 
-/// What:
-///  The hostname rule including the virtual provider's record.
-/// Why:
-///  The arm scripts export the guest hostname the backend made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// backend.hostnameOf(chosen.name);
-/// ```
-use crate::measure_guest_zfs_step_22_environment::backend_hostname_of;
 /// Import the shell words that set a guest build's jobs and codegen units.
 /// What:
 ///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
@@ -194,6 +184,16 @@ use crate::measure_guest_zfs_step_22_environment::backend_hostname_of;
 /// import { guestBuildWords } from './guest-build-shell-words.ts';
 /// ```
 use crate::guest_build_shell_words::guest_build_words;
+/// What:
+///  The hostname rule including the virtual provider's record.
+/// Why:
+///  The arm scripts export the guest hostname the backend made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// backend.hostnameOf(chosen.name);
+/// ```
+use crate::measure_guest_zfs_step_22_environment::backend_hostname_of;
 
 /// What:
 ///  `PathBuf` owns the provider record folder and snapshot source root.

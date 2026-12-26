@@ -52,6 +52,18 @@ use crate::check_guest_adoption_fixture::{
     CRATE_BUILD_TIMEOUT_MILLISECONDS,
     CRATE_DIRECTORY,
 };
+/// Import the shell words that set a guest build's jobs and codegen units.
+/// What:
+///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
+/// Why:
+///     the build script prefixes those words to its compiler command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_words;
 /// Import the snapshot pusher that copies the checkout into the guest.
 ///
 /// What:
@@ -197,18 +209,6 @@ use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rent
 /// import { join } from 'node:path';
 /// ```
 use std::path::Path;
-/// Import the shell words that set a guest build's jobs and codegen units.
-/// What:
-///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
-///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
-/// Why:
-///     the build script prefixes those words to its compiler command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { guestBuildWords } from './guest-build-shell-words.ts';
-/// ```
-use crate::guest_build_shell_words::guest_build_words;
 
 /// Which checkout and compiler log one build uses.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

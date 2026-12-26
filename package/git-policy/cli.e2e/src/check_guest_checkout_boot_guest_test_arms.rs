@@ -20,6 +20,18 @@
 /// import { armEnvironment } from './build.ts';
 /// ```
 use crate::check_guest_checkout_boot_build_scripts::arm_environment;
+use crate::check_guest_checkout_boot_constants::{
+    CHECKOUT_DATASET,
+    CHECKOUT_PATH,
+    CONTAINER_DATASET,
+    CRATE_PACKAGE,
+    INSTALLED_PROGRAM,
+    OPEN_ZFS_LIBRARY,
+    OPEN_ZFS_PATH,
+    OPEN_ZFS_SBIN,
+    POOL,
+    RELEASE_BINARY,
+};
 /// Import the guest fixture paths the arm scripts below spell.
 /// What:
 ///     `CHECKOUT_DATASET` and `CHECKOUT_PATH` are the encrypted checkout dataset and where it mounts;
@@ -52,18 +64,6 @@ use crate::check_guest_checkout_boot_build_scripts::arm_environment;
 /// import { guestBuildWords } from './guest-build-shell-words.ts';
 /// ```
 use crate::guest_build_shell_words::guest_build_words;
-use crate::check_guest_checkout_boot_constants::{
-    CHECKOUT_DATASET,
-    CHECKOUT_PATH,
-    CONTAINER_DATASET,
-    CRATE_PACKAGE,
-    INSTALLED_PROGRAM,
-    OPEN_ZFS_LIBRARY,
-    OPEN_ZFS_PATH,
-    OPEN_ZFS_SBIN,
-    POOL,
-    RELEASE_BINARY,
-};
 
 /// The enclosed unit arm's test name.
 pub const ENCLOSED_UNIT_TEST: &str = "zfs_enclosed_unit_guest::zfs_enclosed_unit_guest";
