@@ -52,7 +52,14 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::c
     SlotFolderRefusal,
     check_the_slot_folder,
 };
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::clear_abandoned_locks_of_the_optional_index_lock;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unowned;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::{
+    Unheld,
+    told_words,
+};
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     entry_names,
     open_folder,
@@ -188,12 +195,19 @@ fn clear_the_dead_index_lock(
     steps: &Steps<'_>,
     registration: &Path,
 ) -> Result<(), StepRefusal> {
-    let outcome = clear_abandoned_locks_of_the_optional_index_lock(registration);
-    let notice: String = outcome.notice();
-    if !notice.is_empty() {
-        steps.out.borrow_mut().push(notice);
+    let index: PathBuf = registration.join("index");
+    let lock: PathBuf = lock_path_of(index.as_path());
+    if std::fs::symlink_metadata(lock.as_path()).is_err() {
+        return Ok(());
     }
-    let lock: PathBuf = registration.join("index.lock");
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        index.as_path(),
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
+    if let Unheld::Removed(proof) = &outcome {
+        steps.out.borrow_mut().push(told_words(proof));
+    }
     if std::fs::symlink_metadata(lock.as_path()).is_ok() {
         return Err(StepRefusal::refused(format!(
             "the index lock {} stands and no proof says its writer is gone, so Git's own checkout did not run and nothing was changed",
