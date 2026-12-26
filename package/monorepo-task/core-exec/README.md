@@ -1457,7 +1457,8 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   installs `podman`,
   `crun`,
   `fuse-overlayfs`,
-  `uidmap` and `passt` beside the base packages `ninja-build` and `strace`,
+  `uidmap`,
+  `passt` and `slirp4netns` beside the base packages `ninja-build` and `strace`,
   creates
   `/dev/net/tun` as character device 10:200 with mode 0666,
   and prints one warning line naming
