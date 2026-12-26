@@ -89,7 +89,9 @@ export function envOf({
 /**
  Installs environment variables for the callback and restores them after.
 
- @param args - variables to set and the callback to run
+ @param env - variables to set while the callback runs
+
+ @param fn - callback to run with those variables
 
  @returns what the callback answered
 
