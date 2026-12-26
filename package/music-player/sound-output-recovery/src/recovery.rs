@@ -114,6 +114,24 @@ impl Recovery {
         };
     }
 
+    /// What:
+    ///     A record whose first attempt is due now,
+    ///     without the settle wait.
+    /// Why:
+    ///     When the system reports that the default output moved and the old device is still there,
+    ///     the new default is known and ready,
+    ///     so the first try goes at once;
+    ///     the waits begin only when that try is refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static startingReady(now: number): Recovery
+    /// ```
+    #[must_use]
+    pub fn starting_ready(now: Instant) -> Recovery {
+        return Recovery::starting_at(now, Duration::ZERO);
+    }
+
     /// A person or the player asked for something:
     /// count and waits start over.
     /// An output that is still settling keeps its point in time.

@@ -103,7 +103,9 @@ where
                 Ok(output) => Ok(output),
                 Err(error) => Err(OutputError::from(error)),
             },
-            None => Err(OutputError::from(PlayerError::Audio("the test's output was already asked for".to_string()))),
+            None => Err(OutputError::from(PlayerError::Audio(
+                "the test's output was already asked for".to_string(),
+            ))),
         };
     });
     return (leave_the_thread_as_it_is, open);
@@ -160,5 +162,10 @@ impl SoundOutput for crate::output::Output {
     /// Ask the backend.
     fn take_pulled_out(&mut self) -> bool {
         return crate::output::Output::take_pulled_out(self);
+    }
+
+    /// Whether a moved default left the old device present and the new one ready.
+    fn take_default_ready(&mut self) -> bool {
+        return crate::output::Output::take_default_ready(self);
     }
 }

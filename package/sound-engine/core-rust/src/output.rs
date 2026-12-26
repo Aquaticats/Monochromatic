@@ -123,6 +123,21 @@ pub trait SoundOutput: Send {
     fn take_pulled_out(&mut self) -> bool {
         return false;
     }
+
+    /// What:
+    ///     A method with a body in a `trait` is the answer for every output that gives none of its own.
+    /// Why:
+    ///     `true` once when the system moved the default output and the device that played is still there:
+    ///     the new default is known and ready,
+    ///     so the keeper tries it at once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takeDefaultReady?(): boolean; // false when absent
+    /// ```
+    fn take_default_ready(&mut self) -> bool {
+        return false;
+    }
 }
 
 /// Opens an output on whichever device the system plays to now;

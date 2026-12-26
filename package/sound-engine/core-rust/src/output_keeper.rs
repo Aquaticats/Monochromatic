@@ -189,7 +189,7 @@ impl OutputKeeper {
         };
         if let Some(error) = open_error {
             tracing::warn!(error = %error, "audio reconfigure failed");
-            return self.lose_sound_output(now, false, playing);
+            return self.lose_sound_output(now, false, false, playing);
         }
         return Vec::new();
     }
@@ -199,6 +199,7 @@ impl OutputKeeper {
         &mut self,
         now: Instant,
         pulled_out: bool,
+        default_ready: bool,
         playing: bool,
     ) -> Vec<OutputNotice> {
         if self.open.is_none() {
@@ -222,7 +223,12 @@ impl OutputKeeper {
             );
         }
         tracing::warn!("the sound output was lost");
-        self.recovery = Some(Recovery::starting_at(now, SETTLE_AFTER_LOSS));
+        let recovery = if default_ready {
+            Recovery::starting_ready(now)
+        } else {
+            Recovery::starting_at(now, SETTLE_AFTER_LOSS)
+        };
+        self.recovery = Some(recovery);
         if !pulled_out {
             return vec![OutputNotice::Lost];
         }
@@ -295,6 +301,10 @@ impl OutputKeeper {
             Some(output) => output.take_pulled_out(),
             None => false,
         };
+        let default_ready = match self.output.as_mut() {
+            Some(output) => output.take_default_ready(),
+            None => false,
+        };
         let mut player_playing = playing;
         if pulled_out && player_playing {
             tracing::info!("paused: the sound output was pulled out");
@@ -302,7 +312,7 @@ impl OutputKeeper {
             player_playing = false;
         }
         if lost {
-            notices.extend(self.lose_sound_output(now, pulled_out, player_playing));
+            notices.extend(self.lose_sound_output(now, pulled_out, default_ready, player_playing));
         }
         if let Some(attempt) = self.attempt.as_ref() {
             match attempt.try_recv() {
