@@ -2004,7 +2004,7 @@ class PlayerController(private val engine: AudioEngine) {
         }
         // What:     `val index: Int = session.selected?.let { uris.indexOf(it) } ?: -1` finds the saved track in the
         //           loaded library, or -1 when it is absent.
-        // Why:      a track already in the list selects its row; one the list is still reading loads by its address.
+        // Why:      only a track the finished library lists is restored as a normal load would restore it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -2012,7 +2012,7 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         /** Load-order index of the saved track in the library, or -1 when absent. */
         val index: Int = session.selected?.let { uri -> uris.indexOf(uri) } ?: -1
-        if (index < 0 && (!isLoading || session.selected == null)) {
+        if (index < 0) {
             // What:     `pendingSavedSelection = if (session.selected != null) session else null` remembers an opened
             //           saved track the current library lacks, waiting for the unseen folder walk to find it.
             // Why:      the media index can lack a track the folder still holds, so unlocking before the walk ends must
@@ -2034,35 +2034,22 @@ class PlayerController(private val engine: AudioEngine) {
         // this.pendingSavedSelection = null;
         // ```
         pendingSavedSelection = null
-        /** Address of the saved track, which the branch above leaves non-null. */
-        val uri: String = session.selected ?: return false
-        // What:     `if (index >= 0) { queue.playIndex(index) }` selects the row only when the list already holds it.
-        // Why:      the list still arriving cannot name the row yet; the loaded address is adopted once it stands.
+        // What:     Select, load paused and seek the saved track, then repaint as a normal load restore does.
+        // Why:      the deferred restore matches the paused restore a library load gives when the selection is open.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (index >= 0) this.queue.playIndex(index);
-        // ```
-        if (index >= 0) {
-            queue.playIndex(index)
-        }
-        // What:     `loadTrackUri` loads the saved track paused by its address, shown under its saved path while the
-        //           list does not hold it, then seeks and repaints as the restore does.
-        // Why:      the last song stands with the first songs instead of waiting for every row of the list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.loadTrackUri(uri, false, "forward", false, index >= 0 ? null : session.selectedDisplay,
-        //   session.selectedGain);
+        // this.queue.playIndex(index);
+        // this.loadTrack(index, false, "forward");
         // if (session.positionSecs > 0) this.engine.seekTo(session.positionSecs);
         // this.refresh(true);
         // return true;
         // ```
-        loadTrackUri(
-            uri = uri,
+        queue.playIndex(index)
+        loadTrack(
+            index = index,
             play = false,
             origin = LoadOrigin.FORWARD,
-            displayPath = if (index >= 0) null else session.selectedDisplay,
             savedGain = session.selectedGain,
         )
         if (session.positionSecs > 0.0) {
