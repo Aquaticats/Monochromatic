@@ -11,6 +11,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
+import { noScreenshotOf, } from '../../where-a-screenshot-can-be-taken.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import type {
@@ -222,7 +223,7 @@ export async function screenshotOverChain({
       if (routed.provider
         .screenshot
         === undefined) {
-        throw new Error(`screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and ${args.name} was named on another backend`,);
+        throw new Error(noScreenshotOf(args.name,),);
       }
       return await routed.provider
         .screenshot({

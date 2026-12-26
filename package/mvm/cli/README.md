@@ -155,7 +155,7 @@ What does not work yet,
 with the answer the command gives:
 
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
-  `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+  `screenshots are taken only of guests on this machine (--backend libvirt), machines under Hyper-V on the Windows computer (--backend hyper-v) and Windows machines under UTM on the Mac (--backend utm): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
   `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
