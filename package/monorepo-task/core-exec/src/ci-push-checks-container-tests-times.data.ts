@@ -1,9 +1,10 @@
 /**
- How long each container task took on a hosted runner, which sizes the matrix jobs of the container tests check: the
- `container-test-time` lines of manual runs of `.github/workflows/push-checks.yml` on 2026-12-24 and 2026-12-25, each on a
- runner that had built nothing. A task that was red when it was measured may take longer once it passes. A time covers the task and what was needed first that no earlier task of the same job had
- done, so the first task of a package carries its images, and `test.processors` carries the run of
- `test.processors.slice`. A task no run has measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
+ Read from the `container-test-time <address> <milliseconds>` lines of `container tests` jobs, and renewed by
+ `ci-push-checks-renew-measured-times.ts` from the newest finished whole runs of `main`; the first figures came from
+ manual runs of `.github/workflows/push-checks.yml` on 2026-12-24 and 2026-12-25, each on a runner that had built
+ nothing. A time covers the task and what was needed first that no earlier task of the same job had done, so the first
+ task of a package carries its images, and `test.processors` carries the run of `test.processors.slice`. A task no run
+ has measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
 
  @module
  */

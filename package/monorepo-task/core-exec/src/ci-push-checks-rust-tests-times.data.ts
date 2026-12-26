@@ -1,13 +1,10 @@
 /**
  The measured time of each crate's test, fetch included, on a hosted runner.
 
- Each crate was compiled from nothing, as a push that changed it alone compiles it. A time is the middle one of the up to
- three newest that the runs of `main` on 2026-12-25 measured (run 51824601376 to run 51897793452), from their
- `rust-test-time` lines, and only where the crate passed: a red one stops early. A crate those runs did not test keeps its
- time of 2026-12-24. A crate no run has measured takes the default.
-
- A crate with a window test holds that test's time too, from the `rust-window-test-time` lines. The compositor's build,
- which a leg with a window test pays once, is in no crate's time.
+ Each crate is compiled from nothing, as a push that changed it alone compiles it. A time is the middle one of up to
+ three newest measurements from the `rust-test-time` lines of the newest finished whole runs of `main` that the crate
+ passed, plus its `rust-window-test-time` line when it has a window test and passed it; a red crate's time is never
+ used. `ci-push-checks-renew-measured-times.ts` renews the table, and a crate no run has measured takes the default.
 
  A time that is far too small puts the crate beside others and makes one leg long: the music player stood here with a tenth
  of its time, from a run that was red, and its leg took twice as long as the others.

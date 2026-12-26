@@ -251,3 +251,44 @@ export {
   programStartsOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
 export { workspacePackagesOf, } from './ci-push-checks-package-tests-import-paths.ts';
+export {
+  MEASURED_TIMES_PATHS,
+  isMeasuredTimesPath,
+  withoutMeasuredTimesPaths,
+} from './ci-push-checks-measured-times-paths.ts';
+export {
+  farLongerThanListedWarning,
+  MEASURED_TIME_WARNING_EXCESS_MILLISECONDS,
+  MEASURED_TIME_WARNING_RATIO,
+} from './ci-push-checks-measured-time-warning.ts';
+export {
+  MEASUREMENTS_KEPT,
+  medianMeasurementOf,
+  renewedMeasurementOf,
+  spreadOfMeasurements,
+  type RenewedMeasurement,
+} from './ci-push-checks-measured-times-measurements.ts';
+export { measurementsOfRunLog, } from './ci-push-checks-measured-times-from-run-log.ts';
+export {
+  ANDROID_APP_TIMES_PATH,
+  BROWSER_TESTS_TIMES_PATH,
+  CLOSURE_PACKAGE_TIMES_PATH,
+  CONTAINER_TESTS_TIMES_PATH,
+  FUZZ_TASK_TIMES_PATH,
+  RUST_LINT_TIMES_PATH,
+  RUST_TESTS_TIMES_PATH,
+  TESTED_PACKAGE_FILE_TIMES_PATH,
+  TESTED_PACKAGE_TIMES_PATH,
+  type MeasuredTimeChange,
+  type RenewedMeasuredTimeFile,
+} from './ci-push-checks-measured-times-change.ts';
+export { renewedMeasuredTimeFiles, } from './ci-push-checks-measured-times-files-renewal.ts';
+export {
+  renewMeasuredTimes,
+  measuredTimeChangeLineOf,
+} from './ci-push-checks-measured-times-renewal.ts';
+export type {
+  MeasuredTimesGhAnswer,
+  MeasuredTimesGhRunner,
+  WholeRun,
+} from './ci-push-checks-measured-times-github.ts';

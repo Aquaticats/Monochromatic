@@ -2051,6 +2051,132 @@ no reviewer from another vendor has read it.
   resolving each job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
 
+### The measured times the push checks divide work by
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-26,
+no review by another vendor has read it.
+
+Every list below holds milliseconds that size or fill a job's shards or parts.
+The ages are those of the committed numbers as of 2026-12-26T02:00:00+00:00.
+
+- `src/ci-push-checks-tested-package-times.data.json`,
+  with `src/ci-push-checks-tested-package-times.data.ts`,
+  sizes and fills the package-tests shards and parts:
+  `package-time <folder> <milliseconds>` lines of whole passed packages in `package-tests` jobs.
+  Its numbers date from 2026-12-24 and 2026-12-25
+  (runs 51682254846,
+  51688631828,
+  51732673561,
+  51745387067 and 51739404657).
+- `src/ci-push-checks-tested-package-file-times.data.json`,
+  with `src/ci-push-checks-tested-package-file-times.data.ts`,
+  sizes the parts of a divided package:
+  `unit test file passed: <file> after <N> s` lines inside a passed package group of a `package-tests` job.
+  Its two committed files date from 2026-12-25
+  (job 160061127082 and a whole-package run);
+  other files have no entry and count as their package's average file.
+- `src/ci-push-checks-rust-tests-times.data.ts`
+  sizes and fills the Rust tests shards:
+  `rust-test-time <folder> <milliseconds>` plus `rust-window-test-time <folder> <milliseconds>` for a crate that passed its
+  window test,
+  both from `Rust crate tests` jobs.
+  Its numbers are the middle of up to three newest runs of `main` on 2026-12-25
+  (runs 51824601376 to 51897793452);
+  crates those runs did not test keep 2026-12-24 numbers.
+- `src/ci-push-checks-rust-lint-times.data.ts`
+  sizes and fills the Rust lint shards:
+  the `  <folder> <seconds>` lines after `Seconds each crate took:` in a `Rust Clippy and rustfmt` job,
+  excluding crates its red list names.
+  Its numbers date from 2026-12-24
+  (run 51699312042,
+  and 51689544824 for the closure linter crate).
+- `src/ci-push-checks-browser-tests-times.data.json`,
+  with `src/ci-push-checks-browser-tests-times.data.ts`,
+  sizes and fills the browser tests shards:
+  `package-time <folder> <milliseconds>` lines of `browser tests` jobs.
+  Its numbers date from 2026-12-25
+  (runs 51718066724 and 51729054385).
+- `src/ci-push-checks-container-tests-times.data.ts`
+  sizes and fills the container tests shards:
+  `container-test-time <address> <milliseconds>` lines of `container tests` jobs.
+  Its numbers date from 2026-12-24 and 2026-12-25
+  (manual runs of `push-checks.yml`).
+- `src/ci-push-checks-fuzz-task-times.data.ts`
+  sizes and fills the fuzz shards:
+  `fuzz-task-time <address> <milliseconds>` lines of `fuzz runs` jobs.
+  Its numbers date from 2026-12-25
+  (run 51808412880).
+- `src/ci-push-checks-android-app-times.data.ts`
+  sizes and fills the Android app legs:
+  the Pants `Completed: Running the \`adhoc_tool\` at <target> (<duration>)` line of each task,
+  paired with its `PASSED:`/`FAILED:`/`DOWNLOAD REFUSED:` line,
+  and the Kotlin linter test's Pants `Completed` line.
+  Its numbers date from 2026-12-25
+  (run 51828763379 for the app tasks and 51775608627 for the Kotlin linter).
+- `src/ci-push-checks-closure-package-times.ts`
+  sizes and fills the closure rule shards:
+  the time between the `Checking ... with the closure rule:`,
+  `Passed <folder>:` and `##[error]<folder> failed the closure rule check:` lines of a `closure rule check` job.
+  Its numbers date from 2026-12-25
+  (run 51794114335).
+
+`src/ci-push-checks-heavy-linux-times.data.ts` is not divided into shards:
+it lets a control hold the hand-split heavy
+Linux jobs to the longest sharded leg,
+and its numbers date from 2026-12-25 (run 51761382025).
+`src/ci-push-checks-oxlint-shards.ts` holds a measured full-selection total and mean rather than a per-package list,
+dating from 2026-12-19 (run 50496832081).
+Neither list is renewed by the command below.
+
+#### Renewing the lists
+
+One command renews every list above:
+
+```sh
+# Repository root
+node package/monorepo-task/core-exec/src/ci-push-checks-renew-measured-times.ts
+node package/monorepo-task/core-exec/src/ci-push-checks-renew-measured-times.ts --dry-run
+```
+
+It asks GitHub once for the newest completed scheduled runs of `main`
+(up to three that ended success or failure),
+the whole runs that start the Linux profile over the whole tree,
+and reads each run's log once with `gh run view --log`.
+It reads only the lines the jobs already print.
+The command takes the middle one of up to three newest passed measurements for each key;
+a red package,
+crate,
+suite or task is never a measurement.
+It writes a data file only when a number moved by more than the spread (largest minus smallest) among those measurements,
+so a night whose runs vary within their own spread touches no file.
+A number no passed run measured keeps its committed value.
+A package,
+crate,
+task or file that left the tree keeps its entry and is never deleted;
+a new one gets an entry when a passed run measures it,
+and otherwise keeps the default.
+A morning run that takes far longer than its list said prints
+`::warning::<item>: listed <N> s, measured <M> s, far longer than its list said`
+from its job when the measured time is more than twice the listed time and more than five minutes over it
+(`src/ci-push-checks-measured-time-warning.ts`).
+
+`src/daily-update-renew-measured-times.ts` calls the same renewal as a step of its own in the check phase.
+A failure is logged and reported to the owner without changing the update's exit status,
+and a night that moves a number commits the changed data files together with their explicit paths as
+`chore(*): daily update of the push checks' measured times`.
+A refused commit puts every written file back as it was.
+
+A list of measured times judges no package:
+`src/ci-push-checks-measured-times-paths.ts` names every path,
+and the per-package selections and the catalogue coverage leave those paths out,
+so a change to one selects no package to test,
+lint or check.
+The controls are `src/ci-push-checks-measured-times-renewal.unit.test.ts`,
+`src/daily-update-renew-measured-times.unit.test.ts` and
+`src/ci-push-checks-measured-times-paths.unit.test.ts`.
+
 ### What a red check shows
 
 Status:
@@ -2742,7 +2868,9 @@ never from a fixed count or a list of packages,
 and no part holds more file time than the target or the slowest file,
 whichever is more.
 `ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
-measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
+measured from the `unit test file passed` lines of passed packages in a job log;
+a file of a red package is never a measurement,
+and `ci-push-checks-renew-measured-times.ts` renews the table with every other measured-time list.
 a file with no measured time counts as the average file of its package,
 the measured package time divided by its file count.
 `ci-push-checks-tested-package-file-times-from-log.ts` renews the table from one job log

@@ -1,7 +1,8 @@
 /**
- How long each fuzz task took on a hosted runner, which sizes the matrix jobs of the fuzz check: the `fuzz-task-time`
- lines of run 51808412880 of `.github/workflows/push-checks.yml` on 2026-12-25, each machine having built nothing. A task
- that was red there may take longer once it passes. A task no run has measured counts as {@link DEFAULT_FUZZ_TASK_MILLISECONDS}.
+ Read from the `fuzz-task-time <address> <milliseconds>` lines of `fuzz runs` jobs, and renewed by
+ `ci-push-checks-renew-measured-times.ts` from the newest finished whole runs of `main`; the first figures came from
+ run 51808412880 of `.github/workflows/push-checks.yml` on 2026-12-25, each machine having built nothing. A task no run
+ has measured counts as {@link DEFAULT_FUZZ_TASK_MILLISECONDS}.
 
  @module
  */

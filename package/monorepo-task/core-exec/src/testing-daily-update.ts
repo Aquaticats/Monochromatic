@@ -245,3 +245,7 @@ export {
   TOOLCHAIN_LOCK_FILE,
   TOOLCHAIN_UPDATE_SUBJECT,
 } from './daily-update-state.ts';
+export {
+  RENEW_MEASURED_TIMES_COMMIT_SUBJECT,
+  renewMeasuredTimesForUpdate,
+} from './daily-update-renew-measured-times.ts';

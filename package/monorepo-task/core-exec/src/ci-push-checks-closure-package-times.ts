@@ -2,8 +2,10 @@
  The measured closure check time of each Rust package folder, used to estimate how long a matrix shard takes.
 
  The packages of one shard build into one Cargo target folder, so a package's time is what it added after the packages
- of its shard that ran before it: the dependencies not built yet, and its own crates. The times are those of the
- `closure-rust` job of GitHub Actions run 51794114335 on 2026-12-25, which checked every package.
+ of its shard that ran before it: the dependencies not built yet, and its own crates. The times are the intervals
+ between the `Checking ... with the closure rule:`, `Passed <folder>:` and failed-package lines of the `closure-rust`
+ job, renewed by `ci-push-checks-renew-measured-times.ts` from the newest finished whole runs of `main`; the first
+ figures came from run 51794114335 on 2026-12-25.
 
  @module
  */

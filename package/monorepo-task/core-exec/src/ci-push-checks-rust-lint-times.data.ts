@@ -1,9 +1,10 @@
 /**
  The measured time of each crate's Clippy and rustfmt check, used to size and fill the Rust lint job's shards.
 
- The figures are what each crate's targets took in the job's first run over every crate, run 51699312042 on 2026-12-24,
- each with a cold build folder; `package/linter/monochromatic-lint-closure`, red there for a missing linker, carries what
- it took in run 51689544824.
+ The figures are the `  <folder> <seconds>` lines after `Seconds each crate took:` in Rust Clippy and rustfmt jobs,
+ excluding crates the job names red. `ci-push-checks-renew-measured-times.ts` renews the table from the newest finished
+ whole runs of `main`; the first figures came from run 51699312042 on 2026-12-24 and run 51689544824 for the closure
+ linter crate.
 
  @module
  */

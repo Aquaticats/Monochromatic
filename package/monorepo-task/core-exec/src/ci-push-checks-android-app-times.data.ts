@@ -1,10 +1,11 @@
 /**
  The measured time of each Android app host check task, and the dependencies whose work belongs to a task's run.
 
- The figures are the Pants `Completed` times of the app's host checks in run 51828763379 on 2026-12-25, in
- milliseconds. `build.native` is not one of the check's evidence tasks: `test.instrumented.build` depends on it, so each
- job that runs `test.instrumented.build` runs both tasks and pays both times. The Kotlin linter's own test took 1 m 36.1 s
- as task `//package/linter/kotlin:test` in run 51775608627 on 2026-12-25.
+ The figures are the Pants `Completed` times of the app's host checks in milliseconds, paired with each task's
+ `PASSED:` verdict; `ci-push-checks-renew-measured-times.ts` renews them from the newest finished whole runs of `main`.
+ `build.native` is not one of the check's evidence tasks: `test.instrumented.build` depends on it, so each job that runs
+ `test.instrumented.build` runs both tasks and pays both times. The Kotlin linter's own test has its own number below,
+ from its Pants `Completed` time in the same kind of run.
 
  @module
  */

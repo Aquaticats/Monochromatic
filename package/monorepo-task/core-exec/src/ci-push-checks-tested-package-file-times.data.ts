@@ -2,15 +2,12 @@
  How long each unit test file of a package took on a GitHub-hosted runner, which divides a package too long for one part
  over several parts.
 
- The two `package/mvm/cli` figures are the slowest files measured on GitHub's four-processor runners on 2026-12-25, quoted
- from the package's owning session's measurements in job 160061127082 and a run of the whole package: 324 s for
- `src/an-update-renews-the-cachyos-images.unit.test.ts` and 320 s for `src/run-commit.unit.test.ts`. Every other file has
- no measured time yet and counts as the average file of its package, so no list of files has to be kept.
-
- Each `package-tests` job log carries a `unit test file passed: <name> after <N> s` or `unit test file failed: <name>
- after <N> s` line for every unit test file it ran, under the `::group::<folder> (...)` line of its package. A time table
- is renewed without a person choosing numbers by parsing one such log with {@link fileTimesFromJobLog}; the program
- `ci-push-checks-tested-package-file-times-from-log.ts` prints the merged table as JSON for this file.
+ Each `package-tests` job log carries a `unit test file passed: <name> after <N> s` line for every passed test file it
+ ran, under the `::group::<folder> (...)` line of its package. `ci-push-checks-renew-measured-times.ts` renews the
+ table from the newest finished whole runs of `main`, taking only files of passed package groups and never a file of a
+ red package. Every other file has no measured time and counts as the average file of its package, so no list of files
+ has to be kept. The two `package/mvm/cli` figures first committed on 2026-12-26 came from job 160061127082 and a
+ whole-package run on 2026-12-25 (324 s and 320 s).
 
  @module
  */
