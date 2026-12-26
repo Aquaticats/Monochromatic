@@ -251,9 +251,6 @@ impl Worker {
                 Ok(Input::Forget {
                     folder,
                 }) => {
-                    if self.ledger.is_none() {
-                        self.ledger = Ledger::restore_if_present();
-                    }
                     if let Some(ledger) = self.ledger.as_mut() {
                         ledger.forget(&folder);
                     }
