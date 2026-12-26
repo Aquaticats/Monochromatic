@@ -31,6 +31,7 @@ const DESKTOP_INPUTS: readonly string[] = [
   'package/common-folder/core-rust/',
   'package/disk-stored-names/core-rust/',
   'package/opened-files/core-rust/',
+  'package/sound-engine/core-rust/',
   'package/trash-and-put-back/core-rust/',
   ...PLAYER_LIBRARIES,
 ];

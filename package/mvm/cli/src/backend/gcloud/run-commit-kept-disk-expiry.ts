@@ -29,7 +29,7 @@ import {
 } from '@monochromatic-dev/const-core/ts';
 
 import {
-  scriptOfThisProgramsWorkers,
+  scriptOfTheMvmCommand,
   startDetachedProcess,
 } from '../background-process.ts';
 import { isRunCommitLockHeld, } from '../run-commit/run-commit-lock.ts';
@@ -278,17 +278,17 @@ export function keptDiskAgeWords({
 
  @param project - project the command runs in
  */
-function startBackgroundDiskDelete({
+async function startBackgroundDiskDelete({
   disk,
   project,
 }: {
   readonly disk: GcloudDisk;
   readonly project: GcloudProject;
-},): void {
+},): Promise<void> {
   /**
-   Script of this program, which the detached worker runs again, when it answers a worker's words.
+   Script of the mvm command, which the detached worker runs again.
    */
-  const entry = scriptOfThisProgramsWorkers();
+  const entry = await scriptOfTheMvmCommand();
   if (entry === '')
     return;
   startDetachedProcess({
@@ -368,7 +368,8 @@ export async function endExpiredKeptDisksInBackground({
     backgroundEndsStarted.add(key,);
     rl.info(`ending the expired kept run-commit disk ${disk.name} in ${disk.zone} (template ${templateName}) in the background`,);
     try {
-      startBackgroundDiskDelete({
+      // oxlint-disable-next-line no-await-in-loop -- one disk at a time, each removal started before the next
+      await startBackgroundDiskDelete({
         disk,
         project,
       },);

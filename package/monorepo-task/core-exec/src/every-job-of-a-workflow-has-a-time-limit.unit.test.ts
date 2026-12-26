@@ -14,15 +14,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-import { fileURLToPath, } from 'node:url';
-import { parse, } from 'yaml';
 
-const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
+import { readWorkflowFiles, } from './workflow-files-fixture.ts';
 
 const OWN_WORKFLOWS = './.github/workflows/';
 
@@ -32,23 +25,6 @@ type Job = {
 };
 
 type Workflow = { readonly jobs?: Readonly<Record<string, Job>>; };
-
-/** Every workflow file, parsed, by its path from the repository root. */
-async function readWorkflows(): Promise<ReadonlyMap<string, Workflow>> {
-  const paths = await Array.fromAsync(glob(
-    '.github/workflows/*.{yml,yaml}',
-    { cwd: repositoryRoot, },
-  ),);
-  const entries = await Promise.all(paths.toSorted()
-    .map(async function read(path,): Promise<readonly [string, Workflow,]> {
-      const text = await readFile(
-        join(repositoryRoot, path,),
-        'utf8',
-      );
-      return [path, parse(text,) as Workflow,];
-    },),);
-  return new Map(entries,);
-}
 
 /** Whether a value limits a job: a number above zero, or an expression GitHub evaluates. */
 function limitsAJob(value: unknown,): boolean {
@@ -77,7 +53,7 @@ function reportedFor(job: Job,): readonly string[] {
   return jobsWithoutALimit(new Map([['w.yml', { jobs: { job, }, },],],),);
 }
 
-const workflows = await readWorkflows();
+const workflows = await readWorkflowFiles() as ReadonlyMap<string, Workflow>;
 
 await describe({
   name: 'every job of a workflow has a time limit',

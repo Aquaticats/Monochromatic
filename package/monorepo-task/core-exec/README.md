@@ -3981,15 +3981,36 @@ each through its own task of that package's `BUILD`:
   no job here has a device or an emulator,
   and every line that names an APK says so.
 
-`src/ci-push-checks-android-app-toolchain.ts` installs the locked JDK,
-Android SDK components,
-Rust toolchain,
-cargo-ndk,
-cargo-nextest and CMake through `chromapm`,
-from a plan narrowed to those tools beside a copy of the committed lock.
+The job runs the app check as a matrix job of two legs when the app check runs.
+`src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
+(`src/ci-push-checks-android-app-times.data.ts`),
+longest first,
+with `test.instrumented.build` carrying its Pants `build.native` dependency and paying both times.
+The longest task,
+`test:unit:app`,
+takes one leg alone;
+the other leg runs every other task.
+A task no run has measured gets a 60 s default.
+The Kotlin linter's test stays with `lint:detekt`,
+because both build `package/linter/kotlin` and detekt reuses the Gradle output the tests left.
+
+`src/ci-push-checks-android-app-toolchain.ts` installs only the locked tools the leg's matrix row names
+(`src/ci-push-checks-android-app-tools.ts`),
+through `chromapm` from a plan narrowed to those tools beside a copy of the committed lock.
+The `test:unit:app` leg installs the Rust toolchain,
+JDK and Android SDK;
+the other leg installs the full set the app's tasks need;
+a run that selects only `linter-kotlin` installs only the JDK.
 `src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
-runs every task whatever the ones before it came to,
+runs only its matrix leg's tasks whatever the ones before it came to,
 and writes a summary to the run's page.
+Each leg's record step carries `part=<shard>/<total> state=0`,
+so the record reader counts the check recorded only when every leg wrote its part,
+and one red leg leaves the check unrecorded.
+The failed step keeps the name `failed music-player-android-app ci-push-checks-music-player-android-app-v1`
+that product releases read.
+The status job reads the Kotlin linter's outcome from a one-file artifact,
+because a matrix job's outputs keep only the last leg's value.
 A task passes when it exits 0 and also shows that it did its work
 (`src/ci-push-checks-android-app-tasks.ts` names what each one shows).
 The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
@@ -4000,7 +4021,7 @@ with the address,
 the status and
 [the record of the Maven Central refusal](../../../doc/troubleshooting/gradle-compose-plugin-rate-limit.md),
 and not as a failing test.
-The job restores the Gradle download cache of the release's Android job under the same key and saves none
+Each leg restores the Gradle download cache of the release's Android job under the same key and saves none
 ([the caching policy](../../../doc/decision/ci-caching.md),
 "Gradle downloads for the player").
 What it would save is larger than that policy allows for one entry:
@@ -4010,7 +4031,8 @@ because the tests,
 Android Lint and detekt need artifacts a release does not.
 Every run therefore downloads those artifacts again.
 
-Measured on a GitHub runner in run 51681402680 (2026-12-24),
+Before the split,
+measured on a GitHub runner in run 51681402680 (2026-12-24),
 with the crates built cold:
 the toolchain step took 63 s
 (the whole plan took 262 s in the release job of run 50713146799),
@@ -4138,13 +4160,20 @@ no review by another vendor has read it.
 
 `linter-kotlin` runs `//package/linter/kotlin:test`,
 the tests of `package/linter/kotlin`,
-as a step of the job `music-player-android-app`,
+as a step of one leg of the job `music-player-android-app`,
+the leg that runs `lint:detekt`,
 before the app's checks.
-That job already installs the JDK,
+That leg already installs the JDK,
 restores the Gradle cache and builds the linter for the app's detekt check.
 The job starts when the plan selects either check,
 and each check's step runs only when the plan selected that check.
-A run that selects `linter-kotlin` alone still installs the app's whole toolchain.
+A run that selects `linter-kotlin` alone runs one leg and installs only the JDK.
+The last step of the other leg reads `CHECKS_ELSEWHERE`,
+which names `linter-kotlin` there,
+so the skipped step does not turn that leg red.
+A step that ran and failed always does.
+The outcome reaches the status job as the artifact `linter-kotlin-outcome`,
+because a matrix job keeps the outputs of its last leg alone.
 
 It is selected by what the tests open,
 much of it outside the linter's package:
@@ -4455,6 +4484,11 @@ so the plan job reads them with `steps.plan.outputs.<name>` and every other job 
 - `check-oxlint-packages-matrix`:
   the legs of the Oxlint job's shard matrix,
   as one JSON array with `shard` and `shards` on each leg.
+- `check-music-player-android-app-matrix`:
+  the legs of the Android app job's matrix,
+  as one JSON array with `shard`,
+  `shards`,
+  `linter` and `tools` on each leg.
 - `check-<id>-record`:
   `on-success`,
   `always`,
@@ -4901,6 +4935,7 @@ A comment never counts.
   - a function over large input (`C`):
     `expectLinearTimeGrowth` or `expectLinearTimeGrowthAsync` in TypeScript,
     the crate `package/time-growth-with-input-size/core-rust` in Rust,
+    `assertTimeGrowsWithInputSize` in a Gradle test package's test sources in Kotlin,
     or `countDiskWork` where disk work is the cost;
   - a window's or page's first picture (`D`):
     `expectWithinTimesOfControl` in TypeScript,

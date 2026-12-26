@@ -98,6 +98,8 @@ OPMLS=file://./package/rss/app/src/monitor.opml
 RSS_PORT=4112
 # Fetch cache interval in milliseconds as a positive decimal integer (default: 300000 = 5 minutes)
 RSS_FETCH_INTERVAL_MS=300000
+# Directory for dismissed-story JSONL files (default: the package's ignore/ folder)
+RSS_IGNORE_PATH=/var/lib/rss/ignore
 ```
 
 Both numeric variables are validated when the server module loads.
