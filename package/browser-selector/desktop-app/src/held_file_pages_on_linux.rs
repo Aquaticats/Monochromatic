@@ -73,6 +73,90 @@ use std::io;
 /// ```
 use std::path::Path;
 
+/// Adding a byte interval to a file's sorted intervals.
+/// What:
+///     `add_interval` inserts one byte interval into a sorted list of disjoint intervals,
+///     merging any it touches or overlaps.
+/// Why:
+///     The held and left-out ranges of one file stay sorted and disjoint so subtracting them is simple.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { addInterval } from './byte_intervals.ts';
+/// ```
+use crate::byte_intervals::add_interval;
+/// The client program's file name beside the server.
+/// What:
+///     `CLIENT_PROGRAM_NAME` names the client file the server holds with its own keeper.
+/// Why:
+///     The client's pages are already locked,
+/// so helpers must not ask for them again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CLIENT_PROGRAM_NAME } from './client_file_kept_in_memory_on_linux.ts';
+/// ```
+use crate::client_file_kept_in_memory::CLIENT_PROGRAM_NAME;
+/// One helper process and its conversation.
+/// What:
+///     `ask_helper` writes a request to a helper and reads its answers;
+///     `spawn_helper` starts one helper beside the server;
+///     `lock_limit_bytes` reads this process's lock limit for the helpers.
+/// Why:
+///     Each helper has its own lock limit and stays alive to hold what it locked;
+///     this file decides how many to start and which pages each gets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askHelper, lockLimitBytes, spawnHelper } from './file_pages_helper_on_linux.ts';
+/// ```
+use crate::file_pages_helper::{
+    ask_helper,
+    lock_limit_bytes,
+    spawn_helper,
+};
+/// The keeper record and its pass outcome.
+/// What:
+///     `HeldFilePages` is the record of one server's file page keeper;
+///     `HeldFilePagesOutcome` says what one pass did.
+/// Why:
+///     This file implements the keeper's operations,
+///     and the record itself stands in its own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { HeldFilePages, HeldFilePagesOutcome } from './held_file_pages_record_on_linux.ts';
+/// ```
+pub(crate) use crate::held_file_pages_record::{
+    HeldFilePages,
+    HeldFilePagesOutcome,
+};
+/// The mappings and page helpers of this package.
+/// What:
+///     `mapped_pages` reads `/proc/self/maps` and `/proc/self/pagemap` and coalesces pages.
+/// Why:
+///     Both the private pages and the file pages are found the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mappedPages from './mapped_pages_on_linux.ts';
+/// ```
+use crate::mapped_pages;
+/// The present file pages and their ranges.
+/// What:
+///     `FilePageRange` is one part of one file to hold;
+///     `scan_present_file_ranges` finds the ranges and the files whose paths cannot be read.
+/// Why:
+///     This file offers the ranges the scan finds to helpers in priority order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FilePageRange, scanPresentFileRanges } from './present_file_pages_on_linux.ts';
+/// ```
+use crate::present_file_pages::{
+    FilePageRange,
+    scan_present_file_ranges,
+};
 /// The helper program's file name.
 /// What:
 ///     A fixed text of the crate the client and the server share.
@@ -110,90 +194,6 @@ use browser_selector_shared_by_client_and_server::file_pages_asked_of_a_helper::
 /// import { writeLine } from '@monochromatic-dev/browser-selector-shared/lines';
 /// ```
 use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
-/// The client program's file name beside the server.
-/// What:
-///     `CLIENT_PROGRAM_NAME` names the client file the server holds with its own keeper.
-/// Why:
-///     The client's pages are already locked,
-/// so helpers must not ask for them again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CLIENT_PROGRAM_NAME } from './client_file_kept_in_memory_on_linux.ts';
-/// ```
-use crate::client_file_kept_in_memory::CLIENT_PROGRAM_NAME;
-/// The mappings and page helpers of this package.
-/// What:
-///     `mapped_pages` reads `/proc/self/maps` and `/proc/self/pagemap` and coalesces pages.
-/// Why:
-///     Both the private pages and the file pages are found the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as mappedPages from './mapped_pages_on_linux.ts';
-/// ```
-use crate::mapped_pages;
-/// Adding a byte interval to a file's sorted intervals.
-/// What:
-///     `add_interval` inserts one byte interval into a sorted list of disjoint intervals,
-///     merging any it touches or overlaps.
-/// Why:
-///     The held and left-out ranges of one file stay sorted and disjoint so subtracting them is simple.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { addInterval } from './byte_intervals.ts';
-/// ```
-use crate::byte_intervals::add_interval;
-/// One helper process and its conversation.
-/// What:
-///     `ask_helper` writes a request to a helper and reads its answers;
-///     `spawn_helper` starts one helper beside the server;
-///     `lock_limit_bytes` reads this process's lock limit for the helpers.
-/// Why:
-///     Each helper has its own lock limit and stays alive to hold what it locked;
-///     this file decides how many to start and which pages each gets.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { askHelper, lockLimitBytes, spawnHelper } from './file_pages_helper_on_linux.ts';
-/// ```
-use crate::file_pages_helper::{
-    ask_helper,
-    lock_limit_bytes,
-    spawn_helper,
-};
-/// The keeper record and its pass outcome.
-/// What:
-///     `HeldFilePages` is the record of one server's file page keeper;
-///     `HeldFilePagesOutcome` says what one pass did.
-/// Why:
-///     This file implements the keeper's operations,
-///     and the record itself stands in its own file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { HeldFilePages, HeldFilePagesOutcome } from './held_file_pages_record_on_linux.ts';
-/// ```
-pub(crate) use crate::held_file_pages_record::{
-    HeldFilePages,
-    HeldFilePagesOutcome,
-};
-/// The present file pages and their ranges.
-/// What:
-///     `FilePageRange` is one part of one file to hold;
-///     `scan_present_file_ranges` finds the ranges and the files whose paths cannot be read.
-/// Why:
-///     This file offers the ranges the scan finds to helpers in priority order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FilePageRange, scanPresentFileRanges } from './present_file_pages_on_linux.ts';
-/// ```
-use crate::present_file_pages::{
-    FilePageRange,
-    scan_present_file_ranges,
-};
 
 /// What:
 ///     The most helpers the server starts in its life.
@@ -354,7 +354,10 @@ impl HeldFilePages {
     /// ```ts
     /// function holdPagesAttempt(attempt: number): HeldFilePagesOutcome;
     /// ```
-    fn hold_pages_attempt(&mut self, attempt: u8) -> io::Result<HeldFilePagesOutcome> {
+    fn hold_pages_attempt(
+        &mut self,
+        attempt: u8,
+    ) -> io::Result<HeldFilePagesOutcome> {
         // What:     `let page = mapped_pages::page_size_bytes();` is one page's length.
         // Why:      Only whole pages can be locked, and a helper with less room than a page holds none.
         //
@@ -570,7 +573,9 @@ impl HeldFilePages {
             };
             // `if answers.len() != sent.len()` treats a mismatched answer list as a broken helper.
             if answers.len() != sent.len() {
-                self.report_shortfall("the file pages helper program answered the wrong number of ranges");
+                self.report_shortfall(
+                    "the file pages helper program answered the wrong number of ranges",
+                );
                 if attempt == 0 {
                     self.restart_helpers();
                     return self.hold_pages_attempt(1);
@@ -681,7 +686,8 @@ impl HeldFilePages {
             }
             // `if locked_here > 0` lowers the helper's remaining room by what it locked.
             if locked_here > 0 {
-                self.helpers[index].remaining = self.helpers[index].remaining.saturating_sub(locked_here);
+                self.helpers[index].remaining =
+                    self.helpers[index].remaining.saturating_sub(locked_here);
             }
         }
         // `HeldFilePagesOutcome { ... }` returns what this pass did.

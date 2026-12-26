@@ -31,6 +31,7 @@ import {
   repeatCommandsOf,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region Reading the workflow as the runner does
 
@@ -111,11 +112,6 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'windows-firewall-tests',
 ]);
 /**
- The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
- deepening refreshes.
- */
-const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
-/**
  The quick job's step that makes the one checkout every push reads.
  */
 const CHECKOUT_STEP_NAME = 'Check out this commit';
@@ -127,6 +123,16 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
   ['macos', 'macos-15',],
   ['windows', 'windows-latest',],
 ]);
+
+/**
+ The jobs whose machine the plan chooses, with the name of the cache volume each keeps on a Namespace machine. The last
+ step of such a job ends green there, because Namespace keeps the volume only of a green job.
+ */
+const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
+  ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust',],
+  ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint',],
+  ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests',],
+],);
 
 /**
  The checks that run on a runner their platform's label does not name, with the label each one declares.
@@ -1155,7 +1161,7 @@ await describe({
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'runs-on',
-            },),).toBe('ubuntu-latest',);
+            },).startsWith(`\${{ (matrix.namespace != true) && 'ubuntu-latest' || `,),).toBe(true,);
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'if',
@@ -1547,10 +1553,14 @@ await describe({
                */
               const expected = RUNNER_OF_CHECK.get(check.id,)
                 ?? RUNNER_OF_PLATFORM.get(check.platform,);
-              expect(valueOfKey({
+              /**
+               What the job's `runs-on` says, a label or a choice of two machines whose first is the platform's own.
+               */
+              const runsOn = valueOfKey({
                 lines: jobHeaderOf({ job: jobOf({ id: check.job, },), },),
                 key: 'runs-on',
-              },),).toBe(expected,);
+              },);
+              expect(machinesChosenBy(runsOn,)[0] ?? runsOn,).toBe(expected,);
             }
           },
         },),
@@ -2011,6 +2021,48 @@ await describe({
       ],
     },),
     //endregion The nested compositor's build cache
+    //region The jobs whose machine the plan chooses
+    describe({
+      name: 'the jobs whose machine the plan chooses',
+      children: [
+        it({
+          name: 'take a Namespace machine only when the matrix leg says so, prepare it before any other program, and keep a cache of their own',
+          fn: async () => {
+            for (const [id, tag,] of NAMESPACE_CACHE_TAG_OF_JOB) {
+              /**
+               The job.
+               */
+              const job = jobOf({ id, },);
+              /**
+               Its choice of machines.
+               */
+              const runsOn = valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'runs-on',
+              },);
+              expect(runsOn,).toContain('(matrix.namespace != true)',);
+              expect(machinesChosenBy(runsOn,)[1]?.startsWith('nscloud-',),).toBe(true,);
+              expect(runsOn,).toContain(`"${tag}"`,);
+              expect(stepsOf({ job, },)[1]?.fields.get('uses',),).toBe('./.github/actions/namespace-machine-setup',);
+            }
+          },
+        },),
+        it({
+          name: 'run every other job on a machine the matrix does not name',
+          fn: async () => {
+            for (const id of [QUICK_JOB, ...HEAVY_JOB_IDS,]) {
+              if (NAMESPACE_CACHE_TAG_OF_JOB.has(id,)) continue;
+              expect(valueOfKey({
+                lines: jobHeaderOf({ job: jobOf({ id, },), },),
+                key: 'runs-on',
+              },),).not
+                .toContain('matrix.namespace',);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The jobs whose machine the plan chooses
     //region The step that turns a job red
     describe({
       name: 'the last step of each job with a check',
@@ -2025,7 +2077,7 @@ await describe({
               const last = stepsOf({ job: jobOf({ id, },), },).at(-1,);
               expect(last?.fields.get('run',),).toBe(GATE_RUN,);
               expect(last?.fields.get('if',),).toBe(`\${{ !cancelled() }}`,);
-              expect(last?.fields.get('continue-on-error',),).toBeUndefined();
+              expect(last?.fields.get('continue-on-error',),).toBe(NAMESPACE_CACHE_TAG_OF_JOB.has(id,) ? `\${{ matrix.namespace == true }}` : undefined,);
               /**
                The step's whole text, which holds its environment block.
                */
@@ -2282,23 +2334,17 @@ await describe({
       name: 'the history the plan deepens',
       children: [
         it({
-          name: 'checks out this commit one commit deep and blobless, fetches main, and runs the plan after that fetch',
+          name: 'checks out this commit without file contents and with every commit, and runs the plan after it',
           fn: async () => {
             /**
              The plan job's steps, in the order the file declares them.
              */
             const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
             /**
-             Where each of the three steps this region is about stands, so their order is part of the case.
+             Where the checkout stands, so the order is part of the case.
              */
             const checkoutAt = steps.findIndex(function isCheckout(step: WorkflowStep,): boolean {
               return step.fields.get('name',) === CHECKOUT_STEP_NAME;
-            },);
-            /**
-             Where the step that fetches main stands.
-             */
-            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === FETCH_STEP_NAME;
             },);
             /**
              Where the plan runs.
@@ -2307,22 +2353,76 @@ await describe({
               return step.fields.get('id',) === 'plan';
             },);
             expect(checkoutAt,).toBeGreaterThanOrEqual(0,);
-            expect(fetchAt,).toBeGreaterThan(checkoutAt,);
-            expect(planAt,).toBeGreaterThan(fetchAt,);
+            expect(planAt,).toBeGreaterThan(checkoutAt,);
             /**
              The checkout step's own lines, which hold its inputs one depth below `with:`.
              */
             const checkout = (steps[checkoutAt]?.lines ?? []).join('\n',);
             expect(checkout,).toContain('uses: actions/checkout@',);
             expect(checkout,).toContain('filter: blob:none',);
-            expect(checkout,).toContain('fetch-depth: 1',);
+            // One commit at a time would leave a kept checkout commits whose parents a later plan misses.
+            expect(checkout,).toContain('fetch-depth: 0',);
             expect(checkout,).toContain('persist-credentials: false',);
-            expect((steps[fetchAt]?.fields.get('run',) ?? ''),).toBe(
-              'git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main',
-            );
             expect((steps[planAt]?.fields.get('run',) ?? ''),).toBe(
               'node package/monorepo-task/core-exec/src/ci-push-checks.ts',
             );
+          },
+        },),
+        it({
+          name: 'takes the checkout the last plan left before it checks out, on a Namespace machine alone, and empties it after a failed checkout',
+          fn: async () => {
+            /**
+             The plan job's steps, in the order the file declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            /**
+             What each step is named.
+             */
+            const names = steps.map(function nameOf(step: WorkflowStep,): string {
+              return step.fields.get('name',) ?? '';
+            },);
+            expect(names.slice(0, 4,),).toStrictEqual([
+              'Take the checkout the last plan left',
+              CHECKOUT_STEP_NAME,
+              'Empty the kept folder after a failed checkout',
+              'Check out this commit again after a failed download',
+            ],);
+            expect(names[4],).toBe('Pack what the last plans fetched',);
+            expect((steps[4]?.lines ?? []).join('\n',),).toContain('continue-on-error: true',);
+            expect((steps[0]?.lines ?? []).join('\n',),).toContain(`if: \${{ startsWith(runner.name, 'nsc-') }}`,);
+            expect((steps[2]?.lines ?? []).join('\n',),)
+              .toContain(`if: \${{ steps.checkout.outcome == 'failure' && startsWith(runner.name, 'nsc-') }}`,);
+          },
+        },),
+        it({
+          name: 'plans and ends a run on Namespace machines, and leaves the daily run, a fork and the way back to GitHub\'s',
+          fn: async () => {
+            for (const id of [
+              PLAN_JOB,
+              'status',
+            ]) {
+              /**
+               The machine the job asks for.
+               */
+              const runsOn = valueOfKey({
+                lines: jobHeaderOf({ job: jobOf({ id, },), },),
+                key: 'runs-on',
+              },) ?? '';
+              /**
+               The machine when the condition holds, and the other one.
+               */
+              const [
+                onGitHub,
+                elsewhere = '',
+                ...more
+              ] = machinesChosenBy(runsOn,);
+              expect(onGitHub,).toBe(RUNNER_OF_PLATFORM.get('linux',),);
+              expect(elsewhere.startsWith('nscloud-ubuntu',),).toBe(true,);
+              expect(more,).toStrictEqual([],);
+              expect(runsOn,).toContain(
+                "(github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true')",
+              );
+            }
           },
         },),
       ],

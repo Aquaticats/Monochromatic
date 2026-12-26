@@ -14,6 +14,43 @@
 //! the window's picture buffer is one of them.
 //! The client's file is left out because the server already holds it.
 
+/// Subtracting held byte intervals from a byte range.
+/// What:
+///     `subtract_intervals` answers the parts of a range that a sorted list of intervals does not cover.
+/// Why:
+///     Only file pages no helper holds yet,
+/// and none a helper with room refused,
+/// are offered again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { subtractIntervals } from './byte_intervals.ts';
+/// ```
+use crate::byte_intervals::subtract_intervals;
+/// The order in which a file's pages are offered.
+/// What:
+///     `file_page_priority` gives a file's pages their place in the offering order by its path.
+/// Why:
+///     The lock limit is spent on the server's program file first,
+///     then fonts and caches,
+///     and libraries last.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { filePagePriority } from './file_page_priority_on_linux.ts';
+/// ```
+use crate::file_page_priority::file_page_priority;
+/// The mappings and page helpers of this package.
+/// What:
+///     `mapped_pages` reads `/proc/self/maps` and `/proc/self/pagemap` and coalesces pages.
+/// Why:
+///     Both the private pages and the file pages are found the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mappedPages from './mapped_pages_on_linux.ts';
+/// ```
+use crate::mapped_pages;
 /// An ordered map.
 /// What:
 ///     `BTreeMap` is Rust's ordered map from a key to a value.
@@ -75,43 +112,6 @@ use std::io;
 /// import { statSync } from 'node:fs';
 /// ```
 use std::os::unix::fs::MetadataExt;
-/// The mappings and page helpers of this package.
-/// What:
-///     `mapped_pages` reads `/proc/self/maps` and `/proc/self/pagemap` and coalesces pages.
-/// Why:
-///     Both the private pages and the file pages are found the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as mappedPages from './mapped_pages_on_linux.ts';
-/// ```
-use crate::mapped_pages;
-/// Subtracting held byte intervals from a byte range.
-/// What:
-///     `subtract_intervals` answers the parts of a range that a sorted list of intervals does not cover.
-/// Why:
-///     Only file pages no helper holds yet,
-/// and none a helper with room refused,
-/// are offered again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { subtractIntervals } from './byte_intervals.ts';
-/// ```
-use crate::byte_intervals::subtract_intervals;
-/// The order in which a file's pages are offered.
-/// What:
-///     `file_page_priority` gives a file's pages their place in the offering order by its path.
-/// Why:
-///     The lock limit is spent on the server's program file first,
-///     then fonts and caches,
-///     and libraries last.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { filePagePriority } from './file_page_priority_on_linux.ts';
-/// ```
-use crate::file_page_priority::file_page_priority;
 
 /// What:
 ///     One part of one file that the server asks helpers to hold.
@@ -467,7 +467,9 @@ pub(crate) fn scan_present_file_ranges(
                 // const stillWanted = leftOutIntervals ? subtractIntervals(leftOutIntervals, partStart, partEnd) : [[partStart, partEnd]];
                 // ```
                 let still_wanted = match left_out_intervals {
-                    Some(file_intervals) => subtract_intervals(file_intervals, part_start, part_end),
+                    Some(file_intervals) => {
+                        subtract_intervals(file_intervals, part_start, part_end)
+                    }
                     None => vec![(part_start, part_end)],
                 };
                 // `for (wanted_start, wanted_end) in still_wanted` visits each part not left out.

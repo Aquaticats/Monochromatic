@@ -2,11 +2,88 @@
 
 Decision record for where this repo's CI runs.
 Decision:
-stay on GitHub Actions standard hosted runners.
-No migration is scheduled or anticipated;
+the workflows are GitHub Actions workflows,
+and since 2026-12-26 the jobs that save twelve minutes or more of a run somebody may wait for
+[run on Namespace machines](#since-2026-12-26-the-jobs-people-wait-for-run-on-namespace-machines).
+Every other job stays on GitHub's standard hosted runners.
+Providers that would replace GitHub Actions itself stay rejected below,
+so they do not get re-proposed.
+
+## Since 2026-12-26: the jobs people wait for run on Namespace machines
+
+The owner,
+on 2026-12-26:
+
+> I just bought Namespace.so "Business" plan and logged in to nsc.
+> Run everything that can save >=12min per run AND people/agents may wait for on nsc instead of gh.
+
+> And namespace has better caching capabilities.
+> Use them well.
+
+A job asks for such a machine in its `runs-on`,
+and the workflow,
+its actions and its records stay as they are.
+Why it saves time:
+GitHub runs 20 jobs of this account at once and the rest wait,
+over 15 minutes for the first job of run 51943912178,
+where a Namespace machine comes in about ten seconds.
+
+What runs there:
+
+- The plan and the last job of `push-checks.yml`,
+  because every other job waits for the first and the run is not over before the second.
+  The plan keeps its checkout on a cache volume and takes 8 to 10 seconds with it,
+  85 without
+  (run 51948310189).
+- Clippy and the closure rule over the Rust crates,
+  whenever the selected crates would hold GitHub's machines at least twelve minutes longer.
+  Each takes one machine of 16 processors,
+  which keeps what the last run built.
+  A smaller selection stays on GitHub,
+  because twelve minutes is what the owner named and the month's minutes are limited.
+- The Mac file of every release of the music player
+  ([the player's decision](music-player-releases.md)).
+
+The other long jobs of the push checks,
+the Android app and the Git wrapper's among them,
+follow,
+as [the register of CI defects](../handover/ci-defects-and-the-work-that-fixes-them.md) says.
+
+What stays on GitHub's machines:
+
+- The daily run,
+  because nobody waits for it.
+- A pull request from a fork,
+  as our files write it.
+  The fork brings its own copy of the files,
+  so what keeps it off the machines is GitHub's question to the owner before it runs one
+  ([open](../handover/questions-for-the-owner.md)).
+- A job that holds a secret,
+  until the owner has said that the secret may go there.
+  The quick checks hold the list of the string scanner.
+- Every run,
+  while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
+  That is the way back when Namespace is down or the month's minutes are used up:
+  `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
+
+What it costs:
+the plan holds 250,000 unit minutes a month,
+one for each processor with 2 GB and minute
+([Namespace's prices](https://namespace.so/pricing)).
+The push checks used 4,339 minutes on GitHub's machines of four processors in 161 runs of one day,
+which would use up the month within two weeks,
+so a job moves when it has become cheap enough,
+and not all at once.
+
+## The first decision: GitHub's standard hosted runners
+
+It held from 2026-06-11 until 2026-12-26,
+and still holds for every job the section before this one does not name.
+Its words were:
+stay on GitHub Actions standard hosted runners;
+no migration is scheduled or anticipated;
 the only option kept open is adding GitHub self-hosted runners for ubuntu x86
 if deliberately heavy per-push jobs ever exceed the hosted concurrency budget.
-Non-GitHub providers are rejected below so they do not get re-proposed.
 
 ## Superseded in part on 2026-10-18, withdrawn on 2026-11-01
 

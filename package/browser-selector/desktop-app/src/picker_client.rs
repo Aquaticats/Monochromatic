@@ -227,7 +227,10 @@ fn main() -> ExitCode {
     // ```ts
     // if (argumentsGiven[0] === '--help') { console.log(usage); return 0; }
     // ```
-    if arguments.first().is_some_and(|first| return first == "--help") {
+    if arguments
+        .first()
+        .is_some_and(|first| return first == "--help")
+    {
         // `println!` prints a line on standard output.
         println!("Usage: monochromatic-browser-selector URL-or-file");
         return ExitCode::SUCCESS;

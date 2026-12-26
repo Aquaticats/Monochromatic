@@ -12,13 +12,6 @@
 //! for (const row of runProgramCases) assert.equal(runProgram(row), row.expected);
 //! ```
 
-/// Import the path type for the helper and missing programs.
-use std::path::PathBuf;
-/// Import the program request and runner under test.
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_program::{
-    ProgramRequest,
-    run_program,
-};
 /// Import fixture readers and comparisons.
 use super::support::{
     argument_list,
@@ -31,8 +24,15 @@ use super::support::{
     success_value,
     text_field,
 };
+/// Import the program request and runner under test.
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_program::{
+    ProgramRequest,
+    run_program,
+};
 /// Import JSON values.
 use serde_json::Value;
+/// Import the path type for the helper and missing programs.
+use std::path::PathBuf;
 
 /// What:
 ///  Replays one row and compares its outcome with the captured expectation.

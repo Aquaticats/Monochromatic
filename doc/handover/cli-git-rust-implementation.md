@@ -132,7 +132,6 @@ the others that of 2026-12-25 13:20.
   removals and pushes.
 - **Repairs of alpha.147 that close with one real use each**:
   - an untouched copied file holds no landed worktree (task 244);
-  - finished work records go (task 248);
   - a typed push asks the remote again when the service moved it meanwhile (task 258);
   - a landed worktree stays only when another unfinished branch was built on its tip,
     and the line names that branch (task 252);
@@ -147,7 +146,13 @@ the others that of 2026-12-25 13:20.
   `doctor` explained missing folders from those records:
   nine quiet lines became findings that speak of lost work.
   Nothing is lost.
-  An author mends it on `fix/git-policy-cli-doctor-still-knows-a-swept-cut-off-add`.
+  The next release leaves a mark for each,
+  `<slot>.swept`,
+  and `doctor` tells the truth from it.
+  The slots swept before have none:
+  `keep/slots-swept-without-a-mark.tsv` of the session's scratch folder holds what the service wrote about each.
+  After the install,
+  write the mark for exactly those and run `doctor`.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
     an add takes its snapshot first and reads index,
@@ -203,11 +208,47 @@ the others that of 2026-12-25 13:20.
   the linter's findings of the joined branch are cleared
   and one whole ZFS suite runs over them together.
 - **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
-  268 s for 80,462 files on 2026-12-26,
-  where an add from the main checkout took 16 to 38 s while the disk was free.
-  It has to clone the main checkout too,
-  and the timing record has to say why no clone was made.
-  An author works on it on `perf/git-policy-cli-an-add-typed-in-a-worktree-clones-the-main-checkout`.
+  268 s for 80,462 files on 2026-12-26.
+  It stays so:
+  [the accepted design](../decision/cli-git-zfs-worktree-design.md) clones only the main checkout
+  and never takes another origin than the caller's,
+  and of 1,088 adds in four days at most 17 made no clone.
+  An author adds one note that names the same command for the main checkout,
+  and three fields of the timing record:
+  whether a clone was made,
+  why not,
+  and from where the add was typed.
+- **The release gate compiles the fuzz and the bench package** (task 283),
+  joined into the next release.
+  A constant moved on 2026-12-25 had broken `cli.fuzz`,
+  and alpha.147 passed the gate all the same.
+- **The service of a deleted repository runs on for three hours** (task 286).
+  On 2026-12-26 at 11:00 thirty of them stood,
+  1.27 GiB together,
+  left by tests of another package:
+  an empty folder may be a drive that is not mounted,
+  so the service never calls its repository gone.
+  They also write thousands of journal lines about nothing.
+  An author mends both on `fix/git-policy-cli-a-service-ends-when-its-repository-is-deleted`.
+- **What the first reads of the next release found** (tasks 287 and 288).
+  Its finished parts are read while the others are still made
+  (two Claude Sonnet readers,
+  2026-12-26 11:16 and 11:18,
+  at `2bae1296b52`).
+  An add on ZFS that goes back to the older order and is stopped there leaves a record no later command can read:
+  `fix/git-policy-cli-a-killed-add-that-went-back-runs-again`.
+  A filling of build folders can run before or beside the relink:
+  `fix/git-policy-cli-the-filling-waits-for-the-relink`.
+  The two passes of the root half can meet on one clone:
+  `fix/git-policy-cli-root-claims-a-clone-by-one-name`,
+  whose root lines are read by hand before it is joined.
+  Left to read at the end:
+  the leave-out list,
+  held commits,
+  and these three.
+- **The linter's findings of the next release** (task 285):
+  those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
+  the others by the author of each file.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
   When both change one file,
@@ -347,6 +388,15 @@ the others that of 2026-12-25 13:20.
 
 ### chromapm and the toolchain
 
+- **`du` of an overlay names the disk below it** (task 284):
+  the shadow answered 41,005,056 bytes for a tree of 1,003,520,
+  measured on 2026-12-26.
+  An author lets it answer only for file systems that count themselves
+  and gives the test `a_filesystem_root_total_comes_from_the_file_system` a root of its own,
+  on `fix/search-shadow-cli-du-answers-only-for-file-systems-that-count-themselves`.
+  The Rust tests move to Namespace machines after that:
+  tell the session "CI setup coverage and rule enforcement" when it is on `main`,
+  then release `search-shadow`.
 - **Let the daily update build and test elsewhere** (task 164).
   On `main` since 2026-12-25 10:07.
   A real Podman image build with a look for compilers runs here;
@@ -389,7 +439,13 @@ the others that of 2026-12-25 13:20.
   their cause is not known.
 - **Build machines on the Windows computer** (task 170).
   Windows Sandbox and Linux machines under Hyper-V are on `main` since 2026-12-26 03:53 and 04:26.
-  Windows machines under Hyper-V are being written on `feat/mvm-cli-windows-machines-under-hyper-v`.
+  Windows machines under Hyper-V ran for real for the first time on 2026-12-26 at 10:35:
+  the base is made without a click in 3 min 40 s,
+  a machine from it in 34 to 39 s,
+  a command takes 6 s.
+  They stand on `feat/mvm-cli-windows-machines-under-hyper-v` (the base)
+  and `feat/mvm-cli-a-windows-machine-from-the-hyper-v-base`,
+  which land together after one more way from an empty computer.
   Next:
   screenshots and a machine without network,
   the dev tools with `run-commit`,

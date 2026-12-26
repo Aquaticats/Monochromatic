@@ -1,7 +1,5 @@
 //! Unit tests for AT Driver command validation and answer construction.
 
-/// The production parser and builders under test.
-use super::*;
 /// The response and event builders used by the assertions.
 use super::super::answers_and_events::{
     captured_output_event,
@@ -11,6 +9,8 @@ use super::super::answers_and_events::{
     settings_result,
     success_response,
 };
+/// The production parser and builders under test.
+use super::*;
 
 /// Builds one text request and parses it.
 fn parse(text: &str) -> IncomingMessage {
@@ -27,7 +27,10 @@ fn accepts_session_new_with_capabilities() {
         panic!("session.new was rejected: {message:?}");
     };
     assert_eq!(command.id, 1);
-    let DriverCommand::SessionNew { capabilities } = command.command else {
+    let DriverCommand::SessionNew {
+        capabilities,
+    } = command.command
+    else {
         panic!("wrong command variant");
     };
     assert_eq!(capabilities.always_match.len(), 3);
@@ -52,7 +55,10 @@ fn accepts_session_new_without_capabilities() {
     let IncomingMessage::Command(command) = message else {
         panic!("empty params rejected: {message:?}");
     };
-    let DriverCommand::SessionNew { capabilities } = command.command else {
+    let DriverCommand::SessionNew {
+        capabilities,
+    } = command.command
+    else {
         panic!("wrong variant");
     };
     assert!(capabilities.always_match.is_empty());
@@ -90,7 +96,10 @@ fn validates_settings_commands() {
     let IncomingMessage::Command(set_command) = set else {
         panic!("valid setSettings rejected: {set:?}");
     };
-    let DriverCommand::SettingsSet { settings } = set_command.command else {
+    let DriverCommand::SettingsSet {
+        settings,
+    } = set_command.command
+    else {
         panic!("wrong variant");
     };
     assert_eq!(settings.len(), 1);
@@ -111,11 +120,16 @@ fn validates_settings_commands() {
 /// userIntent validates pressKeys keys and preserves unknown intent names.
 #[test]
 fn validates_user_intents() {
-    let keys = parse(r#"{"id":8,"method":"interaction.userIntent","params":{"name":"pressKeys","keys":["\uE016","v"]}}"#);
+    let keys = parse(
+        r#"{"id":8,"method":"interaction.userIntent","params":{"name":"pressKeys","keys":["\uE016","v"]}}"#,
+    );
     let IncomingMessage::Command(keys_command) = keys else {
         panic!("pressKeys rejected: {keys:?}");
     };
-    let DriverCommand::UserIntent { intent: keys_intent } = keys_command.command else {
+    let DriverCommand::UserIntent {
+        intent: keys_intent,
+    } = keys_command.command
+    else {
         panic!("wrong variant");
     };
     assert_eq!(
@@ -124,15 +138,24 @@ fn validates_user_intents() {
             keys: vec!['\u{e016}', 'v'],
         }
     );
-    let unknown = parse(r#"{"id":9,"method":"interaction.userIntent","params":{"name":"other:thing"}}"#);
+    let unknown =
+        parse(r#"{"id":9,"method":"interaction.userIntent","params":{"name":"other:thing"}}"#);
     let IncomingMessage::Command(unknown_command) = unknown else {
         panic!("extension intent rejected");
     };
-    let DriverCommand::UserIntent { intent: unknown_intent } = unknown_command.command else {
+    let DriverCommand::UserIntent {
+        intent: unknown_intent,
+    } = unknown_command.command
+    else {
         panic!("wrong variant");
     };
-    assert_eq!(unknown_intent, UserIntent::Unknown("other:thing".to_string()));
-    let multi = parse(r#"{"id":10,"method":"interaction.userIntent","params":{"name":"pressKeys","keys":["ab"]}}"#);
+    assert_eq!(
+        unknown_intent,
+        UserIntent::Unknown("other:thing".to_string())
+    );
+    let multi = parse(
+        r#"{"id":10,"method":"interaction.userIntent","params":{"name":"pressKeys","keys":["ab"]}}"#,
+    );
     let IncomingMessage::Error(error) = multi else {
         panic!("multi-character key accepted");
     };
@@ -159,7 +182,10 @@ fn builds_responses_and_events() {
         result.to_string(),
         r#"{"sessionId":"uuid","capabilities":{"atName":"orca","atVersion":"51.2","platformName":"linux"}}"#
     );
-    let settings = settings_result(&[("speech.verbosityLevel", JsonValue::String("brief".to_string()))]);
+    let settings = settings_result(&[(
+        "speech.verbosityLevel",
+        JsonValue::String("brief".to_string()),
+    )]);
     assert_eq!(
         settings.to_string(),
         r#"{"settings":[{"name":"speech.verbosityLevel","value":"brief"}]}"#

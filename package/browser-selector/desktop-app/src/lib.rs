@@ -77,6 +77,8 @@
 //! - `holding_file_pages_on_linux.rs`:
 //!   locking the files the server names
 //!   (the whole work of the helper program).
+//! - `picker_server_open_request_actions.rs`:
+//!   connecting one window's actions to its request.
 //! - `picker_server_open_requests.rs`:
 //!   the server's windows (part of the server's program,
 //!   not of the library).
@@ -94,6 +96,9 @@
 //! - `picker_client_conversation.rs`:
 //!   one link's conversation with the server.
 
+/// Finding the picker's rows.
+#[path = "browser_discovery_on_linux.rs"]
+pub mod browser_discovery;
 /// The color scheme of the desktop.
 /// What:
 ///     `#[path = "..."] pub mod name;` makes the named file a module of this crate under that module name,
@@ -115,9 +120,6 @@ pub mod identity_of_this_build;
 /// The desktop's registered browsers.
 #[path = "registered_applications_through_gio_on_linux.rs"]
 pub mod registered_applications;
-/// Finding the picker's rows.
-#[path = "browser_discovery_on_linux.rs"]
-pub mod browser_discovery;
 
 /// The picker's rows.
 /// What:
@@ -145,11 +147,14 @@ pub mod picker_window;
 /// import * as profiles from './profiles.ts';
 /// ```
 pub(crate) mod profiles;
-/// The copy a Firefox database is read from.
-pub(crate) mod temporary_copy_of_a_profile_database;
 /// Reading the incoming link or path.
 pub(crate) mod target;
+/// The copy a Firefox database is read from.
+pub(crate) mod temporary_copy_of_a_profile_database;
 
+/// Which libraries the identity of a build covers.
+#[cfg(test)]
+mod identity_of_this_build_tests;
 /// What:
 ///     `#[cfg(test)]` compiles the next line only for tests.
 /// Why:
@@ -161,6 +166,3 @@ pub(crate) mod target;
 /// ```
 #[cfg(test)]
 mod tests;
-/// Which libraries the identity of a build covers.
-#[cfg(test)]
-mod identity_of_this_build_tests;

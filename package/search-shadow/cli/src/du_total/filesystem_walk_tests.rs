@@ -62,8 +62,8 @@ fn a_plain_folder_counts_its_entries_by_allocated_blocks() {
 
     let place = place_of(&folder).expect("read the folder's place");
     let mut seen = new_seen_objects();
-    let total: Total =
-        walk_operand(&place, false, &mut seen, &HashSet::new()).expect("walk the folder");
+    let total: Total = walk_operand(&place, false, &mut seen, &HashSet::new(), &HashSet::new())
+        .expect("walk the folder");
     let expected: u64 = used_bytes_of(&folder) + used_bytes_of(&file);
     assert_eq!(total.total_bytes, expected);
     assert_eq!(total.walked_bytes, expected);
@@ -87,10 +87,22 @@ fn a_hard_link_is_counted_once() {
     let first_place = place_of(&first).expect("read the first place");
     let second_place = place_of(&second).expect("read the second place");
     let mut seen = new_seen_objects();
-    let first_total: Total =
-        walk_operand(&first_place, false, &mut seen, &HashSet::new()).expect("walk the first");
-    let second_total: Total =
-        walk_operand(&second_place, false, &mut seen, &HashSet::new()).expect("walk the second");
+    let first_total: Total = walk_operand(
+        &first_place,
+        false,
+        &mut seen,
+        &HashSet::new(),
+        &HashSet::new(),
+    )
+    .expect("walk the first");
+    let second_total: Total = walk_operand(
+        &second_place,
+        false,
+        &mut seen,
+        &HashSet::new(),
+        &HashSet::new(),
+    )
+    .expect("walk the second");
 
     assert_eq!(
         first_total.total_bytes,
@@ -113,8 +125,8 @@ fn a_symbolic_link_is_not_followed() {
 
     let place = place_of(&folder).expect("read the folder's place");
     let mut seen = new_seen_objects();
-    let total: Total =
-        walk_operand(&place, false, &mut seen, &HashSet::new()).expect("walk the folder");
+    let total: Total = walk_operand(&place, false, &mut seen, &HashSet::new(), &HashSet::new())
+        .expect("walk the folder");
     assert_eq!(
         total.total_bytes,
         used_bytes_of(&folder) + used_bytes_of(&link)

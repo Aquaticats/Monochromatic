@@ -22,10 +22,10 @@ use crate::gate_slot_constants::{
 };
 /// Import the typed failure.
 use crate::gate_slot_errors::GateSlotError;
-/// Import Unix metadata device and inode accessors.
-use std::os::unix::fs::MetadataExt;
 /// Import the owned file type.
 use std::fs::File;
+/// Import Unix metadata device and inode accessors.
+use std::os::unix::fs::MetadataExt;
 /// Import process spawning and standard stream setup.
 use std::process::{
     Command,
@@ -216,20 +216,16 @@ pub fn lock_is_held(
             // What: Run `flock` on descriptor zero without waiting.
             // Why: Descriptor zero is the inherited open file description of the lock file.
             let output = Command::new(program)
-                .args([
-                    "--nonblock",
-                    "--exclusive",
-                    "--conflict-exit-code=200",
-                    "0",
-                ])
+                .args(["--nonblock", "--exclusive", "--conflict-exit-code=200", "0"])
                 .stdin(Stdio::from(handle))
                 .stdout(Stdio::null())
                 .stderr(Stdio::piped())
                 .output();
             match output {
                 Ok(result) => {
-                    let stderr_text: String =
-                        String::from_utf8_lossy(result.stderr.as_slice()).trim().to_string();
+                    let stderr_text: String = String::from_utf8_lossy(result.stderr.as_slice())
+                        .trim()
+                        .to_string();
                     let code: i32 = result.status.code().unwrap_or(-1);
                     if code == SLOT_CONFLICT_EXIT_CODE {
                         return Ok(true);

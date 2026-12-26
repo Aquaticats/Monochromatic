@@ -11,32 +11,6 @@
 //! ```
 
 /// What:
-///  `JsValue` builds returned JSON values for comparison.
-/// Why:
-///  Report operations return lists,
-///  numbers and scored-name records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // return names;
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
-/// What:
-///  The report functions under replay.
-/// Why:
-///  Each fixture operation calls one production function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import * as report from './campaign-report.ts';
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_report::{
-    compose_report,
-    cumulative_status,
-    overlay_scored_names,
-    planned_mutant_count,
-};
-/// What:
 ///  Input helpers read scored records,
 ///  path strings and fill the case root.
 /// Why:
@@ -67,6 +41,32 @@ use super::input_fields::{
 use super::replay_support::{
     OperationOutcome,
     replay_fixture,
+};
+/// What:
+///  `JsValue` builds returned JSON values for comparison.
+/// Why:
+///  Report operations return lists,
+///  numbers and scored-name records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // return names;
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
+/// What:
+///  The report functions under replay.
+/// Why:
+///  Each fixture operation calls one production function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as report from './campaign-report.ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_report::{
+    compose_report,
+    cumulative_status,
+    overlay_scored_names,
+    planned_mutant_count,
 };
 /// What:
 ///  `Path` names the disposable case root.

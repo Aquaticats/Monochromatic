@@ -88,7 +88,12 @@ env:
 jobs:
   plan:
     name: plan the push checks
-    runs-on: ubuntu-latest
+# Every other job waits for this one, so it does not stand in GitHub's queue: on 2026-12-26 a plan waited over 15 minutes
+# for one of GitHub's machines, and a Namespace machine comes in about ten seconds. The daily run, which nobody waits for,
+# and a pull request from a fork stay on GitHub's machines, and every run does while the repository variable
+# PUSH_CHECKS_ON_GITHUB_MACHINES is "true", the way back when Namespace is down or its minutes are used up
+# (doc/decision/ci-provider.md).
+    runs-on: ${{ (github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-plan"]') }}
     timeout-minutes: 30
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
     env:
@@ -406,6 +411,13 @@ jobs:
       check-windows-firewall-tests-fail: ${{ steps.plan.outputs.check-windows-firewall-tests-fail }}
       check-windows-firewall-tests-reason: ${{ steps.plan.outputs.check-windows-firewall-tests-reason }}
     steps:
+      - name: Take the checkout the last plan left
+# A Namespace machine keeps the folder on its cache volume, so a plan fetches only what is new: the job took 10 seconds
+# with it and 85 without (run 51948310189). The volume is saved only when the job ends green.
+        if: ${{ startsWith(runner.name, 'nsc-') }}
+        run: |
+          sudo install --directory --owner=runner --group=runner /cache/checkout
+          sudo mount --bind /cache/checkout "$GITHUB_WORKSPACE"
       - name: Check out this commit
         id: checkout
         continue-on-error: true
@@ -415,20 +427,28 @@ jobs:
 # 654 seconds. The limit ends it after a minute, and the next step starts over without one.
           GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
         with:
-# A partial clone: the plan reads file contents, never a blob of a commit it does not hold, and the fetch below
-# brings the commits its ranges are measured against.
+# A partial clone with every commit: the plan reads file contents, never a blob of a commit it does not hold, and measures
+# its ranges against the history of main. All of it at once took 49 seconds on an empty folder where one commit and then
+# the history took 78, and it leaves no commit whose parents a later plan would miss.
           filter: blob:none
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
+      - name: Empty the kept folder after a failed checkout
+        if: ${{ steps.checkout.outcome == 'failure' && startsWith(runner.name, 'nsc-') }}
+        run: sudo find /cache/checkout -mindepth 1 -delete
       - name: Check out this commit again after a failed download
         if: ${{ steps.checkout.outcome == 'failure' }}
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           filter: blob:none
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
-      - name: Fetch the history the ranges are measured against
-        run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
+      - name: Pack what the last plans fetched
+# Each plan leaves a pack in the kept folder. Of three ways tried in run 51949142577 on thirty packs this one left three in
+# under a second and a whole repository; `git maintenance`'s incremental repack left one that `git fsck` refused.
+        if: ${{ startsWith(runner.name, 'nsc-') }}
+        continue-on-error: true
+        run: git repack -d --geometric=2 --write-midx
       - name: Decide which checks this run needs and where each one starts
         id: plan
         env:
@@ -986,7 +1006,9 @@ jobs:
 # Each selected crate's format.rust.check and lint.clippy through Pants, in a job of its own with a record of its own, so
 # a red Clippy target never makes the closure rule check run a crate again.
     if: ${{ !cancelled() && needs.plan.outputs.check-rust-lint-runs == 'true' }}
-    runs-on: ubuntu-latest
+# The plan sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
+# (ci-push-checks-where-the-rust-jobs-run.ts).
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-lint", "namespace-features:container.privileged=true"]') }}
 # The plan sizes the shards from each crate's measured time (ci-push-checks-rust-lint-times.data.ts). A leg stops
 # starting crates after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs.
     timeout-minutes: 90
@@ -1002,6 +1024,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Prepare a Namespace machine and the caches it keeps
+        uses: ./.github/actions/namespace-machine-setup
+        with:
+          caches: 'true'
+          containers: 'true'
       - name: Resolve the Ubuntu libraries the selected crates need
         id: rust-lint-libraries
         env:
@@ -1041,8 +1068,11 @@ jobs:
       - name: record rust-lint ci-push-checks-rust-lint-v1 ${{ steps.rust-lint.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-lint-record != 'never' && needs.plan.outputs.check-rust-lint-runs == 'true' && steps.rust-lint.outputs.record-state != '' }}
         run: echo The Rust lint check recorded its state at this commit
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
+# the run red by the check's own answer.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
@@ -1053,7 +1083,9 @@ jobs:
 # The closure rule compiles each selected Rust package, so it runs in its own job with the Rust toolchain, the Dylint
 # tools and the system libraries the packages need. The quick job's lint step stays quick and skips the rule.
     if: ${{ !cancelled() && needs.plan.outputs.check-closure-rust-runs == 'true' }}
-    runs-on: ubuntu-latest
+# The plan sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
+# (ci-push-checks-where-the-rust-jobs-run.ts).
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-closure-rust"]') }}
     timeout-minutes: 90
 # The packages of one leg build into one Cargo target folder (ci-push-checks-closure-build-folder.ts), so the plan keeps
 # the packages of one folder below package/ in one leg and sizes the legs from each package's measured time
@@ -1070,6 +1102,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Prepare a Namespace machine and the caches it keeps
+        uses: ./.github/actions/namespace-machine-setup
+        with:
+          caches: 'true'
+          containers: 'false'
       - name: Resolve the Ubuntu libraries the selected Rust packages need
         id: closure-libraries
         env:
@@ -1112,8 +1149,11 @@ jobs:
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.closure-rust.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-closure-rust-record != 'never' && needs.plan.outputs.check-closure-rust-runs == 'true' && steps.closure-rust.outputs.record-state != '' }}
         run: echo The closure rule check recorded its state at this commit
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
+# the run red by the check's own answer.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
@@ -1127,7 +1167,9 @@ jobs:
 # crate's tests, so that none of them waits for the compositor. A hosted runner has no graphics card, so the compositor
 # draws with Mesa's software rasterizer and the step's log says so; a window test whose session cannot start fails.
     if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
-    runs-on: ubuntu-latest
+# The plan sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
+# (ci-push-checks-where-the-rust-jobs-run.ts).
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests", "namespace-features:container.privileged=true"]') }}
 # The plan sizes the shards from each crate's measured time (ci-push-checks-rust-tests-times.data.ts). A leg stops starting
 # crates after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs inside this limit
 # even when the last crate hangs to its task's own timeout. The longest leg of run 51689012866 on 2026-12-24, one of seven
@@ -1145,6 +1187,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Prepare a Namespace machine and the caches it keeps
+        uses: ./.github/actions/namespace-machine-setup
+        with:
+          caches: 'true'
+          containers: 'true'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Say what this leg's crates need of the runner
@@ -1212,8 +1259,11 @@ jobs:
           path: target/window-test-evidence/
           if-no-files-found: ignore
           retention-days: 7
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
+# the run red by the check's own answer.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
@@ -2238,7 +2288,8 @@ jobs:
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
 # job its own failed check turned red.
     if: always()
-    runs-on: ubuntu-latest
+# On the machine the plan takes, for the same reason: a run is not over before this job is.
+    runs-on: ${{ (github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || 'nscloud-ubuntu-26.04-amd64-2x4' }}
     timeout-minutes: 5
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
     env:

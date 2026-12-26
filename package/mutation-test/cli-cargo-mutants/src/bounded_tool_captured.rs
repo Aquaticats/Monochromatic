@@ -13,8 +13,6 @@
 //! import { runCaptured } from './run-captured.ts';
 //! ```
 
-/// Import the bounded failure records.
-use crate::bounded_tool_error::BoundedToolError;
 /// Import the shared command options and supervisors.
 use crate::bounded_tool_command::{
     run_bounded_command,
@@ -27,6 +25,8 @@ use crate::bounded_tool_command_options::{
     OutputTarget,
     StandardInput,
 };
+/// Import the bounded failure records.
+use crate::bounded_tool_error::BoundedToolError;
 /// Import the shared result record.
 use crate::bounded_tool_output::BoundedToolOutput;
 /// Import ordered environment maps.
@@ -193,9 +193,7 @@ pub async fn run_captured_awaiting(
 /// ```ts
 /// runCapturedSync(request);
 /// ```
-pub fn run_captured(
-    request: &CapturedRequest
-) -> Result<CapturedResult, BoundedToolError> {
+pub fn run_captured(request: &CapturedRequest) -> Result<CapturedResult, BoundedToolError> {
     let mut command: std::process::Command = request.command();
     let output: BoundedToolOutput = run_bounded_command(&mut command, request.options())?;
     return Ok(captured_result(output));

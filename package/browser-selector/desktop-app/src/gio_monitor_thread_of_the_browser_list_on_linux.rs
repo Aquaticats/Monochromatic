@@ -172,7 +172,8 @@ pub(crate) fn start_gio_monitor(change_sender: mpsc::Sender<ChangeToRead>) -> Re
                         gio::glib::Priority::DEFAULT,
                         move || {
                             pending_for_timeout.store(false, Ordering::Release);
-                            let _sent = sender_for_timeout.send(ChangeToRead::RegisteredApplications);
+                            let _sent =
+                                sender_for_timeout.send(ChangeToRead::RegisteredApplications);
                             return gio::glib::ControlFlow::Break;
                         },
                     );

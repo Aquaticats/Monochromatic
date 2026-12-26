@@ -94,7 +94,10 @@ fn child_pids_of(parent: u32) -> Vec<u32> {
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.chars().all(|character| return character.is_ascii_digit()) {
+        if !name
+            .chars()
+            .all(|character| return character.is_ascii_digit())
+        {
             continue;
         }
         let Ok(content) = std::fs::read_to_string(entry.path().join("stat")) else {
@@ -152,7 +155,11 @@ fn wait_for_ping(
         {
             return Ok(());
         }
-        if let Some(status) = session.child.try_wait().context("checking the session process")? {
+        if let Some(status) = session
+            .child
+            .try_wait()
+            .context("checking the session process")?
+        {
             bail!(
                 "the session exited before answering ping: {status}; session log: {}",
                 session.log_path.display(),
@@ -221,7 +228,10 @@ fn all_descendants(root: u32) -> Vec<u32> {
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.chars().all(|character| return character.is_ascii_digit()) {
+        if !name
+            .chars()
+            .all(|character| return character.is_ascii_digit())
+        {
             continue;
         }
         let Ok(pid) = name.parse::<u32>() else {
@@ -292,9 +302,7 @@ fn start_session(
     let _ = std::fs::remove_file(&socket);
     let log_path = directory.join(format!("{name}-session.log"));
     let log_file = File::create(&log_path).context("creating the session log")?;
-    let mut command = Command::new(env!(
-        "CARGO_BIN_EXE_monochromatic-nested-wayland-session"
-    ));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
     command.args(["--headless", "--gpu", "software"]);
     if with_screen_reader {
         command.args(["--screen-reader", "orca"]);
@@ -314,7 +322,9 @@ fn start_session(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(log_file));
-    let child = command.spawn().context("starting the screen reader session")?;
+    let child = command
+        .spawn()
+        .context("starting the screen reader session")?;
     return Ok((
         socket,
         ChildGuard {
@@ -527,10 +537,9 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         control(&socket, "orca command SpeechPresenter ToggleVerbosity")?,
         "ok"
     );
-    let (command_cursor, command_transcript) =
-        read_speech_until(&socket, speech_cursor, |text| {
-            return text.contains("Verbosity%20level%3A%20verbose");
-        })?;
+    let (command_cursor, command_transcript) = read_speech_until(&socket, speech_cursor, |text| {
+        return text.contains("Verbosity%20level%3A%20verbose");
+    })?;
     speech_cursor = command_cursor;
     assert!(
         command_transcript.contains("Verbosity%20level%3A%20verbose"),
@@ -713,9 +722,15 @@ fn speech_without_screen_reader_names_the_option() -> Result<()> {
     let (socket, mut session) = start_session("plain", false, &["sleep", "30"])?;
     wait_for_ping(&socket, &mut session)?;
     let reply = control(&socket, "speech --since 0 --quiet-ms 10")?;
-    assert_eq!(reply, "err no screen reader (start with --screen-reader orca)");
+    assert_eq!(
+        reply,
+        "err no screen reader (start with --screen-reader orca)"
+    );
     let orca_reply = control(&socket, "orca speak hello")?;
-    assert_eq!(orca_reply, "err no screen reader (start with --screen-reader orca)");
+    assert_eq!(
+        orca_reply,
+        "err no screen reader (start with --screen-reader orca)"
+    );
     let session_pid = session.child.id();
     let hosted_children = child_pids_of(session_pid);
     for child_pid in hosted_children {

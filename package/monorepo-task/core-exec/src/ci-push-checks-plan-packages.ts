@@ -56,6 +56,7 @@ import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+import type { PackagePlanner, } from './ci-push-checks-package-planner.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
 import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
@@ -105,25 +106,6 @@ export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
       : {}),
   };
 }
-
-/**
- How one check that decides package by package is planned.
- */
-export type PackagePlanner = {
-  /**
-   Makes the check's decision.
-   */
-  readonly decision: () => Promise<PackageDecision>;
-  /**
-   The matrix of shards one package list needs.
-   */
-  readonly matrixOf: (request: { readonly packages: string; },) => string | Promise<string>;
-  /**
-   Makes the decision of a manual run that names packages, for a check whose list holds something else than the named
-   folders.
-   */
-  readonly namedDecision?: (request: { readonly named: readonly string[]; },) => PackageDecision;
-};
 
 /**
  The planner of one check that decides package by package, or nothing for a check that decides as one.

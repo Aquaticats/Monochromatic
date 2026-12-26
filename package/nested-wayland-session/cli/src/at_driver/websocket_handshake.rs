@@ -5,6 +5,8 @@
 //! before tungstenite writes the `101` response.
 //! The WebSocket configuration bounds both frames and messages.
 
+/// The constant-time secret path comparison.
+use super::random_secret_and_identifiers::constant_time_equal;
 /// The handshake callback trait and request,
 /// response,
 /// and refusal types.
@@ -14,18 +16,16 @@ use tungstenite::handshake::server::{
     Request,
     Response,
 };
+/// The generic HTTP response type used to build an `ErrorResponse`.
+use tungstenite::http::Response as HttpResponse;
 /// The HTTP header names and value type.
 use tungstenite::http::{
     HeaderValue,
     StatusCode,
     header,
 };
-/// The generic HTTP response type used to build an `ErrorResponse`.
-use tungstenite::http::Response as HttpResponse;
 /// The bounded WebSocket configuration type.
 use tungstenite::protocol::WebSocketConfig;
-/// The constant-time secret path comparison.
-use super::random_secret_and_identifiers::constant_time_equal;
 
 /// Largest WebSocket frame payload and reassembled message accepted.
 ///

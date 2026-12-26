@@ -11,6 +11,21 @@
 //! ```
 
 /// What:
+///  The constants name the report directory,
+///  outcome file and mutant list file these readers open.
+/// Why:
+///  Every campaign report path uses these fixed names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // reportDirectoryName, OUTCOMES_FILE_NAME, MUTANTS_FILE_NAME
+/// ```
+use crate::campaign_record_constants::{
+    MUTANTS_FILE_NAME,
+    OUTCOMES_FILE_NAME,
+    REPORT_DIRECTORY_NAME,
+};
+/// What:
 ///  `CampaignRecordError` is the shared failure type returned by copy operations.
 /// Why:
 ///  Missing attempt subdirectories are skipped while stale paths propagate their Node code.
@@ -20,19 +35,6 @@
 /// // if (!isMissing(error)) throw error;
 /// ```
 use crate::campaign_record_error::CampaignRecordError;
-/// What:
-///  `JsObject` and `JsValue` are the ordered JSON record types these readers inspect.
-/// Why:
-///  Outcome files and their entries pass through composition preserving field order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // type AttemptOutcomes = Readonly<Record<string, unknown>>;
-/// ```
-use crate::campaign_record_json::{
-    JsObject,
-    JsValue,
-};
 /// What:
 ///  `read_json_value` and `read_text_lossy` load record files with Node-equivalent failures.
 /// Why:
@@ -47,19 +49,17 @@ use crate::campaign_record_files::{
     read_text_lossy,
 };
 /// What:
-///  The constants name the report directory,
-///  outcome file and mutant list file these readers open.
+///  `JsObject` and `JsValue` are the ordered JSON record types these readers inspect.
 /// Why:
-///  Every campaign report path uses these fixed names.
+///  Outcome files and their entries pass through composition preserving field order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // reportDirectoryName, OUTCOMES_FILE_NAME, MUTANTS_FILE_NAME
+/// // type AttemptOutcomes = Readonly<Record<string, unknown>>;
 /// ```
-use crate::campaign_record_constants::{
-    MUTANTS_FILE_NAME,
-    OUTCOMES_FILE_NAME,
-    REPORT_DIRECTORY_NAME,
+use crate::campaign_record_json::{
+    JsObject,
+    JsValue,
 };
 /// What:
 ///  `join_path` builds record paths from borrowed directory names.

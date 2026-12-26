@@ -12,10 +12,10 @@ mod size;
 
 /// The device choice produced by the `--gpu` value parser.
 use crate::gpu_choice::GpuChoice;
-/// The `--screen-reader` value parser.
-use crate::screen_reader_choice::ScreenReaderChoice;
 /// Validated output scale produced by the `--scale` value parser.
 use crate::screen_geometry::OutputScale;
+/// The `--screen-reader` value parser.
+use crate::screen_reader_choice::ScreenReaderChoice;
 /// Existing private-portal values are unchanged.
 use crate::{
     accent_color::AccentColor,

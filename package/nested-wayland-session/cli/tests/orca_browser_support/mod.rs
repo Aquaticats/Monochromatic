@@ -230,7 +230,10 @@ pub fn start_session(
     environment: &[(&str, &str)],
 ) -> Result<(PathBuf, ChildGuard)> {
     let runtime = runtime_directory();
-    let socket = runtime.join(format!("nws-orca-browser-{}-{name}.sock", std::process::id()));
+    let socket = runtime.join(format!(
+        "nws-orca-browser-{}-{name}.sock",
+        std::process::id()
+    ));
     let _ = std::fs::remove_file(&socket);
     let log_path = directory.join(format!("{name}-session.log"));
     let log_file = std::fs::File::create(&log_path)
@@ -245,11 +248,13 @@ pub fn start_session(
     let log_for_stdout = log_file
         .try_clone()
         .context("cloning the session log handle for stdout")?;
-    let mut command = Command::new(env!(
-        "CARGO_BIN_EXE_monochromatic-nested-wayland-session"
-    ));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
     command.args(["--headless", "--gpu", "software", "--screen-reader", "orca"]);
-    command.arg("--socket").arg(&socket).arg("--").args(client_arguments);
+    command
+        .arg("--socket")
+        .arg(&socket)
+        .arg("--")
+        .args(client_arguments);
     for variable in [
         "DISPLAY",
         "WAYLAND_DISPLAY",
@@ -272,7 +277,9 @@ pub fn start_session(
         .stdin(Stdio::null())
         .stdout(Stdio::from(log_for_stdout))
         .stderr(Stdio::from(log_file));
-    let child = command.spawn().context("starting the screen reader session")?;
+    let child = command
+        .spawn()
+        .context("starting the screen reader session")?;
     return Ok((
         socket,
         ChildGuard {
@@ -426,8 +433,9 @@ pub fn read_speech_until(
     let mut transcript = String::new();
     let mut has_utterance = false;
     loop {
-        let request =
-            format!("speech --since {since} --quiet-ms {SPEECH_QUIET_MS} --timeout-ms {SPEECH_TIMEOUT_MS}");
+        let request = format!(
+            "speech --since {since} --quiet-ms {SPEECH_QUIET_MS} --timeout-ms {SPEECH_TIMEOUT_MS}"
+        );
         let reply = control(socket, &request)?;
         if reply == "ok 0" {
             // No utterance arrived after the last sequence number yet.
@@ -453,7 +461,10 @@ pub fn read_speech_until(
                     has_utterance = true;
                 }
             }
-            if expected.iter().all(|snippet| return transcript.contains(snippet)) {
+            if expected
+                .iter()
+                .all(|snippet| return transcript.contains(snippet))
+            {
                 return Ok(transcript);
             }
         } else if !reply.starts_with("err speech read after sequence")

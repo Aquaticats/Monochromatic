@@ -29,17 +29,6 @@
 #[path = "../../../time-growth-with-input-size/core-rust/src/lib.rs"]
 mod time_growth;
 
-/// Import the hiding of a value from the optimiser.
-/// What:
-///     `black_box(x)` returns `x` while telling the compiler to assume it is used.
-/// Why:
-///     The timed work must not be skipped because nobody reads its result.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No 1:1 equivalent.
-/// ```
-use std::hint::black_box;
 /// Import reading a message from memory.
 /// What:
 ///     `read_message` of the shared message format.
@@ -84,6 +73,17 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::ffi::OsString;
+/// Import the hiding of a value from the optimiser.
+/// What:
+///     `black_box(x)` returns `x` while telling the compiler to assume it is used.
+/// Why:
+///     The timed work must not be skipped because nobody reads its result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent.
+/// ```
+use std::hint::black_box;
 /// Import reading from a byte slice.
 /// What:
 ///     `Cursor` reads over a slice of bytes like a file.

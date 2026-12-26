@@ -200,6 +200,19 @@ use tempfile::{
 const STAND_IN_KEY: &str = "stand-in-for-DUPLICATE_PROSE_VOYAGE_API_KEY";
 
 /// What:
+///     The name of the Git wrapper this repository puts on PATH.
+/// Why:
+///     The wrapper starts its version line with it,
+///     takes its own commands after it,
+///     and names its folder in the runtime folder with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GIT_WRAPPER = 'monochromatic-git-policy-cli';
+/// ```
+const GIT_WRAPPER: &str = "monochromatic-git-policy-cli";
+
+/// What:
 ///     A fixture settings file with no exclusions and no never-compared pairs.
 /// Why:
 ///     Most check tests need the plain settings shape without pattern rules.
@@ -744,6 +757,9 @@ struct Fixture {
     repo: PathBuf,
     /// The folder placed first on PATH for the stand-in `file-enforcer`.
     bin: PathBuf,
+    /// The runtime folder of this fixture alone,
+    /// where the Git wrapper's commit service of its repository listens.
+    runtime: PathBuf,
 }
 
 /// What:
@@ -768,10 +784,16 @@ impl Fixture {
         let bin: PathBuf = folder.path().join("bin");
         fs::create_dir_all(&repo).expect("make the fixture repository folder");
         fs::create_dir_all(&bin).expect("make the stand-in bin folder");
+        let runtime: PathBuf = folder.path().join("runtime");
+        fs::create_dir_all(&runtime).expect("make the fixture runtime folder");
+        // Programs refuse a runtime folder that others can open.
+        fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))
+            .expect("keep the fixture runtime folder to its owner");
         return Fixture {
             _folder: folder,
             repo,
             bin,
+            runtime,
         };
     }
 
@@ -789,20 +811,47 @@ impl Fixture {
         fs::write(&target, text).expect("write a fixture file");
     }
 
-    /// Runs one git command inside the fixture repository with isolated git configuration.
+    /// Builds a command that starts in the repository
+    /// and gets nothing of the caller's environment but the given PATH.
+    /// Its home and runtime folder are the fixture's own:
+    /// without a runtime folder the repository's Git wrapper falls back to the login's,
+    /// where the service that lands a commit stays for hours after the test.
+    fn isolated_command(
+        &self,
+        program: &str,
+        path: OsString,
+    ) -> Command {
+        let mut command = Command::new(program);
+        command
+            .current_dir(&self.repo)
+            .env_clear()
+            .env("PATH", path)
+            .env("HOME", &self.repo)
+            .env("XDG_RUNTIME_DIR", &self.runtime);
+        return command;
+    }
+
+    /// Builds one git command inside the fixture repository with isolated git configuration.
+    fn git_command(
+        &self,
+        args: &[&str],
+    ) -> Command {
+        let original_path: OsString = std::env::var_os("PATH").expect("PATH exists for git");
+        let mut command = self.isolated_command("git", original_path);
+        command
+            .args(args)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/dev/null");
+        return command;
+    }
+
+    /// Runs one git command inside the fixture repository and expects it to succeed.
     fn git(
         &self,
         args: &[&str],
     ) {
-        let original_path: OsString = std::env::var_os("PATH").expect("PATH exists for git");
-        let status = Command::new("git")
-            .args(args)
-            .current_dir(&self.repo)
-            .env_clear()
-            .env("PATH", original_path)
-            .env("HOME", &self.repo)
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        let status = self
+            .git_command(args)
             .status()
             .expect("start git in the fixture repository");
         assert!(status.success(), "git {args:?} must succeed");
@@ -871,15 +920,11 @@ impl Fixture {
         key: Option<&str>,
         endpoint: Option<&str>,
     ) -> Command {
-        let path: OsString = self.path_with_stand_in();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_duplicate-prose"));
-        command
-            .arg("check")
-            .args(args)
-            .current_dir(&self.repo)
-            .env_clear()
-            .env("PATH", path)
-            .env("HOME", &self.repo);
+        let mut command = self.isolated_command(
+            env!("CARGO_BIN_EXE_duplicate-prose"),
+            self.path_with_stand_in(),
+        );
+        command.arg("check").args(args);
         if let Some(key_value) = key {
             command.env(VOYAGE_API_KEY_ENV, key_value);
         }
@@ -911,14 +956,13 @@ impl Fixture {
         &self,
         args: &[&str],
     ) -> Output {
-        let path: OsString = self.path_with_stand_in();
-        return Command::new(env!("CARGO_BIN_EXE_duplicate-prose"))
+        return self
+            .isolated_command(
+                env!("CARGO_BIN_EXE_duplicate-prose"),
+                self.path_with_stand_in(),
+            )
             .arg("report")
             .args(args)
-            .current_dir(&self.repo)
-            .env_clear()
-            .env("PATH", path)
-            .env("HOME", &self.repo)
             .output()
             .expect("run duplicate-prose report in the fixture repository");
     }
@@ -1065,6 +1109,36 @@ impl Fixture {
             RERANK_INSTRUCTED_MODEL,
             RERANK_INSTRUCTION,
             instructed_score,
+        );
+    }
+}
+
+/// What:
+///     Ends the commit service of the fixture's repository before the folder is deleted.
+/// Why:
+///     The repository's Git wrapper lands a commit through a service
+///     that would run on for hours after its repository is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [Symbol.dispose]() { if (existsSync(services)) spawnSync('git', [GIT_WRAPPER, 'service', 'stop']); }
+/// ```
+impl Drop for Fixture {
+    /// Rust calls this when the fixture's variable goes away,
+    /// also when an assertion ended the test.
+    fn drop(&mut self) {
+        // The wrapper makes this folder for its service, so with plain Git there is nothing to end.
+        if !self.runtime.join(GIT_WRAPPER).exists() {
+            return;
+        }
+        let ended: bool = self
+            .git_command(&[GIT_WRAPPER, "service", "stop"])
+            .output()
+            .is_ok_and(|output| return output.status.success());
+        // A second panic while a failed assertion unwinds would end the whole test program.
+        assert!(
+            ended || thread::panicking(),
+            "the fixture's commit service must end with the fixture"
         );
     }
 }
@@ -1911,5 +1985,66 @@ fn check_waits_for_a_database_another_process_is_writing() {
     assert!(
         !server.recorded_requests().is_empty(),
         "the check must go on after the lock is released"
+    );
+}
+
+/// What:
+///     Lists the processes whose `XDG_RUNTIME_DIR` is the given folder.
+/// Why:
+///     A commit service carries the runtime folder it was started with,
+///     which tells a fixture's service from those of every other repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readdirSync('/proc').filter((pid) => readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0').includes(wanted));
+/// ```
+#[cfg(target_os = "linux")]
+fn processes_with_runtime_folder(runtime: &std::path::Path) -> Vec<String> {
+    let wanted: String = format!("XDG_RUNTIME_DIR={}", runtime.display());
+    let mut found: Vec<String> = Vec::new();
+    for entry in fs::read_dir("/proc").expect("list the processes").flatten() {
+        // Other people's processes and those that just ended cannot be read and are none of the fixture's.
+        let Ok(environment) = fs::read(entry.path().join("environ")) else {
+            continue;
+        };
+        if String::from_utf8_lossy(environment.as_slice())
+            .split('\0')
+            .any(|variable| return variable == wanted)
+        {
+            found.push(entry.file_name().to_string_lossy().into_owned());
+        }
+    }
+    return found;
+}
+
+/// What:
+///     Checks the service that landed a fixture's commit runs in the fixture's runtime folder
+///     and is gone once the fixture is.
+/// Why:
+///     Services in the login's runtime folder outlived earlier test runs by three hours,
+///     with more than a gigabyte of memory between them.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_fixture_ends_the_commit_service_it_started() {
+    let text: String = passage_text("service");
+    let fixture: Fixture = fixture_on_main("service", &[("a.md", text.as_str())]);
+    let version: Output = fixture
+        .git_command(&["--version"])
+        .output()
+        .expect("ask git for its version");
+    // Plain Git lands a commit itself, so there is no service to look for.
+    if !version.stderr.starts_with(GIT_WRAPPER.as_bytes()) {
+        return;
+    }
+    let runtime: PathBuf = fixture.runtime.clone();
+    assert!(
+        !processes_with_runtime_folder(runtime.as_path()).is_empty(),
+        "the commit service must run in the fixture's own runtime folder"
+    );
+    drop(fixture);
+    assert_eq!(
+        processes_with_runtime_folder(runtime.as_path()),
+        Vec::<String>::new(),
+        "no commit service may outlive its fixture"
     );
 }

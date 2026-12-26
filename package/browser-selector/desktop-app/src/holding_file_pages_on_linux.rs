@@ -90,17 +90,6 @@ use std::fs::File;
 /// // Built in, so there is nothing to import: `Error`.
 /// ```
 use std::io;
-/// The device and inode of a file on Unix.
-/// What:
-///     `MetadataExt` adds `dev` and `ino` to file metadata.
-/// Why:
-///     The helper compares the opened file's device and inode with the server's mapping.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { statSync } from 'node:fs';
-/// ```
-use std::os::unix::fs::MetadataExt;
 /// The method that flushes a stream.
 /// What:
 ///     `Write` is the standard trait with `flush` and `write_all`.
@@ -124,6 +113,17 @@ use std::io::Write;
 /// // `Buffer` to a string with the file system's encoding.
 /// ```
 use std::os::unix::ffi::OsStringExt;
+/// The device and inode of a file on Unix.
+/// What:
+///     `MetadataExt` adds `dev` and `ino` to file metadata.
+/// Why:
+///     The helper compares the opened file's device and inode with the server's mapping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::MetadataExt;
 /// Where a file stands.
 /// What:
 ///     `PathBuf` is a path this value owns.
@@ -639,7 +639,12 @@ impl HelperState {
                     // ```
                     let page_address = (address as usize) + index * page_size_bytes as usize;
                     // `match` takes `Ok(())` for a locked page or `Err` for the refusal that ends the walk.
-                    match unsafe { mm::mlock(page_address as *mut std::ffi::c_void, page_size_bytes as usize) } {
+                    match unsafe {
+                        mm::mlock(
+                            page_address as *mut std::ffi::c_void,
+                            page_size_bytes as usize,
+                        )
+                    } {
                         Ok(()) => locked_pages += 1,
                         Err(_page_error) => break,
                     }

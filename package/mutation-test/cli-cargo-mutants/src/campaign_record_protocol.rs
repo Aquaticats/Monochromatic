@@ -10,6 +10,20 @@
 //! ```
 
 /// What:
+///  `ATTEMPT_PROTOCOL_FILE_NAME` names the file inside the attempt directory,
+///  and `STARTED_MARKER_PROTOCOL_VERSION` is the version value it records.
+/// Why:
+///  Readers recognize the record by this name and version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // attemptProtocolFile, startedMarkerProtocolVersion
+/// ```
+use crate::campaign_record_constants::{
+    ATTEMPT_PROTOCOL_FILE_NAME,
+    STARTED_MARKER_PROTOCOL_VERSION,
+};
+/// What:
 ///  `CampaignRecordError` is returned when the protocol file cannot be written.
 /// Why:
 ///  A missing or non-directory attempt path must keep its Node error code.
@@ -35,20 +49,6 @@ use crate::campaign_record_json::{
 };
 /// Import the evidence writer that adds the trailing newline.
 use crate::campaign_record_json_write::evidence_json;
-/// What:
-///  `ATTEMPT_PROTOCOL_FILE_NAME` names the file inside the attempt directory,
-///  and `STARTED_MARKER_PROTOCOL_VERSION` is the version value it records.
-/// Why:
-///  Readers recognize the record by this name and version.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // attemptProtocolFile, startedMarkerProtocolVersion
-/// ```
-use crate::campaign_record_constants::{
-    ATTEMPT_PROTOCOL_FILE_NAME,
-    STARTED_MARKER_PROTOCOL_VERSION,
-};
 /// What:
 ///  `join_path` builds the protocol file path inside the attempt directory.
 /// Why:

@@ -173,7 +173,7 @@ fn probe_once(
 /// const standing = await probeLegacyLock({ path, retireWhenFree: true });
 /// ```
 pub fn probe_legacy_lock(
-    input: &ProbeLegacyLockInput<'_>,
+    input: &ProbeLegacyLockInput<'_>
 ) -> Result<LegacyStanding, GateSlotError> {
     let program: &str = program_or_default(input.program);
     // What: Count attempts down in a loop.
