@@ -196,13 +196,15 @@ fn settle_while_the_handler_serves(fixture: &Fixture) {
 fn land_a_worktree(
     fixture: &Fixture,
     name: &str,
-    after_the_add: impl FnOnce(&Path, &Path),
+    after_the_add: impl FnOnce(&Fixture, &Path, &Path),
 ) -> (PathBuf, String) {
     let slot: PathBuf = fixture.slot(name);
     fixture.clear_the_slot(name);
     std::fs::write(fixture.common().join("info").join("exclude"), "*.secret\n")
         .expect("the ignore rule of this repository");
-    let secret: PathBuf = fixture.root.join(format!("{name}.secret"));
+    let folder: String = format!("{name}-dir");
+    std::fs::create_dir_all(fixture.root.join(&folder)).expect("the main checkout's folder");
+    let secret: PathBuf = fixture.root.join(&folder).join(format!("{name}.secret"));
     std::fs::write(&secret, "as at the add\n").expect("the main checkout's ignored file");
     std::thread::sleep(PAST_THE_NEXT_SECOND);
     let mut add: Command = fixture.add_command_making_a_branch(name, name);
@@ -212,7 +214,13 @@ fn land_a_worktree(
     let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
     assert!(added.status.success(), "the add failed: {said}");
     assert!(said.contains("ZFS clone"), "the add made no clone: {said}");
-    after_the_add(secret.as_path(), slot.as_path());
+    // What: a sibling name joins the folder in both checkouts after the add, as a package relink does.
+    // Why:  it moves the folder's change time after the add, which kept the worktree before the repair.
+    let sibling: PathBuf = slot.join(&folder).join("sibling.secret");
+    std::fs::write(&sibling, "a later sibling\n").expect("the worktree's sibling");
+    std::fs::write(secret.with_file_name("sibling.secret"), "a later sibling\n")
+        .expect("the main checkout's sibling");
+    after_the_add(fixture, secret.as_path(), slot.as_path());
     let tracked: String = format!("{name}.txt");
     std::fs::write(slot.join(&tracked), "work\n").expect("the branch's own file");
     let real_git: &Path = Path::new("/usr/bin/git");
