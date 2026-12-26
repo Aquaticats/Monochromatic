@@ -101,6 +101,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     a_process_runs,
     a_command_asks,
     read_attempt,
+    the_try_let_go,
     watch_for_the_word,
     what_the_records_say,
     write_attempt,
@@ -368,7 +369,12 @@ fn try_one(
     }
     watch_for_the_word(Some((home.as_path(), slot)));
     let settled: Result<Option<String>, String> = hold_and_settle(meeting, real_git);
+    let let_go: bool = the_try_let_go();
     watch_for_the_word(None);
+    if let_go {
+        forget(home.as_path(), slot, lines);
+        return;
+    }
     // What: `match` takes each of the three ends.
     // Why:  Only a refusal is remembered as one;
     //  a try that gave way to a command or stopped with its service is forgotten instead.
