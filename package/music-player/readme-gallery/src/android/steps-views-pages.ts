@@ -76,7 +76,11 @@ export function permissionsSteps(): readonly AndroidStep[] {
 }
 
 /**
- The steps of the Settings page: open it from the header, wait for its first row, shoot it, and close it.
+ The steps of the Settings page: wait for a measured track level in the list, open Settings from the header, wait for
+ its first row, shoot it, and close it.
+
+ The level wait sits before the Settings tap because the Settings page covers the track list on the cover layout, so
+ the measured `dBTP` label is only visible on the page the tap leaves.
 
  @returns the steps, in order
 
@@ -88,17 +92,17 @@ export function permissionsSteps(): readonly AndroidStep[] {
 export function settingsSteps(): readonly AndroidStep[] {
   return [
     {
+      does: 'waitFor',
+      label: textContaining('dBTP',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
       does: 'tap',
       label: description('Settings',),
     },
     {
       does: 'waitFor',
       label: text('Auto-play on select',),
-      timeoutMs: LABEL_WAIT_MS,
-    },
-    {
-      does: 'waitFor',
-      label: textContaining('dBTP',),
       timeoutMs: LABEL_WAIT_MS,
     },
     {

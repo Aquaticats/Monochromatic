@@ -369,18 +369,19 @@ await describe({
           },
         },),
         it({
-          name: 'waits for a measured level before the Settings shot',
+          name: 'waits for a measured level before opening Settings',
           fn: async () => {
             const steps = settingsSteps();
-            const shot = steps.findIndex(function isSettings(step,) {
-              return (step.does === 'shot') && (step.view === 'settings');
+            const open = steps.findIndex(function isSettings(step,) {
+              return (step.does === 'tap') && (step.label.kind === 'description')
+                && (step.label.value === 'Settings');
             },);
             const level = steps.findIndex(function isLevel(step,) {
               return (step.does === 'waitFor') && (step.label.kind === 'text')
                 && (step.label.match === 'contains') && (step.label.value === 'dBTP');
             },);
             expect(level,).toBeGreaterThanOrEqual(0,);
-            expect(level,).toBeLessThan(shot,);
+            expect(level,).toBeLessThan(open,);
           },
         },),
         it({
