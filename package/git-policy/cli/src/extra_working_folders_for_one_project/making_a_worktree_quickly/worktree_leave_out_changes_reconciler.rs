@@ -202,7 +202,6 @@ pub(crate) fn valid_relative(relative: &[u8]) -> bool {
     return true;
 }
 
-
 impl Reconciler<'_> {
     /// Remove every left-out at or below `root`.
     pub(crate) fn drop_at_or_below(

@@ -226,7 +226,8 @@ pub(crate) fn finish_with_gits_own_checkout(
         }
         // What: the origin snapshot mount is asked to go before the clone that carries its request is destroyed.
         // Why:  the request property lives on the clone, and a still-mounted snapshot makes its destroy refuse busy.
-        if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() && record.clone_guid.is_some() {
+        if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() && record.clone_guid.is_some()
+        {
             match unmount_the_origin_snapshot(steps, record)? {
                 UnmountAskEnd::Gone => {}
                 UnmountAskEnd::Left(mut line) => {

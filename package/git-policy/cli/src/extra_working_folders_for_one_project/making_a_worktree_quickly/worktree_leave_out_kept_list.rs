@@ -132,8 +132,7 @@ pub(crate) fn write_kept_list_atomically_with(
         }
     };
     let temporary: PathBuf = parent.join(format!(".cli-git-leave-out-list-{unique}"));
-    let written: std::io::Result<()> =
-        write_the_new_file(temporary.as_path(), bytes.as_slice());
+    let written: std::io::Result<()> = write_the_new_file(temporary.as_path(), bytes.as_slice());
     if let Err(error) = written {
         let _ignored: std::io::Result<()> = std::fs::remove_file(temporary.as_path());
         return Err(format!("the kept list cannot be written ({error})"));
