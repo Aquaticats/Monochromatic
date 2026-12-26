@@ -326,8 +326,3 @@ pub use self::ring_producer_records::{
     RingPush,
     StagedSong,
 };
-
-/// Tests of the ring producer that need no player.
-#[cfg(test)]
-#[path = "ring_producer_tests.rs"]
-mod ring_producer_tests;

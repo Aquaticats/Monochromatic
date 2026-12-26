@@ -6,6 +6,16 @@ use super::*;
 // What:     `use ringbuf::traits::Consumer;` brings `try_pop` on the ring's read end.
 // Why:      Tests read back what the producer pushed.
 use ringbuf::traits::Consumer;
+/// What:
+///     `use sound_output_recovery::RingHome;` names the shared home of the ring's read end.
+/// Why:
+///     The test takes the read end out of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RingHome } from "sound-output-recovery";
+/// ```
+use sound_output_recovery::RingHome;
 
 /// What:
 ///     `fn spec() -> AudioSpec` builds a small eight-sample-per-second test format.

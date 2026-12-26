@@ -124,7 +124,10 @@ use crate::ring_producer_records::{
     StagedSong,
 };
 /// What:
-///     `use crate::playback_clock::PlaybackClock;` brings the audible frame counter from this crate.
+///     `use crate::playback_clock::{
+    PlaybackClock,
+    frames_of_samples,
+};` brings the audible frame counter from this crate.
 /// Why:
 ///     `record_pushed` counts the frames this part just wrote into the ring.
 ///
@@ -132,21 +135,20 @@ use crate::ring_producer_records::{
 /// ```ts
 /// import type { PlaybackClock } from "./playback_clock";
 /// ```
-use crate::playback_clock::PlaybackClock;
+use crate::playback_clock::{
+    PlaybackClock,
+    frames_of_samples,
+};
 /// What:
-///     `use crate::playback_math::{frames_of_samples, process_sample};` brings the frame conversion and the clamp.
+///     `use crate::playback_math::process_sample;` brings the per-sample clamp.
 /// Why:
-///     The ring counts samples while the clock counts frames,
-///     and every pushed sample is clamped at unit gain.
+///     Every pushed sample is clamped at unit gain.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { framesOfSamples, processSample } from "./playback_math";
+/// import { processSample } from "./playback_math";
 /// ```
-use crate::playback_math::{
-    frames_of_samples,
-    process_sample,
-};
+use crate::playback_math::process_sample;
 
 /// What:
 ///     `pub struct RingProducer` is the write end of the sample ring with its format,
