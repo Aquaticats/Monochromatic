@@ -103,33 +103,29 @@ const args = process.argv.slice(2)
 fs.appendFileSync(path.join(state, 'utmctl-calls.jsonl'), JSON.stringify({ alias: process.env.MVM_FAKE_HOST_ALIAS, args }) + '\\n')
 const file = path.join(state, 'utm.json')
 const world = JSON.parse(fs.readFileSync(file, 'utf8'))
-if (world.silent) { setTimeout(() => {}, 300000); return }
-const rows = world.rows ?? []
-const cmd = args[0]
-if (cmd === 'list') {
-  process.stdout.write('UUID                                 Status   Name\\n')
-  for (const row of rows) process.stdout.write(row.uuid + ' ' + row.status + ' ' + row.name + '\\n')
-  process.exit(0)
+if (world.silent) { setTimeout(() => {}, 300000) } else {
+  const rows = world.rows ?? []
+  const cmd = args[0]
+  if (cmd === 'list') {
+    let text = 'UUID                                 Status   Name\\n'
+    for (const row of rows) text += row.uuid + ' ' + row.status + ' ' + row.name + '\\n'
+    process.stdout.write(text)
+  } else if (cmd === 'stop') {
+    const row = rows.find((r) => r.uuid === args[1])
+    if (!row) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
+      row.status = 'stopped'
+      fs.writeFileSync(file, JSON.stringify(world))
+    }
+  } else if (cmd === 'delete') {
+    const at = rows.findIndex((r) => r.uuid === args[1])
+    if (at === -1) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
+      rows.splice(at, 1)
+      fs.writeFileSync(file, JSON.stringify(world))
+    }
+  } else if (cmd === 'ip-address') {
+    process.stdout.write('started, 192.0.2.10\\n')
+  }
 }
-if (cmd === 'stop') {
-  const row = rows.find((r) => r.uuid === args[1])
-  if (!row) { process.stderr.write('no such machine\\n'); process.exit(1) }
-  row.status = 'stopped'
-  fs.writeFileSync(file, JSON.stringify(world))
-  process.exit(0)
-}
-if (cmd === 'delete') {
-  const at = rows.findIndex((r) => r.uuid === args[1])
-  if (at === -1) { process.stderr.write('no such machine\\n'); process.exit(1) }
-  rows.splice(at, 1)
-  fs.writeFileSync(file, JSON.stringify(world))
-  process.exit(0)
-}
-if (cmd === 'ip-address') {
-  process.stdout.write('started, 192.0.2.10\\n')
-  process.exit(0)
-}
-process.exit(0)
 `;
   await writeFile(
     join(bin, 'utmctl',),
