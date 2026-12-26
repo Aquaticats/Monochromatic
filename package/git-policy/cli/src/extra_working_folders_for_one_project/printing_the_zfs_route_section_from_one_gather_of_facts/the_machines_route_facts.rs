@@ -457,7 +457,7 @@ pub(crate) fn the_machines_route_facts(
                 LiveCloneFactsReads::open,
             ),
             origin_snapshot_mounts: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::origin_snapshot_mount_doctor_lines(
-                &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::OriginSnapshotMountPlaces::live(),
+                &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces::live(),
             ),
         },
         unread,

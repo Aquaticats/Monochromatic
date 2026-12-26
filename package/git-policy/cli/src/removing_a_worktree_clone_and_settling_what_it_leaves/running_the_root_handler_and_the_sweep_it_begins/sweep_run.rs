@@ -148,8 +148,8 @@ impl SweepRun {
 /// ```
 pub fn sweep(context: &SweepContext<'_>) -> SweepRun {
     let snapshot_lines: Vec<String> = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::reconcile_origin_snapshot_mounts(
-        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::OriginSnapshotMountPlaces::live(),
-        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::LiveOriginSnapshotMountCalls,
+        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces::live(),
+        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_calls::LiveOriginSnapshotMountCalls,
         context.boot,
         &(context.time)(),
     );

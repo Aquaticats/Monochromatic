@@ -395,16 +395,36 @@
 //!   the mode's own entry:
 //!   the record it reads and the files it writes or prints.
 //!
+//! - `origin_snapshot_mount_places.rs`:
+//!   where one run keeps an origin snapshot mount's private folders and records,
+//!   and the constants its paths and mount attributes are named by.
+//!
+//! - `origin_snapshot_mount_record.rs`:
+//!   one record of an origin snapshot mount the handler made or began to make,
+//!   its text and its reading.
+//!
+//! - `origin_snapshot_mount_folders.rs`:
+//!   the root-owned folders and paths an origin snapshot mount uses.
+//!
+//! - `origin_snapshot_mount_calls.rs`:
+//!   the kernel mount calls an origin snapshot mount makes.
+//!
 //! - `origin_snapshot_mount_request.rs`:
 //!   the grammar and reading of one add's origin snapshot mount request.
 //!
+//! - `origin_snapshot_mount_proof.rs`:
+//!   proving one origin snapshot mount request against the pool and answering with a receipt.
+//!
+//! - `origin_snapshot_mount_mount.rs`:
+//!   mounting one origin snapshot for a request.
+//!
+//! - `origin_snapshot_mount_answers.rs`:
+//!   answering and unmounting one origin snapshot mount request.
+//!
 //! - `origin_snapshot_mount_handler.rs`:
 //!   the root half's work on an add's origin snapshot mount request:
-//!   proving it,
-//!   mounting the snapshot read-only,
-//!   answering with a receipt,
-//!   taking the mount away,
-//!   and reconciling a mount left behind.
+//!   reconciling a mount left behind,
+//!   and the doctor's lines.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -762,12 +782,33 @@ pub mod holder_scan_mode;
 /// The administrator's adoption of a replacement parent folder.
 pub mod adopt_worktree_parent_mode;
 
-/// The root half's origin snapshot mount request,
-/// its proof and its take-away.
-pub(crate) mod origin_snapshot_mount_handler;
+/// Where one run keeps an origin snapshot mount's private folders and records.
+pub(crate) mod origin_snapshot_mount_places;
+
+/// One record of an origin snapshot mount the handler made or began to make.
+pub(crate) mod origin_snapshot_mount_record;
+
+/// The root-owned folders and paths an origin snapshot mount uses.
+pub(crate) mod origin_snapshot_mount_folders;
+
+/// The kernel mount calls an origin snapshot mount makes.
+pub(crate) mod origin_snapshot_mount_calls;
 
 /// The grammar and reading of one add's origin snapshot mount request.
 pub(crate) mod origin_snapshot_mount_request;
+
+/// Proving one origin snapshot mount request against the pool and answering with a receipt.
+pub(crate) mod origin_snapshot_mount_proof;
+
+/// Mounting one origin snapshot for a request.
+pub(crate) mod origin_snapshot_mount_mount;
+
+/// Answering and unmounting one origin snapshot mount request.
+pub(crate) mod origin_snapshot_mount_answers;
+
+/// The root half's origin snapshot mount request,
+/// its reconcile and the doctor's lines.
+pub(crate) mod origin_snapshot_mount_handler;
 
 /// What the checkout record holds,
 /// the field a later run finds different and why the mode recorded nothing.
