@@ -274,7 +274,7 @@ class PackedTracksAddressLookupTest {
                     "${elapsed / 1_000_000} ms in all, $bytesPerSong bytes a song",
             )
             assertTrue("${form.first}: the address index stands", list.hasAddressIndex())
-            val expected: Long = Long.SIZE_BITS / Byte.SIZE_BITS
+            val expected: Long = (Long.SIZE_BITS / Byte.SIZE_BITS).toLong()
             assertTrue("${form.first}: address index took $bytesPerSong bytes a song", bytesPerSong <= expected)
         }
     }
