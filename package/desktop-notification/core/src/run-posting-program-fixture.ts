@@ -14,7 +14,7 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 import type {
   PostingJob,
   PostingReport,
-} from './posting-program-fixture.ts';
+} from './what-the-posting-program-is-asked-and-prints-fixture.ts';
 
 /**
  The program's source, which Node runs as it is.
