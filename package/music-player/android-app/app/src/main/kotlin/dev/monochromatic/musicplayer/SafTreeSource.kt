@@ -177,6 +177,28 @@ import kotlinx.coroutines.CancellationException
 // ```
 import kotlinx.coroutines.Dispatchers
 
+// What:     `import kotlinx.coroutines.currentCoroutineContext` pulls in the accessor for the
+//           coroutine context that runs the walk, which holds its job and cancellation state.
+// Why:      Between two folders the walk asks that context whether it was cancelled, so a
+//           superseded walk stops before listing another folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { getCurrentContext } from "kotlinx/coroutines";
+// ```
+import kotlinx.coroutines.currentCoroutineContext
+
+// What:     `import kotlinx.coroutines.ensureActive` pulls in the extension that throws a
+//           `CancellationException` when the coroutine's job was cancelled.
+// Why:      A blocking provider query does not check cancellation; checking between folders
+//           stops a cancelled walk at the next folder and keeps it from handing anything over.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // if (signal.aborted) throw new CancellationError();
+// ```
+import kotlinx.coroutines.ensureActive
+
 // What:     `import kotlinx.coroutines.withContext` pulls in `withContext`, the
 //           coroutine function that runs a block on a given dispatcher, suspends the
 //           caller until it finishes, and returns the block's value.
@@ -290,24 +312,6 @@ object SafTreeSource {
         Document.COLUMN_LAST_MODIFIED,
     )
 
-    // What:     `private data class Frame(val documentId: String, val prefix: String)`
-    //           declares a private NESTED "data class" named `Frame` with two read-only
-    //           (`val`) `String` fields. `data` auto-generates structural
-    //           `equals`/`hashCode`/`toString`/`copy`/`componentN` from the
-    //           constructor properties (see how a data class works in `Track.kt`).
-    // Why:      It is one pending directory in the depth-first walk: the document to
-    //           list (`documentId`) and the already-sanitized folder path its children
-    //           hang under (`prefix`, empty for the chosen root).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // type Frame = { readonly documentId: string; readonly prefix: string };
-    // ```
-    /**
-     * Defines frame type for this music-player component; the TypeScript-oriented notes above explain its role.
-     */
-    private data class Frame(val documentId: String, val prefix: String)
-
     // What:     `private data class ChildRow(...)` stores one non-null SAF row.
     // Why:      Null ids or names are unusable, so cursor decoding happens once before row handling.
     /** Non-null child document row read from a SAF cursor. */
@@ -401,6 +405,26 @@ object SafTreeSource {
         // startDocumentId: string | null = null,
         // ```
         startDocumentId: String? = null,
+    ): FolderWalkResult = queryWithAskers(
+        resolver = resolver,
+        treeUri = treeUri,
+        onBatch = onBatch,
+        listed = listed,
+        startDocumentId = startDocumentId,
+        askers = FOLDER_ASKERS,
+    )
+
+    /**
+     * Walks [treeUri] with a fixed number of folder queries at once when [askers] is given.
+     * The walk itself, the order of rows and every side effect stay the same as [query]'s.
+     */
+    internal suspend fun queryWithAskers(
+        resolver: ContentResolver,
+        treeUri: Uri,
+        onBatch: (suspend (List<Track>) -> Unit)? = null,
+        listed: List<Track>? = null,
+        startDocumentId: String? = null,
+        askers: Int = FOLDER_ASKERS,
     ): FolderWalkResult = withContext(Dispatchers.IO) {
         // What:     `val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)`
         //           declares a read-only `String` local `rootDocumentId`.
@@ -510,87 +534,141 @@ object SafTreeSource {
         // ```ts
         // while (pending.length > 0) { ... }
         // ```
-        while (pending.isNotEmpty()) {
-            // What:     `val frame: Frame = pending.removeLast()` declares a read-only `Frame`
-            //           local `frame` and POPS it off the stack. `removeLast()` removes and
-            //           returns the deque's tail element, making the deque a LIFO stack
-            //           (depth-first walk). Sibling `removeFirst()` would make it FIFO
-            //           (breadth-first).
-            // Why:      Take the next directory to list; LIFO gives a depth-first traversal.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const frame: Frame = pending.pop()!;
-            // ```
-            /**
-             * Defines frame value for this music-player component; the TypeScript-oriented notes above explain
-             * its source and use.
-             */
-            val frame: Frame = pending.removeLast()
-            // What:     `if (!visited.add(frame.documentId)) { continue }`. `visited.add(x)`
-            //           returns a `Boolean`: `true` if `x` was NEWLY inserted, `false` if it
-            //           was ALREADY in the set. `!` negates it, so the condition is "this id
-            //           was already visited." `continue` then skips to the next loop
-            //           iteration. (Folds in the old inline note: a provider that reports a
-            //           document twice, a cycle or a hardlink-like alias, must not loop
-            //           forever; the first visit wins, later ones are dropped.)
-            // Why:      Drop a re-reported document so a cyclic provider terminates.
-            // Gotcha:   Kotlin's `Set.add` returns whether the element was new; JS's
-            //           `Set.add` returns the set itself, so the one-line "add-or-skip"
-            //           idiom does not translate directly.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (visited.has(frame.documentId)) continue;
-            // visited.add(frame.documentId);
-            // ```
-            if (!visited.add(frame.documentId)) {
-                // What:     `continue` skips the rest of this iteration and goes to the next.
-                // Why:      Already visited this document; do not list it again.
+        /** Queries asked ahead of this walk. */
+        val ahead: FolderWalkAhead = FolderWalkAhead(
+            resolver = resolver,
+            treeUri = treeUri,
+            projection = PROJECTION,
+            scope = this,
+        )
+        /** Whether this walk asks several folders ahead: a fixed count above one does. */
+        val useAhead: Boolean = askers > 1
+        try {
+            while (pending.isNotEmpty()) {
+                // What:     `currentCoroutineContext().ensureActive()` throws a `CancellationException` when the
+                //           coroutine that called `query` was cancelled.
+                // Why:      A provider query blocks and never notices cancellation, so without this check a cancelled
+                //           walk reads every remaining folder and then hands its stale result to the folder's library.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // continue;
+                // if (signal.aborted) throw new CancellationError();
                 // ```
-                continue
+                currentCoroutineContext().ensureActive()
+                // What:     `ahead.fill(...)` starts the next folders' queries when this walk asks for several at once.
+                // Why:      those folders already wait on the walk's stack; asking them early is all the parallelism,
+                //           while the walk still pops and processes them in the same order.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (allowed > 1) ahead.fill(pending, visited, allowed);
+                // ```
+                if (useAhead) {
+                    ahead.fill(pending = pending, visited = visited, askers = askers)
+                }
+                // What:     `val frame: Frame = pending.removeLast()` declares a read-only `Frame`
+                //           local `frame` and POPS it off the stack. `removeLast()` removes and
+                //           returns the deque's tail element, making the deque a LIFO stack
+                //           (depth-first walk). Sibling `removeFirst()` would make it FIFO
+                //           (breadth-first).
+                // Why:      Take the next directory to list; LIFO gives a depth-first traversal.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const frame: Frame = pending.pop()!;
+                // ```
+                /**
+                 * Defines frame value for this music-player component; the TypeScript-oriented notes above explain
+                 * its source and use.
+                 */
+                val frame: Frame = pending.removeLast()
+                // What:     `if (!visited.add(frame.documentId)) { continue }`. `visited.add(x)`
+                //           returns a `Boolean`: `true` if `x` was NEWLY inserted, `false` if it
+                //           was ALREADY in the set. `!` negates it, so the condition is "this id
+                //           was already visited." `continue` then skips to the next loop
+                //           iteration. (Folds in the old inline note: a provider that reports a
+                //           document twice, a cycle or a hardlink-like alias, must not loop
+                //           forever; the first visit wins, later ones are dropped.)
+                // Why:      Drop a re-reported document so a cyclic provider terminates.
+                // Gotcha:   Kotlin's `Set.add` returns whether the element was new; JS's
+                //           `Set.add` returns the set itself, so the one-line "add-or-skip"
+                //           idiom does not translate directly.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (visited.has(frame.documentId)) continue;
+                // visited.add(frame.documentId);
+                // ```
+                if (!visited.add(frame.documentId)) {
+                    // What:     `continue` skips the rest of this iteration and goes to the next.
+                    // Why:      Already visited this document; do not list it again.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // continue;
+                    // ```
+                    continue
+                }
+                // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., found = ...)`
+                //           calls the private helper with NAMED ARGUMENTS (`paramName = value`),
+                //           which label each argument at the call site. It lists one directory:
+                //           pushing subdirectories onto `pending`, adding audio files to
+                //           `found`, which emits a streamed batch when one is full.
+                // Why:      Do the actual per-directory listing for this frame, threading the
+                //           SAME `found` through every directory so the running total and emit cadence
+                //           span the whole scan.
+                // Gotcha:   `scanDirectory` is now a `suspend` call (it can emit, which awaits);
+                //           that is legal here because `query`'s body already runs in a coroutine.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks);
+                // ```
+                // What:     `if (!scanDirectory(...)) { complete = false }` records that one directory could not be
+                //           listed completely while keeping the rows it did list.
+                // Why:      callers must know the walk is not whole so they keep unlisted folders and record no look.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks)) {
+                //   complete = false;
+                // }
+                // ```
+                // What:     `ahead.take(frame.documentId)` waits for the query asked ahead of this folder, if any.
+                // Why:      the walk takes folders in the same order as before and only uses a cursor that was asked
+                //           ahead; with one asker it asks the folder itself.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const askedAhead = ahead.has(frame.documentId) ? await ahead.take(frame.documentId) : null;
+                // ```
+                /** Prefetched query of this folder, or null when this walk asks it itself. */
+                val askedAhead: FolderQueryOutcome? =
+                    if (useAhead && ahead.has(frame.documentId)) ahead.take(frame.documentId) else null
+                if (!scanDirectory(
+                    resolver = resolver,
+                    treeUri = treeUri,
+                    frame = frame,
+                    pending = pending,
+                    found = found,
+                    folderLocks = folderLocks,
+                    prefetched = askedAhead,
+                )) {
+                    complete = false
+                }
             }
-            // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., found = ...)`
-            //           calls the private helper with NAMED ARGUMENTS (`paramName = value`),
-            //           which label each argument at the call site. It lists one directory:
-            //           pushing subdirectories onto `pending`, adding audio files to
-            //           `found`, which emits a streamed batch when one is full.
-            // Why:      Do the actual per-directory listing for this frame, threading the
-            //           SAME `found` through every directory so the running total and emit cadence
-            //           span the whole scan.
-            // Gotcha:   `scanDirectory` is now a `suspend` call (it can emit, which awaits);
-            //           that is legal here because `query`'s body already runs in a coroutine.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks);
-            // ```
-            // What:     `if (!scanDirectory(...)) { complete = false }` records that one directory could not be
-            //           listed completely while keeping the rows it did list.
-            // Why:      callers must know the walk is not whole so they keep unlisted folders and record no look.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks)) {
-            //   complete = false;
-            // }
-            // ```
-            if (!scanDirectory(
-                resolver = resolver,
-                treeUri = treeUri,
-                frame = frame,
-                pending = pending,
-                found = found,
-                folderLocks = folderLocks,
-            )) {
-                complete = false
-            }
+        } finally {
+            ahead.close()
         }
 
+        // What:     `currentCoroutineContext().ensureActive()` checks cancellation once more after the last folder.
+        // Why:      A walk cancelled while its last folder was being listed must throw and hand nothing over.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (signal.aborted) throw new CancellationError();
+        // ```
+        currentCoroutineContext().ensureActive()
         // What:     `found.handOverRest()` hands over the songs no batch carried yet, and `Log.i(...)` writes an info
         //           log line; `${found.size}` inside the string is interpolation, as in a TS template string.
         // Why:      the batches together carry every song, and on-device verification reads the count back.
@@ -750,6 +828,8 @@ object SafTreeSource {
         // folderLocks: FolderLockSession,
         // ```
         folderLocks: FolderLockSession,
+        /** Query outcome asked ahead for this folder, or null when this call asks it itself. */
+        prefetched: FolderQueryOutcome? = null,
     ): Boolean {
         /** Parent folder name for files directly under the picked folder root. */
         val rootFolderName: String = treeFolderNameOf(treeUri)
@@ -840,7 +920,11 @@ object SafTreeSource {
             // cursor.use((cursor) => { ... });
             // ```
             /** Cursor of this directory's children, or null when the provider answered none. */
-            val cursor = resolver.query(childrenUri, PROJECTION, null, null, null)
+            val cursor: android.database.Cursor? = when (prefetched) {
+                null -> resolver.query(childrenUri, PROJECTION, null, null, null)
+                is FolderQueryOutcome.Answered -> prefetched.cursor
+                is FolderQueryOutcome.Failed -> throw prefetched.failure
+            }
             if (cursor == null) {
                 Log.w(SOURCE_TAG, "directory ${frame.documentId} answered no cursor")
                 return false

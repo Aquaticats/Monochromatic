@@ -91,11 +91,11 @@ export {
   type KnownRedOxlintPackage,
 } from './known-red-oxlint-packages.ts';
 export {
-  outputLinesOf,
   planOf,
   runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
+export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
 export { RUN_LIST_PAGE_SIZE, } from './ci-push-checks-records-runs.ts';
 export { RECORDING_CONCLUSIONS, } from './ci-push-checks-records-run-list.ts';
@@ -115,6 +115,7 @@ export {
   decideOxlintCheck,
   dependentFoldersOf,
   selectOxlintPackages,
+  type LintableFolders,
   type OxlintSelection,
 } from './ci-push-checks-oxlint-package-selection.ts';
 export {
@@ -126,9 +127,16 @@ export {
   OXLINT_PACKAGES_CHECK_ID,
   OXLINT_PACKAGES_MARKER,
   OXLINT_RECORD_STATE_PREFIX,
+  OXLINT_SHARED_INPUT_PATTERNS,
   OXLINT_SHARED_READ_PATTERNS,
   type OxlintRecordStateRead,
 } from './ci-push-checks-oxlint-record-state.ts';
+export {
+  OXLINT_TOOL_LOCK_ROWS,
+  oxlintLockImpactOfRange,
+  oxlintToolLockChanged,
+} from './ci-push-checks-oxlint-shared-inputs.ts';
+export { OXLINT_MEASURED_RANGES, } from './ci-push-checks-oxlint-measured-ranges.data.ts';
 export {
   mergeOxlintRecordStates,
   OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS,
@@ -236,6 +244,7 @@ export {
   allJobs,
   inputOf,
   jobVariableOf,
+  linterKotlinOutcomeIn,
   recordOf,
 } from './ci-push-checks-status-input.ts';
 export {

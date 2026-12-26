@@ -100,26 +100,10 @@ use windows::Win32::System::Threading::{
 /// ```
 pub(crate) const ERROR_IO_PENDING: u32 = 997;
 
-/// What:
-///     `win32_code` extracts the low 16-bit Win32 error number from a `windows` crate error.
-/// Why:
-///     Windows error codes arrive wrapped in an HRESULT,
-///     and comparisons need the plain number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function win32Code(error: Error): number { return (error.hresult as number) & 0xffff; }
-/// ```
-pub(crate) fn win32_code(error: &windows::core::Error) -> u32 {
-    // What:     `error.code().0` is the signed 32-bit HRESULT; masking keeps the low 16 bits.
-    // Why:      `ERROR_IO_PENDING` and the pipe codes are supplied as plain Win32 numbers.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return (error.code as number) & 0xffff;
-    // ```
-    return (error.code().0 as u32) & 0xFFFF;
-}
+#[path = "pipe_io_win32_code.rs"]
+mod win32_code_module;
+pub(crate) use win32_code_module::remaining_millis;
+pub(crate) use win32_code_module::win32_code;
 
 /// What:
 ///     `OwnedHandle` closes one Win32 handle automatically when it goes out of scope.
@@ -354,63 +338,6 @@ pub(crate) fn create_stop_event() -> Result<OwnedEvent, String> {
 }
 
 /// What:
-///     `remaining_millis` returns the whole milliseconds left until `deadline`,
-///     or nothing once it has passed.
-/// Why:
-///     Win32 waits take a bounded `u32` millisecond count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function remainingMillis(deadline: number): number | undefined {
-///   const left = deadline - performance.now();
-///   return left <= 0 ? undefined : Math.min(Math.floor(left), 0xffffffff);
-/// }
-/// ```
-pub(crate) fn remaining_millis(deadline: Instant) -> Option<u32> {
-    // What:     `now` reads the monotonic clock at this moment.
-    // Why:      The wait is the distance from now to the deadline.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const now = performance.now();
-    // ```
-    let now: Instant = Instant::now();
-    // What:     `if now >= deadline` checks whether the deadline has already passed.
-    // Why:      A passed deadline is no wait at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (now >= deadline) return undefined;
-    // ```
-    if now >= deadline {
-        // What:     `None` reports no time left.
-        // Why:      The caller treats it as a timeout before starting the call.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
-        return None;
-    }
-    // What:     `left` is the nonnegative time remaining.
-    // Why:      `saturating_duration_since` never underflows.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const left = deadline - now;
-    // ```
-    let left: std::time::Duration = deadline.saturating_duration_since(now);
-    // What:     `u32::try_from(left.as_millis()).unwrap_or(u32::MAX)` narrows and caps the wait.
-    // Why:      Win32 takes a 32-bit millisecond count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.min(left, 0xffffffff);
-    // ```
-    return Some(u32::try_from(left.as_millis()).unwrap_or(u32::MAX));
-}
-
-/// What:
 ///     `PipeFailure` says why one bounded pipe operation ended without completing.
 /// Why:
 ///     The server and the client treat timeouts,
@@ -528,13 +455,8 @@ pub(crate) fn wait_on_event_or_stop(
     // const waited = waitForMultipleObjects(handles, false, timeoutMs);
     // ```
     // SAFETY: every handle in the slice is live for this call.
-    let waited: WAIT_EVENT = unsafe {
-        WaitForMultipleObjects(
-            handles.as_slice(),
-            false,
-            timeout_ms,
-        )
-    };
+    let waited: WAIT_EVENT =
+        unsafe { WaitForMultipleObjects(handles.as_slice(), false, timeout_ms) };
     // What:     `if waited == WAIT_OBJECT_0` checks the first handle, the operation event.
     // Why:      That is the normal completion signal.
     //
@@ -635,7 +557,12 @@ pub(crate) fn cancel_and_complete(
     // ```
     // SAFETY: waits for the cancelled operation to finish before the overlapped block leaves.
     let _ = unsafe {
-        GetOverlappedResult(handle, overlapped as *const OVERLAPPED, &mut transferred, true)
+        GetOverlappedResult(
+            handle,
+            overlapped as *const OVERLAPPED,
+            &mut transferred,
+            true,
+        )
     };
 }
 
@@ -743,7 +670,9 @@ pub(crate) fn read_pipe(
                 // ```ts
                 // return { kind: 'failed', reason: `the pipe read failed: ${error.message}` };
                 // ```
-                return Err(PipeFailure::Failed(format!("the pipe read failed: {error}")));
+                return Err(PipeFailure::Failed(format!(
+                    "the pipe read failed: {error}"
+                )));
             }
         }
     };
@@ -839,7 +768,9 @@ pub(crate) fn read_pipe(
         // ```ts
         // return { kind: 'failed', reason: `the pipe read failed: ${error.message}` };
         // ```
-        return Err(PipeFailure::Failed(format!("the pipe read failed: {error}")));
+        return Err(PipeFailure::Failed(format!(
+            "the pipe read failed: {error}"
+        )));
     }
     // What:     `if taken == 0` means the other side closed the pipe.
     // Why:      A zero-byte completed read on a pipe is end of file.
@@ -973,7 +904,9 @@ pub(crate) fn write_pipe(
                 // ```ts
                 // return { kind: 'failed', reason: `the pipe write failed: ${error.message}` };
                 // ```
-                return Err(PipeFailure::Failed(format!("the pipe write failed: {error}")));
+                return Err(PipeFailure::Failed(format!(
+                    "the pipe write failed: {error}"
+                )));
             }
         }
     };
@@ -1068,7 +1001,9 @@ pub(crate) fn write_pipe(
         // ```ts
         // return { kind: 'failed', reason: `the pipe write failed: ${error.message}` };
         // ```
-        return Err(PipeFailure::Failed(format!("the pipe write failed: {error}")));
+        return Err(PipeFailure::Failed(format!(
+            "the pipe write failed: {error}"
+        )));
     }
     // What:     Returns the written byte count widened to `usize`.
     // Why:      The caller loops over the remaining slice.

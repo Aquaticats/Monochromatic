@@ -26,7 +26,7 @@
     "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@playwright/test": "catalog:"
   },
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": true,
   "repository": {
     "type": "git",

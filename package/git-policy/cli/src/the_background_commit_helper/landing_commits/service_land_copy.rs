@@ -368,7 +368,7 @@ impl PrivateCopy {
                     .mode(0o600)
                     .open(copy.path.as_path())
                     .map_err(storage_failure_of)?;
-                std::io::copy(&mut source, &mut made).map_err(storage_failure_of)?;
+                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_open_bytes_by_reading_and_writing(&mut source, &mut made).map_err(storage_failure_of)?;
                 // No flush here: every writer of the copy replaces it by rename, and the copy that is installed is flushed by the
                 //  release of the lock, after its last writer (`service_index_hold.rs`).
                 std::fs::set_permissions(copy.path.as_path(), live_permissions)

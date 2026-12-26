@@ -331,7 +331,7 @@ The module `src/appended_records.rs` and its submodules read and write one file 
 for two kinds of file,
 facts about the tracks and the listening state,
 through an already-open `File` alone.
-No app uses it yet.
+Both apps use it through `MusicFolderLibrary`.
 
 A file starts with the eight magic bytes `MONOAPND` and a little-endian `u32` format version,
 currently `1`.
@@ -419,7 +419,7 @@ the app reads its own facts file,
 its folder listing,
 and another device's facts file,
 and hands them to `LibraryFacts`.
-No app uses it yet.
+Both apps use it through `MusicFolderLibrary`.
 
 `LibraryFacts::new` takes the current build's `CacheIdentity` from the app's build-time identity,
 then `apply_own_record` or `from_own_records` loads the device's own records in order.

@@ -463,15 +463,19 @@ fn a_target_tree_that_changes_a_link_is_skipped_before_any_copy() {
     // Above the clone rung's mean-file edge on purpose, so the clean source reaches the rung this control is about.
     tracked_above_the_mean_edge(repo.as_path(), "bulk/anchor.bin", 3);
     tracked(repo.as_path(), "a.txt", b"line one\n");
-    tracked(repo.as_path(), "b.txt", b"line two\n");
+    // A name of another length on purpose:
+    // the two links get one old date,
+    // and a file system may give the second the file number of the first within the same second,
+    // so Git would see no change between two names of one length.
+    tracked(repo.as_path(), "longer-name.txt", b"line two\n");
     std::os::unix::fs::symlink("a.txt", repo.join("link")).expect("the link");
     age(repo.join("link").as_path());
     commit_all(repo.as_path(), "the link points at a.txt");
     git(repo.as_path(), &["update-ref", "refs/heads/other", "HEAD"]);
     std::fs::remove_file(repo.join("link")).expect("the link is replaced");
-    std::os::unix::fs::symlink("b.txt", repo.join("link")).expect("the new link");
+    std::os::unix::fs::symlink("longer-name.txt", repo.join("link")).expect("the new link");
     age(repo.join("link").as_path());
-    commit_all(repo.as_path(), "the link points at b.txt");
+    commit_all(repo.as_path(), "the link points at longer-name.txt");
     let plan: AddPlan = plan_to_at(root.join("topic"), Some("other"));
     if let Some(reason) = the_clone_rung_cannot_run(repo.as_path(), &plan) {
         eprintln!(

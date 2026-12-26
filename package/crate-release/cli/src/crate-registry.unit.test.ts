@@ -164,6 +164,7 @@ const emptyPublishSettings = {
   publishWaitsFor: [],
   heldWhenADependencyStateFails: false,
   notTestedBecause: '',
+  keepsOlderVersions: false,
 };
 
 await describe({

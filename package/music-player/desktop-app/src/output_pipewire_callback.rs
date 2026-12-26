@@ -96,15 +96,16 @@ use sound_output_recovery::LentRing;
 
 /// The underrun counters.
 /// What:
-///     `AudioMeter` counts short buffers.
+///     `AudioMeter` counts short buffers,
+///     from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///     The callback is where they happen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioMeter } from "./audio_meter";
+/// import { AudioMeter } from "monochromatic-sound-engine";
 /// ```
-use crate::audio_meter::AudioMeter;
+use monochromatic_sound_engine::AudioMeter;
 
 /// The sample size and how much one call fills.
 use super::{

@@ -76,7 +76,8 @@
     "task-chromapm": "src/chromapm.ts",
     "task-daily-update": "src/daily-update.ts",
     "task-daily-update-status": "src/daily-update-status.ts",
-    "task-daily-update-timer-install": "src/daily-update-timer-install.ts"
+    "task-daily-update-timer-install": "src/daily-update-timer-install.ts",
+    "task-take-plugin-bundles": "src/take-plugin-bundles.ts"
   },
   "publishConfig": {
     "bin": {
@@ -90,7 +91,8 @@
       "task-chromapm": "dist/final/node/chromapm.published.mjs",
       "task-daily-update": "dist/final/node/daily-update.published.mjs",
       "task-daily-update-status": "dist/final/node/daily-update-status.published.mjs",
-      "task-daily-update-timer-install": "dist/final/node/daily-update-timer-install.published.mjs"
+      "task-daily-update-timer-install": "dist/final/node/daily-update-timer-install.published.mjs",
+      "task-take-plugin-bundles": "dist/final/node/take-plugin-bundles.published.mjs"
     }
   },
   "devDependencies": {
@@ -114,7 +116,7 @@
     "ts-pattern": "catalog:",
     "yaml": "catalog:"
   },
-  "version": "0.0.274",
+  "version": "0.0.285",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
