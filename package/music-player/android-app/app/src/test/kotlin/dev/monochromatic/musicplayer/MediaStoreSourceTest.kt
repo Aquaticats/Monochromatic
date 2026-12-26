@@ -58,7 +58,7 @@ class MediaStoreSourceTest {
     // ```ts
     // test("mediaStoreTrackName drops missing names and AppleDouble sidecars", () => {
     // ```
-    @Test
+    //
     // What:     `fun mediaStoreTrackNameDropsMissingNamesAndAppleDoubleSidecars() { ... }`
     //           declares a no-argument test method returning `Unit`, Kotlin's void.
     // Why:      Pins every branch of the helper the MediaStore cursor loop relies on.
@@ -67,6 +67,7 @@ class MediaStoreSourceTest {
     // ```ts
     // () => { /* ...assertions below... */ }
     // ```
+    @Test
     fun mediaStoreTrackNameDropsMissingNamesAndAppleDoubleSidecars() {
         // What:     `assertNull(MediaStoreSource.mediaStoreTrackName(null))` calls the helper
         //           through the `MediaStoreSource` singleton and expects null.
@@ -96,5 +97,12 @@ class MediaStoreSourceTest {
         // expect(MediaStoreSource.mediaStoreTrackName("song.mp3")).toBe("song.mp3");
         // ```
         assertEquals("song.mp3", MediaStoreSource.mediaStoreTrackName("song.mp3"))
+    }
+
+    /** A blank or whitespace-only display name names no file, so the row is skipped like a missing name. */
+    @Test
+    fun mediaStoreTrackNameDropsBlankNames() {
+        assertNull(MediaStoreSource.mediaStoreTrackName(""))
+        assertNull(MediaStoreSource.mediaStoreTrackName("   "))
     }
 }

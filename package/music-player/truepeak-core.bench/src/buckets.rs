@@ -51,7 +51,7 @@ use truepeak_core::{
     TrackProvenance,
 };
 
-/// One row of the embedded-tag sweep (analysis/tags-sweep.mjs output).
+/// One row of the embedded-tag sweep (analysis/tags-sweep.ts output).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TagRow {

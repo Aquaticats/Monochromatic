@@ -14,11 +14,13 @@ import {
 import {
   addressesNamedIn,
   checkTestTasks,
+  isLintOrInspectTaskName,
   isListedTestTask,
   isPackageJobTaskName,
   isReadByPantsList,
   isTestTaskName,
   isWorthLooking,
+  lintAndInspectTaskNamesOf,
   plantedTreeOf,
   type ProgramStarter,
   reportPantsReadsBuildFiles,
@@ -281,6 +283,77 @@ await describe({
       ],
     },),
     describe({
+      name: isLintOrInspectTaskName.name,
+      children: [
+        ...[
+          'lint',
+          'lint.types',
+          'lint.clippy.windows',
+          'lint.slint',
+          'inspect.bundle',
+          'inspect.no-software-renderer',
+        ].map(function says(name: string,) {
+          return it({
+            name: `takes ${name} for a lint task or inspection`,
+            fn: async () => {
+              expect(isLintOrInspectTaskName(name,),).toBe(true,);
+            },
+          },);
+        },),
+        ...[
+          'lint.oxlint.fix',
+          'lint-fixture',
+          'lint-fixture-readonly',
+          'format.rust.check',
+          'test.unit',
+          'desktop-file-validate',
+          '_lint_step_0',
+        ].map(function saysNot(name: string,) {
+          return it({
+            name: `takes ${name} for none`,
+            fn: async () => {
+              expect(isLintOrInspectTaskName(name,),).toBe(false,);
+            },
+          },);
+        },),
+      ],
+    },),
+    describe({
+      name: lintAndInspectTaskNamesOf.name,
+      children: [
+        it({
+          name: 'leaves out fixers, fixtures, test tasks and a composite lint whose own body is empty',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              { name: 'lint.types', },
+              { name: 'lint.oxlint.fix', },
+              { name: 'lint-fixture', },
+              { name: 'inspect.bundle', },
+              { name: 'test.unit', },
+              wrapperOf('lint', [':_lint_step_0',],),
+              { name: '_lint_step_0', },
+            ],),);
+            expect(lintAndInspectTaskNamesOf({ targets, },),).toStrictEqual([
+              'inspect.bundle',
+              'lint.types',
+            ],);
+          },
+        },),
+        it({
+          name: 'takes a composite lint whose own body does work',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              {
+                name: 'lint',
+                runnable: 'cargo',
+              },
+            ],),);
+            expect(lintAndInspectTaskNamesOf({ targets, },),).toStrictEqual(['lint',],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: testTaskNamesOf.name,
       children: [
         it({
@@ -482,13 +555,23 @@ run_shell_command(
             },],
             task: '//package/demo/one:test.scale',
           },
+          {
+            why: 'a lint task',
+            build: [{ name: 'lint.style', },],
+            task: '//package/demo/one:lint.style',
+          },
+          {
+            why: 'an inspection',
+            build: [{ name: 'inspect.bundle', },],
+            task: '//package/demo/one:inspect.bundle',
+          },
         ].map(function refuses({
           why,
           build,
           task,
         },) {
           return it({
-            name: `refuses a new, unlisted test task no job runs: ${why}`,
+            name: `refuses a new, unlisted task no job runs: ${why}`,
             fn: async () => {
               expect(await foundIn({ files: { 'package/demo/one/BUILD': buildFileOf(build,), }, },),)
                 .toStrictEqual([`no-job-runs-it ${task}`,],);
@@ -527,6 +610,46 @@ run_shell_command(
                 'package/demo/crate/Cargo.toml': '[package]\n',
               },
             },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a crate\'s type check that Clippy of the same crate covers as run, and no other lint task beside it',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/crate/BUILD': buildFileOf([
+                  {
+                    name: 'lint.clippy',
+                    runnable: 'cargo',
+                    args: ['clippy', '--all-targets',],
+                  },
+                  wrapperOf(
+                    'lint.types',
+                    [':_lint.types_step_0',],
+                  ),
+                  {
+                    name: '_lint.types_step_0',
+                    runnable: 'cargo',
+                    args: ['check',],
+                  },
+                  {
+                    name: 'lint.crate',
+                    runnable: 'pants',
+                    args: ['--no-pantsd', 'export-codegen', '//package/demo/crate:lint.types',],
+                  },
+                  {
+                    name: 'lint.fuzzing',
+                    runnable: 'cargo',
+                    args: ['build', '--features', 'fuzzing',],
+                  },
+                  { name: 'lint.slint', },
+                ],),
+                'package/demo/crate/Cargo.toml': '[package]\n',
+              },
+            },),).toStrictEqual([
+              'no-job-runs-it //package/demo/crate:lint.fuzzing',
+              'no-job-runs-it //package/demo/crate:lint.slint',
+            ],);
           },
         },),
         it({
@@ -586,6 +709,20 @@ run_shell_command(
                 reason: 'needs a device',
                 tasks: ['//package/demo/one:test.scripts',],
               },],
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'skips a composite lint whose own body is empty and counts its run member, so it is not reported',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/one/BUILD': buildFileOf([
+                  { name: 'lint.oxlint', },
+                  wrapperOf('lint', [':_lint_step_0',],),
+                  { name: '_lint_step_0', },
+                ],),
+              },
             },),).toStrictEqual([],);
           },
         },),
@@ -731,7 +868,7 @@ run_shell_command(
               problem: 'no-job-runs-it',
               task: '//package/demo/one:test.mutation',
               entry: '',
-            },),).toContain('//package/demo/one:test.mutation: no job of any workflow runs this test task',);
+            },),).toContain('//package/demo/one:test.mutation: no job of any workflow runs this task',);
             expect(testTaskMessageOf({
               problem: 'listed-and-run',
               task: '//a:test',
@@ -741,7 +878,7 @@ run_shell_command(
               problem: 'listed-and-gone',
               task: '//a:test',
               entry: 'needs a device',
-            },),).toContain('names no test task, or its program is gone',);
+            },),).toContain('names no task, or its program is gone',);
           },
         },),
       ],
@@ -766,7 +903,12 @@ run_shell_command(
           fn: async () => {
             const groups = [{
               reason: 'needs a compositor',
-              tasks: ['//package/*/*:test.wayland', '//package/a/b:test.{one,two.three}',],
+              tasks: [
+                '//package/*/*:test.wayland',
+                '//package/a/b:test.{one,two.three}',
+                '//package/a/b:inspect.bundle',
+              ],
+              needs: { '//package/a/b:inspect.bundle': 'slint-viewer', },
             },];
             const programs = [{
               task: '//package/a/b:test.sweep',
@@ -777,6 +919,7 @@ run_shell_command(
               '//package/x/y:test.wayland',
               '//package/a/b:test.two.three',
               '//package/a/b:test.sweep',
+              '//package/a/b:inspect.bundle',
               '//package/a/b/c:test.wayland',
               '//package/a/b:test.four',
             ].map(function listed(address: string,): boolean {
@@ -785,7 +928,7 @@ run_shell_command(
                 groups,
                 programs,
               },);
-            },),).toStrictEqual([true, true, true, false, false,],);
+            },),).toStrictEqual([true, true, true, true, false, false,],);
           },
         },),
       ],

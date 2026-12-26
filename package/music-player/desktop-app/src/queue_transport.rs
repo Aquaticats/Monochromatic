@@ -278,10 +278,14 @@ impl Queue {
             return Some(self.order.at(pos + 1));
         }
         // In order stops at the end of the scope, so no track is staged behind the last one; `advance(true)` agrees.
-        if natural && self.mode == PlaybackMode::InOrder {
-            return None;
+        // The match names every mode, so a new PlaybackMode fails to compile here instead of silently wrapping.
+        match self.mode {
+            PlaybackMode::InOrder if natural => return None,
+            PlaybackMode::InOrder
+            | PlaybackMode::Repeat
+            | PlaybackMode::ShufflePage
+            | PlaybackMode::ShuffleAll => return Some(self.order.at(self.sequential_start)),
         }
-        return Some(self.order.at(self.sequential_start));
     }
 
     /// What:

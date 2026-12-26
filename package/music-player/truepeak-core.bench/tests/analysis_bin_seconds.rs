@@ -1,5 +1,5 @@
 //! What:
-//!  `anatomy.mjs` and `levers.mjs` read seconds from each track's `bin_seconds`
+//!  `anatomy.ts` and `levers.ts` read seconds from each track's `bin_seconds`
 //!  instead of assuming one tenth of a second.
 //! Why:
 //!  on a one-second corpus the two reports labelled bin distances as tenths of a
@@ -57,7 +57,7 @@ fn scratch(name: &str) -> PathBuf {
     return directory;
 }
 
-/// Copy the analysis helper and one script into `scratch/analysis`.
+/// Copy the analysis helpers and one script into `scratch/analysis`.
 fn copy_script(
     directory: &Path,
     script: &str,
@@ -65,7 +65,7 @@ fn copy_script(
     let analysis = directory.join("analysis");
     fs::create_dir_all(&analysis).expect("make the analysis folder");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("analysis");
-    for name in ["corpus.mjs", script] {
+    for name in ["corpus.ts", "probe.ts", script] {
         let text = fs::read_to_string(source.join(name))
             .unwrap_or_else(|error| panic!("read {name}: {error}"));
         fs::write(analysis.join(name), text).unwrap_or_else(|error| {
@@ -200,9 +200,9 @@ fn write_tail_corpus(directory: &Path) {
 #[test]
 fn anatomy_labels_the_tail_group_with_its_corpus_count() {
     let directory = scratch("anatomy_tail_label");
-    copy_script(&directory, "anatomy.mjs");
+    copy_script(&directory, "anatomy.ts");
     write_tail_corpus(&directory);
-    let stdout = run_script(&directory, "anatomy.mjs");
+    let stdout = run_script(&directory, "anatomy.ts");
     let expected = format!("LEDGER TAIL ({TAIL_TRACK_COUNT} tracks)");
     assert!(
         stdout.contains(&expected),
@@ -222,9 +222,9 @@ fn anatomy_labels_the_tail_group_with_its_corpus_count() {
 #[test]
 fn anatomy_labels_bin_distances_through_bin_seconds() {
     let coarse = scratch("anatomy_coarse_bins");
-    copy_script(&coarse, "anatomy.mjs");
+    copy_script(&coarse, "anatomy.ts");
     write_anatomy_corpus(&coarse, COARSE_BIN_SECONDS);
-    let coarse_out = run_script(&coarse, "anatomy.mjs");
+    let coarse_out = run_script(&coarse, "anatomy.ts");
     assert!(
         coarse_out.contains("decay within ±3.0s:"),
         "coarse ring label must read 3.0s:\n{coarse_out}"
@@ -243,9 +243,9 @@ fn anatomy_labels_bin_distances_through_bin_seconds() {
     );
 
     let fine = scratch("anatomy_fine_bins");
-    copy_script(&fine, "anatomy.mjs");
+    copy_script(&fine, "anatomy.ts");
     write_anatomy_corpus(&fine, FINE_BIN_SECONDS);
-    let fine_out = run_script(&fine, "anatomy.mjs");
+    let fine_out = run_script(&fine, "anatomy.ts");
     assert!(
         fine_out.contains("decay within ±0.3s:"),
         "fine ring label must read 0.3s:\n{fine_out}"
@@ -270,14 +270,14 @@ fn anatomy_labels_bin_distances_through_bin_seconds() {
 #[test]
 fn levers_converts_saved_bins_through_bin_seconds() {
     let coarse = scratch("levers_coarse_bins");
-    copy_script(&coarse, "levers.mjs");
+    copy_script(&coarse, "levers.ts");
     write_levers_corpus(&coarse, COARSE_BIN_SECONDS);
-    let coarse_saved = saved_seconds(&run_script(&coarse, "levers.mjs"));
+    let coarse_saved = saved_seconds(&run_script(&coarse, "levers.ts"));
 
     let fine = scratch("levers_fine_bins");
-    copy_script(&fine, "levers.mjs");
+    copy_script(&fine, "levers.ts");
     write_levers_corpus(&fine, FINE_BIN_SECONDS);
-    let fine_saved = saved_seconds(&run_script(&fine, "levers.mjs"));
+    let fine_saved = saved_seconds(&run_script(&fine, "levers.ts"));
 
     assert!(fine_saved > 0, "the early stop must save some bins");
     let ratio = coarse_saved as f64 / fine_saved as f64;

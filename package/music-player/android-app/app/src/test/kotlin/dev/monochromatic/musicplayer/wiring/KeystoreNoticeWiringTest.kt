@@ -34,15 +34,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Qualifiers of a folded cover in the system's light theme. */
-private const val LIGHT_COVER: String = "w411dp-h891dp-xxhdpi"
-
-/** Qualifiers of a folded cover in the system's dark theme. */
-private const val DARK_COVER: String = "w411dp-h891dp-night-xxhdpi"
-
 /** Renders the settings-only line in the real theme. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = LIGHT_COVER)
+@Config(qualifiers = COVER_LIGHT)
 class KeystoreNoticeWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -86,7 +80,7 @@ class KeystoreNoticeWiringTest {
 
     /** In the system dark theme the settings line still shows its text and warning icon. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = DARK_COVER)
+    @Config(qualifiers = COVER_DARK)
     fun theSettingsLineShowsInTheDarkSchemeToo() {
         showSettings(showNoKeystoreNotice = true)
         composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_TAG).assertExists()

@@ -68,7 +68,7 @@ because both read the library itself:
 
 ```sh
 # The tag sweep: one codec and embedded-tag record per track.
-node analysis/tags-sweep.mjs
+node analysis/tags-sweep.ts
 # The FLAC byte profiles: the shared framing walk over every loud long FLAC.
 pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl --bones out/flac-profiles.jsonl
 # The composite, over the corpus and both side files.
@@ -136,10 +136,10 @@ and they read and write side files under the gitignored `out/` folder.
 Create `out/` and put `tracks-fine.jsonl` there from the collector (`truepeak-core-collect <music-root> out/tracks-fine.jsonl`).
 Generate the side files in this order:
 
-- `node analysis/tags-sweep.mjs` writes `out/tags-full.jsonl`.
+- `node analysis/tags-sweep.ts` writes `out/tags-full.jsonl`.
 - `pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl --bones out/flac-profiles.jsonl`
   writes `out/flac-profiles.jsonl` through `truepeak_core::flac_bones_profile`.
-- `node analysis/bones-extract.mjs` writes `out/byte-profiles.jsonl` for every lossy track in
+- `node analysis/bones-extract.ts` writes `out/byte-profiles.jsonl` for every lossy track in
   `out/tracks-fine.jsonl`.
 
 `out/metadata.jsonl` is the provenance side file the scripts that split safe provenance read (`path`,
@@ -147,19 +147,18 @@ Generate the side files in this order:
 and `ytdlp` per line);
 no task or script here writes it.
 The remaining entry points read those side files and print their results:
-`baseline.mjs`,
-`anatomy.mjs`,
-`adaptive.mjs`,
-`album-prior.mjs`,
-`duplicates.mjs`,
-`final.mjs`,
-`correlate.mjs`,
-`bones-validate.mjs`,
-`buckets.mjs`,
-`compose-final.mjs`,
-`levers.mjs`,
-and `variants.mjs`.
-`corpus.mjs` and `bones-parsers.mjs` are shared helper modules.
+`anatomy.ts`,
+`adaptive.ts`,
+`album-prior.ts`,
+`duplicates.ts`,
+`final.ts`,
+`correlate.ts`,
+`buckets.ts`,
+`compose-final.ts`,
+`levers.ts`,
+and `variants.ts`.
+`corpus.ts`,
+`probe.ts` and `bones-parsers.ts` are shared helper modules.
 
 ## Tasks
 

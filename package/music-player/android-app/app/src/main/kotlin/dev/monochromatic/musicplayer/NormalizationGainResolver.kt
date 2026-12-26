@@ -82,6 +82,11 @@ internal class NormalizationGainResolver<T : Closeable>(
     private val timedOpen: TimedDescriptorOpen<T> =
         TimedDescriptorOpen(dispatcher, timeoutMs, openDescriptor, report)
 
+    /** Stops accepting opens, cancels the watchdog, and closes any descriptor that arrives late. */
+    fun close() {
+        timedOpen.close()
+    }
+
     /**
      * Resolves the track's normalization gain, or returns null when it cannot be fingerprinted or opened in time.
      *

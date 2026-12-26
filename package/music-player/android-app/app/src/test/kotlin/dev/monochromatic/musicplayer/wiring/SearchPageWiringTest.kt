@@ -102,15 +102,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Qualifier of the folded cover: 411 dp wide at three physical pixels per dp. */
-private const val COVER = "w411dp-h891dp-xxhdpi"
-
-/** Qualifier of the folded cover in the dark scheme. */
-private const val COVER_DARK = "w411dp-h891dp-night-xxhdpi"
-
-/** Qualifier of the unfolded inner panel: 851 dp wide at three physical pixels per dp. */
-private const val INNER = "w851dp-h700dp-xxhdpi"
-
 /** Height in pixels of the invented keyboard inset, 300 dp at three pixels per dp. */
 private const val KEYBOARD_PX: Int = 900
 
@@ -134,7 +125,7 @@ private const val PX_PER_DP: Float = 3f
 /** Renders [searchPage] over invented results and asserts the header, divider, circles, columns, ring and insets. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = COVER)
+@Config(qualifiers = COVER_LIGHT)
 class SearchPageWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -431,7 +422,7 @@ class SearchPageWiringTest {
     // ```
     /** On the inner panel the title still starts at the query's start and the shape starts after the clear zone. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = INNER)
+    @Config(qualifiers = INNER_PANEL)
     fun resultShapeStaysOutsideTheCreaseOnTheInnerPanel() {
         /** Crease width in pixels as a platform would report it. */
         val creasePx = 60f
@@ -644,7 +635,7 @@ class SearchPageWiringTest {
     // ```
     /** On the inner panel the circle is 72 dp wide and starts at the content inset after the crease clear zone. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = INNER)
+    @Config(qualifiers = INNER_PANEL)
     fun innerPanelStatusHasTheCircleAtTheContentStart() {
         /** Crease width in pixels as a platform would report it. */
         val creasePx = 60f
