@@ -6,6 +6,14 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+CLG:
+Never bypass `git-policy-cli` guards preemptively.
+Stage only explicit,
+task-scoped paths,
+never in bulk,
+and never commit without paths.
+Use `--no-enforce-*` only when no scoped pathspec fits.
+
 CPN:
 Commit pathspecs name every new file;
 check `git status --short` after.
@@ -23,10 +31,7 @@ ask recipients only what clears a blocker.
 
 ### When to release
 
-RQB:
-Batch planned changes before costly checks,
-reuse valid results,
-and rerun only affected checks.
+WNR:
 Release only at a milestone,
 for a critical fix,
 or when the component has no planned changes.

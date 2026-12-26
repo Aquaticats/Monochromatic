@@ -345,6 +345,7 @@ await describe({
               },),).toStrictEqual({
                 all: true,
                 packages: [],
+                reason: `shared input ${path} changed, so it lints every package`,
               },);
             }
             expect(selectOxlintPackages({

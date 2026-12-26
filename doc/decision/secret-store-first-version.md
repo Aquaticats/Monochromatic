@@ -13,8 +13,11 @@ Everything under "Choices" was chosen by Claude on that authority,
 unless a line says the owner decided it.
 Any of it can be changed after use.
 
-The first version was finished on 2026-12-25 and has not been used by the owner yet.
-It ran on CachyOS,
+The first version was finished on 2026-12-25.
+The owner first used it on 2026-12-26,
+with a real key and the test that
+[finds prose which says the same thing twice](../planning/finding-prose-that-says-the-same-thing-twice.md).
+Before that it ran on CachyOS,
 Fedora 43 and 45,
 and Ubuntu 24.04 with made-up keys
 ([what it did there](../planning/the-secret-store-without-sops-evidence/README.md)).
@@ -47,6 +50,8 @@ and so that programs do not hold the real value where that can be avoided.
   It starts at the first use,
   stops after three hours without use as Bazel's server does,
   and gives way to a newer version of itself.
+  An open connection counts as use,
+  and so does an open terminal with stand-ins.
   The owner asked for the Bazel model.
 - Each person has a service of their own.
   It runs under a system account that can do nothing else,
@@ -145,8 +150,9 @@ and a folder that does not belong to the administrator.
 
 ### Using it
 
-- `secret shell` starts the person's own shell.
-  Other shells do not change.
+- `secret init fish` gives every new terminal stand-ins,
+  with one line in the settings of fish.
+- `secret shell` does the same for one shell of any kind.
 - `secret list`,
   `status` and `check` need no confirmation and show no values.
 - `secret set`,
@@ -206,6 +212,60 @@ with this comparison and the advice to approve,
 and answered "yes".
 `rust-catalog.toml` therefore excepts exactly these four versions.
 Later versions are checked as usual.
+
+### What the owner's first use changed
+
+On 2026-12-26 the owner installed it,
+added a key,
+wrote its rule and ran the program in a `secret shell`.
+The program got its answers at the first try and only ever had the stand-in.
+These things were not good and were changed the same day:
+
+- `secret set` wanted the confirmation before the value.
+  The owner asked why.
+  There was no reason:
+  now the value comes first,
+  and a mistyped name or an empty value shows before the confirmation.
+  Saving the rules still confirms first and then shows the changes,
+  because the administrator's side has to show them.
+- The owner asked what `sentIn` and `authorization` mean.
+  The first rules file and the README now say it.
+- Any program could have put a false `secret` in a folder that comes first in `PATH`.
+  Claude proposed a protected folder with links to the right commands.
+  The owner said:
+  "no need.
+  Just fix my path order and make it warn on wrong path order".
+  So `secret check` warns,
+  and `secret` starts `sudo` by its full path.
+- `secret --help` began with notes for programmers.
+
+One thing was only written down:
+`sudo` remembers a confirmation for a while in one terminal,
+and a program there can read the key in that time.
+
+The owner then asked,
+"What about installing `secret` to terminals?"
+and said that a mise install to terminals does more than making mise available,
+"and we should use that effectively too".
+[What mise prints for fish](https://github.com/jdx/mise/blob/main/src/shell/fish.rs)
+is a function with its own name,
+a hook at each prompt and one for each change of the folder.
+`secret init fish` does the same with these differences,
+chosen by Claude:
+
+- It asks the service before a command and not at the prompt,
+  and only when the rules or the folder have changed.
+  The first start of the service took about a second,
+  and a prompt must not wait for that.
+- The rule of a secret names its folders,
+  under `inFolders`.
+  Rules inside a project are still left for later.
+- Programs that need `secret run` get a function of their own name.
+- Only terminals that get a stand-in send their connections through the service.
+
+The owner also said that Bazel
+"effectively keeps its service alive while you're actively using it".
+Until then only questions and connections had counted as use.
 
 ### Left for later
 

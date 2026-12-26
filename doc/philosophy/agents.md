@@ -1785,6 +1785,18 @@ A separate list of cheap choices was added as `BG4` and removed the same evening
 after the owner wrote "BG4 is redundant and obviously so.":
 `BG1` and `BG3` already say to take the cheapest step and the cheapest hand.
 
+On 2026-12-26 a session asked the owner whether a change of the programs that run the tests has to test every package.
+The words that answer it,
+"rerun only affected checks",
+stood in `RQB` under "When to release",
+so the session read them as being about releases.
+The owner wrote:
+"The "only affected" decision should have been automatic because of the rule."
+So `RQB` stands beside the other rules about waste,
+names CI and says that this is no question for the owner,
+and `WNR` holds the sentence about when to release.
+The owner chose that split in the question tool the same night.
+
 #### Pre-response checklist: why a work item's premise is checked before the work (IPM)
 
 On 2026-12-19 the coordinating session briefed an agent on issue 1658,

@@ -13,6 +13,7 @@ import android.os.OperationCanceledException
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 import java.util.Collections
@@ -198,6 +199,16 @@ class FolderWalkAskersTest {
         listed = listed,
         askers = askers,
     )
+
+    /** The device's own storage is asked for one folder at a time, any other provider for several. */
+    @Test
+    fun theDevicesOwnStorageIsAskedForOneFolderAtATime() {
+        /** Tree of the storage provider. */
+        val ownStorage: Uri =
+            DocumentsContract.buildTreeDocumentUri(EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY, "primary:Music")
+        assertEquals(1, folderAskersOf(ownStorage))
+        assertEquals(FOLDER_ASKERS, folderAskersOf(treeUri))
+    }
 
     /** One hanging folder holds up no asker while the other folders are asked; the walk still lists them all. */
     @Test(timeout = 60_000L)

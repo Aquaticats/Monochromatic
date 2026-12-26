@@ -334,6 +334,11 @@ impl Rule for PublishExportsRule {
         return "publish-exports";
     }
 
+    /// Owns only the `exports` member of a hand-written manifest.
+    fn whole_file(&self) -> bool {
+        return false;
+    }
+
     /// Transforms a file in place,
     /// so it composes with other transforming rules.
     fn composes(&self) -> bool {
@@ -362,6 +367,19 @@ impl Rule for PublishExportsRule {
         manifests.sort();
         manifests.dedup();
         for manifest in manifests {
+            // What:
+            //  `plan.outputs.push(manifest.clone())` appends an OWNED copy of this manifest's path to the
+            //  plan's declared outputs. `manifest` was moved out of the `manifests` vector by the `for`
+            //  loop; `.clone()` allocates a fresh `String` (sibling: borrowed `&str`) so the read and write
+            //  below can still use `manifest`.
+            // Why:
+            //  The rule owns its keys in this manifest even when the manifest already conforms and plans no write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // plan.outputs.push(manifest);
+            // ```
+            plan.outputs.push(manifest.clone());
             let text = match view.read_text_at_most(&manifest, MANIFEST_BYTES_MAX) {
                 Ok(Some(text)) => text,
                 Ok(None) => continue,

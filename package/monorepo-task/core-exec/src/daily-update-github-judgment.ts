@@ -2,8 +2,9 @@
  Judging one update run's commits against one of GitHub's push checks: what was red in the last push before them, against
  what is red in the first push that holds them.
 
- The first push that holds them is asked and not the newest one, because every later push adds other people's commits,
- which the update would be blamed for.
+ The first push that holds them is asked for what the update broke and not the newest one, because every later push adds
+ other people's commits, which the update would be blamed for. The newest finished run with a record of the same check is
+ asked separately whether a package is still red, because only the newest record says what is left to do.
 
  @module
  */
@@ -11,11 +12,15 @@
 import { RUNS_READ_LIMIT, } from './ci-push-checks-records.ts';
 import type { Waiting, } from './daily-update-check-state.ts';
 import {
-  type CheckRecord,
   packageLinesOf,
   type PushCheckRun,
   readCheckLog,
 } from './daily-update-github-checks.ts';
+import {
+  newestRecordOf,
+  passesPackage,
+  type RecordsOfRun,
+} from './daily-update-github-newest-record.ts';
 import type {
   CheckEffects,
   GithubCheckId,
@@ -41,6 +46,28 @@ export type Broken = RedPackage & {
 };
 
 /**
+ One package a run found red that a newer record passed.
+ */
+export type PassedLater = {
+  /**
+   The check.
+   */
+  readonly check: GithubCheckId;
+  /**
+   The package folder.
+   */
+  readonly package: string;
+  /**
+   The run that found it red.
+   */
+  readonly foundRun: PushCheckRun;
+  /**
+   The newer run whose record passed it.
+   */
+  readonly passedRun: PushCheckRun;
+};
+
+/**
  What judging one waiting entry came to.
  */
 export type Judged = {
@@ -49,19 +76,18 @@ export type Judged = {
    */
   readonly waiting: Waiting;
   /**
-   The packages that turned red.
+   The packages that turned red and are still red in the newest record.
    */
   readonly broken: readonly Broken[];
+  /**
+   The packages found red earlier that a newer record passed.
+   */
+  readonly passedLater: readonly PassedLater[];
   /**
    What still waits, absent when the entry is settled.
    */
   readonly remaining?: Waiting;
 };
-
-/**
- Reads the records of one run, at most once for the whole report.
- */
-export type RecordsOfRun = (run: PushCheckRun,) => Promise<ReadonlyMap<GithubCheckId, CheckRecord>>;
 
 /**
  The newest push before the update that holds a record of the check, looked for in as many runs as the push checks' own
@@ -235,9 +261,13 @@ async function judgeOverRuns({
     passedCommit: waiting.passedCommit ?? before,
   };
   /**
-   The packages that turned red.
+   The packages that are still red.
    */
   const broken: Broken[] = [];
+  /**
+   The packages a newer record passed.
+   */
+  const passedLater: PassedLater[] = [];
   /**
    The pushes that hold the update's commits, newest first.
    */
@@ -273,6 +303,7 @@ async function judgeOverRuns({
         return {
           waiting,
           broken: [],
+          passedLater: [],
         };
       }
       walk.passedCommit = baseline.commit;
@@ -302,6 +333,13 @@ async function judgeOverRuns({
      The packages this push's job had no time left to start.
      */
     const unstarted: string[] = [];
+    /**
+     The packages this push's job found red, before asking whether a newer record passed them.
+     */
+    const foundRed: {
+      readonly package: string;
+      readonly lines: readonly string[]
+    }[] = [];
     for (const folder of redHere) {
       /**
        What the log says of the package.
@@ -313,12 +351,45 @@ async function judgeOverRuns({
       if (said.outOfTime)
         unstarted.push(folder,);
       else if (!said.cannotBuild) {
+        foundRed.push({
+          package: folder,
+          lines: said.lines,
+        },);
+      }
+    }
+    if (foundRed.length > 0) {
+      /**
+       What the newest finished run newer than this one recorded for the check.
+       */
+      const newest = await newestRecordOf({
+        check,
+        runs,
+        recordsOf,
+        after: run,
+        problems,
+      },);
+      for (const one of foundRed) {
+        if (
+          (newest.kind === 'record')
+            && passesPackage({
+              newest,
+              package: one.package,
+            },)
+        ) {
+          passedLater.push({
+            check,
+            package: one.package,
+            foundRun: run,
+            passedRun: newest.run,
+          },);
+          continue;
+        }
         broken.push({
           check,
-          package: folder,
+          package: one.package,
           passedCommit: walk.passedCommit,
           commit: run.headSha,
-          lines: said.lines,
+          lines: one.lines,
         },);
       }
     }
@@ -330,6 +401,7 @@ async function judgeOverRuns({
     return {
       waiting,
       broken,
+      passedLater,
       remaining: waiting,
     };
   }
@@ -339,10 +411,12 @@ async function judgeOverRuns({
     ? {
       waiting,
       broken,
+      passedLater,
     }
     : {
       waiting,
       broken,
+      passedLater,
       remaining: {
         check,
         before,
@@ -400,6 +474,7 @@ export async function judgeWaiting({
     return {
       waiting,
       broken: [],
+      passedLater: [],
       remaining: waiting,
     };
   }
