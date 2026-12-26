@@ -119,7 +119,7 @@ pub fn refusal_of_a_destroys_listing_that_could_not_be_read(
     listing: &UnreadableListing,
 ) -> String {
     return format!(
-        "could not read the machines of the round's prefix '{prefix}', so nothing is known about which of them stand: {} failed and said:\n{}\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing.",
+        "could not read the machines of the round's prefix '{prefix}', so nothing is known about which of them stand: {} failed and said:\n{}\nRun the same call again when that listing answers: it ends the machines this destroy names and reads the listing again before it says none of them is left standing.",
         listing.command, listing.said
     );
 }

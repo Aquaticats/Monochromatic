@@ -30,7 +30,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
+/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_FIRST_RETRY_WAIT, VOYAGE_MAX_ATTEMPTS, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
 /// ```
 use monochromatic_duplicate_prose::{
     DATABASE_DIRECTORY,
@@ -45,6 +45,8 @@ use monochromatic_duplicate_prose::{
     SECOND_MODEL_THRESHOLD,
     VOYAGE_API_KEY_ENV,
     VOYAGE_ENDPOINT_ENV,
+    VOYAGE_FIRST_RETRY_WAIT,
+    VOYAGE_MAX_ATTEMPTS,
     VOYAGE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_VECTOR_WIDTH,
@@ -262,7 +264,10 @@ use std::thread::{
 /// ```ts
 /// // Built in: performance.now() and milliseconds.
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Import the disposable folder builder.
 /// What:
 ///     `Builder::new().prefix(...).tempdir_in(...)` creates a folder under Cargo's build directory,
@@ -722,8 +727,14 @@ fn write_http_reply(
         500 => "Internal Server Error",
         _ => "Status",
     };
+    // A rate limit asks for no wait at all, so the test waits only the tool's own shortest one each time.
+    let asked_wait: &str = if reply.status == 429 {
+        "Retry-After: 0\r\n"
+    } else {
+        ""
+    };
     let head: String = format!(
-        "HTTP/1.1 {} {reason}\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {reason}\r\n{asked_wait}Content-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
         reply.status,
         reply.body.len()
     );
@@ -1664,6 +1675,57 @@ fn a_passage_longer_than_voyage_reads_is_shortened_and_ends_nothing() {
         .expect("count score rows");
     // Three passages in three files make three pairs, each asked in both directions.
     assert_eq!(rows, 6);
+}
+
+/// What:
+///     Checks a run waits through more rate-limit answers than it gives a broken connection.
+/// Why:
+///     The second full run over this repository ended over five of them within three seconds,
+///     although Voyage counts per minute and only time was needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a rate limit slows the run and does not end it', () => { ... });
+/// ```
+#[test]
+fn a_rate_limit_slows_the_run_and_does_not_end_it() {
+    let refusals: usize = VOYAGE_MAX_ATTEMPTS + 2;
+    let first: String = passage_text("limitedfirst");
+    let second: String = passage_text("limitedsecond");
+    let fixture: Fixture = fixture_with(
+        "rate-limit",
+        &[
+            ("first.md", &format!("{first}\n")),
+            ("second.md", &format!("{second}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(&[(&first, vector.clone()), (&second, vector)], None);
+    let server: TestServer = TestServer::start(move |request, index, _control| {
+        if index < refusals {
+            return ServerReply {
+                status: 429,
+                body: "{\"detail\":\"Rate limit exceeded\"}".to_string(),
+            };
+        }
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let started: Instant = Instant::now();
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    let elapsed: Duration = started.elapsed();
+    expect_success(&output);
+    // Each refused request is sent again, and one pair takes one answer in each direction.
+    assert_eq!(server.recorded_requests().len(), refusals + 2);
+    let shortest: Duration = VOYAGE_FIRST_RETRY_WAIT * u32::try_from(refusals).expect("a few");
+    assert!(
+        elapsed >= shortest,
+        "{refusals} rate limits took only {elapsed:?}"
+    );
 }
 
 /// What:

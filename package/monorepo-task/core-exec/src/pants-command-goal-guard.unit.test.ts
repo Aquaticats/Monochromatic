@@ -1058,7 +1058,9 @@ await describe({
               name: 'pants',
               lines: [
                 `trap 'exit ${String(CHOSEN_STATUS,)}' ${signal}`,
-                `printf '%s' "$$" > '${folder.path}/ready'`,
+                // Written under another name first, so the file is whole from the moment it exists.
+                `printf '%s' "$$" > '${folder.path}/ready.part'`,
+                `mv '${folder.path}/ready.part' '${folder.path}/ready'`,
                 'while :; do sleep 0.05; done',
               ],
             },);

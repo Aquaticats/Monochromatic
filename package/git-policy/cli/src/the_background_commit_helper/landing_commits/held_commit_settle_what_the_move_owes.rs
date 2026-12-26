@@ -33,6 +33,7 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
@@ -150,16 +151,48 @@ fn install_entries(
             ).as_str());
             false
         }
-        Ok(_) => crate::the_background_commit_helper::landing_commits::service_land_finish_after_the_move::follow_up(
-            git,
-            intent.repository.as_path(),
-            intent,
-            lock,
-            held.journal.as_path(),
-        ),
+        Ok(_) => {
+            // Only the paths whose live index entry still holds what the commit was made from are set to the new commit:
+            //  staging another program did while the reference lock stood stays as the person has it.
+            match crate::the_background_commit_helper::landing_commits::held_commit_settle_the_entries_still_ours::narrow_to_unchanged(
+                git,
+                intent,
+            ) {
+                Ok((narrowed, skipped)) => {
+                    if !skipped.is_empty() {
+                        log(format!(
+                            "batch {} {}: the index entries another program staged since the commit was made stay as they are: {}",
+                            intent.seq,
+                            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
+                                intent.repository.as_path()
+                            ),
+                            crate::the_background_commit_helper::landing_commits::held_commit_settle_the_entries_still_ours::paths_named(skipped.as_slice())
+                        ).as_str());
+                    }
+                    crate::the_background_commit_helper::landing_commits::service_land_finish_after_the_move::follow_up(
+                        git,
+                        intent.repository.as_path(),
+                        &narrowed,
+                        lock,
+                        held.journal.as_path(),
+                    )
+                }
+                Err(code) => {
+                    drop(lock);
+                    service_error_line(format!(
+                        "batch {} {} stays open: the entries of the index cannot be read ({code:?}), so the index is left as it is",
+                        intent.seq,
+                        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
+                            intent.repository.as_path()
+                        )
+                    ).as_str());
+                    return true;
+                }
+            }
+        }
     };
     if installed {
-        crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::settle(
             intent.git_dir.as_path(),
             intent.seq,
         );
@@ -207,7 +240,7 @@ pub(crate) fn finish(
                 let _marked =
                     crate::the_background_commit_helper::landing_commits::service_journal::mark_done(held.journal.as_path(), intent.seq);
             }
-            crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
+            crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
                 held.git_dir.as_path(),
                 held.seq,
             )

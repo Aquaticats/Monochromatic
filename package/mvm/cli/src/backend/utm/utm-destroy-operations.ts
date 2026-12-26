@@ -69,7 +69,6 @@ export async function destroy(args: DestroyTarget,): Promise<void> {
       alias,
       attempt: byId.attempt,
       name: byId.name,
-      notes,
       os: 'macos',
     },);
     return;
@@ -99,7 +98,6 @@ export async function destroy(args: DestroyTarget,): Promise<void> {
     alias,
     attempt: note.attempt,
     name: note.name,
-    notes,
     os: 'macos',
   },);
 }

@@ -21,17 +21,20 @@ import {
   type ReadNote,
 } from './ci-push-checks-records-run-list.ts';
 import { recordsInRun, } from './ci-push-checks-records-run-read.ts';
-import {
-  JOB_QUERY,
-  type WorkflowRun,
-} from './ci-push-checks-records-runs.ts';
+import type { WorkflowRun, } from './ci-push-checks-records-runs.ts';
 import {
   NOTHING_FOUND,
   present,
   type Absence,
   type ProgramRunner,
 } from './ci-push-checks-types.ts';
-import { stripAnsi, } from './oxlint-augment.ts';
+import {
+  fieldOf,
+  listOf,
+  readJobLog,
+  REPOSITORY,
+  runJobsOf,
+} from './daily-update-job-logs.ts';
 import type {
   CheckEffects,
   GithubCheckId,
@@ -51,11 +54,6 @@ export const GITHUB_CHECK_IDS: readonly GithubCheckId[] = [
   'rust-lint',
   'oxlint-packages',
 ];
-
-/**
- The repository as `gh api` fills it in, from the repository `gh` runs in or the one `GH_REPO` names.
- */
-const REPOSITORY = '{owner}/{repo}';
 
 /**
  Most lines of a job's log kept for one package.
@@ -282,64 +280,6 @@ export async function readRunRecords({
 }
 
 /**
- One field of an API answer.
-
- @param value - the answer or a part of it
-
- @param key - the field's name
-
- @returns the field, or nothing for a value without it
-
- @example
- ```ts
- fieldOf({ value: { id: 1, }, key: 'id', },); // 1
- ```
- */
-function fieldOf({
-  value,
-  key,
-}: {
-  readonly value: unknown;
-  readonly key: string;
-},): unknown {
-  return ((typeof value) === 'object') && (value !== null) ? Reflect.get(
-    value,
-    key,
-  ) : undefined;
-}
-
-/**
- A list field of an API answer.
-
- @param value - the answer
-
- @param key - the field's name
-
- @returns the list, empty when the field is none
-
- @example
- ```ts
- listOf({ value: { jobs: [], }, key: 'jobs', },);
- ```
- */
-function listOf({
-  value,
-  key,
-}: {
-  readonly value: unknown;
-  readonly key: string;
-},): readonly unknown[] {
-  /**
-   The field.
-   */
-  const field = fieldOf({
-    value,
-    key,
-  },);
-  return Array.isArray(field,) ? field : [];
-}
-
-/**
  What a job's log says of one package.
  */
 export type LogAnswer = {
@@ -464,13 +404,9 @@ export async function readCheckLog({
   /**
    The run's jobs.
    */
-  const jobs = listOf({
-    value: await readApi({
-      runner: ghRunner({ gh: checkEffects.gh, },),
-      path: `repos/${REPOSITORY}/actions/runs/${String(run.id,)}/jobs${JOB_QUERY}`,
-      attempts: READ_ATTEMPTS,
-    },),
-    key: 'jobs',
+  const jobs = await runJobsOf({
+    gh: checkEffects.gh,
+    runId: run.id,
   },);
   /**
    The jobs that wrote the check's record.
@@ -506,24 +442,10 @@ export async function readCheckLog({
       value: job,
       key: 'id',
     },),);
-    /**
-     What `gh` answered.
-     */
-    const answer = await checkEffects.gh({
-      args: [
-        'api',
-        '--method',
-        'GET',
-        // A job's log carries terminal colors, and `gh` refuses to print them without this flag (2.108.0).
-        '--allow-escape-sequences',
-        `repos/${REPOSITORY}/actions/jobs/${id}/logs`,
-      ],
-      stdin: '',
+    return await readJobLog({
+      gh: checkEffects.gh,
+      jobId: id,
     },);
-    if (answer.exitCode !== 0)
-      throw new Error(`the log of job ${id} could not be read: ${answer.stderr
-        .trim()}`,);
-    return answer.stdout;
   },),);
-  return stripAnsi(logs.join('\n',),);
+  return logs.join('\n',);
 }

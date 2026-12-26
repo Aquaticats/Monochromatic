@@ -42,6 +42,28 @@ pub fn prefix_of_the_machines_name(name: &str) -> Result<String, RentedMachineEr
     return Ok(format!("{letters}{PREFIX_END}"));
 }
 
+/// The two lowercase letters and the hyphen of a round's prefix word,
+/// accepting the word with or without its hyphen.
+pub fn prefix_of_the_round_word(word: &str) -> Result<String, RentedMachineError> {
+    let characters: Vec<char> = word.chars().collect();
+    let first: Option<&char> = characters.first();
+    let second: Option<&char> = characters.get(1);
+    let two_letters: bool = characters.len() == 2
+        && first.is_some_and(|character| return is_a_lower_case_letter(&character.to_string()))
+        && second.is_some_and(|character| return is_a_lower_case_letter(&character.to_string()));
+    let two_letters_and_hyphen: bool = characters.len() == 3
+        && matches!(characters.get(2), Some('-'))
+        && first.is_some_and(|character| return is_a_lower_case_letter(&character.to_string()))
+        && second.is_some_and(|character| return is_a_lower_case_letter(&character.to_string()));
+    if two_letters || two_letters_and_hyphen {
+        let letters: String = characters.iter().take(PREFIX_LETTER_COUNT).collect();
+        return Ok(format!("{letters}{PREFIX_END}"));
+    }
+    return Err(RentedMachineError::new(format!(
+        "'{word}' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
+    )));
+}
+
 /// Every listed name other than this call's own machine.
 pub fn machines_of_the_prefix_other_than(
     names: &[String],
@@ -91,18 +113,34 @@ fn quoted_names_of(names: &[String]) -> String {
     return quoted.join(", ");
 }
 
-/// The refusal when another machine of the same round stands.
+/// The refusal when another machine of the same round prefix stands.
 pub fn refusal_of_a_machine_of_the_prefix_standing(
     names: &[String],
     prefix: &str,
-    remove_words: &[String],
+    _remove_words: &[String],
     backend_kind: &str,
 ) -> String {
     let standing: String = quoted_names_of(names);
-    let delete_lines: String = delete_lines_of(names, remove_words);
-    let pronoun: &str = if names.len() == 1 { "it" } else { "them" };
     return format!(
-        "the round's prefix '{prefix}' on the {backend_kind} backend already holds {standing}, and one round keeps one machine at a time, so this call made no machine: end {pronoun} with: {delete_lines}, and run this call again"
+        "the round's prefix '{prefix}' on the {backend_kind} backend already holds {standing}, which belongs to another round that is still running, so this call made no machine: give this round a prefix of its own (two other lowercase Latin letters), then wait for that round to end, and run this call again"
+    );
+}
+
+/// The line a --all destroy prints before ending every machine of the prefix,
+/// naming the machines whose round still answers.
+pub fn line_of_ending_every_machine_of_the_prefix(
+    prefix: &str,
+    names: &[String],
+    backend_kind: &str,
+) -> String {
+    if names.is_empty() {
+        return format!(
+            "git-policy rented machine: --all ends every machine of the prefix '{prefix}' on the {backend_kind} backend, and the listing names none whose round still answers"
+        );
+    }
+    let standing: String = quoted_names_of(names);
+    return format!(
+        "git-policy rented machine: --all ends every machine of the prefix '{prefix}' on the {backend_kind} backend whose round still answers: {standing}"
     );
 }
 
@@ -114,6 +152,80 @@ pub fn line_of_ending_a_machine(
 ) -> String {
     return format!(
         "git-policy rented machine: ending '{name}' on the {backend_kind} backend, which the prefix '{prefix}' holds"
+    );
+}
+
+/// The line a named destroy prints for a machine of its round that the listing does not hold.
+pub fn line_of_a_machine_of_the_round_already_gone(
+    machine: &str,
+    round_name: &str,
+    prefix: &str,
+    backend_kind: &str,
+) -> String {
+    return format!(
+        "git-policy rented machine: '{machine}' of the round '{round_name}' is not on the listing of the prefix '{prefix}' on the {backend_kind} backend, so it never was or is already gone and counts as done"
+    );
+}
+
+/// The line a named destroy prints when a step of one machine of the round failed.
+pub fn line_of_a_machine_of_the_round_that_failed_to_end(
+    name: &str,
+    reason: &str,
+    backend_kind: &str,
+) -> String {
+    return format!(
+        "git-policy rented machine: ending '{name}' on the {backend_kind} backend failed and said: {reason}; this call goes on to the names of the round after it and ends nonzero, and the listing it reads after them says which machines of the round stand and the command that ends each"
+    );
+}
+
+/// The line a named destroy prints while machines of its round still stand.
+pub fn line_of_machines_of_the_round_still_standing(
+    round_name: &str,
+    prefix: &str,
+    standing: &[String],
+    ended: usize,
+    remove_words: &[String],
+    backend_kind: &str,
+) -> String {
+    let count: usize = standing.len();
+    let standing_word: &str = if count == 1 { "machine" } else { "machines" };
+    let pronoun: &str = if count == 1 { "it" } else { "them" };
+    return format!(
+        "git-policy rented machine: on the {backend_kind} backend the round '{round_name}' of the prefix '{prefix}' still holds {count} {standing_word} after {ended} ended, and each one bills by the second: end {pronoun} with: {}",
+        delete_lines_of(standing, remove_words)
+    );
+}
+
+/// The last line a named destroy prints when none of the round's machines is left.
+pub fn line_of_nothing_of_the_round_left(
+    round_name: &str,
+    prefix: &str,
+    ended: usize,
+    backend_kind: &str,
+) -> String {
+    return format!(
+        "git-policy rented machine: nothing of the round '{round_name}' of the prefix '{prefix}' is left standing on the {backend_kind} backend: {ended} ended, and the listing read again named none of its machines"
+    );
+}
+
+/// The last line a named destroy prints when a failed step left none of the round's machines behind.
+pub fn line_of_nothing_of_the_round_left_after_a_step_that_failed(
+    round_name: &str,
+    prefix: &str,
+    failed_names: &[String],
+    ended: usize,
+    backend_kind: &str,
+) -> String {
+    let names: String = quoted_names_of(failed_names);
+    let failed_count: usize = failed_names.len();
+    let step_word: &str = if failed_count == 1 { "step" } else { "steps" };
+    let gone_words: &str = if failed_count == 1 {
+        "so it is gone and that failure is no reason to run this call again"
+    } else {
+        "so they are gone and those failures are no reason to run this call again"
+    };
+    return format!(
+        "git-policy rented machine: nothing of the round '{round_name}' of the prefix '{prefix}' is left standing on the {backend_kind} backend: the listing read again named none of its machines after {ended} ended, and {failed_count} {step_word} failed for {names}, which the listing no longer names, {gone_words}"
     );
 }
 

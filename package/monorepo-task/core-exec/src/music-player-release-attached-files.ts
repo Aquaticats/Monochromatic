@@ -224,7 +224,7 @@ async function checkAttachedFiles(): Promise<void> {
   say(`::notice title=Release files::${String(expected.length,)} file(s) of ${String(names.length,)} platform(s): ${expected.join(', ')}`);
   if (names.length < PLATFORMS.length) {
     say(
-      `::notice title=The notes name every platform::This proof run built ${names.join(', ')} of the ${String(PLATFORMS.length,)} platforms a release carries, so the release notes the next step writes name files this run holds no copy of. A real release builds every platform, and its notes are the whole list.`,
+      `::notice title=The notes name every platform::This dry run built ${names.join(', ')} of the ${String(PLATFORMS.length,)} platforms a release carries, so the release notes the next step writes name files this run holds no copy of. A real release builds every platform, and its notes are the whole list.`,
     );
   }
 }

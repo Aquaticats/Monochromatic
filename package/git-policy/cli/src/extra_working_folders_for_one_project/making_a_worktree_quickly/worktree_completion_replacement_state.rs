@@ -46,9 +46,13 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 /// ```ts
 /// import { WorktreeFileIdentity, identityOf, isConflictError, linkCount } from './worktree_completion_file_inspection';
 /// ```
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::{
+/// The identity of an unchanged worktree copy and its reading from metadata.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::{
     WorktreeFileIdentity,
     identity_of,
+};
+/// The checks and counts of an inspected worktree copy.
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::{
     is_conflict_error,
     link_count,
 };

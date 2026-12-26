@@ -141,10 +141,11 @@ has many built in logics too to deal with a single embedding model's unreliabili
     and score what is left from 0.65 up again with `rerank-2.5` and the instruction.
 5.  Report in two ways,
     as slopo does.
-    A report on everything shows only pairs from 0.8 up.
-    A check of a change shows pairs from 0.65 up,
+    A report on everything shows pairs from 0.72 up.
+    A check of a change shows pairs from 0.62 up,
     but only for passages the change touches,
     where a few false alarms cost little.
+    "Which score decides" has the measurements behind both numbers.
 6.  Taken over from slopo as ideas:
     pairs that share a passage become one group,
     copies that lie far apart rank higher,
@@ -291,7 +292,77 @@ An ordinary table with an index takes 136 MB,
 measured with rows of the same size;
 the next schema version changes to it.
 
+### First full scoring and report
+
+Finished 2026-12-26T06:28:00-05:00,
+over 95000 passages and 398223 pairs.
+
+- All requests so far cost 5.80 US dollars at list price,
+  and the tests before them 0.25.
+- The run that finished the work took 19 minutes:
+  five for comparing vectors,
+  the rest for Voyage.
+  The most memory seen,
+  looking every 15 seconds,
+  was 219 MB.
+- `report` takes 8.3 seconds and 81 MB.
+- Three faults showed only in real use and are fixed with tests:
+  a paragraph longer than the rerankers read ended the run,
+  so did a rate limit that lasted longer than three seconds,
+  and so did a paragraph another session changed between `embed` and `score`.
+- Every worktree uses the database of the main checkout.
+
+The report has 8991 groups with 17005 passages in 2174 files.
+Claude read 50 random ones,
+ten from each band of scores,
+alone and once:
+38 say the same thing.
+Near the cut-off,
+from 0.72 to 0.76,
+it was eight of ten,
+so the cut-off is not too low.
+
+What the groups are,
+sorted by the folders their files stand in:
+
+- 4383 hold only records:
+  decisions,
+  troubleshooting notes and a few dated or handover files inside packages.
+  Plans,
+  audits and the handover folder were never compared,
+  because the settings leave them out.
+  Many of them quote the same words of the owner,
+  or fill in the same template.
+- 2182 hold one living document and records.
+- 2240 hold two or more living documents.
+  Of these,
+  1046 score 0.8 or more.
+- 164 are translations of the website's pages.
+  The settings leave them out since.
+- 22 are licence texts,
+  and those kept in a `notices` folder are left out since.
+
+The two files that repeat each other most are the `README.md` and the `SPEC.md` of `package/git-policy/cli`,
+in 297 groups.
+
 ## Open
 
 - The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
 - `rerank-2.5` is listed by Voyage as an older model.
+
+### The first check of real changes
+
+On 2026-12-26 `check` looked at what 233 commits of one morning changed:
+124 passages.
+It found 85 pairs,
+took 10.6 seconds and cost 0.017 US dollars.
+A second run took 3.7 seconds and cost nothing.
+The most memory seen was 190 MB.
+
+### Open
+
+The owner has not answered which documents `report` and `check` compare by default:
+only living documents,
+those and the records that repeat them,
+or everything.
+Until then they compare everything the settings do not leave out.

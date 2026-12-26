@@ -20,6 +20,25 @@ so the owner is told once more before that merge
 (`package/music-player/design/decisions.md`,
 D178).
 
+## An alpha release
+
+An alpha has a version ending `-alpha.N` in both manifests,
+with N at most 98,
+and a short text in `package/music-player/changelog/<version>.md`.
+Add both in a commit on `main` or on a branch;
+a dispatch with `dry-run=false` from `main` also starts it.
+The first alpha of a plain version whose tag does not exist yet may be lower than that plain version.
+An alpha runs no `tests` and no `android-checks` job,
+no speed check,
+no test or smoke test step,
+no Flatpak repository publish and no public release check;
+its builds,
+signing,
+checksums,
+attestations and GitHub pre-release stay as for any version.
+It leaves no Flatpak repository update,
+and an existing tag still skips it without failing.
+
 ## Default release path
 
 Build once in the production workflow.
@@ -304,32 +323,25 @@ and fails loudly on:
     `gh run list --workflow music-player-release.yml` and
     `gh run watch <run id> --interval 60`
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
-    The `proof` job beside the builds makes sure the push checks passed the product's tests at this commit,
-    starts them itself when no run has or will,
-    and only then lets the Android app be built and signed,
-    and the files be attested and published
-    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
-    Its log and the run's summary name the runs that passed them.
-    If it refuses because a test is red,
-    its error names the suite,
-    the failing tests,
-    the run and the commit that run tested.
-    Read that run:
-    when the failure is not the commit's,
-    run its failed jobs again with `gh run rerun <that run's id> --failed`,
-    which GitHub takes also for a run a release started,
-    whose branch is gone,
-    and then re-run the failed jobs of this release.
-    Otherwise release a commit that passes.
-    If it gave up waiting,
-    run `gh run rerun <run id> --failed` once the run it waits for has ended.
-    A proof can hold the workflow's release group for hours,
-    and GitHub keeps one waiting run per group,
-    so a further release run takes the place of the one that waits.
+    The `tests` job beside the builds runs the Rust tests of the crates the player is built from,
+    through `.github/actions/release-rust-tests`,
+    and `build-android`,
+    the checksums job and the release job need it
+    ([why](../decision/a-product-release-runs-its-own-tests.md)).
+    The `android-checks` job runs the Android host checks (`music-player-android-app`) in two legs,
+    and `build-android` and the checksums job need it too,
+    so no APK is signed with the release key before both passed.
+    The release starts no other run and waits for none.
+    Nothing is attested,
+    tagged or published before the `tests` and `android-checks` jobs succeeded;
+    a red test fails its job and its log names the test.
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
     Each Linux runner builds glibc and Alpine.
+    The Apple silicon runner is a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`),
+    not a GitHub one
+    ([D186](../../package/music-player/design/decisions.md)).
     The Flatpak has a job of its own on `ubuntu-24.04`,
     which builds the file,
     runs the desktop tests on the Flatpak runtime,
@@ -664,6 +676,19 @@ Look at `gh release list --repo Aquaticats/Monochromatic`:
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
 
+### When Namespace has no Mac
+
+The Mac file of a release is built on a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`,
+macOS 15 Sequoia;
+[D186](../../package/music-player/design/decisions.md)).
+When Namespace has no Mac for the job,
+the job is started again there:
+cancel the run with `gh run cancel <run id>` and start it again by the procedure above,
+or rerun its failed jobs with `gh run rerun <run id> --failed` once it has ended.
+Never change the runner of the macOS platform back to `macos-15` in
+`package/monorepo-task/core-exec/src/music-player-release-platforms.ts`:
+no release of the music player waits for a Mac of GitHub's any more.
+
 ### Failure modes a previous run met
 
 The 0.1.14 runs met these failures that no job name explains:
@@ -764,6 +789,34 @@ published nothing either
   and the Flatpak build takes only the folders it knows.
   A folder that the player's tests read and no `Cargo.toml` names belongs into `sourceFolders`
   in `bin/build-flatpak-from-the-commit.ts`.
+
+The third run,
+51931393706 of 2026-12-26,
+published nothing:
+every job was green but the Mac's,
+for which GitHub had no machine in three tries.
+The Mac file is built on a Namespace machine since
+([D186](../../package/music-player/design/decisions.md)).
+
+Before the fourth run the push checks of main were red for faults that no release job shows
+(a file over the line limit,
+a package's unexplained dependency,
+a program without the shared retry flags),
+and the job `proof` would have stopped the run after its builds.
+Look at the last push run of main first,
+by the command named with the second run
+(**Written by Claude**).
+
+The fourth run,
+51948335447 of 2026-12-26,
+published nothing
+(**Written by Claude**):
+
+- Three tests of a pulled drive rename a folder,
+  which Windows refuses while the folder watcher still holds it.
+  They had come to main two hours before and never run on Windows.
+  They wait until it is let go now (`rename_once_it_is_let_go`).
+  A change to the desktop player's tests runs on Windows before it lands.
 
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 

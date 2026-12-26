@@ -1829,7 +1829,11 @@ the tests resolve what they expect.
 
 ### Continuous integration
 
-On `macos-15` the `music-player-desktop` action runs the whole test suite before the release build,
+On the release's Mac,
+a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`,
+macOS 15 Sequoia;
+[D186](../design/decisions.md)),
+the `music-player-desktop` action runs the whole test suite before the release build,
 and a failure blocks the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
