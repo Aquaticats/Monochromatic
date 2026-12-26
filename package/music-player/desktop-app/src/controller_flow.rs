@@ -184,6 +184,7 @@ impl Controller {
     /// ```
     pub(crate) fn unload_track(&mut self) {
         // Nothing is heard any more, so nothing has to stay in memory.
+        self.waiting_for_next = false;
         self.read_ahead.clear();
         self.source = None;
         self.audio.clear_track();
@@ -354,6 +355,18 @@ impl Controller {
     /// ```ts
     /// emitUnplayable(failed: string[]): void { if (failed.length) this.emit({ kind: "unplayable", paths: failed }); }
     /// ```
+    /// The version token of a held file from its stamp,
+    /// or of the file on disk otherwise.
+    pub(crate) fn fingerprint_of_held_or_file(
+        &self,
+        path: &Path,
+    ) -> Option<u64> {
+        let Some(stamp) = self.read_ahead.stamp_of(path) else {
+            return crate::peakcache::fingerprint(path);
+        };
+        return Some(crate::peakcache::fingerprint_from_stamp(path, stamp));
+    }
+
     pub(crate) fn emit_unplayable(
         &self,
         failed: Vec<PathBuf>,

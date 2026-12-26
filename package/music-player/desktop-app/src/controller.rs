@@ -483,6 +483,8 @@ pub(crate) struct Controller {
     /// The one wait for a drive on this thread,
     /// ended by a newer command.
     pub(crate) drive_wait: Arc<crate::drive_wait::DriveWait>,
+    /// Set once the decoder reached the end while the next track's start was not ready.
+    pub(crate) waiting_for_next: bool,
     /// Set when the last open or move was ended by a newer command,
     /// so its caller changes nothing more.
     pub(crate) open_given_up: bool,
@@ -661,6 +663,7 @@ impl Controller {
             // `default()` is the empty value: nothing held.
             read_ahead: crate::read_ahead::ReadAhead::default(),
             drive_wait,
+            waiting_for_next: false,
             open_given_up: false,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             restore_run: None,
@@ -737,18 +740,6 @@ impl Controller {
             _ => {}
         }
         (self.on_update)(update);
-    }
-
-    /// The version token of a held file from its stamp,
-    /// or of the file on disk otherwise.
-    pub(crate) fn fingerprint_of_held_or_file(
-        &self,
-        path: &Path,
-    ) -> Option<u64> {
-        let Some(stamp) = self.read_ahead.stamp_of(path) else {
-            return crate::peakcache::fingerprint(path);
-        };
-        return Some(crate::peakcache::fingerprint_from_stamp(path, stamp));
     }
 
     /// What:

@@ -486,6 +486,10 @@ impl Controller {
         if self.clock.is_draining() {
             return false;
         }
+        if self.waiting_for_next {
+            self.begin_track_end();
+            return false;
+        }
         // What:     `if self.producer.is_none() || self.source.is_none() { return false; }`.
         //           Need both a write end and a decoder. `.is_none()` is true for the empty
         //           `Option`.
@@ -695,5 +699,35 @@ impl Controller {
             buffer_frames = change.last_buffer_frames,
             "audio output buffer sizes"
         );
+    }
+
+    /// How long after the ring ran empty the old stream must live on.
+    pub(crate) fn drain_hold(&self) -> std::time::Duration {
+        if self.keeper.output().is_none() {
+            return std::time::Duration::ZERO;
+        }
+        let rate = match self.audible_spec() {
+            Some(spec) => spec.rate,
+            None => 0,
+        };
+        return std::time::Duration::from_secs_f64(monochromatic_sound_engine::frames_to_secs(
+            crate::output::FILL_FRAMES_FLOOR as u64,
+            rate,
+        ));
+    }
+
+    /// How long the engine thread may sleep,
+    /// or less while an end-of-track hold runs.
+    pub(crate) fn idle_park_timeout(
+        &self,
+        fallback: std::time::Duration,
+    ) -> std::time::Duration {
+        return match self
+            .clock
+            .drain_wait(std::time::Instant::now(), self.drain_hold())
+        {
+            Some(left) => left.max(std::time::Duration::from_millis(1)).min(fallback),
+            None => fallback,
+        };
     }
 }

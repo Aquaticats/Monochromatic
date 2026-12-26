@@ -358,9 +358,15 @@ It opens by itself when its drive answers.",
 naming the folder of the waiting song,
 with a long name cut in the middle.
 A hang while the next song is fetched or staged does not hold the playing song:
-`keep_next` asks the drive no freshness question,
-and `stage_next_track` opens the next song only when its first two pieces are held;
-otherwise the sound ring plays out.
+when the next song's first two pieces are not held yet,
+the decoder stays before the drain and the next turns ask again,
+waking when the held file has news,
+while the sound ring still holds frames to play;
+the ring drains only when it holds no frames,
+or when the next song is known to fail.
+A file shorter than two pieces counts as ready once it is whole.
+A ready held next song is checked for a replacement through `drive_call`,
+so a replaced next song is read anew and a hanging drive does not hold the thread.
 Opening a song on a thread of its own would move the whole open,
 install,
 queue cursor and playback state

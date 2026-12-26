@@ -11,7 +11,10 @@ use crate::peakcache::CacheHandle;
 use crate::row_activation::RowActivation;
 use monochromatic_file_read_ahead::PIECE_BYTES;
 use ringbuf::HeapRb;
-use ringbuf::traits::Split;
+use ringbuf::traits::{
+    Consumer,
+    Split,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -349,10 +352,16 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
         Duration::from_secs(5),
         || return hung.arrivals() >= 1,
     );
-    let before = controller.audio.queued_frames();
     let began = Instant::now();
-    let staged = controller.stage_next_track();
-    assert!(!staged, "a next song that does not answer is not staged");
+    let mut guard = 0;
+    while !controller.waiting_for_next {
+        controller.pump_audio();
+        guard += 1;
+        assert!(
+            guard < 1000,
+            "the decoder reaches the end of the first song"
+        );
+    }
     assert!(
         began.elapsed() < Duration::from_secs(1),
         "staging took {:?}",
@@ -360,11 +369,15 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
     );
     assert_eq!(controller.queue.current_path(), Some(&first));
     assert!(controller.source.is_some(), "the playing decoder stays");
-    let pumped = controller.pump_audio();
     assert!(
-        pumped || controller.audio.queued_frames() > before,
-        "the playing song goes on"
+        !controller.clock.is_draining(),
+        "the ring is not drained yet"
     );
+    let queued = controller.audio.queued_frames();
+    assert!(queued > 0, "the ring still holds sound");
+    assert!(!controller.pump_audio(), "waiting does not spin");
+    assert_eq!(controller.audio.queued_frames(), queued);
+    assert!(!controller.clock.is_draining());
     for update in updates.try_iter() {
         assert!(
             !matches!(update, Update::Unplayable(_) | Update::TapUnplayable(_)),
@@ -619,6 +632,112 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
     }
     hung.release();
     drop(engine);
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+/// Writes a 16-bit mono WAV of 8 kHz with one constant sample value.
+fn write_constant_wav(
+    path: &Path,
+    seconds: u32,
+    sample: i16,
+) {
+    let data: u32 = 8_000 * 2 * seconds;
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + data).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    bytes.extend_from_slice(&16_u32.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&8_000_u32.to_le_bytes());
+    bytes.extend_from_slice(&16_000_u32.to_le_bytes());
+    bytes.extend_from_slice(&2_u16.to_le_bytes());
+    bytes.extend_from_slice(&16_u16.to_le_bytes());
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data.to_le_bytes());
+    for _ in 0..8_000 * seconds {
+        bytes.extend_from_slice(&sample.to_le_bytes());
+    }
+    std::fs::write(path, bytes).expect("write wav");
+}
+
+/// The next song's pieces coming later still follow without a sample of silence.
+#[test]
+fn a_slow_next_song_follows_without_a_gap() {
+    crate::session::disposable_session_path();
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-never-answers-{}-gap", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("scratch folder");
+    let first = folder.join("first.wav");
+    let second = folder.join("second.wav");
+    write_constant_wav(&first, 2, 8_000);
+    write_constant_wav(&second, 1, 12_000);
+    let hung = HungFileRead::hang(&second);
+    let mut controller =
+        Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+    controller
+        .queue
+        .set_tracks(vec![first.clone(), second.clone()]);
+    controller.queue.play_index(0);
+    assert!(controller.load_current());
+    until(
+        "the first song is held whole",
+        Duration::from_secs(5),
+        || {
+            return controller.read_ahead.held()[0]
+                .as_ref()
+                .is_some_and(|(_, file)| return file.is_whole());
+        },
+    );
+    controller.fetch_next_ahead();
+    until(
+        "the next read reaches the drive",
+        Duration::from_secs(5),
+        || return hung.arrivals() >= 1,
+    );
+    let (producer, mut consumer) = HeapRb::<f32>::new(2 * 8_000).split();
+    controller.audio.set_producer(Some(producer));
+    controller.set_playing(true);
+    let mut heard: Vec<f32> = Vec::new();
+    let end = Instant::now() + Duration::from_secs(5);
+    while !controller.waiting_for_next {
+        controller.pump_audio();
+        let mut taken = [0.0_f32; 1_000];
+        let given = consumer.pop_slice(&mut taken);
+        heard.extend_from_slice(&taken[..given]);
+        assert!(Instant::now() < end, "the first song reaches its end");
+    }
+    let queued = controller.ring_queued_frames();
+    assert!(
+        queued >= 8_000,
+        "a second of sound stays in the ring, got {queued} frames"
+    );
+    assert!(!controller.clock.is_draining(), "the ring is not drained");
+    std::thread::sleep(Duration::from_millis(300));
+    hung.release();
+    let end = Instant::now() + Duration::from_secs(5);
+    while !controller.audio.has_staged() {
+        controller.pump_audio();
+        let mut taken = [0.0_f32; 1_000];
+        let given = consumer.pop_slice(&mut taken);
+        heard.extend_from_slice(&taken[..given]);
+        assert!(Instant::now() < end, "the next song is staged");
+    }
+    assert!(!controller.clock.is_draining());
+    let end = Instant::now() + Duration::from_secs(5);
+    while heard.len() < 24_000 {
+        controller.pump_audio();
+        let mut taken = [0.0_f32; 1_000];
+        let given = consumer.pop_slice(&mut taken);
+        heard.extend_from_slice(&taken[..given]);
+        assert!(Instant::now() < end, "all sound of both songs is heard");
+    }
+    assert!(
+        heard.iter().all(|sample| return *sample != 0.0),
+        "not one sample of silence lies between the songs"
+    );
+    hung.release();
+    drop(controller);
     std::fs::remove_dir_all(&folder).ok();
 }
 
