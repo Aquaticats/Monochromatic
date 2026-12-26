@@ -187,12 +187,11 @@ impl DriveWait {
         ticket: WaitTicket,
         held: &HeldFile,
     ) -> bool {
-        let state = self
+        let mut state = self
             .inner
             .state
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let mut state = state;
         let matched: bool = match state.active.as_mut() {
             Some(active) if active.ticket == ticket => match &mut active.kind {
                 WaitKind::Preparing(slot) if !active.cancelled => {
@@ -263,12 +262,12 @@ impl DriveWait {
             return false;
         }
         let cancelled = active.cancelled;
-        let active = state.active.take();
+        let taken = state.active.take();
         drop(state);
         if let Some(Active {
             kind: WaitKind::Seeking(Some(held)),
             ..
-        }) = active
+        }) = taken
         {
             held.let_readers_wait_again();
         }

@@ -364,7 +364,7 @@ impl Controller {
                 None => return,
             };
             let cancelled: bool = match ticket {
-                Some(ticket) => self.drive_wait.finish(ticket),
+                Some(chosen_ticket) => self.drive_wait.finish(chosen_ticket),
                 None => false,
             };
             if cancelled {

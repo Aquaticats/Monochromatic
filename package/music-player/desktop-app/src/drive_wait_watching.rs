@@ -154,10 +154,10 @@ pub(super) fn start(wait: &DriveWait) {
         return;
     };
     let weak: Weak<Inner> = Arc::downgrade(&wait.inner);
-    let notices = Arc::clone(notices);
+    let for_watchdog = Arc::clone(notices);
     let spawned = std::thread::Builder::new()
         .name("drive-watchdog".to_owned())
-        .spawn(move || return watchdog(weak, notices));
+        .spawn(move || return watchdog(weak, for_watchdog));
     if let Err(error) = spawned {
         tracing::warn!(%error, "no thread to watch for a drive that does not answer");
         let mut state = wait
