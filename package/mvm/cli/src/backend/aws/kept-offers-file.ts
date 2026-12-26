@@ -451,10 +451,15 @@ export async function writeKeptOffers({
       recursive: true,
     },
   );
+  /**
+   Moment the file write starts.
+   */
+  const writeStarted = performance.now();
   await writeKeptAnswerFile({
     content: JSON.stringify(offers,),
     destPath: path,
   },);
+  l.debug(`aws timing kept offers: writeMs=${(performance.now() - writeStarted).toFixed(1,)}`,);
 }
 
 //endregion Reading and writing

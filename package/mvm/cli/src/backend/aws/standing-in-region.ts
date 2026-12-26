@@ -23,6 +23,7 @@ import {
   AWS_UBUNTU_PUBLISHER,
 } from './machine-settings.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
+import { readAws, } from './read-aws.ts';
 import { runAws, } from './runner.ts';
 
 /**
@@ -48,7 +49,7 @@ export async function awsSecurityGroupIds(region: string,): Promise<readonly str
   return textsOfList({
     field: 'GroupId',
     key: 'SecurityGroups',
-    value: await runAws({
+    value: await readAws({
       args: [
         'ec2',
         'describe-security-groups',
@@ -75,7 +76,7 @@ async function ensureDefaultNetwork(region: string,): Promise<string> {
   const [standing,] = textsOfList({
     field: 'VpcId',
     key: 'Vpcs',
-    value: await runAws({
+    value: await readAws({
       args: [
         'ec2',
         'describe-vpcs',
@@ -195,7 +196,7 @@ export async function newestUbuntuImage(region: string,): Promise<string> {
   /**
    The newest image listed.
    */
-  const image = newestImageOf(await runAws({
+  const image = newestImageOf(await readAws({
     args: [
       'ec2',
       'describe-images',
