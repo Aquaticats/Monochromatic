@@ -31,6 +31,9 @@
 > The `toolchain:<word>` tasks of `mise.toml` are now `chromapm:<word>`
 > (2026-12-14 `f6f0e0ef8b`;
 > noted 2026-12-15T18:59:01-05:00).
+> The `.mjs` scripts of `package/music-player/truepeak-core.bench/analysis` are `.ts` files since 2026-12-26
+> (`c09eb8254ee`),
+> and `baseline.mjs` and `bones-validate.mjs` there are gone (`ee890f39dfe`).
 
 ## Task (user instructions)
 
@@ -1989,8 +1992,8 @@ all rows verified against the tree before recording):
 
 - Package completion:
   `w4-desktop-app` finished the music-player campaign end to end.
-  The truepeak-core.bench sidecar closed with full reads of variants.ts (391 live),
-  duplicates.ts (736) and flac-bones.mjs (1121;
+  The truepeak-core.bench sidecar closed with full reads of variants.mjs (391 live),
+  duplicates.mjs (736) and flac-bones.mjs (1121;
   that script was retired on 2026-12-16,
   its last commit being `fb8ed52a047`,
   and the bench's `--bones` mode runs the shared walk);
@@ -1999,7 +2002,7 @@ all rows verified against the tree before recording):
   142 rows,
   ids through `pkg-observable-143` (relay dup 046 dropped).
   Row 143:
-  the variants.ts header calls the clip-density lever bins at
+  the variants.mjs header calls the clip-density lever bins at
   digital full scale while the code counts bins at or above CLIP_LINEAR 0.985 (my control read both).
   The child re-tasks to the upstream-fork family (queue item 6;
   about 17 subpackage dirs,

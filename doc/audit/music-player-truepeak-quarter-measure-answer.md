@@ -309,7 +309,7 @@ The listed `analysis/` scripts are in the package on `main`.
    `analysis/final.ts`,
    `analysis/adaptive.ts`,
   `analysis/anatomy.ts`,
-   `analysis/correlate.ts` with `analysis/bones-*.mjs`,
+   `analysis/correlate.ts` with `analysis/bones-*.ts`,
   `analysis/flac-bones.mjs` (retired 2026-12-16;
   the bench's `--bones` mode runs the shared walk),
    `analysis/album-prior.ts`,

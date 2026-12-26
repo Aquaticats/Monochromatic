@@ -1,5 +1,9 @@
 # Handover: answering the quarter-measure letter
 
+> The analysis scripts named `.mjs` in this record are `.ts` files since 2026-12-26 (`c09eb8254ee`).
+> `baseline.mjs` and `bones-validate.mjs` are gone since that day (`ee890f39dfe`);
+> their results stand in this record and in `doc/audit/music-player-truepeak-quarter-measure-answer.md`.
+
 ## The task
 
 Answer `doc/audit/music-player-truepeak-quarter-measure.md`:
@@ -107,7 +111,7 @@ as the bucket round results show);
 Bucket round results (committed 77fcc0ef0,
 branch):
 
-- tags-sweep.ts:
+- tags-sweep.mjs:
    ffprobe inventory of the whole library (no decode).
   Buckets from embedded tags only (production-legal,
    no path text):
@@ -147,7 +151,7 @@ branch):
   declared-peak floors (rgPeak all-opus with 4.6 dB understatement band;
   iTunNORM n=55 with a 5 dB outlier).
 - Duplicate-master pooling:
-   measured and declined (analysis/duplicates.ts,
+   measured and declined (analysis/duplicates.mjs,
   commit bd92acb15).
    Duplicate mass is 1.20% of library seconds (53 groups,
   107 tracks).
@@ -182,7 +186,7 @@ branch):
    Profiles regenerate to out/flac-profiles.jsonl (not committed);
   since 2026-12-16 the writer is
   `mise run //package/music-player/truepeak-core.bench:run -- <corpus> --bones out/flac-profiles.jsonl`.
-- FINAL COMPOSITE WIRED (compose-final.ts + src/buckets.rs,
+- FINAL COMPOSITE WIRED (compose-final.mjs + src/buckets.rs,
    commit c60ee60f8;
   clippy + rust-linter clean).
    `truepeak-core-bench <corpus> <tags-full.jsonl>
@@ -199,7 +203,7 @@ branch):
    purl 1,
    bare 13) / avg 0.367 / worst 0.50 / worst_over 1.14,
    decoded 227748 s (24.84%).
-   Frontier alternatives recorded in compose-final.ts output:
+   Frontier alternatives recorded in compose-final.mjs output:
    16 clamps at avg 0.383;
    all-margins-0.4 dial gives 28 clamps / 0.293 / 0.40.
    Progression:
@@ -261,7 +265,7 @@ with cache identity from default_policy().cache_identity(decoder_stack_id()).
    core 62/62
   (mise run test),
    bench --buckets reproduces 17 clamps / 0.367 / 0.50 in budget (side files copied into main's gitignored out/;
-   regenerable via analysis/tags-sweep.ts and analysis/flac-bones.mjs extract;
+   regenerable via analysis/tags-sweep.mjs and analysis/flac-bones.mjs extract;
    the profile half is
   `mise run //package/music-player/truepeak-core.bench:run -- <corpus> --bones out/flac-profiles.jsonl`
   since analysis/flac-bones.mjs was retired on 2026-12-16,
@@ -344,7 +348,7 @@ and the plan's standing exact-decoded-window verification of the bin-level corpu
    bones extraction + correlation,
    album prior,
    final comparison).
-   Byte profiles regenerate via `node analysis/bones-extract.ts`.
+   Byte profiles regenerate via `node analysis/bones-extract.mjs`.
 - Result:
    frontier zoom (even 0.1-coverage pass,
    then loudest-neighbor expansion to the full quarter budget,
@@ -400,7 +404,7 @@ and the plan's standing exact-decoded-window verification of the bin-level corpu
    better sampling with an unchanged margin makes average
   quiet WORSE (probe closer to truth means the fixed margin over-attenuates more);
    sampling gains must be taken by lowering the margin.
-- Album prior measured (analysis/album-prior.ts,
+- Album prior measured (analysis/album-prior.mjs,
    commit 9ee84f77b):
    244 groups with >= 3 loud long members cover 95.7% of loud long tracks;
    within-group spread median 0.92 dB below group max;
@@ -417,7 +421,7 @@ and the plan's standing exact-decoded-window verification of the bin-level corpu
   measured and declined;
    document in the answer.
 - Encoding bones refuted (analysis/bones-*.mjs,
-   correlate.ts):
+   correlate.mjs):
    all 2441 lossy loud long files parsed without decoding (opus TOC,
    m4a stsz/stts,
    mp3 frames;
