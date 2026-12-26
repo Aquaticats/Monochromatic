@@ -491,11 +491,15 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         );
         assert!(
             control_ready.exists() && !control_transaction.writers_may_remain(),
-            "{words_of_the_run_without_a_fault}: the run with nothing armed did not run its writer or reported writers that may remain (ready={}, writers_may_remain={}, reason={:?}, control={})",
+            "{words_of_the_run_without_a_fault}: the run with nothing armed did not run its writer or reported writers that may remain (ready={}, writers_may_remain={}, reason={:?}, control={}, stderr={:?})",
             control_ready.exists(),
             control_transaction.writers_may_remain(),
             control_transaction.writers_may_remain_reason(),
-            the_runs_own_answer(&control)
+            the_runs_own_answer(&control),
+            match &control {
+                Ok(output) => String::from_utf8_lossy(&output.stderr).to_string(),
+                Err(error) => error.to_string(),
+            }
         );
         drop(control_transaction);
 
