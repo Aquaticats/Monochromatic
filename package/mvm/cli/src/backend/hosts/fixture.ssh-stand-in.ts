@@ -1280,6 +1280,9 @@ async function runPowerShellScript({
       marker: '$mvmEfi = ',
       script,
     },);
+    /**
+     Windows access folder the build script names.
+     */
     const windowsFolder = quotedAfter({
       marker: '$mvmWin = ',
       script,
@@ -1331,7 +1334,7 @@ async function runPowerShellScript({
       stderr: '',
       stdout: [
         'MVM_FREE_GB 3000.5',
-        'MVM_ABOUT: mount ISO read-only ' + isoPath,
+        `MVM_ABOUT: mount ISO read-only ${isoPath}`,
         'MVM_STEP prepare 0.1',
         'MVM_STEP mount-iso 1.2',
         'MVM_STEP new-vhd 0.4',
@@ -1354,11 +1357,13 @@ async function runPowerShellScript({
         marker,
         script,
       },);
-      if (path !== '')
+      if (path !== '') {
+        // oxlint-disable-next-line no-await-in-loop -- each named path is removed before the next is read
         await rm(
           path,
           { force: true, recursive: true, },
         );
+      }
     }
     await rm(
       join(
