@@ -236,7 +236,7 @@ export async function syncCheckoutFileTimes({
     /**
      The time this content gets.
      */
-    const time = same ? listed.time : nowMilliseconds;
+    const time = nowMilliseconds;
     next.set(
       file.path,
       {
