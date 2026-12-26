@@ -2608,8 +2608,8 @@ The test makes a few thousand short WAV songs in its own throwaway folder,
 starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
 and reads only what both versions have:
 the compositor's control protocol and window list,
-its picture to see the first songs drawn,
-and the `ui_state` log line when the player says it plays (D184).
+and the log lines both versions print when the first songs are put into the window and when the player says it
+plays (D184).
 The songs folder is a folder the player knows,
 so the newer build may use its kept list beside the songs after the
 warm-up turns while the older release walks it each time.

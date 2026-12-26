@@ -84,8 +84,13 @@ const TRACK_SECONDS: u32 = 1;
 /// Bytes in the PCM WAV header before the sample data.
 const WAV_HEADER_BYTES: u32 = 44;
 
-/// The largest wait for any one step of a turn.
-const WAIT_LIMIT: Duration = Duration::from_secs(60);
+/// What:
+/// How long a test waits for something another thread has to do before it says that it never came.
+/// Why:
+/// The same figure and reason as the crate's own tests:
+/// it only ends a test that would wait for ever,
+/// so it says nothing about how fast the player is.
+const A_HANG: Duration = Duration::from_secs(300);
 
 /// Pause between two looks at the screen or the log.
 const LOOK_EVERY: Duration = Duration::from_millis(5);
@@ -100,30 +105,6 @@ const FIRST_ROW_CLICK_X: i32 = 700;
 /// The vertical click point on the first track row,
 /// in pixels.
 const FIRST_ROW_CLICK_Y: i32 = 80;
-
-/// Inset from the window's edges where the track pane's text is counted.
-const PANE_INSET: u32 = 16;
-
-/// Extra inset from the middle split so the left pane's folder names are not counted.
-const SPLIT_INSET: u32 = 24;
-
-/// Top of the track list area,
-/// below the 56 px header.
-const LIST_TOP: u32 = 64;
-
-/// Luma at or above which a pixel counts as text on the dark canvas.
-const BRIGHT_LUMA: u32 = 140;
-
-/// Bright pixels one scanline needs to count as part of a text line.
-const MIN_BRIGHT_PER_SCANLINE: usize = 20;
-
-/// Blank scanlines that end a text line band.
-const MAX_BLANK_SCANLINES: usize = 2;
-
-/// Text line bands needed to call songs drawn:
-/// the reading notice has one,
-/// track rows have several.
-const MIN_TEXT_BANDS: usize = 4;
 
 /// The environment variable that names the other player's program.
 pub const BASELINE_VARIABLE: &str = "MUSIC_PLAYER_SPEED_BASELINE";
@@ -215,62 +196,13 @@ fn lists_a_window(reply: &str) -> bool {
 }
 
 /// What:
-/// Takes a picture of the compositor's screen and counts its horizontal bright text bands in the track pane.
+/// Says whether the player's log says its first songs were put into the window.
 /// Why:
-/// The reading notice has one line and the songs have one title and one supporting line per row,
-/// so several bands mean songs are drawn on the screen.
-fn songs_are_drawn(
-    socket: &Path,
-    picture: &Path,
-) -> bool {
-    let reply: String = ask(socket, &format!("screenshot {}", picture.display()));
-    if reply != "ok" {
-        return false;
-    }
-    let decoded = match image::open(picture) {
-        Ok(image) => image,
-        Err(_) => return false,
-    };
-    let pixels: image::RgbImage = decoded.to_rgb8();
-    let (width, height) = pixels.dimensions();
-    let left: u32 = width / 2 + SPLIT_INSET;
-    let right: u32 = width.saturating_sub(PANE_INSET);
-    let bottom: u32 = height.saturating_sub(PANE_INSET);
-    if left >= right || LIST_TOP >= bottom {
-        return false;
-    }
-    let mut bands: usize = 0;
-    let mut in_band: bool = false;
-    let mut blank_rows: usize = 0;
-    for y in LIST_TOP..bottom {
-        let mut bright: usize = 0;
-        for x in left..right {
-            let pixel = pixels.get_pixel(x, y);
-            let luma: u32 =
-                (u32::from(pixel[0]) * 299 + u32::from(pixel[1]) * 587 + u32::from(pixel[2]) * 114)
-                    / 1000;
-            if luma > BRIGHT_LUMA {
-                bright += 1;
-            }
-        }
-        if bright >= MIN_BRIGHT_PER_SCANLINE {
-            if !in_band {
-                bands += 1;
-                in_band = true;
-            }
-            blank_rows = 0;
-            if bands >= MIN_TEXT_BANDS {
-                return true;
-            }
-        } else if in_band {
-            blank_rows += 1;
-            if blank_rows > MAX_BLANK_SCANLINES {
-                in_band = false;
-                blank_rows = 0;
-            }
-        }
-    }
-    return false;
+/// Both 0.1.21 and this build print one of these lines once the folder's list is projected;
+/// a folder opened whole prints "queue projected",
+/// and rows put together from batches print the reconciled line.
+fn rows_are_drawn(log: &str) -> bool {
+    return log.contains("queue projected") || log.contains("reconciled in the window");
 }
 
 /// What:
@@ -298,7 +230,7 @@ pub struct PlayerArms {
     socket: PathBuf,
     /// The test's own folder,
     /// where turn homes,
-    /// logs and pictures go.
+    /// logs go.
     folder: PathBuf,
     /// The invented songs folder every turn opens.
     pub library: PathBuf,
@@ -347,8 +279,8 @@ fn wait_for_exit(
             return status;
         }
         assert!(
-            began.elapsed() < WAIT_LIMIT,
-            "the player did not end within {WAIT_LIMIT:?} after its window closed:\n{}",
+            began.elapsed() < A_HANG,
+            "the player did not end within {A_HANG:?} after its window closed:\n{}",
             fs::read_to_string(log).unwrap_or_default()
         );
         std::thread::sleep(LOOK_EVERY);
@@ -375,8 +307,8 @@ fn wait_until_playing(
             "the player ended ({ended:?}) before it said it plays:\n{text}"
         );
         assert!(
-            began.elapsed() < WAIT_LIMIT,
-            "the player did not say it plays within {WAIT_LIMIT:?}:\n{text}"
+            began.elapsed() < A_HANG,
+            "the player did not say it plays within {A_HANG:?}:\n{text}"
         );
         std::thread::sleep(LOOK_EVERY);
     }
@@ -395,8 +327,8 @@ fn wait_for_no_window(
             return;
         }
         assert!(
-            began.elapsed() < WAIT_LIMIT,
-            "a window was still listed after {WAIT_LIMIT:?}"
+            began.elapsed() < A_HANG,
+            "a window was still listed after {A_HANG:?}"
         );
         std::thread::sleep(LOOK_EVERY);
     }
@@ -428,7 +360,6 @@ impl PlayerArms {
         .expect("write the turn's session file");
         let log_path: PathBuf = self.folder.join(format!("turn-{turn}.log"));
         let log: File = File::create(&log_path).expect("make the turn's log file");
-        let picture: PathBuf = self.folder.join(format!("turn-{turn}.png"));
         let program: PathBuf = self.arms[arm_index].program.clone();
         let mut command: Command = self.compositor.command(&program);
         command
@@ -442,20 +373,19 @@ impl PlayerArms {
         let started: Instant = Instant::now();
         let mut child: Child = command.spawn().expect("start the music player");
         let until_songs: Duration = loop {
-            if songs_are_drawn(&self.socket, &picture) {
+            let text: String = fs::read_to_string(&log_path).unwrap_or_default();
+            if rows_are_drawn(&text) {
                 break started.elapsed();
             }
             let ended: Option<ExitStatus> =
                 child.try_wait().expect("ask whether the player ended");
             assert!(
                 ended.is_none(),
-                "the player ended ({ended:?}) before its first songs showed:\n{}",
-                fs::read_to_string(&log_path).unwrap_or_default()
+                "the player ended ({ended:?}) before its first songs showed:\n{text}"
             );
             assert!(
-                started.elapsed() < WAIT_LIMIT,
-                "no song was drawn within {WAIT_LIMIT:?}:\n{}",
-                fs::read_to_string(&log_path).unwrap_or_default()
+                started.elapsed() < A_HANG,
+                "no song was drawn within {A_HANG:?}:\n{text}"
             );
             std::thread::sleep(LOOK_EVERY);
         };

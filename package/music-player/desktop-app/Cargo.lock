@@ -3404,7 +3404,6 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "icu_segmenter",
- "image",
  "libc",
  "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
