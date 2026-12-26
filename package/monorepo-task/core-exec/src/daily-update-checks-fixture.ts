@@ -31,6 +31,7 @@ export {
   FIXTURE_REPOSITORY,
   FIXTURE_WALL_NOW,
 } from './daily-update-checks-fixture-constants.ts';
+export { NOT_SCRIPTED_ANSWER, } from './daily-update-checks-fixture-types.ts';
 export type { FixtureRun, } from './daily-update-checks-fixture-types.ts';
 
 /**

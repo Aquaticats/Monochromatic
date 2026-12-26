@@ -15,7 +15,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import type { FixtureOptions, } from './daily-update-checks-fixture.ts';
+import {
+  type FixtureOptions,
+  NOT_SCRIPTED_ANSWER,
+} from './daily-update-checks-fixture.ts';
 import type { GhRequest, GhResult, } from '../dist/final/node/testing.mjs';
 import {
   apiMethodOf,
@@ -74,14 +77,14 @@ await describe({
       name: 'reports no run when the commit has none and no dispatched run appears',
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-no-run-',),);
-        function answer(request: GhRequest,): GhResult | undefined {
+        function answer(request: GhRequest,): GhResult | typeof NOT_SCRIPTED_ANSWER {
           const path = apiPathOf(request,);
           const method = apiMethodOf(request,);
           if ((method === 'GET') && path.includes('/workflows/push-checks.yml/runs')) return runsAnswer([],);
           if ((method === 'POST') && path.endsWith('/git/refs',)) return ok('{}',);
           if ((method === 'POST') && path.endsWith('/dispatches',)) return ok('',);
           if ((method === 'DELETE') && path.includes('/git/refs/heads/')) return ok('',);
-          return undefined;
+          return NOT_SCRIPTED_ANSWER;
         }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
@@ -161,14 +164,14 @@ await describe({
       name: 'reports GitHub not answering and commits nothing',
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-github-error-',),);
-        function answer(request: GhRequest,): GhResult | undefined {
+        function answer(request: GhRequest,): GhResult | typeof NOT_SCRIPTED_ANSWER {
           if (apiPathOf(request,).includes('/workflows/push-checks.yml/runs'))
             return {
               exitCode: 1,
               stdout: '',
               stderr: 'error connecting to api.github.com',
             };
-          return undefined;
+          return NOT_SCRIPTED_ANSWER;
         }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,

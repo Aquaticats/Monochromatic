@@ -20,6 +20,7 @@ import { join, } from 'node:path';
 import { FIXTURE_REPOSITORY, } from './daily-update-checks-fixture-constants.ts';
 import { answerApi, } from './daily-update-checks-fixture-github.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
+import { NOT_SCRIPTED_ANSWER, } from './daily-update-checks-fixture-types.ts';
 import type {
   FixtureOptions,
   FixtureWorld,
@@ -318,7 +319,7 @@ export function githubEffects({
            What the test's scripted `gh api` answered.
            */
           const scripted = options.api(request, world,);
-          if (scripted !== undefined) return scripted;
+          if (scripted !== NOT_SCRIPTED_ANSWER) return scripted;
         }
         return answerApi({
           args: request.args,

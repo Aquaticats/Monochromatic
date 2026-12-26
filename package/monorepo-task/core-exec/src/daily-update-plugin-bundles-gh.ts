@@ -61,6 +61,9 @@ export const PLUGIN_BUNDLES_RUN_WAIT: {
  ```
  */
 export function idTextOf({ record, }: { readonly record: Record<string, unknown>; },): string {
+  /**
+   The identifier field of the parsed object.
+   */
   const value = Reflect.get(record, 'id',);
   if ((typeof value) === 'number') return String(value,);
   if ((typeof value) === 'string') return value;

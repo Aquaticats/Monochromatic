@@ -14,6 +14,11 @@ import type {
 } from '../dist/final/node/testing.mjs';
 
 /**
+ The answer of a scripted `gh api` callback that leaves the call to the fixture's own answer.
+ */
+export const NOT_SCRIPTED_ANSWER: unique symbol = Symbol('the test did not script this gh api answer');
+
+/**
  One push run of `push-checks.yml` as the stand-in `gh` answers it.
  */
 export type FixtureRun = {
@@ -128,7 +133,7 @@ export type FixtureOptions = {
   /**
    Scripted answers to `gh api` calls, by request; the default answers the push-check store from `runs`.
    */
-  readonly api?: (request: GhRequest, world: FixtureWorld,) => GhResult | undefined;
+  readonly api?: (request: GhRequest, world: FixtureWorld,) => GhResult | typeof NOT_SCRIPTED_ANSWER;
   /**
    Folder the temporary artifact download is extracted into.
    */

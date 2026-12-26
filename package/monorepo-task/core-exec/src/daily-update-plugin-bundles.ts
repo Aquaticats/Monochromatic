@@ -153,6 +153,9 @@ export async function takePluginBundlesForUpdate({
       }
     },
   };
+  /**
+   The started branch cleanup registered for the end of this step.
+   */
   await using started = cleanup;
   /**
    The run to read.

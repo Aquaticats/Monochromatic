@@ -287,7 +287,11 @@ export function downloadWriter({
        */
       const directory = request.args[at + 1] ?? '';
       await Promise.all(Object.entries(files,)
-        .map(async function writeArtifact([path, content,],): Promise<void> {
+        .map(async function writeArtifact(entry: readonly [string, string],): Promise<void> {
+          /**
+           The file's relative path and text.
+           */
+          const [path, content,] = entry;
           /**
            The file's path inside the download folder.
            */

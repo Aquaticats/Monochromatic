@@ -15,7 +15,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import type { FixtureOptions, } from './daily-update-checks-fixture.ts';
+import {
+  type FixtureOptions,
+  NOT_SCRIPTED_ANSWER,
+} from './daily-update-checks-fixture.ts';
 import type { GhRequest, GhResult, } from '../dist/final/node/testing.mjs';
 import {
   apiMethodOf,
@@ -101,7 +104,7 @@ await describe({
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-start-',),);
         let branch = '';
-        function answer(request: GhRequest,): GhResult | undefined {
+        function answer(request: GhRequest,): GhResult | typeof NOT_SCRIPTED_ANSWER {
           const path = apiPathOf(request,);
           const method = apiMethodOf(request,);
           if ((method === 'GET') && path.includes('/workflows/push-checks.yml/runs'))
@@ -117,7 +120,7 @@ await describe({
           if ((method === 'DELETE') && path.includes('/git/refs/heads/')) return ok('',);
           if ((method === 'GET') && path.includes('/actions/runs/9/jobs')) return jobsAnswer({ jobId: 9, },);
           if ((method === 'GET') && path.includes('/actions/jobs/9/logs')) return ok('',);
-          return undefined;
+          return NOT_SCRIPTED_ANSWER;
         }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
@@ -137,12 +140,12 @@ await describe({
       name: 'takes nothing when the run of its commit is green, and asks for no artifact',
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-green-',),);
-        function answer(request: GhRequest,): GhResult | undefined {
+        function answer(request: GhRequest,): GhResult | typeof NOT_SCRIPTED_ANSWER {
           const path = apiPathOf(request,);
           if ((apiMethodOf(request,) === 'GET') && path.includes('/workflows/push-checks.yml/runs'))
             return runsAnswer([runEntry({ conclusion: 'success', }),],);
           if (path.includes('/actions/runs/3/jobs')) return jobsAnswer({ conclusion: 'success', },);
-          return undefined;
+          return NOT_SCRIPTED_ANSWER;
         }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
@@ -212,7 +215,7 @@ await describe({
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-pull-request-',),);
         let branch = '';
-        function answer(request: GhRequest,): GhResult | undefined {
+        function answer(request: GhRequest,): GhResult | typeof NOT_SCRIPTED_ANSWER {
           const path = apiPathOf(request,);
           const method = apiMethodOf(request,);
           if ((method === 'GET') && path.includes('/workflows/push-checks.yml/runs'))
@@ -227,7 +230,7 @@ await describe({
           if ((method === 'POST') && path.endsWith('/dispatches',)) return ok('',);
           if ((method === 'DELETE') && path.includes('/git/refs/heads/')) return ok('',);
           if (path.includes('/actions/runs/5/jobs')) return jobsAnswer({ jobId: 5, conclusion: 'success', },);
-          return undefined;
+          return NOT_SCRIPTED_ANSWER;
         }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
