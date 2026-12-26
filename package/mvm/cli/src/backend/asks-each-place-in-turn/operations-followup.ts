@@ -182,6 +182,57 @@ export async function pullOverChain({
 }
 
 /**
+ Saves a picture of a machine's screen reached through its record, naming the
+ host alias the record carries when the machine stands on a host computer.
+
+ @param ctx - virtual context
+
+ @param args - screenshot arguments
+
+ @returns the picture's local absolute path
+
+ @throws Error when the provider that holds the machine takes no screenshot
+
+ @example
+ ```ts
+ await screenshotOverChain({ args: { file: 'screen.png', name: 'dev-01' }, ctx });
+ ```
+ */
+export async function screenshotOverChain({
+  args,
+  ctx,
+}: {
+  readonly args: Parameters<NonNullable<Backend['screenshot']>>[0];
+  readonly ctx: VirtualContext;
+},): Promise<string> {
+  /**
+   Provider and record that reach the machine.
+   */
+  const routed = await routeFollowUp({
+    ctx,
+    name: args.name,
+    operation: 'screenshot',
+  },);
+  return await withGcloudPlacement({
+    operation: async function runScreenshot(): Promise<string> {
+      /**
+       Host alias the record names.
+       */
+      const { host, } = routed.record;
+      if (routed.provider.screenshot === undefined) {
+        throw new Error(`screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and ${args.name} was named on another backend`,);
+      }
+      return await routed.provider
+        .screenshot({
+          ...args,
+          ...(host === undefined ? {} : { host, }),
+        },);
+    },
+    record: routed.record,
+  },);
+}
+
+/**
  Opens a shell on a machine reached through its record.
 
  @param ctx - virtual context

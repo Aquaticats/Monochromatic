@@ -286,12 +286,13 @@ async function saveWindowsGuestScreenshot({
  */
 export async function screenshot({
   file,
+  host,
   name,
 }: Parameters<NonNullable<Backend['screenshot']>>[0],): Promise<string> {
   /**
    Alias of the Mac.
    */
-  const alias = await utmAliasOf({},);
+  const alias = await utmAliasOf((host === undefined ? {} : { host, }),);
   /**
    Note the name names.
    */

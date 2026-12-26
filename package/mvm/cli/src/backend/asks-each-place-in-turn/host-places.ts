@@ -15,6 +15,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import type { ScreenMode, } from '../../screen-mode.ts';
 import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
   listProvider,
@@ -25,6 +26,7 @@ import {
   markReady,
   newRecord,
 } from './chain-records.ts';
+import { isWindowsImage, } from './chain-local.ts';
 import {
   backendAt,
   providerLabel,
@@ -62,6 +64,8 @@ const l = tagged({ tag: 'mvm', },);
 
 /**
  Why `auto` may send one job to a host computer, or empty text when it may not.
+ A Windows image needs a host only together with an explicit `--screen on`: a
+ Windows guest on this workstation already has a screen by default.
 
  @param args - create request
 
@@ -74,7 +78,10 @@ const l = tagged({ tag: 'mvm', },);
  */
 export function hostJobReason(args: {
   readonly image?: string;
-}): 'macOS' | 'Arm' | '' {
+  readonly screen?: ScreenMode;
+}): 'macOS' | 'Arm' | 'a Windows screen' | '' {
+  if ((args.image !== undefined) && isWindowsImage(args.image,) && (args.screen === 'on'))
+    return 'a Windows screen';
   if (args.image === 'macos')
     return 'macOS';
   if ((args.image ?? '').toLowerCase()
@@ -267,7 +274,8 @@ export async function tryHostPlaces({
   const questionBoundMs = seam.questionBoundMs ?? AUTO_HOST_BOUND_MS;
   /**
    Host places the hosts file names, narrowed to the host that offers a special
-   job: only the Mac offers macOS and Arm machines.
+   job: only the Mac offers macOS and Arm machines, and only the Windows
+   computer offers a Windows screen.
    */
   const places = (await (async function readPlaces(): Promise<readonly HostPlace[]> {
     try {
@@ -284,7 +292,11 @@ export async function tryHostPlaces({
       return [];
     }
   })()).filter(function acceptsReason(place,) {
-    return ((reason !== 'macOS') && (reason !== 'Arm')) || (place.backend === 'utm');
+    if ((reason === 'macOS') || (reason === 'Arm'))
+      return place.backend === 'utm';
+    if (reason === 'a Windows screen')
+      return place.backend === 'hyper-v';
+    return true;
   },);
   /**
    Lines saying why earlier hosts were passed over, carried into the answer.
