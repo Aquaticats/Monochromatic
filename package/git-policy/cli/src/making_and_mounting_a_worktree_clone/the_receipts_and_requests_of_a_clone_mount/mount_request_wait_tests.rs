@@ -522,7 +522,7 @@ fn a_receipt_after_the_old_bound_is_accepted_while_the_round_is_open() {
         root_half_program: "/nonexistent-root-half",
     };
     let folder: ReceiptsFolder = folder("wait-alive-round-results");
-    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Unmount);
+    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Mount);
     let publisher: CloneMountReceipt = answer.clone();
     let publishing_folder: ReceiptsFolder = folder.clone();
     let publish = async move {
@@ -613,7 +613,7 @@ fn a_receipt_after_the_old_bound_is_accepted_while_the_root_half_runs() {
         root_half_program: root_half,
     };
     let folder: ReceiptsFolder = folder("wait-alive-root-results");
-    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Unmount);
+    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Mount);
     let publisher: CloneMountReceipt = answer.clone();
     let publishing_folder: ReceiptsFolder = folder.clone();
     let publish = async move {

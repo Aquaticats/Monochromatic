@@ -221,13 +221,9 @@ fn read_the_open_round(
             ));
         }
     };
-    let Some(seconds) = uptime_text
-        .split_whitespace()
-        .next()
-        .and_then(|one| {
-            return one.parse::<f64>().ok();
-        })
-    else {
+    let Some(seconds) = uptime_text.split_whitespace().next().and_then(|one| {
+        return one.parse::<f64>().ok();
+    }) else {
         return RoundRead::Unread(format!("{} held no seconds figure", uptime_path.display()));
     };
     let uptime_nanos: i128 = (seconds * 1_000_000_000.0) as i128;
@@ -667,20 +663,8 @@ async fn wait_for_bounded_answer(
         // wait from hearing it, which is what a deadline asks for.
         let read = read_the_receipt(folder, request, pending.take(), started, deadline);
         let observation = match remaining(started.elapsed(), deadline) {
-            None => {
-                let ended: LivenessRead = read_the_requests_liveness(liveness);
-                match ended {
-                    LivenessRead::Alive {
-                        why,
-                    } => {
-                        tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
-                        read.await?
-                    }
-                    LivenessRead::NotAlive {
-                        why,
-                    } => return Err(timeout_report(request, last, deadline, why)),
-                }
-            }
+            // A read at the deadline still wins, as it did before: an answer filed at that instant is the answer.
+            None => read.await?,
             Some(left) => tokio::select! {
                 biased;
                 outcome = read => outcome?,

@@ -107,7 +107,12 @@ fn a_holder_by_an_open_folder_is_named_when_the_scan_lacks_its_own_namespace() {
         format!("41 0 0:41 / {POINT} rw - zfs tank/wt/removed rw\n"),
     )
     .expect("the fixture mount table");
-    a_process(&records, 501, "mnt:[1]", &format!("{POINT}/folder"));
+    let process: PathBuf = a_process(&records, 501, "mnt:[1]", &format!("{POINT}/folder"));
+    std::os::unix::fs::symlink(
+        "mnt:[1]",
+        process.join("task").join("501").join("ns").join("mnt"),
+    )
+    .expect("the fixture thread's namespace link");
     let scan: HolderScan = HolderScan {
         dataset: DatasetGuid::parse("7828944690444299989").expect("a GUID"),
         source: String::from("tank/wt/removed"),
