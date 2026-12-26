@@ -315,15 +315,15 @@ fn make_signal(
                 0.95 * clipped / clip
             } else if kind == "square" {
                 if (2.0 * PI * frequency * time + channel_phase).sin() >= 0.0 {
-                    0.999
+                    0.999_f64
                 } else {
-                    -0.999
+                    -0.999_f64
                 }
             } else if kind == "alternating" {
                 if frame % 2 == 0 {
-                    1.0
+                    1.0_f64
                 } else {
-                    -1.0
+                    -1.0_f64
                 }
             } else if kind == "noise_hard" {
                 state ^= state << 13;
@@ -331,7 +331,7 @@ fn make_signal(
                 state ^= state << 5;
                 let uniform = (state as f64 / u32::MAX as f64) * 2.0 - 1.0;
                 let raw = uniform * 3.0;
-                (raw.max(-0.98).min(0.98) * 0.99) as f32
+                raw.max(-0.98).min(0.98) * 0.99
             } else if kind == "mastered" {
                 let mut low = 0.0f64;
                 for harmonic in 1..=12 {
@@ -343,9 +343,9 @@ fn make_signal(
                 }
                 let raw = low * 0.9;
                 let limited = (raw * 2.2).tanh() / 0.975;
-                (limited.max(-0.95).min(0.95) * 0.99) as f32
+                limited.max(-0.95).min(0.95) * 0.99
             } else {
-                0.0
+                0.0_f64
             };
             signal[frame * channels + channel] = value as f32;
         }
