@@ -38,7 +38,6 @@ use crate::places_on_this_computer::{
         FILES_FOR_THE_SERVICE,
         door_for_ssh_of,
         door_of,
-        folder_files,
         folder_of,
         state_of,
         unit_of,
@@ -177,10 +176,6 @@ pub fn service_for(
             ("COMMAND_GROUP", &command_group.to_string()),
             ("FILES", FILES_FOR_THE_SERVICE),
             ("HOME", &for_systemd(&person.home)),
-            (
-                "FOLDER_KEY",
-                &without_quotes(&folder.join(folder_files::KEY)),
-            ),
             ("FOLDER", &without_quotes(&folder)),
             ("STATE", &state_of(person.number).display().to_string()),
         ],

@@ -61,7 +61,7 @@ use crate::keeping_secrets_in_files::one_file_for_each_secret::FolderOfSecrets;
 /// ```ts
 /// import type { TheKey } from '../keeping_secrets_in_files/the_key.ts';
 /// ```
-use crate::keeping_secrets_in_files::the_key::TheKey;
+use crate::keeping_secrets_in_files::master_keys::MasterKeys;
 
 /// What:
 /// Making and recognising stand-ins.
@@ -126,7 +126,7 @@ use crate::reading_the_rules::rules_on_disk::RulesOnDisk;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Held = { rules: RulesOnDisk; standIns: StandIns; secrets: FolderOfSecrets; key: TheKey; certificates: SiteCertificates; outside: Outside };
+/// type Held = { rules: RulesOnDisk; standIns: StandIns; secrets: FolderOfSecrets; keys: MasterKeys; certificates: SiteCertificates; outside: Outside };
 /// ```
 pub struct Held {
     /// Where each secret may go.
@@ -138,7 +138,7 @@ pub struct Held {
     /// The hashes of the app passwords.
     pub app_passwords: FolderOfAppPasswords,
     /// What opens the secrets.
-    pub key: TheKey,
+    pub keys: MasterKeys,
     /// Makes certificates for the sites in the rules.
     pub certificates: SiteCertificates,
     /// The way to the real sites.

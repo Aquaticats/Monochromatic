@@ -97,6 +97,37 @@ a ready note of that name refuses as a name in use.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
 counted or ended.
+The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
+`create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
+`exec`,
+`push` and `pull` name that identity with `--expect-sandbox`,
+and `destroy` ends exactly the sandbox the note names.
+A sandbox already open is refused and touched in no way;
+a create cut off in the middle leaves a note whose next clean-up ends exactly its sandbox.
+What works on `windows-sandbox`:
+`create`,
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+and the clean-up of a create cut off in the middle;
+`destroy --all` ends only sandboxes whose note names this checkout.
+The real run on 2026-12-25 and what stayed on the host are in
+`doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
+What does not work yet,
+with the answer the command gives:
+
+- `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
+  `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+- `mvm --backend windows-sandbox run-commit -- true` answers
+  `mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
+- `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
+  `--delete-after asks the provider to delete the machine after 20m whatever happens here, and the windows-sandbox backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`.
+- `mvm --backend windows-sandbox shell sb-1` answers
+  `the windows-sandbox backend does not open a shell in a machine yet: hosts, their kept connection, notes, holds, list and leftovers stand ready first`.
+
+
 ### macOS machines on the Mac
 
 With the `utm` backend on a Mac,
@@ -140,7 +171,7 @@ Not built yet for macOS machines:
 `run`,
 `shell`,
 `update` and `sizes` (which still describe only the Ubuntu base).
-Making a machine on the other host backends is not built yet:
+The `hyper-v` backend still refuses making a machine:
 `create` refuses after reading the hosts file,
 the files hold the note written before a machine,
 the hold for one maker at a time,

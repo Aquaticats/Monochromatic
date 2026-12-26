@@ -267,19 +267,19 @@ await describe({
       name: 'what a catalogue change selects',
       children: [
         it({
-          name: 'tests no package for a change that moves no task, the moved task\'s package for one that does',
+          name: 'tests the sample for a change that moves no task, and the moved task\'s package too when one does',
           fn: async () => {
-            expect(await selected({
+            expect((await selected({
               before: ONE_TASK,
               after: ONE_TASK,
-            },),).toStrictEqual({
-              all: false,
-              packages: [],
-            },);
+            },)).packages,).toStrictEqual(['package/a/core',],);
             expect((await selected({
               before: ONE_TASK,
               after: TWO_TASKS,
-            },)).packages,).toStrictEqual(['package/b/core',],);
+            },)).packages,).toStrictEqual([
+              'package/a/core',
+              'package/b/core',
+            ],);
           },
         },),
         it({

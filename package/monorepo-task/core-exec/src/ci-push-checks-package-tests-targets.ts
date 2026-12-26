@@ -79,6 +79,10 @@ export type PackageTestTarget = {
    */
   readonly typeCheckTask: string;
   /**
+   The task reference of its window test, or an empty string when it declares none or it is left out.
+   */
+  readonly windowTestTask?: string;
+  /**
    The task references of its test, check and verify tasks beside the unit tests, ordered.
    */
   readonly testTasks: readonly string[];
@@ -190,6 +194,7 @@ export function packageTestTargetOf({
     folder,
     unitTestTask: tasks.unitTestTask,
     typeCheckTask: tasks.typeCheckTask,
+    windowTestTask: tasks.windowTestTask,
     testTasks: tasks.testTasks,
     taskDependencyFolders: dependencyFoldersOfAddresses({
       addresses: tasks.targetNames

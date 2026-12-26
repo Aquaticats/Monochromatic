@@ -303,8 +303,14 @@ pub mod state_files {
 /// const FOLDER_FILES = { key: 'key', secrets: 'secrets' /* ... */ };
 /// ```
 pub mod folder_files {
-    /// The key that opens the secrets.
-    pub const KEY: &str = "key";
+    /// The single key that older versions had.
+    pub const OLD_KEY: &str = "key";
+    /// The folder with the master keys.
+    pub const MASTER_KEYS: &str = "master-keys";
+    /// Says how the master keys that stay here are locked.
+    pub const HOW_LOCKED: &str = "master-keys/how-they-are-locked";
+    /// Says since which start of the computer the security chip is left out of the lock.
+    pub const CHIP_LEFT_OUT: &str = "master-keys/the-chip-is-left-out-since";
     /// The folder with one file for each secret.
     pub const SECRETS: &str = "secrets";
     /// The folder with a hash of each app password.

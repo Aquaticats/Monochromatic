@@ -188,6 +188,8 @@ use crate::certificates_for_sites::the_authority::SiteCertificates;
 /// ```
 use crate::keeping_secrets_in_files::{
     app_passwords::FolderOfAppPasswords,
+    master_keys::MasterKeys,
+    names_of_master_keys::MasterKeyName,
     one_file_for_each_secret::FolderOfSecrets,
     the_key::TheKey,
 };
@@ -308,10 +310,9 @@ const BREATHER: Duration = Duration::from_millis(100);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const KEY = 'key', AUTHORITY_KEY = 'authority.key', AUTHORITY_CERTIFICATE = 'authority.pem' /* ... */;
+/// const AUTHORITY_KEY = 'authority.key', AUTHORITY_CERTIFICATE = 'authority.pem' /* ... */;
 /// ```
 pub const HANDED_OVER: HandedOver = HandedOver {
-    key: "key",
     authority_key: "authority.key",
     authority_certificate: "authority.pem",
     number_of_the_folder: "number-of-the-folder",
@@ -325,12 +326,10 @@ pub const HANDED_OVER: HandedOver = HandedOver {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HandedOver = { key: string; authorityKey: string; authorityCertificate: string; numberOfTheFolder: string };
+/// type HandedOver = { authorityKey: string; authorityCertificate: string; numberOfTheFolder: string };
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub struct HandedOver {
-    /// The key of the store.
-    pub key: &'static str,
     /// The key of the authority for certificates.
     pub authority_key: &'static str,
     /// The certificate of that authority.
@@ -561,23 +560,56 @@ fn gather(start: &Start) -> Result<Held, Problem> {
                 .replace(&start.files.display().to_string(), &own_place),
         ));
     }
-    let key_text: Zeroizing<String> = read(&handed_over.join(HANDED_OVER.key))?;
-    let key: TheKey = TheKey::from_text(&key_text)?;
+    let keys: MasterKeys = take_the_master_keys()?;
+    let Some(of_this_computer) = keys.of_this_computer() else {
+        return Err(Problem::from(
+            "none of your master keys can be opened; to see what to do, type: secret doctor",
+        ));
+    };
     let this_start: Zeroizing<String> = read(Path::new("/proc/sys/kernel/random/boot_id"))?;
     let certificate: Zeroizing<String> =
         read(&handed_over.join(HANDED_OVER.authority_certificate))?;
     let authority_key: Zeroizing<String> = read(&handed_over.join(HANDED_OVER.authority_key))?;
     return Ok(Held {
         rules: RulesOnDisk::new(start.files.join(folder_files::RULES), start.home.clone()),
-        stand_ins: StandIns::new(&key, this_start.trim()),
+        stand_ins: StandIns::new(of_this_computer, this_start.trim()),
         secrets: FolderOfSecrets::at(start.files.join(folder_files::SECRETS)),
         app_passwords: FolderOfAppPasswords::at(start.files.join(folder_files::APP_PASSWORDS)),
-        key,
+        keys,
         certificates: SiteCertificates::from_text(&certificate, &authority_key)?,
         outside: Outside::trusting_this_computer()?,
         work: Arc::new(Work::default()),
         terminals: Arc::new(OpenTerminals::default()),
     });
+}
+
+/// What:
+/// Reads the master keys that were opened for the service,
+/// and removes the files.
+/// Why:
+/// From here on they exist only in the memory of the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeTheMasterKeys(): MasterKeys
+/// ```
+fn take_the_master_keys() -> Result<MasterKeys, Problem> {
+    let mut keys: MasterKeys = MasterKeys::default();
+    let Some(folder) = env::var_os("RUNTIME_DIRECTORY") else {
+        return Err(Problem::from("systemd did not hand over the master keys"));
+    };
+    for entry in fs::read_dir(&folder)? {
+        let path: std::path::PathBuf = entry?.path();
+        let file_name = path.file_name().unwrap_or_default().to_string_lossy();
+        // A file that was not finished has a name that starts with a dot.
+        let Ok(name) = MasterKeyName::from_text(&file_name) else {
+            continue;
+        };
+        let text: Zeroizing<String> = read(&path)?;
+        fs::remove_file(&path)?;
+        keys.add(name, TheKey::from_text(&text)?);
+    }
+    return Ok(keys);
 }
 
 /// What:

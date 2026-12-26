@@ -914,6 +914,78 @@ await describe({
       ],
     },),
     //endregion The concurrency
+    //region The download limit
+    describe({
+      name: 'its limit for a crawling download',
+      children: [
+        it({
+          name: 'ends a download under the limit unless the input or the repository variable says not to, and sets none where the checkout asks for files late',
+          fn: async () => {
+            /**
+             The workflow's own environment.
+             */
+            const environment = children({
+              lines: LINES,
+              keyAt: keyLineOf({ key: 'env', },),
+            },);
+            expect(valueOfKey({ lines: environment, key: 'GIT_HTTP_LOW_SPEED_LIMIT', },),).toBe(
+              `\${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}`,
+            );
+            expect(LINES.some(function isInput(line: string,): boolean {
+              return line === '      no-enforce-download-speed:';
+            },),).toBe(true,);
+            for (const job of JOBS) {
+              /**
+               Whether the job's checkout asks for file contents only after its fetch.
+               */
+              const asksLate = job.lines
+                .some(function isLate(line: string,): boolean {
+                  /**
+                   The line without its indentation.
+                   */
+                  const text = line.trim();
+                  return text.startsWith('filter: blob:none',) || text.startsWith('sparse-checkout:',);
+                },);
+              expect(job.lines
+                .includes("      GIT_HTTP_LOW_SPEED_LIMIT: '0'",),).toBe(asksLate,);
+            }
+          },
+        },),
+        it({
+          name: 'gives a job that downloads every file late a first try with the limit and a second one without it',
+          fn: async () => {
+            /**
+             The jobs that ask for every file after their fetch.
+             */
+            const late = JOBS.filter(function asksForAll(job,): boolean {
+              return job.lines
+                .includes('          filter: blob:none',);
+            },);
+            expect(late.length,).toBeGreaterThan(0,);
+            for (const job of late) {
+              /**
+               The job's checkouts, each from its action to the next step.
+               */
+              const [
+                before = '',
+                first = '',
+                again = '',
+                ...more
+              ] = job.lines
+                .join('\n',)
+                .split('uses: actions/checkout@',);
+              expect(more,).toStrictEqual([],);
+              expect(before.endsWith('        id: checkout\n        continue-on-error: true\n        ',),).toBe(true,);
+              expect(first,).toContain("          GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed",);
+              expect(first,).toContain(`        if: \${{ steps.checkout.outcome == 'failure' }}`,);
+              expect(again,).toContain('          filter: blob:none',);
+              expect(again.split('      - name: ',)[0],).not.toContain('GIT_HTTP_LOW_SPEED_LIMIT',);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The download limit
     //region The quick job's setup
     describe({
       name: "the quick job's setup",

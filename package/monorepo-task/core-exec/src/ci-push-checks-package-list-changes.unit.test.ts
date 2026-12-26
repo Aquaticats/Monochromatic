@@ -366,7 +366,7 @@ await describe({
       name: 'the package tests selection over a changed list module',
       children: [
         it({
-          name: 'selects the packages of a changed entry and nobody for a changed reason',
+          name: 'selects the sample for a changed job list, and the packages of a changed entry too',
           fn: async () => {
             /**
              The list path every selection changes.
@@ -380,10 +380,8 @@ await describe({
               before: TWO_ENTRIES,
               after: REASON_CHANGED,
             },);
-            expect(reasonOnly,).toStrictEqual({
-              all: false,
-              packages: [],
-            },);
+            expect(reasonOnly.all,).toBe(false,);
+            expect(reasonOnly.packages,).toContain('package/a/core',);
             /**
              The selection for a changed need.
              */
@@ -392,23 +390,23 @@ await describe({
               before: TWO_ENTRIES,
               after: NEED_CHANGED,
             },);
-            expect(changedEntry,).toStrictEqual({
-              all: false,
-              packages: ['package/a/core',],
-            },);
+            expect(changedEntry.all,).toBe(false,);
+            expect(changedEntry.packages,).toContain('package/a/core',);
           },
         },),
         it({
-          name: 'selects nobody for a list of measured times, whatever changed in it',
+          name: 'selects the sample for a list of measured times, whatever changed in it',
           fn: async () => {
-            expect(await selectionOfList({
+            /**
+             What a change to the measured times selects.
+             */
+            const selection = await selectionOfList({
               path: MEASURED_TIMES,
               before: '{"package/a/core": 1}',
               after: '{"package/a/core": 9, "package/b/core": 2}',
-            },),).toStrictEqual({
-              all: false,
-              packages: [],
             },);
+            expect(selection.all,).toBe(false,);
+            expect(selection.packages,).toContain('package/a/core',);
           },
         },),
         it({

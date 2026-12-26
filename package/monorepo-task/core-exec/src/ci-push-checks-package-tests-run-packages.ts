@@ -20,7 +20,6 @@ import {
 } from './ci-push-checks-oxlint-program.ts';
 import type {
   PackageNeedsReader,
-  PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 import {
   outcomeOf,
@@ -31,6 +30,7 @@ import {
   type ShardTools,
 } from './ci-push-checks-package-tests-one-package.ts';
 import type {
+  PackageOwnBuild,
   PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import {

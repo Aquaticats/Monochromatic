@@ -6,6 +6,12 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+KDT:
+Never set `GIT_AUTHOR_DATE`,
+`GIT_COMMITTER_DATE` or `--date`;
+a label naming a commit's time names one already made,
+never the commit that writes the label.
+
 CLG:
 Never bypass `git-policy-cli` guards preemptively.
 Stage only explicit,
@@ -35,6 +41,10 @@ WNR:
 Release only at a milestone,
 for a critical fix,
 or when the component has no planned changes.
+
+ALR:
+An alpha (`-alpha.N`) GitHub release of anything is pre-authorized:
+make it without asking the owner.
 
 ## Architecture decisions
 

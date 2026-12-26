@@ -28,12 +28,13 @@ use clap::Command;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { linesForFish, quotedForFish, scriptForFish } from './settling_into_a_terminal.ts';
+/// import { linesFor, quoted, scriptFor, Shell } from './settling_into_a_terminal.ts';
 /// ```
 use super::{
-    lines_for_fish,
-    quoted_for_fish,
-    script_for_fish,
+    Shell,
+    lines_for,
+    quoted,
+    script_for,
 };
 
 /// What:
@@ -89,16 +90,21 @@ fn the_script_is_whole() {
     let commands = Command::new("secret")
         .subcommand(Command::new("set").about("Add one, without 'it'"))
         .subcommand(Command::new("service").hide(true));
-    let script: String = script_for_fish(&commands);
-    assert!(script.contains(&format!("{COMMAND} init fish --for $fish_pid | source")));
+    for shell in Shell::ALL {
+        let script: String = script_for(shell, &commands);
+        let start: String = format!("{COMMAND} init {} --for $", shell.name());
+        assert!(script.contains(&start), "{shell:?}");
+        assert!(!script.contains("'service'"), "{shell:?}");
+    }
+    assert!(script_for(Shell::Bash, &commands).ends_with("__secret_commands='set'\n"));
+    let script: String = script_for(Shell::Fish, &commands);
     assert!(script.contains(r"--arguments 'set' --description 'Add one, without \'it\''"));
-    assert!(!script.contains("'service'"));
 }
 
 /// Stand-ins come with the settings that make programs use the service.
 #[test]
 fn stand_ins_bring_their_settings() {
-    let lines = lines_for_fish(answer(&["A"], None, &[], false)).expect("is for a shell");
+    let lines = lines_for(Shell::Fish, answer(&["A"], None, &[], false)).expect("is for a shell");
     assert!(lines.contains(&String::from("__secret_put 'A' 'standin-A'")));
     assert!(lines.contains(&String::from(
         "__secret_put 'HTTPS_PROXY' 'http://127.0.0.1:1'"
@@ -114,7 +120,8 @@ fn stand_ins_bring_their_settings() {
 /// A key for SSH needs the settings as well.
 #[test]
 fn a_key_for_ssh_brings_its_place() {
-    let lines = lines_for_fish(answer(&[], Some("/run/x"), &[], false)).expect("is for a shell");
+    let lines =
+        lines_for(Shell::Fish, answer(&[], Some("/run/x"), &[], false)).expect("is for a shell");
     assert!(lines.contains(&String::from("__secret_put 'SSH_AUTH_SOCK' '/run/x'")));
 }
 
@@ -123,14 +130,23 @@ fn a_key_for_ssh_brings_its_place() {
 /// Programs that need `secret run` are typed as usual all the same.
 #[test]
 fn nothing_changes_without_a_stand_in() {
-    assert_eq!(lines_for_fish(answer(&[], None, &[], false)), Ok(vec![]));
     assert_eq!(
-        lines_for_fish(answer(&[], None, &["/usr/bin/restic"], true)),
-        Ok(vec![
-            String::from("__secret_program '/usr/bin/restic'"),
-            String::from("set --global __secret_by_folder 1"),
-        ])
+        lines_for(Shell::Fish, answer(&[], None, &[], false)),
+        Ok(vec![])
     );
+    for (shell, by_folder) in [
+        (Shell::Fish, "set --global __secret_by_folder 1"),
+        (Shell::Bash, "__secret_by_folder=1"),
+        (Shell::Zsh, "__secret_by_folder=1"),
+    ] {
+        assert_eq!(
+            lines_for(shell, answer(&[], None, &["/usr/bin/restic"], true)),
+            Ok(vec![
+                String::from("__secret_program '/usr/bin/restic'"),
+                String::from(by_folder),
+            ])
+        );
+    }
 }
 
 /// Every sign stands for itself.
@@ -144,6 +160,44 @@ fn nothing_in_a_text_is_a_command() {
         (r"\'; rm x #", r"'\\\'; rm x #'"),
         ("$HOME (id)\n*", "'$HOME (id)\n*'"),
     ] {
-        assert_eq!(quoted_for_fish(text), expected, "{text}");
+        assert_eq!(quoted(Shell::Fish, text), expected, "{text}");
+    }
+    for shell in [Shell::Bash, Shell::Zsh] {
+        assert_eq!(quoted(shell, r"a\b $c"), r"'a\b $c'");
+        assert_eq!(quoted(shell, "it's; x"), r"'it'\''s; x'");
+    }
+}
+
+/// The functions of each script set a variable,
+/// let a program be typed as usual,
+/// and put everything back afterwards.
+/// A shell that is not on this computer is left out.
+#[test]
+fn a_shell_gives_everything_back() {
+    let commands = Command::new("secret");
+    for (shell, options) in [
+        (Shell::Fish, vec!["--no-config"]),
+        (Shell::Bash, vec!["--norc", "--noprofile"]),
+        (Shell::Zsh, vec!["--no-rcs"]),
+    ] {
+        let steps: String = format!(
+            "{}\n__secret_put KEEP {}\n__secret_put FRESH new\n__secret_program /usr/bin/printenv\necho \"[$KEEP][$FRESH]\"\n__secret_take_back\necho \"[$KEEP][$FRESH][$__secret_names]\"\n/usr/bin/printenv KEEP\n",
+            script_for(shell, &commands),
+            quoted(shell, "it's new")
+        );
+        let started = std::process::Command::new(shell.name())
+            .args(options)
+            .args(["-c", &steps])
+            .env("KEEP", "it was")
+            .output();
+        let Ok(output) = started else {
+            continue;
+        };
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "[it's new][new]\n[it was][][]\nit was\n",
+            "{shell:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 }

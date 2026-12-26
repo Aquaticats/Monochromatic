@@ -1,7 +1,7 @@
 //! What:
 //!     Unit controls for the binary's command-line shape.
 //! Why:
-//!     The binary needs `passages` as a subcommand and must refuse an unknown one through clap's error.
+//!     The binary needs `passages` and `embed` as subcommands and must refuse an unknown one through clap's error.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,6 +34,73 @@ use super::*;
 fn the_command_parses_its_passages_subcommand() {
     let cli: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "passages"]);
     assert!(matches!(cli.command, command_line::Command::Passages));
+}
+
+/// What:
+///     Checks that `embed` parses with and without `--estimate`.
+/// Why:
+///     The estimate flag is the one option of the new subcommand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the command parses its embed subcommand and estimate flag', () => { ... });
+/// ```
+#[test]
+fn the_command_parses_its_embed_subcommand_and_estimate_flag() {
+    let plain: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "embed"]);
+    assert!(matches!(
+        plain.command,
+        command_line::Command::Embed {
+            estimate: false
+        }
+    ));
+    let estimate: command_line::Cli =
+        command_line::Cli::parse_from(["duplicate-prose", "embed", "--estimate"]);
+    assert!(matches!(
+        estimate.command,
+        command_line::Command::Embed {
+            estimate: true
+        }
+    ));
+}
+
+/// What:
+///     Checks that `score` parses its defaults and its options.
+/// Why:
+///     The score subcommand takes `--threads` and `--requests-at-once` with the plan's defaults and `--estimate`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the command parses its score subcommand and options', () => { ... });
+/// ```
+#[test]
+fn the_command_parses_its_score_subcommand_and_options() {
+    let plain: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "score"]);
+    assert!(matches!(
+        plain.command,
+        command_line::Command::Score {
+            estimate: false,
+            threads: monochromatic_duplicate_prose::DEFAULT_SEARCH_THREADS,
+            requests_at_once: monochromatic_duplicate_prose::DEFAULT_REQUESTS_AT_ONCE,
+        }
+    ));
+    let chosen: command_line::Cli = command_line::Cli::parse_from([
+        "duplicate-prose",
+        "score",
+        "--estimate",
+        "--threads",
+        "2",
+        "--requests-at-once",
+        "3",
+    ]);
+    assert!(matches!(
+        chosen.command,
+        command_line::Command::Score {
+            estimate: true,
+            threads: 2,
+            requests_at_once: 3,
+        }
+    ));
 }
 
 /// What:

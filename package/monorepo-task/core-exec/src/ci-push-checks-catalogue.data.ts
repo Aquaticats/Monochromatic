@@ -87,7 +87,6 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'file-enforcer.config.jsonc',
   'pants.toml',
   'monochromatic-git-policy-cli.config.jsonc',
-  'monochromatic-lint.config.jsonc',
   'node.config.json',
   'oxlint.config.ts',
   'package.json',
@@ -96,7 +95,6 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'playwright.e2e.config.ts',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
-  'rust-catalog.toml',
   'rustfmt.toml',
   'sandbox-deps.json',
   'socket.json',
@@ -325,6 +323,8 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
       'package/linter/monochromatic-lint/',
       // Its growth test compiles the timing of this crate into itself.
       'package/time-growth-with-input-size/core-rust/',
+      // Its configuration tests read the repository's linter configuration.
+      'monochromatic-lint.config.jsonc',
     ],
   },
   {
