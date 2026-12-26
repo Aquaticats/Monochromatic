@@ -2007,6 +2007,11 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  // A sandbox request names itself, and it registers a scheduled task as a machine's deadline does:
+  //  it is asked for before any look at what a script does.
+  if (script.includes('# mvm-sandbox-request ',)) {
+    return await runSandboxRequest({ script, });
+  }
   if (script.includes('# mvm-windows-guest-host')) {
     /**
      Credentials file path the outer script reads on the host.
@@ -3063,9 +3068,6 @@ async function runPowerShellScript({
       stderr: '',
       stdout: 'CREDENTIALS_STORED\n',
     };
-  }
-  if (script.includes('# mvm-sandbox-request ',)) {
-    return await runSandboxRequest({ script, });
   }
   if (script.includes('# mvm-sandbox-write-binary ',)) {
     /**
