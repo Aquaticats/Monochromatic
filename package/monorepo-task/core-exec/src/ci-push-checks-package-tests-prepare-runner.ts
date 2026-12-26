@@ -19,6 +19,7 @@
 
 import { userInfo, } from 'node:os';
 
+import { allowUnprivilegedUserNamespaces, } from './allow-unprivileged-user-namespaces.ts';
 import { aptGetUpdateArgumentsForUbuntuPackageLists, } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
 import { legNeedsOf, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
@@ -89,11 +90,7 @@ async function prepareRunner(): Promise<void> {
       ...needs.aptPackages,
     ],);
   }
-  if (needs.userNamespaces) await asRoot([
-    'sysctl',
-    '--write',
-    'kernel.apparmor_restrict_unprivileged_userns=0',
-  ],);
+  if (needs.userNamespaces) await allowUnprivilegedUserNamespaces();
   // The job's Node sits in the runner's tool cache, which a program started with a short `PATH` does not search.
   if (needs.systemNode) await asRoot([
     'ln',

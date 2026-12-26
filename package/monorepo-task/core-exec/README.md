@@ -1425,6 +1425,52 @@ a pnpm version is a version or a tag,
 and a folder is one absolute path on one line.
 `src/pants-setup.unit.test.ts` holds these.
 
+## The Namespace machine setup action
+
+Status:
+unapproved and non-final,
+written on 2026-12-26,
+citing no owner acceptance and no review by another vendor.
+
+`.github/actions/namespace-machine-setup` runs one program,
+`src/namespace-machine-setup.ts`,
+which does nothing and prints that on any runner whose name does not start with `nsc-`.
+On a Namespace machine it gives the job what a GitHub machine has and what the cache volume keeps:
+
+- `caches` (`true` by default):
+  checks `/cache` and its free room.
+  When it is missing or below the minimum,
+  one warning line names the missing volume or room and the job continues
+  without the cache.
+  Otherwise it bind-mounts `.cargo/registry`,
+  `.cargo/git`,
+  `.cargo/build` and `.local/share/pnpm` from `/cache` into
+  the runner's home folder.
+  It writes `$RUNNER_WORKSPACE/.cargo/config.toml` with
+  `[build] build-dir = "<home>/.cargo/build/{workspace-path-hash}"` and `[unstable] checksum-freshness = true`.
+  It clears the build folder when the marker `.namespace-toolchain` names another toolchain than the one
+  `chromapm.lock.json` records,
+  so the volume holds one generation.
+- `containers` (`false` by default):
+  installs `podman`,
+  `crun`,
+  `fuse-overlayfs`,
+  `uidmap` and `passt` beside the base package `strace`,
+  creates
+  `/dev/net/tun` as character device 10:200 with mode 0666,
+  and prints one warning line naming
+  `namespace-features:container.privileged=true` when the device cannot be made.
+- Always:
+  gives a job without `XDG_RUNTIME_DIR` the folder `/run/user/<uid>` and appends the variable to `GITHUB_ENV`,
+  and installs
+  `strace`.
+
+Its tests,
+`src/namespace-machine-setup.unit.test.ts`,
+run the program from source with stand-in programs for `sudo`,
+the privileged commands it starts and `df`,
+so no mount or package is touched.
+
 ## The build and test steps of an npm publish
 
 The workflow offers every workspace package that is not private,
