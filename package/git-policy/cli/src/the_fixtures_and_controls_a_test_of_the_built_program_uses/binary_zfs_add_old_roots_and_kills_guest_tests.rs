@@ -1166,11 +1166,8 @@ fn make_person_work_in_a_checked_out_slot(
     fixture: &Fixture,
     slot: &Path,
 ) -> String {
-    std::fs::write(
-        slot.join(".gitignore"),
-        b".claude/\n# committed in slot\n",
-    )
-    .expect("the committed edit");
+    std::fs::write(slot.join(".gitignore"), b".claude/\n# committed in slot\n")
+        .expect("the committed edit");
     git_in_slot(fixture, slot, &["add", "--", ".gitignore"]);
     git_in_slot(
         fixture,
@@ -1188,13 +1185,10 @@ fn make_person_work_in_a_checked_out_slot(
         ],
     );
     let head: String = git_in_slot(fixture, slot, &["rev-parse", "HEAD"]);
-    std::fs::write(slot.join("plain.txt"), b"staged in slot\n")
-        .expect("the staged edit");
+    std::fs::write(slot.join("plain.txt"), b"staged in slot\n").expect("the staged edit");
     git_in_slot(fixture, slot, &["add", "--", "plain.txt"]);
-    std::fs::write(slot.join("second.txt"), b"edited in slot\n")
-        .expect("the edited file");
-    std::fs::write(slot.join("note.txt"), b"untracked in slot\n")
-        .expect("the untracked file");
+    std::fs::write(slot.join("second.txt"), b"edited in slot\n").expect("the edited file");
+    std::fs::write(slot.join("note.txt"), b"untracked in slot\n").expect("the untracked file");
     return head.trim().to_string();
 }
 
@@ -1228,7 +1222,10 @@ fn assert_person_work_is_kept(
     let status: String = git_in_slot(fixture, slot, &["status", "--porcelain"]);
     assert!(status.contains("M  plain.txt"), "the stage stays: {status}");
     assert!(status.contains(" M second.txt"), "the edit stays: {status}");
-    assert!(status.contains("?? note.txt"), "the untracked file stays: {status}");
+    assert!(
+        status.contains("?? note.txt"),
+        "the untracked file stays: {status}"
+    );
 }
 
 /// What:
@@ -1410,15 +1407,21 @@ fn the_same_add_after_the_proof_fallback_checkout_keeps_person_work() {
         b"written on the first attempt\n",
         "write on attempt one",
     );
-    std::fs::write(release.as_path(), b"release\n").expect("the control releases the first attempt");
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the first attempt");
     let _second: String = fixture
-        .serve_the_real_handler_until_the_next_hold_or_end(&child, release.as_path(), first.as_str())
+        .serve_the_real_handler_until_the_next_hold_or_end(
+            &child,
+            release.as_path(),
+            first.as_str(),
+        )
         .expect("the add reaches its second attempt's hold");
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the second attempt\n",
         "write on attempt two",
     );
-    std::fs::write(release.as_path(), b"release\n").expect("the control releases the second attempt");
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the second attempt");
     fixture.serve_the_real_handler_until_end(&child);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(
@@ -1489,15 +1492,21 @@ fn the_same_add_after_the_proof_fallback_before_checkout_refuses_then_completes_
         b"written on the first attempt\n",
         "write on attempt one",
     );
-    std::fs::write(release.as_path(), b"release\n").expect("the control releases the first attempt");
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the first attempt");
     let _second: String = fixture
-        .serve_the_real_handler_until_the_next_hold_or_end(&child, release.as_path(), first.as_str())
+        .serve_the_real_handler_until_the_next_hold_or_end(
+            &child,
+            release.as_path(),
+            first.as_str(),
+        )
         .expect("the add reaches its second attempt's hold");
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the second attempt\n",
         "write on attempt two",
     );
-    std::fs::write(release.as_path(), b"release\n").expect("the control releases the second attempt");
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the second attempt");
     fixture.serve_the_real_handler_until_end(&child);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(

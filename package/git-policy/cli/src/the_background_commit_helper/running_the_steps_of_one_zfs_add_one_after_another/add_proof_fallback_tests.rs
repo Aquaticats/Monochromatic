@@ -458,8 +458,7 @@ fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracke
         None,
     )
     .expect("the settle marker");
-    std::fs::write(slot.join("committed.txt"), b"committed in slot\n")
-        .expect("the committed edit");
+    std::fs::write(slot.join("committed.txt"), b"committed in slot\n").expect("the committed edit");
     git(slot.as_path(), &["add", "--", "committed.txt"]);
     git(
         slot.as_path(),
@@ -478,8 +477,7 @@ fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracke
     std::fs::write(slot.join("second.txt"), b"staged in slot\n").expect("the staged edit");
     git(slot.as_path(), &["add", "--", "second.txt"]);
     std::fs::write(slot.join("kept.txt"), b"edited in slot\n").expect("the edited file");
-    std::fs::write(slot.join("untracked.txt"), b"untracked in slot\n")
-        .expect("the untracked file");
+    std::fs::write(slot.join("untracked.txt"), b"untracked in slot\n").expect("the untracked file");
     let route: RouteFacts = RouteFacts {
         source_root: repo.clone(),
         common_dir: common.clone(),
@@ -568,7 +566,10 @@ fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracke
     );
     let status: String = git_text(slot.as_path(), &["status", "--porcelain"]);
     assert!(status.contains(" M kept.txt"), "the edit stays: {status}");
-    assert!(status.contains("M  second.txt"), "the stage stays: {status}");
+    assert!(
+        status.contains("M  second.txt"),
+        "the stage stays: {status}"
+    );
     assert!(
         status.contains("?? untracked.txt"),
         "the untracked file stays: {status}"
@@ -598,8 +599,8 @@ fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracke
 /// ```
 #[test]
 fn a_rerun_refuses_a_slot_holding_a_file_before_gits_checkout() {
-    let root: PathBuf = std::fs::canonicalize(fixture("fallback-refuses-slot-file"))
-        .expect("the root");
+    let root: PathBuf =
+        std::fs::canonicalize(fixture("fallback-refuses-slot-file")).expect("the root");
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
     std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the tracked file");
