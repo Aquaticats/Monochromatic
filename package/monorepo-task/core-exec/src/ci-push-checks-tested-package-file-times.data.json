@@ -30,7 +30,7 @@
     "src/ci-push-checks-container-tests.unit.test.ts": 3000,
     "src/ci-push-checks-drift-check-logic.unit.test.ts": 1000,
     "src/ci-push-checks-entry.unit.test.ts": 17000,
-    "src/ci-push-checks-fetch-locked-crates.unit.test.ts": 1000,
+    "src/ci-push-checks-cargo-runner-settings.unit.test.ts": 1000,
     "src/ci-push-checks-fuzz.unit.test.ts": 1000,
     "src/ci-push-checks-heavy-linux-logic.unit.test.ts": 1000,
     "src/ci-push-checks-heavy-linux-status.unit.test.ts": 10000,

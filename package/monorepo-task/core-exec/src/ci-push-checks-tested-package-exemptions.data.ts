@@ -12,4 +12,9 @@ import type { PackageTestExemption, } from './ci-push-checks-package-tests-targe
 /**
  The exempt tasks.
  */
-export const PACKAGE_TEST_EXEMPTIONS: readonly PackageTestExemption[] = [];
+export const PACKAGE_TEST_EXEMPTIONS: readonly PackageTestExemption[] = [
+  {
+    task: '//package/git-policy/cli:test:unit',
+    reason: 'its body is empty: it only runs the Git wrapper sidecar tests and format check, which the Rust tests and Rust lint checks run',
+  },
+];

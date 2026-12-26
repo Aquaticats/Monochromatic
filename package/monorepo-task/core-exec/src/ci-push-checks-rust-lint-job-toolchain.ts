@@ -18,7 +18,7 @@
 import {
   appendCargoSettings,
   cargoHomeOf,
-} from './ci-push-checks-fetch-locked-crates.ts';
+} from './ci-push-checks-cargo-runner-settings.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { otherSystemLintsOfCrate, } from './ci-push-checks-rust-lint-job-other-systems.ts';
 import {

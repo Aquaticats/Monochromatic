@@ -222,14 +222,40 @@ the others that of 2026-12-25 13:20.
   joined into the next release.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
-- **The service of a deleted repository runs on for three hours** (task 286).
-  On 2026-12-26 at 11:00 thirty of them stood,
-  1.27 GiB together,
-  left by tests of another package:
-  an empty folder may be a drive that is not mounted,
-  so the service never calls its repository gone.
-  They also write thousands of journal lines about nothing.
-  An author mends both on `fix/git-policy-cli-a-service-ends-when-its-repository-is-deleted`.
+- **State of the parts of the next release,
+  2026-12-26 at 12:00.**
+  Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
+  only after its own whole suite.
+  In that last run:
+  a repeated add takes its claim from the service (task 282),
+  the linter's findings (task 285,
+  its root lines are read by hand),
+  the service of a deleted repository ends within a minute (task 286;
+  it remembers the device and the unique mount number),
+  the quick way to an add typed in a worktree (task 265).
+  Still being mended:
+  the leave-out list (task 254),
+  whose control `a_typed_removal_succeeds_while_a_try_to_settle_is_held_open` is red on a real pool since alpha.147;
+  held commits (task 268),
+  where two finishers landed one saved merge under two names,
+  so one pull made three merges.
+  Held commits wait for the release after when the others are ready first.
+- **What the first reads of the next release found** (tasks 287 and 288).
+  Its finished parts are read while the others are still made
+  (two Claude Sonnet readers,
+  2026-12-26 11:16 and 11:18,
+  at `2bae1296b52`).
+  An add on ZFS that goes back to the older order and is stopped there leaves a record no later command can read:
+  `fix/git-policy-cli-a-killed-add-that-went-back-runs-again`.
+  A filling of build folders can run before or beside the relink:
+  `fix/git-policy-cli-the-filling-waits-for-the-relink`.
+  The two passes of the root half can meet on one clone:
+  `fix/git-policy-cli-root-claims-a-clone-by-one-name`,
+  whose root lines are read by hand before it is joined.
+  Left to read at the end:
+  the leave-out list,
+  held commits,
+  and these three.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -423,15 +449,15 @@ the others that of 2026-12-25 13:20.
   their cause is not known.
 - **Build machines on the Windows computer** (task 170).
   Windows Sandbox and Linux machines under Hyper-V are on `main` since 2026-12-26 03:53 and 04:26.
-  Windows machines under Hyper-V ran for real for the first time on 2026-12-26 at 10:35:
-  the base is made without a click in 3 min 40 s,
-  a machine from it in 34 to 39 s,
-  a command takes 6 s.
-  They stand on `feat/mvm-cli-windows-machines-under-hyper-v` (the base)
-  and `feat/mvm-cli-a-windows-machine-from-the-hyper-v-base`,
-  which land together after one more way from an empty computer.
+  Windows machines under Hyper-V are on `main` since 2026-12-26 12:04 (`fd164ca1a16`):
+  one command makes the base and a machine from it in 257.6 s without a click,
+  a machine from the kept base takes about 35 s,
+  a command 6 to 9 s.
+  In work:
+  screenshots and machines without a network,
+  on `feat/mvm-cli-a-windows-machine-shows-its-screen-and-runs-without-a-network`,
+  where a destroyed machine is also switched off instead of shut down.
   Next:
-  screenshots and a machine without network,
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
