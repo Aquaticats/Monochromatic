@@ -159,6 +159,8 @@ async function makeCheckout(): Promise<AsyncDisposable & {
    */
   const bundleFile = join(checkout, BUNDLE_FILE,);
   await writeFile(bundleFile, COMMITTED_CONTENT,);
+  // The file whose folder is the root for Pants.
+  await writeFile(join(checkout, 'pants.toml',), '',);
   await gitIn({
     folder,
     checkout,
@@ -267,6 +269,9 @@ function fixtureRunner({
     run: async function answerRequest(request: RecordedRequest,): Promise<TakePluginBundlesProgramAnswer> {
       requests.push(request,);
       if (request.file === 'git') {
+        // This repository's Git answers from the root of a checkout alone.
+        if (request.cwd !== checkout)
+          return { status: FAILED_STATUS, stdout: '', stderr: 'not at the root of the git repository', };
         const done = spawnSync(standingGitProgram, [...request.args,], {
           cwd: request.cwd,
           encoding: 'utf8',
