@@ -1032,6 +1032,30 @@ async function machineAnswer({
     stateDirectory: state,
     world: machines,
   },);
+  if ((request.action === 'TerminateInstances') && (answered.failure === undefined)
+    && (world.machines?.neverTerminates !== true)) {
+    /**
+     Ids the request terminated.
+     */
+    const ids: string[] = [];
+    for (const [key, value] of new URLSearchParams(request.body,).entries()) {
+      if (/^InstanceId\.\d+$/.test(key,))
+        ids.push(value,);
+    }
+    await answerMachineCall({
+      argv: [
+        'ec2',
+        'wait',
+        'instance-terminated',
+        '--instance-ids',
+        ...ids,
+      ],
+      operation: 'ec2 wait',
+      region: request.region,
+      stateDirectory: state,
+      world: machines,
+    },);
+  }
   /**
    HTTP answer built from what the stand-in answered.
    */
