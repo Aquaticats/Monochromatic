@@ -213,13 +213,6 @@ pub(crate) fn request_text(request: &OriginSnapshotMountRequest) -> String {
     );
 }
 
-/// The one property list a mount request is sent as.
-pub(crate) fn request_property(request: &OriginSnapshotMountRequest) -> NvList {
-    let mut properties: NvList = NvList::new();
-    properties.add_str(ORIGIN_SNAPSHOT_MOUNT_PROPERTY, request_text(request));
-    return properties;
-}
-
 /// Read one value as an origin snapshot mount request.
 pub(crate) fn parse_request(text: &str) -> Result<OriginSnapshotMountRequest, RequestRefusal> {
     if text.len() > MAXIMUM_REQUEST_BYTES {

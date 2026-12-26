@@ -976,9 +976,20 @@ pub(crate) fn answer_origin_snapshot_request(
 ) -> Result<Option<String>, String> {
     let request: OriginSnapshotMountRequest =
         match read_request(Some(&facts.properties), facts.name.as_str()) {
-            RequestReading::Absent | RequestReading::Inherited {
-                ..
-            } => return Ok(None),
+            RequestReading::Absent => return Ok(None),
+            RequestReading::Inherited {
+                from,
+            } => {
+                warn(
+                    TAG,
+                    format!(
+                        "the origin snapshot mount request of `{}` is inherited from {from} and authorizes nothing",
+                        facts.name
+                    )
+                    .as_str(),
+                );
+                return Ok(None);
+            }
             RequestReading::Refused(refusal) => {
                 let said: String = refusal.message();
                 warn(TAG, said.as_str());
