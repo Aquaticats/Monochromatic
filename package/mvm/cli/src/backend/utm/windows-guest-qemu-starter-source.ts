@@ -14,6 +14,16 @@
  C source of the Windows guest starter. It loads UTM's `qemu-aarch64-softmmu`
  framework and calls `qemu_init`, `qemu_main_loop` and `qemu_cleanup`. It is
  built and ad hoc signed with the hypervisor entitlement on the Mac.
+
+ Every copy gets its own UTM UUID, display name, hardware address, disk serial,
+ port, key and firmware variable store (`Data/efi_vars.fd` inside its copied
+ bundle), and any TPM state a base carries would live inside that copied bundle
+ too, so no two copies share a writable identity file. The kept base carries
+ `QEMU.TPMDevice` false and no TPM state; the starter refuses a base that turns
+ it on until it can start swtpm per copy. The Windows host name, SID, machine
+ GUID and SSH host keys stay as in the base because renaming Windows costs a
+ restart; that is enough for throwaway machines because the host runs one
+ machine at a time and each copy is destroyed after use.
  */
 export const WINDOWS_GUEST_QEMU_STARTER_C_SOURCE: string = String.raw`#include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>

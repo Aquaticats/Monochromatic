@@ -1902,3 +1902,26 @@ It was installed with Microsoft's public setup key and not activated.
   activation,
   Windows Update,
   TPM and Secure Boot.
+
+### Through `mvm`, 2026-12-26
+
+`mvm --backend utm --host m1 create --image windows --vcpus 2 --memory 4`
+built and ad-hoc signed the C starter below `/Volumes/MacData/mvm/windows-starter`
+in the create,
+loaded UTM's `qemu-aarch64-softmmu` framework,
+printed QEMU's HVF GICv3 start line and `STARTED` in the attempt folder's log,
+and started the copy from the base without writing the base.
+The create failed after 191 s with
+`Windows guest on host m1 did not answer by SSH within 120000 ms`;
+the starter process was still running and had reached 3 m 17 s of CPU time.
+`destroy` then shut down nothing from inside,
+ended the recorded process and removed the attempt folder and note;
+afterwards no starter or QEMU process of mvm remained and the notes were empty.
+`exec`,
+`push`,
+`pull`,
+`list`,
+the checksum round trip and a machine ending by
+time were therefore not measured on the Mac;
+they passed only against the stand-ins whose tests are listed in the package
+README.
