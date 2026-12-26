@@ -7,6 +7,21 @@ with no review by another vendor.
 Nothing here is adopted by this page;
 the app's build files belong to the player's session.
 
+## What has been taken from it since
+
+- Four test processes on 4 processors in place of two,
+  each with a heap of 1 GiB in place of 3,
+  on `main` since 2026-12-26T16:52-05:00 (6a23036b6da).
+  The player's session measured the test task in turns on one rented machine of 4 processors and 16 GB:
+  435.5 and 430.2 s before,
+  343.8 and 344.4 s after,
+  with at most 6.5 GB in use on the whole machine.
+- `generateUniffiKotlin` and `buildHeadingHost` can be kept by Gradle's build cache,
+  on `main` since 2026-12-26T16:23-05:00 (33a2534476b).
+  `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run` keeps that cache between runs.
+
+Every number on the rest of this page is from before both.
+
 ## What was measured
 
 - Both baseline runs used GitHub's `ubuntu-latest` machine:
@@ -229,9 +244,12 @@ configuration is reused where a build input is not tracked.
 `generateUniffiKotlin` and `buildHeadingHost` took `123.1 s` together
 on the faster run and `137.3 s` on the slower run,
 and both still executed in full in the warm-cache run (`119.0 s`).
-The custom `GenerateUniffiKotlinTask` is not marked `@CacheableTask`,
-and the `Exec` task `buildHeadingHost` is not restored by the build cache either.
-Making their outputs restorable would save at most `123.1 s` to `137.3 s` on the check step without another runner,
+When measured,
+the custom `GenerateUniffiKotlinTask` was not marked `@CacheableTask`,
+and the `Exec` task `buildHeadingHost` was not restored by the build cache either.
+Both are now cacheable tasks in `package/music-player/android-app/app/build.gradle.kts`
+(see the Android app README);
+making their outputs restorable saves at most `123.1 s` to `137.3 s` on the check step without another runner,
 taking the faster check step to about `514.0 s` (`8m 34s`) and its matrix leg to about `616.5 s` (`10m 17s`).
 Combined with 4 test processes it would give about `386.2 s` on the faster run
 and about `470.5 s` on the slower run,

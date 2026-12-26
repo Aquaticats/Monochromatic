@@ -101,15 +101,6 @@ const NOT_A_PACKAGE_JOB_WORDS: ReadonlySet<string> = new Set([
  */
 const STEP_MARK = '_';
 
-/**
- What the Rust targets of a `BUILD` file are run with.
- */
-const RUST_RUNNABLES: ReadonlySet<string> = new Set([
-  '//:cargo',
-  '//:cargo-nextest',
-  '//:cargo-shadow',
-]);
-
 //endregion Constants
 
 //region What a task is
@@ -345,82 +336,6 @@ export function lintAndInspectTaskNamesOf({
     ): number {
       return left.localeCompare(right,);
     },);
-}
-
-/**
- Whether a task does any of its work with Cargo, which makes it Rust's.
-
- @param targets - the targets of the task's `BUILD` file
-
- @param name - the task's target name
-
- @returns whether it does
-
- @example
- ```ts
- runsRust({ targets: targetsIn(buildText), name: 'test' });
- ```
- */
-export function runsRust({
-  targets,
-  name,
-}: {
-  readonly targets: ReadonlyMap<string, BuildTarget>;
-  readonly name: string;
-},): boolean {
-  return bodiesOf({
-    targets,
-    name,
-  },)
-    .some(function isRust(body: BuildTarget,): boolean {
-      return RUST_RUNNABLES.has(body.runnable,);
-    },);
-}
-
-/**
- The targets of its own file one task runs after, directly or through others, itself included.
-
- @param targets - the targets of the task's `BUILD` file
-
- @param name - the task's target name
-
- @returns their names
-
- @example
- ```ts
- ownTargetsRunBy({ targets: targetsIn(buildText), name: 'test' });
- ```
- */
-export function ownTargetsRunBy({
-  targets,
-  name,
-}: {
-  readonly targets: ReadonlyMap<string, BuildTarget>;
-  readonly name: string;
-},): ReadonlySet<string> {
-  /**
-   The names reached so far.
-   */
-  const reached = new Set<string>();
-  /**
-   The names still to follow.
-   */
-  const pending = [name,];
-  while (pending.length > 0) {
-    /**
-     The next name.
-     */
-    const next = pending.pop() ?? '';
-    if (reached.has(next,)) continue;
-    reached.add(next,);
-    for (const address of targets.get(next,)
-      ?.dependencies
-      ?? []) {
-      // A target of the same folder is written `:name`.
-      if (address.startsWith(':',)) pending.push(address.slice(1,),);
-    }
-  }
-  return reached;
 }
 
 //endregion What a task is

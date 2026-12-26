@@ -31,7 +31,7 @@ use crate::{
         ROOT_PATH,
     },
     bus_test_client,
-    focus::{
+    first_focus_when_accessible::{
         LATE_ACCESSIBILITY_RECOVERY_BOUND,
         WINDOW_READINESS_BOUND,
         first_focus_is_due,

@@ -2879,3 +2879,223 @@ the kept base has neither hv_sock nor the integration services' file copy.
   no PowerShell process whose command line named mvm's scripts,
   and its root folders were `base`,
   `notes` and winapp's folder.
+
+## Linux `run-commit` under Hyper-V, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Measured from this worktree on 2026-12-26 against `x13-win`,
+with `MVM_HOSTS_FILE` naming a copy of the owner's hosts file,
+`MVM_HYPER_V_DATA_DIR` pointing into the run's own scratch for the machine keys,
+and `XDG_RUNTIME_DIR` a short path of the run's own.
+
+- `run-commit --prefix hyper-v-run-commit -- 'uname -a; git log -1 --format=%h; ls package | head'`:
+  the worktree preflight and anonymous remote read took 4.0 s;
+  `create` made a differencing child on the read-only Ubuntu base and registered
+  the scheduled deadline task `mvm-deadline-<machine id>` one day ahead
+  13.7 s after the run started (9.8 s after the create call);
+  the machine answered SSH 25.1 s after the run started (21.2 s after the create
+  call);
+  the guest then spent 3 min 37 s fetching the pushed commit,
+  and `git checkout` ended with
+  `fatal: cannot create directory at 'package/git-policy/cli.container-tests/fixtures/split-lifted-path-claims/cases/readings-path-sidecar-elsewhere/files': No space left on device`.
+  The run ended with status 125,
+  destroyed the machine in 3.0 s and removed its note and deadline task.
+  The base's free space could not hold this repository's 904.8 MiB worktree
+  (58124 files) beside the shallow fetch pack in the guest's root filesystem.
+- A first attempt that named no `MVM_HYPER_V_DATA_DIR` failed before making a machine:
+  `ssh-keygen` could not save its key under `~/.local/share/mvm/hyper-v`
+  (`Saving key ... failed: Permission denied`),
+  and the port's failure path read the notes of the host and removed nothing.
+- With the default `XDG_RUNTIME_DIR`,
+  a plain `list` failed with `reading the notes on host x13-win failed with status 1`;
+  pointing `XDG_RUNTIME_DIR` at a short disposable path let `list` answer
+  `no VMs found` and the create commands run.
+- `run-commit --prefix hyper-v-run-commit -- 'sleep 300'` interrupted by `SIGINT`
+  20 s after it started (on the machine of its own):
+  the create was still waiting for SSH when the signal arrived at 16.2 s;
+  it recorded `received SIGINT while making Hyper-V machine ..., cleaning up...`,
+  waited for SSH at 25.3 s,
+  destroyed the machine at 28.3 s and ended with status 130.
+  No machine,
+  note or deadline task of that name remained.
+
+### Fixed disk size and real runs of 2026-12-26 20:11 to 20:28
+
+**Written by Claude**,
+unapproved and non-final.
+Measured from this worktree on 2026-12-26 against `x13-win`,
+with `MVM_HOSTS_FILE` naming a copy of the owner's hosts file,
+`MVM_HYPER_V_DATA_DIR` pointing into the run's own scratch for the machine keys,
+and `XDG_RUNTIME_DIR` a short path of the run's own.
+
+- First machine made with the new child disk size (New-VHD with -Differencing,
+  -ParentPath and -SizeBytes from the shared DEFAULT_LINUX_DISK_GIB):
+  `create hyper-v-run-commit-df --vcpus 2 --memory 2` answered SSH in 18.7 s;
+  `exec hyper-v-run-commit-df -- df -h /` printed
+  `/dev/sda1 48G 1.6G 46G 4% /`, so cloud-init grew the root filesystem by
+  itself and the seed needs no growpart setting;
+  `destroy` ended it in 3 s.
+- `run-commit --prefix hyper-v-run-commit -- 'uname -a; git log -1 --format=%h; ls package | head'`:
+  run start 20:12:31.255,
+  create call 20:12:33.382 (2.1 s of local preflight),
+  deadline task 20:12:43.095,
+  SSH ready 20:12:53.864 (22.6 s after the start,
+  20.5 s after the create call),
+  command finished 20:15:07.209 (133.3 s after SSH was ready),
+  destroy began there and the machine was gone 20:15:10.120 (2.9 s),
+  exit 0;
+  stdout printed the Linux uname,
+  commit `f4dd1ea4`,
+  and `ls package`.
+- `run-commit --prefix hyper-v-run-commit --pull /root/run-commit-pull-check.txt -- ...`:
+  run start 20:21:59.351,
+  create call 20:22:03.403,
+  deadline task 20:22:13.164,
+  SSH ready 20:22:23.446 (24.1 s after the start,
+  20.0 s after the create call),
+  command started 20:24:24 and printed `wall=1798316665.859`,
+  the run report said setup 144.66 s,
+  command 0.00 s,
+  longest setup part:
+  checkout 120.57 s,
+  destroy began 20:24:30.359 and the machine was gone 20:24:33.369;
+  `run-commit-pull-check.txt` came back with the 11 bytes `pull-check\n`,
+  equal byte for byte to what the guest wrote.
+  The earlier run of the same pull failed before this fix:
+  `reading /root/run-commit-pull-check.txt ... failed with status 1:
+  bash: line 1: /root/run-commit-pull-check.txt: Permission denied`,
+  because the guest's login shell applied the input redirect before `sudo`;
+  the pull now names the file to `sudo --non-interactive -- cat -- <path>`.
+- `run-commit --prefix hyper-v-run-commit -- 'sleep 300'` with `SIGINT`
+  in the middle of the command:
+  run start 20:25:27.175,
+  create call 20:25:29.394,
+  deadline task 20:25:39.493,
+  SSH ready 20:25:50.007 (22.8 s after the start,
+  20.6 s after the create call),
+  SIGINT arrived 20:28:08.482 (after the checkout and inside the command),
+  destroy began at once and the machine was gone 20:28:12.216 (3.7 s),
+  exit 130;
+  no machine,
+  note or deadline task of it remained.
+- Linter,
+  type check and the Hyper-V tests (including the new
+  `-SizeBytes` test and all 5 `run-commit` port cases) ran green on one rented
+  Beam machine kept for the loop:
+  `Found 0 warnings and 0 errors`;
+  `[PASS] hyper-v.unit.test.ts: 9 tests` and
+  `[PASS] run-commit.unit.test.ts: 5 tests`.
+  With `-SizeBytes` and `cat --` reverted on that machine,
+  the new disk test and
+  the pull test failed:
+  `expected '# mvm-hyper-v-create\nNew-Item -ItemT…' to include '-SizeBytes 50GB'`
+  and `AssertionError: expected false to equal true`.
+- Why the fetch and checkout took about 120 s:
+  on a machine of the same base,
+  a plain
+  `git clone --depth 1 --branch feat/mvm-cli-run-commit-on-the-windows-computer`
+  took 2 min 2.7 s:
+  it received 59407 objects,
+  a 272.15 MiB pack,
+  at about 2.5 to 3 MiB/s,
+  then resolved 8267 deltas and updated 58138 files.
+  The wait is the download over the Windows computer's Default Switch
+  (about 3 MiB/s),
+  not unpacking;
+  the unpack and checkout follow in seconds.
+- After the real runs,
+  the whole mvm suite ran once on the same rented Beam machine
+  (`//package/mvm/cli:test.unit`,
+  369 s):
+  483 test files passed and 4 failed.
+  One was ours,
+  `src/run-commit.unit.test.ts`'s refusal sentence,
+  which still expected the old list without `hyper-v`;
+  that expectation was changed to name `hyper-v` in commit `ac4fc4f6a83`
+  (not re-run after it).
+  The other three fail on that rented machine without this branch's changes:
+  `gcloud-cachyos-plain` (`bash: line 14: zstd: command not found`),
+  `destroy-says-which-step-stopped` (`ENOENT` in its fixture) and
+  `move-images-into-the-cache-folder` (`expected [] to have a length of 1`).
+- After all runs the host showed only the owner's machine,
+  no `mvm-*` scheduled task and the root folders `base`,
+  `notes` and `winapp`;
+  `mvm --backend hyper-v list` answered `no VMs found`,
+  and the rented Beam machine `hyper-v-run-commit` was destroyed.
+
+## Linux `run-commit` on the Mac, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on host `m1` through `node package/mvm/cli/src/cli.ts` with a
+`MVM_HOSTS_FILE` copy naming `m1` and a short `XDG_RUNTIME_DIR` under the run's
+scratch folder;
+one machine stood at a time.
+
+- Root filesystem check on a fresh Linux machine before the change:
+  `df -h /` showed `/dev/vda1` 2.4G with 1.8G used and 638M available,
+  while the checkout needs 904.8 MiB in about 58,000 files beside the fetched
+  pack;
+  `lsblk` showed `vda` 3.5G with `vda1` 2.5G.
+  The shared default is 50 GiB (`DEFAULT_LINUX_DISK_GIB`).
+  The copy maker now grows only the copy's `Data/disk.raw` to the shared default
+  and the guest runs `growpart /dev/vda 1` and `resize2fs /dev/vda1` after SSH
+  answers;
+  the base disk stayed 3,758,096,384 bytes.
+- A first attempt with `wc -c` and with the whole attempt folder handed to
+  `hdiutil` made a 50 GiB seed ISO and timed out;
+  the maker now reads the disk
+  size with the Mac's `stat -f %z` and seeds from `$folder/seed`.
+  The leftover machine and folder of that attempt were ended with
+  `mvm destroy diskcheck2` and verified gone.
+- Real run 1 (`uname -m; git log -1 --format=%h; ls package | head`):
+  started 20:31:41.038Z,
+  preflight plan 20:31:56.174Z,
+  create announced 20:31:56.187Z and timed-end agents scheduled 20:32:08.959Z,
+  ran 20:32:09.149Z,
+  setup 117.60 s (checkout 104.64 s),
+  command 0.00 s,
+  destroying 20:33:55.743Z,
+  ended 20:33:59.139Z with status 0;
+  printed `aarch64`,
+  `80b7b684`,
+  and the first package names.
+- Real run 2 (`--pull mvm-pull-check.txt`):
+  started 20:34:25.827Z,
+  plan 20:34:35.194Z,
+  create announced 20:34:35.201Z and agents scheduled 20:34:47.256Z,
+  ran 20:34:47.452Z,
+  setup 110.46 s (checkout 98.21 s),
+  command 0.00 s,
+  destroying 20:36:28.101Z,
+  ended 20:36:30.874Z with status 0;
+  the pulled file held `hello pull` and a newline,
+  bytes `68 65 6c 6c 6f 20 70 75 6c 6c 0a`.
+- Real run 3 (`echo RUN_STARTED; sleep 300`,
+  interrupted):
+  started 20:41:29.337Z,
+  plan 20:41:32.053Z,
+  create announced 20:41:32.059Z and agents scheduled 20:41:43.834Z,
+  ran 20:41:44.014Z,
+  signal `SIGINT` 20:43:23.692Z,
+  destroying 20:43:23.695Z,
+  ended 20:43:27.322Z with status 130;
+  standard output held `RUN_STARTED`.
+  An earlier attempt sent the signal to its subshell rather than the node
+  process;
+  the machine it left was ended with `mvm destroy` and verified gone.
+- After each run `/Volumes/MacData/mvm` held only `base`,
+  `macos-helper`,
+  `windows-starter` and an empty `notes` folder,
+  no `mvm` launch agent plist stood in the Mac home,
+  UTM listed no `mvm-run-commit-*` machine,
+  and the base disk stayed
+  3,758,096,384 bytes.
+- Red proof commit `e4050bce156` (test syntax fixed in `520efb30dc6` and the
+  following commit) ran
+  `//package/mvm/cli:build` and `utm.unit.test.ts` on a rented Beam machine:
+  the seed test failed with
+  `expected 'set -e\nfolder=\'/Volumes/MacData/mvm…' to include 'mkdir -p "$folder/seed"'`
+  and the disk test failed with `expected 9 to equal 53687091200`.
+  Commit `2cf681d5737` restored the repair.

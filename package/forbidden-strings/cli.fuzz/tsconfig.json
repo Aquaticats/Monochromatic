@@ -1,13 +1,21 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
-    // The script imports the scanner's snapshot modules in ../cli/bin, so the project root has to contain both packages.
-    "rootDir": "..",
+    // The script imports the scanner's snapshot modules in ../cli/bin and the shared path-dependency reader, so the
+    // project root has to contain those packages.
+    "rootDir": "../..",
   },
   "include": [
     "bin/**/*.ts",
     "../cli/bin/**/*.ts",
     // Reached through `../cli/bin/port-betterleaks.ts`, which imports the relaxation table from the scanner's src.
     "../cli/src/**/*.ts",
+    "../../container-limit/core/src/crate-path-dependency-folders.ts",
+    "../../container-limit/core/src/crate-path-dependency-mounts.ts",
+    "../../container-limit/core/src/crate-path-dependency-repository.ts",
+    "../../container-limit/core/src/positions-in-source-text.ts",
+    "../../container-limit/core/src/rust-comments-in-source-text.ts",
+    "../../container-limit/core/src/rust-path-specifiers-in-source-text.ts",
+    "../../container-limit/core/src/source-text-without-comments.ts",
   ],
 }

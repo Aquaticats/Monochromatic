@@ -1,0 +1,2047 @@
+{
+  "operations": {
+    "DescribeInstanceTypes": {
+      "root": "DescribeInstanceTypesResponse",
+      "shape": "DescribeInstanceTypesResult"
+    },
+    "DescribeInstances": {
+      "root": "DescribeInstancesResponse",
+      "shape": "DescribeInstancesResult"
+    },
+    "DescribeRegions": {
+      "root": "DescribeRegionsResponse",
+      "shape": "DescribeRegionsResult"
+    },
+    "DescribeSpotPriceHistory": {
+      "root": "DescribeSpotPriceHistoryResponse",
+      "shape": "DescribeSpotPriceHistoryResult"
+    }
+  },
+  "shapes": {
+    "ArchitectureTypeList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "BandwidthWeightingTypeList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "BootModeTypeList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "CapacityReservationSpecificationResponse": {
+      "kind": "structure",
+      "members": {
+        "CapacityReservationPreference": {
+          "shape": "string",
+          "tag": "capacityReservationPreference"
+        },
+        "CapacityReservationTarget": {
+          "shape": "CapacityReservationTargetResponse",
+          "tag": "capacityReservationTarget"
+        }
+      }
+    },
+    "CapacityReservationTargetResponse": {
+      "kind": "structure",
+      "members": {
+        "CapacityReservationId": {
+          "shape": "string",
+          "tag": "capacityReservationId"
+        },
+        "CapacityReservationResourceGroupArn": {
+          "shape": "string",
+          "tag": "capacityReservationResourceGroupArn"
+        }
+      }
+    },
+    "ConnectionTrackingSpecificationResponse": {
+      "kind": "structure",
+      "members": {
+        "TcpEstablishedTimeout": {
+          "shape": "integer",
+          "tag": "tcpEstablishedTimeout"
+        },
+        "UdpStreamTimeout": {
+          "shape": "integer",
+          "tag": "udpStreamTimeout"
+        },
+        "UdpTimeout": {
+          "shape": "integer",
+          "tag": "udpTimeout"
+        }
+      }
+    },
+    "CoreCountList": {
+      "kind": "list",
+      "member": "integer",
+      "tag": "item"
+    },
+    "CpuOptions": {
+      "kind": "structure",
+      "members": {
+        "AmdSevSnp": {
+          "shape": "string",
+          "tag": "amdSevSnp"
+        },
+        "CoreCount": {
+          "shape": "integer",
+          "tag": "coreCount"
+        },
+        "NestedVirtualization": {
+          "shape": "string",
+          "tag": "nestedVirtualization"
+        },
+        "ThreadsPerCore": {
+          "shape": "integer",
+          "tag": "threadsPerCore"
+        }
+      }
+    },
+    "DefaultConnectionTrackingConfiguration": {
+      "kind": "structure",
+      "members": {
+        "DefaultTcpEstablishedTimeout": {
+          "shape": "integer",
+          "tag": "defaultTcpEstablishedTimeout"
+        },
+        "DefaultUdpStreamTimeout": {
+          "shape": "integer",
+          "tag": "defaultUdpStreamTimeout"
+        },
+        "DefaultUdpTimeout": {
+          "shape": "integer",
+          "tag": "defaultUdpTimeout"
+        }
+      }
+    },
+    "DescribeInstanceTypesResult": {
+      "kind": "structure",
+      "members": {
+        "InstanceTypes": {
+          "shape": "InstanceTypeInfoList",
+          "tag": "instanceTypeSet"
+        },
+        "NextToken": {
+          "shape": "string",
+          "tag": "nextToken"
+        }
+      }
+    },
+    "DescribeInstancesResult": {
+      "kind": "structure",
+      "members": {
+        "NextToken": {
+          "shape": "string",
+          "tag": "nextToken"
+        },
+        "Reservations": {
+          "shape": "ReservationList",
+          "tag": "reservationSet"
+        }
+      }
+    },
+    "DescribeRegionsResult": {
+      "kind": "structure",
+      "members": {
+        "Regions": {
+          "shape": "RegionList",
+          "tag": "regionInfo"
+        }
+      }
+    },
+    "DescribeSpotPriceHistoryResult": {
+      "kind": "structure",
+      "members": {
+        "NextToken": {
+          "shape": "string",
+          "tag": "nextToken"
+        },
+        "SpotPriceHistory": {
+          "shape": "SpotPriceHistoryList",
+          "tag": "spotPriceHistorySet"
+        }
+      }
+    },
+    "DiskInfo": {
+      "kind": "structure",
+      "members": {
+        "Count": {
+          "shape": "integer",
+          "tag": "count"
+        },
+        "SizeInGB": {
+          "shape": "long",
+          "tag": "sizeInGB"
+        },
+        "Type": {
+          "shape": "string",
+          "tag": "type"
+        }
+      }
+    },
+    "DiskInfoList": {
+      "kind": "list",
+      "member": "DiskInfo",
+      "tag": "item"
+    },
+    "EbsCardInfo": {
+      "kind": "structure",
+      "members": {
+        "BaselineBandwidthInMbps": {
+          "shape": "integer",
+          "tag": "baselineBandwidthInMbps"
+        },
+        "BaselineIops": {
+          "shape": "integer",
+          "tag": "baselineIops"
+        },
+        "BaselineThroughputInMBps": {
+          "shape": "double",
+          "tag": "baselineThroughputInMBps"
+        },
+        "EbsCardIndex": {
+          "shape": "integer",
+          "tag": "ebsCardIndex"
+        },
+        "MaximumBandwidthInMbps": {
+          "shape": "integer",
+          "tag": "maximumBandwidthInMbps"
+        },
+        "MaximumIops": {
+          "shape": "integer",
+          "tag": "maximumIops"
+        },
+        "MaximumThroughputInMBps": {
+          "shape": "double",
+          "tag": "maximumThroughputInMBps"
+        }
+      }
+    },
+    "EbsCardInfoList": {
+      "kind": "list",
+      "member": "EbsCardInfo",
+      "tag": "item"
+    },
+    "EbsInfo": {
+      "kind": "structure",
+      "members": {
+        "AttachmentLimitType": {
+          "shape": "string",
+          "tag": "attachmentLimitType"
+        },
+        "EbsCards": {
+          "shape": "EbsCardInfoList",
+          "tag": "ebsCardSet"
+        },
+        "EbsOptimizedInfo": {
+          "shape": "EbsOptimizedInfo",
+          "tag": "ebsOptimizedInfo"
+        },
+        "EbsOptimizedSupport": {
+          "shape": "string",
+          "tag": "ebsOptimizedSupport"
+        },
+        "EncryptionSupport": {
+          "shape": "string",
+          "tag": "encryptionSupport"
+        },
+        "MaximumEbsAttachments": {
+          "shape": "integer",
+          "tag": "maximumEbsAttachments"
+        },
+        "MaximumEbsCards": {
+          "shape": "integer",
+          "tag": "maximumEbsCards"
+        },
+        "NvmeSupport": {
+          "shape": "string",
+          "tag": "nvmeSupport"
+        }
+      }
+    },
+    "EbsInstanceBlockDevice": {
+      "kind": "structure",
+      "members": {
+        "AssociatedResource": {
+          "shape": "string",
+          "tag": "associatedResource"
+        },
+        "AttachTime": {
+          "shape": "timestamp",
+          "tag": "attachTime"
+        },
+        "DeleteOnTermination": {
+          "shape": "boolean",
+          "tag": "deleteOnTermination"
+        },
+        "EbsCardIndex": {
+          "shape": "integer",
+          "tag": "ebsCardIndex"
+        },
+        "Operator": {
+          "shape": "OperatorResponse",
+          "tag": "operator"
+        },
+        "Status": {
+          "shape": "string",
+          "tag": "status"
+        },
+        "VolumeId": {
+          "shape": "string",
+          "tag": "volumeId"
+        },
+        "VolumeOwnerId": {
+          "shape": "string",
+          "tag": "volumeOwnerId"
+        }
+      }
+    },
+    "EbsOptimizedInfo": {
+      "kind": "structure",
+      "members": {
+        "BaselineBandwidthInMbps": {
+          "shape": "integer",
+          "tag": "baselineBandwidthInMbps"
+        },
+        "BaselineIops": {
+          "shape": "integer",
+          "tag": "baselineIops"
+        },
+        "BaselineThroughputInMBps": {
+          "shape": "double",
+          "tag": "baselineThroughputInMBps"
+        },
+        "MaximumBandwidthInMbps": {
+          "shape": "integer",
+          "tag": "maximumBandwidthInMbps"
+        },
+        "MaximumIops": {
+          "shape": "integer",
+          "tag": "maximumIops"
+        },
+        "MaximumThroughputInMBps": {
+          "shape": "double",
+          "tag": "maximumThroughputInMBps"
+        }
+      }
+    },
+    "EfaInfo": {
+      "kind": "structure",
+      "members": {
+        "MaximumEfaInterfaces": {
+          "shape": "integer",
+          "tag": "maximumEfaInterfaces"
+        }
+      }
+    },
+    "ElasticGpuAssociation": {
+      "kind": "structure",
+      "members": {
+        "ElasticGpuAssociationId": {
+          "shape": "string",
+          "tag": "elasticGpuAssociationId"
+        },
+        "ElasticGpuAssociationState": {
+          "shape": "string",
+          "tag": "elasticGpuAssociationState"
+        },
+        "ElasticGpuAssociationTime": {
+          "shape": "string",
+          "tag": "elasticGpuAssociationTime"
+        },
+        "ElasticGpuId": {
+          "shape": "string",
+          "tag": "elasticGpuId"
+        }
+      }
+    },
+    "ElasticGpuAssociationList": {
+      "kind": "list",
+      "member": "ElasticGpuAssociation",
+      "tag": "item"
+    },
+    "ElasticInferenceAcceleratorAssociation": {
+      "kind": "structure",
+      "members": {
+        "ElasticInferenceAcceleratorArn": {
+          "shape": "string",
+          "tag": "elasticInferenceAcceleratorArn"
+        },
+        "ElasticInferenceAcceleratorAssociationId": {
+          "shape": "string",
+          "tag": "elasticInferenceAcceleratorAssociationId"
+        },
+        "ElasticInferenceAcceleratorAssociationState": {
+          "shape": "string",
+          "tag": "elasticInferenceAcceleratorAssociationState"
+        },
+        "ElasticInferenceAcceleratorAssociationTime": {
+          "shape": "timestamp",
+          "tag": "elasticInferenceAcceleratorAssociationTime"
+        }
+      }
+    },
+    "ElasticInferenceAcceleratorAssociationList": {
+      "kind": "list",
+      "member": "ElasticInferenceAcceleratorAssociation",
+      "tag": "item"
+    },
+    "EnclaveOptions": {
+      "kind": "structure",
+      "members": {
+        "Enabled": {
+          "shape": "boolean",
+          "tag": "enabled"
+        }
+      }
+    },
+    "FpgaDeviceInfo": {
+      "kind": "structure",
+      "members": {
+        "Count": {
+          "shape": "integer",
+          "tag": "count"
+        },
+        "Manufacturer": {
+          "shape": "string",
+          "tag": "manufacturer"
+        },
+        "MemoryInfo": {
+          "shape": "FpgaDeviceMemoryInfo",
+          "tag": "memoryInfo"
+        },
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        }
+      }
+    },
+    "FpgaDeviceInfoList": {
+      "kind": "list",
+      "member": "FpgaDeviceInfo",
+      "tag": "item"
+    },
+    "FpgaDeviceMemoryInfo": {
+      "kind": "structure",
+      "members": {
+        "SizeInMiB": {
+          "shape": "integer",
+          "tag": "sizeInMiB"
+        }
+      }
+    },
+    "FpgaInfo": {
+      "kind": "structure",
+      "members": {
+        "Fpgas": {
+          "shape": "FpgaDeviceInfoList",
+          "tag": "fpgas"
+        },
+        "TotalFpgaMemoryInMiB": {
+          "shape": "integer",
+          "tag": "totalFpgaMemoryInMiB"
+        }
+      }
+    },
+    "GpuDeviceInfo": {
+      "kind": "structure",
+      "members": {
+        "Count": {
+          "shape": "integer",
+          "tag": "count"
+        },
+        "GpuPartitionSize": {
+          "shape": "double",
+          "tag": "gpuPartitionSize"
+        },
+        "LogicalGpuCount": {
+          "shape": "integer",
+          "tag": "logicalGpuCount"
+        },
+        "Manufacturer": {
+          "shape": "string",
+          "tag": "manufacturer"
+        },
+        "MemoryInfo": {
+          "shape": "GpuDeviceMemoryInfo",
+          "tag": "memoryInfo"
+        },
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        },
+        "Workloads": {
+          "shape": "WorkloadsList",
+          "tag": "workloadSet"
+        }
+      }
+    },
+    "GpuDeviceInfoList": {
+      "kind": "list",
+      "member": "GpuDeviceInfo",
+      "tag": "item"
+    },
+    "GpuDeviceMemoryInfo": {
+      "kind": "structure",
+      "members": {
+        "SizeInMiB": {
+          "shape": "integer",
+          "tag": "sizeInMiB"
+        }
+      }
+    },
+    "GpuInfo": {
+      "kind": "structure",
+      "members": {
+        "Gpus": {
+          "shape": "GpuDeviceInfoList",
+          "tag": "gpus"
+        },
+        "TotalGpuMemoryInMiB": {
+          "shape": "integer",
+          "tag": "totalGpuMemoryInMiB"
+        }
+      }
+    },
+    "GroupIdentifier": {
+      "kind": "structure",
+      "members": {
+        "GroupId": {
+          "shape": "string",
+          "tag": "groupId"
+        },
+        "GroupName": {
+          "shape": "string",
+          "tag": "groupName"
+        }
+      }
+    },
+    "GroupIdentifierList": {
+      "kind": "list",
+      "member": "GroupIdentifier",
+      "tag": "item"
+    },
+    "HibernationOptions": {
+      "kind": "structure",
+      "members": {
+        "Configured": {
+          "shape": "boolean",
+          "tag": "configured"
+        }
+      }
+    },
+    "IamInstanceProfile": {
+      "kind": "structure",
+      "members": {
+        "Arn": {
+          "shape": "string",
+          "tag": "arn"
+        },
+        "Id": {
+          "shape": "string",
+          "tag": "id"
+        }
+      }
+    },
+    "InferenceAcceleratorInfo": {
+      "kind": "structure",
+      "members": {
+        "Accelerators": {
+          "shape": "InferenceDeviceInfoList",
+          "tag": "accelerators"
+        },
+        "TotalInferenceMemoryInMiB": {
+          "shape": "integer",
+          "tag": "totalInferenceMemoryInMiB"
+        }
+      }
+    },
+    "InferenceDeviceInfo": {
+      "kind": "structure",
+      "members": {
+        "Count": {
+          "shape": "integer",
+          "tag": "count"
+        },
+        "Manufacturer": {
+          "shape": "string",
+          "tag": "manufacturer"
+        },
+        "MemoryInfo": {
+          "shape": "InferenceDeviceMemoryInfo",
+          "tag": "memoryInfo"
+        },
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        }
+      }
+    },
+    "InferenceDeviceInfoList": {
+      "kind": "list",
+      "member": "InferenceDeviceInfo",
+      "tag": "item"
+    },
+    "InferenceDeviceMemoryInfo": {
+      "kind": "structure",
+      "members": {
+        "SizeInMiB": {
+          "shape": "integer",
+          "tag": "sizeInMiB"
+        }
+      }
+    },
+    "Instance": {
+      "kind": "structure",
+      "members": {
+        "AmiLaunchIndex": {
+          "shape": "integer",
+          "tag": "amiLaunchIndex"
+        },
+        "Architecture": {
+          "shape": "string",
+          "tag": "architecture"
+        },
+        "BlockDeviceMappings": {
+          "shape": "InstanceBlockDeviceMappingList",
+          "tag": "blockDeviceMapping"
+        },
+        "BootMode": {
+          "shape": "string",
+          "tag": "bootMode"
+        },
+        "CapacityBlockId": {
+          "shape": "string",
+          "tag": "capacityBlockId"
+        },
+        "CapacityReservationId": {
+          "shape": "string",
+          "tag": "capacityReservationId"
+        },
+        "CapacityReservationSpecification": {
+          "shape": "CapacityReservationSpecificationResponse",
+          "tag": "capacityReservationSpecification"
+        },
+        "ClientToken": {
+          "shape": "string",
+          "tag": "clientToken"
+        },
+        "CpuOptions": {
+          "shape": "CpuOptions",
+          "tag": "cpuOptions"
+        },
+        "CurrentInstanceBootMode": {
+          "shape": "string",
+          "tag": "currentInstanceBootMode"
+        },
+        "EbsOptimized": {
+          "shape": "boolean",
+          "tag": "ebsOptimized"
+        },
+        "ElasticGpuAssociations": {
+          "shape": "ElasticGpuAssociationList",
+          "tag": "elasticGpuAssociationSet"
+        },
+        "ElasticInferenceAcceleratorAssociations": {
+          "shape": "ElasticInferenceAcceleratorAssociationList",
+          "tag": "elasticInferenceAcceleratorAssociationSet"
+        },
+        "EnaSupport": {
+          "shape": "boolean",
+          "tag": "enaSupport"
+        },
+        "EnclaveOptions": {
+          "shape": "EnclaveOptions",
+          "tag": "enclaveOptions"
+        },
+        "HibernationOptions": {
+          "shape": "HibernationOptions",
+          "tag": "hibernationOptions"
+        },
+        "Hypervisor": {
+          "shape": "string",
+          "tag": "hypervisor"
+        },
+        "IamInstanceProfile": {
+          "shape": "IamInstanceProfile",
+          "tag": "iamInstanceProfile"
+        },
+        "ImageId": {
+          "shape": "string",
+          "tag": "imageId"
+        },
+        "InstanceId": {
+          "shape": "string",
+          "tag": "instanceId"
+        },
+        "InstanceLifecycle": {
+          "shape": "string",
+          "tag": "instanceLifecycle"
+        },
+        "InstanceType": {
+          "shape": "string",
+          "tag": "instanceType"
+        },
+        "Ipv6Address": {
+          "shape": "string",
+          "tag": "ipv6Address"
+        },
+        "KernelId": {
+          "shape": "string",
+          "tag": "kernelId"
+        },
+        "KeyName": {
+          "shape": "string",
+          "tag": "keyName"
+        },
+        "LaunchTime": {
+          "shape": "timestamp",
+          "tag": "launchTime"
+        },
+        "Licenses": {
+          "shape": "LicenseList",
+          "tag": "licenseSet"
+        },
+        "MaintenanceOptions": {
+          "shape": "InstanceMaintenanceOptions",
+          "tag": "maintenanceOptions"
+        },
+        "MetadataOptions": {
+          "shape": "InstanceMetadataOptionsResponse",
+          "tag": "metadataOptions"
+        },
+        "Monitoring": {
+          "shape": "Monitoring",
+          "tag": "monitoring"
+        },
+        "NetworkInterfaces": {
+          "shape": "InstanceNetworkInterfaceList",
+          "tag": "networkInterfaceSet"
+        },
+        "NetworkPerformanceOptions": {
+          "shape": "InstanceNetworkPerformanceOptions",
+          "tag": "networkPerformanceOptions"
+        },
+        "Operator": {
+          "shape": "OperatorResponse",
+          "tag": "operator"
+        },
+        "OutpostArn": {
+          "shape": "string",
+          "tag": "outpostArn"
+        },
+        "Placement": {
+          "shape": "Placement",
+          "tag": "placement"
+        },
+        "Platform": {
+          "shape": "string",
+          "tag": "platform"
+        },
+        "PlatformDetails": {
+          "shape": "string",
+          "tag": "platformDetails"
+        },
+        "PrivateDnsName": {
+          "shape": "string",
+          "tag": "privateDnsName"
+        },
+        "PrivateDnsNameOptions": {
+          "shape": "PrivateDnsNameOptionsResponse",
+          "tag": "privateDnsNameOptions"
+        },
+        "PrivateIpAddress": {
+          "shape": "string",
+          "tag": "privateIpAddress"
+        },
+        "ProductCodes": {
+          "shape": "ProductCodeList",
+          "tag": "productCodes"
+        },
+        "PublicDnsName": {
+          "shape": "string",
+          "tag": "dnsName"
+        },
+        "PublicIpAddress": {
+          "shape": "string",
+          "tag": "ipAddress"
+        },
+        "RamdiskId": {
+          "shape": "string",
+          "tag": "ramdiskId"
+        },
+        "RootDeviceName": {
+          "shape": "string",
+          "tag": "rootDeviceName"
+        },
+        "RootDeviceType": {
+          "shape": "string",
+          "tag": "rootDeviceType"
+        },
+        "SecondaryInterfaces": {
+          "shape": "InstanceSecondaryInterfaceList",
+          "tag": "secondaryInterfaceSet"
+        },
+        "SecurityGroups": {
+          "shape": "GroupIdentifierList",
+          "tag": "groupSet"
+        },
+        "SourceDestCheck": {
+          "shape": "boolean",
+          "tag": "sourceDestCheck"
+        },
+        "SpotInstanceRequestId": {
+          "shape": "string",
+          "tag": "spotInstanceRequestId"
+        },
+        "SriovNetSupport": {
+          "shape": "string",
+          "tag": "sriovNetSupport"
+        },
+        "State": {
+          "shape": "InstanceState",
+          "tag": "instanceState"
+        },
+        "StateReason": {
+          "shape": "StateReason",
+          "tag": "stateReason"
+        },
+        "StateTransitionReason": {
+          "shape": "string",
+          "tag": "reason"
+        },
+        "SubnetId": {
+          "shape": "string",
+          "tag": "subnetId"
+        },
+        "Tags": {
+          "shape": "TagList",
+          "tag": "tagSet"
+        },
+        "TpmSupport": {
+          "shape": "string",
+          "tag": "tpmSupport"
+        },
+        "UsageOperation": {
+          "shape": "string",
+          "tag": "usageOperation"
+        },
+        "UsageOperationUpdateTime": {
+          "shape": "timestamp",
+          "tag": "usageOperationUpdateTime"
+        },
+        "VirtualizationType": {
+          "shape": "string",
+          "tag": "virtualizationType"
+        },
+        "VpcId": {
+          "shape": "string",
+          "tag": "vpcId"
+        }
+      }
+    },
+    "InstanceAttachmentEnaSrdSpecification": {
+      "kind": "structure",
+      "members": {
+        "EnaSrdEnabled": {
+          "shape": "boolean",
+          "tag": "enaSrdEnabled"
+        },
+        "EnaSrdUdpSpecification": {
+          "shape": "InstanceAttachmentEnaSrdUdpSpecification",
+          "tag": "enaSrdUdpSpecification"
+        }
+      }
+    },
+    "InstanceAttachmentEnaSrdUdpSpecification": {
+      "kind": "structure",
+      "members": {
+        "EnaSrdUdpEnabled": {
+          "shape": "boolean",
+          "tag": "enaSrdUdpEnabled"
+        }
+      }
+    },
+    "InstanceBlockDeviceMapping": {
+      "kind": "structure",
+      "members": {
+        "DeviceName": {
+          "shape": "string",
+          "tag": "deviceName"
+        },
+        "Ebs": {
+          "shape": "EbsInstanceBlockDevice",
+          "tag": "ebs"
+        }
+      }
+    },
+    "InstanceBlockDeviceMappingList": {
+      "kind": "list",
+      "member": "InstanceBlockDeviceMapping",
+      "tag": "item"
+    },
+    "InstanceIpv4Prefix": {
+      "kind": "structure",
+      "members": {
+        "Ipv4Prefix": {
+          "shape": "string",
+          "tag": "ipv4Prefix"
+        }
+      }
+    },
+    "InstanceIpv4PrefixList": {
+      "kind": "list",
+      "member": "InstanceIpv4Prefix",
+      "tag": "item"
+    },
+    "InstanceIpv6Address": {
+      "kind": "structure",
+      "members": {
+        "Ipv6Address": {
+          "shape": "string",
+          "tag": "ipv6Address"
+        },
+        "IsPrimaryIpv6": {
+          "shape": "boolean",
+          "tag": "isPrimaryIpv6"
+        }
+      }
+    },
+    "InstanceIpv6AddressList": {
+      "kind": "list",
+      "member": "InstanceIpv6Address",
+      "tag": "item"
+    },
+    "InstanceIpv6Prefix": {
+      "kind": "structure",
+      "members": {
+        "Ipv6Prefix": {
+          "shape": "string",
+          "tag": "ipv6Prefix"
+        }
+      }
+    },
+    "InstanceIpv6PrefixList": {
+      "kind": "list",
+      "member": "InstanceIpv6Prefix",
+      "tag": "item"
+    },
+    "InstanceList": {
+      "kind": "list",
+      "member": "Instance",
+      "tag": "item"
+    },
+    "InstanceMaintenanceOptions": {
+      "kind": "structure",
+      "members": {
+        "AutoRecovery": {
+          "shape": "string",
+          "tag": "autoRecovery"
+        },
+        "RebootMigration": {
+          "shape": "string",
+          "tag": "rebootMigration"
+        }
+      }
+    },
+    "InstanceMetadataOptionsResponse": {
+      "kind": "structure",
+      "members": {
+        "HttpEndpoint": {
+          "shape": "string",
+          "tag": "httpEndpoint"
+        },
+        "HttpProtocolIpv6": {
+          "shape": "string",
+          "tag": "httpProtocolIpv6"
+        },
+        "HttpPutResponseHopLimit": {
+          "shape": "integer",
+          "tag": "httpPutResponseHopLimit"
+        },
+        "HttpTokens": {
+          "shape": "string",
+          "tag": "httpTokens"
+        },
+        "InstanceMetadataTags": {
+          "shape": "string",
+          "tag": "instanceMetadataTags"
+        },
+        "State": {
+          "shape": "string",
+          "tag": "state"
+        }
+      }
+    },
+    "InstanceNetworkInterface": {
+      "kind": "structure",
+      "members": {
+        "Association": {
+          "shape": "InstanceNetworkInterfaceAssociation",
+          "tag": "association"
+        },
+        "Attachment": {
+          "shape": "InstanceNetworkInterfaceAttachment",
+          "tag": "attachment"
+        },
+        "ConnectionTrackingConfiguration": {
+          "shape": "ConnectionTrackingSpecificationResponse",
+          "tag": "connectionTrackingConfiguration"
+        },
+        "Description": {
+          "shape": "string",
+          "tag": "description"
+        },
+        "Groups": {
+          "shape": "GroupIdentifierList",
+          "tag": "groupSet"
+        },
+        "InterfaceType": {
+          "shape": "string",
+          "tag": "interfaceType"
+        },
+        "Ipv4Prefixes": {
+          "shape": "InstanceIpv4PrefixList",
+          "tag": "ipv4PrefixSet"
+        },
+        "Ipv6Addresses": {
+          "shape": "InstanceIpv6AddressList",
+          "tag": "ipv6AddressesSet"
+        },
+        "Ipv6Prefixes": {
+          "shape": "InstanceIpv6PrefixList",
+          "tag": "ipv6PrefixSet"
+        },
+        "MacAddress": {
+          "shape": "string",
+          "tag": "macAddress"
+        },
+        "NetworkInterfaceId": {
+          "shape": "string",
+          "tag": "networkInterfaceId"
+        },
+        "Operator": {
+          "shape": "OperatorResponse",
+          "tag": "operator"
+        },
+        "OwnerId": {
+          "shape": "string",
+          "tag": "ownerId"
+        },
+        "PrivateDnsName": {
+          "shape": "string",
+          "tag": "privateDnsName"
+        },
+        "PrivateIpAddress": {
+          "shape": "string",
+          "tag": "privateIpAddress"
+        },
+        "PrivateIpAddresses": {
+          "shape": "InstancePrivateIpAddressList",
+          "tag": "privateIpAddressesSet"
+        },
+        "SourceDestCheck": {
+          "shape": "boolean",
+          "tag": "sourceDestCheck"
+        },
+        "Status": {
+          "shape": "string",
+          "tag": "status"
+        },
+        "SubnetId": {
+          "shape": "string",
+          "tag": "subnetId"
+        },
+        "VpcId": {
+          "shape": "string",
+          "tag": "vpcId"
+        }
+      }
+    },
+    "InstanceNetworkInterfaceAssociation": {
+      "kind": "structure",
+      "members": {
+        "CarrierIp": {
+          "shape": "string",
+          "tag": "carrierIp"
+        },
+        "CustomerOwnedIp": {
+          "shape": "string",
+          "tag": "customerOwnedIp"
+        },
+        "IpOwnerId": {
+          "shape": "string",
+          "tag": "ipOwnerId"
+        },
+        "PublicDnsName": {
+          "shape": "string",
+          "tag": "publicDnsName"
+        },
+        "PublicIp": {
+          "shape": "string",
+          "tag": "publicIp"
+        }
+      }
+    },
+    "InstanceNetworkInterfaceAttachment": {
+      "kind": "structure",
+      "members": {
+        "AttachTime": {
+          "shape": "timestamp",
+          "tag": "attachTime"
+        },
+        "AttachmentId": {
+          "shape": "string",
+          "tag": "attachmentId"
+        },
+        "DeleteOnTermination": {
+          "shape": "boolean",
+          "tag": "deleteOnTermination"
+        },
+        "DeviceIndex": {
+          "shape": "integer",
+          "tag": "deviceIndex"
+        },
+        "EnaQueueCount": {
+          "shape": "integer",
+          "tag": "enaQueueCount"
+        },
+        "EnaSrdSpecification": {
+          "shape": "InstanceAttachmentEnaSrdSpecification",
+          "tag": "enaSrdSpecification"
+        },
+        "NetworkCardIndex": {
+          "shape": "integer",
+          "tag": "networkCardIndex"
+        },
+        "Status": {
+          "shape": "string",
+          "tag": "status"
+        }
+      }
+    },
+    "InstanceNetworkInterfaceList": {
+      "kind": "list",
+      "member": "InstanceNetworkInterface",
+      "tag": "item"
+    },
+    "InstanceNetworkPerformanceOptions": {
+      "kind": "structure",
+      "members": {
+        "BandwidthWeighting": {
+          "shape": "string",
+          "tag": "bandwidthWeighting"
+        }
+      }
+    },
+    "InstancePrivateIpAddress": {
+      "kind": "structure",
+      "members": {
+        "Association": {
+          "shape": "InstanceNetworkInterfaceAssociation",
+          "tag": "association"
+        },
+        "Primary": {
+          "shape": "boolean",
+          "tag": "primary"
+        },
+        "PrivateDnsName": {
+          "shape": "string",
+          "tag": "privateDnsName"
+        },
+        "PrivateIpAddress": {
+          "shape": "string",
+          "tag": "privateIpAddress"
+        }
+      }
+    },
+    "InstancePrivateIpAddressList": {
+      "kind": "list",
+      "member": "InstancePrivateIpAddress",
+      "tag": "item"
+    },
+    "InstanceSecondaryInterface": {
+      "kind": "structure",
+      "members": {
+        "Attachment": {
+          "shape": "InstanceSecondaryInterfaceAttachment",
+          "tag": "attachment"
+        },
+        "InterfaceType": {
+          "shape": "string",
+          "tag": "interfaceType"
+        },
+        "MacAddress": {
+          "shape": "string",
+          "tag": "macAddress"
+        },
+        "OwnerId": {
+          "shape": "string",
+          "tag": "ownerId"
+        },
+        "PrivateIpAddresses": {
+          "shape": "InstanceSecondaryInterfacePrivateIpAddressList",
+          "tag": "privateIpAddressSet"
+        },
+        "SecondaryInterfaceId": {
+          "shape": "string",
+          "tag": "secondaryInterfaceId"
+        },
+        "SecondaryNetworkId": {
+          "shape": "string",
+          "tag": "secondaryNetworkId"
+        },
+        "SecondarySubnetId": {
+          "shape": "string",
+          "tag": "secondarySubnetId"
+        },
+        "SourceDestCheck": {
+          "shape": "boolean",
+          "tag": "sourceDestCheck"
+        },
+        "Status": {
+          "shape": "string",
+          "tag": "status"
+        }
+      }
+    },
+    "InstanceSecondaryInterfaceAttachment": {
+      "kind": "structure",
+      "members": {
+        "AttachTime": {
+          "shape": "timestamp",
+          "tag": "attachTime"
+        },
+        "AttachmentId": {
+          "shape": "string",
+          "tag": "attachmentId"
+        },
+        "DeleteOnTermination": {
+          "shape": "boolean",
+          "tag": "deleteOnTermination"
+        },
+        "DeviceIndex": {
+          "shape": "integer",
+          "tag": "deviceIndex"
+        },
+        "NetworkCardIndex": {
+          "shape": "integer",
+          "tag": "networkCardIndex"
+        },
+        "Status": {
+          "shape": "string",
+          "tag": "status"
+        }
+      }
+    },
+    "InstanceSecondaryInterfaceList": {
+      "kind": "list",
+      "member": "InstanceSecondaryInterface",
+      "tag": "item"
+    },
+    "InstanceSecondaryInterfacePrivateIpAddress": {
+      "kind": "structure",
+      "members": {
+        "PrivateIpAddress": {
+          "shape": "string",
+          "tag": "privateIpAddress"
+        }
+      }
+    },
+    "InstanceSecondaryInterfacePrivateIpAddressList": {
+      "kind": "list",
+      "member": "InstanceSecondaryInterfacePrivateIpAddress",
+      "tag": "item"
+    },
+    "InstanceState": {
+      "kind": "structure",
+      "members": {
+        "Code": {
+          "shape": "integer",
+          "tag": "code"
+        },
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        }
+      }
+    },
+    "InstanceStorageInfo": {
+      "kind": "structure",
+      "members": {
+        "Disks": {
+          "shape": "DiskInfoList",
+          "tag": "disks"
+        },
+        "EncryptionSupport": {
+          "shape": "string",
+          "tag": "encryptionSupport"
+        },
+        "NvmeSupport": {
+          "shape": "string",
+          "tag": "nvmeSupport"
+        },
+        "TotalSizeInGB": {
+          "shape": "long",
+          "tag": "totalSizeInGB"
+        }
+      }
+    },
+    "InstanceTypeInfo": {
+      "kind": "structure",
+      "members": {
+        "AutoRecoverySupported": {
+          "shape": "boolean",
+          "tag": "autoRecoverySupported"
+        },
+        "BareMetal": {
+          "shape": "boolean",
+          "tag": "bareMetal"
+        },
+        "BurstablePerformanceSupported": {
+          "shape": "boolean",
+          "tag": "burstablePerformanceSupported"
+        },
+        "CurrentGeneration": {
+          "shape": "boolean",
+          "tag": "currentGeneration"
+        },
+        "DedicatedHostsSupported": {
+          "shape": "boolean",
+          "tag": "dedicatedHostsSupported"
+        },
+        "EbsInfo": {
+          "shape": "EbsInfo",
+          "tag": "ebsInfo"
+        },
+        "FpgaInfo": {
+          "shape": "FpgaInfo",
+          "tag": "fpgaInfo"
+        },
+        "FreeTierEligible": {
+          "shape": "boolean",
+          "tag": "freeTierEligible"
+        },
+        "GpuInfo": {
+          "shape": "GpuInfo",
+          "tag": "gpuInfo"
+        },
+        "HibernationSupported": {
+          "shape": "boolean",
+          "tag": "hibernationSupported"
+        },
+        "Hypervisor": {
+          "shape": "string",
+          "tag": "hypervisor"
+        },
+        "InferenceAcceleratorInfo": {
+          "shape": "InferenceAcceleratorInfo",
+          "tag": "inferenceAcceleratorInfo"
+        },
+        "InstanceStorageInfo": {
+          "shape": "InstanceStorageInfo",
+          "tag": "instanceStorageInfo"
+        },
+        "InstanceStorageSupported": {
+          "shape": "boolean",
+          "tag": "instanceStorageSupported"
+        },
+        "InstanceType": {
+          "shape": "string",
+          "tag": "instanceType"
+        },
+        "MediaAcceleratorInfo": {
+          "shape": "MediaAcceleratorInfo",
+          "tag": "mediaAcceleratorInfo"
+        },
+        "MemoryInfo": {
+          "shape": "MemoryInfo",
+          "tag": "memoryInfo"
+        },
+        "NetworkInfo": {
+          "shape": "NetworkInfo",
+          "tag": "networkInfo"
+        },
+        "NeuronInfo": {
+          "shape": "NeuronInfo",
+          "tag": "neuronInfo"
+        },
+        "NitroEnclavesSupport": {
+          "shape": "string",
+          "tag": "nitroEnclavesSupport"
+        },
+        "NitroTpmInfo": {
+          "shape": "NitroTpmInfo",
+          "tag": "nitroTpmInfo"
+        },
+        "NitroTpmSupport": {
+          "shape": "string",
+          "tag": "nitroTpmSupport"
+        },
+        "PhcSupport": {
+          "shape": "string",
+          "tag": "phcSupport"
+        },
+        "PlacementGroupInfo": {
+          "shape": "PlacementGroupInfo",
+          "tag": "placementGroupInfo"
+        },
+        "ProcessorInfo": {
+          "shape": "ProcessorInfo",
+          "tag": "processorInfo"
+        },
+        "RebootMigrationSupport": {
+          "shape": "string",
+          "tag": "rebootMigrationSupport"
+        },
+        "SupportedBootModes": {
+          "shape": "BootModeTypeList",
+          "tag": "supportedBootModes"
+        },
+        "SupportedInRegion": {
+          "shape": "boolean",
+          "tag": "supportedInRegion"
+        },
+        "SupportedRootDeviceTypes": {
+          "shape": "RootDeviceTypeList",
+          "tag": "supportedRootDeviceTypes"
+        },
+        "SupportedUsageClasses": {
+          "shape": "UsageClassTypeList",
+          "tag": "supportedUsageClasses"
+        },
+        "SupportedVirtualizationTypes": {
+          "shape": "VirtualizationTypeList",
+          "tag": "supportedVirtualizationTypes"
+        },
+        "VCpuInfo": {
+          "shape": "VCpuInfo",
+          "tag": "vCpuInfo"
+        }
+      }
+    },
+    "InstanceTypeInfoList": {
+      "kind": "list",
+      "member": "InstanceTypeInfo",
+      "tag": "item"
+    },
+    "LicenseConfiguration": {
+      "kind": "structure",
+      "members": {
+        "LicenseConfigurationArn": {
+          "shape": "string",
+          "tag": "licenseConfigurationArn"
+        }
+      }
+    },
+    "LicenseList": {
+      "kind": "list",
+      "member": "LicenseConfiguration",
+      "tag": "item"
+    },
+    "MediaAcceleratorInfo": {
+      "kind": "structure",
+      "members": {
+        "Accelerators": {
+          "shape": "MediaDeviceInfoList",
+          "tag": "accelerators"
+        },
+        "TotalMediaMemoryInMiB": {
+          "shape": "integer",
+          "tag": "totalMediaMemoryInMiB"
+        }
+      }
+    },
+    "MediaDeviceInfo": {
+      "kind": "structure",
+      "members": {
+        "Count": {
+          "shape": "integer",
+          "tag": "count"
+        },
+        "Manufacturer": {
+          "shape": "string",
+          "tag": "manufacturer"
+        },
+        "MemoryInfo": {
+          "shape": "MediaDeviceMemoryInfo",
+          "tag": "memoryInfo"
+        },
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        }
+      }
+    },
+    "MediaDeviceInfoList": {
+      "kind": "list",
+      "member": "MediaDeviceInfo",
+      "tag": "item"
+    },
+    "MediaDeviceMemoryInfo": {
+      "kind": "structure",
+      "members": {
+        "SizeInMiB": {
+          "shape": "integer",
+          "tag": "sizeInMiB"
+        }
+      }
+    },
+    "MemoryInfo": {
+      "kind": "structure",
+      "members": {
+        "SizeInMiB": {
+          "shape": "long",
+          "tag": "sizeInMiB"
+        }
+      }
+    },
+    "Monitoring": {
+      "kind": "structure",
+      "members": {
+        "State": {
+          "shape": "string",
+          "tag": "state"
+        }
+      }
+    },
+    "NetworkCardInfo": {
+      "kind": "structure",
+      "members": {
+        "AdditionalFlexibleNetworkInterfaces": {
+          "shape": "integer",
+          "tag": "additionalFlexibleNetworkInterfaces"
+        },
+        "BaselineBandwidthInGbps": {
+          "shape": "double",
+          "tag": "baselineBandwidthInGbps"
+        },
+        "DefaultEnaQueueCountPerInterface": {
+          "shape": "integer",
+          "tag": "defaultEnaQueueCountPerInterface"
+        },
+        "InterfaceTypes": {
+          "shape": "NetworkCardInterfaceTypeList",
+          "tag": "interfaceTypeSet"
+        },
+        "MaximumEnaQueueCount": {
+          "shape": "integer",
+          "tag": "maximumEnaQueueCount"
+        },
+        "MaximumEnaQueueCountPerInterface": {
+          "shape": "integer",
+          "tag": "maximumEnaQueueCountPerInterface"
+        },
+        "MaximumNetworkInterfaces": {
+          "shape": "integer",
+          "tag": "maximumNetworkInterfaces"
+        },
+        "NetworkCardIndex": {
+          "shape": "integer",
+          "tag": "networkCardIndex"
+        },
+        "NetworkPerformance": {
+          "shape": "string",
+          "tag": "networkPerformance"
+        },
+        "PeakBandwidthInGbps": {
+          "shape": "double",
+          "tag": "peakBandwidthInGbps"
+        }
+      }
+    },
+    "NetworkCardInfoList": {
+      "kind": "list",
+      "member": "NetworkCardInfo",
+      "tag": "item"
+    },
+    "NetworkCardInterfaceTypeList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "NetworkInfo": {
+      "kind": "structure",
+      "members": {
+        "BandwidthWeightings": {
+          "shape": "BandwidthWeightingTypeList",
+          "tag": "bandwidthWeightings"
+        },
+        "ConnectionTrackingConfiguration": {
+          "shape": "DefaultConnectionTrackingConfiguration",
+          "tag": "connectionTrackingConfiguration"
+        },
+        "DefaultNetworkCardIndex": {
+          "shape": "integer",
+          "tag": "defaultNetworkCardIndex"
+        },
+        "EfaInfo": {
+          "shape": "EfaInfo",
+          "tag": "efaInfo"
+        },
+        "EfaSupported": {
+          "shape": "boolean",
+          "tag": "efaSupported"
+        },
+        "EnaSrdSupported": {
+          "shape": "boolean",
+          "tag": "enaSrdSupported"
+        },
+        "EnaSupport": {
+          "shape": "string",
+          "tag": "enaSupport"
+        },
+        "EncryptionInTransitSupported": {
+          "shape": "boolean",
+          "tag": "encryptionInTransitSupported"
+        },
+        "FlexibleEnaQueuesSupport": {
+          "shape": "string",
+          "tag": "flexibleEnaQueuesSupport"
+        },
+        "Ipv4AddressesPerInterface": {
+          "shape": "integer",
+          "tag": "ipv4AddressesPerInterface"
+        },
+        "Ipv4AddressesPerSecondaryInterface": {
+          "shape": "integer",
+          "tag": "ipv4AddressesPerSecondaryInterface"
+        },
+        "Ipv6AddressesPerInterface": {
+          "shape": "integer",
+          "tag": "ipv6AddressesPerInterface"
+        },
+        "Ipv6Supported": {
+          "shape": "boolean",
+          "tag": "ipv6Supported"
+        },
+        "MaximumNetworkCards": {
+          "shape": "integer",
+          "tag": "maximumNetworkCards"
+        },
+        "MaximumNetworkInterfaces": {
+          "shape": "integer",
+          "tag": "maximumNetworkInterfaces"
+        },
+        "MaximumSecondaryNetworkInterfaces": {
+          "shape": "integer",
+          "tag": "maximumSecondaryNetworkInterfaces"
+        },
+        "NetworkCards": {
+          "shape": "NetworkCardInfoList",
+          "tag": "networkCards"
+        },
+        "NetworkPerformance": {
+          "shape": "string",
+          "tag": "networkPerformance"
+        },
+        "SecondaryNetworkSupported": {
+          "shape": "boolean",
+          "tag": "secondaryNetworkSupported"
+        }
+      }
+    },
+    "NeuronDeviceCoreInfo": {
+      "kind": "structure",
+      "members": {
+        "Count": {
+          "shape": "integer",
+          "tag": "count"
+        },
+        "Version": {
+          "shape": "integer",
+          "tag": "version"
+        }
+      }
+    },
+    "NeuronDeviceInfo": {
+      "kind": "structure",
+      "members": {
+        "CoreInfo": {
+          "shape": "NeuronDeviceCoreInfo",
+          "tag": "coreInfo"
+        },
+        "Count": {
+          "shape": "integer",
+          "tag": "count"
+        },
+        "MemoryInfo": {
+          "shape": "NeuronDeviceMemoryInfo",
+          "tag": "memoryInfo"
+        },
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        }
+      }
+    },
+    "NeuronDeviceInfoList": {
+      "kind": "list",
+      "member": "NeuronDeviceInfo",
+      "tag": "item"
+    },
+    "NeuronDeviceMemoryInfo": {
+      "kind": "structure",
+      "members": {
+        "SizeInMiB": {
+          "shape": "integer",
+          "tag": "sizeInMiB"
+        }
+      }
+    },
+    "NeuronInfo": {
+      "kind": "structure",
+      "members": {
+        "NeuronDevices": {
+          "shape": "NeuronDeviceInfoList",
+          "tag": "neuronDevices"
+        },
+        "TotalNeuronDeviceMemoryInMiB": {
+          "shape": "integer",
+          "tag": "totalNeuronDeviceMemoryInMiB"
+        }
+      }
+    },
+    "NitroTpmInfo": {
+      "kind": "structure",
+      "members": {
+        "SupportedVersions": {
+          "shape": "NitroTpmSupportedVersionsList",
+          "tag": "supportedVersions"
+        }
+      }
+    },
+    "NitroTpmSupportedVersionsList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "OperatorResponse": {
+      "kind": "structure",
+      "members": {
+        "HiddenByDefault": {
+          "shape": "boolean",
+          "tag": "hiddenByDefault"
+        },
+        "Managed": {
+          "shape": "boolean",
+          "tag": "managed"
+        },
+        "Principal": {
+          "shape": "string",
+          "tag": "principal"
+        }
+      }
+    },
+    "Placement": {
+      "kind": "structure",
+      "members": {
+        "Affinity": {
+          "shape": "string",
+          "tag": "affinity"
+        },
+        "AvailabilityZone": {
+          "shape": "string",
+          "tag": "availabilityZone"
+        },
+        "AvailabilityZoneId": {
+          "shape": "string",
+          "tag": "availabilityZoneId"
+        },
+        "GroupId": {
+          "shape": "string",
+          "tag": "groupId"
+        },
+        "GroupName": {
+          "shape": "string",
+          "tag": "groupName"
+        },
+        "HostId": {
+          "shape": "string",
+          "tag": "hostId"
+        },
+        "HostResourceGroupArn": {
+          "shape": "string",
+          "tag": "hostResourceGroupArn"
+        },
+        "PartitionNumber": {
+          "shape": "integer",
+          "tag": "partitionNumber"
+        },
+        "SpreadDomain": {
+          "shape": "string",
+          "tag": "spreadDomain"
+        },
+        "Tenancy": {
+          "shape": "string",
+          "tag": "tenancy"
+        }
+      }
+    },
+    "PlacementGroupInfo": {
+      "kind": "structure",
+      "members": {
+        "SupportedStrategies": {
+          "shape": "PlacementGroupStrategyList",
+          "tag": "supportedStrategies"
+        }
+      }
+    },
+    "PlacementGroupStrategyList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "PrivateDnsNameOptionsResponse": {
+      "kind": "structure",
+      "members": {
+        "EnableResourceNameDnsAAAARecord": {
+          "shape": "boolean",
+          "tag": "enableResourceNameDnsAAAARecord"
+        },
+        "EnableResourceNameDnsARecord": {
+          "shape": "boolean",
+          "tag": "enableResourceNameDnsARecord"
+        },
+        "HostnameType": {
+          "shape": "string",
+          "tag": "hostnameType"
+        }
+      }
+    },
+    "ProcessorInfo": {
+      "kind": "structure",
+      "members": {
+        "Manufacturer": {
+          "shape": "string",
+          "tag": "manufacturer"
+        },
+        "SupportedArchitectures": {
+          "shape": "ArchitectureTypeList",
+          "tag": "supportedArchitectures"
+        },
+        "SupportedFeatures": {
+          "shape": "SupportedAdditionalProcessorFeatureList",
+          "tag": "supportedFeatures"
+        },
+        "SustainedClockSpeedInGhz": {
+          "shape": "double",
+          "tag": "sustainedClockSpeedInGhz"
+        }
+      }
+    },
+    "ProductCode": {
+      "kind": "structure",
+      "members": {
+        "ProductCodeId": {
+          "shape": "string",
+          "tag": "productCode"
+        },
+        "ProductCodeType": {
+          "shape": "string",
+          "tag": "type"
+        }
+      }
+    },
+    "ProductCodeList": {
+      "kind": "list",
+      "member": "ProductCode",
+      "tag": "item"
+    },
+    "Region": {
+      "kind": "structure",
+      "members": {
+        "Endpoint": {
+          "shape": "string",
+          "tag": "regionEndpoint"
+        },
+        "Geography": {
+          "shape": "RegionGeographyList",
+          "tag": "geographySet"
+        },
+        "OptInStatus": {
+          "shape": "string",
+          "tag": "optInStatus"
+        },
+        "RegionName": {
+          "shape": "string",
+          "tag": "regionName"
+        }
+      }
+    },
+    "RegionGeography": {
+      "kind": "structure",
+      "members": {
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        }
+      }
+    },
+    "RegionGeographyList": {
+      "kind": "list",
+      "member": "RegionGeography",
+      "tag": "item"
+    },
+    "RegionList": {
+      "kind": "list",
+      "member": "Region",
+      "tag": "item"
+    },
+    "Reservation": {
+      "kind": "structure",
+      "members": {
+        "Groups": {
+          "shape": "GroupIdentifierList",
+          "tag": "groupSet"
+        },
+        "Instances": {
+          "shape": "InstanceList",
+          "tag": "instancesSet"
+        },
+        "OwnerId": {
+          "shape": "string",
+          "tag": "ownerId"
+        },
+        "RequesterId": {
+          "shape": "string",
+          "tag": "requesterId"
+        },
+        "ReservationId": {
+          "shape": "string",
+          "tag": "reservationId"
+        }
+      }
+    },
+    "ReservationList": {
+      "kind": "list",
+      "member": "Reservation",
+      "tag": "item"
+    },
+    "RootDeviceTypeList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "SpotPrice": {
+      "kind": "structure",
+      "members": {
+        "AvailabilityZone": {
+          "shape": "string",
+          "tag": "availabilityZone"
+        },
+        "AvailabilityZoneId": {
+          "shape": "string",
+          "tag": "availabilityZoneId"
+        },
+        "InstanceType": {
+          "shape": "string",
+          "tag": "instanceType"
+        },
+        "ProductDescription": {
+          "shape": "string",
+          "tag": "productDescription"
+        },
+        "SpotPrice": {
+          "shape": "string",
+          "tag": "spotPrice"
+        },
+        "Timestamp": {
+          "shape": "timestamp",
+          "tag": "timestamp"
+        }
+      }
+    },
+    "SpotPriceHistoryList": {
+      "kind": "list",
+      "member": "SpotPrice",
+      "tag": "item"
+    },
+    "StateReason": {
+      "kind": "structure",
+      "members": {
+        "Code": {
+          "shape": "string",
+          "tag": "code"
+        },
+        "Message": {
+          "shape": "string",
+          "tag": "message"
+        }
+      }
+    },
+    "SupportedAdditionalProcessorFeatureList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "Tag": {
+      "kind": "structure",
+      "members": {
+        "Key": {
+          "shape": "string",
+          "tag": "key"
+        },
+        "Value": {
+          "shape": "string",
+          "tag": "value"
+        }
+      }
+    },
+    "TagList": {
+      "kind": "list",
+      "member": "Tag",
+      "tag": "item"
+    },
+    "ThreadsPerCoreList": {
+      "kind": "list",
+      "member": "integer",
+      "tag": "item"
+    },
+    "UsageClassTypeList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "VCpuInfo": {
+      "kind": "structure",
+      "members": {
+        "DefaultCores": {
+          "shape": "integer",
+          "tag": "defaultCores"
+        },
+        "DefaultThreadsPerCore": {
+          "shape": "integer",
+          "tag": "defaultThreadsPerCore"
+        },
+        "DefaultVCpus": {
+          "shape": "integer",
+          "tag": "defaultVCpus"
+        },
+        "ValidCores": {
+          "shape": "CoreCountList",
+          "tag": "validCores"
+        },
+        "ValidThreadsPerCore": {
+          "shape": "ThreadsPerCoreList",
+          "tag": "validThreadsPerCore"
+        }
+      }
+    },
+    "VirtualizationTypeList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "WorkloadsList": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    }
+  }
+}

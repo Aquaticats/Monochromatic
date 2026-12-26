@@ -887,6 +887,7 @@ async function runTheLauncher({
 async function programsAsked(folder: BareFolder,): Promise<readonly string[]> {
   try {
     return recordsAskedOf({
+      folder: folder.path,
       shown: await readFile(folder.log, 'utf8',),
       starts: await recordStartsIn({ folder: folder.bins, },),
     },);
@@ -903,6 +904,8 @@ async function programsAsked(folder: BareFolder,): Promise<readonly string[]> {
 /**
  Reads the records of the calls a folder's stand-in programs wrote into its log.
 
+ @param folder - the folder's own path, whose random end may spell a program's name
+
  @param shown - the log's whole text
 
  @param starts - the program name each record starts with, which is `recordStartsIn`'s answer
@@ -913,9 +916,11 @@ async function programsAsked(folder: BareFolder,): Promise<readonly string[]> {
  more than one program at once
  */
 function recordsAskedOf({
+  folder,
   shown,
   starts,
 }: {
+  readonly folder: string;
   readonly shown: string;
   readonly starts: readonly string[];
 },): readonly string[] {
@@ -934,11 +939,16 @@ function recordsAskedOf({
       return line.startsWith(start,);
     },);
     /**
+     The line without the folder's own path: a folder whose random name ends in `pi` would otherwise read as a record of the
+     stand-in `pi` wherever a space follows the path, as on 2026-12-26 on GitHub.
+     */
+    const withoutTheFolder = line.replaceAll(folder, '/',);
+    /**
      Every other program whose record this line carries, which is a record appended inside this one. A record appended after a cut
      may begin at the middle of a word, so the name is looked for anywhere after the start and not only after a space.
      */
     const inside = starts.filter(function isInsideTheLine(start,) {
-      return (start !== begins) && line.includes(start,);
+      return (start !== begins) && withoutTheFolder.includes(start,);
     },);
     if ((begins === undefined) || (inside.length > 0)) {
       throw new Error([
@@ -2289,6 +2299,24 @@ await describe({
             }
             expect((rest as Error).message,).toContain('holds no whole line at line 2 of 2',);
             expect((rest as Error).message,).toContain('begins with no program of this folder, so it is the rest of a record another program\'s write cut in two',);
+          },
+        },),
+        it({
+          name: 'takes a folder whose random name ends in a program\'s name for no record of that program',
+          fn: async () => {
+            /**
+             A folder as `mkdtemp` may name it.
+             */
+            const folder = join(scratchRoot(), 'pi-pool-gate-a2ulpi',);
+            /**
+             The one record of the log, which names the folder before a space.
+             */
+            const record = `systemd-run --user --setenv=HOME=${folder} --wait`;
+            expect(recordsAskedOf({
+              folder,
+              shown: `${record}\n`,
+              starts: ['pi ', 'systemd-run ',],
+            },),).toEqual([record,],);
           },
         },),
       ],
