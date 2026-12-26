@@ -61,9 +61,6 @@ and all of them land after 0.2.0.
 - The single Flatpak file updates itself too,
   `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`,
   done and read.
-  To look at before it lands:
-  its build job now belongs to the GitHub environment `music-player-flatpak`,
-  which may refuse a run from another branch than main.
 - The release times the new version against the last one,
   `ci/music-player-the-release-times-the-new-version-against-the-last-one`,
   with the test it runs,
