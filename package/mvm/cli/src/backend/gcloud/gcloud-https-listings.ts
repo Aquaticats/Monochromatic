@@ -217,11 +217,24 @@ export async function readAggregatedRouters({
         kind: 'stop',
       };
     }
-    const pageItems = outcome.value.items;
+    /**
+     Parsed body of this page.
+     */
+    const { value: page, } = outcome;
+    /**
+     Scope records this page carries.
+     */
+    const pageItems = page.items;
     if (isRecord(pageItems,)) {
+      /**
+       Routers grouped by scope.
+       */
       const scopes = Object.values(pageItems,);
       for (const scope of scopes) {
         if (isRecord(scope) && Array.isArray(scope.routers)) {
+          /**
+           Routers one scope carries.
+           */
           const routers: readonly unknown[] = scope.routers;
           for (const router of routers)
             items.push(router,);
@@ -231,7 +244,10 @@ export async function readAggregatedRouters({
     /**
      Token of the next page, empty when this was the last.
      */
-    const token = outcome.value.nextPageToken;
+    const token = page.nextPageToken;
+    /**
+     Token to follow, empty at the last page.
+     */
     const next = ((typeof token) === 'string') ? token : '';
     if ((next === '') || seenTokens.has(next,))
       return { items, };

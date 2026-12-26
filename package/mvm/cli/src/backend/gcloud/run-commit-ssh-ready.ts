@@ -16,7 +16,7 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { maskGcloudText, } from './masking.ts';
-import { runGcloud, } from './runner.ts';
+import { type GcloudAnswer, runGcloud, } from './runner.ts';
 import {
   resolveGcloudTarget,
   targetSshArgs,
@@ -126,6 +126,21 @@ export function isTransientSshFailure(said: string,): boolean {
 }
 
 /**
+ Words after the destination that make the readiness probe run `true` on the machine.
+
+ @param destination - destination word of the SSH call
+
+ @returns destination, separator and `true`
+ */
+function probeOperands(destination: string,): readonly string[] {
+  return [
+    destination,
+    '--',
+    'true',
+  ];
+}
+
+/**
  Waits until one fresh Google Cloud machine answers `true` through
  `gcloud compute ssh`, retrying transient boot and IAP errors until the
  deadline.
@@ -170,16 +185,6 @@ export async function waitForGcloudRunCommitSsh({
    Direct kept-connection SSH call, loaded here so this module stays a leaf of the kept-connection imports.
    */
   const { runOnGcloudMachine, } = await import('./kept-ssh-connection.ts',);
-  /**
-   Words after the destination that make the probe run `true` on the machine.
-   */
-  function probeOperands(destination: string,): readonly string[] {
-    return [
-      destination,
-      '--',
-      'true',
-    ];
-  }
   /**
    Last transient failure's masked words.
    */
@@ -229,11 +234,15 @@ export async function waitForGcloudRunCommitSsh({
     /**
      What one `ssh -- true` probe answered, through the kept connection when one can stand, else through gcloud.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
-    // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
-    const answer = (direct.kind === 'answer')
-      ? direct.answer
-      : await runGcloud({
+    /**
+     What the readiness probe answered.
+     */
+    let answer: GcloudAnswer;
+    if (direct.kind === 'answer')
+      answer = direct.answer;
+    else {
+      // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
+      answer = await runGcloud({
         args: [
           'compute',
           'ssh',
@@ -253,6 +262,7 @@ export async function waitForGcloudRunCommitSsh({
         formatJson: false,
         ...(signal === undefined ? {} : { signal, }),
       },);
+    }
     if (wasAborted(signal,)) {
       throw new Error(`the SSH readiness wait for ${VM_PREFIX}${name} was interrupted`,);
     }
