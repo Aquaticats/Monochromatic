@@ -80,13 +80,13 @@ use windows::Win32::System::Threading::{
 /// type PriorityOutcome = { held: boolean; line?: string };
 /// ```
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct PriorityOutcome {
+pub struct PriorityOutcome {
     /// The one line to log when Windows refused,
     /// or none when it accepted.
-    pub(crate) line: Option<String>,
+    pub line: Option<String>,
     /// Whether Windows held the thread in the task,
     /// so the handle must be kept and later reverted.
-    pub(crate) held: bool,
+    pub held: bool,
 }
 
 /// What:
@@ -105,7 +105,7 @@ pub(crate) struct PriorityOutcome {
 /// ```ts
 /// function whatTheAnswerLeaves(answer: { ok: true } | { ok: false; code: number }): PriorityOutcome { ... }
 /// ```
-pub(crate) fn what_the_answer_leaves(answer: Result<(), u32>) -> PriorityOutcome {
+pub fn what_the_answer_leaves(answer: Result<(), u32>) -> PriorityOutcome {
     // What:     `match answer` selects the two variants of `Result`.
     //           `Ok(())` is Windows' acceptance, `Err(code)` its refusal with the numeric error.
     // Why:      Acceptance needs no line; a refusal names the code in its one line.
@@ -199,7 +199,7 @@ fn ask_windows_for_sound_scheduling() -> Result<HANDLE, u32> {
 /// ```ts
 /// class SoundThreadTask { asked = false; task: Handle | null = null; }
 /// ```
-pub(crate) struct SoundThreadTask {
+pub struct SoundThreadTask {
     /// Whether this callback thread already asked,
     /// so a refusal is not logged on every callback.
     #[cfg(windows)]
@@ -235,7 +235,7 @@ impl SoundThreadTask {
     /// ```ts
     /// function notAsked(): SoundThreadTask { return { asked: false, task: null }; }
     /// ```
-    pub(crate) fn not_asked() -> SoundThreadTask {
+    pub fn not_asked() -> SoundThreadTask {
         // What:     `SoundThreadTask { asked: false, task: None }` is the state before the first callback.
         //           `None` is the "no task handle yet" variant of `Option`.
         // Why:      No request is made until the callback thread runs, because the request names the calling thread.
@@ -272,7 +272,7 @@ impl SoundThreadTask {
     ///   if (outcome.held) this.task = answer.handle;
     /// }
     /// ```
-    pub(crate) fn ask_once_on_this_thread(&mut self) {
+    pub fn ask_once_on_this_thread(&mut self) {
         // What:     `if self.asked { return; }`. Once this callback thread asked, later callbacks do nothing.
         // Why:      One request per stream thread, as the README states; no repeated log lines or calls.
         //
@@ -420,7 +420,7 @@ impl SoundThreadTask {
     /// ```ts
     /// function notAsked(): SoundThreadTask { return new SoundThreadTask(); }
     /// ```
-    pub(crate) fn not_asked() -> SoundThreadTask {
+    pub fn not_asked() -> SoundThreadTask {
         // What:     `SoundThreadTask {}` is the empty state of a system with no request to make.
         // Why:      Keeps the callback code identical to Windows without compiling Windows calls here.
         //
@@ -441,7 +441,7 @@ impl SoundThreadTask {
     /// ```ts
     /// askOnceOnThisThread(): void {}
     /// ```
-    pub(crate) fn ask_once_on_this_thread(&mut self) {
+    pub fn ask_once_on_this_thread(&mut self) {
         // No Windows MMCSS here; the operating system's audio engine owns the thread's scheduling.
     }
 }
