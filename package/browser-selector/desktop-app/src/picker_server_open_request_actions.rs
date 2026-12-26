@@ -1,5 +1,19 @@
 //! Connecting one picker window's actions to its request.
 
+/// The methods every Slint window has.
+/// What:
+///     `ComponentHandle` is Slint's trait with `as_weak`,
+///     `window`,
+///     `show` and `hide`.
+/// Why:
+///     A method of a trait can be called only where the trait is imported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BrowserWindow } from 'electron';
+/// ```
+use slint::ComponentHandle;
+
 /// What:
 ///     Connects the actions of one window to the events of its request:
 ///     choosing a row,
