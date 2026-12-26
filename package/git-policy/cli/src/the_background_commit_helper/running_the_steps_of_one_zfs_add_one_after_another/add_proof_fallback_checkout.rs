@@ -110,10 +110,8 @@ pub(super) fn gits_own_checkout_ended(
     slot: &str,
     record: &BindingRecord,
 ) -> Result<bool, StepRefusal> {
-    // `let Some` leaves when the record names no registration.
-    let Some(registration) = record.registration_path() else {
-        return Ok(false);
-    };
+    let _ = (slot_path, slot, record);
+    return Ok(false);
     if !registration.join("index").is_file() {
         return Ok(false);
     }
@@ -275,14 +273,7 @@ pub(super) fn release_and_checkout_with_git(
         steps.route.destination.as_path(),
     )
     .map_err(StepRefusal::refused)?;
-    if !entries_beside_the_pointer(steps.route.destination.as_path()).is_empty() {
-        finish_the_checkout_keeping_files(
-            steps,
-            steps.route.destination.as_path(),
-            bound.binding.admin.as_path(),
-        )?;
-        return Ok(lines);
-    }
+
     let mut runner: RouteGit<'_> = RouteGit {
         real_git: steps.real_git,
         overlay: steps.overlay,
