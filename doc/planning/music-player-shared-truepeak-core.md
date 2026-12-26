@@ -129,39 +129,27 @@ Android has a Rust true-peak implementation in:
 
 - `package/music-player/android-app/rust/src/truepeak.rs`
 
-It shares the Catmull-Rom meter shape,
-but it also contains an Android-specific long-track window policy:
+It uses the shared `truepeak-core` meter,
+and the old Android-specific long-track window policy is gone.
 
-- four windows,
-- fifteen seconds per window,
-- a `1.26` linear safety factor,
-- full scan below ninety seconds.
+Android stores decisions through the shared native true-peak service in:
 
-That policy came from an older hot-or-no-gain optimization.
-It is not the policy this plan should ship.
-
-Android stores peaks through Kotlin JSON code:
-
-- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PeakCacheStore.kt`
-- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/PeakCache.kt`
-
-Android gain math also still has Kotlin helpers in:
-
-- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/Normalization.kt`
-
-Current Android playback asks Kotlin to resolve a normalization gain in:
-
-- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/RustEngine.kt`
-
-Android measurement entry points call native Rust through:
-
+- `package/music-player/android-app/rust/src/service.rs`
+- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/TruePeakGain.kt`
 - `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PeakMeasurer.kt`
 - `package/music-player/android-app/rust/src/lib.rs`
 
-The new design moves cache lookup,
+Android playback resolves a normalization gain through:
+
+- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/RustEngine.kt`
+
+Kotlin still keeps the gain-then-clamp helper in:
+
+- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/Normalization.kt`
+
+Stage five moved cache lookup,
 true-peak policy,
 and gain-decision ownership into shared Rust.
-Kotlin should no longer decide how a peak maps to a cacheable policy result.
 
 ## The problem
 
@@ -1619,7 +1607,12 @@ because the service API depends on Turso being viable on Android:
    (`nativeTruePeakServiceCreate`/`Release`,
   `nativeResolveGain`,
   `nativeWarmTrack`),
-   the Kotlin JSON peak cache and gain math are deleted,
+   the Kotlin JSON peak cache
+   (`package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PeakCacheStore.kt`
+   and `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/PeakCache.kt`,
+   deleted in stage five;
+   current owners are `TruePeakGain.kt` and `rust/src/service.rs`)
+   and gain math are deleted,
    and a `TruePeakGain` singleton owns the one shared handle.
    The `.so` cross-compiles for both ABIs with Turso linked;
    on-device on the Pixel 6 the `NativeBridgeTest` (9 tests,

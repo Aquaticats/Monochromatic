@@ -624,5 +624,21 @@ await describe({
         expect(readme,).toContain('readme/',);
       },
     },),
+    it({
+      name: 'the true-peak plan Current state names the current Android peak files and stage five notes the deleted paths',
+      fn: async () => {
+        const plan = await repositoryText('doc/planning/music-player-shared-truepeak-core.md',);
+        const current = sectionUnder({ text: plan, heading: '## Current state', },);
+        expect(current,).not.toContain('PeakCacheStore.kt',);
+        expect(current,).not.toContain('core/PeakCache.kt',);
+        expect(current,).toContain('TruePeakGain.kt',);
+        expect(current,).toContain('package/music-player/android-app/rust/src/service.rs',);
+        expect(current,).toContain('PeakMeasurer.kt',);
+        const staging = sectionUnder({ text: plan, heading: '### Revised staging', },);
+        expect(staging,).toContain('PeakCacheStore.kt',);
+        expect(staging,).toContain('core/PeakCache.kt',);
+        expect(staging,).toContain('TruePeakGain.kt',);
+      },
+    },),
   ],
 },);
