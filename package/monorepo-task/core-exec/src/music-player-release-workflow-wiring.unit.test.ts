@@ -486,10 +486,11 @@ await describe({
         expect(cacheKey,).toContain(
           `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
         );
-        const restoreIndex = lines.findIndex(function isRestoreKeys(line: string,): boolean {
-          return line.trim() === 'restore-keys: |';
-        },);
-        const restoreLine = lines[restoreIndex + 1] ?? '';
+        // The restore prefix stands on a line of its own; the file's first restore-keys belongs to the MSYS2 cache.
+        const restoreLine = lines.find(function isRestorePrefix(line: string,): boolean {
+          return line.trim()
+            .startsWith('music-player-desktop-v1-',);
+        },) ?? '';
         expect(restoreLine,).toContain(
           `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
         );
