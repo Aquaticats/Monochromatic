@@ -71,34 +71,31 @@ at or above the `folders_walked` count of the list it answers walk with no objec
 The measured counts in `worktree_leave_out_pool_changes_tests.rs`:
 
 - No change:
-  one diff request,
-  zero record bytes,
+  one diff request and no record bytes when the snapshot pair wrote none,
   zero object requests.
 - One changed file:
-  one diff request with one 24-byte record and two object requests.
-- A folder made or removed with 100,000 files:
-  one diff request with one 24-byte range record,
+  one diff request with one in-use record and two object requests for that object.
+- A folder made with 100,000 files:
+  the in-use ranges name 100,001 objects,
+  so one diff request and its records answer walk with zero object requests.
+- A folder removed with 100,000 files:
+  free ranges are walked with `ZFS_IOC_NEXT_OBJ` on the earlier snapshot until the count reaches the list's folder count,
   then walk,
-  with zero object requests.
+  with no `OBJ_TO_STATS` requests for the removed objects.
 
-The same cost on the add route,
-using the existing calls:
-
-- No change between the kept snapshot and the new snapshot:
-  one diff request and no object facts.
-  If the kept snapshot is the one the service made ahead,
-  no temporary snapshot is needed for the read itself;
-  taking one would add one temporary snapshot request and its handle close.
-- One changed file in a kept folder:
-  one diff request,
-  one in-use range record,
-  and two object fact requests (later and earlier snapshot).
-  A parent folder whose change time also moved is one more in-use object.
-- A new build folder of 100,000 files:
-  the diff writes one range record and the count sends the add to the walk.
-  The walk then lists the repository's 65,000 folders and the new folder,
-  saving 100,000 object requests over resolving each object.
-- Removing that folder later is one free range record and likewise chooses the walk.
+The guest measured one real pair with one new file and one renamed folder.
+`ZFS_IOC_DIFF` wrote seven records in 168 bytes:
+`INUSE 1..4`,
+`INUSE 128..130`,
+the bogus full-space free record and three hole ranges.
+Two of the seven in-use objects were changed;
+the other five shared a rewritten meta-dnode block and matched in both snapshots' path,
+time and identity.
+So the add asks one diff request and fourteen object requests for that pair.
+On the real checkout the block neighbours add at most the other dnode slots of a rewritten meta-dnode block.
+A snapshot pair whose earlier snapshot was older than the last write wrote no records at all.
+The bogus full-space free record from OpenZFS 2.4 is skipped;
+the quirk is in [the troubleshooting note](../../../../doc/troubleshooting/zfs-ioc-diff-free-records-name-holes-and-removed-objects.md).
 
 ## The new list from the kept list and the changes
 
