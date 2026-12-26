@@ -2297,9 +2297,7 @@ fn the_next_command_settles_an_add_ended_at(
     fixture.clear_the_slot(name.as_str());
     let mut command: Command = fixture.add_command(name.as_str(), Some(step));
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    if step != "mount-intent" {
-        fixture.serve_the_real_handler_until_end(&child);
-    }
+    fixture.serve_the_real_handler_until_end(&child);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),

@@ -888,8 +888,9 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
     fixture.clear_the_slot(name);
     open_the_checkouts_write_log(&fixture);
     let mut command: Command = fixture.add_command(name, Some("mount-intent"));
-    let killed: Output =
-        output_of_the_started_child(spawn_owned(&mut command).expect("the add starts"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
     assert!(
         !fixture.mounted_at(fixture.slot(name).as_path()),
