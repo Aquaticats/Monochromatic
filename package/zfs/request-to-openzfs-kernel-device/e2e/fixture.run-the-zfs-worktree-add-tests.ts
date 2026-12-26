@@ -45,7 +45,6 @@ export const splitArms = [
  The tests that exercise the live checkout while the guest's administrator owns it.
  */
 export const asRoot = [
-  'origin_snapshot_mount::the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_request',
   'the_add_makes_a_verified_clone_and_a_second_add_refuses',
   'an_add_goes_through_while_another_command_holds_the_index_lock',
   'a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes',
@@ -83,7 +82,9 @@ export const asRoot = [
   'an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing',
   'old_roots_and_kills::a_root_half_without_the_request_ends_in_todays_order_and_says_so',
   'old_roots_and_kills::a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_its_own',
-  'old_roots_and_kills::a_root_half_that_never_answers_ends_in_todays_order_and_destroys_only_its_own',
+  'old_roots_and_kills::a_root_half_that_never_answers_keeps_the_clone_and_snapshot_and_says_why',
+  'old_roots_and_kills::a_capture_refused_from_the_snapshot_takes_todays_order_after_the_file_is_mended',
+  'old_roots_and_kills::a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file',
   'old_roots_and_kills::giving_up_keeps_a_foreign_clone_and_snapshot_of_the_same_names_and_says_so',
   'old_roots_and_kills::a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_leftover',
   'old_roots_and_kills::the_capture_records_the_origin_snapshots_private_path_as_its_source',
@@ -154,6 +155,60 @@ export const asRoot = [
 ] as const;
 
 /**
+ The one origin snapshot mount arm, which runs alone in its own step.
+ */
+export const ORIGIN_SNAPSHOT_ARM = 'origin_snapshot_mount::the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_request';
+
+/**
+ A test that returns on its own `SKIP` or `UNRUN` line in the checkout run, and the recipe step that runs it.
+ The reading refuses any other such line by the test's name, and refuses a name here that no step runs.
+ */
+export const allowedNotRun: readonly {
+  readonly name: string;
+  readonly step: string;
+}[] = [
+  {
+    name: asAccount,
+    step: 'zfs-add-arm-account',
+  },
+  {
+    name: splitArms[0].name,
+    step: 'zfs-add-boot-before',
+  },
+  {
+    name: splitArms[1].name,
+    step: 'zfs-add-power-before',
+  },
+  {
+    name: splitArms[2].name,
+    step: 'zfs-add-log-draft-before',
+  },
+];
+
+/**
+ Each allowed skip whose step the recipe's own step table does not hold.
+ A list naming a step no run has would quietly excuse a test nobody runs.
+
+ @param stepNames - the step names this recipe dispatches
+
+ @returns one sentence for each allowed skip whose step is missing
+
+ @example
+ ```ts
+ allowedNotRunWithMissingStep(new Set(['zfs-add-arm-account']));
+ ```
+ */
+export function allowedNotRunWithMissingStep(stepNames: ReadonlySet<string>,): readonly string[] {
+  return allowedNotRun
+    .filter(function noSuchStep({ step, },): boolean {
+      return !stepNames.has(step,);
+    },)
+    .map(function say({ name, step, },): string {
+      return `the test ${name} is allowed to skip for step ${step}, which this recipe has no step for`;
+    },);
+}
+
+/**
  A nextest PASS must name the exact test. A filtered test, an ordinary libtest line
  and the start of a longer name cannot satisfy the check.
 
@@ -181,31 +236,61 @@ function passed(name: string,): string {
  everyTestIsNamedAndRan();
  ```
  */
-function everyTestIsNamedAndRan(): string {
+function everyTestIsNamedAndRan(
+  names: readonly string[],
+  allowed: readonly { readonly name: string; readonly step: string }[],
+): string {
   /**
-   Every test this recipe names, padded so that a whole name is matched and never a part of one.
+   Every test this run names, padded so that a whole name is matched and never a part of one.
    */
-  const named = ` ${[...asRoot, ...splitArms.map(({ name, },) => name), asAccount,].join(' ',)} `;
+  const named = ` ${names.join(' ',)} `;
   /**
-   The only tests whose `UNRUN` line is expected in the checkout's run.
+   Each test another step runs, with the step that runs it.
    */
-  const mayNotRun = ` ${[...splitArms.map(({ name, },) => name), asAccount,].join(' ',)} `;
+  const allowedWords = allowed.map(function word({ name, step, },): string {
+    return `${name}=${step}`;
+  },).join(' ',);
   return [
-    `awk -v named='${named}' -v may_not_run='${mayNotRun}' '`,
+    `awk -v named='${named}' -v allowed='${allowedWords}' '`,
+    'BEGIN { count = split(allowed, pairs, " "); for (i = 1; i <= count; i++) { split(pairs[i], pair, "="); elsewhere[pair[1]] = pair[2] } }',
     '/^[[:space:]]*(START|PASS)[[:space:]].*::native_binary zfs_add_guest::/ {',
     '  name = $NF; sub(/^zfs_add_guest::/, "", name)',
     '  if (index(named, " " name " ") == 0) { print "a test no list names: " name; bad = 1 }',
     '  current = ($1 == "START") ? name : ""',
+    '  next',
     '}',
-    '/^UNRUN / { if (index(may_not_run, " " current " ") == 0) { print "returned without running: " current; bad = 1 } }',
+    '/^SKIP / || /^UNRUN / {',
+    '  if (current == "" || !(current in elsewhere)) {',
+    '    print "returned without running: " ((current == "") ? "(no START row)" : current) ": " $0',
+    '    bad = 1',
+    '  }',
+    '}',
     'END { exit bad }',
     '\' "$log"',
   ].join('\n',);
 }
 
 /**
+ Require the one origin snapshot arm to have run, not returned on its own SKIP or UNRUN line.
+
+ @returns shell lines checking the guest's captured nextest log under `set -eu`
+
+ @example
+ ```ts
+ checkOriginSnapshotLog();
+ ```
+ */
+export function checkOriginSnapshotLog(): readonly string[] {
+  return [
+    passed(ORIGIN_SNAPSHOT_ARM,),
+    everyTestIsNamedAndRan([ORIGIN_SNAPSHOT_ARM,], [],),
+  ];
+}
+
+/**
  Require proof for the requested tests even when nextest exits successfully.
- A test that prints SKIP or UNRUN and returns can still receive a pass row.
+ A test that prints SKIP or UNRUN and returns can still receive a pass row, so the log itself is read for those lines.
+ Every one fails by its test's name unless another step of the same run runs that test.
 
  @param role - fixture owner for this invocation
 
@@ -217,19 +302,27 @@ function everyTestIsNamedAndRan(): string {
  ```
  */
 export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
+  const names: readonly string[] = role === 'account'
+    ? [asAccount,]
+    : [
+      ORIGIN_SNAPSHOT_ARM,
+      ...asRoot,
+      ...splitArms.map(({ name, },) => name),
+      asAccount,
+    ];
+  const allowed = role === 'account' ? [] : allowedNotRun;
   return [
-    'if grep --quiet "^SKIP binary_zfs_add_guest:" "$log"; then echo "an add test returned without running"; exit 1; fi',
     ...((role === 'account')
       ? [
-        'if grep --quiet "^UNRUN " "$log"; then echo "the delegated add did not run"; exit 1; fi',
         passed(asAccount,),
       ]
       : [
         ...asRoot.map(passed,),
+        passed(ORIGIN_SNAPSHOT_ARM,),
         ...splitArms.map(({ unrun, },) => `grep --quiet "^${unrun}" "$log"`),
         'grep --quiet "^UNRUN the delegated account arm" "$log"',
-        everyTestIsNamedAndRan(),
       ]),
+    everyTestIsNamedAndRan(names, allowed,),
   ];
 }
 

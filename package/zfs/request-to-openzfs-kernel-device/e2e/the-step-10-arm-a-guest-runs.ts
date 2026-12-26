@@ -11,6 +11,7 @@ import { caughtWhile, } from './the-failure-a-step-keeps.ts';
 import type { RebootGuest, } from './the-step-6-gate-arms-a-guest-runs.ts';
 import {
   step10Arms,
+  step10OriginSnapshot,
   step10Pool,
 } from './the-step-10-add-suite-a-guest-runs.ts';
 import {
@@ -74,6 +75,11 @@ export async function step10({
     await step10Pool({
       options,
       guest,
+    },);
+    await step10OriginSnapshot({
+      options,
+      guest,
+      guestCapture,
     },);
     await step10Arms({
       options,

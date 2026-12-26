@@ -56,14 +56,14 @@ use std::time::{
     Instant,
 };
 
-/// The variable the guest driver sets.
-const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_ORIGIN_SNAPSHOT_GUEST";
+/// The variable the add suite's guest driver sets.
+const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_ADD_GUEST";
 
-/// The pool the driver prepared.
-const POOL_VARIABLE: &str = "CLI_GIT_ZFS_SWEEP_POOL";
+/// The pool the add suite's guest driver prepared.
+const POOL_VARIABLE: &str = "CLI_GIT_ZFS_ADD_POOL";
 
-/// The OpenZFS userspace the guest's commands need.
-const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_SWEEP_SBIN";
+/// The OpenZFS userspace the add suite's guest commands need.
+const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
 
 /// The checkout parent the arm makes for the reading account.
 const CHECKOUT_PARENT_VARIABLE: &str = "CLI_GIT_ZFS_ORIGIN_SNAPSHOT_PARENT";
@@ -560,15 +560,6 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "ORIGIN-SNAPSHOT read-by-account=yes write-refused=yes other-account-refused=yes record-by-account=yes other-record-refused=yes"
     );
 
-    // The private folder is root's, so the account cannot exchange the mount point for a link.
-    let exchanged: Output = run_as(
-        READING_ACCOUNT,
-        format!("mv {} {}/moved", private.display(), nonce_folder.display()).as_str(),
-    );
-    assert!(
-        !exchanged.status.success(),
-        "the checkout's account cannot move the mount point out of the root's private folder"
-    );
     // Another mount stands beside the wrapper's own, and the mount point is exchanged for a link to it.
     let other_mount: PathBuf = PathBuf::from("/root/origin-snapshot-other-mount");
     let _made_other: std::io::Result<()> = std::fs::create_dir_all(other_mount.as_path());
@@ -583,19 +574,33 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         String::from_utf8_lossy(mounted_other.stderr.as_slice())
     );
     let moved: PathBuf = nonce_folder.join("moved");
-    std::fs::create_dir_all(moved.as_path()).expect("the moved folder");
-    let moved_mount: Output = output_of_command(
-        Command::new("mount")
-            .args(["--move"])
-            .arg(private.as_path())
-            .arg(moved.as_path()),
+    // The account tries first, as the finding's steps do: it renames the mount point inside its folder.
+    let exchanged: Output = run_as(
+        READING_ACCOUNT,
+        format!("mv {} {}", private.display(), moved.display()).as_str(),
     );
-    assert!(
-        moved_mount.status.success(),
-        "the wrapper's own mount moves: {}",
-        String::from_utf8_lossy(moved_mount.stderr.as_slice())
-    );
-    let _removed_plain: std::io::Result<()> = std::fs::remove_dir(private.as_path());
+    if exchanged.status.success() {
+        assert!(
+            mount_row(moved.as_path()).is_some(),
+            "the account's rename carried the wrapper's own mount"
+        );
+    } else {
+        // The private folder is root's, so the account cannot exchange the mount point for a link.
+        // The arm stages the exchange as root to drive the unmount with a link in place.
+        std::fs::create_dir_all(moved.as_path()).expect("the moved folder");
+        let moved_mount: Output = output_of_command(
+            Command::new("mount")
+                .args(["--move"])
+                .arg(private.as_path())
+                .arg(moved.as_path()),
+        );
+        assert!(
+            moved_mount.status.success(),
+            "the wrapper's own mount moves: {}",
+            String::from_utf8_lossy(moved_mount.stderr.as_slice())
+        );
+        let _removed_plain: std::io::Result<()> = std::fs::remove_dir(private.as_path());
+    }
     std::os::unix::fs::symlink(other_mount.as_path(), private.as_path())
         .expect("the link to the other mount");
     let unmount_value: String = request_text(
@@ -627,6 +632,10 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     assert!(
         !nonce_folder.exists(),
         "the private folder is removed after the unmount"
+    );
+    assert!(
+        !exchanged.status.success(),
+        "the checkout's account cannot move the mount point out of the root's private folder"
     );
     let unmounted_other: Output =
         output_of_command(Command::new("umount").arg(other_mount.as_path()));

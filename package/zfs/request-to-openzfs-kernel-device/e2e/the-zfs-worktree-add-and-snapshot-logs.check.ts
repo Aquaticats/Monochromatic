@@ -20,12 +20,19 @@ import { refuseAnotherRepositoryForTheWrapperTests, } from './build-the-wrapper-
 import { checkBatchLog, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 import { checkSweepLog, } from './fixture.run-the-zfs-sweep-guest-tests.ts';
 import {
+  ORIGIN_SNAPSHOT_ARM,
+  allowedNotRun,
+  allowedNotRunWithMissingStep,
   asAccount,
   asRoot,
   checkAddLog,
   splitArms,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+import {
+  textHoldsCode,
+  theRecipesOwnText,
+} from './the-recipe-files-a-check-reads.ts';
 
 //region The log shape emitted by the guest's nextest with output capture off
 
@@ -61,6 +68,7 @@ function returnedAtOnce({
  */
 const checkout: readonly string[] = [
   ...asRoot.map((name,) => `${prefix}${name}`),
+  `${prefix}${ORIGIN_SNAPSHOT_ARM}`,
   ...splitArms.flatMap(returnedAtOnce,),
   ...returnedAtOnce({
     name: asAccount,
@@ -72,7 +80,9 @@ const checkout: readonly string[] = [
  The rows whose absence has to refuse the run. An arm that returns at once proves nothing by its own PASS row.
  */
 const required = checkout.filter((row,) =>
-  asRoot.some((name,) => row === `${prefix}${name}`) || row.startsWith('UNRUN ',)
+  row === `${prefix}${ORIGIN_SNAPSHOT_ARM}`
+  || asRoot.some((name,) => row === `${prefix}${name}`)
+  || row.startsWith('UNRUN ',)
 );
 
 /**
@@ -105,6 +115,10 @@ const added = `${prefix}${asAccount}`;
  The message from a test outside the named guest.
  */
 const skipped = 'SKIP binary_zfs_add_guest: CLI_GIT_ZFS_ADD_GUEST is unset';
+/**
+ The message the origin snapshot arm prints when its guest variable is unset.
+ */
+const originSkipped = 'SKIP zfs_origin_snapshot_mount_guest: CLI_GIT_ZFS_ADD_GUEST is unset, so this arm runs only in the throwaway mvm guest';
 
 //endregion The log shape emitted by the guest's nextest with output capture off
 
@@ -139,7 +153,7 @@ async function check({
   readonly role: 'checkout' | 'account' | 'batch' | 'sweep';
   readonly lines: readonly string[];
   readonly expected: number;
-},): Promise<void> {
+},): Promise<string> {
   /**
    A distinct path lets the checks run together without overwriting a sibling's evidence.
    */
@@ -179,18 +193,33 @@ async function check({
         ...process.env,
         log,
       },
-      stdio: 'ignore',
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
     },
   );
+  /**
+   What the command printed, so a refusal can be checked to name the test it refuses.
+   */
+  let said = '';
+  child.stdout?.on('data', (chunk: unknown,) => {
+    said += String(chunk);
+  },);
+  child.stderr?.on('data', (chunk: unknown,) => {
+    said += String(chunk);
+  },);
   await once(
     child,
-    'exit',
+    'close',
   );
   strictEqual(
     child.exitCode,
     expected,
-    lines.join('\n',),
+    `${lines.join('\n',)}\n${said}`,
   );
+  return said;
 }
 
 /**
@@ -339,7 +368,78 @@ await Promise.all([
     },);
   },),
 ],);
+
+//region A skipped test that another step does not run is refused by its name
+
+/**
+ A log where the origin snapshot arm printed its SKIP line inside its START and PASS rows.
+ */
+const originSaid: string = await check({
+  role: 'checkout',
+  lines: [
+    ...checkout,
+    `${starting}${ORIGIN_SNAPSHOT_ARM}`,
+    originSkipped,
+    `${prefix}${ORIGIN_SNAPSHOT_ARM}`,
+  ],
+  expected: refused,
+},);
+strictEqual(
+  originSaid.includes(ORIGIN_SNAPSHOT_ARM,),
+  true,
+  `the refusal names the skipped arm: ${originSaid}`,
+);
+
+/**
+ A log where a root test returned on an UNRUN line that no step is named for.
+ */
+const unrunSaid: string = await check({
+  role: 'checkout',
+  lines: [
+    ...checkout,
+    `${starting}${asRoot[0]}`,
+    'UNRUN this arm needs something the run did not give it',
+    `${prefix}${asRoot[0]}`,
+  ],
+  expected: refused,
+},);
+strictEqual(
+  unrunSaid.includes(asRoot[0],),
+  true,
+  `the refusal names the test that returned without running: ${unrunSaid}`,
+);
+
+/**
+ Every allowed skip names a step the recipe's step table holds.
+ */
+const allowedSteps: ReadonlySet<string> = new Set(allowedNotRun.map(function stepOf({ step, },): string {
+  return step;
+},),);
+deepStrictEqual(
+  allowedNotRunWithMissingStep(allowedSteps,),
+  [],
+);
+const withoutAccount: ReadonlySet<string> = new Set([...allowedSteps,].filter(function notAccount(step: string,): boolean {
+  return step !== 'zfs-add-arm-account';
+},),);
+const missing: readonly string[] = allowedNotRunWithMissingStep(withoutAccount,);
+strictEqual(missing.length, 1,);
+strictEqual(missing[0]?.includes(asAccount,) ?? false, true,);
+strictEqual(missing[0]?.includes('zfs-add-arm-account',) ?? false, true,);
+const recipeText: string = await theRecipesOwnText({
+  keeps: () => true,
+},);
+strictEqual(
+  textHoldsCode({
+    text: recipeText,
+    fragment: 'allowedNotRunWithMissingStep(newSet(commands.keys(),),)',
+  },),
+  true,
+  'the recipe refuses an allowed skip whose step is in no step',
+);
 console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);
+
+//endregion A skipped test that another step does not run is refused by its name
 
 //endregion Run the same checks the guest does, with a disposable log
 
@@ -429,6 +529,7 @@ deepStrictEqual(
   },),].toSorted(),
   [
     ...asRoot,
+    ORIGIN_SNAPSHOT_ARM,
     ...splitArms.map(({ name, },) => name),
     asAccount,
   ].toSorted(),
