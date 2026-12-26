@@ -34,9 +34,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_i
 /// the words it answered with,
 /// and the one look that reads Git's evidence about the holder.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::{
-    COMMIT_NOT_MADE,
     Looked,
     Proved,
+    THE_WAIT_ENDS,
     earlier_commit_line,
     look_at_holder,
 };
@@ -291,7 +291,7 @@ pub(crate) fn wait_and_place(
                 lock,
                 looked.blocker.as_str(),
                 held_against_commits.as_secs(),
-                COMMIT_NOT_MADE,
+                THE_WAIT_ENDS,
             )));
             if let Some(earlier_wait) = already_waited {
                 announce.announce(Announce::Waiting(earlier_commit_line(

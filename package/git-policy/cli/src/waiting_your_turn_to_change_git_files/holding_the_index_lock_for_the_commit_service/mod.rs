@@ -46,6 +46,8 @@
 //!   and the code a storage error stands for.
 //! - `watching_the_lock_folder.rs`:
 //!   the inotify watch the wait for the index lock blocks on.
+//! - `service_git_writer_look.rs`:
+//!   the look at live Git processes that may still be writing an index lock in this repository.
 //! - `putting_the_marked_file_in_place_as_the_lock.rs`:
 //!   how the service's marked file becomes the index lock,
 //!   and the cleanup of staging files.
@@ -63,6 +65,8 @@
 //!   and the stale lock it may remove before it tries again.
 //! - `service_index_next_wake.rs`:
 //!   how long one wait for the held index lock blocks before it looks again.
+//! - `service_index_unheld_removal_set_aside.rs`:
+//!   the identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
 //! - `service_index_unheld_removal.rs`:
 //!   the removal of an index lock that no process holds and no Git lock PID file stands behind,
 //!   on a proof written to the service journal.
@@ -130,6 +134,9 @@ pub mod is_the_lock_still_ours;
 /// The staging files of the index lock.
 pub mod staging_files_of_the_lock;
 
+/// The look at live Git processes that may still be writing an index lock in this repository.
+pub mod service_git_writer_look;
+
 /// How the service's marked file becomes the index lock,
 /// and the cleanup of staging files.
 pub mod putting_the_marked_file_in_place_as_the_lock;
@@ -143,6 +150,9 @@ pub mod waiting_for_the_services_hold;
 /// The removal of a stale index lock,
 /// by a rename and a second look.
 pub mod removing_a_stale_index_lock;
+
+/// The identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
+pub mod service_index_unheld_removal_set_aside;
 
 /// The removal of an index lock that no process holds and no Git lock PID file stands behind,
 /// on a proof written to the service journal.

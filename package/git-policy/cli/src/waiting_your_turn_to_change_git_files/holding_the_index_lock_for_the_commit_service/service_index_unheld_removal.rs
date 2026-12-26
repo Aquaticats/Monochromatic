@@ -87,6 +87,25 @@ use std::path::{
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_set_aside::{
+    set_aside_folder,
+    set_aside_name,
+    still_the_judged_file,
+};
+
+/// What every reason of a scan begins with when one process's descriptors were refused,
+/// as opposed to a scan cut at its bound or unable to list the processes,
+/// which say something else.
+/// Why:
+///  A process this account may not look into says nothing about whether a lock is used,
+///  while a scan that did not finish has not proved the lock unheld.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNREADABLE_PROCESS_REASON = 'PID ';
+/// ```
+pub(crate) const UNREADABLE_PROCESS_REASON: &str = "PID ";
 
 /// What the removal acted on:
 /// the lock's identity as opened,
@@ -359,21 +378,27 @@ fn remove_when(
     //  this removal does not act on.
     let pid_file: PidFile =
         read_pid_file_evidence(lock_pid_path(index).as_path(), host_pid_process);
+    let pid_meta: Option<std::fs::Metadata> =
+        std::fs::symlink_metadata(lock_pid_path(index).as_path()).ok();
     let lock_born: Option<std::time::SystemTime> = birth_time_of(lock.as_path());
     let pid_state: JudgedPidFile = Judge::pid_file_state(lock.as_path(), lock_born);
     let mut stale_pid_file: bool = matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone());
+    let no_live_writer: bool = (platform.live_git_writer)(index, identity.ctime_ms);
     let disuse_proved: bool = match disuse {
         Disuse::NoPidFile => pid_file == PidFile::Absent,
         // A number this table does not have may also be a live Git's of another PID namespace; the empty lock and the
         //  complete scan that finds no holder are the rest of the proof, and only an empty lock is reached here
         //  (cross-vendor review of 2026-11-09, findings 1 and 2).
         Disuse::PidFileOfAGoneProcess => {
-            matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone())
-                && no_live_git_process_started_at_or_before(identity.ctime_ms)
+            matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone()) && no_live_writer
         }
         Disuse::Unowned => match &pid_file {
-            PidFile::Absent => no_live_git_process_started_at_or_before(identity.ctime_ms),
-            PidFile::Malformed(_) | PidFile::Unreadable(_) => false,
+            // A PID file that names nobody says nothing, so the other proofs decide and it goes with the lock.
+            PidFile::Absent => no_live_writer,
+            PidFile::Malformed(_) | PidFile::Unreadable(_) => {
+                stale_pid_file = true;
+                no_live_writer
+            }
             PidFile::Owner(_, owner) => match pid_state {
                 JudgedPidFile::Names(_) if owner.names_git() && !owner.starts_after(&identity) => {
                     false
@@ -388,7 +413,7 @@ fn remove_when(
                 // A PID file born strictly before the lock belongs to an earlier holder, so it is no record of this lock's maker.
                 JudgedPidFile::Older(_) => {
                     stale_pid_file = owner.gone() || owner.starts_after(&identity);
-                    no_live_git_process_started_at_or_before(identity.ctime_ms)
+                    no_live_writer
                 }
                 _ => false,
             },
@@ -419,19 +444,21 @@ fn remove_when(
         return Unheld::Kept;
     }
     let mut unreadable: usize = 0;
-    for _reason in &scanned.partial {
-        // Anything the scan could not see counts as alive: a lock it could not look at is never touched.
+    for reason in &scanned.partial {
+        if !reason.starts_with(UNREADABLE_PROCESS_REASON) {
+            // A scan cut at its bound, or unable to list the processes, did not look at every readable process,
+            //  so the wait goes on and the next look makes the scan again.
+            return Unheld::Kept;
+        }
+        // An unreadable process keeps nothing, as the owner accepted when the scan's limit was set.
         unreadable += 1;
-    }
-    if unreadable > 0 {
-        return Unheld::Kept;
     }
     // The scan leaves this process out, and this process may hold the lock (another landing placing one where no file is made whole).
     if own_descriptors_of(identity.device, identity.inode) != 1 {
         return Unheld::Kept;
     }
     // A control reaches here to act as another program would after the scan.
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("unheld-scanned");
+    reach("unheld-scanned");
     // A Git that writes the index into this lock while the scan runs and closes its descriptor is the editor-phase holder the
     // module measured, and the scan sees no holder of it then: the file is judged again here, through the descriptor it was
     // opened with and as late as the removal can be decided, so the emptiness the removal rests on is the file's at the moment
@@ -463,25 +490,26 @@ fn remove_when(
         }
         _ => None,
     };
-    // The file must still be the one that was opened and judged: inode, size, change time and modification time.
-    let Ok(now_meta) = std::fs::symlink_metadata(lock.as_path()) else {
-        return Unheld::Changed;
+    let now_ms: i64 = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64;
+    let folder: PathBuf = match set_aside_folder(index, now_ms) {
+        Ok(made) => made,
+        Err(error) => {
+            service_error_line(format!(
+                "the index lock {} that no process holds could not be set aside because the discarded folder cannot be made ({error}), so it stays",
+                lock.display()
+            ).as_str());
+            return Unheld::Kept;
+        }
     };
-    if now_meta.dev() != opened.dev()
-        || now_meta.ino() != opened.ino()
-        || now_meta.len() != opened.len()
-        || now_meta.ctime() != opened.ctime()
-        || now_meta.ctime_nsec() != opened.ctime_nsec()
-        || now_meta.mtime() != opened.mtime()
-        || now_meta.mtime_nsec() != opened.mtime_nsec()
-    {
-        return Unheld::Changed;
-    }
-    let lock_aside: PathBuf = aside_of(lock.as_path(), identity.inode);
-    let pid_aside: Option<PathBuf> = if stale_pid_file
-        && matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone() || owner.starts_after(&identity))
-    {
-        Some(aside_of(lock_pid_path(index).as_path(), identity.inode))
+    let lock_aside: PathBuf = folder.join(set_aside_name(lock.as_path(), identity.inode));
+    let pid_aside: Option<PathBuf> = if stale_pid_file && pid_meta.is_some() {
+        Some(folder.join(set_aside_name(
+            lock_pid_path(index).as_path(),
+            identity.inode,
+        )))
     } else {
         None
     };
@@ -496,18 +524,9 @@ fn remove_when(
         set_aside: Vec::new(),
     };
     // A control reaches a kill between the judgement and the rename.
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("unheld-judged");
-    let Ok(after_hook) = std::fs::symlink_metadata(lock.as_path()) else {
-        return Unheld::Changed;
-    };
-    if after_hook.dev() != opened.dev()
-        || after_hook.ino() != opened.ino()
-        || after_hook.len() != opened.len()
-        || after_hook.ctime() != opened.ctime()
-        || after_hook.ctime_nsec() != opened.ctime_nsec()
-        || after_hook.mtime() != opened.mtime()
-        || after_hook.mtime_nsec() != opened.mtime_nsec()
-    {
+    reach("unheld-judged");
+    // The file must still be the one that was opened and judged: inode, size, change time and modification time.
+    if !still_the_judged_file(lock.as_path(), &opened) {
         return Unheld::Kept;
     }
     // The proof is journaled before the removal, so a removal that is then cut short still has its reason on record.
@@ -524,99 +543,19 @@ fn remove_when(
         }
     }
     proof.set_aside.push(lock_aside);
-    if let Some(pid_aside_path) = pid_aside
-        && let Ok(()) = (platform.rename)(lock_pid_path(index).as_path(), pid_aside_path.as_path())
-    {
-        proof.set_aside.push(pid_aside_path);
+    if let (Some(pid_aside_path), Some(meta)) = (pid_aside, pid_meta.as_ref()) {
+        let current_pid: PathBuf = lock_pid_path(index);
+        if still_the_judged_file(current_pid.as_path(), meta) {
+            match (platform.rename)(current_pid.as_path(), pid_aside_path.as_path()) {
+                Ok(()) => proof.set_aside.push(pid_aside_path),
+                Err(error) => service_error_line(format!(
+                    "the dead Git lock PID file {} could not be set aside ({error}), so it stays beside the removed lock",
+                    current_pid.display()
+                ).as_str()),
+            }
+        }
     }
     return Unheld::Removed(proof);
-}
-
-/// The private name a file is set aside under,
-/// in its own folder,
-/// with the inode it had when judged.
-fn aside_of(
-    path: &Path,
-    inode: u64,
-) -> PathBuf {
-    let nanos: u128 = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let name: String = format!(
-        "{}-set-aside-{}-inode-{inode}",
-        path.file_name()
-            .map(|n| return n.to_string_lossy().into_owned())
-            .unwrap_or_default(),
-        nanos
-    );
-    return path.with_file_name(name);
-}
-
-/// What:
-///  Whether no live Git process of this account started at or before the lock was made.
-/// Why:
-///  A Git process that started before the lock and is still alive may have taken the lock,
-///  closed its descriptor while it waits in a hook or editor,
-///  and be about to rename its lock into place.
-fn no_live_git_process_started_at_or_before(lock_ctime_ms: i64) -> bool {
-    let _ = lock_ctime_ms;
-    #[cfg(test)]
-    {
-        if let Some(stated) = AGE_PROOF_FOR_THIS_THREAD.with(std::cell::Cell::get) {
-            return stated;
-        }
-        return true;
-    }
-    #[cfg(not(test))]
-    {
-        let Ok(entries) = std::fs::read_dir("/proc") else {
-            return false;
-        };
-        for entry in entries.flatten() {
-            let name: std::ffi::OsString = entry.file_name();
-            let Some(text) = name.to_str() else {
-                continue;
-            };
-            if !text.bytes().all(|b| return b.is_ascii_digit()) {
-                continue;
-            }
-            let Ok(pid) = text.parse::<i64>() else {
-                continue;
-            };
-            if pid == std::process::id() as i64 {
-                continue;
-            }
-            let comm: String = match std::fs::read_to_string(format!("/proc/{pid}/comm")) {
-                Ok(found) => found.trim().to_owned(),
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(_) => return false,
-            };
-            if !crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command(comm.as_str()) {
-                continue;
-            }
-            match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::resolve_process_start(pid) {
-                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Running {
-                    started_at_ms,
-                    resolution_ms,
-                } => {
-                    if started_at_ms <= (lock_ctime_ms + resolution_ms) as f64 {
-                        return false;
-                    }
-                }
-                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Missing => {}
-                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Unknown(_) => return false,
-            }
-        }
-        return true;
-    }
-}
-
-#[cfg(test)]
-thread_local! {
-    /// A stated answer to the age proof,
-    /// for a control whose fixture states its scan.
-    pub(crate) static AGE_PROOF_FOR_THIS_THREAD: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
 }
 
 /// What:

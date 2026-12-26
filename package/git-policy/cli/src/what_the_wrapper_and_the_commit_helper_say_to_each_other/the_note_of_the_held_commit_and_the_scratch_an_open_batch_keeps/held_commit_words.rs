@@ -98,6 +98,20 @@ pub fn removal(locks: &[PathBuf]) -> String {
     return format!("rm -- {}", words.join(" "));
 }
 
+/// What the answer of a held commit says becomes of it:
+///  the commit is kept,
+///  and lands by itself once the lock that stands in its way is gone.
+/// Why:
+///  The sentence is printed only where the commit really is kept,
+///  never by a wait that cannot know what the landing will do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_COMMIT_LANDS_BY_ITSELF = 'this commit is kept and lands by itself once the lock is gone';
+/// ```
+pub const HELD_COMMIT_LANDS_BY_ITSELF: &str =
+    "this commit is kept and lands by itself once the lock is gone";
+
 /// What:
 ///  The words a commit ends with when a lock nothing proves gone kept its branch write from happening,
 ///  on standard error,
@@ -122,7 +136,7 @@ pub fn answer(
     return format!(
         "the commit {commit} is held: {} has not moved yet, because {} stands in the way and nothing proves that a Git process still holds \
 it. The next command that finds the lock gone moves the branch. If no Git process is using this repository, remove it with `{}`; the commit \
-is kept at `{}` either way. {}",
+is kept at `{}` either way. {HELD_COMMIT_LANDS_BY_ITSELF}. {}",
         branch_of(&held.reference),
         locks_named(held.locks.as_slice()),
         removal(held.locks.as_slice()),

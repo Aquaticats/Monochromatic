@@ -39,6 +39,15 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+    FIXTURE_GLOBAL_CONFIG,
+    REAL_GIT,
+    fixture_git_commands::with_no_account_setting::git as fixture_git,
+    fixture_repository_makers::repository,
+};
+use lock_pid_path;
+use executable;
+use spawn_owned;
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,
@@ -119,8 +128,7 @@ fn holder_of(lock: &Path) -> std::process::Child {
     let file: std::fs::File = std::fs::File::open(lock).expect("the lock");
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120").stdin(std::process::Stdio::from(file));
-    let child: std::process::Child =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("a holder");
+    let child: std::process::Child = spawn_owned(&mut command).expect("a holder");
     // The command held the parent's copy of the descriptor until here.
     drop(command);
     return child;
@@ -137,9 +145,7 @@ fn release(mut child: std::process::Child) {
 
 /// The number of a process that has exited and been reaped.
 fn dead_pid() -> i64 {
-    let child =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
-            .expect("a short process");
+    let child = spawn_owned(&mut std::process::Command::new("true")).expect("a short process");
     let pid: i64 = i64::from(child.id());
     wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     return pid;
@@ -229,40 +235,31 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
 #[test]
 fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why() {
     let root: PathBuf = fixture("unheld-real-editor");
-    let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), "a\n").expect("a");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
-        repo.as_path(),
-        &["add", "a.txt"],
-    );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=a"],
-    );
+    fixture_git(repo.as_path(), &["add", "a.txt"]);
+    fixture_git(repo.as_path(), &["commit", "--quiet", "--message=a"]);
     std::fs::write(repo.join("a.txt"), "changed\n").expect("change a");
     // The editor gives the commit its message, says it started, and waits (a bounded number of looks) for the control to release it.
     let editor: PathBuf = root.join("editor");
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+    executable(
         editor.as_path(),
         b"#!/bin/sh\necho message > \"$1\"\ntouch \"$0.started\"\nlooks=0\nwhile [ ! -e \"$0.release\" ] && [ $looks -lt 1200 ]; do sleep 0.05; looks=$((looks + 1)); done\n",
     );
-    let mut command: std::process::Command =
-        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
     command
         .current_dir(&repo)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
+        .env("GIT_CONFIG_GLOBAL", FIXTURE_GLOBAL_CONFIG)
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .env("GIT_EDITOR", &editor)
         .args(["commit", "--all", "--quiet"]);
-    let commit: std::process::Child =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("a real commit");
+    let commit: std::process::Child = spawn_owned(&mut command).expect("a real commit");
     let started: PathBuf = root.join("editor.started");
     let give_up: Instant = Instant::now() + Duration::from_secs(60);
     while !started.exists() && Instant::now() < give_up {
@@ -329,7 +326,7 @@ fn a_lock_with_a_pid_file_naming_a_live_process_is_never_removed() {
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
+        lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -355,11 +352,7 @@ fn a_lock_with_any_pid_file_at_all_is_never_removed() {
         let (root, index) = index_in(format!("unheld-pid-file-{name}").as_str());
         let lock: PathBuf = lock_path_of(&index);
         std::fs::write(&lock, "").expect("empty foreign lock");
-        std::fs::write(
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
-            text,
-        )
-        .expect("PID file");
+        std::fs::write(lock_pid_path(&index), text).expect("PID file");
         assert_eq!(
             remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
             Unheld::Kept,
@@ -550,7 +543,7 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
         (
             "one process refused",
             &refused as &dyn Fn(&Path, u64, u64) -> HolderEvidence,
-            false,
+            true,
         ),
     ] {
         let (root, index) = index_in(format!("unheld-scan-{}", name.replace(' ', "-")).as_str());
@@ -648,7 +641,9 @@ fn the_journal_and_the_person_are_given_the_proof_and_its_limit() {
         inode: 9183,
         size: 0,
         unreadable: 3,
-        set_aside: vec![PathBuf::from("/repo/.git/index.lock-set-aside-1")],
+        set_aside: vec![PathBuf::from(
+            "/repo/.git/monochromatic-git-policy-cli/discarded/2026-12-25T19-55-16/index.lock-inode-9183",
+        )],
     };
     let journal: String = journal_words(&proof);
     for part in [
@@ -815,7 +810,7 @@ fn a_landing_never_removes_a_lock_whose_pid_file_names_a_live_process() {
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
+        lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -915,7 +910,7 @@ fn a_pipe_or_a_device_of_this_process_does_not_make_the_count_unknown() {
 fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_process_left_is_kept() {
     let (root, index) = index_in("unheld-gone-owner");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
+    let pid_file: PathBuf = lock_pid_path(&index);
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
@@ -946,7 +941,7 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
 fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     let (root, index) = index_in("unheld-gone-owner-kept");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
+    let pid_file: PathBuf = lock_pid_path(&index);
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
     // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
@@ -1012,11 +1007,8 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
     let lock: PathBuf = lock_path_of(&index);
     let pid: i64 = dead_pid();
     std::fs::write(&lock, "").expect("the killed Git's lock");
-    std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
-        format!("pid {pid}\n"),
-    )
-    .expect("the PID file of a process that is gone");
+    std::fs::write(lock_pid_path(&index), format!("pid {pid}\n"))
+        .expect("the PID file of a process that is gone");
     let Unheld::Removed(proof) = remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty)
     else {
         panic!("a lock a process this table does not have left is removed");
@@ -1061,7 +1053,7 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
 fn an_empty_lock_beside_an_older_dead_pid_file_is_set_aside_with_it() {
     let (root, index) = index_in("unowned-older-pid-file");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_path: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
+    let pid_path: PathBuf = lock_pid_path(&index);
     std::fs::write(pid_path.as_path(), format!("pid {}\n", dead_pid())).expect("an old PID file");
     std::thread::sleep(Duration::from_millis(30));
     std::fs::write(&lock, "").expect("the empty lock");
@@ -1103,13 +1095,11 @@ fn a_stopped_process_holding_the_lock_open_keeps_it() {
 fn a_pid_file_naming_a_number_reused_after_the_lock_does_not_keep_the_lock() {
     let (root, index) = index_in("unowned-reused-number");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_path: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
+    let pid_path: PathBuf = lock_pid_path(&index);
     std::fs::write(&lock, "").expect("empty lock");
     std::thread::sleep(Duration::from_millis(30));
-    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
-        std::process::Command::new("sleep").arg("120"),
-    )
-    .expect("a later process");
+    let mut child: std::process::Child =
+        spawn_owned(std::process::Command::new("sleep").arg("120")).expect("a later process");
     std::fs::write(pid_path.as_path(), format!("pid {}\n", child.id())).expect("a PID file");
     let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
     child.kill().expect("ends");
@@ -1167,4 +1157,55 @@ fn a_lock_replaced_between_judging_and_renaming_is_never_moved() {
         "a live holder's index"
     );
     remove(root.as_path());
+}
+/// A PID file that names nobody (empty or damaged) says nothing about this lock,
+/// so the other proofs decide and it is set aside together with the lock.
+#[test]
+fn an_empty_or_damaged_pid_file_is_set_aside_with_the_lock_it_says_nothing_about() {
+    for (name, make_pid_file) in [
+        (
+            "empty",
+            &(|path: &Path| return std::fs::write(path, ""))
+                as &dyn Fn(&Path) -> std::io::Result<()>,
+        ),
+        (
+            "damaged",
+            &(|path: &Path| {
+                return std::fs::write(
+                    path,
+                    "not a pid line
+",
+                );
+            }),
+        ),
+        (
+            "unreadable",
+            &(|path: &Path| return std::fs::create_dir(path)),
+        ),
+    ] {
+        let (root, index) = index_in(format!("unowned-pid-file-{name}").as_str());
+        let lock: PathBuf = lock_path_of(&index);
+        let pid_path: PathBuf = lock_pid_path(&index);
+        std::fs::write(&lock, "").expect("empty lock");
+        make_pid_file(pid_path.as_path()).expect("the pid file that names nobody");
+        let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+        let Unheld::Removed(proof) = outcome else {
+            panic!("{name}: the lock must be set aside: {outcome:?}")
+        };
+        assert!(!lock.exists(), "{name}");
+        assert!(!pid_path.exists(), "{name}: the pid file goes too");
+        assert_eq!(proof.set_aside.len(), 2, "{name}");
+        assert!(
+            proof.set_aside.iter().all(|path| return path.exists()),
+            "{name}"
+        );
+        assert!(
+            proof.set_aside[0]
+                .to_string_lossy()
+                .contains("monochromatic-git-policy-cli/discarded"),
+            "{name}: the lock waits in the discarded store: {:?}",
+            proof.set_aside
+        );
+        remove(root.as_path());
+    }
 }
