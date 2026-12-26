@@ -55,6 +55,57 @@ Print what a Beam create would take and what an hour costs:
 </picture>
 </a>
 
+## Hosts: the Windows computer and the Mac
+
+Three backends make machines on a host computer reached over SSH:
+`windows-sandbox`,
+`hyper-v` and `utm`.
+No address stands in `mvm`:
+the hosts file names the SSH aliases of the account's own SSH configuration.
+
+Write `~/.config/mvm/hosts.jsonc` (`MVM_HOSTS_FILE` names another path) and list each alias with the backends it may be used for:
+
+```jsonc
+// file: ~/.config/mvm/hosts.jsonc
+{
+  "hosts": {
+    "<ssh-alias-of-the-windows-computer>": { "backends": ["hyper-v", "windows-sandbox"] },
+    "<ssh-alias-of-the-mac>": { "backends": ["utm"] }
+  }
+}
+```
+
+Without the file those three backends refuse with a line showing how to write it.
+Name a host with `--host <ssh-alias>`;
+where only one host offers the backend,
+`--host` can be left out.
+A host that does not answer names that host within a bounded moment and lets the other places list.
+`list` names only machines whose note stands in `mvm`'s own folder on the host,
+with the computer that wrote the note;
+a note carries the attempt identifier and the folder mvm chose for the attempt;
+the maker's script on the host writes its own process number and start time into
+that folder as its first act,
+so clean-up reads them there,
+ends that process or waits until it is gone,
+and only then looks;
+a note stays for the machine's whole life,
+`making` before the maker returns and `ready` once it carries the machine's own identifier,
+and goes only after a backend proves nothing of that identity remains.
+The next `create` of a name first ends what an unfinished note names and removes the note only on proof nothing is left;
+a ready note of that name refuses as a name in use.
+`list` asks the backend once per host for the state of the machines its notes name.
+`leftovers` names what lies in that folder without a note and removes nothing.
+Everything else on the host is somebody's and is never listed,
+counted or ended.
+Making a machine on those backends is not built yet:
+`create` refuses after reading the hosts file,
+the files hold the note written before a machine,
+the hold for one maker at a time,
+which is asked once a second and names its holder's process,
+computer,
+time and file,
+and the memory check.
+
 ## Backends
 
 mvm selects a backend per invocation with `--backend <kind>` (or the `MVM_BACKEND` env var),
