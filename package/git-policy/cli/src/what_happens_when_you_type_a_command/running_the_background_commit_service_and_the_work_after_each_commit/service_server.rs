@@ -433,7 +433,6 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
                 break;
             }
         }
-        held.look();
         // A lock this thread could not settle names this process: the restart reclaims it once this process is gone.
         if unsettled_locks() > 0 {
             error(
