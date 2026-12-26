@@ -11,10 +11,8 @@ import {
 import {
   hostRootFolder,
 } from '../hosts/host-files.ts';
-import {
-  readHostNotes,
-  type HostNoteReady,
-} from '../hosts/host-note.ts';
+import { readHostNotes, } from '../hosts/host-note.ts';
+import type { HostNoteReady, } from '../hosts/host-note-json.ts';
 import {
   winappPath,
 } from './power-shell.ts';

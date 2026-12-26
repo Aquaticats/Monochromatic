@@ -208,3 +208,35 @@ export function limitOf(prerequisite: Absence<RustJobPrerequisite>,): { readonly
   return prerequisite.present ? { limitMilliseconds: prerequisite.value
     .limitMilliseconds, } : {};
 }
+
+/**
+ The tasks a crate's prerequisite names, none in the job that builds the crate on the runner itself.
+
+ @param prerequisite - the crate's prerequisite, when it has one
+
+ @param job - the job this runs in, empty outside GitHub
+
+ @returns the tasks in order
+
+ @example
+ ```ts
+ prerequisiteTasksOf({ prerequisite: NOTHING_FOUND, job: 'rust-tests' }); // []
+ ```
+ */
+export function prerequisiteTasksOf({
+  prerequisite,
+  job,
+}: {
+  readonly prerequisite: Absence<RustJobPrerequisite>;
+  readonly job: string;
+},): readonly string[] {
+  if (!prerequisite.present) return [];
+  /**
+   What the prerequisite says of its tasks.
+   */
+  const {
+    hostBuildJob,
+    tasks,
+  } = prerequisite.value;
+  return hostBuildJob === job ? [] : tasks;
+}

@@ -435,6 +435,9 @@ makes no machine under the home it was started with,
 and adopts the folder it was handed.
 That part reads the task's own list,
 so a check added to the task is covered without this file naming it.
+It also reads the `test:gate-image` chain and holds that `test:tooling` builds no gate image,
+that `test:gate-image` builds it and runs the gate image check,
+and that the two tasks share no check.
 
 What the reading is worth is measured,
 not asserted.

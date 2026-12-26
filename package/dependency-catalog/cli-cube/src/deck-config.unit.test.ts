@@ -1,18 +1,8 @@
 /**
- Tests for the deck.gl-side per-probe accessors.
+ Tests for the deck.gl-side per-probe accessors and for the layers the
+ scene is assembled from.
  
- This file is named `deck-config.unit.test.ts` per the plan, but
- covers `deck-accessors.ts` only: importing `deck-config.ts`
- fails at module-load time because `@loaders.gl/schema-utils`
- statically imports `@math.gl/types`, which is not declared as a
- dependency on disk. rolldown (used by `render-html.ts` at
- runtime) sidesteps the resolution path via tree-shaking; Node
- module-load does not, so any test that touches
- `deck-config.ts` cannot load. The layer-count snapshot from the
- plan is therefore skipped with an explicit `skip` reason naming
- the upstream loader-gl packaging bug.
- 
- Accessor outputs are still exercised here against fixture probes
+ Accessor outputs are exercised here against fixture probes
  and bounds, covering position (known + unknown), fill colour
  (visible + filtered, known + unknown), radius, and the
  filled-vs-stroked encoding.
@@ -29,7 +19,9 @@ import {
 import {
   ALPHA_FILTERED,
   ALPHA_VISIBLE,
+  buildLayers,
   COLOR_UNKNOWN_GREY,
+  computeSceneBounds,
   defaultState,
   type PackageProbe,
   partitionProbes,
@@ -42,6 +34,8 @@ import {
   RADIUS_MIN_PX,
   unknownClusterPosition,
 } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
+
+import { documentWithFakeCanvases, } from './document-with-fake-canvases-fixture.ts';
 
 /**
  Healthy GH-hosted leaf with known spatial coords.
@@ -117,6 +111,56 @@ const BOUNDS = {
   shape: [0, 1,],
   size: [0, 1,],
 } as const;
+
+/**
+ Display toggles that each put layers of their own into the scene.
+ */
+const DISPLAY_SWITCHES = [
+  'showWireframe',
+  'showThresholdPlanes',
+  'showUnknownCluster',
+  'showAxisLabels',
+] as const;
+
+/**
+ One colour for every part of the scene chrome, which the assembled layers carry and no case here reads.
+ */
+const INK = [0, 0, 0, 255,] as const;
+
+/**
+ Assembles the fixture scene with every display toggle on, apart from the ones a case switches off.
+ 
+ @param switchedOff - Toggles a case switches off.
+ 
+ @returns Ids of the assembled layers, back to front.
+ */
+function layerIdsWithout(switchedOff: readonly (typeof DISPLAY_SWITCHES)[number][],): readonly string[] {
+  return buildLayers({
+    probes: PROBES,
+    state: {
+      ...STATE,
+      displayToggles: {
+        ...STATE.displayToggles,
+        showWireframe: !switchedOff.includes('showWireframe',),
+        showThresholdPlanes: !switchedOff.includes('showThresholdPlanes',),
+        showUnknownCluster: !switchedOff.includes('showUnknownCluster',),
+        showAxisLabels: !switchedOff.includes('showAxisLabels',),
+      },
+    },
+    visibleIndices: new Set(PROBES.keys(),),
+    bounds: computeSceneBounds({ probes: PROBES, dimMapping: STATE.dimMapping, },),
+    chrome: {
+      axis: INK,
+      axisTick: INK,
+      axisLabel: INK,
+      originLabel: INK,
+      nameLabel: INK,
+    },
+  },)
+    .map(function idOf(layer,): string {
+      return layer.id;
+    },);
+}
 
 await describe({
   name: 'deck-config (accessors)',
@@ -327,19 +371,36 @@ await describe({
     },),
     //endregion partitionProbes
 
-    //region Layer-count snapshot (blocked upstream)
+    //region Layers behind each display toggle
     it({
-      name: 'snapshots layer count against displayToggles permutations',
-      skip:
-        'blocked by @loaders.gl/schema-utils ^4.4.1 statically importing @math.gl/types '
-          + 'without declaring it as a dep; deck-config.ts cannot be module-loaded in Node '
-          + 'until the upstream packaging is fixed. rolldown resolves it via tree-shaking, '
-          + 'so the runtime HTML still works.',
+      name: 'each display toggle takes out layers of its own and leaves every other layer',
       fn: async () => {
-        // Intentionally empty; kept as a documented placeholder so the
-        // limitation appears in test output rather than only in HANDOVER.
+        using _fakeDocument = documentWithFakeCanvases();
+        const everyLayer = layerIdsWithout([],);
+        /**
+         Layers each switched-off toggle takes out of the full scene.
+         */
+        const takenOut = DISPLAY_SWITCHES.map(function withoutOne(toggle,): readonly string[] {
+          const left = layerIdsWithout([toggle,],);
+          expect(left.filter(function isNew(id,): boolean {
+            return !everyLayer.includes(id,);
+          },),).toEqual([],);
+          return everyLayer.filter(function isGone(id,): boolean {
+            return !left.includes(id,);
+          },);
+        },);
+        for (const gone of takenOut)
+          expect(gone.length,).toBeGreaterThan(0,);
+        expect(new Set(takenOut.flat(),).size,).toBe(takenOut.flat().length,);
+        /**
+         Layers left when every toggle is off at once.
+         */
+        const bare = layerIdsWithout(DISPLAY_SWITCHES,);
+        expect(bare,).toEqual(everyLayer.filter(function belongsToNoToggle(id,): boolean {
+          return !takenOut.flat().includes(id,);
+        },),);
       },
     },),
-    //endregion Layer-count snapshot (blocked upstream)
+    //endregion Layers behind each display toggle
   ],
 },);

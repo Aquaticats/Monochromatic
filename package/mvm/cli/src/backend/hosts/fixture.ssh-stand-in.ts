@@ -26,6 +26,8 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+
 /**
  State directory the stand-in reads its world from.
  */
@@ -44,6 +46,23 @@ const SILENT_HOLD_MS = 86_400_000;
  the stand-in refuses one the same way.
  */
 const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
+
+/**
+ Longest a paused call waits for its release file, in milliseconds.
+ */
+const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
+
+/**
+ Environment variable a test sets to put its own program folder first on the
+ stand-in host's shell path.
+ */
+const HOST_PATH_PREFIX_ENV = 'MVM_FAKE_HOST_PATH_PREFIX';
+
+/**
+ Environment variable a test sets to remove one note, or the legacy notes file,
+ just before the Windows stand-in reads it.
+ */
+const WINDOWS_VANISH_NOTE_ENV = 'MVM_FAKE_HOST_VANISH_WINDOWS_NOTE';
 
 /**
  Every option that takes the following word as its value.
@@ -221,6 +240,9 @@ type AliasWorld = {
   readonly execStderr?: string;
   readonly execStdout?: string;
   readonly mode?: string;
+  readonly pauseContains?: string;
+  readonly pauseReached?: string;
+  readonly pauseRelease?: string;
   readonly vms?: Readonly<Record<string, AliasVm>>;
   readonly neighbors?: readonly {
     readonly mac?: string;
@@ -316,6 +338,24 @@ async function readWorld({
      */
     const mode = ((typeof parsed.mode) === 'string') ? parsed.mode : undefined;
     /**
+     Command text to pause on when the file names it.
+     */
+    const pauseContains = ((typeof parsed.pauseContains) === 'string')
+      ? parsed.pauseContains
+      : undefined;
+    /**
+     File created when the pause is reached.
+     */
+    const pauseReached = ((typeof parsed.pauseReached) === 'string')
+      ? parsed.pauseReached
+      : undefined;
+    /**
+     File whose standing releases the pause.
+     */
+    const pauseRelease = ((typeof parsed.pauseRelease) === 'string')
+      ? parsed.pauseRelease
+      : undefined;
+    /**
      Machines the alias world knows.
      */
     const vms = isJsonValue(parsed.vms)
@@ -360,6 +400,9 @@ async function readWorld({
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...(mode === undefined ? {} : { mode, }),
+      ...(pauseContains === undefined ? {} : { pauseContains, }),
+      ...(pauseReached === undefined ? {} : { pauseReached, }),
+      ...(pauseRelease === undefined ? {} : { pauseRelease, }),
       ...(vms === undefined ? {} : { vms, }),
       ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
@@ -525,6 +568,60 @@ function quotedAfter({
 }
 
 /**
+ Finds every single-quoted literal after a marker.
+
+ @param marker - text before each literal
+
+ @param script - script text
+
+ @returns the literals in order
+ */
+function quotedAfterAll({
+  marker,
+  script,
+}: {
+  readonly marker: string;
+  readonly script: string;
+},): string[] {
+  /**
+   Literals read so far.
+   */
+  const literals: string[] = [];
+  /**
+   Position in the script the next look starts at.
+   */
+  const cursor = {
+    at: script.indexOf(marker,),
+    from: 0,
+  };
+  while (cursor.at !== (-1)) {
+    /**
+     Position of the opening quote after the marker.
+     */
+    const open = script.indexOf(
+      "'",
+      cursor.at + marker.length,
+    );
+    if (open === (-1))
+      return literals;
+    /**
+     Literal read at this position.
+     */
+    const read = readQuoted({
+      open,
+      text: script,
+    },);
+    literals.push(read.text,);
+    cursor.from = read.next;
+    cursor.at = script.indexOf(
+      marker,
+      cursor.from,
+    );
+  }
+  return literals;
+}
+
+/**
  Reads this invocation's standard input as text, empty when none arrives.
 
  @returns standard input text
@@ -630,19 +727,25 @@ async function readSandboxes(stateFile: string,): Promise<string[]> {
 }
 
 /**
- Records the stand-in host's open sandbox identifiers.
+ Applies one change to the stand-in host's open sandbox identifiers under its
+ lock.
 
  @param stateFile - file holding the list
 
- @param ids - identifiers to write
+ @param change - the identifiers the change leaves and what to return
+
+ @returns what the change answered
  */
-async function writeSandboxes({
-  ids,
+async function changeSandboxes<Result>({
   stateFile,
+  change,
 }: {
-  readonly ids: readonly string[];
   readonly stateFile: string;
-},): Promise<void> {
+  readonly change: (current: readonly string[],) => readonly [
+    readonly string[],
+    Result,
+  ];
+},): Promise<Result> {
   await mkdir(
     stateFile.slice(
       0,
@@ -650,10 +753,13 @@ async function writeSandboxes({
     ),
     { recursive: true, },
   );
-  await writeFile(
-    stateFile,
-    JSON.stringify(ids,),
-  );
+  return await changeJsonStateFile({
+    change,
+    path: stateFile,
+    read: async function readCurrent(): Promise<readonly string[]> {
+      return await readSandboxes(stateFile,);
+    },
+  },);
 }
 
 /**
@@ -670,29 +776,47 @@ async function removeTask({
   readonly taskName: string;
   readonly tasksFile: string;
 },): Promise<void> {
-  try {
-    /**
-     Parsed task map.
-     */
-    const parsed: unknown = JSON.parse(await readFile(
-      tasksFile,
-      'utf8',
-    ),);
-    if (!isJsonValue(parsed,))
-      return;
-    Reflect.deleteProperty(
-      parsed,
-      taskName,
-    );
-    await writeFile(
-      tasksFile,
-      JSON.stringify(parsed,),
-    );
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-  }
+  await mkdir(
+    tasksFile.slice(
+      0,
+      tasksFile.lastIndexOf('/',),
+    ),
+    { recursive: true, },
+  );
+  await changeJsonStateFile({
+    change: function withoutTask(current: Readonly<Record<string, unknown>>,) {
+      /**
+       Map without this task.
+       */
+      const map = { ...current, };
+      Reflect.deleteProperty(
+        map,
+        taskName,
+      );
+      return [
+        map,
+        undefined,
+      ] as const;
+    },
+    path: tasksFile,
+    read: async function readMap(): Promise<Readonly<Record<string, unknown>>> {
+      try {
+        /**
+         Parsed map.
+         */
+        const parsed: unknown = JSON.parse(await readFile(
+          tasksFile,
+          'utf8',
+        ),);
+        return isJsonValue(parsed,) ? parsed : {};
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+        return {};
+      }
+    },
+  },);
 }
 
 /**
@@ -709,27 +833,6 @@ async function recordTask({
   readonly taskName: string;
   readonly tasksFile: string;
 },): Promise<void> {
-  /**
-   Map as it stands.
-   */
-  const map: Record<string, unknown> = await (async function readMap(): Promise<Record<string, unknown>> {
-    try {
-      /**
-       Parsed map.
-       */
-      const parsed: unknown = JSON.parse(await readFile(
-        tasksFile,
-        'utf8',
-      ),);
-      return isJsonValue(parsed,) ? parsed : {};
-    }
-    catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
-      return {};
-    }
-  })();
-  map[taskName] = { at: Date.now(), };
   await mkdir(
     tasksFile.slice(
       0,
@@ -737,10 +840,35 @@ async function recordTask({
     ),
     { recursive: true, },
   );
-  await writeFile(
-    tasksFile,
-    JSON.stringify(map,),
-  );
+  await changeJsonStateFile({
+    change: function withTask(current: Readonly<Record<string, unknown>>,) {
+      return [
+        {
+          ...current,
+          [taskName]: { at: Date.now(), },
+        },
+        undefined,
+      ] as const;
+    },
+    path: tasksFile,
+    read: async function readMap(): Promise<Readonly<Record<string, unknown>>> {
+      try {
+        /**
+         Parsed map.
+         */
+        const parsed: unknown = JSON.parse(await readFile(
+          tasksFile,
+          'utf8',
+        ),);
+        return isJsonValue(parsed,) ? parsed : {};
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+        return {};
+      }
+    },
+  },);
 }
 
 /**
@@ -928,14 +1056,19 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       tasksFile,
     },);
     if (world.cutOffOnStart === true) {
-      /**
-       Open identifiers before this start.
-       */
-      const ids = await readSandboxes(sandboxesFile,);
-      if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
-        ids.push(sandboxId,);
-      await writeSandboxes({
-        ids,
+      await changeSandboxes({
+        change: function addCutOffSandbox(current,) {
+        /**
+         Open identifiers after this start.
+         */
+          const ids = [...current,];
+          if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
+            ids.push(sandboxId,);
+          return [
+            ids,
+            undefined,
+          ] as const;
+        },
         stateFile: sandboxesFile,
       },);
       return {
@@ -956,10 +1089,30 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       },);
     }
     /**
-     Open identifiers before this start.
+     Whether this start took room, or found another sandbox open.
      */
-    const ids = await readSandboxes(sandboxesFile,);
-    if ((ids.length > 0) && (!ids.includes(sandboxId,))) {
+    const startOutcome = await changeSandboxes({
+      change: function addStartedSandbox(current,) {
+        if ((current.length > 0) && (!current.includes(sandboxId,)))
+          return [
+            current,
+            'busy',
+          ] as const;
+        /**
+         Open identifiers after this start.
+         */
+        const ids = current.includes(sandboxId,) ? [...current,] : [
+          ...current,
+          sandboxId,
+        ];
+        return [
+          ids,
+          'started',
+        ] as const;
+      },
+      stateFile: sandboxesFile,
+    },);
+    if (startOutcome === 'busy') {
       await removeTask({
         taskName,
         tasksFile,
@@ -970,12 +1123,6 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         stdout: '',
       },);
     }
-    if (!ids.includes(sandboxId,))
-      ids.push(sandboxId,);
-    await writeSandboxes({
-      ids,
-      stateFile: sandboxesFile,
-    },);
     await removeTask({
       taskName,
       tasksFile,
@@ -987,14 +1134,15 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     },);
   }
   if (kind === 'stop') {
-    /**
-     Open identifiers.
-     */
-    const ids = await readSandboxes(sandboxesFile,);
-    await writeSandboxes({
-      ids: ids.filter(function keep(id,) {
-        return id !== sandboxId;
-      },),
+    await changeSandboxes({
+      change: function removeStoppedSandbox(current,) {
+        return [
+          current.filter(function keep(id,) {
+            return id !== sandboxId;
+          },),
+          undefined,
+        ] as const;
+      },
       stateFile: sandboxesFile,
     },);
     await removeTask({
@@ -1614,6 +1762,138 @@ async function runPowerShellScript({
       stdout: '4194304 8388608\n',
     };
   }
+  if (script.includes(`[Console]::Out.WriteLine('F' + [char]9`,)) {
+    /**
+     Paths the script names after `Test-Path -LiteralPath`.
+     */
+    const paths = quotedAfterAll({
+      marker: 'Test-Path -LiteralPath ',
+      script,
+    },);
+    /**
+     Notes folder path.
+     */
+    const folder = paths[0] ?? '';
+    /**
+     Legacy notes file path.
+     */
+    const legacy = paths[1] ?? '';
+    /**
+     Lines this read answers.
+     */
+    const lines: string[] = [];
+    /**
+     Note file name this call removes just before reading it, when the test asks.
+     */
+    const vanishName = process.env[WINDOWS_VANISH_NOTE_ENV] ?? '';
+    /**
+     Whether the script catches a read failure and rethrows only while the file stands.
+     */
+    const catchesGone = script.includes('catch { if (Test-Path -LiteralPath $f.FullName -PathType Leaf) { throw } }',);
+    /**
+     Whether the legacy read catches a failure and rethrows only while the file stands.
+     */
+    const legacyCatchesGone = script.includes(
+      `catch { if (Test-Path -LiteralPath '${legacy}' -PathType Leaf) { throw } }`,
+    );
+    try {
+      /**
+       Entry names of the notes folder.
+       */
+      const entries = await readdir(folder,);
+      for (const name of entries) {
+        if (!name.endsWith('.json',))
+          continue;
+        /**
+         Whether this note was removed just before its read.
+         */
+        let vanished = false;
+        if ((vanishName !== '') && (name === vanishName)) {
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- remove the one note this call models vanishing
+            await unlink(join(
+              folder,
+              name,
+            ),);
+            vanished = true;
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
+        try {
+          /* oxlint-disable no-await-in-loop -- one note file read at a time */
+          /**
+           Bytes of this note file.
+           */
+          const bytes = await readFile(
+            join(
+              folder,
+              name,
+            ),
+          );
+          /* oxlint-enable no-await-in-loop */
+          lines.push(`F\t${name}\t${bytes.toString('base64',)}`,);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+          if (vanished && (!catchesGone)) {
+            return {
+              status: 1,
+              stderr: `Exception calling "ReadAllBytes" with "1" argument(s): "Could not find file '${join(
+                folder,
+                name,
+              )}'."`,
+              stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+            };
+          }
+        }
+      }
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    /**
+     Whether the legacy file was removed just before its read.
+     */
+    let legacyVanished = false;
+    if ((vanishName !== '') && (legacy.endsWith(`/${vanishName}`,) || legacy.endsWith(`\\${vanishName}`,))) {
+      try {
+        await unlink(legacy,);
+        legacyVanished = true;
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    try {
+      /**
+       Content of the legacy file.
+       */
+      const bytes = await readFile(legacy,);
+      lines.push(`L\t${bytes.toString('base64',)}`,);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      if (legacyVanished && (!legacyCatchesGone)) {
+        return {
+          status: 1,
+          stderr: `Exception calling "ReadAllBytes" with "1" argument(s): "Could not find file '${legacy}'."`,
+          stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+        };
+      }
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+    };
+  }
   if (script.includes('Get-Process -Id') && script.includes('Stop-Process -Id')) {
     /**
      Process number the script stops.
@@ -1766,11 +2046,15 @@ async function runPowerShellScript({
         'base64',
       ),
     );
+    /**
+     Whether the move overwrites a standing file.
+     */
+    const overwrite = script.includes(', $true)',);
     try {
       await writeFile(
         path,
         await readFile(temp,),
-        { flag: 'wx', },
+        overwrite ? {} : { flag: 'wx', },
       );
       await unlink(temp,);
       return {
@@ -2022,6 +2306,10 @@ async function runShellScript({
   readonly stdout: string;
 }> {
   /**
+   Program folder a test puts ahead of the stand-in host's usual path.
+   */
+  const pathPrefix = process.env[HOST_PATH_PREFIX_ENV] ?? '';
+  /**
    Child running the script.
    */
   const child = spawn(
@@ -2033,7 +2321,7 @@ async function runShellScript({
     {
       env: {
         HOME: home,
-        PATH: `/usr/bin:/bin:${process.env
+        PATH: `${pathPrefix === '' ? '' : `${pathPrefix}:`}/usr/bin:/bin:${process.env
           .PATH
           ?? ''}`,
       },
@@ -2312,6 +2600,65 @@ async function main(): Promise<number> {
   }
   if ((world.delayMs ?? 0) > 0)
     await delay(world.delayMs ?? 0,);
+  /**
+   Pause marker when the world names one, empty text otherwise.
+   */
+  const pauseContains = world.pauseContains ?? '';
+  /**
+   Remote words of this invocation.
+   */
+  const { remoteWords, } = parsed;
+  /**
+   Remote words joined for the pause check.
+   */
+  const remoteText = remoteWords.join(' ',);
+  if ((pauseContains !== '') && remoteText.includes(pauseContains,)) {
+    /**
+     Whether this gate was already reached by another call.
+     */
+    let gateReached = false;
+    if ((world.pauseReached ?? '') !== '') {
+      try {
+        await readFile(
+          world.pauseReached ?? '',
+        );
+        gateReached = true;
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    if (!gateReached) {
+      if ((world.pauseReached !== undefined) && (world.pauseReached !== '')) {
+        await writeFile(
+          world.pauseReached,
+          'reached',
+        );
+      }
+      /**
+       Longest this paused call waits for its release file.
+       */
+      const pauseStartedAt = Date.now();
+      while ((Date.now() - pauseStartedAt) < PAUSE_RELEASE_TIMEOUT_MS) {
+        if ((world.pauseRelease ?? '') !== '') {
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the release file per wait step
+            await readFile(
+              world.pauseRelease ?? '',
+            );
+            break;
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
+        // oxlint-disable-next-line no-await-in-loop -- waiting for the release file the test writes
+        await delay(10,);
+      }
+    }
+  }
   if (mode === 'broke') {
     await writeMessage({
       message: parsed.messagesFile,

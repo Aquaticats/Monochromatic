@@ -4,15 +4,14 @@ Finds prose in tracked Markdown that says the same thing twice.
 
 This crate lists passages,
 embeds them,
-and scores their nearest pairs with Voyage's rerankers:
+scores their nearest pairs with Voyage's rerankers,
+and reports groups of passages that say the same thing:
 
 - `duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line.
 - `duplicate-prose embed` leaves a Voyage vector for each passage in one SQLite file.
 - `duplicate-prose score` scores the five nearest neighbours of each passage with `rerank-3-lite`
   and scores pairs from 0.65 up again with `rerank-2.5` and the plan's instruction.
-
-Reports,
-groups and dismissals are not built yet.
+- `duplicate-prose report` prints groups of passages whose stored `rerank-2.5` average says they state the same idea.
 
 ## Run
 
@@ -35,6 +34,7 @@ so run:
 ```bash
 ./package/duplicate-prose/cli/target/release/duplicate-prose embed
 ./package/duplicate-prose/cli/target/release/duplicate-prose score
+./package/duplicate-prose/cli/target/release/duplicate-prose report
 ```
 
 In an older terminal or from an agent,
@@ -44,6 +44,8 @@ start it through the `secret` command:
 secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose embed
 secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose score
 ```
+
+The report reads only stored answers and needs no key.
 
 To see the estimates without a key or a request:
 
@@ -263,6 +265,69 @@ connection reset or timeout is retried like a 5xx answer,
 for `embed` too,
 so one lost connection does not end a run with thousands of requests.
 
+## Report
+
+`duplicate-prose report` prints groups of passages that say the same thing.
+It lists the passages as they are now and looks their texts up in the stored scores,
+so it needs no key,
+asks Voyage nothing and searches nothing again.
+What `duplicate-prose score` has not compared yet is counted in the second line,
+and the rest is shown:
+in a repository that several people edit there is nearly always a new paragraph without a score.
+It never changes a file and exits with success however many groups it finds.
+
+The deciding score is the averaged `rerank-2.5` score with the plan's instruction.
+A pair is reported from `0.72` up
+(`REPORT_THRESHOLD` in `src/report_settings.rs`,
+from the plan's "Which score decides" section);
+`--from` changes it for one run.
+Two passages with the same text in different files are reported with score `1` without asking Voyage.
+A passage joins a group only when its pairs with at least half of the passages already in the group are reported ones,
+so a chain of neighbouring pairs cannot chain unrelated passages into one group.
+A pair whose passages do not come into one group this way gets a group of its own,
+so a passage can stand in several groups and no pair is lost.
+A group keeps its highest pair score.
+Groups are ordered by their highest score plus a small bonus per folder step
+(`FOLDER_DISTANCE_BONUS` in `src/report_settings.rs`),
+so between groups with nearly the same score the one whose files lie further apart comes first.
+
+A person dismisses a group in `duplicate-prose.ignore.txt` at the repository root,
+one identifier per line,
+with `#` before the reason:
+
+```text
+duplicate-prose.ignore.txt
+0123456789ab # this pair is deliberate
+```
+
+A dismissal without a reason is an error,
+because a bare identifier tells the next reader nothing.
+The identifier is twelve hexadecimal digits hashed from the group's paths and texts
+(`GROUP_ID_HEX_DIGITS` in `src/report_settings.rs`);
+moving a passage within its file keeps it dismissed,
+while changing its text or path brings the group back.
+Dismissed identifiers that match no group any more are named so the file can be cleaned.
+
+Optional path arguments,
+a file or a folder or several of either,
+limit the report to groups with a passage in one of those paths.
+A path outside the checkout or missing stops the run with an error naming it.
+
+For people the report prints a first line with the group,
+passage and file counts and the dismissed group count,
+then each visible group's identifier and score,
+and each passage as `path:line` with at most 300 characters of text
+(`REPORT_PASSAGE_TEXT_CHARS` in `src/report_settings.rs`).
+By default it prints the twenty highest groups
+(`DEFAULT_REPORT_LIMIT` in `src/report_settings.rs`)
+and then one line saying how many groups remain and how to see them with `--all` or `--limit <n>`.
+`--json` prints the same summary and groups as JSON lines with the whole passage texts;
+when groups remain,
+its last line gives the remaining count and options.
+The summary counts the visible groups in the report scope,
+passages and distinct files,
+and the dismissed count says how many selected groups were left out by the dismissal file.
+
 ## Limits, prices and retries
 
 The model price table is `MODEL_PRICES` in `src/voyage_api.rs`,
@@ -388,16 +453,37 @@ The scoring tests cover:
 - a stored vector takes fewer than twice its width in database bytes;
 - grouping directions into requests grows linearly with the direction count.
 
-## Not built yet
+The report tests cover:
 
-Grouped reports and dismissed groups from
-`doc/planning/finding-prose-that-says-the-same-thing-twice.md`
-are not in this crate yet.
+- three passages joined through one middle passage form one group;
+- a chain of neighbouring pairs does not become one group of four,
+  and its last pair still gets a group;
+- paths limit the report to groups with a passage in them;
+- the default twenty-group limit,
+  the more line,
+  `--all` and `--limit`;
+- two groups with nearly the same score put the far-apart files first;
+- a dismissed group stays hidden,
+  stays hidden after lines are added in front of its passage,
+  and returns after its text or a path changes;
+- a dismissal without a reason fails,
+  and a dismissal matching no group is named;
+- passages and pairs without a score are counted and the rest is shown;
+- grouping time grows linearly with the number of pairs;
+- a text that stands in several files is printed once,
+  and its other places name the first one;
+- the default `0.72` cut-off and `--from`;
+- equal texts in different files are reported;
+- plain text cuts long non-ASCII text without breaking a character,
+  and `--json` keeps whole texts.
+
+## Status
+
 No release of this crate is out.
+The check of a change from the plan is not built yet.
 
 Status:
 unapproved and non-final;
-this README was updated in the run that built the scoring step,
-its tests passed against the loopback stand-in,
-the schema upgrade and vector size were measured on a copy of the real database in that run's scratch folder,
+this README was updated in the run that built the report step,
+its tests passed against fixture databases,
 and real Voyage and `secret run` were not invoked in this run.
