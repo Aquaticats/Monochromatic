@@ -1,0 +1,47 @@
+/**
+ Prints the one measured-time line a push-check job ends an item with, and warns when the item took far longer than its
+ list said.
+
+ @module
+ */
+
+/**
+ The list names measured-time lines carry.
+ */
+export const MEASURED_TIME_LISTS = { packageTests: 'package-tests', packageTestFiles: 'package-test-files', rustTests: 'rust-tests', rustLint: 'rust-lint', closurePackages: 'closure-packages', } as const;
+
+/**
+ The warning thresholds: twice the listed time and five minutes beyond it.
+ */
+export const MEASURED_TIME_WARNING = { ratio: 2, excessMilliseconds: 5 * 60 * 1_000, } as const;
+
+/**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ The warning for an item that took far longer than its list said, or the empty string when it did not.
+
+ @returns the `::warning::` line, or the empty string
+
+ @internal
+ */
+export function farLongerThanListedWarning({ item, listedMilliseconds, measuredMilliseconds, }: { readonly item: string; readonly listedMilliseconds: number; readonly measuredMilliseconds: number; },): string {
+  if ((listedMilliseconds <= 0) || (measuredMilliseconds <= (listedMilliseconds * MEASURED_TIME_WARNING.ratio)) || ((measuredMilliseconds - listedMilliseconds) <= MEASURED_TIME_WARNING.excessMilliseconds)) return '';
+  return `::warning::${item}: listed ${(listedMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s, measured ${(measuredMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s, far longer than its list said`;
+}
+
+/**
+ Prints an item's measured-time line when it passed, and the warning when it took far longer than its list said.
+
+ @internal
+ */
+export function reportMeasuredTime({ list, item, milliseconds, listedMilliseconds, passed, print, printError, }: { readonly list: string; readonly item: string; readonly milliseconds: number; readonly listedMilliseconds: number; readonly passed: boolean; readonly print: (line: string,) => void; readonly printError: (line: string,) => void; },): void {
+  if (passed) print(`measured-time ${list} ${item} ${String(milliseconds,)}`,);
+  /**
+   The warning for this item, empty when it is not long.
+   */
+  const warning = farLongerThanListedWarning({ item, listedMilliseconds, measuredMilliseconds: milliseconds, },);
+  if (warning !== '') printError(warning,);
+}

@@ -324,7 +324,6 @@ export async function testCrateWindows({
      Why the run is red, or nothing.
      */
     const reason = unusable === '' ? windowRedReasonOf({ run, },) : unusable;
-    print(`rust-window-test-time ${folder} ${String(milliseconds,)}`,);
     /**
      The time in seconds, for the run's line.
      */

@@ -49,6 +49,8 @@ import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
+import * as measuredTime from './ci-push-checks-measured-time.ts';
+import * as rustTimes from './ci-push-checks-rust-lint-times.data.ts';
 
 //region Constants
 
@@ -484,6 +486,7 @@ export async function lintCrates({
      How long it took.
      */
     const milliseconds = now() - startedAt;
+    measuredTime.reportMeasuredTime({ list: measuredTime.MEASURED_TIME_LISTS.rustLint, item: folder, milliseconds, listedMilliseconds: rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS, passed: outcome.verdict === 'passed', print, printError, },);
     outcomes.push({
       ...outcome,
       milliseconds,

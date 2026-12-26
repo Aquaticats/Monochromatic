@@ -99,16 +99,8 @@ export {
   unitTestFilesAtATime,
 } from './root-unit-test-discovery-workers.ts';
 export {
-  fileTimesFromJobLog,
-  fileTimeTextOfLine,
-  renewedFileTimesOf,
   TESTED_PACKAGE_FILE_MILLISECONDS,
-  type JobLogFileTime,
 } from './ci-push-checks-tested-package-file-times.data.ts';
-export {
-  fileTimesJsonOf,
-  renewedFileTimesJsonOf,
-} from './ci-push-checks-tested-package-file-times-from-log.ts';
 export {
   longestFirstShardItemsOf,
   longestFirstShardFoldersOf,

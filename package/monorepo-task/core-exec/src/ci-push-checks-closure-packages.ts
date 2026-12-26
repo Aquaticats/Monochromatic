@@ -26,7 +26,8 @@ import {
   type CargoProgramAnswer,
   type CargoProgramRunner,
 } from './cargo-fetch-locked-package.ts';
-import { closureShardFoldersOf, } from './ci-push-checks-closure-shards.ts';
+import { closurePackageMillisecondsOf, closureShardFoldersOf, } from './ci-push-checks-closure-shards.ts';
+import * as measuredTime from './ci-push-checks-measured-time.ts';
 import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
 import {
   say,
@@ -381,6 +382,7 @@ export async function closureChangedPackages({
   print = say,
   printError = sayOnStandardError,
   onRecord,
+  now = Date.now,
 }: {
   readonly packages: string;
   readonly shard?: OxlintShard;
@@ -389,6 +391,7 @@ export async function closureChangedPackages({
   readonly print?: ClosureCheckPrinter;
   readonly printError?: ClosureCheckPrinter;
   readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void>;
+  readonly now?: () => number;
 },): Promise<number> {
   /**
    This shard's folders, in their sorted order.
@@ -411,6 +414,10 @@ export async function closureChangedPackages({
   // One package is fetched and checked at a time: the Cargo registry cache and the Dylint build folder are shared.
   /* oxlint-disable eslint/no-await-in-loop -- the packages share one Cargo cache and one Dylint build folder, so their runs are ordered. */
   for (const folder of folders) {
+    /**
+     When this package's fetch and check started.
+     */
+    const startedAt = now();
     /**
      What fetching this package's locked Cargo dependencies left.
      */
@@ -441,6 +448,7 @@ export async function closureChangedPackages({
      This package's red reason and closure warning count.
      */
     const judgement = closureRunJudgementOf({ answer, },);
+    measuredTime.reportMeasuredTime({ list: measuredTime.MEASURED_TIME_LISTS.closurePackages, item: folder, milliseconds: now() - startedAt, listedMilliseconds: closurePackageMillisecondsOf({ folder, },), passed: judgement.problem === '', print, printError, },);
     if (judgement.problem === '') {
       print(`Passed ${folder}: the closure rule reported ${String(judgement.warnings,)} warning(s) and no error`,);
       continue;

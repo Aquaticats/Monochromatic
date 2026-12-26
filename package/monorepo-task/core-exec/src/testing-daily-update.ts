@@ -174,6 +174,22 @@ export {
 export { publishIssues, } from './daily-update-issue-publish.ts';
 export { heldToolMarker, } from './daily-update-held-tool-issue.ts';
 export {
+  logTextOfZip,
+  measurementsOfLog,
+  renewedMeasuredTimeFiles,
+  renewMeasuredTimes,
+} from './ci-push-checks-renew-measured-times.ts';
+export {
+  farLongerThanListedWarning,
+  MEASURED_TIME_LISTS,
+  MEASURED_TIME_WARNING,
+  reportMeasuredTime,
+} from './ci-push-checks-measured-time.ts';
+export {
+  RENEW_MEASURED_TIMES_COMMIT_SUBJECT,
+  renewMeasuredTimesForUpdate,
+} from './daily-update-renew-measured-times.ts';
+export {
   firstWord,
   heldToolOf,
   NO_HELD_TOOL,

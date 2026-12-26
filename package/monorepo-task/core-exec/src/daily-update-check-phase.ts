@@ -24,6 +24,7 @@ import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
 import { reportFailedSteps, } from './daily-update-failed-step-issue.ts';
 import { reportHeldTools, } from './daily-update-held-tool-issue.ts';
 import { takePluginBundlesForUpdate, } from './daily-update-plugin-bundles.ts';
+import type { renewMeasuredTimesForUpdate, } from './daily-update-renew-measured-times.ts';
 import type {
   Attempt,
   CheckEffects,
@@ -110,6 +111,8 @@ export async function attemptStep<Value,>({
 
  @param updateImages - after the groups' commits, the step that renews the mvm images
 
+ @param renewMeasuredTimes - after the images step, the step that renews the push checks' measured-time lists
+
  @param releaseRunLock - releases the checkout's run lock before work that outlives this run
 
  @returns the groups' reports, the exit status the update alone decides, and what GitHub's checks say
@@ -125,6 +128,7 @@ export async function runUpdateWithChecks({
   groups,
   pluginBundlesWait,
   releaseRunLock,
+  renewMeasuredTimes,
   updateImages,
 }: {
   readonly effects: DailyUpdateEffects;
@@ -135,6 +139,7 @@ export async function runUpdateWithChecks({
     readonly pauseMs: number
   };
   readonly releaseRunLock?: () => Promise<void>;
+  readonly renewMeasuredTimes?: typeof renewMeasuredTimesForUpdate;
   readonly updateImages?: (request: {
     readonly effects: DailyUpdateEffects;
     readonly problems: string[];
@@ -275,6 +280,22 @@ export async function runUpdateWithChecks({
       },
     },);
   }
+  /**
+   The measured-time commit this run made, empty when it made none.
+   */
+  const renewedTimes = renewMeasuredTimes === undefined
+    ? { failed: false, value: { commit: '', }, } as const
+    : await attemptStep({
+      effects,
+      problems,
+      name: 'Renewing the measured times of the push checks',
+      run: function renewTimes() {
+        return renewMeasuredTimes({
+          effects,
+          checkEffects,
+        },);
+      },
+    },);
   // One notification for the whole run: the groups' problems and the report's problems together, then where the checks
   // ran and what they say.
   /**
@@ -288,6 +309,8 @@ export async function runUpdateWithChecks({
       return report.commit;
     },),
     ...(pluginBundles.failed ? [] : [pluginBundles.value
+      .commit,]),
+    ...(renewedTimes.failed ? [] : [renewedTimes.value
       .commit,]),
   ].filter(function isCommit(commit,) {
     return commit !== '';

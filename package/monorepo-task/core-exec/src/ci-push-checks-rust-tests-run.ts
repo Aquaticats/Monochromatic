@@ -44,6 +44,8 @@ import {
   type Absence,
 } from './ci-push-checks-types.ts';
 import type { ProgramResult, } from './github-actions-step-support-program.ts';
+import * as measuredTime from './ci-push-checks-measured-time.ts';
+import * as rustTimes from './ci-push-checks-rust-tests-times.data.ts';
 import {
   runProgram,
   say,
@@ -525,7 +527,7 @@ export async function testCrates({
      The time in seconds, for the run's line.
      */
     const seconds = (milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,);
-    print(`rust-test-time ${folder} ${String(milliseconds,)}`,);
+    measuredTime.reportMeasuredTime({ list: measuredTime.MEASURED_TIME_LISTS.rustTests, item: folder, milliseconds, listedMilliseconds: rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS, passed: outcome.verdict === 'passed', print, printError, },);
     if (outcome.verdict === 'passed') print(`Passed ${folder} in ${seconds} s`,);
     else printError(`::error::${folder} is red: ${outcome.reason} (after ${seconds} s)`,);
     outcomes.push({

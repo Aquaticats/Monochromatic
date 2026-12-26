@@ -116,13 +116,15 @@ export async function runGh({
    */
   const collected = {
     stdout: '',
+    stdoutBytes: [] as Buffer[],
     stderr: '',
   };
   child.stdout
     .on(
     'data',
     function keepOut(chunk: Buffer,) {
-      collected.stdout += chunk.toString('utf8',);
+      if (request.binary === true) collected.stdoutBytes.push(chunk,);
+      else collected.stdout += chunk.toString('utf8',);
     },
     );
   child.stderr
@@ -149,6 +151,7 @@ export async function runGh({
   return {
     exitCode: child.exitCode ?? (-1),
     stdout: collected.stdout,
+    ...(request.binary === true ? { stdoutBytes: new Uint8Array(Buffer.concat(collected.stdoutBytes,),), } : {}),
     stderr: child.signalCode === null
       ? collected.stderr
       : `${collected.stderr}gh was stopped by ${child.signalCode} after its time bound`,
