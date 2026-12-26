@@ -445,6 +445,12 @@ jobs:
           filter: blob:none
           fetch-depth: 0
           persist-credentials: false
+      - name: Pack what the last plans fetched
+# Each plan leaves a pack in the kept folder. Of three ways tried in run 51949142577 on thirty packs this one left three in
+# under a second and a whole repository; `git maintenance`'s incremental repack left one that `git fsck` refused.
+        if: ${{ startsWith(runner.name, 'nsc-') }}
+        continue-on-error: true
+        run: git repack -d --geometric=2 --write-midx
       - name: Decide which checks this run needs and where each one starts
         id: plan
         env:

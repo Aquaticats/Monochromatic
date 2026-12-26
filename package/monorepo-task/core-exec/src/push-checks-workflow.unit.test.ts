@@ -2331,6 +2331,8 @@ await describe({
               'Empty the kept folder after a failed checkout',
               'Check out this commit again after a failed download',
             ],);
+            expect(names[4],).toBe('Pack what the last plans fetched',);
+            expect((steps[4]?.lines ?? []).join('\n',),).toContain('continue-on-error: true',);
             expect((steps[0]?.lines ?? []).join('\n',),).toContain(`if: \${{ startsWith(runner.name, 'nsc-') }}`,);
             expect((steps[2]?.lines ?? []).join('\n',),)
               .toContain(`if: \${{ steps.checkout.outcome == 'failure' && startsWith(runner.name, 'nsc-') }}`,);
