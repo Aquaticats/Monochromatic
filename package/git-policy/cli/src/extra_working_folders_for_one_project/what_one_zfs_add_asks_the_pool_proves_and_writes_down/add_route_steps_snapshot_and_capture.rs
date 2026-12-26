@@ -463,7 +463,7 @@ pub fn fall_back_to_todays_order(
     }
     let the_capture_stood: bool = write_the_capture(steps, record)?;
     snapshot_and_inventory(steps, record, the_capture_stood)?;
-    return crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_route_steps::step_clone(steps, record);
+    return super::add_route_steps_clone::step_clone(steps, record);
 }
 
 /// Ask for the snapshot's read-only mount and read the capture from it,

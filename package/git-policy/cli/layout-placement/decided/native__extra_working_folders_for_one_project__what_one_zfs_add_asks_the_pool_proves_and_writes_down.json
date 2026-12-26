@@ -1,0 +1,14 @@
+{
+  "native/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_steps_clone.rs": {
+    "crate": "cli",
+    "folder": "what_one_zfs_add_asks_the_pool_proves_and_writes_down",
+    "file": "add_route_steps_clone",
+    "why": "It makes or adopts the add's clone, publishes its inventory, and asks for its mount, beside the pool answers and records it writes."
+  },
+  "native/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_origin_snapshot_mount.rs": {
+    "crate": "cli",
+    "folder": "what_one_zfs_add_asks_the_pool_proves_and_writes_down",
+    "file": "add_route_origin_snapshot_mount",
+    "why": "It asks the root half for the origin snapshot mount, waits for its receipt, and asks for the mount to be taken away."
+  }
+}

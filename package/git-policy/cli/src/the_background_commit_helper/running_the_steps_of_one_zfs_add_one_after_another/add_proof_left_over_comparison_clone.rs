@@ -89,7 +89,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 /// ```ts
 /// import { say } from './add_proof_clone_written_record';
 /// ```
-use super::add_proof_clone_written_record::say;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::say;
 /// Import the opened pool device.
 /// What:
 ///  `OpenedDevice` is the open handle of `/dev/zfs`.
