@@ -4,9 +4,9 @@
 
  A need is `user-manager`, a lingering systemd user manager for the job's account, `tool:<name>`, a tool the
  repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, `task:<address>`, a
- Pants task the step runs before the crate's tests, or `crates:<folder>`, another crate whose locked dependencies the
- step fetches because a task the tests start builds it offline. A crate is also tested again when a tool it names moves
- in the lock.
+ Pants task the step runs before the crate's tests, `crates:<folder>`, another crate whose locked dependencies the
+ step fetches because a task the tests start builds it offline, or `runs-alone`, that its tests run while no other
+ crate's tests run. A crate is also tested again when a tool it names moves in the lock.
 
  A crate with a window test also needs what `WINDOW_TEST_NEEDS` names, because its test starts the built program in the
  nested compositor.
@@ -214,6 +214,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/pnpm-shadow/cli',
     needs: ['apt:strace',],
     reason: 'its disk work test counts one plain pnpm start under strace',
+  },
+  {
+    folder: 'package/podman/lean',
+    needs: ['runs-alone',],
+    reason: 'its cleanup speed test compares one pass against true on processor time, and while other crates ran beside it took 71.05 times the control against a 48.58 bound (run 51974561335)',
   },
   {
     folder: 'package/search-shadow/cli',

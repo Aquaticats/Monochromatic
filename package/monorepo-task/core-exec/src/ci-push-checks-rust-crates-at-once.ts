@@ -5,7 +5,9 @@
  The share comes from the machine's processors and memory, read at run time, never from a typed number for one kind of
  runner. Measured for the Rust lint check on 2026-12-26 over all 91 crates: six at once on a Namespace machine of 16
  processors and 32 GB took 623 seconds with nothing built before and 264 with everything built, and memory held although
- Cargo starts a compiler for each processor in every crate (runs 51946926452 and 51948528397). Two at once on a GitHub
+ Cargo starts a compiler for each processor in every crate (runs 51946926452 and 51948528397). The Rust tests check took
+ 430 seconds for all 78 crates with six at once on that machine, and 661 seconds for its whole step with the window tests,
+ where the same crates took 2,179 seconds one after another (runs 51974561335 and 51965926356). Two at once on a GitHub
  machine of 4 processors and 16 GB saved nothing, 115 machine-minutes against 117 for one after another (run 51952473669),
  because one crate's compilers keep all four busy. So a crate reserves two and a half processors and 4 GiB, beside 2 GiB
  for the runner, Node and Pants.
