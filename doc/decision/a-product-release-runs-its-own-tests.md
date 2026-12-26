@@ -104,6 +104,12 @@ because together costs more:
 - When the build starts again on a fresh runner (`android-fresh-runner`),
   the checks are not repeated.
 
+An alpha of the player leaves out both jobs,
+because an alpha waits for no test suite
+(decision D185 in `package/music-player/design/decisions.md`).
+The jobs that need them go on past a skipped result for an alpha alone:
+in every other release a skipped test job stops the release like a failed one.
+
 The tests' sets are unchanged:
 
 - IDE:

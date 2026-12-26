@@ -8,7 +8,7 @@ name: music-player-release
 #   checks of the Android app, in the `android-checks` job, both beside the desktop builds. The Android build waits for
 #   both, so no APK is signed with the release key before they passed, and nothing is attested, tagged or published
 #   before. No job waits for another run (owner, 2026-12-26: "Change both" and "No stop there";
-#   doc/decision/a-product-release-runs-its-own-tests.md).
+#   doc/decision/a-product-release-runs-its-own-tests.md). An alpha leaves both jobs out (D185).
 # - Trigger: a push to main that changes the product version in
 #   package/music-player/desktop-app/Cargo.toml (the single version source; the Android app reads it
 #   too) or the Android native crate manifest, or a manual dispatch. The detect job compares the
@@ -116,6 +116,7 @@ jobs:
       save_cache: ${{ steps.detect.outputs.save_cache }}
       version: ${{ steps.detect.outputs.version }}
       version_code: ${{ steps.detect.outputs.version_code }}
+      alpha: ${{ steps.detect.outputs.alpha }}
       tag: ${{ steps.detect.outputs.tag }}
       tag_exists: ${{ steps.detect.outputs.tag_exists }}
       # The platform plan before building the notices. Every matrix job expands its legs from here and every
@@ -195,7 +196,7 @@ jobs:
   # real release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' }}
     runs-on: ubuntu-latest
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
     # to its own limit. The measured release Rust tests took 19 minutes (run 51766589841, 2026-12-25).
@@ -218,7 +219,7 @@ jobs:
   # against this build taking turns (D184). A release and a dry run both run it, and publication needs it.
   speed:
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/music-player-speed.yml
@@ -230,7 +231,7 @@ jobs:
   android-checks:
     name: Android checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' }}
     runs-on: ubuntu-latest
     # Each of the two legs takes about 16 minutes in the push checks, which give them the same limit.
     timeout-minutes: 45
@@ -328,6 +329,7 @@ jobs:
         platform: ${{ matrix.primary }}
         dry_run: ${{ needs.detect.outputs.dry_run }}
         save_cache: ${{ needs.detect.outputs.save_cache }}
+        alpha: ${{ needs.detect.outputs.alpha }}
       env:
         ARCH: ${{ fromJSON(matrix.primary || '{}').arch }}
         OS: ${{ fromJSON(matrix.primary || '{}').os }}
@@ -340,6 +342,7 @@ jobs:
         platform: ${{ matrix.gnu }}
         dry_run: ${{ needs.detect.outputs.dry_run }}
         save_cache: ${{ needs.detect.outputs.save_cache }}
+        alpha: ${{ needs.detect.outputs.alpha }}
       env:
         ARCH: ${{ fromJSON(matrix.gnu || '{}').arch }}
         OS: ${{ fromJSON(matrix.gnu || '{}').os }}
@@ -351,6 +354,7 @@ jobs:
       with:
         platform: ${{ matrix.alpine }}
         dry_run: ${{ needs.detect.outputs.dry_run }}
+        alpha: ${{ needs.detect.outputs.alpha }}
       env:
         ARCH: ${{ fromJSON(matrix.alpine || '{}').arch }}
         ALPINE_HOST: ${{ fromJSON(matrix.alpine || '{}').alpine_host }}
@@ -414,12 +418,14 @@ jobs:
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts build
 
     - name: Run the package's tests inside the Flatpak runtime
+      if: ${{ needs.detect.outputs.alpha != 'true' }}
       env:
         NEXTEST_VERSION: '0.9.148'
         NEXTEST_SHA256: '223ba936714cc861a9cdedad5a8eb664dfdd69d6fbdf6cea6aa8184f523290dc'
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts test
 
     - name: Start the built bundle in a throwaway installation
+      if: ${{ needs.detect.outputs.alpha != 'true' }}
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts start-bundle
 
     - name: Upload the start logs and picture
@@ -449,9 +455,12 @@ jobs:
     # Its APKs are signed with the release key, and anybody can fetch a public repository's workflow artifacts, so it starts
     # once the tests and the Android checks passed. That makes a release no later: they take 19 and about 16 minutes
     # beside each other, and this job 22 at most, beside a Windows build of 61 (runs 51766965007 and 51723983874,
-    # 2026-12-24 and 25).
+    # 2026-12-24 and 25). An alpha waits for no tests, so for an alpha alone their skipped jobs do not stop this one.
     needs: [detect, tests, android-checks]
-    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' }}
+    if: >-
+      ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' &&
+          (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
+          (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     # Longest of 9 successful runs: 21.6 minutes (2026-12-24).
     timeout-minutes: 45
@@ -663,7 +672,9 @@ jobs:
   # same signing, verification and cleanup steps. Only the job that verified the APKs uploads anything.
   android-fresh-runner:
     needs: [detect, build-android]
-    if: ${{ needs.build-android.outputs.fresh_runner == 'true' }}
+    # The status function is needed for an alpha: GitHub skips a job without one when a job anywhere before it was
+    # skipped, as the tests of an alpha are.
+    if: ${{ !cancelled() && needs.build-android.result == 'success' && needs.build-android.outputs.fresh_runner == 'true' }}
     runs-on: ubuntu-24.04
     # The same steps as build-android, whose longest of 9 successful runs is 21.6 minutes (2026-12-24).
     timeout-minutes: 45
@@ -683,7 +694,10 @@ jobs:
   # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
     needs: [detect, tests, android-checks, build-desktop, build-flatpak, build-android, android-fresh-runner]
-    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' && needs.tests.result == 'success' && needs.android-checks.result == 'success' }}
+    if: >-
+      ${{ !cancelled() && needs.detect.outputs.should_build == 'true' &&
+          (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
+          (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.3 minutes (2026-12-24).
     timeout-minutes: 10
@@ -741,11 +755,14 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, tests, checksums, build-desktop, build-flatpak, speed]
+    needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]
     # The file list can be complete even when tests fail. Reject any failed dependency,
     # and allow a skipped desktop matrix or Flatpak job only for a rehearsal of selected platforms.
     if: >-
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' &&
+          (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
+          (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) &&
+          (needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped')) &&
           needs.checksums.result == 'success' &&
           (needs.detect.outputs.dry_run == 'true' ||
            (needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')) }}
@@ -814,8 +831,9 @@ jobs:
   publish-flatpak:
     needs: [detect, release]
     # Only a real release whose release job succeeded has a public release to publish the repository beside. A failure
-    # here never fails the run or touches the release: continue-on-error keeps the job visible while green.
-    if: ${{ !cancelled() && needs.detect.outputs.dry_run == 'false' && needs.release.result == 'success' }}
+    # here never fails the run or touches the release: continue-on-error keeps the job visible while green. An alpha
+    # does not go into the Flatpak repository.
+    if: ${{ !cancelled() && needs.detect.outputs.dry_run == 'false' && needs.detect.outputs.alpha != 'true' && needs.release.result == 'success' }}
     continue-on-error: true
     environment: music-player-flatpak
     runs-on: ubuntu-24.04

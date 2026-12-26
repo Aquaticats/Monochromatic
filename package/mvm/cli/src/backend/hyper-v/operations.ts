@@ -26,10 +26,8 @@ import type {
   HostEndOutcome,
   HostMachineStateAnswer,
 } from '../hosts/host-machine.ts';
-import {
-  readHostNotes,
-  type HostNote,
-} from '../hosts/host-note.ts';
+import { readHostNotes, } from '../hosts/host-note.ts';
+import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
   runOnHost,
 } from '../hosts/ssh-command-run.ts';

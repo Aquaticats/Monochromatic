@@ -461,6 +461,7 @@ await describe({
             for (const needed of [
               'detect',
               'tests',
+              'android-checks',
               'checksums',
               'build-desktop',
               'build-flatpak',

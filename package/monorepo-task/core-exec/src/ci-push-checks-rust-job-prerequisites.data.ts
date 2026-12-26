@@ -22,6 +22,10 @@ export type RustJobPrerequisite = {
    How long one task of the crate may take before it is stopped, in milliseconds.
    */
   readonly limitMilliseconds: number;
+  /**
+   The job in which the crate's tests run on the runner and its prerequisite tasks are left out because they prepare its container image only.
+   */
+  readonly hostBuildJob?: string;
 };
 
 /**
@@ -34,5 +38,6 @@ export const RUST_JOB_PREREQUISITES: Readonly<Record<string, RustJobPrerequisite
   'package/ide/app': {
     tasks: ['//package/terminal/app:image',],
     limitMilliseconds: 2_400_000,
+    hostBuildJob: 'rust-tests',
   },
 };

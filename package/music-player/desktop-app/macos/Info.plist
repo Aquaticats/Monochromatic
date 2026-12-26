@@ -28,7 +28,7 @@
   <key>CFBundleShortVersionString</key>
   <string>__MP_VERSION__</string>
   <key>CFBundleVersion</key>
-  <string>__MP_VERSION__</string>
+  <string>__MP_BUILD_VERSION__</string>
   <key>CFBundleIconFile</key>
   <string>music-player.icns</string>
   <key>LSMinimumSystemVersion</key>
