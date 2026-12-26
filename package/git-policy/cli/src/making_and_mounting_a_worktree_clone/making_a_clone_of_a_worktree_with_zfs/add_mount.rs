@@ -27,7 +27,15 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::a
     mount_identity_of,
 };
 /// Recovery advice shared with commands that wait for a receipt.
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{MOUNT_EVENT_JOURNAL, NEXT_RETRY_AFTER_A_DEADLINE};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{
+    A_FEW_SECONDS,
+    LivenessRead,
+    MOUNT_EVENT_JOURNAL,
+    NEXT_RETRY_AFTER_A_DEADLINE,
+    TheRequestsLiveness,
+    read_the_requests_liveness,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -133,8 +141,10 @@ pub fn wait_for_the_mount(
 ) -> Result<MountedHere, String> {
     let bound: Duration = the_mount_wait();
     let started: Instant = Instant::now();
+    let liveness: TheRequestsLiveness<'static> = TheRequestsLiveness::live();
+    let mut told_why: bool = false;
     let mut last: String = String::from("the slot could not be examined");
-    while started.elapsed() < bound {
+    loop {
         match one_look(slot, clone) {
             Ok(Some(mount)) => {
                 return Ok(MountedHere {
@@ -146,12 +156,43 @@ pub fn wait_for_the_mount(
             Err(reason) => last = reason,
         }
         let elapsed = started.elapsed();
-        if elapsed < bound {
-            still_waiting(elapsed);
+        still_waiting(elapsed);
+        if elapsed >= A_FEW_SECONDS && !told_why {
+            if let LivenessRead::Alive {
+                why,
+            } = read_the_requests_liveness(&liveness)
+            {
+                told_why = true;
+                warn(
+                    "worktreeAddMountWait",
+                    format!(
+                        "the add's wait for the mount at {} goes on after {} s: {why}; it ends when the clone is mounted or the pool's round and root's pass are over",
+                        slot.display(),
+                        elapsed.as_secs()
+                    )
+                    .as_str(),
+                );
+            }
         }
-        std::thread::sleep(POLL_INTERVAL.min(bound.saturating_sub(started.elapsed())));
+        let pause: Duration = if elapsed < bound {
+            POLL_INTERVAL.min(bound.saturating_sub(elapsed))
+        } else {
+            match read_the_requests_liveness(&liveness) {
+                LivenessRead::Alive {
+                    ..
+                } => POLL_INTERVAL,
+                LivenessRead::NotAlive {
+                    why,
+                } => {
+                    return Err(format!(
+                        "{} {why}.",
+                        the_missing_mount_at_the_deadline(slot, clone, &last, bound)
+                    ));
+                }
+            }
+        };
+        std::thread::sleep(pause);
     }
-    return Err(the_missing_mount_at_the_deadline(slot, clone, &last, bound));
 }
 
 /// What:

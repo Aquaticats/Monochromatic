@@ -150,29 +150,59 @@ pub(super) fn look_at_the_receipt(
     nonce: &str,
     operation: MountOperation,
 ) -> ReceiptLook {
-    return receipt_look_of(
-        clone_guid,
-        nonce,
-        operation,
-        origin_snapshot_receipts().read(clone_guid),
-    );
+    return look_at_the_receipt_in(&origin_snapshot_receipts(), clone_guid, nonce, operation);
+}
+
+/// Read the receipt from the folder a caller names.
+pub(super) fn look_at_the_receipt_in(
+    folder: &ReceiptsFolder,
+    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
+    nonce: &str,
+    operation: MountOperation,
+) -> ReceiptLook {
+    return receipt_look_of(clone_guid, nonce, operation, folder.read(clone_guid));
 }
 
 /// Wait until the handler files an answer to this add's request,
-/// or the bound passes.
+/// going on past the bound while the pool's round is open or root's pass runs,
+/// or the bound passes with neither.
 pub(super) fn wait_for_the_receipt(
     clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
     nonce: &str,
     operation: MountOperation,
     previous_text: Option<&str>,
 ) -> ReceiptLook {
-    let bound: std::time::Duration = the_mount_wait();
+    return wait_for_the_receipt_with(
+        &origin_snapshot_receipts(),
+        clone_guid,
+        nonce,
+        operation,
+        previous_text,
+        &TheRequestsLiveness::live(),
+        the_mount_wait(),
+    );
+}
+
+/// What:
+///  The receipt wait with the liveness probe and the bound a caller hands in.
+/// Why:
+///  A control holds the round open by a stand-in kstat file and a short bound,
+///  and shows a receipt filed after the bound accepted while the round is open.
+///
+pub(super) fn wait_for_the_receipt_with(
+    folder: &ReceiptsFolder,
+    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
+    nonce: &str,
+    operation: MountOperation,
+    previous_text: Option<&str>,
+    liveness: &TheRequestsLiveness<'_>,
+    bound: std::time::Duration,
+) -> ReceiptLook {
     let started: Instant = Instant::now();
-    let liveness: TheRequestsLiveness<'static> = TheRequestsLiveness::live();
     let mut told_why: bool = false;
     loop {
         let found: ReceiptLook = fresh_answer(
-            look_at_the_receipt(clone_guid, nonce, operation),
+            look_at_the_receipt_in(folder, clone_guid, nonce, operation),
             previous_text,
         );
         if !matches!(found, ReceiptLook::None) {
@@ -183,7 +213,7 @@ pub(super) fn wait_for_the_receipt(
             && !told_why
             && let LivenessRead::Alive {
                 why,
-            } = read_the_requests_liveness(&liveness)
+            } = read_the_requests_liveness(liveness)
         {
             told_why = true;
             warn(
@@ -199,7 +229,7 @@ pub(super) fn wait_for_the_receipt(
         let left: std::time::Duration = if elapsed < bound {
             bound.saturating_sub(elapsed)
         } else {
-            match read_the_requests_liveness(&liveness) {
+            match read_the_requests_liveness(liveness) {
                 LivenessRead::Alive {
                     ..
                 } => POLL_INTERVAL,

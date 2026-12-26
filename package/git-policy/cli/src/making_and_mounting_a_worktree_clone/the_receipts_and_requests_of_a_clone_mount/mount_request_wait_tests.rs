@@ -564,7 +564,9 @@ fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
         root_half_program: "/nonexistent-root-half",
     };
     let folder: ReceiptsFolder = folder("wait-dead-root-results");
-    let deadline: Duration = Duration::from_millis(120);
+    // The control injects the deadline the wait sees, and a dead root half must end at that deadline
+    // without a real wait: zero leaves no time to pass, and the report still carries the words.
+    let deadline: Duration = Duration::ZERO;
     let started: std::time::Instant = std::time::Instant::now();
     let refusal: WaitRefusal = runtime()
         .block_on(wait_for_recorded_answer_while_alive(
@@ -577,8 +579,8 @@ fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
         .expect_err("a dead root half files no receipt");
     let elapsed: Duration = started.elapsed();
     assert!(
-        elapsed < Duration::from_secs(2),
-        "a dead root half ends the wait in the time it takes today: {elapsed:?}"
+        elapsed < Duration::from_millis(250),
+        "a dead root half ends at the injected deadline without waiting: {elapsed:?}"
     );
     let message: String = refusal.message();
     assert!(
