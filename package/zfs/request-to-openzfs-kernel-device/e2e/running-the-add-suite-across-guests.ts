@@ -88,6 +88,12 @@ async function archiveOutcomeOf({
   readonly options: Options;
   readonly buildDirectory: string;
 }): Promise<ArchiveOutcome> {
+  if (process.env['CLI_GIT_ZFS_REUSE_ARCHIVE'] === '1') {
+    return {
+      ok: true,
+      errorText: '',
+    };
+  }
   try {
     await buildAddTestsOnRentedMachine({
       options,
