@@ -188,8 +188,9 @@ export function registerDeadlineTaskScript({
    */
   const taskName = deadlineTaskName(machineId,);
   return [
+    '$ErrorActionPreference = \'Stop\'',
     `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellSingleQuoted(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ${destroyScriptPath} -MachineId ${machineId}`,)} -WorkingDirectory ${powerShellSingleQuoted(workingFolder,)}`,
-    `$mvmTrigger = New-ScheduledTaskTrigger -Once -At ([DateTimeOffset]::Parse(${powerShellSingleQuoted(deadlineIso,)}, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind))`,
+    `$mvmTrigger = New-ScheduledTaskTrigger -Once -At ([DateTime]::Parse(${powerShellSingleQuoted(deadlineIso,)}, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime())`,
     `$mvmSettings = New-ScheduledTaskSettingsSet ${DEADLINE_TASK_SETTINGS_SWITCHES}`,
     `Register-ScheduledTask -TaskName ${powerShellSingleQuoted(taskName,)} -Action $mvmAction -Trigger $mvmTrigger -Settings $mvmSettings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null`,
     `Write-Output 'REGISTERED'`,
@@ -215,7 +216,13 @@ export function readDeadlineTaskSettingsScript({ machineId, }: { readonly machin
    Task name built from the machine's own identifier.
    */
   const taskName = powerShellSingleQuoted(deadlineTaskName(machineId,),);
-  return `(Get-ScheduledTask -TaskName ${taskName}).Settings | Select-Object DisallowStartIfOnBatteries, StopIfGoingOnBatteries, StartWhenAvailable | Format-List`;
+  return [
+    `$mvmSettings = (Get-ScheduledTask -TaskName ${taskName}).Settings`,
+    'Write-Output ("DisallowStartIfOnBatteries : " + $mvmSettings.DisallowStartIfOnBatteries)',
+    'Write-Output ("StopIfGoingOnBatteries : " + $mvmSettings.StopIfGoingOnBatteries)',
+    'Write-Output ("StartWhenAvailable : " + $mvmSettings.StartWhenAvailable)',
+  ]
+    .join('\n',);
 }
 
 /**

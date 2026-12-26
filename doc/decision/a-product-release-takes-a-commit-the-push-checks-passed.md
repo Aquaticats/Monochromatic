@@ -18,6 +18,11 @@ How it is built is not the owner's:
 the coordinating Claude session chose D under "What was weighed" on 2026-12-25,
 and the choices under "Choices made while building it" are Claude's and open to the owner's veto.
 
+On 2026-12-26 the owner wrote about the release of the system monitor
+that "the publish workflow should include the tests directly".
+[That release now does](system-monitor-releases.md#the-tests-run-inside-the-release).
+The IDE and the music player still work as this page says.
+
 ## The question
 
 The IDE release ran none of the IDE's suites,

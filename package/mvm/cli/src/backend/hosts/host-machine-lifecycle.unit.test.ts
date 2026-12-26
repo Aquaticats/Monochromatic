@@ -455,6 +455,80 @@ await describe({
       },
     },),
     it({
+      name: 'a listing clears a ready note whose machine the host no longer lists',
+      fn: async () => {
+        const { root, state, } = await machineWorld();
+        await withEnv(envOf({ alias: 'mac-host', root, state, },), async () => {
+          const ready = noteOf({ name: 'mac-1', },);
+          await writeNotes({ notes: [ready,], root, },);
+          const backend = hostBackend({
+            backend: 'utm',
+            operations: {
+              endMachine: async function endMachine({ note, },) {
+                expect(note.attempt,).toBe(ready.attempt,);
+                return { gone: true, };
+              },
+              machineStates: async function machineStates({ notes, },) {
+                return notes.map(function ended(note,) {
+                  return {
+                    attempt: note.attempt,
+                    state: 'ended' as const,
+                  };
+                },);
+              },
+            },
+          },);
+          const rows = await backend.list({ host: 'mac-host', },);
+          expect(rows,).toEqual([],);
+          expect(await readHostNotes({ alias: 'mac-host', os: 'macos', },),).toEqual([],);
+        },);
+      },
+    },),
+    it({
+      name: 'a create of a name clears a ready note whose machine the host no longer lists',
+      fn: async () => {
+        const { root, state, } = await machineWorld();
+        await withEnv(envOf({ alias: 'mac-host', root, state, },), async () => {
+          const ready = noteOf({ name: 'mac-1', },);
+          await writeNotes({ notes: [ready,], root, },);
+          let asked = 0;
+          let ended = 0;
+          const made = await beginHostMachine({
+            askStates: async function askStates({ notes, },) {
+              asked += 1;
+              return notes.map(function endedNote(note,) {
+                return {
+                  attempt: note.attempt,
+                  state: 'ended' as const,
+                };
+              },);
+            },
+            backend: 'utm',
+            endMachine: async function endMachine() {
+              ended += 1;
+              return { gone: true, };
+            },
+            folder: '/Volumes/MacData/mvm/mac-1',
+            memoryGiB: 1,
+            name: 'mac-1',
+            maker: async function maker() {
+              return {
+                created: { sizeLine: 'made', },
+                machineId: 'vm-9',
+              };
+            },
+          },);
+          expect(asked,).toBe(1,);
+          expect(ended,).toBe(1,);
+          expect(made.machineId,).toBe('vm-9',);
+          const notes = await readHostNotes({ alias: 'mac-host', os: 'macos', },);
+          expect(notes,).toHaveLength(1,);
+          expect(notes[0]?.attempt,).not.toBe(ready.attempt,);
+          expect(notes[0]?.state,).toBe('ready',);
+        },);
+      },
+    },),
+    it({
       name: 'reads the maker process record from the attempt folder and answers none when absent',
       fn: async () => {
         const { root, state, } = await machineWorld();
