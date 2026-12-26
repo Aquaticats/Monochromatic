@@ -630,14 +630,19 @@ fn a_slow_next_song_follows_without_a_gap() {
         "a second of sound stays in the ring, got {queued} frames"
     );
     assert!(!controller.clock.is_draining(), "the ring is not drained");
-    std::thread::sleep(Duration::from_millis(300));
+    // Half of what the ring holds is heard while the drive is still silent.
+    let mut half = [0.0_f32; 8_000];
+    let given = consumer.pop_slice(&mut half);
+    heard.extend_from_slice(&half[..given]);
+    controller.pump_audio();
+    assert!(!controller.clock.is_draining(), "the ring still plays on");
     hung.release();
+    // The other half lasts a second in a player, and this test hears nothing of it before the next song is staged:
+    // taking it as fast as a loop can would empty the ring before any drive could answer.
     let stage_end = Instant::now() + Duration::from_secs(5);
     while !controller.audio.has_staged() {
         controller.pump_audio();
-        let mut taken = [0.0_f32; 1_000];
-        let given = consumer.pop_slice(&mut taken);
-        heard.extend_from_slice(&taken[..given]);
+        std::thread::sleep(Duration::from_millis(1));
         assert!(Instant::now() < stage_end, "the next song is staged");
     }
     assert!(!controller.clock.is_draining());
