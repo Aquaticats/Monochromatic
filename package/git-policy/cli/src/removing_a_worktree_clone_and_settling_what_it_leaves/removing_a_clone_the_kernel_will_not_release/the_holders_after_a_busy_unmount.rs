@@ -144,28 +144,8 @@ fn scan_with_the_handlers_own_holders(
         for mount in &scan.own_mounts {
             mount_points.push(mount.mount_point.clone());
         }
-        if mount_points.is_empty()
-            && let Ok(table) =
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
-                    records_root.join("self").join("mountinfo").as_path(),
-                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
-                )
-        {
-            for line in table.lines() {
-                let fields: Vec<&str> = line.split(' ').collect();
-                let Some(separator) = fields.iter().position(the_separator_field) else {
-                    continue;
-                };
-                if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
-                    continue;
-                }
-                if fields[separator + 2] != scan.source.as_str() {
-                    continue;
-                }
-                if let Some(point) = fields.get(4) {
-                    mount_points.push(PathBuf::from(point.replace("\\040", " ")));
-                }
-            }
+        if mount_points.is_empty() {
+            mount_points = the_own_mount_points_of(records_root, scan.source.as_str());
         }
         if !mount_points.is_empty() {
             // What: the mounts the own-namespace pass names, from the scan or built from this process's table.
@@ -174,6 +154,7 @@ fn scan_with_the_handlers_own_holders(
                 if scan.own_mounts.is_empty() {
                     mount_points
                         .iter()
+                        .map(PathBuf::as_path)
                         .map(the_own_mount_of)
                         .collect()
                 } else {
@@ -263,7 +244,7 @@ fn the_handlers_own_path_holders(
 ///  Text of a link's target path.
 /// Why:
 ///  This process's own namespace is compared as text with the scan's names.
-fn the_text_of_a_link_target(target: PathBuf) -> String {
+pub(crate) fn the_text_of_a_link_target(target: PathBuf) -> String {
     return target.to_string_lossy().into_owned();
 }
 
@@ -271,8 +252,43 @@ fn the_text_of_a_link_target(target: PathBuf) -> String {
 ///  Whether one mount table field separates the optional fields from the filesystem fields.
 /// Why:
 ///  `mountinfo` writes one `-` between the two groups.
-fn the_separator_field(one: &&str) -> bool {
+pub(crate) fn the_separator_field(one: &&str) -> bool {
     return *one == "-";
+}
+
+/// What:
+///  The mount points this process's own namespace lists for a dataset's exact source.
+/// Why:
+///  The path-holder pass compares every path a process holds with the clone's mount points,
+///  and a scan file whose own mounts are empty still leaves the clone mounted in this namespace.
+pub(crate) fn the_own_mount_points_of(
+    records_root: &Path,
+    source: &str,
+) -> Vec<PathBuf> {
+    let table: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
+        records_root.join("self").join("mountinfo").as_path(),
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
+    ) {
+        Ok(text) => text,
+        Err(_) => return Vec::new(),
+    };
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    for line in table.lines() {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let Some(separator) = fields.iter().position(the_separator_field) else {
+            continue;
+        };
+        if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
+            continue;
+        }
+        if fields[separator + 2] != source {
+            continue;
+        }
+        if let Some(point) = fields.get(4) {
+            mount_points.push(PathBuf::from(point.replace("\\040", " ")));
+        }
+    }
+    return mount_points;
 }
 
 /// What:
@@ -280,11 +296,11 @@ fn the_separator_field(one: &&str) -> bool {
 /// Why:
 ///  The holder pass takes each mount from a list,
 ///  and a scan with no own mounts has none.
-fn the_own_mount_of(point: &PathBuf) -> HeldMount {
+fn the_own_mount_of(point: &Path) -> HeldMount {
     return HeldMount {
         mount_id: 0,
         root: PathBuf::from("/"),
-        mount_point: point.clone(),
+        mount_point: point.to_path_buf(),
     };
 }
 

@@ -5319,14 +5319,20 @@ boot reconciliation or a manual sweep.
 A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
 A wait for an unmount receipt,
-its reversal's mount receipt or an add's origin snapshot receipt
-goes on past its 30 second deadline while the pool's open write round has run at least 0.5 seconds
+its reversal's mount receipt,
+an add's origin snapshot receipt or an add's mount
+goes on past its 30 second deadline while the clone's pool writes one transaction group slowly
 (its `/proc/spl/kstat/zfs/<pool>/txgs` file,
-readable with no privilege) or while a root process runs the installed root half.
-The wait ends on the matching receipt.
-A dead root half with no open round still ends the wait at that deadline in words that say so.
+readable with no privilege):
+a group in state `S` syncing for at least 0.5 seconds counted from `birth + otime + qtime + wtime`,
+or the newest group in state `C` with a sync time of at least 0.5 seconds and no quick committed group after it.
+Only the clone's own pool is read,
+because another pool's slow disk says nothing about this request.
+The wait also goes on while a root process runs the installed root half.
+The wait ends on the matching receipt or at a ceiling of 10 minutes with the request still filed and the report saying what it saw.
+A dead root half with a healthy pool still ends the wait at that deadline in words that say so.
 A pool record that cannot be read is named in the report and keeps no wait alive.
-A wait past 5 seconds prints one warning naming the pool's open round and its seconds,
+A wait past 5 seconds prints one warning naming the slow write group and its seconds,
 or the root half still running its pass.
 
 Run `git monochromatic-git-policy-cli doctor` from the original checkout.

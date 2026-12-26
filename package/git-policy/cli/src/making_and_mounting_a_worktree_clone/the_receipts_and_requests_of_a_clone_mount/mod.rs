@@ -118,7 +118,7 @@
 //! - `the_request_a_clone_receipt_answers.rs`:
 //!   the fields a receipt must match before the caller can accept it.
 //! - `whether_the_pool_or_the_root_half_still_works.rs`:
-//!   whether the pool's open write round or root's installed pass keeps the wait alive.
+//!   whether the clone's pool writing slowly or root's installed pass keeps the wait alive.
 //! - `the_words_of_a_receipt_wait.rs`:
 //!   what a wait last saw,
 //!   why it ended without an answer and the timeout report.

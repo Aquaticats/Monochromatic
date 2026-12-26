@@ -20,7 +20,10 @@ use super::super::add_route_origin_snapshot_receipts::{
     wait_for_the_receipt_with,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::TheRequestsLiveness;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::{
+    THE_WAIT_CEILING,
+    TheRequestsLiveness,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
@@ -124,13 +127,13 @@ fn an_absent_results_directory_is_no_answer_yet_and_another_refusal_is_foreign()
 }
 
 /// What:
-///  The origin snapshot receipt wait accepts a receipt filed after its old bound while the pool's round is open.
+///  The origin snapshot receipt wait accepts a receipt filed after its old bound while the pool's current group writes slowly.
 /// Why:
 ///  The owner's report of 2026-12-26 has the pool's three write rounds of 18.7,
 ///  30.2 and 15.0 s,
 ///  and this wait had only its bound.
 #[test]
-fn a_receipt_after_the_bound_is_accepted_while_the_round_is_open() {
+fn a_receipt_after_the_bound_is_accepted_while_the_pool_writes_slowly() {
     use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
         CloneMountReceipt,
         ReceiptOutcome,
@@ -148,13 +151,15 @@ fn a_receipt_after_the_bound_is_accepted_while_the_round_is_open() {
         .expect("the stand-in uptime");
     std::fs::write(
         kstat_root.join("one").join("txgs").as_path(),
-        "txg birth state\n1 80000000000 O 0 0 0 0 0 0 0 0 0\n",
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n1 70000000000 S 0 0 0 0 0 10000000000 0 0 0\n",
     )
     .expect("the stand-in txgs");
     let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
         kstat_root: kstat_root.as_path(),
         proc_root: proc_root.as_path(),
         root_half_program: "/nonexistent-root-half",
+        pool: String::from("one"),
+        ceiling: THE_WAIT_CEILING,
     };
     let dataset: DatasetGuid = DatasetGuid::parse("9007199254740993").expect("guid");
     let nonce: RequestNonce =
@@ -192,7 +197,7 @@ fn a_receipt_after_the_bound_is_accepted_while_the_round_is_open() {
     publisher.join().expect("the publisher ends");
     assert!(
         matches!(look, ReceiptLook::Answered(_)),
-        "the late origin snapshot receipt is accepted while the round is open"
+        "the late origin snapshot receipt is accepted while the pool writes slowly"
     );
 }
 

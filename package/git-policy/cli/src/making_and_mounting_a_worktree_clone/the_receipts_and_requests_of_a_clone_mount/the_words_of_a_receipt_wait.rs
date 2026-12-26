@@ -121,8 +121,11 @@ pub enum WaitRefusal {
         /// The deadline,
         /// in milliseconds.
         deadline_millis: u128,
+        /// How long the wait actually ran,
+        /// in milliseconds.
+        waited_millis: u128,
         /// Why the wait ended with no matching receipt,
-        /// the pool's round and the root half's state.
+        /// the pool's write groups and the root half's state.
         why_the_wait_ended: String,
     },
     /// The receipts directory or a file could not be used.
@@ -149,16 +152,17 @@ impl WaitRefusal {
             WaitRefusal::TimedOut {
                 request,
                 last,
-                deadline_millis,
+                deadline_millis: _,
+                waited_millis,
                 why_the_wait_ended,
             } => {
                 let operation: &str = request.operation.word();
                 let observed: String = match last {
                     Some(observation) => observation.word(),
-                    None => String::from("No receipt was on the file at the deadline."),
+                    None => String::from("No receipt was on the file when the wait ended."),
                 };
                 format!(
-                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} {why_the_wait_ended}. A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {MOUNT_EVENT_JOURNAL} {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
+                    "no result for this request was filed within {waited_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} {why_the_wait_ended}. A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {MOUNT_EVENT_JOURNAL} {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
                     request.nonce.as_str(),
                     request.dataset.file_name(),
                     request.boot
@@ -174,7 +178,7 @@ impl WaitRefusal {
 ///  why the wait is still going.
 /// Why:
 ///  A wait past the deadline with no word looks hung,
-///  and the pool's open write round's seconds are what explains it.
+///  and the slow write group's seconds are what explains it.
 pub(super) fn tell_once_why(
     told: &mut bool,
     elapsed: Duration,
@@ -188,7 +192,7 @@ pub(super) fn tell_once_why(
     warn(
         "mountRequestWait",
         format!(
-            "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's round and root's pass are over",
+            "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's slow write group and root's pass are over",
             request.operation.word(),
             elapsed.as_secs()
         )
@@ -203,12 +207,14 @@ pub(super) fn timeout_report(
     request: &MountRequest,
     last: Option<LastObservation>,
     deadline: Duration,
+    waited: Duration,
     why_the_wait_ended: String,
 ) -> WaitRefusal {
     return WaitRefusal::TimedOut {
         request: Box::new(request.clone()),
         last,
         deadline_millis: deadline.as_millis(),
+        waited_millis: waited.as_millis(),
         why_the_wait_ended,
     };
 }

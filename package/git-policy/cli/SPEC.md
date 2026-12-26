@@ -12980,23 +12980,41 @@ The wait polls once every 50 milliseconds,
 which is a bounded interval and not a measured latency.
 
 A wait for an unmount receipt,
-its reversal's mount receipt and an add's origin snapshot receipt
-goes on past the 30 second deadline while the request is alive:
-while the pool's open write round has run at least 0.5 seconds in its `/proc/spl/kstat/zfs/<pool>/txgs` file,
+its reversal's mount receipt,
+an add's origin snapshot receipt or an add's mount goes on past the 30 second deadline while the request is alive:
+while the clone's own pool writes one transaction group slowly in its `/proc/spl/kstat/zfs/<pool>/txgs` file,
 the normal bound the owner reported on 2026-12-26,
 or while a root process runs the installed root half,
 whose pass still answers the request.
-The wait ends on the matching receipt as before.
-A dead root half with no open round still ends the wait at the deadline,
-and the report says that the root half is not running.
+OpenZFS `zfs-2.4.5`,
+the module version this host reports,
+`module/zfs/spa_stats.c` `spa_txg_history_show` writes state `S` for `TXG_STATE_SYNCED`
+and counts `sync = times[SYNCED] - times[WAIT_FOR_SYNC]`,
+while `spa_txg_history_init_io` records `WAIT_FOR_SYNC`;
+so `S` is the group syncing now,
+starting at `birth + otime + qtime + wtime`,
+and `C` holds a completed group's `stime`.
+A group in state `S` writing for at least 0.5 seconds keeps the wait going,
+and the newest group in state `C` with a sync time of at least 0.5 seconds keeps it going until a quick committed group follows.
+Groups in `Q` and `W` wait for the group that is writing.
+The pool always keeps one group in state `O` for its five-second timeout,
+so an open group never keeps the wait going.
+Only the clone's own pool is read;
+another pool's slow disk says nothing about this request.
+The wait ends on the matching receipt as before,
+and no wait goes on past its ceiling of 10 minutes:
+at the ceiling the command ends with what it saw,
+that the filed request stays,
+and what to type,
+as at the deadline today.
+A dead root half with a healthy pool still ends the wait at the deadline,
+and the report says that the root half is not running and the pool is not writing slowly.
 Where the `txgs` file cannot be read the report says so,
 and that reading keeps no wait alive on its own.
 Reading `txgs` needs no privilege.
-A wait past 5 seconds prints one warning line naming the pool's open round and its seconds,
+A wait past 5 seconds prints one warning line naming the slow write group and its seconds,
 or the root half still running its pass.
-The add's wait for the clone to appear in its own mount view and the receipt wait that the mounted command,
-not the origin snapshot receipt,
-makes are not covered by this extension.
+The receipt wait that the mounted command makes is not covered by this extension.
 
 #### The folder of unanswered requests
 

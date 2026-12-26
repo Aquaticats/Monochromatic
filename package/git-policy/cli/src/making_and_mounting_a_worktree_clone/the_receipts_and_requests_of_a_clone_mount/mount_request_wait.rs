@@ -45,6 +45,7 @@ use super::whether_the_pool_or_the_root_half_still_works::{
     LivenessRead,
     TheRequestsLiveness,
     read_the_requests_liveness,
+    the_ceiling_words,
 };
 use std::time::Duration;
 
@@ -173,31 +174,44 @@ async fn wait_for_bounded_answer(
     let mut last: Option<LastObservation> = None;
     let mut told_why: bool = false;
     loop {
+        let now: Duration = started.elapsed();
+        if now >= liveness.ceiling {
+            let why: String = the_ceiling_words(liveness);
+            return Err(timeout_report(request, last, deadline, now, why));
+        }
         // The read is raced against what is left of the deadline, so a read the filesystem holds past its time answers the
         // report rather than the wait: a job of the blocking pool cannot be cancelled, so dropping its handle only stops this
         // wait from hearing it, which is what a deadline asks for.
         let read = read_the_receipt(folder, request);
-        let answer = match remaining(started.elapsed(), deadline) {
+        let answer = match remaining(now, deadline) {
             // A read at the deadline still wins, as it did before: an answer filed at that instant is the answer.
             None => read.await?,
-            Some(left) => tokio::select! {
-                biased;
-                outcome = read => outcome?,
-                () = tokio::time::sleep(left) => {
-                    let ended: LivenessRead = read_the_requests_liveness(liveness);
-                    match ended {
-                        LivenessRead::Alive {
-                            why,
-                        } => {
-                            tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
-                            continue;
+            Some(left) => {
+                let until_ceiling: Duration = liveness.ceiling.saturating_sub(now);
+                tokio::select! {
+                    biased;
+                    outcome = read => outcome?,
+                    () = tokio::time::sleep(left.min(until_ceiling)) => {
+                        let ended: Duration = started.elapsed();
+                        if ended >= liveness.ceiling {
+                            let why: String = the_ceiling_words(liveness);
+                            return Err(timeout_report(request, last, deadline, ended, why));
                         }
-                        LivenessRead::NotAlive {
-                            why,
-                        } => return Err(timeout_report(request, last, deadline, why)),
+                        let looked: LivenessRead = read_the_requests_liveness(liveness);
+                        match looked {
+                            LivenessRead::Alive {
+                                why,
+                            } => {
+                                tell_once_why(&mut told_why, ended, request, why.as_str());
+                                continue;
+                            }
+                            LivenessRead::NotAlive {
+                                why,
+                            } => return Err(timeout_report(request, last, deadline, ended, why)),
+                        }
                     }
                 }
-            },
+            }
         };
         if started.elapsed() >= A_FEW_SECONDS
             && !told_why
@@ -267,14 +281,21 @@ async fn wait_for_bounded_answer(
         }
         let left: Duration = match remaining(started.elapsed(), deadline) {
             Some(left) => left,
-            None => match read_the_requests_liveness(liveness) {
-                LivenessRead::Alive {
-                    ..
-                } => MOUNT_REQUEST_POLL_INTERVAL,
-                LivenessRead::NotAlive {
-                    why,
-                } => return Err(timeout_report(request, last, deadline, why)),
-            },
+            None => {
+                let ended: Duration = started.elapsed();
+                if ended >= liveness.ceiling {
+                    let why: String = the_ceiling_words(liveness);
+                    return Err(timeout_report(request, last, deadline, ended, why));
+                }
+                match read_the_requests_liveness(liveness) {
+                    LivenessRead::Alive {
+                        ..
+                    } => MOUNT_REQUEST_POLL_INTERVAL,
+                    LivenessRead::NotAlive {
+                        why,
+                    } => return Err(timeout_report(request, last, deadline, ended, why)),
+                }
+            }
         };
         tokio::time::sleep(MOUNT_REQUEST_POLL_INTERVAL.min(left)).await;
     }

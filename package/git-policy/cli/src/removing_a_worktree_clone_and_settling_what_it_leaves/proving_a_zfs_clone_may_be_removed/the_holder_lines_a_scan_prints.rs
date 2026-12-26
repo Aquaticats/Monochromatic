@@ -12,6 +12,10 @@
 //! const names = theHolderLines(scan);
 //! const holders = holdersForTheRecord(scan);
 //! ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_after_a_busy_unmount::{
+    the_own_mount_points_of,
+    the_text_of_a_link_target,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::AHolderOfAHeldWorktree;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::{
     the_holder_line_for_a_report,
@@ -229,55 +233,4 @@ pub(super) fn add_own_namespace_path_holders(
             escape_path(&holder.mount_point)
         ));
     }
-}
-
-/// What:
-///  Text of a link's target path.
-/// Why:
-///  The mount namespace is compared as text against the records' namespace names.
-fn the_text_of_a_link_target(target: PathBuf) -> String {
-    return target.to_string_lossy().into_owned();
-}
-
-/// What:
-///  Whether one mount table field separates the optional fields from the filesystem fields.
-/// Why:
-///  `mountinfo` writes one `-` between the two groups.
-fn the_separator_field(one: &&str) -> bool {
-    return *one == "-";
-}
-
-/// What:
-///  The mount points this process's own namespace lists for a dataset's exact source.
-/// Why:
-///  The path-holder pass compares every path a process holds with the clone's mount points,
-///  and a scan file whose own mounts are empty still leaves the clone mounted in this namespace.
-fn the_own_mount_points_of(
-    records_root: &Path,
-    source: &str,
-) -> Vec<PathBuf> {
-    let table: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
-        records_root.join("self").join("mountinfo").as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
-    ) {
-        Ok(text) => text,
-        Err(_) => return Vec::new(),
-    };
-    let mut mount_points: Vec<PathBuf> = Vec::new();
-    for line in table.lines() {
-        let fields: Vec<&str> = line.split(' ').collect();
-        let Some(separator) = fields.iter().position(the_separator_field) else {
-            continue;
-        };
-        if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
-            continue;
-        }
-        if fields[separator + 2] != source {
-            continue;
-        }
-        if let Some(point) = fields.get(4) {
-            mount_points.push(PathBuf::from(point.replace("\\040", " ")));
-        }
-    }
-    return mount_points;
 }

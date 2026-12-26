@@ -13,6 +13,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     LivenessRead,
     TheRequestsLiveness,
     read_the_requests_liveness,
+    the_ceiling_words,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
@@ -82,6 +83,9 @@ pub(super) enum ReceiptLook {
     /// Another request's,
     /// another operation's or a malformed answer stands in the folder.
     Foreign(String),
+    /// The wait reached its ceiling with no answer,
+    /// with the words that say what it saw.
+    AtTheCeiling(String),
 }
 
 /// What one receipt read answered about this add's request.
@@ -155,9 +159,11 @@ pub(super) fn look_at_the_receipt_in(
 }
 
 /// Wait until the handler files an answer to this add's request,
-/// going on past the bound while the pool's round is open or root's pass runs,
-/// or the bound passes with neither.
+/// going on past the bound while the clone's pool writes slowly or root's pass runs,
+/// or the bound passes with neither,
+/// and ending at its ceiling with the words of what it saw.
 pub(super) fn wait_for_the_receipt(
+    pool: &str,
     clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
     nonce: &str,
     operation: MountOperation,
@@ -169,7 +175,7 @@ pub(super) fn wait_for_the_receipt(
         nonce,
         operation,
         previous_text,
-        &TheRequestsLiveness::live(),
+        &TheRequestsLiveness::live(pool),
         the_mount_wait(),
     );
 }
@@ -177,8 +183,8 @@ pub(super) fn wait_for_the_receipt(
 /// What:
 ///  The receipt wait with the liveness probe and the bound a caller hands in.
 /// Why:
-///  A control holds the round open by a stand-in kstat file and a short bound,
-///  and shows a receipt filed after the bound accepted while the round is open.
+///  A control holds a slow write group by a stand-in kstat file and a short bound,
+///  and shows a receipt filed after the bound accepted while the group writes slowly.
 ///
 pub(super) fn wait_for_the_receipt_with(
     folder: &ReceiptsFolder,
@@ -200,6 +206,9 @@ pub(super) fn wait_for_the_receipt_with(
             return found;
         }
         let elapsed: std::time::Duration = started.elapsed();
+        if elapsed >= liveness.ceiling {
+            return ReceiptLook::AtTheCeiling(the_ceiling_words(liveness));
+        }
         if elapsed >= A_FEW_SECONDS
             && !told_why
             && let LivenessRead::Alive {
@@ -210,7 +219,7 @@ pub(super) fn wait_for_the_receipt_with(
             warn(
                 "originSnapshotReceiptWait",
                 format!(
-                    "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's round and root's pass are over",
+                    "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's slow write group and root's pass are over",
                     operation.word(),
                     elapsed.as_secs()
                 )

@@ -36,6 +36,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     LivenessRead,
     TheRequestsLiveness,
     read_the_requests_liveness,
+    the_ceiling_words,
+    the_pool_of_a_clone_dataset,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::path::Path;
@@ -145,7 +147,7 @@ pub fn wait_for_the_mount(
         slot,
         clone,
         still_waiting,
-        &TheRequestsLiveness::live(),
+        &TheRequestsLiveness::live(the_pool_of_a_clone_dataset(clone)),
         the_mount_wait(),
     );
 }
@@ -154,7 +156,7 @@ pub fn wait_for_the_mount(
 ///  The wait over a given liveness probe and bound.
 /// Why:
 ///  A control hands in a stand-in pool file and a short bound,
-///  so it sees the wait go on past its deadline while the round is open
+///  so it sees the wait go on past its deadline while the clone's pool writes slowly
 ///  and end at it with the words that name both dead states.
 ///
 /// # Errors
@@ -183,6 +185,13 @@ pub(super) fn wait_for_the_mount_with(
         }
         let elapsed = started.elapsed();
         still_waiting(elapsed);
+        if elapsed >= liveness.ceiling {
+            let why: String = the_ceiling_words(liveness);
+            return Err(format!(
+                "{} {why}.",
+                the_missing_mount_at_the_deadline(slot, clone, &last, bound)
+            ));
+        }
         if elapsed >= A_FEW_SECONDS
             && !told_why
             && let LivenessRead::Alive {
@@ -193,7 +202,7 @@ pub(super) fn wait_for_the_mount_with(
             warn(
                 "worktreeAddMountWait",
                 format!(
-                    "the add's wait for the mount at {} goes on after {} s: {why}; it ends when the clone is mounted or the pool's round and root's pass are over",
+                    "the add's wait for the mount at {} goes on after {} s: {why}; it ends when the clone is mounted or the pool's slow write group and root's pass are over",
                     slot.display(),
                     elapsed.as_secs()
                 )

@@ -31,7 +31,10 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     LastObservation,
     WaitRefusal,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::TheRequestsLiveness;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::{
+    THE_WAIT_CEILING,
+    TheRequestsLiveness,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
@@ -478,14 +481,13 @@ fn an_answer_filed_after_the_wait_started_ends_it() {
 }
 
 /// What:
-///  A stand-in `/proc` and kstat folder for one liveness probe,
-///  with `uptime` at `uptime_seconds` and one pool's open round born at `round_age_seconds` before it.
+///  A stand-in `/proc` and kstat folder for one liveness probe.
 /// Why:
-///  The controls hold the round open by a stand-in for the txgs file and never by load.
+///  The controls hold the pool's write groups by a stand-in txgs file and never by load.
 fn a_liveness_probe(
     name: &str,
     uptime_seconds: f64,
-    round_age_seconds: Option<f64>,
+    txgs: &str,
 ) -> PathBuf {
     let root: PathBuf = fixture(name);
     let proc_root: PathBuf = root.join("proc");
@@ -497,9 +499,6 @@ fn a_liveness_probe(
         format!("{uptime_seconds:.2} {uptime_seconds:.2}\n"),
     )
     .expect("the stand-in uptime is written");
-    let birth_nanos: i128 =
-        ((uptime_seconds - round_age_seconds.unwrap_or(0.0)) * 1_000_000_000.0) as i128;
-    let txgs: String = format!("txg birth state\n1 {birth_nanos} O 0 0 0 0 0 0 0 0 0\n");
     std::fs::write(
         kstat_root.join("one").join("txgs").as_path(),
         txgs.as_bytes(),
@@ -509,20 +508,58 @@ fn a_liveness_probe(
 }
 
 /// What:
-///  A receipt filed after the old bound is accepted while the pool's round is still open.
+///  The txgs file of a healthy pool:
+///  one open group four seconds old and quick committed groups.
+/// Why:
+///  The real pool always keeps one group open for its five-second timeout,
+///  and healthy committed groups write in under 0.1 s.
+fn a_healthy_txgs() -> &'static str {
+    return "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+        1 80000000000 C 0 0 0 0 0 5000000000 0 0 5000000\n\
+        2 81000000000 C 0 0 0 0 0 5000000000 0 0 4000000\n\
+        3 96000000000 O 0 0 0 0 0 0 0 0 0\n";
+}
+
+/// What:
+///  A probe reading the stand-in pool `pool` with the production ceiling.
+/// Why:
+///  Every control names the pool it reads and the ceiling it hands in.
+fn the_probe_for<'a>(
+    kstat_root: &'a std::path::Path,
+    proc_root: &'a std::path::Path,
+    pool: &str,
+    ceiling: Duration,
+) -> TheRequestsLiveness<'a> {
+    return TheRequestsLiveness {
+        kstat_root,
+        proc_root,
+        root_half_program: "/nonexistent-root-half",
+        pool: String::from(pool),
+        ceiling,
+    };
+}
+
+/// What:
+///  A receipt filed after the old bound is accepted while the pool's current group writes slowly.
 /// Why:
 ///  The owner's report of 2026-12-26 is the failure this prevents:
 ///  a removal gave up at 30 s while the pool's write round ran 30.2 s and root's pass answered later.
 #[test]
-fn a_receipt_after_the_old_bound_is_accepted_while_the_round_is_open() {
-    let stand_in: PathBuf = a_liveness_probe("wait-alive-round", 100.0, Some(20.0));
+fn a_receipt_after_the_old_bound_is_accepted_while_the_pool_writes_slowly() {
+    let stand_in: PathBuf = a_liveness_probe(
+        "wait-alive-round",
+        100.0,
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+         1 70000000000 S 0 0 0 0 0 10000000000 0 0 0\n",
+    );
     let proc_root: PathBuf = stand_in.join("proc");
     let kstat_root: PathBuf = stand_in.join("kstat");
-    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
-        kstat_root: kstat_root.as_path(),
-        proc_root: proc_root.as_path(),
-        root_half_program: "/nonexistent-root-half",
-    };
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
     let folder: ReceiptsFolder = folder("wait-alive-round-results");
     let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Mount);
     let publisher: CloneMountReceipt = answer.clone();
@@ -544,7 +581,7 @@ fn a_receipt_after_the_old_bound_is_accepted_while_the_round_is_open() {
         );
         let (found, ()) = tokio::join!(waited, publish);
         assert_eq!(
-            found.expect("a receipt after the deadline ends the wait while the round is open"),
+            found.expect("a receipt after the deadline ends the wait while the pool writes slowly"),
             answer,
         );
     });
@@ -557,14 +594,15 @@ fn a_receipt_after_the_old_bound_is_accepted_while_the_round_is_open() {
 ///  A dead root half is the state the old deadline still ends.
 #[test]
 fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
-    let stand_in: PathBuf = a_liveness_probe("wait-dead-root", 100.0, Some(0.1));
+    let stand_in: PathBuf = a_liveness_probe("wait-dead-root", 100.0, a_healthy_txgs());
     let proc_root: PathBuf = stand_in.join("proc");
     let kstat_root: PathBuf = stand_in.join("kstat");
-    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
-        kstat_root: kstat_root.as_path(),
-        proc_root: proc_root.as_path(),
-        root_half_program: "/nonexistent-root-half",
-    };
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
     let folder: ReceiptsFolder = folder("wait-dead-root-results");
     // The control injects the deadline the wait sees, and a dead root half must end at that deadline
     // without a real wait: zero leaves no time to pass, and the report still carries the words.
@@ -590,7 +628,7 @@ fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
         "the report names the dead root half: {message}"
     );
     assert!(
-        message.contains("The pool's write round is not open"),
+        message.contains("The pool is not writing slowly"),
         "the report names the closed round: {message}"
     );
 }
@@ -602,7 +640,7 @@ fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
 ///  Root's pass was still running at 14:31:25 after the removal had given up at 14:31:13.
 #[test]
 fn a_receipt_after_the_old_bound_is_accepted_while_the_root_half_runs() {
-    let stand_in: PathBuf = a_liveness_probe("wait-alive-root", 100.0, Some(0.1));
+    let stand_in: PathBuf = a_liveness_probe("wait-alive-root", 100.0, a_healthy_txgs());
     let proc_root: PathBuf = stand_in.join("proc");
     let kstat_root: PathBuf = stand_in.join("kstat");
     let root_half: &str =
@@ -615,6 +653,8 @@ fn a_receipt_after_the_old_bound_is_accepted_while_the_root_half_runs() {
         kstat_root: kstat_root.as_path(),
         proc_root: proc_root.as_path(),
         root_half_program: root_half,
+        pool: String::from("one"),
+        ceiling: THE_WAIT_CEILING,
     };
     let folder: ReceiptsFolder = folder("wait-alive-root-results");
     let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Mount);
@@ -656,11 +696,12 @@ fn an_unreadable_pool_record_ends_the_wait_and_says_so() {
     std::fs::write(proc_root.join("uptime").as_path(), "100.00 100.00\n")
         .expect("the stand-in uptime is written");
     let kstat_root: PathBuf = stand_in.join("no-such-kstat");
-    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
-        kstat_root: kstat_root.as_path(),
-        proc_root: proc_root.as_path(),
-        root_half_program: "/nonexistent-root-half",
-    };
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
     let folder: ReceiptsFolder = folder("wait-unreadable-txgs-results");
     let refusal: WaitRefusal = runtime()
         .block_on(wait_for_recorded_answer_while_alive(
@@ -673,8 +714,8 @@ fn an_unreadable_pool_record_ends_the_wait_and_says_so() {
         .expect_err("an unreadable round files no receipt");
     let message: String = refusal.message();
     assert!(
-        message.contains("The pool's write round could not be read"),
-        "the report says the pool's round was not read: {message}"
+        message.contains("The pool's write groups could not be read"),
+        "the report says the pool's write groups were not read: {message}"
     );
 }
 
@@ -701,11 +742,12 @@ fn a_healthy_pool_open_round_ends_the_wait_at_its_deadline() {
          3 96000000000 O 0 0 0 0 0 0 0 0 0\n",
     )
     .expect("the stand-in txgs file is written");
-    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
-        kstat_root: kstat_root.as_path(),
-        proc_root: proc_root.as_path(),
-        root_half_program: "/nonexistent-root-half",
-    };
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
     let folder: ReceiptsFolder = folder("wait-healthy-pool-results");
     let started = std::time::Instant::now();
     let ended = runtime().block_on(async {
@@ -734,6 +776,266 @@ fn a_healthy_pool_open_round_ends_the_wait_at_its_deadline() {
         message.contains("The pool is not writing slowly"),
         "the report says the pool is healthy: {message}"
     );
+}
+
+/// What:
+///  A group in state S writing for three seconds keeps the wait going past its deadline.
+/// Why:
+///  The group syncing now is the pool writing;
+///  its writing began at birth + otime + qtime + wtime.
+#[test]
+fn an_s_write_group_for_three_seconds_keeps_the_wait_going() {
+    let stand_in: PathBuf = a_liveness_probe(
+        "wait-s-three-seconds",
+        100.0,
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+         1 96000000000 S 0 0 0 0 0 1000000000 0 0 0\n",
+    );
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let proc_root: PathBuf = stand_in.join("proc");
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
+    let folder: ReceiptsFolder = folder("wait-s-three-seconds-results");
+    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Mount);
+    let publisher: CloneMountReceipt = answer.clone();
+    let publishing_folder: ReceiptsFolder = folder.clone();
+    let publish = async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        publishing_folder
+            .publish(&publisher)
+            .expect("the late receipt is filed");
+    };
+    runtime().block_on(async {
+        let request: MountRequest = request();
+        let waited = wait_for_recorded_answer_while_alive(
+            &folder,
+            &request,
+            Duration::from_millis(100),
+            None,
+            &probe,
+        );
+        let (found, ()) = tokio::join!(waited, publish);
+        assert_eq!(
+            found.expect("a slow S group keeps the wait going past its deadline"),
+            answer,
+        );
+    });
+}
+
+/// What:
+///  A young open group and a newest committed group with 18 s of sync keep the wait going.
+/// Why:
+///  Between two slow writes the open group is young;
+///  the newest committed group's sync time says the pool is still slow.
+#[test]
+fn a_young_open_group_with_a_slow_newest_commit_keeps_the_wait_going() {
+    let stand_in: PathBuf = a_liveness_probe(
+        "wait-slow-commit",
+        100.0,
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+         1 70000000000 C 0 0 0 0 0 5000000000 0 0 18000000000\n\
+         2 96000000000 O 0 0 0 0 0 0 0 0 0\n",
+    );
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let proc_root: PathBuf = stand_in.join("proc");
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
+    let folder: ReceiptsFolder = folder("wait-slow-commit-results");
+    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Mount);
+    let publisher: CloneMountReceipt = answer.clone();
+    let publishing_folder: ReceiptsFolder = folder.clone();
+    let publish = async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        publishing_folder
+            .publish(&publisher)
+            .expect("the late receipt is filed");
+    };
+    runtime().block_on(async {
+        let request: MountRequest = request();
+        let waited = wait_for_recorded_answer_while_alive(
+            &folder,
+            &request,
+            Duration::from_millis(100),
+            None,
+            &probe,
+        );
+        let (found, ()) = tokio::join!(waited, publish);
+        assert_eq!(
+            found.expect("a slow newest committed group keeps the wait going"),
+            answer,
+        );
+    });
+}
+
+/// What:
+///  A quick committed group after the slow one ends the wait.
+/// Why:
+///  The first quick round ends the slow stretch;
+///  the wait ends at its deadline with words that say the pool is not writing slowly.
+#[test]
+fn a_quick_commit_after_a_slow_one_ends_the_wait() {
+    let stand_in: PathBuf = a_liveness_probe(
+        "wait-quick-after-slow",
+        100.0,
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+         1 70000000000 C 0 0 0 0 0 5000000000 0 0 18000000000\n\
+         2 81000000000 C 0 0 0 0 0 5000000000 0 0 5000000\n\
+         3 96000000000 O 0 0 0 0 0 0 0 0 0\n",
+    );
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let proc_root: PathBuf = stand_in.join("proc");
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
+    let folder: ReceiptsFolder = folder("wait-quick-after-slow-results");
+    let started = std::time::Instant::now();
+    let ended = runtime().block_on(async {
+        tokio::time::timeout(
+            Duration::from_secs(1),
+            wait_for_recorded_answer_while_alive(
+                &folder,
+                &request(),
+                Duration::from_millis(80),
+                None,
+                &probe,
+            ),
+        )
+        .await
+    });
+    let elapsed = started.elapsed();
+    let refusal: WaitRefusal = ended
+        .expect("the wait ends at its deadline after the quick round")
+        .expect_err("no receipt is filed");
+    assert!(
+        elapsed < Duration::from_secs(1),
+        "the wait ended in {elapsed:?}"
+    );
+    assert!(
+        refusal.message().contains("The pool is not writing slowly"),
+        "{}",
+        refusal.message()
+    );
+}
+
+/// What:
+///  Another pool's slow write does not keep this clone's wait going.
+/// Why:
+///  The wrapper knows the clone's pool and reads that pool's file only.
+#[test]
+fn another_pools_slow_write_does_not_keep_the_wait_going() {
+    let stand_in: PathBuf = a_liveness_probe("wait-other-pool", 100.0, a_healthy_txgs());
+    std::fs::create_dir_all(stand_in.join("kstat/two").as_path()).expect("the other pool folder");
+    std::fs::write(
+        stand_in.join("kstat/two/txgs").as_path(),
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+         1 70000000000 S 0 0 0 0 0 10000000000 0 0 0\n",
+    )
+    .expect("the other pool txgs");
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let proc_root: PathBuf = stand_in.join("proc");
+    let probe: TheRequestsLiveness<'_> = the_probe_for(
+        kstat_root.as_path(),
+        proc_root.as_path(),
+        "one",
+        THE_WAIT_CEILING,
+    );
+    let folder: ReceiptsFolder = folder("wait-other-pool-results");
+    let started = std::time::Instant::now();
+    let ended = runtime().block_on(async {
+        tokio::time::timeout(
+            Duration::from_secs(1),
+            wait_for_recorded_answer_while_alive(
+                &folder,
+                &request(),
+                Duration::from_millis(80),
+                None,
+                &probe,
+            ),
+        )
+        .await
+    });
+    let elapsed = started.elapsed();
+    let refusal: WaitRefusal = ended
+        .expect("another pool's slow write does not extend this wait")
+        .expect_err("no receipt is filed");
+    assert!(
+        elapsed < Duration::from_secs(1),
+        "the wait ended in {elapsed:?}"
+    );
+    assert!(
+        refusal.message().contains("The pool is not writing slowly"),
+        "{}",
+        refusal.message()
+    );
+}
+
+/// What:
+///  A stand-in S group that never ends ends at a short ceiling handed in,
+///  with the words.
+/// Why:
+///  Nothing waits for ever;
+///  the owner requires a ceiling,
+///  and the report says what it saw,
+///  that the request stays and what to type.
+#[test]
+fn a_never_ending_s_group_ends_at_the_ceiling_with_its_words() {
+    let stand_in: PathBuf = a_liveness_probe(
+        "wait-ceiling",
+        100.0,
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+         1 96000000000 S 0 0 0 0 0 1000000000 0 0 0\n",
+    );
+    let ceiling: Duration = Duration::from_millis(150);
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let proc_root: PathBuf = stand_in.join("proc");
+    let probe: TheRequestsLiveness<'_> =
+        the_probe_for(kstat_root.as_path(), proc_root.as_path(), "one", ceiling);
+    let folder: ReceiptsFolder = folder("wait-ceiling-results");
+    let started = std::time::Instant::now();
+    let ended = runtime().block_on(async {
+        tokio::time::timeout(
+            Duration::from_secs(3),
+            wait_for_recorded_answer_while_alive(
+                &folder,
+                &request(),
+                Duration::from_millis(50),
+                None,
+                &probe,
+            ),
+        )
+        .await
+    });
+    let elapsed = started.elapsed();
+    let refusal: WaitRefusal = ended
+        .expect("the short ceiling ends the wait")
+        .expect_err("no receipt is filed");
+    assert!(
+        elapsed >= ceiling,
+        "the wait ended at {elapsed:?}, before its {ceiling:?} ceiling"
+    );
+    let message: String = refusal.message();
+    for part in [
+        "the wait stopped at its 150 millisecond ceiling",
+        "the pool is still writing",
+        "durable request stays on the clone",
+        "git monochromatic-git-policy-cli doctor",
+    ] {
+        assert!(
+            message.contains(part),
+            "the report says {part:?}: {message}"
+        );
+    }
 }
 
 /// Real private records around the existing receipt reader.
