@@ -1,6 +1,5 @@
 #!/bin/bash
-set -u
-set -x
+set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 ROOT=/root/round3
 rm -rf -- /root/round3
@@ -48,7 +47,7 @@ TOKEN=trial-write-token
 printf 'FLATPAK_WRITE_TOKEN=%s\n' "$TOKEN" > package/config/flatpak-r2-worker/.dev.vars
 chmod 600 package/config/flatpak-r2-worker/.dev.vars
 rm -rf -- package/config/flatpak-r2-worker/.wrangler
-./node_modules/.bin/launcher exec -- wrangler dev --cwd package/config/flatpak-r2-worker --port 8787 --ip 127.0.0.1 > "$ROOT/wrangler.log" 2>&1 &
+./node_modules/.bin/launcher exec -- wrangler dev --cwd package/config/flatpak-r2-worker --local --port 8787 --ip 127.0.0.1 --persist-to "$ROOT/wrangler-state" --var "FLATPAK_WRITE_TOKEN:$TOKEN" > "$ROOT/wrangler.log" 2>&1 &
 WRANGLER_PID=$!
 PROXY_PID=
 cleanup() {
@@ -57,11 +56,14 @@ cleanup() {
   rm --force -- package/config/flatpak-r2-worker/.dev.vars
 }
 trap cleanup EXIT
+WORKER_READY=0
 for _ in $(seq 1 90); do
-  if curl --silent --output /dev/null http://127.0.0.1:8787/music-player.flatpakrepo; then break; fi
+  if curl --silent --output /dev/null http://127.0.0.1:8787/music-player.flatpakrepo; then WORKER_READY=1; break; fi
   sleep 1
 done
+if [ "$WORKER_READY" -ne 1 ]; then cat "$ROOT/wrangler.log"; exit 1; fi
 echo "STEP worker-ready"
+cat "$ROOT/wrangler.log" | tail -20
 printf '%s\n' '-1' > "$ROOT/cut-after"
 : > "$ROOT/http.log"
 node --input-type=module -e '
@@ -79,7 +81,7 @@ createServer((request, response) => {
     if (request.method === "PUT") {
       puts += 1;
       if (cut >= 0 && puts > cut) {
-        appendFileSync(logFile, `PUT ${request.url} 503 ${body.length} 0\n`);
+        appendFileSync(logFile, `${Date.now()} PUT ${request.url} 503 ${body.length} 0\n`);
         response.writeHead(503, { "Content-Type": "text/plain" });
         response.end("cut");
         return;
@@ -94,11 +96,11 @@ createServer((request, response) => {
       body: request.method === "PUT" ? body : undefined,
     }).then(async (answer) => {
       const bytes = Buffer.from(await answer.arrayBuffer());
-      appendFileSync(logFile, `${request.method} ${request.url} ${answer.status} ${body.length} ${bytes.length}\n`);
+      appendFileSync(logFile, `${Date.now()} ${request.method} ${request.url} ${answer.status} ${body.length} ${bytes.length}\n`);
       response.writeHead(answer.status, Object.fromEntries(answer.headers));
       response.end(bytes);
     }).catch((error) => {
-      appendFileSync(logFile, `${request.method} ${request.url} 502 ${body.length} 0\n`);
+      appendFileSync(logFile, `${Date.now()} ${request.method} ${request.url} 502 ${body.length} 0\n`);
       response.writeHead(502);
       response.end(String(error));
     });
@@ -106,16 +108,22 @@ createServer((request, response) => {
 }).listen(8788, "127.0.0.1");
 ' > "$ROOT/proxy.log" 2>&1 &
 PROXY_PID=$!
+PROXY_READY=0
 for _ in $(seq 1 30); do
-  if curl --silent --output /dev/null http://127.0.0.1:8788/music-player.flatpakrepo; then break; fi
+  if curl --silent --output /dev/null http://127.0.0.1:8788/music-player.flatpakrepo; then PROXY_READY=1; break; fi
   sleep 1
 done
+if [ "$PROXY_READY" -ne 1 ]; then cat "$ROOT/proxy.log"; cat "$ROOT/http.log"; exit 1; fi
 echo "STEP proxy-ready"
 
 line_count() { if [ -f "$ROOT/http.log" ]; then wc -l < "$ROOT/http.log"; else echo 0; fi; }
 figure() {
   name="$1"; start_line="$2"; start_seconds="$3"
-  awk -v name="$name" -v s="$start_line" -v secs="$(( $(date +%s) - start_seconds ))" 'NR > s { if ($1 == "PUT") { p += 1; pb += $4; if ($3 != 200) pf += 1 } else { g += 1; gb += $5 } } END { printf "FIGURE %s seconds=%d puts=%d put_bytes=%d put_failed=%d gets=%d get_bytes=%d\n", name, secs, p, pb, pf, g, gb }' "$ROOT/http.log" | tee -a "$ROOT/figures.txt"
+  awk -v name="$name" -v s="$start_line" -v secs="$(( $(date +%s) - start_seconds ))" 'NR > s { if ($2 == "PUT") { p += 1; pb += $5; if ($4 != 200) pf += 1 } else { g += 1; gb += $6 } } END { printf "FIGURE %s seconds=%d puts=%d put_bytes=%d put_failed=%d gets=%d get_bytes=%d\n", name, secs, p, pb, pf, g, gb }' "$ROOT/http.log" | tee -a "$ROOT/figures.txt"
+}
+summary_moment() {
+  name="$1"; start_line="$2"
+  awk -v name="$name" -v s="$start_line" 'NR > s && $2 == "PUT" && $3 == "/repo/summary.idx.sig" { sig = $1 } NR > s && $2 == "PUT" && $3 == "/repo/summary.idx" { idx = $1 } END { if (sig > 0 && idx >= sig) printf "SUMMARY-MOMENT %s ms=%d\n", name, idx - sig }' "$ROOT/http.log" | tee -a "$ROOT/figures.txt"
 }
 publish() {
   version="$1"
@@ -172,6 +180,7 @@ test "$(marker_of oldclient)" = 1
 start_line=$(line_count); start_time=$(date +%s)
 publish 2 "$BASE_URL" "$TOKEN" | tee "$ROOT/publish-v2.out"
 figure publish-v2 "$start_line" "$start_time"
+summary_moment publish-v2 "$start_line"
 grep -q 'already holds' "$ROOT/publish-v2.out" && { echo "unexpected already holds"; exit 1; }
 ostree --repo="$ROOT/pull-test" init --mode=archive
 ostree --repo="$ROOT/pull-test" remote add --no-gpg-verify trial "$BASE_URL/repo"
@@ -207,6 +216,7 @@ test "$(marker_of cutclient)" = 2
 start_line=$(line_count); start_time=$(date +%s)
 publish 3 "$BASE_URL" "$TOKEN" | tee "$ROOT/publish-v3-rerun.out"
 figure publish-v3-repair "$start_line" "$start_time"
+summary_moment publish-v3-repair "$start_line"
 start_line=$(line_count); start_time=$(date +%s)
 run_as consumer flatpak update --user --noninteractive --no-deps --verbose > "$ROOT/consumer-update-v3.out" 2>&1
 figure consumer-update-v3 "$start_line" "$start_time"
