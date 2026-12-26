@@ -21,6 +21,21 @@
 /// // Built in: process.cwd().
 /// ```
 use std::env;
+/// Import the text type the operating system uses for names.
+/// What:
+///     `std::ffi::OsStr` is a borrowed name exactly as the operating system stores it;
+///     its sibling `OsString` owns one,
+///     and a plain `str` must be valid UTF-8,
+///     which a folder name need not be.
+/// Why:
+///     The last part of a path comes as an `OsStr`,
+///     so `.git` has to be one too before the two can be compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from 'node:path'; // answers a plain string
+/// ```
+use std::ffi::OsStr;
 /// Import the file system call that checks for a checkout's `.git` entry.
 /// What:
 ///     `std::fs::symlink_metadata` reads a path's own entry without following a symbolic link;
@@ -144,6 +159,73 @@ pub(crate) fn repository_root_above(start: &Path) -> Result<PathBuf, String> {
             }
         }
     }
+}
+
+/// What:
+///     Finds the main checkout that a linked worktree belongs to,
+///     and answers a main checkout with itself.
+/// Why:
+///     Vectors and scores are kept by the hash of a text and cost money,
+///     so all worktrees of a repository share one database.
+///     A new worktree starts with a copy of it,
+///     and what one copy paid for afterwards would be missing in the others.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mainCheckoutOf(root: string): string // throws when Git's own files cannot be read
+/// ```
+pub(crate) fn main_checkout_of(root: &Path) -> Result<PathBuf, String> {
+    let git_entry: PathBuf = root.join(".git");
+    // A folder named `.git` is what only a main checkout has.
+    if git_entry.is_dir() {
+        return Ok(root.to_path_buf());
+    }
+    let pointer: String = fs::read_to_string(&git_entry).map_err(|error| {
+        return format!(
+            "{}: cannot read which repository this worktree belongs to: {error}; check that the file is readable, then run duplicate-prose again",
+            git_entry.display()
+        );
+    })?;
+    // `strip_prefix` answers the rest of the text, or `None` when the text does not start that way.
+    let Some(named) = pointer.trim().strip_prefix("gitdir:") else {
+        return Err(format!(
+            "{}: the file does not name a Git folder; repair the worktree with git worktree repair, then run duplicate-prose again",
+            git_entry.display()
+        ));
+    };
+    // `join` keeps a full path as it is and puts a relative one behind `root`.
+    let own_git_folder: PathBuf = root.join(named.trim());
+    let common_file: PathBuf = own_git_folder.join("commondir");
+    let common: String = match fs::read_to_string(&common_file) {
+        Ok(text) => text,
+        // A submodule has a `.git` file too but shares no Git folder, so it keeps a database of its own.
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(root.to_path_buf());
+        }
+        Err(error) => {
+            return Err(format!(
+                "{}: cannot read which Git folder the worktrees share: {error}; check that the file is readable, then run duplicate-prose again",
+                common_file.display()
+            ));
+        }
+    };
+    // `canonicalize` turns `<repository>/.git/worktrees/<name>/../..` into `<repository>/.git`.
+    let common_folder: PathBuf = fs::canonicalize(own_git_folder.join(common.trim())).map_err(
+        |error| {
+            return format!(
+                "{}: names a Git folder that cannot be found: {error}; repair the worktree with git worktree repair, then run duplicate-prose again",
+                common_file.display()
+            );
+        },
+    )?;
+    // The Git folder of a bare repository has another name and no checkout around it.
+    if common_folder.file_name() != Some(OsStr::new(".git")) {
+        return Ok(root.to_path_buf());
+    }
+    return Ok(match common_folder.parent() {
+        Some(main) => main.to_path_buf(),
+        None => root.to_path_buf(),
+    });
 }
 
 /// What:

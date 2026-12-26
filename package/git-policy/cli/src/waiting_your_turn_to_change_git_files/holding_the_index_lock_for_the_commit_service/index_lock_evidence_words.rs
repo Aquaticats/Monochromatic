@@ -389,7 +389,7 @@ pub fn dead_owner_diagnostic(
     return format!(
         "monochromatic-git-policy-cli: {lock} holds the PID number {pid}, which no process in this process table has. A Git in another PID namespace, or one on \
          another machine that shares this repository, writes a number this table has never had, and no record of the processes this repository's own commands \
-         started names {pid}, so nothing here proves the holder is gone. {says}.\n",
+         started names {pid}; only a process that uses the lock keeps it, and no process this table has is shown to use it. {says}.\n",
         lock = lock_path.display()
     );
 }

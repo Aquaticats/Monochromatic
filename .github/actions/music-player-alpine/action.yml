@@ -7,6 +7,9 @@ inputs:
   dry_run:
     description: Keep the artifact a shorter time on a dry run.
     required: true
+  alpha:
+    description: Whether this run releases an alpha, which leaves out the test and smoke test steps.
+    required: true
 runs:
   using: composite
   steps:
@@ -31,6 +34,7 @@ runs:
       run: mkdir --parents "$CI_CACHE/cargo" "$CI_CACHE/target-app" "$CI_CACHE/target-nws" "$CI_CACHE/scratch"
 
     - name: Restore the cargo and target caches
+      if: ${{ inputs.alpha != 'true' }}
       id: cache
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
@@ -43,33 +47,38 @@ runs:
           music-player-alpine-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-
 
     - name: Show what the cache restored
+      if: ${{ inputs.alpha != 'true' }}
       env:
         CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
         CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts show-cache
     - name: Unit tests (cargo nextest)
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts unit-tests
     - name: Build the app
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts build-app
     - name: Build the nested compositor from this repository
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts build-nested
     - name: Stage the binaries for the smoke test
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts stage-binaries
     - name: Trim the caches to the dependencies
       # Same condition as the save step; a run that does not save has nothing to trim.
-      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts trim-caches
     - name: Save the cargo and target caches
       # Pull requests never save: a branch can only be read by itself, and
       # the repository's cache quota is small. The first condition line
       # that matches is enough; a hit on the exact key has nothing new.
-      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && inputs.alpha != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -79,6 +88,7 @@ runs:
         key: music-player-alpine-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/nested-wayland-session/cli/Cargo.lock') }}
 
     - name: Smoke test (app inside the nested compositor)
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts smoke-test
     - name: Upload the smoke screenshots and logs
@@ -97,6 +107,7 @@ runs:
 
     # The runtime image holds only the packages INSTALL.txt lists, so this fails if that list is short.
     - name: Smoke test the binary in the runtime image (--version)
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts smoke-runtime
     - name: Package (Alpine tarball)

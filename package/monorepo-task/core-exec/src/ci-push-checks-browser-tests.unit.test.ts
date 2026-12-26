@@ -855,6 +855,50 @@ await describe({
           },
         },),
         it({
+          name: 'tries one suite of each kind, the earlier folder at equal measured time, when a program the job runs changed',
+          fn: async () => {
+            /**
+             The changed program the job runs.
+             */
+            const program = 'package/monorepo-task/core-exec/src/ci-push-checks-browser-tests-changed.ts';
+            /**
+             The check's answer when the plan read the job's files.
+             */
+            const decision = await decideBrowserTestsCheck({
+              record: {
+                kind: 'found',
+                commit: BASE,
+                state: 'state=0',
+              },
+              kind: 'push-main',
+              requestChanged: {
+                start: 'whole-tree',
+                paths: new Set<string>(),
+              },
+              changedPathsFrom: async function changed(): Promise<ChangedPaths> {
+                return {
+                  start: BASE,
+                  paths: new Set([program,],),
+                };
+              },
+              graph: GRAPH,
+              suites: SUITES,
+              headCommit: HEAD,
+              textAt: async function nothing(): Promise<string> {
+                return '';
+              },
+              jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
+                return [program,];
+              },
+            },);
+            expect(decision.run,).toBe(true,);
+            expect(decision.packages,).toBe('package/a/built package/a/ends',);
+            expect(decision.reason,).toContain('a program that runs the browser tests changed:',);
+            expect(decision.reason,).toContain(program,);
+            expect(decision.reason,).toContain('the sample adds 2 package(s)',);
+          },
+        },),
+        it({
           name: 'selects every suite on a change to the harness server, its page or its routes',
           fn: async () => {
             for (const path of [

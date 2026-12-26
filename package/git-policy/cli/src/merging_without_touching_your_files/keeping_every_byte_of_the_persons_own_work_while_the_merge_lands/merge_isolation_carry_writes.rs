@@ -230,7 +230,7 @@ pub(crate) async fn write_steps_awaiting<W: std::io::Write + ?Sized>(
             )
         }
     };
-    if !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_install(git_dir, waited) {
+    if !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_install(git_dir, waited, out) {
         return Err(CarryFailure::IndexHeld(
             git_dir.join("index.lock").display().to_string(),
         ));

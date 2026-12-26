@@ -8,9 +8,9 @@
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-
 import type { ExecResult, } from '../../exec.ts';
+import { isMissingExecutable, } from '../../spawn-errors.ts';
+import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
   guestSshArgs,
@@ -55,28 +55,28 @@ export async function runGuestSsh({
   const [program, ...leading] = utmSshCommand();
   try {
     /**
-     What a successful call printed.
+     What ssh answered, with both streams kept byte for byte.
      */
-    const result = await nanoSpawn(
-      program,
-      [
+    const answer = await runCommandKeepingItsOutput({
+      args: [
         ...leading,
         ...args,
       ],
-      (input === undefined ? { stdin: 'ignore', } : { input, }),
-    );
+      executable: program,
+      ...(input === undefined ? {} : { input, }),
+    },);
     return {
-      exitCode: 0,
-      stderr: result.stderr,
-      stdout: result.stdout,
+      exitCode: answer.status ?? 255,
+      stderr: answer.stderr,
+      stdout: answer.stdout,
     };
   }
   catch (error: unknown) {
-    if (error instanceof SubprocessError) {
+    if (isMissingExecutable(error,)) {
       return {
-        exitCode: error.exitCode ?? 255,
-        stderr: error.stderr,
-        stdout: error.stdout,
+        exitCode: 255,
+        stderr: '',
+        stdout: '',
       };
     }
     throw error;
@@ -123,11 +123,10 @@ export async function utmGuestExec({
     const [program, ...leading] = utmSshCommand();
     try {
       /**
-       Successful call's streams.
+       What ssh answered, with both streams kept byte for byte.
        */
-      const result = await nanoSpawn(
-        program,
-        [
+      const answer = await runCommandKeepingItsOutput({
+        args: [
           ...leading,
           ...guestSshArgs({
             address,
@@ -139,20 +138,21 @@ export async function utmGuestExec({
             keyPath,
           },),
         ],
-        { stdin: 'inherit', },
-      );
+        executable: program,
+        forwardStdin: true,
+      },);
       return {
-        exitCode: 0,
-        stderr: result.stderr,
-        stdout: result.stdout,
+        exitCode: answer.status ?? 255,
+        stderr: answer.stderr,
+        stdout: answer.stdout,
       };
     }
     catch (error: unknown) {
-      if (error instanceof SubprocessError) {
+      if (isMissingExecutable(error,)) {
         return {
-          exitCode: error.exitCode ?? 255,
-          stderr: error.stderr,
-          stdout: error.stdout,
+          exitCode: 255,
+          stderr: '',
+          stdout: '',
         };
       }
       throw error;

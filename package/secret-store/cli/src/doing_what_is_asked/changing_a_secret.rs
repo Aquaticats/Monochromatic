@@ -5,6 +5,8 @@
 //! The administrator does these,
 //! so each of them is confirmed.
 //! A new value is typed first and confirmed last.
+//! The folder,
+//! the name and the choice of a master key are in sibling files.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -86,29 +88,50 @@ use crate::telling_the_person::lines_for_a_person::say;
 /// What:
 /// Typing a value without showing it,
 /// handing it to the administrator,
-/// and what the rules say about a secret.
+/// checking rules,
+/// and the two sibling files that open the folder and choose a master key.
 /// Why:
 /// `secret set` needs all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ThroughSudo } from './becoming_the_administrator.ts';
+/// import { chooseAMasterKey, isLost } from './choosing_a_master_key.ts';
 /// import { readAHiddenValue } from './reading_a_hidden_value.ts';
+/// import { masterKeyOf, readName } from './opening_the_folder_and_reading_a_name.ts';
 /// ```
 use crate::doing_what_is_asked::{
-    asking_a_question::{
-        number_up_to,
-        yes,
-    },
     becoming_the_administrator::ThroughSudo,
     checking_the_store::is_read_with_a_password,
+    choosing_a_master_key::{
+        choose_a_master_key,
+        is_lost,
+    },
     looking_at_the_store::{
         look,
         master_keys_of_the_person,
         rule_for,
-        whose_secrets,
+    },
+    opening_the_folder_and_reading_a_name::{
+        master_key_of,
+        read_name,
     },
     reading_a_hidden_value::read_a_hidden_value,
+};
+
+/// What:
+/// Opening the folder of whoever asked the administrator,
+/// and checking that a secret exists.
+/// Why:
+/// Callers outside this file still name them here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { mustBeThere, openTheirFolder } from './opening_the_folder_and_reading_a_name.ts';
+/// ```
+pub use crate::doing_what_is_asked::opening_the_folder_and_reading_a_name::{
+    must_be_there,
+    open_their_folder,
 };
 
 /// What:
@@ -122,40 +145,28 @@ use crate::doing_what_is_asked::{
 /// import { FolderOfSecrets, SecretName, TheKey } from '../keeping_secrets_in_files/index.ts';
 /// ```
 use crate::keeping_secrets_in_files::{
-    names_of_master_keys::{
-        MasterKeyName,
-        THIS_COMPUTER,
-        WITH_A_COPY,
-    },
+    names_of_master_keys::MasterKeyName,
     names_of_secrets::SecretName,
     one_file_for_each_secret::{
         FolderOfSecrets,
         SecretProblem,
         SetResult,
     },
-    the_folder_of_master_keys::{
-        FolderOfMasterKeys,
-        Kind,
-    },
+    the_folder_of_master_keys::FolderOfMasterKeys,
     the_key::KeyForWriting,
 };
 
 /// What:
-/// Opening the folder of a person and one master key.
+/// Opening one master key.
 /// Why:
-/// Both are for the administrator alone.
+/// Only the administrator can,
+/// and only the one that is needed is opened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { openOne, openTheFolderOf } from '../installing/index.ts';
+/// import { openOne } from '../installing/master_keys_on_this_computer.ts';
 /// ```
-use crate::installing::{
-    files_of_a_person::open_the_folder_of,
-    master_keys_on_this_computer::{
-        Locked,
-        open_one,
-    },
-};
+use crate::installing::master_keys_on_this_computer::open_one;
 
 /// What:
 /// Where everything of a person is.
@@ -172,7 +183,6 @@ use crate::places_on_this_computer::{
     where_everything_is::{
         COMMAND,
         folder_files,
-        folder_of,
     },
 };
 
@@ -186,49 +196,6 @@ use crate::places_on_this_computer::{
 /// import { Rules } from '../reading_the_rules/rules_that_were_checked.ts';
 /// ```
 use crate::reading_the_rules::rules_that_were_checked::Rules;
-
-/// What:
-/// Opens the folder of whoever asked the administrator.
-/// Why:
-/// Editing the rules needs it as well.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function openTheirFolder(): { person: Person; folder: TheFolder }
-/// ```
-pub fn open_their_folder() -> Result<(Person, TheFolder), String> {
-    let person: Person = Person::who_asked_the_administrator()?;
-    let folder: TheFolder = open_the_folder_of(&person)?;
-    return Ok((person, folder));
-}
-
-/// The master key that a secret is locked with,
-/// or nothing if there is no such secret.
-fn master_key_of(
-    secrets: &FolderOfSecrets,
-    name: &SecretName,
-) -> Result<Option<MasterKeyName>, String> {
-    return match secrets.what_is_there() {
-        Ok(mut found) => Ok(found.locked_with.remove(name)),
-        Err(problem) => Err(problem.to_string()),
-    };
-}
-
-/// What:
-/// Checks a name that was typed.
-/// Why:
-/// All three commands take one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readName = (typed: string) => SecretName.fromText(typed);
-/// ```
-fn read_name(typed: &str) -> Result<SecretName, String> {
-    return match SecretName::from_text(typed) {
-        Ok(name) => Ok(name),
-        Err(problem) => Err(problem.to_string()),
-    };
-}
 
 /// What:
 /// Refuses a value that was typed behind the name,
@@ -305,123 +272,6 @@ pub fn ask_and_hand_over(
         format!("{name} gets the value you just entered, in place of its old one")
     };
     return administrator.wait_with_input(&allows, &value);
-}
-
-/// What:
-/// Whether a secret needs another master key,
-/// because it has none or a lost one.
-/// Why:
-/// Only then there is something to choose.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isLost(keys: FolderOfMasterKeys, present?: MasterKeyName): boolean
-/// ```
-fn is_lost(
-    keys: &FolderOfMasterKeys,
-    present: Option<&MasterKeyName>,
-) -> Result<bool, String> {
-    let Some(master) = present else {
-        return Ok(true);
-    };
-    return Ok(matches!(keys.kind_of(master)?, None | Some(Kind::Lost)));
-}
-
-/// What:
-/// What a choice means for the person from now on.
-/// Why:
-/// A BIOS update only matters when the security chip is a part of the lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function whatThatMeans(master: MasterKeyName, kind: Kind): string
-/// ```
-fn what_that_means(
-    master: &MasterKeyName,
-    kind: Kind,
-) -> Result<String, String> {
-    if kind == Kind::WithACopy {
-        let command: String = if *master == MasterKeyName::with_a_copy() {
-            String::from("secret key")
-        } else {
-            format!("secret key {master}")
-        };
-        return Ok(format!(
-            "Then you need a copy of its master key, which you keep elsewhere. To see it, type: {command}"
-        ));
-    }
-    let how_locked = folder_of(&whose_secrets()?).join(folder_files::HOW_LOCKED);
-    if Locked::read(&how_locked).is_some_and(Locked::uses_the_chip) {
-        return Ok(String::from(
-            "Then it opens only on this computer. Before a BIOS update, type: secret before-bios-update",
-        ));
-    }
-    return Ok(String::from("Then it opens only on this computer."));
-}
-
-/// What:
-/// Asks which master key a new secret gets.
-/// Why:
-/// The question is about the life of the person and not about keys,
-/// so nobody has to know the difference in advance.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function chooseAMasterKey(name: SecretName, keys: FolderOfMasterKeys): Promise<MasterKeyName>
-/// ```
-fn choose_a_master_key(
-    name: &SecretName,
-    keys: &FolderOfMasterKeys,
-) -> Result<MasterKeyName, String> {
-    if !io::stdin().is_terminal() {
-        return Err(format!(
-            "{name} is new, so say how to keep it. If you could simply get a new one, type: secret set --master-key {THIS_COMPUTER} {name}. If not, type: secret set --master-key {WITH_A_COPY} {name}"
-        ));
-    }
-    let can_be_got_again: bool = yes(&format!(
-        "If this computer were gone, could you simply get a new {name}?"
-    ))?;
-    let kind: Kind = if can_be_got_again {
-        Kind::OnlyHere
-    } else {
-        Kind::WithACopy
-    };
-    let mut names: Vec<MasterKeyName> = keys.of_kind(kind)?;
-    if names.is_empty() {
-        return Err(String::from(
-            "the master key for that is missing; to have it made, type: secret install",
-        ));
-    }
-    let mut number: usize = 1;
-    if names.len() > number {
-        for (place, own) in names.iter().enumerate() {
-            say(&format!("  {}  {own}", place + 1));
-        }
-        number = number_up_to("Which master key?", names.len(), number)?;
-    }
-    let master: MasterKeyName = names.swap_remove(number - 1);
-    say(&what_that_means(&master, kind)?);
-    return Ok(master);
-}
-
-/// What:
-/// Makes sure that there is a secret with this name,
-/// before the administrator is needed.
-/// Why:
-/// Nobody should confirm something that then fails because of a typing mistake.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function mustBeThere(typed: string): void
-/// ```
-pub fn must_be_there(typed: &str) -> Result<(), String> {
-    let name: SecretName = read_name(typed)?;
-    if look()?.found.names.contains(&name) {
-        return Ok(());
-    }
-    return Err(format!(
-        "there is no secret {name}; to see their names, type: secret list"
-    ));
 }
 
 /// What:

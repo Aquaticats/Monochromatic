@@ -184,7 +184,7 @@ pub(crate) fn attempt_round(
     // ```ts
     // recoverDeadMergesAfterMakingSavedOnesAgain(input, gitDir, root, commonDir);
     // ```
-    if crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::first_step_of_a_command::asks_for_help(b"merge", input.command.region()) {
+    if crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::asks_for_help::asks_for_help(b"merge", input.command.region()) {
         return Err(Bail::Forward(None));
     }
     recover_dead_merges_after_making_saved_ones_again(input, git_dir, root, common_dir)?;
@@ -208,7 +208,7 @@ pub(crate) fn attempt_round(
     // ```
     let at_the_top: GitContext = rooted(&session.context);
     if let Err(reason) =
-        crate::the_background_commit_helper::landing_commits::owed_index_settle_before_a_command::settle_owed_index_updates(
+        crate::what_a_landed_commit_owes_the_index::owed_index_settle_before_a_command::settle_owed_index_updates(
             &at_the_top,
             root,
             git_dir,

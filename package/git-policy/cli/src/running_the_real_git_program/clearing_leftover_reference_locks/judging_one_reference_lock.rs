@@ -214,6 +214,7 @@ impl Judge {
         let target: UseTarget = UseTarget::File {
             device: identity.device,
             inode: identity.inode,
+            who: monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
         };
         let mut scan: UseScan =
             processes_using_through(self.proc_root.as_path(), &target, std::process::id());

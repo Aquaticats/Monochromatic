@@ -276,7 +276,10 @@ with `<version>` filled in:
    and `+crt-static` is not used.
 - macOS:
    `music-player-<version>-macos-arm64.dmg`,
-   a native build on `macos-15`.
+   a native build on `nscloud-macos-sequoia-arm64-6x14`,
+   a Namespace machine with macOS 15 Sequoia
+   (D186 in [`package/music-player/design/decisions.md`](../../package/music-player/design/decisions.md);
+   before 2026-12-26 it was GitHub's `macos-15`).
   macOS x64 is not built:
    the owner decided on 2026-10-14 that the release ships Apple silicon only.
   Since 2026-12-17 the repository supports no Intel Mac at all ([No Intel Macs](no-intel-mac.md)),
@@ -542,7 +545,7 @@ with the job's steps in a throwaway workflow on a probe branch:
   and `package/monorepo-task/core-exec/src/cache-prune-rules.ts` needs a matching `FAMILIES` pattern,
   because the Alpine guard's pattern
   (`music-player-alpine-<arch>-rustc_`) does not match that prefix.
-- The Windows GNU job caches no cargo registry or target directory,
+- The Windows GNU job's release compile caches no cargo registry or target directory,
    decided on 2026-10-15 under `doc/decision/ci-caching.md` (the owner asked for caching in general,
    so this is a deviation the owner may veto).
   The repository's cache usage was 11.4 GB against the 10 GB cap when the dry run finished,
@@ -819,6 +822,127 @@ the Alpine jobs and the Windows GNU job ran cold):
  and both passed the import check.
 - All nine files passed `sha256sum --check` against `SHA256SUMS` after download,
    and the `release` job's printed `gh release create` command listed all nine files and `SHA256SUMS`.
+- Windows x64 on `windows-2025`,
+  split by step from the job logs of three runs
+  (51922051945 on 2026-12-26,
+  51723983874 on 2026-12-25 and 50404431969 on 2026-12-18):
+  the MinGW step took 34.1,
+  32.7 and 20.3 minutes and the MSVC step 25.0,
+  27.3 and 17.3 minutes.
+  In 51922051945 the MinGW step spent 14.1 minutes in the release compile,
+  9.2 in the suite,
+  6.5 in the test compile and 1.9 in the debug binary checks;
+  the MSVC step spent 10.5 in the release compile,
+  9.1 in the suite and 1.4 in the test compile
+  (an exact cache hit on an entry a push run of the same day had saved).
+  The full split,
+  the causes and the mends are in
+  [the measurement record](../planning/music-player-windows-second-build-measured-2026-12-26.md).
+  The Windows test step caches its test-profile target and registry for the GNU target too,
+  under `mp-win-v1`;
+  its key carries the dated nightly,
+  which the daily toolchain lock bumps,
+  so every release run on a new day misses it,
+  and the release compile never restores one.
+
+### The Namespace Mac trials (2026-12-26, **Written by Claude**)
+
+D186's trial ran the release Mac job as one temporary workflow (`temporary-macos-release-machine-trial.yml`,
+deleted before the change landed) that called `./.github/actions/music-player-desktop` with the release Mac inputs,
+dry run,
+`contents: read`.
+The runner was `nscloud-macos-sequoia-arm64-6x14`:
+macOS 15.8.5,
+Apple M5 Pro (Virtual),
+6 cores,
+16 GB,
+Xcode 26.3 (clang 17.0.0,
+SDK 26.2),
+rustc nightly-2026-12-26.
+
+- The machine came in 27 to 28 s in each of the four runs (51941046441,
+  51942009134,
+  51943360251,
+  51944407318):
+  run created to job started.
+  Free disk at the start:
+  218 to 222 GiB available on `/` and `/System/Volumes/Data` (715 GiB size,
+  69% used);
+  217 GiB at the end.
+- Run 51943360251 was the finished trial:
+  total job 6m40s (11:49:02Z to 11:55:42Z;
+  the job then failed only in a trial-only count step whose `TARGET` was unset).
+  Checkout 38 s;
+  notices 0.5 s;
+  the desktop action 5m53s:
+  node and task CLI 4.0 s,
+  Rust toolchain 3.4 s,
+  cargo-nextest 0.35 s,
+  macOS tests 2m44s (2,459 passed,
+  16 skipped,
+  0 failed;
+  test run 1m54s),
+  cache key step 0.04 s,
+  cache restore 0.18 s (miss),
+  release binary 2m51.3 s,
+  smoke test 0.13 s,
+  disk image 4.6 s,
+  cache save 2.9 s (343 MB),
+  artifact upload 1.2 s.
+  The file is 14,179,266 bytes,
+  sha256 `843d1fb972d9e5634e83e049faf436a58a3ca74214d25b24393a4c79b7dee9b6`.
+- Run 51942009134 read the four folders seven times:
+  the test `an_opened_folder_is_read_once_also_with_the_watcher` failed on a late FSEvents report of the fixture folders made just before the stream began;
+  the controller rightly read them again.
+  The test now drops a macOS `Change::Paths` that names only what the fixture itself made before the open;
+  `Change::Everything` and any other path still reach the controller.
+  The 30-run counts of the old and mended test were not measured before this run ended (the trial's count step failed because `TARGET` was unset in it);
+  run 51943360251 had the mended test green in the full suite.
+- Cache:
+  the old key (`runner.os`/`runner.arch` only) returned GitHub's macOS entry to the Namespace Mac in 3.0 s (343 MB),
+  but the build then failed in `opusic-sys`:
+  the cached CMakeCache named `/opt/homebrew/bin/ninja`,
+  which GitHub's image has and Namespace's does not (run 51941046441).
+  The macOS key and its restore prefix now name the platform's runner label,
+  so an entry of one kind of machine never reaches the other.
+  With that key,
+  run 51943360251 missed (save 2.9 s) and run 51944407318 restored its entry exactly in 3.2 s (359,472,874 bytes at 196.5 MB/s);
+  the release build step took 2m02s against 2m51s cold,
+  so the cache saves about 49 s for 3.2 s of restore (and 2.9 s of save when it saves).
+- Comparison with the file GitHub's Mac built:
+  release `music-player-v0.1.21` (`music-player-0.1.21-macos-arm64.dmg`,
+  sha256 `66eb26bc3abecaf9b4b7b0373ae0d78b71fea1fc449beb952e257d1116d64cd9`,
+  12,663,870 bytes) was mounted inside run 51943360251 beside the trial file.
+  Same DMG top level (`Applications` link,
+  `LICENSE.txt`,
+  `THIRD-PARTY-LICENSES.txt`,
+  `Music Player.app`) and the same 10 bundle paths;
+  `lipo -archs` and `file` report arm64 only for both;
+  `LC_BUILD_VERSION` minos 11.0 and Info.plist `LSMinimumSystemVersion` 11.0 for both;
+  `codesign -dv` says `Signature=adhoc`,
+  `flags=0x2(adhoc)`,
+  `TeamIdentifier=not set`,
+  sealed resources 2 rules 13 files 2 for both,
+  and `codesign --verify --deep --strict` passes for both.
+  Differences:
+  version 0.2.0 against 0.1.21;
+  Info.plist of 0.2.0 adds `CFBundleDocumentTypes`;
+  the binary links seven more system frameworks (MediaPlayer,
+  AVFoundation,
+  DiskArbitration,
+  CoreData,
+  CoreImage,
+  CloudKit,
+  UserNotifications),
+  all under `/System/Library` and `/usr/lib`,
+  from features added since 0.1.21;
+  SDK 26.2 (Xcode 26.3) against SDK 15.5 (Xcode 16.x),
+  so `otool -L` current versions and linker version 1230.1 against 1167.5 differ,
+  while every compatibility version is the same.
+  To a person installing:
+  same ad-hoc signature and Gatekeeper prompt,
+  same arm64 and macOS 11 floor;
+  the newer SDK is the one difference not exercised on macOS 11 to 14.
 
 ## Consequences
 

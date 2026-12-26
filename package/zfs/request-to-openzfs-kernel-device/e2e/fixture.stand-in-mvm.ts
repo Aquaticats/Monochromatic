@@ -340,7 +340,11 @@ async function record({ callArgs, }: { readonly callArgs: readonly string[] },):
   );
   await appendFile(
     CALLS,
-    `${callArgs.join(' ',)}\n`,
+    `${callArgs.join(' ',)
+      .replaceAll(
+        '\n',
+        String.raw`\n`,
+      )}\n`,
   );
 }
 
@@ -598,12 +602,35 @@ if (verb === 'exec') {
    What this command prints on standard output, which a scenario sets for a step that reads a probe answer back.
    */
   const execStdout = await control({ controlName: 'exec-stdout', },);
-  if (execStdout !== '')
-    process.stdout.write(`${execStdout}\n`,);
-  process.exit(await controlNumber({
+  /**
+   What this command exits with, which a scenario sets for a failing step.
+   */
+  const execExit = await controlNumber({
     controlName: 'exec-exit',
     fallback: 0,
-  },),);
+  },);
+  // Marker inside mvm's detached guest runner script
+  // (`package/mvm/cli/src/backend/gcloud/run-commit-guest-runner.ts`), whose framed records this stand-in answers with
+  // a ready and one end status instead of running the guest step.
+  if (args.join(' ',)
+    .includes('mvm-detached-runner',)) {
+    process.stdout
+      .write('MVM1 READY\n',);
+    if (execStdout !== '')
+      process.stdout
+        .write(`MVM1 OUT ${Buffer.from(
+          execStdout,
+          'utf8',
+        )
+          .toString('base64',)}\n`,);
+    process.stdout
+      .write(`MVM1 END ${String(execExit,)}\n`,);
+    process.exit(0,);
+  }
+  if (execStdout !== '')
+    process.stdout
+      .write(`${execStdout}\n`,);
+  process.exit(execExit,);
 }
 
 console.error(`stand-in mvm: no verb among ${VERBS.join(', ',)} in: ${args.join(' ',)}`,);

@@ -23,24 +23,30 @@
 ///     endpoint variable,
 ///     commit batch wait,
 ///     threshold,
-///     minimum passage words and prices come from the library.
+///     minimum passage words,
+///     the longest query and prices come from the library.
 /// Why:
 ///     Tests derive every expected value from the named constants instead of repeating literals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
+/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_FIRST_RETRY_WAIT, VOYAGE_MAX_ATTEMPTS, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
 /// ```
 use monochromatic_duplicate_prose::{
     DATABASE_DIRECTORY,
     DATABASE_FILE_NAME,
+    MAX_RERANK_QUERY_TOKENS,
     MINIMUM_PASSAGE_WORDS,
     RERANK_INSTRUCTED_MODEL,
     RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
     SCORE_COMMIT_BATCH_WAIT,
+    SECOND_MODEL_THRESHOLD,
     VOYAGE_API_KEY_ENV,
+    VOYAGE_ENDPOINT_ENV,
+    VOYAGE_FIRST_RETRY_WAIT,
+    VOYAGE_MAX_ATTEMPTS,
     VOYAGE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_VECTOR_WIDTH,
@@ -258,7 +264,10 @@ use std::thread::{
 /// ```ts
 /// // Built in: performance.now() and milliseconds.
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Import the disposable folder builder.
 /// What:
 ///     `Builder::new().prefix(...).tempdir_in(...)` creates a folder under Cargo's build directory,
@@ -384,6 +393,15 @@ impl RecordedRequest {
             .iter()
             .map(|item| return item.as_str().unwrap_or_default().to_string())
             .collect();
+    }
+
+    /// Tells whether the request lets Voyage read only the first part of its texts.
+    fn may_be_shortened(&self) -> bool {
+        return self
+            .body
+            .get("truncation")
+            .and_then(Value::as_bool)
+            .expect("every rerank request says whether Voyage may shorten");
     }
 
     /// Returns the request's `model` string.
@@ -709,8 +727,14 @@ fn write_http_reply(
         500 => "Internal Server Error",
         _ => "Status",
     };
+    // A rate limit asks for no wait at all, so the test waits only the tool's own shortest one each time.
+    let asked_wait: &str = if reply.status == 429 {
+        "Retry-After: 0\r\n"
+    } else {
+        ""
+    };
     let head: String = format!(
-        "HTTP/1.1 {} {reason}\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {reason}\r\n{asked_wait}Content-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
         reply.status,
         reply.body.len()
     );
@@ -947,6 +971,11 @@ impl Fixture {
         }
         if let Some(endpoint_value) = endpoint {
             command.env(VOYAGE_RERANK_ENDPOINT_ENV, endpoint_value);
+            // `replace` makes the address of the embeddings on the same stand-in server.
+            command.env(
+                VOYAGE_ENDPOINT_ENV,
+                endpoint_value.replace("/v1/rerank", "/v1/embeddings"),
+            );
         }
         return command;
     }
@@ -1201,12 +1230,19 @@ fn both_directions_are_asked_and_averaged() {
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
     fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
+    // One direction lies under the filter and the average over it, wherever the filter stands.
+    let lite_from_a: f64 = SECOND_MODEL_THRESHOLD + 0.15;
+    let lite_from_b: f64 = SECOND_MODEL_THRESHOLD - 0.05;
     let lite_a: String = text_a.clone();
     let server: TestServer = TestServer::start(move |request, _index, _control| {
         let model: String = request.model();
         if model == RERANK_LITE_MODEL {
             let query: String = request.query_text();
-            let score: f64 = if query == lite_a { 0.7 } else { 0.5 };
+            let score: f64 = if query == lite_a {
+                lite_from_a
+            } else {
+                lite_from_b
+            };
             return uniform_answer(request, score, LITE_REQUEST_TOKENS);
         }
         let query: String = request.query_text();
@@ -1267,8 +1303,14 @@ fn both_directions_are_asked_and_averaged() {
             )
             .expect("the directional score is stored");
     };
-    assert_eq!(score_of(&text_a, &text_b, RERANK_LITE_MODEL, ""), 0.7);
-    assert_eq!(score_of(&text_b, &text_a, RERANK_LITE_MODEL, ""), 0.5);
+    assert_eq!(
+        score_of(&text_a, &text_b, RERANK_LITE_MODEL, ""),
+        lite_from_a
+    );
+    assert_eq!(
+        score_of(&text_b, &text_a, RERANK_LITE_MODEL, ""),
+        lite_from_b
+    );
     assert_eq!(
         score_of(
             &text_a,
@@ -1548,6 +1590,145 @@ fn equal_texts_cost_nothing() {
 }
 
 /// What:
+///     Checks passages longer than Voyage reads of a query are scored by their first part and end nothing.
+/// Why:
+///     Two paragraphs of more than 37000 characters ended the first run over this repository,
+///     after a third of its pairs.
+///     The refusal is Voyage's own text from that day.
+///     One passage here is known to be too long from its estimate;
+///     the estimate of the other is too low,
+///     so only the refusal shows it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a passage longer than Voyage reads is shortened and ends nothing', () => { ... });
+/// ```
+#[test]
+fn a_passage_longer_than_voyage_reads_is_shortened_and_ends_nothing() {
+    // The most characters of a query this server reads, below what the tool expects.
+    const READ_BY_THE_SERVER: usize = 20_000;
+    let words = |label: &str, count: usize| -> String {
+        let made: Vec<String> = (0..count)
+            .map(|number| return format!("{label}{number}"))
+            .collect();
+        return made.join(" ");
+    };
+    let known: String = words("known", 6000);
+    let underestimated: String = words("under", 2700);
+    let short: String = passage_text("short");
+    // The tool counts four characters for a token, so these two lie on either side of its limit.
+    assert!(known.len() / 4 > MAX_RERANK_QUERY_TOKENS);
+    assert!(underestimated.len() / 4 < MAX_RERANK_QUERY_TOKENS);
+    assert!(underestimated.len() > READ_BY_THE_SERVER);
+    let fixture: Fixture = fixture_with(
+        "long-passage",
+        &[
+            ("known.md", &format!("{known}\n")),
+            ("short.md", &format!("{short}\n")),
+            ("under.md", &format!("{underestimated}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(
+        &[
+            (&known, vector.clone()),
+            (&short, vector.clone()),
+            (&underestimated, vector),
+        ],
+        None,
+    );
+    let server: TestServer = TestServer::start(|request, _index, _control| {
+        if request.query_text().len() > READ_BY_THE_SERVER && !request.may_be_shortened() {
+            return ServerReply {
+                status: 400,
+                body: "{\"detail\":\"Request to model 'rerank-3-lite' failed. The example at index 0 in your batch has too many tokens and does not fit into the model's context window of 8000 tokens. Please lower the number of tokens in the listed example(s) or use truncation.\"}".to_string(),
+            };
+        }
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    let mut shortened_after_a_refusal: bool = false;
+    for request in server.recorded_requests().iter() {
+        let query: String = request.query_text();
+        if query == short {
+            assert!(!request.may_be_shortened(), "a short passage was shortened");
+        }
+        if query == known {
+            assert!(request.may_be_shortened(), "a refusal was asked for");
+        }
+        if query == underestimated && request.may_be_shortened() {
+            shortened_after_a_refusal = true;
+        }
+    }
+    assert!(shortened_after_a_refusal);
+    let rows: i64 = fixture
+        .open_database()
+        .query_row("SELECT COUNT(*) FROM rerank_scores", [], |row| {
+            return row.get::<_, i64>(0);
+        })
+        .expect("count score rows");
+    // Three passages in three files make three pairs, each asked in both directions.
+    assert_eq!(rows, 6);
+}
+
+/// What:
+///     Checks a run waits through more rate-limit answers than it gives a broken connection.
+/// Why:
+///     The second full run over this repository ended over five of them within three seconds,
+///     although Voyage counts per minute and only time was needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a rate limit slows the run and does not end it', () => { ... });
+/// ```
+#[test]
+fn a_rate_limit_slows_the_run_and_does_not_end_it() {
+    let refusals: usize = VOYAGE_MAX_ATTEMPTS + 2;
+    let first: String = passage_text("limitedfirst");
+    let second: String = passage_text("limitedsecond");
+    let fixture: Fixture = fixture_with(
+        "rate-limit",
+        &[
+            ("first.md", &format!("{first}\n")),
+            ("second.md", &format!("{second}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(&[(&first, vector.clone()), (&second, vector)], None);
+    let server: TestServer = TestServer::start(move |request, index, _control| {
+        if index < refusals {
+            return ServerReply {
+                status: 429,
+                body: "{\"detail\":\"Rate limit exceeded\"}".to_string(),
+            };
+        }
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let started: Instant = Instant::now();
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    let elapsed: Duration = started.elapsed();
+    expect_success(&output);
+    // Each refused request is sent again, and one pair takes one answer in each direction.
+    assert_eq!(server.recorded_requests().len(), refusals + 2);
+    let shortest: Duration = VOYAGE_FIRST_RETRY_WAIT * u32::try_from(refusals).expect("a few");
+    assert!(
+        elapsed >= shortest,
+        "{refusals} rate limits took only {elapsed:?}"
+    );
+}
+
+/// What:
 ///     Checks a file that is edited while scores are being asked does not stop the run.
 /// Why:
 ///     Other sessions edit documents in the same checkout all the time,
@@ -1604,7 +1785,7 @@ fn a_file_edited_during_the_run_does_not_stop_it() {
 }
 
 /// What:
-///     Checks only pairs whose first-model average is from 0.55 up reach rerank-2.5 with the instruction.
+///     Checks only pairs whose first-model average is from 0.65 up reach rerank-2.5 with the instruction.
 /// Why:
 ///     The plan asks the second model only above its threshold and puts the instruction in front of the query.
 ///
@@ -1645,13 +1826,14 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
         let ab = pair(a, b);
         let current = pair(query, document);
         if current == ab {
+            // One direction is under the filter and the average over it, so only averaging lets the pair pass.
             if query == a {
-                return 0.8;
+                return SECOND_MODEL_THRESHOLD + 0.15;
             }
-            return 0.4;
+            return SECOND_MODEL_THRESHOLD - 0.05;
         }
         if current == pair(a, c) {
-            return 0.5;
+            return SECOND_MODEL_THRESHOLD - 0.05;
         }
         if query == b {
             return 0.4;
@@ -1970,16 +2152,20 @@ fn the_cost_of_both_models_is_recorded() {
 }
 
 /// What:
-///     Checks a passage without a stored vector stops score with advice to run embed.
+///     Checks score embeds a text without a vector itself,
+///     and that an estimate only says what that would cost.
 /// Why:
-///     Scoring needs every passage's vector and must not pay for scores it cannot compare.
+///     Other sessions edit documents between an `embed` run and a `score` run,
+///     and the first real run ended over one changed paragraph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('a passage without a vector stops with advice to embed', () => { ... });
+/// test('a passage without a vector is embedded by the same run', () => { ... });
 /// ```
 #[test]
-fn a_passage_without_a_vector_stops_with_advice_to_embed() {
+fn a_passage_without_a_vector_is_embedded_by_the_same_run() {
+    // The tokens the stand-in server counts for the one embedding request.
+    const EMBEDDING_TOKENS: u64 = 17;
     let text_a: String = passage_text("embeda");
     let text_b: String = passage_text("embedb");
     let fixture: Fixture = fixture_with(
@@ -1991,18 +2177,53 @@ fn a_passage_without_a_vector_stops_with_advice_to_embed() {
         EMPTY_SETTINGS,
     );
     fixture.create_version_one_database(&[(&text_a, vector_with(&[1.0]))], None);
+    let estimate: Output = fixture.run_score(&["--estimate"], None, None);
+    expect_success(&estimate);
+    let estimated: String = stdout_text(&estimate);
+    assert!(
+        estimated.contains("texts without a vector: 1"),
+        "stdout: {estimated}"
+    );
+    assert!(
+        estimated.contains("pairs to compare: 0"),
+        "stdout: {estimated}"
+    );
     let server: TestServer = TestServer::start(|request, _index, _control| {
+        if request.path == "/v1/embeddings" {
+            let vector: String =
+                serde_json::to_string(&vector_with(&[1.0])).expect("a vector serializes");
+            // `{{` and `}}` stand for one brace each, because a single one starts a value.
+            return ServerReply::ok(format!(
+                "{{\"data\":[{{\"index\":0,\"embedding\":{vector}}}],\"usage\":{{\"total_tokens\":{EMBEDDING_TOKENS}}}}}"
+            ));
+        }
         return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
     });
-    let output: Output =
-        fixture.run_score(&[], Some(STAND_IN_KEY), Some(server.endpoint().as_str()));
-    assert!(!output.status.success());
-    let errors: String = stderr_text(&output);
-    assert!(
-        errors.contains("run duplicate-prose embed"),
-        "stderr: {errors}"
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
     );
-    assert!(server.recorded_requests().is_empty());
+    expect_success(&output);
+    let requests: Vec<RecordedRequest> = server.recorded_requests();
+    let embedded: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| return request.path == "/v1/embeddings")
+        .collect();
+    assert_eq!(embedded.len(), 1);
+    let inputs: &Vec<Value> = embedded[0].body["input"]
+        .as_array()
+        .expect("the request lists its texts");
+    assert_eq!(inputs.len(), 1);
+    assert_eq!(inputs[0].as_str(), Some(text_b.as_str()));
+    // One pair, asked in both directions.
+    assert_eq!(requests.len() - embedded.len(), 2);
+    let printed: String = stdout_text(&output);
+    let all_tokens: u64 = EMBEDDING_TOKENS + 2 * LITE_REQUEST_TOKENS;
+    assert!(
+        printed.contains(format!("tokens spent: {all_tokens}").as_str()),
+        "stdout: {printed}"
+    );
 }
 
 /// What:

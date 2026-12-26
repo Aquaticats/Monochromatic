@@ -29,7 +29,7 @@
 
 import type { Layer, } from '@deck.gl/core';
 import { SimpleMeshLayer, } from '@deck.gl/mesh-layers';
-import type { Geometry, } from '@luma.gl/engine';
+import type { Geometry, } from '@luma.gl/engine/api';
 
 import {
   POSITION_UNKNOWN,

@@ -12,7 +12,10 @@
  @module
  */
 
-import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-package-times.ts';
+import {
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
+} from './ci-push-checks-closure-package-times.data.ts';
 import {
   longestFirstShardFoldersOf,
   shardCountOfWork,
@@ -37,6 +40,22 @@ export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 //endregion The measured shard sizing
 
 //region Sizing the shards
+
+/**
+ The estimated closure check time of one Rust package folder.
+
+ @param folder - repository-relative package folder
+
+ @returns estimated milliseconds, from the measured table or the small-package default
+
+ @example
+ ```ts
+ closurePackageMillisecondsOf({ folder: 'package/git-policy/cli' }); // 235000
+ ```
+ */
+export function closurePackageMillisecondsOf({ folder, }: { readonly folder: string; },): number {
+  return CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER[folder] ?? CLOSURE_MEASURED_PACKAGE_MILLISECONDS;
+}
 
 /**
  The package folders a space-separated plan package list names, without repeats and sorted by path.

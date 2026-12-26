@@ -65,7 +65,7 @@ use crate::scoring_requests::plan_instructed_directions;
 /// Import the equal-text score.
 /// What:
 ///     `IDENTICAL_TEXT_SCORE` is 1;
-///     its sibling `SECOND_MODEL_THRESHOLD` is 0.55.
+///     its sibling `SECOND_MODEL_THRESHOLD` is 0.65.
 /// Why:
 ///     Equal texts in different files get this score without asking Voyage.
 ///

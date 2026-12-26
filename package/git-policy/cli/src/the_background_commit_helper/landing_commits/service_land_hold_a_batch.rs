@@ -142,7 +142,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
             //  the index when no commit landed at all.
             forget_what_a_batch_owes(refused.intent);
             log(format!(
-                "batch {} {} is held: the commit {} is kept, and {} has not moved yet because a reference lock stands in the way of its write. \
+                "batch {} {} is held: the commit {} is kept, and {} has not moved yet because a lock stands in the way of its write. \
 The branch moves as soon as the lock is gone. {}",
                 refused.seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(refused.repository),

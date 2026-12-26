@@ -8,38 +8,20 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is on its third run
+## Release 0.2.0 is running
 
-The owner was told and the release branch merged on 2026-12-26 at 02:53.
-Two runs published nothing,
-[51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
-and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
-What they met is in [the release runbook](../runbook/release-the-music-player.md),
+Run [51948335447](https://github.com/Aquaticats/Monochromatic/actions/runs/51948335447),
+started from main at 07:33 on 2026-12-26 (**Written by Claude**).
+Before it publishes,
+one look can still stop it with `gh run cancel`:
+pictures of the Mac window,
+which is built with a newer Apple SDK now.
+
+The runs before it published nothing;
+what stopped them is in [the release runbook](../runbook/release-the-music-player.md),
 "Failure modes a previous run met".
-The mends are on main,
-the last of them since 04:57.
-The third run was started from main at 04:58:
-[51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706).
-State at 05:25:
-its push checks passed,
-the Android build starts,
-Windows x64 is due shortly after 06:00.
-The Mac job never started:
-GitHub had no free Mac and dropped it after 15 minutes.
-The unit `mp-release-mac-again` waits for the end of the run,
-then runs only the failed jobs again (`gh run rerun 51931393706 --failed`),
-up to eight times while no Mac is free,
-and stops when any other job is red.
-Its output is `mac-again.out` in the session's scratch folder `keep/release-0-2-0`.
-Without that unit,
-run that one command by hand once the run has ended.
-Do not start another run while this one is open,
-a dry run of the same workflow included:
-all of them share one queue.
-If another job is red,
-read every red job of the run and of its push checks,
-the Android ones too,
-before another run.
+The Mac file comes from a Namespace machine
+([D186](../../package/music-player/design/decisions.md)).
 
 When the run has ended:
 
@@ -57,8 +39,7 @@ When the run has ended:
 The session reads the whole difference of a branch before it lands.
 
 Finished and on main since 05:30,
-for the release after 0.2.0
-(its changelog does not name them yet):
+so they come with 0.2.0:
 
 - Windows notifications that are clicked.
 - The last song among a million on Android.
@@ -69,25 +50,29 @@ for the release after 0.2.0
   ([D184](../../package/music-player/design/decisions.md)).
 - The place in the song when a stick comes back under another letter,
   and the USB stick cases that nobody had tried.
+- The two Windows builds of a release take less time
+  ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
+  the next release that is not an alpha shows how much.
+- Alphas of the player come out of the release workflow
+  ([D185](../../package/music-player/design/decisions.md),
+  [the runbook's section](../runbook/release-the-music-player.md#an-alpha-release));
+  no alpha has tried it yet.
 
 Still being worked on,
 each on its own branch:
 
-- Alphas of the player come out of the release workflow,
-  `feat/music-player-release-workflow-brings-out-alphas-without-the-long-gates`
-  ([D185](../../package/music-player/design/decisions.md)):
-  built and read;
-  its own tests have not run yet,
-  and an alpha must save no Alpine cache.
-  The first alpha may come before or after 0.2.0.
 - The release times the new version against the last one,
   `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
-- Why Windows refuses to eject a stick while its songs are measured,
+- Windows refuses a first ejection while songs are measured,
+  because a look at a file's size and date was not counted as open:
+  the mend is written,
+  its proof is being made,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
-- Why the second Windows build of a release takes 34 minutes,
-  `perf/music-player-release-the-second-build-on-the-windows-machine-takes-less`;
-  the two builds stay in one job
-  ([the grouping stays](../decision/music-player-releases.md)).
+- How the Mac window looks and works when built with the newer Apple SDK,
+  `ci/music-player-the-mac-window-built-with-the-newer-apple-sdk`.
+- How long the long release builds take on bigger Namespace machines,
+  a proposal for the owner,
+  `ci/music-player-the-long-release-builds-on-bigger-namespace-machines`.
 
 ## On the owner's phone
 

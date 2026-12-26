@@ -158,22 +158,28 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
     let inside_or_untold: Option<String> = inside.or_else(|| {
         return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below_a_tree_not_yet_walked(common, target);
     });
-    let reason: String = match inside_or_untold {
-        Some(found) => found,
-        None => {
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-                &context,
-                common,
-                target,
-                registration.admin.as_path(),
-                false,
-            )?
-        }
+    let reason: Option<String> = match inside_or_untold {
+        Some(found) => Some(found),
+        None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+            &context,
+            common,
+            target,
+            registration.admin.as_path(),
+            false,
+        ),
     };
-    let report: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
-        target,
-        reason.as_str(),
-    );
+    let report: String = match reason {
+        Some(found) => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
+            target,
+            found.as_str(),
+        ),
+        None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
+            &context,
+            common,
+            target,
+            registration.admin.as_path(),
+        )?,
+    };
     // What:     the refusal, marked as one that looked at no freed name, because nothing was removed at all.
     // Why:      the status is the one every refusal of this wrapper uses, and nothing after it judges the name.
     //
