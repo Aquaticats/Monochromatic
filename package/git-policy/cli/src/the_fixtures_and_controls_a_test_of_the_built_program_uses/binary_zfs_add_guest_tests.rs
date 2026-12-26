@@ -4114,12 +4114,14 @@ fn waiting_text(until: &Path) -> String {
 ///  The add writes its marker inside the hold,
 ///  so reading a changed marker is where a control safely saves and commits between capture and snapshot.
 fn wait_for_waiting_change(
+    fixture: &Fixture,
     child: &Child,
     until: &Path,
     previous: &str,
 ) -> String {
     let started: Instant = Instant::now();
     loop {
+        fixture.run_the_real_handler();
         let now: String = waiting_text(until);
         if !now.is_empty() && now != previous {
             return now;
@@ -4245,7 +4247,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+    let _held: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
     fixture.save_and_commit_the_proof_retry_file(
         b"written once between capture and snapshot\n",
         "write between capture and snapshot",
@@ -4353,7 +4355,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    let first: String = wait_for_waiting_change(&child, release.as_path(), "");
+    let first: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the first attempt\n",
         "write on attempt one",
@@ -4641,11 +4643,12 @@ fn an_add_goes_through_while_another_command_holds_the_index_lock() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
+    let _old_root_half_arm4 = fixture.root_half_without_the_request();
     let mut held: Command = fixture.add_command("lock-after-preflight", None);
     held.env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let held_child: Child = spawn_owned(&mut held).expect("the held add starts");
-    let _previous: String = wait_for_waiting_change(&held_child, release.as_path(), "");
+    let _previous: String = wait_for_waiting_change(&fixture, &held_child, release.as_path(), "");
     std::fs::write(
         lock.as_path(),
         b"a lock taken after the preflight passed and the capture was written\n",
@@ -4729,7 +4732,7 @@ impl Fixture {
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
         let child: Child = spawn_owned(&mut command).expect("the add starts");
-        let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+        let _held: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
         self.save_and_commit_the_proof_retry_file(
             format!("written before the refused settle at {slot}\n").as_bytes(),
             format!("write before a refused settle at {slot}").as_str(),
