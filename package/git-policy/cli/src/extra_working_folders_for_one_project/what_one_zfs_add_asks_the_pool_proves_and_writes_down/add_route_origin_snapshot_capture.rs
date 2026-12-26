@@ -34,7 +34,7 @@ use super::add_route_steps_snapshot_and_capture::object_format_of;
 ///  so the capture describes the very bytes the clone was made from,
 ///  and a commit or an edit in the live checkout no longer refuses the copy.
 ///  A resumed add whose snapshot stands and whose capture is missing rebuilds it here.
-pub fn step_capture_from_the_snapshot(
+pub(crate) fn step_capture_from_the_snapshot(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<(), StepRefusal> {
@@ -130,7 +130,7 @@ pub fn step_capture_from_the_snapshot(
 ///  one that does not answer in its time,
 ///  or one that refuses must never make the add fail or run slower than today,
 ///  so the add clears what this attempt made and takes today's order.
-pub fn fall_back_to_todays_order(
+pub(crate) fn fall_back_to_todays_order(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
     reason: &str,
@@ -198,7 +198,7 @@ pub fn fall_back_to_todays_order(
 /// Why:
 ///  The attempts loop calls one step for the pair,
 ///  so the decision between the new order and today's stays in one place.
-pub fn step_origin_snapshot_mount(
+pub(crate) fn step_origin_snapshot_mount(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {

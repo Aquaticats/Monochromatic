@@ -132,7 +132,7 @@ pub mod add_route_steps_slot_and_registration;
 pub mod add_route_steps_snapshot_and_capture;
 
 /// The capture read from the origin snapshot's mount and the fallback to today's order.
-pub mod add_route_origin_snapshot_capture;
+pub(crate) mod add_route_origin_snapshot_capture;
 
 /// What A0 proves before the claim writes anything.
 pub mod add_preflight;
