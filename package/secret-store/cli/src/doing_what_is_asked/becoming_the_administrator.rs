@@ -170,6 +170,24 @@ pub fn through_sudo(
 }
 
 /// What:
+/// Starts a prepared program and waits for its end.
+/// The answer is its exit code.
+/// Why:
+/// Something is left to do for the person afterwards,
+/// which the administrator should not do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startAndWait = (command: string[]) => spawnSync(command[0], command.slice(1), { stdio: 'inherit' }).status ?? 1;
+/// ```
+pub fn start_and_wait(command: &mut Command) -> Result<i32, String> {
+    return match command.status() {
+        Ok(ended) => Ok(ended.code().unwrap_or(1)),
+        Err(problem) => Err(no_sudo(&problem)),
+    };
+}
+
+/// What:
 /// Starts a prepared program,
 /// hands it `input` and waits for its end.
 /// The answer is its exit code.
@@ -210,7 +228,7 @@ pub fn start_with_input(
 /// What:
 /// Says that `sudo` did not start.
 /// Why:
-/// Two functions here need the same words.
+/// Several functions here need the same words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
