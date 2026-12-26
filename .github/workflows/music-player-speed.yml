@@ -57,8 +57,9 @@ jobs:
 
   turns:
     runs-on: ubuntu-24.04
-    # No run has measured this job yet; 60 minutes is a first bound under GitHub's 6-hour cap.
-    timeout-minutes: 60
+    # Measured by dispatching this workflow on 2026-12-26 (run 51958432781): 13m49s, of which the build of the player and
+    # its turns took 9m40s and the nested compositor 2m43s. The two arms of one build differed by 1 to 8 percent there.
+    timeout-minutes: 40
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
