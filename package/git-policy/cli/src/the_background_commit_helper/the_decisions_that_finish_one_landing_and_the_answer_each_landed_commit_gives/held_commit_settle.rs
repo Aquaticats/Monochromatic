@@ -218,6 +218,8 @@ fn one_for(
             };
         }
     };
+    // A control stops a second settlement that already passed the readiness look, before it takes the index lock.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-readiness");
     // The entries are installed under Git's index lock, taken before the branch moves and before the index file is recorded, so
     //  nothing can stage between that look and the installation (`index_lock_of`).
     let mut lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock> =
