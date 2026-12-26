@@ -430,11 +430,17 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
         }
     };
     for slot in slots {
-        // A late-phase unfinished add has its own settle, which reads the clone's tree.
+        // Leave a finished worktree and a late-phase unfinished add before anything of theirs is touched.
+        // Why: a finished worktree stands and owes nothing, and there are many of them, so neither a claim nor a note
+        //      is made for one; a late-phase add has its own settle, which reads the clone's tree.
         if let Ok(record) = read_binding(home.as_path(), slot.as_str())
             && matches!(
                 record.phase,
-                Phase::Snapshotted | Phase::Cloned | Phase::Mounted | Phase::Settling
+                Phase::Snapshotted
+                    | Phase::Cloned
+                    | Phase::Mounted
+                    | Phase::Settling
+                    | Phase::Filled
             )
         {
             continue;
@@ -442,14 +448,9 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
         let prefix: OsString = claim_prefix(slot.as_str());
         let mut claim = match take_claim(home.as_path(), prefix.as_os_str()) {
             Ok(ClaimOutcome::Held(claim)) => claim,
-            Ok(ClaimOutcome::Busy(owner)) => {
-                let why: String = format!(
-                    "the records of `{slot}` were not looked at: process {} holds the slot's claim",
-                    owner.pid
-                );
-                note_why(home.as_path(), slot.as_str(), "", why.as_str());
-                continue;
-            }
+            // Whoever holds the claim is a living command at work on this slot.
+            // Why: its attempt record is its own, with the tries it has counted, so no note is written over it.
+            Ok(ClaimOutcome::Busy(_owner)) => continue,
             Err(error) => {
                 let why: String = format!(
                     "the records of `{slot}` were not looked at: the slot's claim cannot be taken ({error:?})"
@@ -465,12 +466,8 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
         let _released: Result<(), _> = claim.release();
         match result {
             Ok(Some(line)) => lines.push(format!("`{slot}`: {line}")),
-            Ok(None) => note_why(
-                home.as_path(),
-                slot.as_str(),
-                nonce.as_str(),
-                "the record is a finished worktree and is left alone",
-            ),
+            // The add finished between the first read and the claim, so the slot is a worktree now.
+            Ok(None) => {}
             Err(Left::Still(why)) | Err(Left::Unknown(why)) => {
                 note_why(home.as_path(), slot.as_str(), nonce.as_str(), why.as_str());
             }

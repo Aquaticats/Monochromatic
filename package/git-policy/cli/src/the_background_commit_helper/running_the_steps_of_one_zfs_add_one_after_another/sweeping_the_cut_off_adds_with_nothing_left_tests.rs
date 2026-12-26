@@ -10,7 +10,6 @@
 //!  a kill half-way and two services at once without opening a pool.
 
 use super::{
-    LivePoolLook,
     PoolLook,
     sweep_cut_off_adds_with_nothing_left,
 };
@@ -208,8 +207,41 @@ fn each_of_the_five_proofs_missing_keeps_the_record_and_says_why() {
     remove(root.as_path());
 }
 
+/// A finished worktree's record is left alone:
+/// no line,
+/// no claim file and no note beside it,
+/// since a repository holds many of them.
+#[test]
+fn a_finished_worktree_gets_no_claim_and_no_note() {
+    let root: PathBuf = fixture("sweep-cut-off-finished-worktree");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let slot: &str = "finished-worktree";
+    let record = record_naming(
+        Phase::Filled,
+        root.join(".claude").join("worktrees").join(slot).as_path(),
+        common.join("worktrees").join(slot).as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/finished-worktree\n".to_vec()),
+    );
+    publish_under(common.as_path(), &record, slot);
+    let before: BTreeSet<std::ffi::OsString> = names_in(home.as_path());
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert!(lines.is_empty(), "{lines:?}");
+    assert_eq!(names_in(home.as_path()), before, "nothing was written");
+    remove(root.as_path());
+}
+
+/// The names in one folder.
+fn names_in(folder: &Path) -> BTreeSet<std::ffi::OsString> {
+    let mut names: BTreeSet<std::ffi::OsString> = BTreeSet::new();
+    for entry in std::fs::read_dir(folder).expect("the record folder") {
+        names.insert(entry.expect("an entry").file_name());
+    }
+    return names;
+}
+
 /// A living command holding the slot's claim keeps the record untouched,
-/// and the sweep still ends and says why.
+/// and no note is written over what that command records about its own tries.
 #[test]
 fn a_living_claim_keeps_the_record_untouched() {
     let root: PathBuf = fixture("sweep-cut-off-living-claim");
@@ -227,6 +259,10 @@ fn a_living_claim_keeps_the_record_untouched() {
     assert!(
         home.join(format!("{slot}.capture")).exists(),
         "the record stays"
+    );
+    assert!(
+        !home.join(format!("{slot}.attempt")).exists(),
+        "no note beside a living command's record"
     );
     remove(root.as_path());
 }
@@ -272,8 +308,5 @@ fn two_services_at_once_both_finish_and_the_record_goes_once() {
     let said: usize = first_lines.len() + second_lines.len();
     assert_eq!(said, 1, "{first_lines:?} {second_lines:?}");
     assert!(!home.join(format!("{slot}.capture")).exists());
-    // The live pool opens only when asked, and a fixture without a pool says why into doctor.
-    let live: LivePoolLook = LivePoolLook::open();
-    assert!(live.pool_is_readable().is_err() || live.pool_is_readable().is_ok());
     remove(root.as_path());
 }
