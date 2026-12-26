@@ -87,6 +87,12 @@ const WINDOWS_GUEST_PROGRESS_TEXT = '#< CLIXML\n<Objs Version="1.1.0.1"><Obj S="
 const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
 
 /**
+ Made-up address the stand-in host gives every Linux Hyper-V machine it makes,
+ so a readiness wait has an address to answer with. Stands for no real guest.
+ */
+const STANDIN_HYPER_V_GUEST_ADDRESS = '172.25.208.61';
+
+/**
  Environment variable a test sets to put its own program folder first on the
  stand-in host's shell path.
  */
@@ -1356,6 +1362,8 @@ type StandInHyperVVM = {
   readonly computerName: string;
   readonly mac: string;
   readonly networkAdapter: boolean;
+  readonly memoryGiB?: number;
+  readonly vcpus?: number;
 };
 
 /**
@@ -1404,10 +1412,12 @@ async function readHyperVVms(alias: string,): Promise<StandInHyperVVM[]> {
         folder: textOf(value.folder,),
         id: textOf(value.id,),
         mac: textOf(value.mac,),
+        ...((typeof value.memoryGiB) === 'number' ? { memoryGiB: value.memoryGiB, } : {}),
         name: textOf(value.name,),
         networkAdapter: value.networkAdapter !== false,
         parentPath: textOf(value.parentPath,),
         state: textOf(value.state,),
+        ...((typeof value.vcpus) === 'number' ? { vcpus: value.vcpus, } : {}),
       },);
     }
     return vms;
@@ -2110,6 +2120,205 @@ async function runPowerShellScript({
       ...guestAnswer,
       stderr: (script.startsWith('$ProgressPreference = \'SilentlyContinue\'\n',) ? '' : WINDOWS_GUEST_PROGRESS_TEXT)
         + guestAnswer.stderr,
+    };
+  }
+  if (script.includes('# mvm-hyper-v-create')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Attempt folder the script makes.
+     */
+    const folder = quotedAfter({
+      marker: 'New-Item -ItemType Directory -Force -Path ',
+      script,
+    },);
+    /**
+     Child disk path.
+     */
+    const diskPath = quotedAfter({
+      marker: 'New-VHD -Path ',
+      script,
+    },);
+    /**
+     Parent disk path.
+     */
+    const parentPath = quotedAfter({
+      marker: '-ParentPath ',
+      script,
+    },);
+    /**
+     Machine name Hyper-V shows.
+     */
+    const name = quotedAfter({
+      marker: 'New-VM -Name ',
+      script,
+    },);
+    /**
+     Memory the script names in gibibytes.
+     */
+    const memoryGiB = numberAfter({
+      marker: '-MemoryStartupBytes ',
+      text: script,
+    },);
+    /**
+     Processor count the script names.
+     */
+    const vcpus = numberAfter({
+      marker: '-Count ',
+      text: script,
+    },);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    if (!await pathStands(parentPath,))
+      return {
+        status: 1,
+        stderr: `New-VHD: the parent disk ${parentPath} does not stand\n`,
+        stdout: '',
+      };
+    await writeFile(
+      diskPath,
+      'stand-in differencing Linux child disk\n',
+    );
+    await writeFile(
+      `${diskPath}.parent`,
+      parentPath,
+    );
+    await writeFile(
+      join(
+        folder,
+        'maker.json',
+      ),
+      JSON.stringify({
+        pid: process.pid,
+        startTime: '2026-12-26T00:00:00.0000000Z',
+      },),
+    );
+    /**
+     Hyper-V identifier chosen for the new machine.
+     */
+    const id = randomUUID();
+    /**
+     Hardware address the stand-in gives the machine.
+     */
+    const mac = `00155D${id.replaceAll(
+      '-',
+      '',
+    )
+      .slice(
+        0,
+        6,
+      )}`.toUpperCase();
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    vms.push({
+      computerName: name,
+      diskPath,
+      folder,
+      id,
+      mac,
+      memoryGiB,
+      name,
+      networkAdapter: true,
+      parentPath,
+      state: 'Off',
+      vcpus,
+    },);
+    await writeHyperVVms({
+      alias,
+      vms,
+    },);
+    await appendFile(
+      join(
+        state,
+        alias,
+        'hyper-v-create-log.jsonl',
+      ),
+      `${JSON.stringify({
+        id,
+        memoryGiB,
+        name,
+        vcpus,
+      },)}\n`,
+    );
+    /**
+     Alias world this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    await writeFile(
+      join(
+        state,
+        `${alias}.json`,
+      ),
+      JSON.stringify({
+        ...world,
+        vms: {
+          ...world.vms,
+          [id]: { address: STANDIN_HYPER_V_GUEST_ADDRESS, },
+        },
+      },),
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MACHINE_ID ${id}\n`,
+    };
+  }
+  if (script.includes('# mvm-hyper-v-start')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the start script names.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    /**
+     Started machine record, when found.
+     */
+    const vm = vms.find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined)
+      return {
+        status: 1,
+        stderr: `Get-VM: machine ${machineId} not found\n`,
+        stdout: '',
+      };
+    await writeHyperVVms({
+      alias,
+      vms: vms.map(function started(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Running',
+          }
+          : entry;
+      },),
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `STARTED ${vm.mac}\n`,
     };
   }
   if (script.includes('# mvm-windows-machine-create')) {

@@ -353,6 +353,7 @@ async function dispatch(): Promise<void> {
     await runCommitInAMachine({
       args,
       backend,
+      ...(host === '' ? {} : { host, }),
     },);
   }
   else if (args.cmd

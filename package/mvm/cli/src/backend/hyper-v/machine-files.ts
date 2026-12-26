@@ -150,11 +150,15 @@ export async function hyperVPushFile({
  ```
  */
 export async function hyperVPullFile({
+  asRoot = false,
   guestPath,
+  host,
   name,
 }: {
+  readonly asRoot?: boolean;
   readonly name: string;
   readonly guestPath: string;
+  readonly host?: string;
 },): Promise<Buffer> {
   /**
    Host alias and ready note.
@@ -162,7 +166,10 @@ export async function hyperVPullFile({
   const {
     alias,
     note,
-  } = await readyNoteOf({ name, },);
+  } = await readyNoteOf({
+    ...(host === undefined ? {} : { host, }),
+    name,
+  },);
   if (isWindowsMachineNote(note,)) {
     return await windowsMachinePullFile({
       alias,
@@ -185,7 +192,7 @@ export async function hyperVPullFile({
     alias,
     name,
     note,
-    remoteCommand: `cat < ${quoted}`,
+    remoteCommand: asRoot ? `sudo --non-interactive -- cat < ${quoted}` : `cat < ${quoted}`,
   },);
   if (answer.exitCode !== 0) {
     throw new Error(`reading ${guestPath} from machine ${name} failed with status ${String(answer.exitCode,)}: ${answer.stderr

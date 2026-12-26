@@ -71,6 +71,7 @@ export function createMachineScript({
    */
   const memory = `${String(memoryGiB,)}GB`;
   return [
+    '# mvm-hyper-v-create',
     makerIdentityFirstActScript({ folder, },),
     '$ErrorActionPreference = \'Stop\'',
     `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)} | Out-Null`,
@@ -135,6 +136,7 @@ export function parseCreatedMachineId(stdout: string,): string {
  */
 export function startMachineScript({ machineId, }: { readonly machineId: string; },): string {
   return [
+    '# mvm-hyper-v-start',
     `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)}`,
     'Start-VM -VM $mvmVm',
     '$mvmMac = \'\'',

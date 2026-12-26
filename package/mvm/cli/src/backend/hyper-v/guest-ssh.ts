@@ -149,6 +149,8 @@ export type GuestSshRunAnswer = {
 
  @param remoteCommand - remote shell command
 
+ @param signal - abort signal that stops the guest SSH client when the run is interrupted
+
  @returns exit code and both streams
 
  @example
@@ -172,6 +174,7 @@ export async function runGuestSsh({
   onStdout,
   relay,
   remoteCommand,
+  signal,
 }: {
   readonly alias: string;
   readonly guestTarget: string;
@@ -181,7 +184,15 @@ export async function runGuestSsh({
   readonly onStdout?: (chunk: Buffer,) => void;
   readonly relay: HyperVRelay;
   readonly remoteCommand: string;
+  readonly signal?: AbortSignal;
 },): Promise<GuestSshRunAnswer> {
+  if (signal?.aborted === true) {
+    return {
+      exitCode: 130,
+      stderr: Buffer.alloc(0,),
+      stdout: Buffer.alloc(0,),
+    };
+  }
   /**
    Local ssh program and leading words.
    */
@@ -245,6 +256,10 @@ export async function runGuestSsh({
    Exit code and signal.
    */
   const ended = Promise.withResolvers<number>();
+  /**
+   Whether the abort signal killed the client before the guest answered.
+   */
+  const aborted = { flag: false, };
   child.once(
     'close',
     // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Node types ChildProcess close callback code as number | null
@@ -253,11 +268,27 @@ export async function runGuestSsh({
     },
   );
   /**
+   Kills the local SSH client when this run is interrupted, so its wait ends at once.
+   */
+  function stopOnAbort(): void {
+    aborted.flag = true;
+    child.kill('SIGKILL',);
+  }
+  signal?.addEventListener(
+    'abort',
+    stopOnAbort,
+    { once: true, },
+  );
+  /**
    What the child exited with.
    */
   const exitCode = await ended.promise;
+  signal?.removeEventListener(
+    'abort',
+    stopOnAbort,
+  );
   return {
-    exitCode,
+    exitCode: aborted.flag ? 130 : exitCode,
     stderr: Buffer.concat(stderr,),
     stdout: Buffer.concat(stdout,),
   };
