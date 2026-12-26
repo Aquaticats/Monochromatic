@@ -179,22 +179,22 @@ pub(super) fn wait_for_the_receipt(
             return found;
         }
         let elapsed: std::time::Duration = started.elapsed();
-        if elapsed >= A_FEW_SECONDS && !told_why {
-            if let LivenessRead::Alive {
+        if elapsed >= A_FEW_SECONDS
+            && !told_why
+            && let LivenessRead::Alive {
                 why,
             } = read_the_requests_liveness(&liveness)
-            {
-                told_why = true;
-                warn(
-                    "originSnapshotReceiptWait",
-                    format!(
-                        "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's round and root's pass are over",
-                        operation.word(),
-                        elapsed.as_secs()
-                    )
-                    .as_str(),
-                );
-            }
+        {
+            told_why = true;
+            warn(
+                "originSnapshotReceiptWait",
+                format!(
+                    "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's round and root's pass are over",
+                    operation.word(),
+                    elapsed.as_secs()
+                )
+                .as_str(),
+            );
         }
         let left: std::time::Duration = if elapsed < bound {
             bound.saturating_sub(elapsed)

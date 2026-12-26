@@ -136,7 +136,9 @@ fn scan_with_the_handlers_own_holders(
         Some(namespace) if !namespace.is_empty() => Some(namespace),
         _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
             .ok()
-            .map(|target| target.to_string_lossy().into_owned()),
+            .map(|target| {
+                return target.to_string_lossy().into_owned();
+            }),
     };
     if let Some(namespace) = own_namespace.as_deref() {
         let mut mount_points: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
@@ -149,7 +151,9 @@ fn scan_with_the_handlers_own_holders(
         {
             for line in table.lines() {
                 let fields: Vec<&str> = line.split(' ').collect();
-                let Some(separator) = fields.iter().position(|one| *one == "-") else {
+                let Some(separator) = fields.iter().position(|one| {
+                    return *one == "-";
+                }) else {
                     continue;
                 };
                 if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
@@ -171,11 +175,11 @@ fn scan_with_the_handlers_own_holders(
                     mount_points
                         .iter()
                         .map(|point| {
-                            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount {
+                            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount {
                                 mount_id: 0,
                                 root: PathBuf::from("/"),
                                 mount_point: point.clone(),
-                            }
+                            };
                         })
                         .collect()
                 } else {

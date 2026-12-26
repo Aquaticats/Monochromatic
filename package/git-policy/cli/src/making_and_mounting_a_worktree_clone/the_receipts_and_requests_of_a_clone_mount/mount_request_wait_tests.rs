@@ -601,7 +601,8 @@ fn a_receipt_after_the_old_bound_is_accepted_while_the_root_half_runs() {
     let stand_in: PathBuf = a_liveness_probe("wait-alive-root", 100.0, Some(0.1));
     let proc_root: PathBuf = stand_in.join("proc");
     let kstat_root: PathBuf = stand_in.join("kstat");
-    let root_half: &str = "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
+    let root_half: &str =
+        "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
     let process: PathBuf = proc_root.join("4321");
     std::fs::create_dir_all(process.as_path()).expect("the stand-in root process folder");
     std::fs::write(process.join("cmdline").as_path(), format!("{root_half}\0"))

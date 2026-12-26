@@ -224,7 +224,9 @@ fn read_the_open_round(
     let Some(seconds) = uptime_text
         .split_whitespace()
         .next()
-        .and_then(|one| one.parse::<f64>().ok())
+        .and_then(|one| {
+            return one.parse::<f64>().ok();
+        })
     else {
         return RoundRead::Unread(format!("{} held no seconds figure", uptime_path.display()));
     };
@@ -258,7 +260,9 @@ fn read_the_open_round(
         for line in text.lines().skip(1) {
             let mut fields = line.split_whitespace();
             let _txg = fields.next();
-            let Some(birth) = fields.next().and_then(|one| one.parse::<i128>().ok()) else {
+            let Some(birth) = fields.next().and_then(|one| {
+                return one.parse::<i128>().ok();
+            }) else {
                 continue;
             };
             let Some(state) = fields.next() else {
@@ -269,7 +273,9 @@ fn read_the_open_round(
             }
             let age_nanos: i128 = uptime_nanos.saturating_sub(birth).max(0);
             let age: Duration = Duration::from_nanos(u64::try_from(age_nanos).unwrap_or(u64::MAX));
-            if longest.is_none_or(|held| age > held) {
+            if longest.is_none_or(|held| {
+                return age > held;
+            }) {
                 longest = Some(age);
             }
         }
@@ -305,19 +311,26 @@ fn the_root_half_runs(
             ));
         }
     };
-    for entry in listing {
-        let Ok(entry) = entry else {
+    for listed in listing {
+        let Ok(entry) = listed else {
             continue;
         };
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        if !name.chars().all(|character| character.is_ascii_digit()) {
+        if !name.chars().all(|character| {
+            return character.is_ascii_digit();
+        }) {
             continue;
         }
         let cmdline: PathBuf = entry.path().join("cmdline");
         let Ok(bytes) = std::fs::read(cmdline.as_path()) else {
             continue;
         };
-        let first: &[u8] = bytes.split(|byte| *byte == 0).next().unwrap_or(&[]);
+        let first: &[u8] = bytes
+            .split(|byte| {
+                return *byte == 0;
+            })
+            .next()
+            .unwrap_or(&[]);
         if first == program.as_bytes() {
             return Ok(true);
         }
@@ -594,6 +607,7 @@ pub async fn wait_for_answer_while_alive(
 /// ```ts
 /// const answer = await waitForRecordedAnswer(receipts, request, deadline, pending);
 /// ```
+#[cfg(test)]
 pub(crate) async fn wait_for_recorded_answer(
     folder: &ReceiptsFolder,
     request: &MountRequest,
@@ -686,13 +700,13 @@ async fn wait_for_bounded_answer(
                 }
             },
         };
-        if started.elapsed() >= A_FEW_SECONDS && !told_why {
-            if let LivenessRead::Alive {
+        if started.elapsed() >= A_FEW_SECONDS
+            && !told_why
+            && let LivenessRead::Alive {
                 why,
             } = read_the_requests_liveness(liveness)
-            {
-                tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
-            }
+        {
+            tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
         }
         pending = observation.pending;
         match observation.answer {

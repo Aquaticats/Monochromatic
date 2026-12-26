@@ -198,7 +198,9 @@ pub(super) fn add_own_namespace_path_holders(
         Some(namespace) if !namespace.is_empty() => Some(namespace),
         _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
             .ok()
-            .map(|target| target.to_string_lossy().into_owned()),
+            .map(|target| {
+                return target.to_string_lossy().into_owned();
+            }),
     };
     let Some(namespace) = own_namespace else {
         return;
@@ -248,7 +250,9 @@ fn the_own_mount_points_of(
     let mut mount_points: Vec<PathBuf> = Vec::new();
     for line in table.lines() {
         let fields: Vec<&str> = line.split(' ').collect();
-        let Some(separator) = fields.iter().position(|one| *one == "-") else {
+        let Some(separator) = fields.iter().position(|one| {
+            return *one == "-";
+        }) else {
             continue;
         };
         if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
