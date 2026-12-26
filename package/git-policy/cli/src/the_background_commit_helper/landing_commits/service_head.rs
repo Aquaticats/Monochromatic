@@ -63,29 +63,25 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitRequest,
 };
 use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::{
-    LandingState,
+    keep_the_words_of_a_failed_step,
     on_the_landing_state,
 };
-
-/// What:
-///  Keeps the sentence of a head question Git could not answer,
-/// for the line the landing logs before it answers `unavailable`.
-/// Why:
-///  `named_of` and `shows_the_commit` answer only a failure code,
-/// and without this sentence a landing that meets a refused Git start (too many open files,
-///  a missing program)
-/// logs no words that say which question failed or what the system answered.
-fn keep_the_head_sentence(
-    state: &LandingState,
-    sentence: String,
-) {
-    *state.ceiling_step.borrow_mut() = Some(sentence);
-}
 use std::path::{
     Path,
     PathBuf,
 };
 use std::time::Duration;
+
+/// What:
+///  The answer `unavailable`,
+///  with the sentence that says why kept for the line the landing logs.
+/// Why:
+///  A head question Git could not answer (a refused start,
+///  an unknown status) answers only a failure code to whoever asked.
+fn unavailable_because(sentence: String) -> FailureCode {
+    on_the_landing_state(sentence, keep_the_words_of_a_failed_step);
+    return FailureCode::Unavailable;
+}
 
 /// What a `HEAD` file says on its own.
 #[derive(Debug, Eq, PartialEq)]
@@ -323,13 +319,9 @@ fn named_of(answered: std::io::Result<GitOutput>) -> Result<Option<RefName>, Fai
     let output: GitOutput = match answered {
         Ok(finished) => finished,
         Err(unstartable) => {
-            on_the_landing_state(
-                format!(
-                    "git symbolic-ref of the worktree's head could not be started: {unstartable}"
-                ),
-                keep_the_head_sentence,
-            );
-            return Err(FailureCode::Unavailable);
+            return Err(unavailable_because(format!(
+                "git symbolic-ref of the worktree's head could not be started: {unstartable}"
+            )));
         }
     };
     return match output.code {
@@ -337,16 +329,10 @@ fn named_of(answered: std::io::Result<GitOutput>) -> Result<Option<RefName>, Fai
         //  another ref.
         Some(0) => Ok(Some(RefName::from_git_output(output.stdout.as_slice()))),
         Some(1) => Ok(None),
-        status => {
-            on_the_landing_state(
-                format!(
-                    "git symbolic-ref of the worktree's head answered {status:?}: {}",
-                    String::from_utf8_lossy(output.stderr.as_slice()).trim()
-                ),
-                keep_the_head_sentence,
-            );
-            Err(FailureCode::Unavailable)
-        }
+        status => Err(unavailable_because(format!(
+            "git symbolic-ref of the worktree's head answered {status:?}: {}",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ))),
     };
 }
 
@@ -462,26 +448,18 @@ fn shows_the_commit(
     let output: GitOutput = match answered {
         Ok(finished) => finished,
         Err(unstartable) => {
-            on_the_landing_state(
-                format!("git rev-parse of the worktree's head could not be started: {unstartable}"),
-                keep_the_head_sentence,
-            );
-            return Err(FailureCode::Unavailable);
+            return Err(unavailable_because(format!(
+                "git rev-parse of the worktree's head could not be started: {unstartable}"
+            )));
         }
     };
     return match output.code {
         Some(0) => Ok(String::from_utf8_lossy(output.stdout.as_slice()).trim() == moved_to),
         Some(1) => Ok(false),
-        status => {
-            on_the_landing_state(
-                format!(
-                    "git rev-parse of the worktree's head answered {status:?}: {}",
-                    String::from_utf8_lossy(output.stderr.as_slice()).trim()
-                ),
-                keep_the_head_sentence,
-            );
-            Err(FailureCode::Unavailable)
-        }
+        status => Err(unavailable_because(format!(
+            "git rev-parse of the worktree's head answered {status:?}: {}",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ))),
     };
 }
 

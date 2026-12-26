@@ -475,8 +475,7 @@ fn a_published_landing_whose_queue_no_task_takes_waits_for_nothing() {
 /// A background sync queue that cannot keep up hands further records back instead of holding a descriptor per record.
 /// Why:
 ///  Each queued record holds a duplicate of a file's descriptor,
-/// so an unbounded queue held by a slow background task
-///  fills the service's descriptor table;
+/// so an unbounded queue held by a slow background task fills the service's descriptor table;
 /// the landing then fails a single `open` or `pipe` and answers `unavailable`.
 ///  The hold here is a stand-in for a slow disk:
 /// the task stops before syncing its first batch while records are handed.

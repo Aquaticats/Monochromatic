@@ -724,8 +724,7 @@ const HELD_SYNC_MILLISECONDS: u64 = 60_000;
 ///  The suites of 2026-12-26 answered one landing `unavailable` while the background sync still had records to flush;
 ///  this control states the state with a stall and a stated limit,
 ///  not with load,
-///  and prints the service's
-///  open descriptors so a growing table is told from other growth.
+///  and prints the service's open descriptors so a growing table is told from other growth.
 #[test]
 fn a_held_background_sync_does_not_run_the_service_out_of_open_files() {
     use crate::support_resource_limits::{

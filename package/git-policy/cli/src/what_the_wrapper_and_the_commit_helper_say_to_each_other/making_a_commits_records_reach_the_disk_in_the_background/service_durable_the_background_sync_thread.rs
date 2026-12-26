@@ -99,28 +99,31 @@ pub(crate) fn queue_record_limit_from_soft(soft: u64) -> usize {
         .unwrap_or(usize::MAX);
 }
 
-/// The soft limit of open files this process has,
-/// read once,
-/// less the share the queue keeps.
+/// How many records the queue may hold:
+/// its share of the soft limit of open files this process has,
+/// read once.
 /// Why once:
 ///  The limit is the system's,
 /// fixed for the life of the process,
 /// and the read is a system call.
 fn queue_record_limit() -> usize {
     static LIMIT: OnceLock<usize> = OnceLock::new();
-    return *LIMIT.get_or_init(|| {
-        let mut held: libc::rlimit = libc::rlimit {
-            rlim_cur: 0,
-            rlim_max: 0,
-        };
-        // SAFETY: `getrlimit` writes the one `rlimit` this function owns.
-        let read: libc::c_int = unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut held) };
-        if read != 0 {
-            // No limit could be read: the queue holds no descriptor and every sync reaches the disk by write-back.
-            return 0;
-        }
-        return queue_record_limit_from_soft(held.rlim_cur);
-    });
+    return *LIMIT.get_or_init(ask_the_system_for_the_queue_record_limit);
+}
+
+/// The queue's share of the soft limit of open files the system answers now.
+fn ask_the_system_for_the_queue_record_limit() -> usize {
+    let mut held: libc::rlimit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `getrlimit` writes the one `rlimit` this function owns.
+    let read: libc::c_int = unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut held) };
+    if read != 0 {
+        // No limit could be read: the queue takes one batch at a time and the rest reaches the disk by write-back.
+        return 0;
+    }
+    return queue_record_limit_from_soft(held.rlim_cur);
 }
 
 /// How many records the queue to the background task may hold open at once.
@@ -393,19 +396,6 @@ pub fn drain() {
 }
 
 /// What:
-///  Hands one batch to the background task,
-/// or answers it back when the task no longer takes it.
-/// Why:
-///   The receiver is dropped when no task started,
-/// so a rejected send is the only sign that nothing will make the syncs.
-/// A barrier is never sent through here,
-/// so a rejected batch is the only thing the answer holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const hand = (batch) => { try { sender().send({ batch }); return undefined; } catch { return batch; } };
-/// ```
-/// What:
 ///  Whether a queue holding `held` records takes `records` more within `limit`:
 ///  an empty queue always takes a batch,
 ///  even one larger than the whole share.
@@ -422,10 +412,22 @@ pub(crate) fn queue_takes_the_batch(
 
 /// What:
 ///  Hands one batch to the background task within `limit` records,
-///  or answers it back when the queue cannot take it.
+///  or answers it back when the queue cannot take it or no task takes it.
 /// Why:
 ///  The limit is passed so a control can bound the queue at a stated small number
 ///  without changing the process's own open-file limit.
+///  The receiver is dropped when no task started,
+///  so a rejected send is the only sign that nothing will make the syncs.
+///  A barrier is never sent through here,
+///  so a rejected batch is the only thing the answer holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hand = (batch, limit) => {
+///   if (!reserve(batch.length, limit)) return batch;
+///   try { sender().send({ batch }); return undefined; } catch { release(batch.length); return batch; }
+/// };
+/// ```
 pub(crate) fn hand_within_limit(
     batch: Vec<Pending>,
     limit: usize,

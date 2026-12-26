@@ -354,8 +354,7 @@ const HELD_WORKERS: usize = 4;
 
 /// Environment variable holding,
 /// in milliseconds,
-/// how long the workers of the service's shared runtime are held
-/// from the moment a commit request is queued.
+/// how long the workers of the service's shared runtime are held from the moment a commit request is queued.
 pub const HELD_WORKERS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_HELD_WORKERS_MS";
 
 /// What:
