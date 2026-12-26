@@ -99,7 +99,8 @@ export async function runInBoundedPool<Item, Result>({
       return worker();
     },
   ),);
-  if (state.failure !== undefined) throw state.failure.error;
+  const { failure, } = state;
+  if (failure !== undefined) throw failure.error;
   return results;
 }
 

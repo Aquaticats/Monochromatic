@@ -1210,7 +1210,7 @@ await describe({
             /**
              What says no group is open.
              */
-            const NO_GROUP: unique symbol = Symbol('no output group is open right now',);
+            const NO_GROUP: unique symbol = Symbol('between output group markers',);
             let inside: string | typeof NO_GROUP = NO_GROUP;
             for (const line of printed) {
               if (line.startsWith('::group::',)) {

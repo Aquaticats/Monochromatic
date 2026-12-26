@@ -208,8 +208,14 @@ export async function lintCrates({
        Each running crate with the seconds it has run.
        */
       const names = [...running,].map(function named(
-        entry: readonly [string, { readonly startedAt: number; }],
+        entry: readonly [
+          string,
+          { readonly startedAt: number; },
+        ],
       ): string {
+        /**
+         The crate folder and when it started.
+         */
         const [folder, state,] = entry;
         return `${folder} (${String(Math.round((now() - state.startedAt) / MILLISECONDS_PER_SECOND,),)} s)`;
       },);
