@@ -146,13 +146,23 @@ export {
   downloadWindowsIsoScript,
   finishWindowsBaseScript,
   installWindowsBaseScript,
-  parseWindowsBaseReadySize,
-  parseWindowsInstallMachineId,
-  pressWindowsBootKeyScript,
   shutdownWindowsGuestScript,
   storeWindowsBaseCredentialsScript,
-  waitWindowsDirectScript,
 } from './windows-base-scripts.ts';
+export {
+  pressWindowsBootKeyScript,
+  waitWindowsDirectScript,
+} from './windows-base-wait-script.ts';
+export {
+  keepStallPicture,
+  parseWindowsBaseReadySize,
+  parseWindowsDirectLook,
+  parseWindowsInstallMachineId,
+  parseWindowsStallLines,
+  readHostFileBytes,
+  type WindowsDirectLook,
+  type WindowsStallLines,
+} from './windows-base-progress.ts';
 export {
   HYPERV_WINDOWS_DIRECT_MILLISECONDS,
   DIRECT_LOOK_MILLISECONDS,
@@ -160,13 +170,7 @@ export {
   WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS,
   WINDOWS_DISC_RELEASE_BYTES,
   WINDOWS_STALL_SECONDS,
-  keepStallPicture,
   makeWindowsBase,
-  parseWindowsDirectLook,
-  parseWindowsStallLines,
-  readHostFileBytes,
-  type WindowsDirectLook,
-  type WindowsStallLines,
 } from './windows-base-making.ts';
 export {
   listWindowsBaseCandidates,

@@ -2735,6 +2735,9 @@ async function main(): Promise<number> {
     const rawPath = parsed.remoteWords[parsed.remoteWords
       .indexOf('-File',)
       + 1] ?? '';
+    /**
+     Script path without quotes.
+     */
     const scriptPath = (rawPath.startsWith("'") && rawPath.endsWith("'"))
       ? rawPath.slice(1, -1,)
       : rawPath;
