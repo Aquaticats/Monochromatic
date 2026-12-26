@@ -176,7 +176,7 @@ export async function createMacosMachine({
   readonly host?: string;
   readonly memoryGiB?: number;
   readonly name: string;
-  readonly network?: 'none' | 'shared';
+  readonly network?: 'none' | 'shared' | 'user';
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   if (network === 'none') {
