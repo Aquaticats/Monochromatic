@@ -157,6 +157,14 @@ type Outcome = {
   readonly stderr: string;
 };
 
+/**
+ What one guest agent status read came to.
+ */
+type GuestStatusAnswer =
+  | { readonly kind: 'failed'; readonly message: string; }
+  | { readonly kind: 'running'; }
+  | { readonly entry: ProcessEntry; readonly kind: 'exited'; };
+
 //endregion Shapes
 
 //region Reading untyped JSON
@@ -717,9 +725,9 @@ async function guestExecStatus({
   /**
    What this status read came to, decided under the state lock.
    */
-  const result = await changeState(
+  const result = await changeState<GuestStatusAnswer>(
     scenario,
-    function readStatus(current,) {
+    function readStatus(current,): readonly [State, GuestStatusAnswer] {
       /**
        State with this read counted; every branch stores a variant of it.
        */

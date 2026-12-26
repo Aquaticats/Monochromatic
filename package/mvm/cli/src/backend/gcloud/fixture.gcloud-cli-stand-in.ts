@@ -889,7 +889,7 @@ async function answerList({
    */
   let arrival: StandInListArrival | undefined;
   await changeWorld(function takeArrival(current,) {
-    const [first, ...later,] = current.machineTypesArrivals ?? [];
+    const [first, ...later] = current.machineTypesArrivals ?? [];
     arrival = first;
     if (first === undefined)
       return [current, undefined,] as const;
@@ -2712,15 +2712,11 @@ function quotaDescribe({
  asks: the machine stays `RUNNING`, as Compute Engine leaves it.
 
  @param argv - words of the `ssh` invocation, whose third names the machine
-
- @param world - the scenario's world
  */
 async function haltGuest({
   argv,
-  world,
 }: {
   readonly argv: readonly string[];
-  readonly world: StandInWorld;
 },): Promise<void> {
   /**
    Machine name after the login account.
@@ -3128,7 +3124,6 @@ async function computeSsh({
   if (command.includes('systemctl halt',) && (world.guestNeverHalts !== true)) {
     await haltGuest({
       argv,
-      world,
     },);
     process.exitCode = world.haltSshExitCode ?? 0;
     return;

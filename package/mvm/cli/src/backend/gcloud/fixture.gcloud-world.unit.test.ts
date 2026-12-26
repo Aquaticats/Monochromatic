@@ -112,7 +112,6 @@ await describe({
               throw error;
             }
           },
-          what: 'the SSH call to hold',
         },);
         await spawn(
           process.execPath,
