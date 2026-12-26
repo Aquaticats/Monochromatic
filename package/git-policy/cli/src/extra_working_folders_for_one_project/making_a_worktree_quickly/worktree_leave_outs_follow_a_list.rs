@@ -73,15 +73,20 @@ pub(crate) fn note_the_walked_list(
     route: Option<&ZfsLeaveOutRoute<'_>>,
     list: Option<&KeptList>,
 ) {
-    let (Some(route), Some(list)) = (route, list) else {
+    let (Some(active_route), Some(walked_list)) = (route, list) else {
         return;
     };
-    if let Err(error) = write_this_adds_list(route.home, route.slot, route.origin_identity, list) {
+    if let Err(error) = write_this_adds_list(
+        active_route.home,
+        active_route.slot,
+        active_route.origin_identity,
+        walked_list,
+    ) {
         debug(
             "worktreeLeaveOutsFollowAList",
             format!(
                 "the leave-out list for {} cannot be written ({error})",
-                route.slot
+                active_route.slot
             )
             .as_str(),
         );
@@ -241,18 +246,18 @@ struct Candidate {
 /// newest snapshot first.
 fn candidate_lists(home: &Path) -> Result<Vec<Candidate>, String> {
     let listing = std::fs::read_dir(home).map_err(|error| {
-        format!(
+        return format!(
             "the record folder {} cannot be listed ({error})",
             home.display()
-        )
+        );
     })?;
     let mut candidates: Vec<Candidate> = Vec::new();
     for item in listing {
         let entry = item.map_err(|error| {
-            format!(
+            return format!(
                 "the record folder {} cannot be listed ({error})",
                 home.display()
-            )
+            );
         })?;
         let Some(name) = entry.file_name().to_str().map(String::from) else {
             continue;
@@ -317,7 +322,7 @@ pub(crate) fn follow_an_earlier_list(
         }
         read += 1;
         let list: KeptList = match read_kept_list(candidate.path.as_path()) {
-            Ok(read) => read,
+            Ok(found) => found,
             Err(reason) => {
                 last_reason = format!(
                     "the kept list in {} cannot be read ({reason})",
