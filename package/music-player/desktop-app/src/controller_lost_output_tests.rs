@@ -263,7 +263,7 @@ impl Rig {
     /// the points in time are handed in,
     /// so the thread gets no time of its own between two turns.
     fn wait_for_the_close(&self) {
-        if self.controller.output.is_some() {
+        if self.controller.keeper.output().is_some() {
             return;
         }
         let deadline = Instant::now() + Duration::from_secs(10);
