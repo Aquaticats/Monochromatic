@@ -29,6 +29,7 @@ import {
   desktopHosts,
   PLATFORMS,
 } from '../dist/final/node/testing-music-player-release.mjs';
+import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region The step every Windows checkout needs
 
@@ -634,6 +635,9 @@ function windowsRunKindOf({
   const matrixLines = matrixLinesOf(job.lines,);
   const matrixRows = dynamicRowsOf({ workflowPath, job, matrixLines, },);
   for (const value of runsOn) {
+    const chosen = machinesChosenBy(value,);
+    if (chosen.some(isWindowsRunner,)) return 'runs-on';
+    if (chosen.length > 0) continue;
     const reference = matrixReferenceOf(value,);
     if (reference === UNRESOLVED_RUNS_ON) {
       if (value.includes('${{',)) {

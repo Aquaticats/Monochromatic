@@ -1858,12 +1858,14 @@ amended by the round of 2026-12-18 for workflow-level concurrency and the toml-e
 no reviewer from another vendor has read it.
 
 - `plan`:
-  one checkout of `main`'s history alone,
-  a partial clone filtered to `blob:none` and one commit deep,
-  then one `git fetch` of `main`,
+  on a Namespace machine whose cache volume keeps the checkout from one plan to the next,
+  and on GitHub's for the daily run,
+  a fork and the way back
+  ([where CI runs](../../../doc/decision/ci-provider.md)),
+  one checkout with every commit,
+  a partial clone filtered to `blob:none`,
   then the plan (`ci-push-checks.ts`),
-  which deepens that one-commit history as far as the oldest run it may read,
-  and prints one `check <id>: starts|does not start|fails without starting: <reason>` line per check in the run log
+  which prints one `check <id>: starts|does not start|fails without starting: <reason>` line per check in the run log
   (see "The history the plan deepens"),
   then one carry step per check,
   `record <id> <marker> ${{ steps.plan.outputs.check-<id>-carry }}`,
@@ -2145,8 +2147,19 @@ A job whose result the workflow did not hand over is never read as a pass.
 Status:
 unapproved and non-final.
 
-The plan job's checkout is a partial clone filtered to `blob:none` and one commit deep,
-and the `git fetch` after it refreshes `origin/main` without deepening anything:
+The plan job's checkout is a partial clone filtered to `blob:none` that holds every commit since 2026-12-26,
+so the plan deepens nothing there,
+and what follows is for a checkout that holds less.
+It must hold them all because it is kept:
+fetched one commit at a time,
+a kept checkout would collect commits whose parents it does not hold,
+and a later plan would measure its ranges only as far as the newest of them.
+On an empty folder all commits at once took 49 seconds,
+one commit and then the history of `main` 78
+(run 51948310189).
+
+Until then the checkout was one commit deep,
+and the `git fetch` after it refreshed `origin/main` without deepening anything:
 measured on 2026-12-06,
 the clone stayed one commit deep after it.
 `git merge-base --is-ancestor` answers a commit behind that boundary with the same quiet "no"
