@@ -124,12 +124,10 @@ use crate::ring_producer_records::{
     StagedSong,
 };
 /// What:
-///     `use crate::playback_clock::{
-    PlaybackClock,
-    frames_of_samples,
-};` brings the audible frame counter from this crate.
+///     `use crate::playback_clock::{PlaybackClock, frames_of_samples};` brings the audible frame counter and the sample-to-frame conversion.
 /// Why:
-///     `record_pushed` counts the frames this part just wrote into the ring.
+///     `record_pushed` counts the frames this part just wrote into the ring,
+///     and the ring counts samples while the clock counts frames.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
