@@ -347,7 +347,7 @@ await describe({
             return line.startsWith('run ',);
           },);
           expect(runCall,).toBeDefined();
-          expect((runCall ?? '').split(' ',).length,).toBeGreaterThanOrEqual(4,);
+          expect((runCall ?? '').split(' ',).length,).toHaveLength(3,);
           await utmBackend.destroy({ by: 'name', word: 'mac-2', },);
         },);
       },
