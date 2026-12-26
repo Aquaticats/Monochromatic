@@ -39,6 +39,7 @@ Every dependency input is listed under `dependencyInputs`.
   `prepareScriptOf`,
   `gatePreparationScriptOf`,
   account and check-name helpers,
+  including the sidecar type check names,
   and `gateTreeLinesOf`,
   `gateScriptOf` and `checksScriptOf` with an archive and with a fetched commit,
   including an archive path holding a single quote.
@@ -180,3 +181,13 @@ and starts `format.rust.check`,
 the `test` task of `cli.container-tests`,
 of `cli.e2e` and of `cli.mutation`,
 each as a check of its own beside `lint.types`.
+
+## The sidecar type checks
+
+On 2026-12-26 the recorded check list and check lines of ``scripts.json`` were edited over the parsed JSON,
+not recaptured:
+the gate also starts `//package/git-policy/cli.fuzz:lint.types` and `//package/git-policy/cli.bench:lint.types`,
+each as a check of its own beside `lint.types`,
+because both sidecar packages use public items of the wrapper,
+and a moved constant broke the fuzz package in a release the gate had passed.
+The checks and gate scripts also fetch the crates of those two sidecars with the other check crates.

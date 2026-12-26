@@ -45,7 +45,9 @@
           "//package/git-policy/cli.container-tests:test",
           "//package/git-policy/cli.e2e:test",
           "//package/git-policy/cli.mutation:test",
-          "//package/git-policy/cli:lint.types"
+          "//package/git-policy/cli:lint.types",
+          "//package/git-policy/cli.fuzz:lint.types",
+          "//package/git-policy/cli.bench:lint.types"
         ],
         "checkTaskPackagePrefix": "//package/git-policy/cli:",
         "gateActionTimeoutMs": 8400000,
@@ -172,7 +174,7 @@
       "sourceTest": "prints a check that answered zero as a pass",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: format.rust.check 0\n1796091005 CHECKS-END: cli.container-tests.test 0\n1796091005 CHECKS-END: cli.e2e.test 0\n1796091005 CHECKS-END: cli.mutation.test 0\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 0\n1796091005 CHECKS-END: cli.container-tests.test 0\n1796091005 CHECKS-END: cli.e2e.test 0\n1796091005 CHECKS-END: cli.mutation.test 0\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: cli.fuzz.lint.types 0\n1796091005 CHECKS-END: cli.bench.lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
@@ -182,7 +184,9 @@
           "check cli.container-tests.test: exit 0",
           "check cli.e2e.test: exit 0",
           "check cli.mutation.test: exit 0",
-          "check lint.types: exit 0"
+          "check lint.types: exit 0",
+          "check cli.fuzz.lint.types: exit 0",
+          "check cli.bench.lint.types: exit 0"
         ],
         "everyCheckPassed": true
       }
@@ -193,7 +197,7 @@
       "sourceTest": "names a check that answered a status other than zero",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: format.rust.check 1\n1796091005 CHECKS-END: cli.container-tests.test 1\n1796091005 CHECKS-END: cli.e2e.test 1\n1796091005 CHECKS-END: cli.mutation.test 1\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 1\n1796091005 CHECKS-END: cli.container-tests.test 1\n1796091005 CHECKS-END: cli.e2e.test 1\n1796091005 CHECKS-END: cli.mutation.test 1\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: cli.fuzz.lint.types 0\n1796091005 CHECKS-END: cli.bench.lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
@@ -203,7 +207,9 @@
           "check cli.container-tests.test: exit 1, so this gate is not green",
           "check cli.e2e.test: exit 1, so this gate is not green",
           "check cli.mutation.test: exit 1, so this gate is not green",
-          "check lint.types: exit 0"
+          "check lint.types: exit 0",
+          "check cli.fuzz.lint.types: exit 0",
+          "check cli.bench.lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -214,7 +220,7 @@
       "sourceTest": "names a check the deadline stopped",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: format.rust.check 124\n1796091005 CHECKS-END: cli.container-tests.test 124\n1796091005 CHECKS-END: cli.e2e.test 124\n1796091005 CHECKS-END: cli.mutation.test 124\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 124\n1796091005 CHECKS-END: cli.container-tests.test 124\n1796091005 CHECKS-END: cli.e2e.test 124\n1796091005 CHECKS-END: cli.mutation.test 124\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: cli.fuzz.lint.types 0\n1796091005 CHECKS-END: cli.bench.lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
@@ -224,7 +230,9 @@
           "check cli.container-tests.test: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
           "check cli.e2e.test: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
           "check cli.mutation.test: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
-          "check lint.types: exit 0"
+          "check lint.types: exit 0",
+          "check cli.fuzz.lint.types: exit 0",
+          "check cli.bench.lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -235,7 +243,7 @@
       "sourceTest": "prints a fractional deadline as JavaScript String formats it",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: format.rust.check 124\n1796091005 CHECKS-END: cli.container-tests.test 124\n1796091005 CHECKS-END: cli.e2e.test 124\n1796091005 CHECKS-END: cli.mutation.test 124\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 124\n1796091005 CHECKS-END: cli.container-tests.test 124\n1796091005 CHECKS-END: cli.e2e.test 124\n1796091005 CHECKS-END: cli.mutation.test 124\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: cli.fuzz.lint.types 0\n1796091005 CHECKS-END: cli.bench.lint.types 0\n",
         "checksDeadlineSeconds": 12.5
       },
       "expected": {
@@ -245,7 +253,9 @@
           "check cli.container-tests.test: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
           "check cli.e2e.test: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
           "check cli.mutation.test: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
-          "check lint.types: exit 0"
+          "check lint.types: exit 0",
+          "check cli.fuzz.lint.types: exit 0",
+          "check cli.bench.lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -266,7 +276,9 @@
           "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
           "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
           "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: exit 0"
+          "check lint.types: exit 0",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -287,7 +299,9 @@
           "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
           "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
           "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -308,7 +322,9 @@
           "check cli.container-tests.test: the checks' log names no status for it (\"abc\"), so this gate is not green",
           "check cli.e2e.test: the checks' log names no status for it (\"abc\"), so this gate is not green",
           "check cli.mutation.test: the checks' log names no status for it (\"abc\"), so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -329,7 +345,9 @@
           "check cli.container-tests.test: the checks' log names no status for it (\"\"), so this gate is not green",
           "check cli.e2e.test: the checks' log names no status for it (\"\"), so this gate is not green",
           "check cli.mutation.test: the checks' log names no status for it (\"\"), so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -350,7 +368,9 @@
           "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
           "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
           "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -371,7 +391,9 @@
           "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
           "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
           "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -392,7 +414,9 @@
           "check cli.container-tests.test: exit 0",
           "check cli.e2e.test: exit 0",
           "check cli.mutation.test: exit 0",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -403,7 +427,7 @@
       "sourceTest": "prints checks in script order whatever order marks arrived",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091006 CHECKS-END: format.rust.check 2\n1796091006 CHECKS-END: cli.container-tests.test 2\n1796091006 CHECKS-END: cli.e2e.test 2\n1796091006 CHECKS-END: cli.mutation.test 2\n1796091007 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091006 CHECKS-END: format.rust.check 2\n1796091006 CHECKS-END: cli.container-tests.test 2\n1796091006 CHECKS-END: cli.e2e.test 2\n1796091006 CHECKS-END: cli.mutation.test 2\n1796091007 CHECKS-END: lint.types 0\n1796091007 CHECKS-END: cli.fuzz.lint.types 0\n1796091007 CHECKS-END: cli.bench.lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
@@ -413,7 +437,9 @@
           "check cli.container-tests.test: exit 2, so this gate is not green",
           "check cli.e2e.test: exit 2, so this gate is not green",
           "check cli.mutation.test: exit 2, so this gate is not green",
-          "check lint.types: exit 0"
+          "check lint.types: exit 0",
+          "check cli.fuzz.lint.types: exit 0",
+          "check cli.bench.lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -434,7 +460,9 @@
           "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
           "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
           "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -455,7 +483,9 @@
           "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
           "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
           "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: exit 0"
+          "check lint.types: exit 0",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -476,7 +506,9 @@
           "check cli.container-tests.test: exit 00, so this gate is not green",
           "check cli.e2e.test: exit 00, so this gate is not green",
           "check cli.mutation.test: exit 00, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -497,7 +529,9 @@
           "check cli.container-tests.test: exit 0124, so this gate is not green",
           "check cli.e2e.test: exit 0124, so this gate is not green",
           "check cli.mutation.test: exit 0124, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -518,7 +552,9 @@
           "check cli.container-tests.test: the checks' log names no status for it (\"١٢\"), so this gate is not green",
           "check cli.e2e.test: the checks' log names no status for it (\"١٢\"), so this gate is not green",
           "check cli.mutation.test: the checks' log names no status for it (\"١٢\"), so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -539,7 +575,9 @@
           "check cli.container-tests.test: exit 0",
           "check cli.e2e.test: exit 0",
           "check cli.mutation.test: exit 0",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -560,7 +598,9 @@
           "check cli.container-tests.test: exit 2, so this gate is not green",
           "check cli.e2e.test: exit 2, so this gate is not green",
           "check cli.mutation.test: exit 2, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -581,7 +621,9 @@
           "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
           "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
           "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.fuzz.lint.types: left no answer in the checks' log, so this gate is not green",
+          "check cli.bench.lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }

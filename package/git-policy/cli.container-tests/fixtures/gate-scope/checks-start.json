@@ -29,7 +29,9 @@
           "//package/git-policy/cli.container-tests:test",
           "//package/git-policy/cli.e2e:test",
           "//package/git-policy/cli.mutation:test",
-          "//package/git-policy/cli:lint.types"
+          "//package/git-policy/cli:lint.types",
+          "//package/git-policy/cli.fuzz:lint.types",
+          "//package/git-policy/cli.bench:lint.types"
         ]
       }
     },
@@ -166,7 +168,7 @@
             "<root>/logs/gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
           ]
         ],
-        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:format.rust.check\",\n      \"label\": \"package-git-policy-cli-format-rust-check\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.container-tests:test\",\n      \"label\": \"package-git-policy-cli-container-tests-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.e2e:test\",\n      \"label\": \"package-git-policy-cli-e2e-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.mutation:test\",\n      \"label\": \"package-git-policy-cli-mutation-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
+        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:format.rust.check\",\n      \"label\": \"package-git-policy-cli-format-rust-check\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.container-tests:test\",\n      \"label\": \"package-git-policy-cli-container-tests-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.e2e:test\",\n      \"label\": \"package-git-policy-cli-e2e-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.mutation:test\",\n      \"label\": \"package-git-policy-cli-mutation-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.fuzz:lint.types\",\n      \"label\": \"package-git-policy-cli-fuzz-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.bench:lint.types\",\n      \"label\": \"package-git-policy-cli-bench-lint-types\"\n    }\n  ]\n}\n",
         "logDirectoryEntries": [
           "gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
         ],
@@ -201,6 +203,14 @@
               {
                 "task": "//package/git-policy/cli:lint.types",
                 "label": "package-git-policy-cli-lint-types"
+              },
+              {
+                "task": "//package/git-policy/cli.fuzz:lint.types",
+                "label": "package-git-policy-cli-fuzz-lint-types"
+              },
+              {
+                "task": "//package/git-policy/cli.bench:lint.types",
+                "label": "package-git-policy-cli-bench-lint-types"
               }
             ],
             "end": {
@@ -256,7 +266,7 @@
             "<root>/logs/gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
           ]
         ],
-        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:format.rust.check\",\n      \"label\": \"package-git-policy-cli-format-rust-check\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.container-tests:test\",\n      \"label\": \"package-git-policy-cli-container-tests-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.e2e:test\",\n      \"label\": \"package-git-policy-cli-e2e-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.mutation:test\",\n      \"label\": \"package-git-policy-cli-mutation-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
+        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:format.rust.check\",\n      \"label\": \"package-git-policy-cli-format-rust-check\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.container-tests:test\",\n      \"label\": \"package-git-policy-cli-container-tests-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.e2e:test\",\n      \"label\": \"package-git-policy-cli-e2e-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.mutation:test\",\n      \"label\": \"package-git-policy-cli-mutation-test\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.fuzz:lint.types\",\n      \"label\": \"package-git-policy-cli-fuzz-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli.bench:lint.types\",\n      \"label\": \"package-git-policy-cli-bench-lint-types\"\n    }\n  ]\n}\n",
         "logDirectoryEntries": [
           "gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
         ],
@@ -291,6 +301,14 @@
               {
                 "task": "//package/git-policy/cli:lint.types",
                 "label": "package-git-policy-cli-lint-types"
+              },
+              {
+                "task": "//package/git-policy/cli.fuzz:lint.types",
+                "label": "package-git-policy-cli-fuzz-lint-types"
+              },
+              {
+                "task": "//package/git-policy/cli.bench:lint.types",
+                "label": "package-git-policy-cli-bench-lint-types"
               }
             ],
             "end": {
