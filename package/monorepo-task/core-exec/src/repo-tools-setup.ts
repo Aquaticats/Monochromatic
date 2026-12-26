@@ -9,7 +9,7 @@
  checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the
  lock names for `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the
  checksums file of that release. `nextest` has no archive in the lock: it installs through the locked `cargo-binstall`, at
- the version the lock records (`repo-tools-setup-cargo-installs.ts`), as do `cargo-fuzz`, `cargo-dylint`, `dylint-link`
+ the version the lock records (`repo-tools-setup-cargo-installs.ts`), as do `cargo-about`, `cargo-fuzz`, `cargo-dylint`, `dylint-link`
  and `slint-viewer`. `pagefind` and `agent-browser` are npm packages the lock names without an archive, so they are installed
  with `npm install --global` at the lock's version, and `electron` is the package the workspace's own install holds
  (both in `repo-tools-setup-npm-installs.ts`). The developer-machine counterpart is `chromapm.ts`: the same lock row, the same

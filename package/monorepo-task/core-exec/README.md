@@ -1281,7 +1281,18 @@ A release workflow of another product can run these as they are:
   creates the pre-release with every file of `assets/` in one call,
   or prints the command in a dry run.
 
-The IDE's own are `src/ide-release-archive.ts` (`package` and `check`) and `src/write-ide-release-notes.ts`.
+The archive packaging,
+archive check and checksums rules are shared by the products:
+`src/product-release-layout.ts`
+names each product's program,
+package folder,
+launcher entry,
+archive files and install notes,
+and
+`src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
+The products' entry programs are `src/ide-release-archive.ts` and `src/system-monitor-release-archive.ts`
+(`package` and `check`),
+and `src/write-ide-release-notes.ts` and `src/write-system-monitor-release-notes.ts`.
 
 A job that runs a program on the runner's own Node may import nothing that needs Node 24:
 the Ubuntu 24.04 runner images carry Node 22,
@@ -3593,7 +3604,22 @@ A leg tests every crate first and then runs the window test of each of its crate
 in the same job,
 so that a program built for its tests is not built again on another runner,
 and no crate waits for the compositor's build before its tests start.
-The compositor is built once a leg.
+The compositor is built once a leg,
+or taken from the GitHub cache when its key matches a build `main` saved.
+The workflow's `hashFiles` hashes its own source and build,
+its Cargo manifest and lock file,
+the locked Rust toolchain
+and the Cargo config the build reads
+into the key,
+so a changed part never restores an older build.
+Its only path dependency is a dev-dependency absent from the release build,
+and a test fails if that changes.
+A restored build is checked before a test uses it:
+its `--version` must end with status 0.
+A missing,
+unreachable or unusable cached build makes the leg build the compositor as before,
+and the step's log says so.
+A leg that tests the compositor crate itself always builds it fresh.
 
 A hosted runner has no graphics card.
 The compositor draws with Mesa's software rasterizer,
@@ -3677,14 +3703,18 @@ A run over every crate happens about once a day on a push,
 when the tool lock moves the nightly compiler,
 and once more in the daily run.
 
-#### No cache
+#### No cache of crate builds
 
-Nothing is cached between runs.
+No crate build folder is cached between runs.
 The build folders of one run over every crate held 12,184 MiB without debugging data,
 and the repository's cache cap is 10 GB,
 about 9 GB of it in steady use
 ([the caching policy](../../../doc/decision/ci-caching.md)).
 What the crates of one leg would save by sharing a build directory is not measured.
+The one entry this check writes is the nested compositor's release binary,
+restored only when the `hashFiles` key matches,
+saved only by a run of `main` after a fresh build,
+and pruned under the `nested-compositor-v1` family.
 
 #### The record
 

@@ -18,6 +18,7 @@ import {
   readHostText,
   writeHostText,
 } from './host-files.ts';
+import { processStartOf, } from './host-hold-holder.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -57,6 +58,11 @@ export type HostNoteBase = {
    Process that wrote it.
    */
   readonly pid: number;
+  /**
+   Start time of the process that wrote it, so a reused process number is
+   never mistaken for the same builder.
+   */
+  readonly processStart?: string;
   /**
    Computer the note was written on, so its maker can be told from another's.
    */
@@ -121,6 +127,9 @@ function isHostNote(value: unknown,): value is HostNote {
   if ((!('createdAt' in value)) || ((typeof value.createdAt) !== 'string'))
     return false;
   if ((!('pid' in value)) || ((typeof value.pid) !== 'number'))
+    return false;
+  if (('processStart' in value) && (value.processStart !== undefined)
+    && ((typeof value.processStart) !== 'string'))
     return false;
   if ((!('computer' in value)) || ((typeof value.computer) !== 'string'))
     return false;
@@ -329,6 +338,7 @@ export async function writeHostNoteBeforeMachine({
     ...(machineId === undefined ? {} : { machineId, }),
     name,
     pid: process.pid,
+    processStart: await processStartOf(process.pid,),
     state: 'making',
   };
   await writeHostNotes({
