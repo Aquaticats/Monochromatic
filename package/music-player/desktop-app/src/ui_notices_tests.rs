@@ -84,6 +84,22 @@ fn a_denied_file_with_a_long_name_keeps_the_end_of_the_report() {
 }
 
 #[test]
+fn a_folder_that_does_not_answer_is_named_with_a_long_name_cut_in_the_middle() {
+    let name = format!("start{}end.flac", "a".repeat(200));
+    let message = folder_not_answering_message(&name);
+    assert!(
+        message.ends_with(
+            "end.flac” is not answering yet. It opens by itself when its drive answers."
+        ),
+        "got {message:?}"
+    );
+    assert!(
+        message.starts_with("The folder “start") && message.contains('\u{2026}'),
+        "got {message:?}"
+    );
+}
+
+#[test]
 fn a_chosen_file_with_a_short_name_is_reported_in_the_notification_words() {
     assert_eq!(
         chosen_file_unplayable_message(Path::new("/lib/02.wav")),
