@@ -166,13 +166,13 @@ struct State {
 /// const sizeOnTheDrive = (path: string) => statSync(path, { throwIfNoEntry: false })?.size;
 /// ```
 fn size_on_the_drive(path: &Path) -> Option<u64> {
-    match music_player::peakcache::metadata_while_the_drive_stays(path) {
+    return match music_player::peakcache::metadata_while_the_drive_stays(path) {
         Some(facts) => Some(facts.len()),
         None => {
             tracing::debug!("no size for the track menu");
             None
         }
-    }
+    };
 }
 
 // What:     `thread_local!` declares a value of which each thread has its own.
