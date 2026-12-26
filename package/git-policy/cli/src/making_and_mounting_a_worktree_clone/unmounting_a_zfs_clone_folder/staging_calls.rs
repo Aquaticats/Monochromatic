@@ -226,7 +226,7 @@ impl StagingCalls for LiveStagingCalls {
         // unless `UMOUNT_NOFOLLOW` is passed; with the flag a link at the slot stays in place and
         // `umount2` answers `EINVAL` because the link is not a mount root (`fs/namespace.c`).
         // SAFETY: `named` outlives the call, and no flag asks for force or lazy detach.
-        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), libc::UMOUNT_NOFOLLOW) };
+        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
         return if taken == 0 {
             Ok(())
         } else {
