@@ -70,3 +70,19 @@ fn missing_parts_are_asked_for() {
         CommandLine::try_parse_from(line).expect_err("is not complete");
     }
 }
+
+/// The help text is for whoever uses the command.
+/// Comments for programmers must not get into it.
+#[test]
+fn the_help_has_no_notes_for_programmers() {
+    let mut line = CommandLine::command();
+    let mut texts: Vec<String> = vec![line.render_long_help().to_string()];
+    for command in line.get_subcommands_mut() {
+        texts.push(command.render_long_help().to_string());
+    }
+    for text in texts {
+        for note in ["What:", "Why:", "pseudocode"] {
+            assert!(!text.contains(note), "{text}");
+        }
+    }
+}

@@ -99,8 +99,12 @@ use crate::being_the_service::from_start_to_end::{
 /// ```
 use crate::doing_what_is_asked::{
     asking_the_service::connect,
-    becoming_the_administrator::continue_as_the_administrator,
+    becoming_the_administrator::{
+        continue_as_the_administrator,
+        is_the_administrator,
+    },
     changing_a_secret::{
+        ask_and_hand_over,
         remove,
         set,
         show,
@@ -157,6 +161,8 @@ use crate::places_on_this_computer::where_everything_is::COMMAND;
 /// Everything that can be typed.
 /// Why:
 /// The comments above the commands become the help text.
+/// This comment would too,
+/// which `long_about = None` prevents.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,6 +173,7 @@ use crate::places_on_this_computer::where_everything_is::COMMAND;
     name = "secret",
     version,
     about = "Keeps each secret in its own encrypted file and gives programs stand-ins instead.",
+    long_about = None,
     disable_help_subcommand = true
 )]
 struct CommandLine {
@@ -346,10 +353,10 @@ fn do_it(
         Typed::Check => check(),
         Typed::Set {
             name,
-        } => {
-            continue_as_the_administrator(Path::new(COMMAND), arguments)?;
-            set(&name)
-        }
+        } if is_the_administrator() => set(&name),
+        Typed::Set {
+            name,
+        } => ask_and_hand_over(&name, arguments),
         Typed::Show {
             name,
         } => {
