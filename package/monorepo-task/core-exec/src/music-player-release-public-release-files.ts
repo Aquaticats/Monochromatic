@@ -41,6 +41,28 @@ import {
 const PAGE_UNREADABLE: unique symbol = Symbol('public release page could not be read',);
 
 /**
+ Cuts a file name off at its query string or fragment.
+
+ @param rest - Link path after the tag's slash
+
+ @returns The file name without query or fragment
+
+ @example
+ ```ts
+ fileNameFromLink('SHA256SUMS?raw=1'); // 'SHA256SUMS'
+ ```
+ */
+function fileNameFromLink(rest: string,): string {
+  for (let at = 0; at < rest.length; at += 1) {
+    if ((rest[at] === '?') || (rest[at] === '#')) return rest.slice(
+      0,
+      at,
+    );
+  }
+  return rest;
+}
+
+/**
  The asset names the public release page lists for one tag.
 
  @param repo - Repository in `owner/name` form
@@ -148,20 +170,9 @@ async function publishedAssetNames(
     const slash = link.indexOf('/',);
     if (slash === (-1)) continue;
     /**
-     File name without any query string.
+     File name with any query or fragment cut off.
      */
-    const beforeQuery = link.slice(slash + 1,)
-      .split(
-        '?',
-        1,
-      )[0] ?? '';
-    /**
-     File name with any fragment also cut off.
-     */
-    const name = beforeQuery.split(
-      '#',
-      1,
-    )[0] ?? '';
+    const name = fileNameFromLink(link.slice(slash + 1,),);
     if (name !== '') names.add(decodeURIComponent(name,),);
   }
   return [...names,].toSorted();
@@ -311,9 +322,13 @@ export async function checkReleaseFiles(
     },);
     if (!arrivedAtHttp200(answer,)) {
       /**
+       Curl's error text.
+       */
+      const { stderr } = answer;
+      /**
        Curl's error text with surrounding spaces removed.
        */
-      const stderrText = answer.stderr.trim();
+      const stderrText = stderr.trim();
       /**
        Curl's own error text, when it printed any.
        */

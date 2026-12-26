@@ -67,9 +67,9 @@ export function shortErrorText(text: string,): string {
    */
   const oneLine = text.trim()
     .replaceAll(
-      '\n',
-      ' ',
-    );
+    '\n',
+    ' ',
+  );
   return oneLine.length <= MAXIMUM_ERROR_TEXT_LENGTH
     ? oneLine
     : `${oneLine.slice(
@@ -95,7 +95,7 @@ function includesFlatpakFailure(failures: readonly ReleaseCheckFailure[],): bool
     /**
      The failure message under test.
      */
-    const message = failure.message;
+    const { message } = failure;
     return message.includes('Flatpak',);
   },);
 }

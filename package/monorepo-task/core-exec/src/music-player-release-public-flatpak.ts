@@ -101,13 +101,13 @@ export async function checkFlatpakFromRepository(
   /**
    Repository description's key set as text.
    */
-  const repoKeysText = keys.repoKeys.toSorted()
-    .join(', ',);
+  const sortedRepoKeys = keys.repoKeys.toSorted();
+  const repoKeysText = sortedRepoKeys.join(', ',);
   /**
    App description's key set as text.
    */
-  const refKeysText = keys.refKeys.toSorted()
-    .join(', ',);
+  const sortedRefKeys = keys.refKeys.toSorted();
+  const refKeysText = sortedRefKeys.join(', ',);
   if (repoKeysText !== refKeysText) {
     recordFailure(`The Flatpak repository's two description files name different signing keys: music-player.flatpakrepo names ${repoKeysText} and ${FLATPAKREF_FILE} names ${refKeysText}.`,);
   }
@@ -163,13 +163,13 @@ export async function checkFlatpakFromRepository(
   /**
    Version line of `flatpak info`.
    */
-  const infoVersion = info.stdout.split('\n',)
-    .map(function trimmed(line: string,): string {
-      return line.trim();
-    },)
-    .find(function versionLine(line: string,): boolean {
-      return line.startsWith(INFO_VERSION_PREFIX,);
-    },);
+  const infoLines = info.stdout.split('\n',);
+  const trimmedInfoLines = infoLines.map(function trimmed(line: string,): string {
+    return line.trim();
+  },);
+  const infoVersion = trimmedInfoLines.find(function versionLine(line: string,): boolean {
+    return line.startsWith(INFO_VERSION_PREFIX,);
+  },);
   if (infoVersion === undefined) {
     recordFailure(`The installed Flatpak reports no Version line in flatpak info, so its version could not be compared with ${version}.`,);
   }
@@ -271,8 +271,8 @@ export async function checkFlatpakFromRepository(
       /**
        Installed remote's fingerprints as text.
        */
-      const installedKeysText = trusted.fingerprints.toSorted()
-        .join(', ',);
+      const sortedTrustedKeys = trusted.fingerprints.toSorted();
+      const installedKeysText = sortedTrustedKeys.join(', ',);
       if (installedKeysText !== refKeysText) {
         recordFailure(`The installed Flatpak remote ${remote} trusts signing key(s) ${installedKeysText || 'none'}, but ${FLATPAKREF_FILE} names ${refKeysText}.`,);
       }

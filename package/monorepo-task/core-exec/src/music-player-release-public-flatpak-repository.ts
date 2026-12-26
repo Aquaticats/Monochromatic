@@ -14,6 +14,7 @@ import { join, } from 'node:path';
 
 import {
   HTTP_OK_STATUS,
+  type HttpAnswer,
   probeHttp,
 } from './music-player-release-public-http.ts';
 import {
@@ -37,7 +38,15 @@ export const FLATPAK_REPOSITORY_URL = 'https://music-player-flatpak.aquaticat.wo
 /**
  Path of the documented install address, relative to the repository origin.
  */
-export const FLATPAKREF_PATH = FLATPAKREF_FILE;
+export const FLATPAKREF_PATH: string = FLATPAKREF_FILE;
+
+/**
+ One repository path and the answer its probe got.
+ */
+type ProbedRepositoryPath = {
+  readonly url: string;
+  readonly answer: HttpAnswer;
+};
 
 /**
  Folder permission bits only its owner may read, which Wayland and Flatpak require of a runtime folder.
@@ -119,7 +128,7 @@ export async function probeFlatpakRepository(
   const answers = await Promise.all(REPOSITORY_PATHS.map(async function probeOne(
     path: string,
     index: number,
-  ) {
+  ): Promise<ProbedRepositoryPath> {
     /**
      Public address of one repository file.
      */
@@ -143,19 +152,35 @@ export async function probeFlatpakRepository(
   /**
    Repository files that did not answer HTTP 200.
    */
-  const missing = answers.filter(function didNotAnswer(entry,) {
-    return (entry.answer.httpStatus !== HTTP_OK_STATUS) || (entry.answer.exitStatus !== 0);
+  const missing = answers.filter(function didNotAnswer(entry: ProbedRepositoryPath,) {
+    /**
+     The probe's answer.
+     */
+    const { answer } = entry;
+    /**
+     Its HTTP status and curl exit status.
+     */
+    const { exitStatus, httpStatus } = answer;
+    return (httpStatus !== HTTP_OK_STATUS) || (exitStatus !== 0);
   },);
   if (missing.length === 0) return true;
   /**
    The failed URLs with their answers, in order.
    */
-  const described = missing.map(function describe(entry,) {
-    return `${entry.url} (HTTP ${String(entry.answer.httpStatus,)}, curl exit ${String(entry.answer.exitStatus,)})`;
+  const described = missing.map(function describe(entry: ProbedRepositoryPath,) {
+    /**
+     The probe's answer and URL.
+     */
+    const { answer, url } = entry;
+    /**
+     Its HTTP status and curl exit status.
+     */
+    const { exitStatus, httpStatus } = answer;
+    return `${url} (HTTP ${String(httpStatus,)}, curl exit ${String(exitStatus,)})`;
   },)
     .join(
-      '; ',
-    );
+    '; ',
+  );
   recordFailure(`The player's Flatpak repository at ${baseUrl} is empty or not published: ${described}. The publish-flatpak job uploads the release's Flatpak, its description files and its signed summary there; until it has, the documented install command ${baseUrl}/${FLATPAKREF_PATH} has nothing to install.`,);
   return false;
 }

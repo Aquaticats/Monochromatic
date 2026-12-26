@@ -271,7 +271,11 @@ async function publishedKeyFingerprints(
     recordFailure(`${descriptionName} carries a GPGKey that gpg could not read: ${read.error}`,);
     return PUBLISHED_KEY_UNREADABLE;
   }
-  if (read.fingerprints.length === 0) {
+  /**
+   Fingerprints gpg found in the description's key.
+   */
+  const { fingerprints } = read;
+  if (fingerprints.length === 0) {
     recordFailure(`${descriptionName} carries a GPGKey that holds no public key.`,);
     return PUBLISHED_KEY_UNREADABLE;
   }
@@ -346,8 +350,12 @@ export async function publishedFlatpakKeys(
     };
   },),);
   for (const entry of answers) {
-    if (!arrivedAtHttp200(entry.answer,)) {
-      recordFailure(`The Flatpak description file ${entry.name} could not be downloaded from ${entry.url} (curl exit ${String(entry.answer.exitStatus,)}, HTTP ${String(entry.answer.httpStatus,)}).`,);
+    /**
+     The download's answer, description name and URL.
+     */
+    const { answer, name, url } = entry;
+    if (!arrivedAtHttp200(answer,)) {
+      recordFailure(`The Flatpak description file ${name} could not be downloaded from ${url} (curl exit ${String(answer.exitStatus,)}, HTTP ${String(answer.httpStatus,)}).`,);
       return PUBLISHED_KEY_UNREADABLE;
     }
   }

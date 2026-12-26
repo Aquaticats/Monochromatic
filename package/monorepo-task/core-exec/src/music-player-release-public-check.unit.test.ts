@@ -339,6 +339,7 @@ async function prepareFixture(
       /**
        The packed Linux archive with its stand-in program.
        */
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture packs the Linux archive inside the setup loop.
       const archive = await fixture.makeArchive({
         name,
         top: `music-player-${VERSION}-linux-x64`,
@@ -396,7 +397,6 @@ async function prepareFixture(
       return `${digests.get(name,) ?? ''}  ${name}`;
     },)
     .join('\n',);
-  // oxlint-disable-next-line eslint/no-await-in-loop -- the checksum file is written once after the release files.
   await writeFile(
     join(
       fixture.served,
