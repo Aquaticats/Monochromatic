@@ -44,6 +44,10 @@ export async function keepWindowsEvaluationIso({
   };
 },): Promise<void> {
   /**
+   Digest the evaluation image's registry entry records.
+   */
+  const { integrity, } = spec;
+  /**
    What keeping the ISO answered.
    */
   const answer = await runHostPowerShell({
@@ -51,13 +55,35 @@ export async function keepWindowsEvaluationIso({
     deadlineMs: 3_600_000,
     script: downloadWindowsIsoScript({
       isoPath,
-      sha256: spec.integrity.hex,
+      sha256: integrity.hex,
       url: spec.url,
     },),
   },);
-  if ((answer.status !== 0)
-    || (!((answer.stdout.includes('ISO_PRESENT',)) || (answer.stdout.includes('ISO_DOWNLOADED',)))))
-    throw new Error(`keeping the evaluation ISO on host ${alias} failed: ${answer.stderr
-      .trim()} ${answer.stdout
-      .trim()}`,);
+  /**
+   Standard output and error the host printed.
+   */
+  const {
+    stderr,
+    stdout,
+  } = answer;
+  /**
+   Trimmed standard error text.
+   */
+  const stderrText = stderr.trim();
+  /**
+   Trimmed standard output text.
+   */
+  const stdoutText = stdout.trim();
+  /**
+   Whether the ISO was there already or was downloaded now.
+   */
+  const present = stdout.includes('ISO_PRESENT',);
+  /**
+   Whether the ISO was downloaded now.
+   */
+  const downloaded = stdout.includes('ISO_DOWNLOADED',);
+  if (answer.status !== 0)
+    throw new Error(`keeping the evaluation ISO on host ${alias} failed: ${stderrText} ${stdoutText}`,);
+  if ((!present) && (!downloaded))
+    throw new Error(`keeping the evaluation ISO on host ${alias} failed: ${stderrText} ${stdoutText}`,);
 }
