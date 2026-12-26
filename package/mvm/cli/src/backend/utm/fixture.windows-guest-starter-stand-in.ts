@@ -9,8 +9,12 @@
 
 import {
   appendFile,
+  writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 /**
@@ -58,6 +62,17 @@ if (args[0] === 'reid') {
     .write(`UUID ${uuid}\nMAC ${mac}\n`,);
 }
 else if (args[0] === 'run') {
+  /**
+   Attempt folder holding the stand-in monitor socket marker.
+   */
+  const folder = dirname(args[1] ?? '');
+  await writeFile(
+    join(
+      folder,
+      'monitor.sock',
+    ),
+    'stand-in monitor socket\n',
+  );
   process.stdout
     .write('STARTED\n',);
   process.once(

@@ -51,6 +51,31 @@ const SILENT_HOLD_MS = 86_400_000;
 const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
 
 /**
+ Signature a stand-in PNG begins with, the PNG format's own eight bytes.
+ */
+const STAND_IN_PNG_SIGNATURE = Buffer.from(
+  '89504e470d0a1a0a',
+  'hex',
+);
+
+/**
+ Middle bytes of a stand-in whole PNG, made-up body that stands for the chunks
+ between the signature and the end chunk.
+ */
+const STAND_IN_PNG_BODY = Buffer.from(
+  'stand-in screen png body',
+  'ascii',
+);
+
+/**
+ End chunk a whole stand-in PNG ends with: zero-length IEND and its CRC.
+ */
+const STAND_IN_PNG_IEND = Buffer.from(
+  '0000000049454e44ae426082',
+  'hex',
+);
+
+/**
  Progress text a guest PowerShell writes to standard error when
  `$ProgressPreference` is not set before the first statement.
  */
@@ -251,6 +276,7 @@ type AliasWorld = {
   readonly execStdout?: string;
   readonly execStdoutBase64?: string;
   readonly mode?: string;
+  readonly screenMode?: string;
   readonly pauseContains?: string;
   readonly pauseReached?: string;
   readonly pauseRelease?: string;
@@ -427,6 +453,7 @@ async function readWorld({
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...((typeof parsed.execStdoutBase64) === 'string' ? { execStdoutBase64: parsed.execStdoutBase64, } : {}),
       ...(mode === undefined ? {} : { mode, }),
+      ...((typeof parsed.screenMode) === 'string' ? { screenMode: parsed.screenMode, } : {}),
       ...(pauseContains === undefined ? {} : { pauseContains, }),
       ...(pauseReached === undefined ? {} : { pauseReached, }),
       ...(pauseRelease === undefined ? {} : { pauseRelease, }),
@@ -1328,6 +1355,7 @@ type StandInHyperVVM = {
   readonly state: string;
   readonly computerName: string;
   readonly mac: string;
+  readonly networkAdapter: boolean;
 };
 
 /**
@@ -1377,6 +1405,7 @@ async function readHyperVVms(alias: string,): Promise<StandInHyperVVM[]> {
         id: textOf(value.id,),
         mac: textOf(value.mac,),
         name: textOf(value.name,),
+        networkAdapter: value.networkAdapter !== false,
         parentPath: textOf(value.parentPath,),
         state: textOf(value.state,),
       },);
@@ -2151,6 +2180,14 @@ async function runPowerShellScript({
      */
     const id = randomUUID();
     /**
+     Whether the script attached the Default Switch adapter.
+     */
+    const switchesToDefault = script.includes("-SwitchName 'Default Switch'",);
+    /**
+     Whether the script removed the default adapter.
+     */
+    const removesAdapter = script.includes('Remove-VMNetworkAdapter',);
+    /**
      Machine records of this alias.
      */
     const vms = await readHyperVVms(alias,);
@@ -2164,6 +2201,7 @@ async function runPowerShellScript({
         6,
       )}`.toUpperCase(),
       name,
+      networkAdapter: switchesToDefault && (!removesAdapter),
       parentPath,
       state: 'Off',
     },);
@@ -2606,6 +2644,92 @@ async function runPowerShellScript({
       status: 0,
       stderr: '',
       stdout: '',
+    };
+  }
+  if (script.includes('# mvm-hyper-v-screenshot')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the script looks up.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script,
+    },);
+    /**
+     PNG file path the script writes.
+     */
+    const pngPath = quotedAfter({
+      marker: '$mvmPng = ',
+      script,
+    },);
+    /**
+     Machine record the stand-in host knows.
+     */
+    const vm = (await readHyperVVms(alias,)).find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SCREEN_GONE\n',
+      };
+    }
+    if (vm.state !== 'Running') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `SCREEN_STATE ${vm.state}\n`,
+      };
+    }
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (world.screenMode === 'no-picture') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SCREEN_ERROR the thumbnail call returned no picture\n',
+      };
+    }
+    /**
+     Whole stand-in PNG bytes, or only its signature when the world asks for a
+     truncated file; a black screen is a whole PNG with a zero body.
+     */
+    const png = (world.screenMode === 'truncated')
+      ? STAND_IN_PNG_SIGNATURE
+      : Buffer.concat([
+        STAND_IN_PNG_SIGNATURE,
+        (world.screenMode === 'black') ? Buffer.alloc(STAND_IN_PNG_BODY.length,) : STAND_IN_PNG_BODY,
+        STAND_IN_PNG_IEND,
+      ],);
+    await mkdir(
+      pngPath.slice(
+        0,
+        Math.max(
+          pngPath.lastIndexOf('/',),
+          pngPath.lastIndexOf('\\',),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      pngPath,
+      png,
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'SCREEN_PNG\n',
     };
   }
   if (script.includes('# mvm-windows-iso',)) {

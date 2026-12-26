@@ -51,6 +51,42 @@ as the check `music-player-desktop-tests` of `push-checks`.
 That finds what landed without a run by hand;
 it does not replace the run before landing.
 
+## The open issues at GitHub
+
+On 2026-12-26 every open issue about the player was read against the code of that day,
+199 of them,
+by agents of the coordinating session (**Written by Claude**):
+63 had been mended before and are released,
+50 no longer apply,
+2 are settled by a decision,
+59 hold and cost nobody anything,
+21 are real,
+and 4 lost their mend in a later change.
+
+- Closed:
+  what is released and in use on a computer,
+  what concerns tests and tools,
+  and what no longer applies.
+- Open until release 0.2.0 is on the owner's phone:
+  the mended ones of the Android app
+  (each has a comment of 2026-12-16 that says what was mended).
+- Being mended,
+  each on its own branch:
+  the Android app,
+  its tests,
+  the desktop app,
+  its window,
+  the checks that drive the window,
+  the documents,
+  and the priority of the sound thread on Windows (issue 6263).
+- Issues 1083 and 1064 wait for a run of `package/debounced-folder-watch/core-rust`'s tests on a Mac.
+- Left open and not started:
+  70 issues that ask to replace patterns (regular expressions) with other code,
+  66 of them in pages and tools of the design.
+  Nobody using the player meets them,
+  and such wishes stay open until the owner asks for them
+  ([the owner's words of 2026-12-17](questions-for-the-owner.md)).
+
 ## On the owner's phone
 
 The owner allows trials at any time.

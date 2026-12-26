@@ -182,7 +182,10 @@ async function dispatch(): Promise<void> {
     hostValue,
     kind,
   },);
-  if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
+  if ((kind !== 'libvirt')
+    && (kind !== AUTO_BACKEND_KIND)
+    && (kind !== 'utm')
+    && (kind !== 'hyper-v')
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
       backend: kind,
@@ -390,7 +393,7 @@ async function dispatch(): Promise<void> {
     === 'screenshot') {
     if (backend.screenshot === undefined) {
       throw new Error(
-        `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and ${args.name} was named on another backend`,
+        `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and ${args.name} was named on another backend`,
       );
     }
     console.log(`saved the screen of VM ${args.name} to ${await backend.screenshot({
