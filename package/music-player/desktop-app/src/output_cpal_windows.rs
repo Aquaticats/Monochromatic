@@ -47,7 +47,6 @@ use windows::Win32::Media::Audio::{
     ERole,
     IMMDevice,
     IMMDeviceEnumerator,
-    IMMNotificationClient,
     IMMNotificationClient_Impl,
     MMDeviceEnumerator,
     eConsole,
@@ -243,7 +242,7 @@ pub(super) fn audio_service() -> Option<AudioService> {
         let manager = OpenSCManagerW(None, None, SC_MANAGER_CONNECT).ok()?;
         let service = OpenServiceW(manager, w!("Audiosrv"), SERVICE_QUERY_STATUS).ok();
         let outcome = match service {
-            Some(service) => {
+            Some(opened) => {
                 let mut status = SERVICE_STATUS_PROCESS::default();
                 let mut needed: u32 = 0;
                 let bytes = std::slice::from_raw_parts_mut(
@@ -251,8 +250,8 @@ pub(super) fn audio_service() -> Option<AudioService> {
                     std::mem::size_of::<SERVICE_STATUS_PROCESS>(),
                 );
                 let read =
-                    QueryServiceStatusEx(service, SC_STATUS_PROCESS_INFO, Some(bytes), &mut needed);
-                let _ = CloseServiceHandle(service);
+                    QueryServiceStatusEx(opened, SC_STATUS_PROCESS_INFO, Some(bytes), &mut needed);
+                let _ = CloseServiceHandle(opened);
                 match read {
                     Ok(()) => {
                         let state = if status.dwCurrentState == SERVICE_RUNNING {
@@ -286,7 +285,7 @@ pub(super) fn audio_service() -> Option<AudioService> {
 ///   constructor(changed: { value: boolean }, worker: WorkerRef) {}
 /// }
 /// ```
-#[windows::core::implement(IMMNotificationClient)]
+#[windows::core::implement(windows::Win32::Media::Audio::IMMNotificationClient)]
 struct DefaultChanged {
     /// Set when the default render output moved.
     changed: Arc<AtomicBool>,

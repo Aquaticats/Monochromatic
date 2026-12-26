@@ -105,7 +105,7 @@ pub(super) fn pulled_out(
     // ```ts
     // if (present === undefined) return false;
     // ```
-    let Some(present) = present else {
+    let Some(now_present) = present else {
         return false;
     };
     if names_outlive_devices {
@@ -118,7 +118,7 @@ pub(super) fn pulled_out(
     // ```ts
     // return openedOn !== undefined && !present.includes(openedOn);
     // ```
-    return opened_on.is_some_and(|old| return !present.iter().any(|name| return name == old));
+    return opened_on.is_some_and(|old| return !now_present.iter().any(|name| return name == old));
 }
 
 /// What:
