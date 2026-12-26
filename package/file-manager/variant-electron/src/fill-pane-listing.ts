@@ -154,13 +154,6 @@ export function fillPaneListing(
    Filling progress whose rows are built by the appends below.
    */
   const fill = { nextIndex: 0, };
-  /**
-   Selected row of this pane, defaulting to the first entry.
-   */
-  const selected = stores.selections
-    .get(pane.id,)
-    ?? 0;
-
   listElement.dataset
     .filling = '1';
 
@@ -186,6 +179,13 @@ export function fillPaneListing(
      Index of the first row of this batch, for its data attribute.
      */
     const startIndex = fill.nextIndex;
+    /**
+     Selected row of this pane, defaulting to the first entry. Read for each batch, because the selection can move while
+     later rows are still to come.
+     */
+    const selected = stores.selections
+      .get(pane.id,)
+      ?? 0;
     listing
       .slice(
       startIndex,

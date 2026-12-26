@@ -695,15 +695,29 @@ await describe({
               stores,
             },);
             expect(pane.querySelectorAll<FakeElement>('.entry',),).toHaveLength(200,);
+            // The selection moves on while the later rows are still to come.
+            stores.selections
+              .set(
+              root.id,
+              230,
+              );
 
             await wait(20,);
 
             const appended = pane.querySelectorAll<FakeElement>('.entry',);
             expect(appended,).toHaveLength(manyEntries.length,);
-            expect(appended[210]?.dataset
-              .index,).toBe('210',);
-            expect(Object.hasOwn(appended[210]?.dataset
-              ?? {}, 'selected',),).toBe(true,);
+            expect(appended[230]?.dataset
+              .index,).toBe('230',);
+            /**
+             The rows that carry the highlight.
+             */
+            const highlighted = [...appended.keys(),].filter(function isHighlighted(index: number,): boolean {
+              return Object.hasOwn(
+                appended[index]?.dataset ?? {},
+                'selected',
+              );
+            },);
+            expect(highlighted,).toEqual([230,],);
           },
         }),
       ],
