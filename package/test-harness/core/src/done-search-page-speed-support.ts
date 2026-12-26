@@ -418,7 +418,8 @@ export async function answerDoneSearchFirstUse({
     /**
      Query parameter the results page carries.
      */
-    const query = url.searchParams.get('q',);
+    const query = url.searchParams
+      .get('q',);
     return (url.pathname === SEARCH_PATH) && (query === SEARCH_QUERY);
   },);
   /**
