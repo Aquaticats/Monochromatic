@@ -26,9 +26,11 @@ use std::collections::VecDeque;
 // Why:      The change callback signals the test thread over a channel.
 use std::sync::mpsc;
 
-// What:     `use std::time::{SystemTime, UNIX_EPOCH};`. Clock and epoch reference.
-// Why:      Build a unique throwaway directory name.
+// What:     `use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};`. Clock, deadline and epoch reference.
+// Why:      Build a unique throwaway directory name, and bound a retry that waits for a plain write.
 use std::time::{
+    Duration,
+    Instant,
     SystemTime,
     UNIX_EPOCH,
 };
@@ -388,25 +390,38 @@ fn assert_names_only_plain_writes_to(
     }
 }
 
+/// What:
+/// `A_HANG` bounds how long the plain-write retry waits for the macOS create flag to fade.
+/// Why:
+/// D184 in `design/decisions.md` holds a wait for another thread or the system open only until a hang,
+/// so a loaded machine does not fail a valid run.
+const A_HANG: Duration = Duration::from_secs(300);
+
 // What:     A file written in place is reported by its own path and as a write, not as everything.
 // Why:      D113: the refresh looks at the named path only, so one replaced file must not name the library.
 #[test]
 fn a_file_written_in_place_is_reported_by_its_own_path() {
     let (dir, watcher, rx) = watched("write", &["sub/a.flac", "sub/b.flac"]);
-    // macOS adds the "created" flag of a file made moments ago to the event of a later write, so the write would
-    // read as structural. Measured on an Apple Silicon Mac, 2026-12-23: it does after 2 s and not after 35 s.
-    if cfg!(target_os = "macos") {
-        std::thread::sleep(Duration::from_secs(35));
-    }
-    std::fs::write(dir.join("sub").join("a.flac"), b"second, longer")
-        .expect("the file is replaced");
-    let change = rx
-        .recv_timeout(Duration::from_secs(10))
-        .expect("a change is reported");
-    let Change::Paths(set) = change else {
-        panic!("a write is not everything: {change:?}")
+    let target = dir.join("sub").join("a.flac");
+    // macOS adds the "created" flag of a file made moments ago to the event of a later write, so the first writes
+    // read as structural. Repeat the write until a report is a plain write instead of sleeping a fixed 35 s.
+    let deadline = Instant::now() + A_HANG;
+    let named = loop {
+        std::fs::write(&target, b"second, longer").expect("the file is replaced");
+        let change = rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("a change is reported");
+        let Change::Paths(set) = change else {
+            panic!("a write is not everything: {change:?}")
+        };
+        let named = set.sorted();
+        let plain = named.iter().any(|(path, _structural)| return path == &target)
+            && named.iter().all(|(_path, structural)| return !structural);
+        if plain || Instant::now() >= deadline {
+            break named;
+        }
     };
-    assert_names_only_plain_writes_to(&set.sorted(), &[dir.join("sub").join("a.flac")]);
+    assert_names_only_plain_writes_to(&named, &[target]);
     drop(watcher);
     std::fs::remove_dir_all(&dir).ok();
 }
