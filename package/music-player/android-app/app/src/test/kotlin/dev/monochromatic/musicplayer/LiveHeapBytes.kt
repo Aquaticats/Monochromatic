@@ -40,10 +40,12 @@ internal fun liveHeapSnapshot(): Pair<Long, Map<String, Long>> {
 /** The JVM's class histogram after full collections. */
 private fun liveHeapHistogram(): String {
     // An object with a finalizer, as a cursor is, stays reachable after the collection that finds it until the
-    // finalizer has run: a few collections, each waiting for the finalizers it queued, give it the time.
+    // finalizer has run. Runtime.runFinalization() starts a thread that drains only what the ordinary finalizer thread
+    // has not already taken and waits for that thread alone; it misses an object the reference thread has not queued
+    // yet. A pause after each collection lets both threads finish, so waiting for time is better than that signal here.
     repeat(4) {
         System.gc()
-        System.runFinalization()
+        Thread.sleep(50L)
     }
     val server: Any = Class.forName("java.lang.management.ManagementFactory")
         .getMethod("getPlatformMBeanServer")
