@@ -186,7 +186,9 @@ export function crateLegNeedsOf({
         ...need,
         needs: need.needs
           .filter(function isForTheSharedParser(word: string,): boolean {
-            return (!namesCrate(word,)) && (word !== RUNS_ALONE_NEED) && (word !== FIREFOX_NEED);
+            return (!namesCrate(word,))
+              && (word !== RUNS_ALONE_NEED)
+              && (word !== FIREFOX_NEED);
           },),
       };
     },),
