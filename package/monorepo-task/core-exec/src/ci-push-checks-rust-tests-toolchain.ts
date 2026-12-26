@@ -57,9 +57,6 @@ export async function settleToolchain({
   if (process.env
     .GITHUB_ACTIONS
     !== 'true') return;
-  // Fontconfig's sys crate makes Cargo watch the system library folder, whose mtime every job's package install changes;
-  // loading the library at run time keeps its build script from watching that folder.
-  process.env.RUST_FONTCONFIG_DLOPEN = '1';
   await makeToolchainTheDefaultOfARunner({
     toolchain: requiredEnvironment('RUSTUP_TOOLCHAIN',),
     cwd,

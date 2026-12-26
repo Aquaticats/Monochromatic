@@ -10,11 +10,9 @@
  */
 
 import {
-  access,
   mkdir,
   readdir,
   rm,
-  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -28,6 +26,12 @@ import {
   runProgramOrEnd,
   say,
 } from './github-actions-step-support.ts';
+import {
+  clearFileTimes,
+  FILE_TIMES_FOLDER,
+  readFileTimes,
+  syncCheckoutFileTimes,
+} from './namespace-machine-setup-file-times.ts';
 import {
   LOCK_PATH,
   RUST_TOOLCHAIN_KEYS,
@@ -47,6 +51,7 @@ const CACHE_FOLDERS: readonly string[] = [
   '.cargo/registry',
   '.cargo/git',
   '.cargo/build',
+  FILE_TIMES_FOLDER,
   '.local/share/pnpm',
 ];
 
@@ -395,6 +400,7 @@ async function keepOneToolchainGeneration({
       );
     },),);
   },),);
+  await clearFileTimes({ home, },);
   await writeFile(
     markerPath,
     `${toolchain}\n`,
@@ -461,104 +467,117 @@ export async function writeCargoConfig({
   )}`,);
 }
 
+//endregion
+
 /**
- Gives every tracked file in the checkout the commit's own time, so Cargo's mtime checks on build-script `rerun-if-changed`
- paths see the same time in every job of one commit. A fresh checkout gives every file the job's time, which is newer than
- the cached build script's output and makes Cargo rerun every build script; a changed commit gets a newer commit time and
- still rebuilds its build script.
+ Whether the build folder holds anything beside its toolchain marker.
+
+ @param home - The runner's home folder
+
+ @returns Whether a build generation is present
+
+ @example
+ ```ts
+ await buildFolderHasBuilds({ home: '/home/runner', });
+ ```
+ */
+async function buildFolderHasBuilds({ home, }: { readonly home: string; },): Promise<boolean> {
+  /**
+   The build folder root that the bind mount keeps between jobs.
+   */
+  const buildRoot = join(
+    home,
+    BUILD_FOLDER,
+  );
+  /**
+   Its entries, or none when the folder does not exist yet.
+   */
+  const entries = await readdir(buildRoot,).catch(function missing(): readonly string[] {
+    return [];
+  },);
+  return entries.some(function isBuild(entry: string,): boolean {
+    return entry !== TOOLCHAIN_MARKER;
+  },);
+}
+
+/**
+ Empties the checkout-relative target folders the cache volume keeps.
 
  @param cwd - The checkout the step runs in
 
  @example
  ```ts
- await normalizeCheckoutFileTimes(process.cwd(),);
+ await clearWorkspaceCacheFolders(process.cwd());
  ```
  */
-async function normalizeCheckoutFileTimes(cwd: string,): Promise<void> {
-  try {
-    await access(join(
+async function clearWorkspaceCacheFolders({ cwd, }: { readonly cwd: string; },): Promise<void> {
+  await Promise.all(WORKSPACE_CACHE_FOLDERS.map(async function removeWorkspaceEntry(folder: string,) {
+    /**
+     Folder inside the checkout whose task target files belong to the cleared builds.
+     */
+    const workspaceFolder = join(
       cwd,
-      '.git',
-    ),);
-  }
-  catch {
-    return;
-  }
-  /**
-   Git's answer for the commit time, in seconds since the Unix epoch.
-   */
-  const timeAnswer = await runProgram({
-    file: 'git',
-    args: [
-      'log',
-      '-1',
-      '--format=%ct',
-    ],
-    cwd,
-    captureStdout: true,
-    captureStderr: true,
-  },);
-  if (timeAnswer.status !== 0) {
-    failWith({
-      message: `::error::namespace-machine-setup: git log -1 --format=%ct failed (${timeAnswer.stderr.trim()}); the checkout's file times cannot be set to its commit time.`,
-      status: timeAnswer.status,
-    },);
-  }
-  /**
-   The commit time as a number of seconds.
-   */
-  const timestamp = Number(timeAnswer.stdout.trim(),);
-  if (!Number.isSafeInteger(timestamp,) || timestamp <= 0) {
-    failWith({
-      message: `::error::namespace-machine-setup: git log -1 --format=%ct printed ${JSON.stringify(timeAnswer.stdout,)}, which is no commit time to set file times to.`,
-      status: 1,
-    },);
-  }
-  /**
-   Git's list of tracked files, separated by NUL bytes.
-   */
-  const filesAnswer = await runProgram({
-    file: 'git',
-    args: [
-      'ls-files',
-      '--null',
-    ],
-    cwd,
-    captureStdout: true,
-    captureStderr: true,
-  },);
-  if (filesAnswer.status !== 0) {
-    failWith({
-      message: `::error::namespace-machine-setup: git ls-files --null failed (${filesAnswer.stderr.trim()}); the checkout's file times cannot be set to its commit time.`,
-      status: filesAnswer.status,
-    },);
-  }
-  /**
-   The commit time as a Date.
-   */
-  const commitTime = new Date(timestamp * 1_000,);
-  /**
-   The tracked files, without the empty piece after the last NUL byte.
-   */
-  const files = filesAnswer.stdout
-    .split('\0',)
-    .filter(function nonEmpty(file: string,): boolean {
-      return file !== '';
-    },);
-  await Promise.all(files.map(async function setTime(file: string,) {
-    await utimes(
-      join(
-        cwd,
-        file,
-      ),
-      commitTime,
-      commitTime,
+      folder,
     );
+    /**
+     Entries of that folder, or none when it does not exist yet.
+     */
+    const workspaceEntries = await readdir(workspaceFolder,).catch(function missing(): readonly string[] {
+      return [];
+    },);
+    await Promise.all(workspaceEntries.map(async function removeWorkspaceEntryOne(entry: string,) {
+      await rm(
+        join(
+          workspaceFolder,
+          entry,
+        ),
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },),);
   },),);
-  say(`namespace-machine-setup: set ${String(files.length,)} tracked file times to commit time ${String(timestamp,)}`,);
 }
 
-//endregion
+/**
+ Empties the Cargo build folder while keeping its toolchain marker.
+
+ @param home - The runner's home folder
+
+ @example
+ ```ts
+ await clearBuildFolder({ home: '/home/runner', });
+ ```
+ */
+async function clearBuildFolder({ home, }: { readonly home: string; },): Promise<void> {
+  /**
+   The build folder root that the bind mount keeps between jobs.
+   */
+  const buildRoot = join(
+    home,
+    BUILD_FOLDER,
+  );
+  /**
+   Its entries, or none when the folder does not exist yet.
+   */
+  const entries = await readdir(buildRoot,).catch(function missing(): readonly string[] {
+    return [];
+  },);
+  await Promise.all(entries.map(async function remove(entry: string,) {
+    if (entry === TOOLCHAIN_MARKER) return;
+    await rm(
+      join(
+        buildRoot,
+        entry,
+      ),
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+  },),);
+}
 
 /**
  Prepares the cache folders and the build cache of the Namespace machine, reading the locked toolchain from the checkout
@@ -621,6 +640,19 @@ export async function prepareCache({
     toolchain: recorded,
     cwd,
   },);
-  await normalizeCheckoutFileTimes(cwd,);
+  /**
+   The file-time list after the toolchain generation check, if one is usable.
+   */
+  const times = await readFileTimes({ home, },);
+  if ((times.kind !== 'ok') && (await buildFolderHasBuilds({ home, }))) {
+    await clearBuildFolder({ home, },);
+    await clearWorkspaceCacheFolders({ cwd, },);
+    await clearFileTimes({ home, },);
+    say(`namespace-machine-setup: the cache volume held builds with a ${times.kind === 'missing' ? 'missing' : 'broken'} file-time list, so it removed them and counts the cache as empty`,);
+  }
+  await syncCheckoutFileTimes({
+    cwd,
+    home,
+  },);
   say(`namespace-machine-setup: ${CACHE_ROOT} has ${String(volume.freeBytes,)} bytes free and now keeps this job's caches`,);
 }

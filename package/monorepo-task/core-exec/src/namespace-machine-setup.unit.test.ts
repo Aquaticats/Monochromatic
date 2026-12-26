@@ -20,10 +20,15 @@ import {
   mkdir,
   readFile,
   readdir,
+  stat,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { userInfo, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   createStepFixture,
@@ -377,6 +382,125 @@ function expectedCargoConfig(fixture: StepFixture,): string {
   return `[build]\nbuild-dir = ${JSON.stringify(buildDir,)}\nfingerprint = "content"\n[unstable]\nchecksum-freshness = true\n`;
 }
 
+/**
+ One tracked file as the stand-in `git ls-files --stage -z` answers it.
+ */
+type StagedFile = {
+  /**
+   Checkout-relative path.
+   */
+  readonly path: string;
+  /**
+   Content id of its staged blob.
+   */
+  readonly id: string;
+};
+
+/**
+ Path of the content-time list below the fixture's home folder.
+
+ @param fixture - Disposable runner
+
+ @returns Absolute path of the list file
+ */
+function fileTimesPathOf(fixture: StepFixture,): string {
+  return join(
+    fixture.root,
+    '.cargo',
+    'file-times',
+    'files.json',
+  );
+}
+
+/**
+ Reads the content-time list the step wrote.
+
+ @param fixture - Disposable runner
+
+ @returns Path to content id and first-seen time
+ */
+async function readFileTimesList(fixture: StepFixture,): Promise<Record<string, { readonly id: string; readonly time: number }>> {
+  return JSON.parse(await readFile(fileTimesPathOf(fixture,), 'utf8',),) as Record<string, { readonly id: string; readonly time: number }>;
+}
+
+/**
+ Writes a file in the checkout, making its folders first.
+
+ @param fixture - Disposable runner
+
+ @param path - Checkout-relative path
+
+ @param content - File text
+ */
+async function writeTrackedFile({
+  fixture,
+  path,
+  content,
+}: {
+  readonly fixture: StepFixture;
+  readonly path: string;
+  readonly content: string;
+},): Promise<void> {
+  /**
+   Absolute path of the file.
+   */
+  const absolute = join(
+    fixture.checkout,
+    path,
+  );
+  await mkdir(dirname(absolute,), { recursive: true, },);
+  await writeFile(absolute, content, 'utf8',);
+}
+
+/**
+ Writes the stand-in `git` whose `ls-files --stage -z` answers these files, and marks the checkout as a Git checkout.
+
+ @param fixture - Disposable runner
+
+ @param files - Staged files the stand-in lists
+ */
+async function writeStandInGit(fixture: StepFixture, files: readonly StagedFile[],): Promise<void> {
+  await mkdir(join(fixture.checkout, '.git',), { recursive: true, },);
+  await writeFile(
+    join(fixture.records, 'git-stage.txt',),
+    files.map(function stageLine(file: StagedFile,): string {
+      return `100644 ${file.id} 0\t${file.path}\0`;
+    },).join('',),
+    'utf8',
+  );
+  await fixture.writeProgram({
+    name: 'git',
+    source: `
+const fs = require('node:fs');
+const path = require('node:path');
+process.stdout.write(fs.readFileSync(path.join(process.env.FAKE_RECORD_DIRECTORY, 'git-stage.txt'), 'utf8'));
+`,
+  },);
+}
+
+/**
+ The modified time of one checkout file, in milliseconds since the Unix epoch.
+
+ @param fixture - Disposable runner
+
+ @param path - Checkout-relative path
+
+ @returns Modified time in milliseconds
+ */
+async function modifiedTimeOf(fixture: StepFixture, path: string,): Promise<number> {
+  return (await stat(join(fixture.checkout, path,),)).mtimeMs;
+}
+
+/**
+ Two distinct blob ids for content changes in the file-time tests.
+ */
+const FIRST_BLOB = '1111111111111111111111111111111111111111';
+
+/**
+ The second blob id for content changes in the file-time tests.
+ */
+const SECOND_BLOB = '2222222222222222222222222222222222222222';
+
 //endregion
 
 //region The step
@@ -422,6 +546,7 @@ await describe({
           '.cargo/registry',
           '.cargo/git',
           '.cargo/build',
+          '.cargo/file-times',
           '.local/share/pnpm',
         ]) {
           expect(hasCall({
@@ -924,6 +1049,267 @@ await describe({
         expect(calls.filter(function isMount(call: CommandCall,): boolean {
           return call.program === 'mount';
         },),).toStrictEqual([],);
+      },
+    }),
+    it({
+      name: 'gives a tracked file whose content is in the list the listed time after a fresh checkout changed its time',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'same content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: FIRST_BLOB, },],);
+        const first = await runSetup({ fixture, },);
+        expect(first.status,).toBe(0,);
+        expect(first.stderr,).toBe('',);
+        const listed = (await readFileTimesList(fixture,))['src/lib.rs'];
+        expect(listed?.id,).toBe(FIRST_BLOB,);
+        expect(listed?.time,).toBeGreaterThan(0,);
+        await utimes(
+          join(fixture.checkout, 'src', 'lib.rs',),
+          new Date(1_000_000_000_000,),
+          new Date(1_000_000_000_000,),
+        );
+        const second = await runSetup({ fixture, },);
+        expect(second.status,).toBe(0,);
+        expect(second.stderr,).toBe('',);
+        expect(await modifiedTimeOf(fixture, 'src/lib.rs',),).toBeCloseTo(listed?.time ?? 0, 0,);
+        expect((await readFileTimesList(fixture,))['src/lib.rs']?.time,).toBe(listed?.time,);
+      },
+    }),
+    it({
+      name: 'gives changed content the present time and records its new content id',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'first content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: FIRST_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const oldTime = 1_600_000_000_000;
+        await writeFile(
+          fileTimesPathOf(fixture,),
+          JSON.stringify({ 'src/lib.rs': { id: FIRST_BLOB, time: oldTime, }, },),
+          'utf8',
+        );
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'changed content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: SECOND_BLOB, },],);
+        const started = Date.now();
+        const run = await runSetup({ fixture, },);
+        expect(run.status,).toBe(0,);
+        const changed = (await readFileTimesList(fixture,))['src/lib.rs'];
+        expect(changed?.id,).toBe(SECOND_BLOB,);
+        expect(changed?.time,).toBeGreaterThan(oldTime,);
+        expect(changed?.time,).toBeGreaterThanOrEqual(started,);
+        expect(await modifiedTimeOf(fixture, 'src/lib.rs',),).toBeCloseTo(changed?.time ?? 0, 0,);
+      },
+    }),
+    it({
+      name: 'keeps the present time of a changed file across a run that did not build its crate, so it is newer than the older build',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'first content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: FIRST_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        await writeFile(
+          fileTimesPathOf(fixture,),
+          JSON.stringify({ 'src/lib.rs': { id: FIRST_BLOB, time: 1_600_000_000_000, }, },),
+          'utf8',
+        );
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'changed content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: SECOND_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const changed = (await readFileTimesList(fixture,))['src/lib.rs'];
+        expect(changed?.time,).toBeGreaterThan(1_600_000_000_000,);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const nextRun = (await readFileTimesList(fixture,))['src/lib.rs'];
+        expect(nextRun?.id,).toBe(SECOND_BLOB,);
+        expect(nextRun?.time,).toBe(changed?.time,);
+        expect(nextRun?.time,).toBeGreaterThan(1_600_000_000_000,);
+      },
+    }),
+    it({
+      name: 'adds a new tracked file with the present time while unchanged files keep their listed time',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/old.rs',
+          content: 'old',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/old.rs', id: FIRST_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const oldTime = 1_600_000_000_000;
+        await writeFile(
+          fileTimesPathOf(fixture,),
+          JSON.stringify({ 'src/old.rs': { id: FIRST_BLOB, time: oldTime, }, },),
+          'utf8',
+        );
+        await writeTrackedFile({
+          fixture,
+          path: 'src/new.rs',
+          content: 'new',
+        },);
+        await writeStandInGit(fixture, [
+          { path: 'src/old.rs', id: FIRST_BLOB, },
+          { path: 'src/new.rs', id: SECOND_BLOB, },
+        ],);
+        const started = Date.now();
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const list = await readFileTimesList(fixture,);
+        expect(list['src/old.rs']?.time,).toBe(oldTime,);
+        expect(list['src/new.rs']?.id,).toBe(SECOND_BLOB,);
+        expect(list['src/new.rs']?.time,).toBeGreaterThanOrEqual(started,);
+      },
+    }),
+    it({
+      name: 'removes a file that is gone from tracked files from the list',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/kept.rs',
+          content: 'kept',
+        },);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/gone.rs',
+          content: 'gone',
+        },);
+        await writeStandInGit(fixture, [
+          { path: 'src/kept.rs', id: FIRST_BLOB, },
+          { path: 'src/gone.rs', id: SECOND_BLOB, },
+        ],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const oldTime = 1_600_000_000_000;
+        await writeFile(
+          fileTimesPathOf(fixture,),
+          JSON.stringify({
+            'src/kept.rs': { id: FIRST_BLOB, time: oldTime, },
+            'src/gone.rs': { id: SECOND_BLOB, time: oldTime, },
+          },),
+          'utf8',
+        );
+        await writeStandInGit(fixture, [{ path: 'src/kept.rs', id: FIRST_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const list = await readFileTimesList(fixture,);
+        expect(list['src/kept.rs']?.time,).toBe(oldTime,);
+        expect(list['src/gone.rs'],).toBeUndefined();
+      },
+    }),
+    it({
+      name: 'gives content that returns in an older commit the present time, newer than a newer build',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'older content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: FIRST_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const olderTime = 1_600_000_000_000;
+        await writeFile(
+          fileTimesPathOf(fixture,),
+          JSON.stringify({ 'src/lib.rs': { id: FIRST_BLOB, time: olderTime, }, },),
+          'utf8',
+        );
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'newer content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: SECOND_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const newer = (await readFileTimesList(fixture,))['src/lib.rs'];
+        expect(newer?.time,).toBeGreaterThan(olderTime,);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'older content',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: FIRST_BLOB, },],);
+        expect((await runSetup({ fixture, },)).status,).toBe(0,);
+        const returned = (await readFileTimesList(fixture,))['src/lib.rs'];
+        expect(returned?.id,).toBe(FIRST_BLOB,);
+        expect(returned?.time,).toBeGreaterThan(newer?.time ?? 0,);
+        expect(returned?.time,).toBeGreaterThan(olderTime,);
+      },
+    }),
+    it({
+      name: 'treats a volume that has builds and no list as empty, removing the builds and starting a fresh list',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        const buildRoot = join(fixture.root, '.cargo', 'build',);
+        await mkdir(join(buildRoot, 'old-build',), { recursive: true, },);
+        await writeFile(join(buildRoot, 'old-build', 'artifact',), 'old',);
+        await writeFile(join(buildRoot, '.namespace-toolchain',), `${LOCKED_TOOLCHAIN}\n`,);
+        const workspaceTarget = join(fixture.checkout, 'package', 'ide', 'app', 'target',);
+        await mkdir(workspaceTarget, { recursive: true, },);
+        await writeFile(join(workspaceTarget, 'artifact',), 'old',);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'present',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: FIRST_BLOB, },],);
+        const run = await runSetup({ fixture, },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('missing file-time list',);
+        expect((await readdir(buildRoot,)).toSorted(),).toEqual(['.namespace-toolchain',],);
+        expect(await readdir(workspaceTarget,),).toStrictEqual([],);
+        expect((await readFileTimesList(fixture,))['src/lib.rs']?.id,).toBe(FIRST_BLOB,);
+      },
+    }),
+    it({
+      name: 'treats a broken list as empty, removing the builds and writing a fresh list',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        const buildRoot = join(fixture.root, '.cargo', 'build',);
+        await mkdir(join(buildRoot, 'old-build',), { recursive: true, },);
+        await writeFile(join(buildRoot, 'old-build', 'artifact',), 'old',);
+        await writeFile(join(buildRoot, '.namespace-toolchain',), `${LOCKED_TOOLCHAIN}\n`,);
+        const workspaceTarget = join(fixture.checkout, 'package', 'ide', 'app', 'target',);
+        await mkdir(workspaceTarget, { recursive: true, },);
+        await writeFile(join(workspaceTarget, 'artifact',), 'old',);
+        await mkdir(dirname(fileTimesPathOf(fixture,),), { recursive: true, },);
+        await writeFile(fileTimesPathOf(fixture,), '{not-json', 'utf8',);
+        await writeTrackedFile({
+          fixture,
+          path: 'src/lib.rs',
+          content: 'present',
+        },);
+        await writeStandInGit(fixture, [{ path: 'src/lib.rs', id: FIRST_BLOB, },],);
+        const run = await runSetup({ fixture, },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('broken file-time list',);
+        expect((await readdir(buildRoot,)).toSorted(),).toEqual(['.namespace-toolchain',],);
+        expect(await readdir(workspaceTarget,),).toStrictEqual([],);
+        expect((await readFileTimesList(fixture,))['src/lib.rs']?.id,).toBe(FIRST_BLOB,);
       },
     }),
   ],
