@@ -978,7 +978,15 @@ fn a_kill_after_the_silent_root_checkout_then_the_same_add_and_remove_finish() {
         resumed.status.success(),
         "the same add after the set-aside checkout kill finishes: {said}"
     );
-    let _record: BindingRecord = assert_good_worktree(&fixture, name);
+    assert!(
+        fixture.slot(name).join(".git").is_file(),
+        "Git's own checkout made the worktree pointer"
+    );
+    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
+    assert!(
+        fixture.binding(name).is_none(),
+        "Git's own checkout left no clone binding"
+    );
     let mut removal: Command = fixture.remove_command(name);
     let removal_child: Child = spawn_owned(&mut removal).expect("the removal starts");
     fixture.serve_the_real_handler_until_end(&removal_child);
