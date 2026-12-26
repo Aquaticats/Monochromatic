@@ -76,6 +76,7 @@ export function utmBaseBuildScript({
   return `set -e
 mkdir -p ${posixQuote(`${bundle}/Data`,)}
 cd ${posixQuote(folder,)}
+printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > ${posixQuote(`${folder}/maker-process`,)}
 if [ ! -f ${imageName} ]; then
   curl -fL -o ${imageName} https://cloud-images.ubuntu.com/noble/current/${imageName}
   curl -fL -o SHA256SUMS https://cloud-images.ubuntu.com/noble/current/SHA256SUMS

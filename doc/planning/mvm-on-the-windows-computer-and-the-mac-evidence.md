@@ -1574,6 +1574,27 @@ the machine had two processors and 2 GB.
 UTM's own copy goes to the internal disk.
 UTM has nothing that ends a machine at a time.
 
+### A base made by `mvm` from start to end, 2026-12-26T03:25:07-05:00
+
+`main` at `d9c8481c40f`,
+in a folder of its own on the external drive.
+The first `create` was killed with `SIGKILL` while its base ran in UTM;
+its note,
+its folder and the running machine stayed behind.
+The next `create` ended that machine by the identifier in the note,
+made the base anew and answered with a machine:
+
+- 148.8 s for all of it together,
+  with the download of Ubuntu's image;
+- a command 1.7 s,
+  exit code 7 came back as 7;
+- a file of 3 MB there in 1.1 s and back in 1.1 s,
+  equal;
+- a second machine from the finished base 35.2 s;
+- `destroy` 4.7 and 5.9 s;
+  afterwards `list` and `leftovers` named nothing
+  and no launch agent of `mvm` was left.
+
 ## macOS on the Mac
 
 The macOS guest was made without a click by a small ad-hoc-signed Swift helper
