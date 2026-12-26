@@ -512,7 +512,18 @@ impl Server {
                 .permissions
                 .make_window(&focus_permission, || {
                     let picker = picker_window::new_picker(&content)?;
-                    picker_server_open_request_actions::connect_actions(&picker, number);
+                    // What:     Two closures; `move` copies `number` into each.
+                    // Why:      Each window reports with its own request's number.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // connectActions(picker, (row) => server.choose(number, row), () => server.cancel(number));
+                    // ```
+                    picker_server_open_request_actions::connect_actions(
+                        &picker,
+                        move |row| with_server(|server| server.choose(number, row)),
+                        move || with_server(|server| server.cancel(number)),
+                    );
                     picker.show()?;
                     return Ok::<Picker, slint::PlatformError>(picker);
                 });
