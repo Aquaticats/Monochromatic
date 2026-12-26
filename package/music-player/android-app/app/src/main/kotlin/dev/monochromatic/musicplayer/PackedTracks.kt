@@ -75,6 +75,9 @@ internal class PackedTracks(
     /** The address at [position]. */
     override fun uriAt(position: Int): String = rows.uri(order[position])
 
+    /** The provider's document id at [position], which the kept list stores in place of the whole address. */
+    fun documentIdAt(position: Int): String = rows.documentId(order[position])
+
     /** The file's own name at [position], as the provider gave it. */
     fun nameAt(position: Int): String = rows.name(order[position])
 

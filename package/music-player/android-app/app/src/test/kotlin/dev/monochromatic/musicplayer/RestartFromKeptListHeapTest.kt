@@ -34,9 +34,15 @@ import android.provider.DocumentsContract
 // ```ts
 // // no equivalent: the test harness provides the app
 // ```
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.PageEntry
+import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.core.SideBySidePathsAndAddresses
 import dev.monochromatic.musicplayer.core.TrackSignatures
+import dev.monochromatic.musicplayer.core.buildLibrary
 // What:     `File` names a path on disk.
 // Why:      each case writes its kept list into a folder of its own.
 //
@@ -46,6 +52,7 @@ import dev.monochromatic.musicplayer.core.TrackSignatures
 // ```
 import java.io.File
 import java.io.InputStream
+import java.lang.ref.WeakReference
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -61,6 +68,8 @@ import kotlinx.coroutines.runBlocking
 // ```
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -88,6 +97,12 @@ private const val PROVIDER_PEAK_CEILING: Long = 170L
 
 /** Bytes a song more that comparing a walk with the kept file may add; one piece stands at a time. */
 private const val COMPARE_CEILING: Long = 8L
+
+/** Songs a walk has shown before the folder's file is read: a part in another set from its first song. */
+private const val PART_SONGS: Int = 100_000
+
+/** First song of the part the walk has shown, so the file's first song is not in it. */
+private const val PART_FROM: Int = 500_000
 
 /** Folder of the invented opaque provider. */
 private const val OPAQUE_AUTHORITY: String = "invented.documents"
@@ -321,6 +336,18 @@ private class SilentNative : MusicFolderNativeCalls {
         writtenAtNanos: Long,
     ) = Unit
 }
+
+/** References to what a walk showed before the whole list stood, weak so that keeping one is noticed. */
+private class PastParts(
+    /** Rows of the walk's part. */
+    val rows: WeakReference<PackedRows>,
+    /** Its address index, which stood as the columns of known levels. */
+    val columns: WeakReference<LevelsOfPackedList>,
+    /** The list built from it for the player. */
+    val built: WeakReference<BuiltLibrary>,
+    /** The page entries the screen showed of it. */
+    val pageItems: WeakReference<List<PageEntry>>,
+)
 
 /** Cases of the heap of a restart from the kept list and of a rescan that finds one new song. */
 @RunWith(RobolectricTestRunner::class)
@@ -649,6 +676,142 @@ class RestartFromKeptListHeapTest {
         restartedNative.close()
         scanned.search.close()
         native.close()
+        directory.listFiles()?.forEach { file -> file.delete() }
+    }
+
+    /**
+     * Builds and shows the part of a walk, with a controller and Search, before the whole list stands, and answers
+     * weak references to what it made.
+     */
+    private fun showWalkParts(
+        controller: PlayerController,
+        search: SearchHost,
+        known: MusicFolderKnownLevels,
+    ): PastParts {
+        /** The walk that found a part of the folder, in another set from the kept list's first song. */
+        val walk = FolderWalkList(unit = FOLDER, onBatch = null)
+        runBlocking {
+            for (song in PART_FROM until PART_FROM + PART_SONGS) {
+                /** Path of the walked song. */
+                val path: String = pathOf(song)
+                walk.add(uriOf(song), path, sizeOf(song), millisOf(song), path.substringAfterLast('/'))
+            }
+            walk.handOverRest()
+        }
+        /** Packed rows the walk found. */
+        val part: PackedTracks = walk.result(true).tracks.packedRows()!!
+        /** The part as the player readies a list to install. */
+        val partBuilt: BuiltLibrary = buildLibrary(LibraryRows(part))
+        controller.reconcileBuilt(partBuilt, feedSearch = false)
+        /** Search's generation for the part. */
+        val generation: Long = search.service.replaceLibrary(FoundPaths(part.rows, 0, part.size))
+        assertTrue("the part was given to Search", generation > 0L)
+        /** References that must be gone once the whole list stands. */
+        return PastParts(
+            rows = WeakReference(part.rows),
+            columns = WeakReference(part.byAddress),
+            built = WeakReference(partBuilt),
+            pageItems = WeakReference(controller.uiState.pageItems),
+        )
+    }
+
+    /**
+     * A start where a walk's parts arrive first: the kept list, the folder's file and the walk stand at once, the
+     * opening compares with the whole kept list, and nothing of the parts stays once the whole list stands.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aStartWithWalkPartsFirstHoldsOneListAndLetsThePartsGo() {
+        /** Directory of this case's kept list file. */
+        val directory = File(application.noBackupFilesDir, "parts-first-${System.nanoTime()}")
+        directory.mkdirs()
+        /** First open of the kept file waits at [gate] while the walk's parts are shown. */
+        val gate = CountDownLatch(1)
+        /** Signalled once the kept read has started and waits at [gate]. */
+        val readStarted = CountDownLatch(1)
+        /** Whether the first open already waited. */
+        val firstOpen = AtomicBoolean(true)
+        /** The kept list files with the waiting first open. */
+        val inner = MusicFolderHeldListFiles(
+            directory = directory,
+            seal = { clear -> clear },
+            unseal = { sealed -> sealed },
+            openInput = { file ->
+                /** Stream over the real file. */
+                val stream: InputStream = file.inputStream()
+                if (firstOpen.compareAndSet(true, false)) {
+                    readStarted.countDown()
+                    gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                }
+                stream
+            },
+        )
+        assertTrue("the kept list was written", inner.write(FOLDER, KeptRows(SONGS), sealed = false))
+        /** The kept list, the walk's part and the opening's runs are counted from here. */
+        val states = States("parts first", SONGS)
+        /** Native folder that hands out the opening's runs on demand. */
+        val native = AnsweringNative()
+        /** Known levels whose lists are taken up at once. */
+        val known = MusicFolderKnownLevels(later = { action -> action() })
+        /** The one owner of the folder. */
+        val owner = makeOwner(native, known, inner)
+        /** The player that shows the walk's parts and then the whole list. */
+        val controller = PlayerController(FakeAudioEngine())
+        /** Search, which receives the parts and then the whole list. */
+        val search = SearchHost()
+        controller.onListInstalled = { list -> known.adopt(list, whole = !controller.loadingList) }
+        owner.follow { FOLDER }
+        assertTrue("the kept read started", readStarted.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        /** What the walk showed before the whole list stood, held weakly. */
+        val past: PastParts = showWalkParts(controller, search, known)
+        /** Bytes a song with the walk's parts shown and the kept list still not read. */
+        val shownPart: Long = states.between("the walk's parts are shown and the kept list waits")
+        gate.countDown()
+        /** The kept list's pairs, once the one read ended. */
+        var pairs: List<Pair<String, String>>? = runBlocking { owner.listOf(FOLDER).await() }
+        assertEquals("the kept list's rows", SONGS, pairs!!.size)
+        /** Rows of the kept list, which the folder's file is compared with. */
+        val wholeRows: PackedTracks = rowsOfFileList(pairs!!, emptyMap(), FOLDER).packedRows()!!
+        pairs = null
+        /** Runs the opening takes between two samples of the heap. */
+        val halfway: Int = keptListRunCount(SONGS) / 2
+        native.opens(SONGS, ::pathOf, ::sizeOf, ::millisOf) { run ->
+            if (run == halfway) {
+                states.between("the folder's file is half read beside the walk's parts")
+            }
+        }
+        states.between("the folder's file is read beside the walk's parts")
+        /** The whole list, ready to install. */
+        val wholeBuilt: BuiltLibrary = buildLibrary(LibraryRows(wholeRows))
+        controller.openBuilt(wholeBuilt, feedSearch = false)
+        search.service.replaceLibrary(SideBySidePathsAndAddresses(wholeBuilt.displayPaths, wholeBuilt.uris))
+        // The screen writes state after the swap, which lets the snapshot of the parts go.
+        for (mode in listOf(PlaybackMode.SHUFFLE_ALL, PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_ALL)) {
+            controller.setPlaybackMode(mode)
+            Snapshot.sendApplyNotifications()
+        }
+        val settled: Long = states.settled("the whole list stands")
+        /** Most bytes a song seen at any state or in between. */
+        val peak: Long = states.peak
+        /** Bytes a million at that peak is. */
+        val peakBytes: Long = peak * SONGS
+        /** Bytes left of the phone's heap at that peak. */
+        val leftMb: Long = (PHONE_HEAP_BYTES - peakBytes) / (1024L * 1024L)
+        println("parts first: part shown $shownPart, peak $peak bytes a song, settled $settled, $leftMb MB left")
+        assertEquals("the list has every song", SONGS, controller.urisSnapshot().size)
+        assertEquals("the folder's file level stands in the whole list", 0.5f, known.trackOf(wholeRows.uriAt(0))?.gain)
+        assertSame("the whole list is the one the app holds", wholeRows, known.listHeldWhole())
+        assertEquals("Search holds the whole list", SONGS, search.service.trackCount)
+        assertTrue("a start with parts first held $peak bytes a song at once", peak <= PROVIDER_PEAK_CEILING)
+        assertTrue("a start with parts first rested in $settled bytes a song", settled <= PROVIDER_RESTING_CEILING)
+        assertTrue("a million at once is $peakBytes bytes, over the phone's heap", peakBytes < PHONE_HEAP_BYTES)
+        // Force a collection, then check that nothing of the walk's part is still held anywhere.
+        liveHeapBytes()
+        assertNull("the rows of the walk's part stay in memory", past.rows.get())
+        assertNull("the columns of the walk's part stay in memory", past.columns.get())
+        assertNull("the list built from the walk's part stays in memory", past.built.get())
+        assertNull("the pages of the walk's part stay in memory", past.pageItems.get())
+        search.close()
+        native.release(1L)
         directory.listFiles()?.forEach { file -> file.delete() }
     }
 }

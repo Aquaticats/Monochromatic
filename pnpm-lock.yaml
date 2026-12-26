@@ -201,9 +201,6 @@ catalogs:
     '@playwright/test':
       specifier: '>=1.66.1'
       version: 1.66.1
-    '@sindresorhus/is':
-      specifier: '>=8.1.0'
-      version: 8.1.0
     '@tursodatabase/database':
       specifier: '>=0.8.4'
       version: 0.8.4
@@ -6641,10 +6638,6 @@ importers:
         version: 1.0.3
 
   package/type-guard/core:
-    dependencies:
-      '@sindresorhus/is':
-        specifier: 'catalog:'
-        version: 8.1.0
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -9540,10 +9533,6 @@ packages:
 
   '@silvia-odwyer/photon-node@0.3.4':
     resolution: {integrity: sha512-bnly4BKB3KDTFxrUIcgCLbaeVVS8lrAkri1pEzskpmxu9MdfGQTy8b8EgcD83ywD3RPMsIulY8xJH5Awa+t9fA==, tarball: https://registry.npmjs.org/@silvia-odwyer/photon-node/-/photon-node-0.3.4.tgz}
-
-  '@sindresorhus/is@8.1.0':
-    resolution: {integrity: sha512-2SX/1jW6CIMAiebvVv5ZInoCEuWQmMyBoJXXGC6Vjakjp/fpxP5eHs7/V6WKuPEIbuK06+VpjH+vjLQhr98rDQ==, tarball: https://registry.npmjs.org/@sindresorhus/is/-/is-8.1.0.tgz}
-    engines: {node: '>=22'}
 
   '@sindresorhus/merge-streams@4.0.0':
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==, tarball: https://registry.npmjs.org/@sindresorhus/merge-streams/-/merge-streams-4.0.0.tgz}
@@ -13965,8 +13954,6 @@ snapshots:
   '@sec-ant/readable-stream@0.4.1': {}
 
   '@silvia-odwyer/photon-node@0.3.4': {}
-
-  '@sindresorhus/is@8.1.0': {}
 
   '@sindresorhus/merge-streams@4.0.0': {}
 

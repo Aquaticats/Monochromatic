@@ -496,7 +496,9 @@ where it labels training and verification outcomes.
 ## True-peak meter
 
 The meter should be shared exactly.
-Both full scans and window probes must use the same Catmull-Rom implementation.
+Both full scans and window probes must use the same Catmull-Rom implementation
+(since D182 of 2026-12-25 the same filter in `package/music-player/truepeak-core/src/meter_filter.rs`,
+which works from forty samples and not from four).
 
 The meter logic is:
 
@@ -1376,6 +1378,10 @@ An `exact_full_scan` row must not be overwritten by a later `probe_estimate` for
 because the exact decision is strictly better evidence.
 
 ### Meter truth is Catmull-Rom, not ITU true peak
+
+Since 2026-12-25 this no longer holds:
+D182 in `package/music-player/design/decisions.md` replaced the Catmull-Rom meter this document describes
+by a filter of the kind ITU-R BS.1770 uses.
 
 The plan calls a full scan "exact gain from the full true peak" and uses "full-track truth" as the benchmark label.
 The meter samples Catmull-Rom interpolation at one quarter,
