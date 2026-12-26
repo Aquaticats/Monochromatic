@@ -142,7 +142,7 @@ async function writeUtmRows({
 },): Promise<void> {
   await writeFile(
     join(state, 'utm.json',),
-    JSON.stringify({ rows, silent, },),
+    JSON.stringify({ failDelete, rows, silent, },),
   );
 }
 
