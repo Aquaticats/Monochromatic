@@ -1252,13 +1252,21 @@ async function vmExec({
    The world as it stood.
    */
   const world = await readWorld();
-  if ((world.execRefusal !== undefined)
+  /**
+   Whether this exec is the scenario's refused long-output command.
+   */
+  const refusalApplies = (world.execRefusal !== undefined)
     && ((world.execRefusalContains === undefined)
-      || command.join(' ',).includes(world.execRefusalContains,))) {
-    if (world.execRefusalStdout !== undefined)
-      process.stdout.write(world.execRefusalStdout,);
-    if (world.execRefusalStderr !== undefined)
-      process.stderr.write(world.execRefusalStderr,);
+      || command.join(' ',).includes(world.execRefusalContains,));
+  if (refusalApplies) {
+    if (world.execRefusalStdout !== undefined) {
+      process.stdout
+        .write(world.execRefusalStdout,);
+    }
+    if (world.execRefusalStderr !== undefined) {
+      process.stderr
+        .write(world.execRefusalStderr,);
+    }
     process.stderr
       .write(world.execRefusal,);
     process.exitCode = 1;
@@ -1349,18 +1357,18 @@ async function vmExec({
       },);
     return;
   }
-  if ((command[0] === 'sh') && (command[1] === '-c') && ((typeof command[2]) === 'string')) {
+  if (
+    (command[0] === 'sh')
+    && (command[1] === '-c')
+    && ((typeof command[2]) === 'string')
+    && command[2].startsWith("cat -- '",)
+    && command[2].endsWith("'",)
+  ) {
     /**
      Guest path the status-read `cat` names, when this command is one.
      */
-    const cat = /^cat -- '([^']+)'$/u.exec(command[2],);
-    if (cat !== null) {
-      /**
-       Guest path the command reads.
-       */
-      const guestPath = cat[1] ?? '';
-      if (guestPath === '')
-        throw new Error('the stand-in cat command named no path');
+    const guestPath = command[2].slice("cat -- '".length, -1);
+    if (guestPath.length > 0) {
       /**
        Content saved by a push or a scenario.
        */

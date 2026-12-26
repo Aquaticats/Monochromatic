@@ -201,7 +201,8 @@ export function runCommitSetupScriptOf({
    Quoted path of the command status file, cleared before this run's snapshot
    so an earlier run's status cannot be read for this one.
    */
-  const statusPath = phaseQuotedWord(commandStatusPathIn(dirname(gitConfigPath,),),);
+  const markerDirectory = dirname(gitConfigPath,);
+  const statusPath = phaseQuotedWord(commandStatusPathIn(markerDirectory,),);
   /**
    Quoted full commit hash.
    */

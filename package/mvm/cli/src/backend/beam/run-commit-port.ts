@@ -37,7 +37,10 @@ import {
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
 import { isBeamOutputTooLarge, } from './beam-exec-answer.ts';
-import { beamExec, beamPull, } from './exec.ts';
+import {
+  beamExec,
+  beamPull,
+} from './exec.ts';
 import { RUN_COMMIT_COMMAND_STATUS_PATH, } from '../run-commit/run-commit-command-status.ts';
 import { kindOfBeamCreateFailure, } from './failure.ts';
 import { isNameTakenRefusal, } from '../beam-failure.ts';
@@ -59,7 +62,12 @@ const STREAM_EXEC_TIMEOUT_MS = 3_600_000;
  is about 120 bytes and arrives at the client's end; sixteen kibibytes holds it
  with room for the text around it.
  */
-const STREAMED_STDERR_TAIL_CHARS = 16 * 1024;
+const STREAMED_STDERR_TAIL_CHARS = 16_384;
+
+/**
+ Sentinel saying the guest left no readable command status file.
+ */
+const NO_COMMAND_STATUS: unique symbol = Symbol('NO_COMMAND_STATUS: guest left no readable command status file',);
 
 /**
  What a long-output run says when the machine left no status file to recover the
@@ -74,13 +82,13 @@ const BEAM_COMMAND_STATUS_LOST_MESSAGE =
 
 /**
  Reads the exit status the command phase left in the guest with one short exec,
- or answers undefined when the file is absent or not a status.
+ or answers {@link NO_COMMAND_STATUS} when the file is absent or not a status.
 
  @param name - machine name without mvm's prefix
 
- @returns the guest command's exit status, or undefined when no status file stands
+ @returns the guest command's exit status, or the no-status sentinel
  */
-async function streamedCommandStatusOnBeam({ name, }: { readonly name: string; },): Promise<number | undefined> {
+async function streamedCommandStatusOnBeam({ name, }: { readonly name: string; },): Promise<number | typeof NO_COMMAND_STATUS> {
   /**
    What the short exec answered.
    */
@@ -89,18 +97,22 @@ async function streamedCommandStatusOnBeam({ name, }: { readonly name: string; }
     words: [`cat -- '${RUN_COMMIT_COMMAND_STATUS_PATH}'`,],
   },);
   if (result.exitCode !== 0)
-    return undefined;
+    return NO_COMMAND_STATUS;
   /**
    Status text the guest file holds, trimmed of its line ending.
    */
-  const text = result.stdout.trim();
-  if (!/^(?:0|[1-9]\d{0,2})$/u.test(text,))
-    return undefined;
+  const text = result.stdout
+    .trim();
+  if (text === '')
+    return NO_COMMAND_STATUS;
   /**
    Numeric status read from the file.
    */
   const status = Number(text,);
-  return (status <= 255) ? status : undefined;
+  if ((!Number.isInteger(status,)) || (status < 0) || (status > 255)
+    || (String(status,) !== text))
+    return NO_COMMAND_STATUS;
+  return status;
 }
 
 /**
@@ -184,11 +196,19 @@ export async function streamBeamCommand({
         ],
       },
     );
-    if (child.stderr !== null) {
-      child.stderr.on('data', function forwardStderr(chunk: Buffer,): void {
-        stderrTail = (stderrTail + chunk.toString('utf8',)).slice(-STREAMED_STDERR_TAIL_CHARS,);
-        process.stderr.write(chunk,);
-      },);
+    /**
+     Child's piped standard error, when the process started with it.
+     */
+    const { stderr, } = child;
+    if (stderr !== null) {
+      stderr.on(
+        'data',
+        function forwardStderr(chunk: Buffer,): void {
+          stderrTail = (stderrTail + chunk.toString('utf8',)).slice(-STREAMED_STDERR_TAIL_CHARS,);
+          process.stderr
+            .write(chunk,);
+        },
+      );
     }
     /**
      Timer that kills a command that outlives its bound.
@@ -260,7 +280,7 @@ export async function streamBeamCommand({
      Exit status the guest left in its status file, when it finished.
      */
     const status = await streamedCommandStatusOnBeam({ name, },);
-    if (status !== undefined)
+    if (typeof status === 'number')
       return status;
     throw new Error(BEAM_COMMAND_STATUS_LOST_MESSAGE,);
   }

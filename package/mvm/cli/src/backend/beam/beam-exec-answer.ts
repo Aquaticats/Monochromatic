@@ -47,6 +47,36 @@ const OUTPUT_TOO_LARGE_WORDS: readonly string[] = [
 ];
 
 /**
+ Collapses every run of white space in a lower-cased answer to one space.
+
+ @param text - lower-cased answer text
+
+ @returns the text with single spaces
+ */
+function withSingleSpaces(text: string,): string {
+  /**
+   Characters of the collapsed text, gathered in order.
+   */
+  const parts: string[] = [];
+  /**
+   Whether the previous character was white space.
+   */
+  let inWhitespace = false;
+  for (const character of text) {
+    if (character.trim() === '') {
+      if (!inWhitespace) {
+        parts.push(' ',);
+        inWhitespace = true;
+      }
+      continue;
+    }
+    parts.push(character,);
+    inWhitespace = false;
+  }
+  return parts.join('',);
+}
+
+/**
  Whether Beam's client refused a command answer because it was larger than the
  message it accepts, with any whitespace between the words of either phrase.
 
@@ -64,7 +94,7 @@ export function isBeamOutputTooLarge(text: string,): boolean {
   /**
    Lower-cased answer text with every run of white space collapsed to one space.
    */
-  const normalized = text.toLowerCase().replace(/\s+/gu, ' ',);
+  const normalized = withSingleSpaces(text.toLowerCase(),);
   return OUTPUT_TOO_LARGE_WORDS.every(function hasWord(word,) {
     return normalized.includes(word,);
   },);
