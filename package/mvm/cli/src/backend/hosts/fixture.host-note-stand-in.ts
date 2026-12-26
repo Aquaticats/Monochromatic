@@ -27,7 +27,7 @@ import {
 /**
  Stand-in ssh program path.
  */
-export const SSH_STAND_IN = join(
+export const SSH_STAND_IN: string = join(
   import.meta.dirname,
   'fixture.ssh-stand-in.ts',
 );
@@ -35,7 +35,7 @@ export const SSH_STAND_IN = join(
 /**
  Short runtime folder a hold socket path fits in.
  */
-export const SHORT_RUNTIME = await (async function makeShortRuntime(): Promise<string> {
+export const SHORT_RUNTIME: string = await (async function makeShortRuntime(): Promise<string> {
   await mkdir(
     join(homedir(), 'temp', 'agent',),
     { recursive: true, },
